@@ -1,0 +1,56 @@
+#pragma once
+
+#include "vehicle/extended.hpp"
+
+#include <QOpenGLWidget>
+#include <QPointF>
+#include <memory>
+#include <optional>
+
+class QMouseEvent;
+class QWheelEvent;
+
+// Presentation adapter only. The parent publishes value snapshots on the GUI
+// thread and calls update(); this widget never advances or modifies a solver.
+// When supplied, extendedState.motion is the authoritative common snapshot.
+// All procedural dimensions/materials are original, assumed display geometry,
+// not manufacturer CAD, a parameter source, or a suspension/CFD model.
+// Original G80-inspired surfaces and the extended ICE AWD construction are
+// unvalidated visual approximations; legacy ICE and EV retain RWD schematics.
+class VehicleScene : public QOpenGLWidget {
+public:
+    vehicle::Snapshot state;
+    bool electric = true;
+    unsigned frameCount = 0;
+    std::optional<vehicle::ExtendedSnapshot> extendedState;
+    bool showAirflow = true, showThermal = true, showStructure = false;
+
+    // Legacy snapshots do not carry air velocity. Parent should publish the
+    // frozen config's world +X wind here (m/s, positive = tailwind). Extended
+    // snapshots instead supply signed relativeAirSpeedMps = vehicle - air.
+    double windMps = 0;
+
+    explicit VehicleScene(QWidget* parent = nullptr);
+    ~VehicleScene() override;
+    // Bounded screenshot/orbit presets: 0 front, 1 rear, 2 high cabin view.
+    // Changes presentation only; leaves snapshots and display toggles intact.
+    void setInspectionView(int view);
+
+protected:
+    void initializeGL() override;
+    void paintGL() override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+
+private:
+    struct RenderCache;
+    std::unique_ptr<RenderCache> renderCache_;
+    void releaseGL();
+    QWidget* hud_ = nullptr;
+    bool glReady_ = false;
+    double azimuthDeg_ = -38;
+    double elevationDeg_ = 22;
+    double distanceM_ = 8.4;
+    QPointF lastMouse_;
+};

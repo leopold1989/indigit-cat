@@ -1,0 +1,1494 @@
+#include "vehicle_scene.hpp"
+
+#include <QFont>
+#include <QMouseEvent>
+#include <QOpenGLContext>
+#include <QOpenGLFunctions>
+#include <QPainter>
+#include <functional>
+#include <initializer_list>
+#include <limits>
+#include <QSurfaceFormat>
+#include <QWheelEvent>
+#include <GL/gl.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <vector>
+
+namespace {
+constexpr double pi = std::numbers::pi_v<double>;
+constexpr double wheelX = 1.40;
+constexpr double wheelY = 1.00;
+constexpr double wheelZ = 0.35;
+constexpr double tireRadius = 0.35;
+
+struct Vec {
+    double x, y, z;
+    Vec operator+(Vec b) const { return {x+b.x, y+b.y, z+b.z}; }
+    Vec operator-(Vec b) const { return {x-b.x, y-b.y, z-b.z}; }
+    Vec operator*(double s) const { return {x*s, y*s, z*s}; }
+};
+double dot(Vec a, Vec b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
+Vec cross(Vec a, Vec b) {
+    return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+}
+Vec unit(Vec a) {
+    const double length = std::sqrt(dot(a, a));
+    return length > 1e-12 ? a*(1/length) : Vec{0, 0, 1};
+}
+void vertex(Vec v) { glVertex3d(v.x, v.y, v.z); }
+void normal(Vec v) { glNormal3d(v.x, v.y, v.z); }
+double wrap(double x, double period) {
+    double result = std::fmod(x, period);
+    return result < 0 ? result+period : result;
+}
+bool validTemperature(double k) { return std::isfinite(k) && k > 0; }
+
+struct Color {
+    float r, g, b, a = 1;
+};
+constexpr Color blue{0.075f, 0.29f, 0.57f};
+constexpr Color dark{0.035f, 0.046f, 0.060f};
+constexpr Color metal{0.58f, 0.65f, 0.71f};
+constexpr Color glass{0.09f, 0.18f, 0.25f};
+void color(Color c) { glColor4f(c.r, c.g, c.b, c.a); }
+void material(Color c, float shine = 48) {
+    color(c);
+    const GLfloat specular[]{0.55f, 0.60f, 0.66f, c.a};
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, specular);
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, shine);
+}
+QColor qcolor(Color c) {
+    return QColor::fromRgbF(c.r, c.g, c.b, c.a);
+}
+// A display palette, NOT a calibrated grip, safety, damage, or radiation model.
+// Glyphs are annotations; road tires never emit light, flame, or smoke.
+Color temperatureColor(double k, bool engine = false) {
+    const double c = k - 273.15;
+    const double t = std::clamp((c-(engine ? 40.0 : 20.0))/80.0, 0.0, 1.0);
+    constexpr std::array<Color, 4> stops{{
+        {0.20f, 0.65f, 0.94f}, {0.21f, 0.79f, 0.66f},
+        {0.98f, 0.72f, 0.25f}, {0.96f, 0.34f, 0.27f}
+    }};
+    const double p = t * 3;
+    const int i = std::min(2, static_cast<int>(p));
+    const float f = static_cast<float>(p-i);
+    return {stops[i].r*(1-f)+stops[i+1].r*f,
+            stops[i].g*(1-f)+stops[i+1].g*f,
+            stops[i].b*(1-f)+stops[i+1].b*f};
+}
+void quad(Vec a, Vec b, Vec c, Vec d) {
+    normal(unit(cross(b-a, c-a)));
+    vertex(a); vertex(b); vertex(c); vertex(d);
+}
+void box(Vec p, Vec h, Color c, float shine = 32) {
+    const Vec v[]{
+        {p.x-h.x,p.y-h.y,p.z-h.z}, {p.x+h.x,p.y-h.y,p.z-h.z},
+        {p.x+h.x,p.y+h.y,p.z-h.z}, {p.x-h.x,p.y+h.y,p.z-h.z},
+        {p.x-h.x,p.y-h.y,p.z+h.z}, {p.x+h.x,p.y-h.y,p.z+h.z},
+        {p.x+h.x,p.y+h.y,p.z+h.z}, {p.x-h.x,p.y+h.y,p.z+h.z}
+    };
+    constexpr int faces[][4]{{0,3,2,1},{0,1,5,4},{1,2,6,5},
+                             {2,3,7,6},{3,0,4,7},{4,5,6,7}};
+    material(c, shine);
+    glBegin(GL_QUADS);
+    for (const auto& f : faces) quad(v[f[0]],v[f[1]],v[f[2]],v[f[3]]);
+    glEnd();
+}
+// Small generic cylinder in world/body coordinates, with explicit normals.
+void cylinder(Vec a, Vec b, double radius, Color c, int segments = 16) {
+    const Vec axis = unit(b-a);
+    const Vec u = unit(cross(axis, std::abs(axis.z) < .9 ?
+                                 Vec{0,0,1} : Vec{0,1,0}));
+    const Vec v = cross(axis, u);
+    material(c);
+    glBegin(GL_QUAD_STRIP);
+    for (int i=0; i<=segments; ++i) {
+        const double t = 2*pi*i/segments;
+        const Vec n = u*std::cos(t)+v*std::sin(t);
+        normal(n); vertex(b+n*radius); vertex(a+n*radius);
+    }
+    glEnd();
+    for (int end=0; end<2; ++end) {
+        const Vec center = end ? b : a;
+        normal(axis*(end ? 1 : -1));
+        glBegin(GL_TRIANGLE_FAN);
+        vertex(center);
+        for (int i=0; i<=segments; ++i) {
+            const double t = (end ? 1 : -1)*2*pi*i/segments;
+            vertex(center+(u*std::cos(t)+v*std::sin(t))*radius);
+        }
+        glEnd();
+    }
+}
+// Smooth solids are compiled into context-owned display lists.
+void ellipsoid(Vec p, Vec radii, Color c, int rings=16, int segments=32,
+               bool setMaterial=true) {
+    if (setMaterial) material(c);
+    for (int j=0; j<rings; ++j) {
+        glBegin(GL_QUAD_STRIP);
+        for (int i=0; i<=segments; ++i) for (int k : {j,j+1}) {
+            const double a=2*pi*i/segments, b=-pi/2+pi*k/rings;
+            const Vec n{std::cos(b)*std::cos(a),std::cos(b)*std::sin(a),std::sin(b)};
+            normal(unit({n.x/radii.x,n.y/radii.y,n.z/radii.z}));
+            vertex(p+Vec{radii.x*n.x,radii.y*n.y,radii.z*n.z});
+        }
+        glEnd();
+    }
+}
+void roundedHousing(Vec p, Vec h, Color c, double exponent=.45,
+                    bool setMaterial=true) {
+    auto signedPower=[](double a,double e) {
+        return std::copysign(std::pow(std::abs(a),e),a);
+    };
+    if (setMaterial) material(c);
+    constexpr int rings=20, segments=40;
+    for (int j=0; j<rings; ++j) {
+        glBegin(GL_QUAD_STRIP);
+        for (int i=0; i<=segments; ++i) for (int k : {j,j+1}) {
+            const double a=2*pi*i/segments,b=-pi/2+pi*k/rings;
+            const double cb=signedPower(std::cos(b),exponent);
+            const Vec q{cb*signedPower(std::cos(a),exponent),
+                        cb*signedPower(std::sin(a),exponent),
+                        signedPower(std::sin(b),exponent)};
+            normal(unit({signedPower(q.x,2/exponent-1)/h.x,
+                         signedPower(q.y,2/exponent-1)/h.y,
+                         signedPower(q.z,2/exponent-1)/h.z}));
+            vertex(p+Vec{h.x*q.x,h.y*q.y,h.z*q.z});
+        }
+        glEnd();
+    }
+}
+void torus(Vec p, Vec axis, double radius, double tube, Color c,
+           int rings=48, int sides=10) {
+    const Vec w=unit(axis);
+    const Vec u=unit(cross(w,std::abs(w.z)<.9 ? Vec{0,0,1} : Vec{0,1,0}));
+    const Vec v=cross(w,u);
+    material(c);
+    for (int j=0; j<rings; ++j) {
+        glBegin(GL_QUAD_STRIP);
+        for (int i=0; i<=sides; ++i) for (int k : {j,j+1}) {
+            const double a=2*pi*k/rings,b=2*pi*i/sides;
+            const Vec radial=u*std::cos(a)+v*std::sin(a);
+            const Vec n=radial*std::cos(b)+w*std::sin(b);
+            normal(n); vertex(p+radial*radius+n*tube);
+        }
+        glEnd();
+    }
+}
+void hose(std::initializer_list<Vec> points, double radius, Color c) {
+    auto previous=points.begin();
+    for (auto next=previous+1; next!=points.end(); ++next) {
+        cylinder(*previous,*next,radius,c,12);
+        ellipsoid(*next,{radius,radius,radius},c,6,12);
+        previous=next;
+    }
+}
+void lineStrip(const Vec* points, std::size_t count, Color c, float width=1) {
+    glDisable(GL_LIGHTING);
+    glLineWidth(width);
+    color(c);
+    glBegin(GL_LINE_STRIP);
+    for (std::size_t i=0; i<count; ++i) vertex(points[i]);
+    glEnd();
+    glLineWidth(1);
+    glEnable(GL_LIGHTING);
+}
+void ellipse(Vec center, double rx, double ry, Color c) {
+    color(c);
+    glBegin(GL_TRIANGLE_FAN);
+    vertex(center);
+    for (int i=0; i<=40; ++i) {
+        const double a = 2*pi*i/40;
+        vertex({center.x+rx*std::cos(a), center.y+ry*std::sin(a), center.z});
+    }
+    glEnd();
+}
+void lookAt(Vec eye, Vec target) {
+    const Vec f = unit(target-eye);
+    const Vec s = unit(cross(f, {0,0,1}));
+    const Vec u = cross(s, f);
+    const GLdouble matrix[]{s.x,u.x,-f.x,0, s.y,u.y,-f.y,0,
+                            s.z,u.z,-f.z,0, 0,0,0,1};
+    glMultMatrixd(matrix);
+    glTranslated(-eye.x, -eye.y, -eye.z);
+}
+
+struct MeshVertex { GLfloat position[3], normal[3]; };
+struct Face {
+    std::array<MeshVertex,4> vertices;
+    Vec center;
+    bool window;
+};
+using Shell = std::vector<Face>;
+double hoodHeight(double x) {
+    return 1.045-.165*std::pow(std::clamp((x-1.10)/1.35,0.,1.),1.35);
+}
+double bodyWidth(double x) {
+    const double f=std::exp(-std::pow((x-wheelX)/.55,2));
+    const double r=std::exp(-std::pow((x+wheelX)/.60,2));
+    return .956+.104*(f+r)-.046*std::pow(std::abs(x)/2.45,8);
+}
+double archBottom(double x) {
+    double z = .30;
+    for (double axle : {-wheelX,wheelX}) {
+        const double dx = x-axle;
+        if (std::abs(dx) < .475)
+            z=std::max(z,wheelZ+std::sqrt(.475*.475-dx*dx));
+    }
+    return z;
+}
+double deckHeight(double x) {
+    return x>1.10 ? hoodHeight(x) :
+        1.045-.090*std::pow(std::max(0.,(-x-1.55)/.90),1.5);
+}
+Vec bodySurface(double x,double t) {
+    const double w=bodyWidth(x), low=archBottom(x), top=deckHeight(x);
+    double y=0,z=0;
+    if (t<.25 || t>.75) {
+        const double u=t<.25 ? t*4 : (1-t)*4;
+        const double side=t<.25 ? -1. : 1.;
+        y=side*w*(.974+.026*std::sin(pi*u/2));
+        // Restrained concave lower door surfacing; wheel arches remain open.
+        y-=side*.025*std::sin(pi*u)*std::exp(-std::pow(x/.85,4));
+        z=low+(top-.065-low)*u;
+    } else {
+        const double a=(t-.25)*2*pi;
+        y=-w*std::cos(a);
+        z=top-.065+.125*std::sin(a);
+        // Two actual bonnet ridges, not just painted straight lines.
+        if (x>1.10)
+            z+=.018*std::exp(-std::pow((std::abs(y)-.40)/.075,2))*
+                std::sin(pi*std::clamp((x-1.10)/1.35,0.,1.));
+    }
+    return {x,y,z};
+}
+template<class Surface>
+void patch(Shell& shell,int rows,int columns,Surface surface,bool window=false,
+           bool reverse=false) {
+    auto makeVertex=[&](double u,double v) {
+        constexpr double h=1e-4;
+        const Vec p=surface(u,v);
+        const double u0=std::max(0.,u-h), u1=std::min(1.,u+h);
+        const double v0=std::max(0.,v-h), v1=std::min(1.,v+h);
+        Vec n=unit(cross(surface(u1,v)-surface(u0,v),
+                         surface(u,v1)-surface(u,v0)));
+        if (reverse) n=n*-1;
+        return MeshVertex{{static_cast<float>(p.x),static_cast<float>(p.y),static_cast<float>(p.z)},
+                          {static_cast<float>(n.x),static_cast<float>(n.y),static_cast<float>(n.z)}};
+    };
+    for (int i=0; i<rows; ++i) for (int j=0; j<columns; ++j) {
+        const double u0=static_cast<double>(i)/rows, u1=static_cast<double>(i+1)/rows;
+        const double v0=static_cast<double>(j)/columns, v1=static_cast<double>(j+1)/columns;
+        Face face{{makeVertex(u0,v0),makeVertex(u1,v0),
+                   makeVertex(u1,v1),makeVertex(u0,v1)},
+                  (surface(u0,v0)+surface(u1,v0)+surface(u1,v1)+surface(u0,v1))*.25,window};
+        if (reverse) std::reverse(face.vertices.begin(),face.vertices.end());
+        shell.push_back(face);
+    }
+}
+// 9,760 cached quads / 39,040 vertices. Curved sides, bonnet and roof have
+// per-vertex finite-difference normals. There is a real cabin opening below the
+// greenhouse: no opaque bonnet/deck spans the seats in inspection mode.
+// Dimensions are authored assumptions, not an exact G80 mesh or factory CAD.
+const Shell& shellGeometry() {
+    static const Shell shell = [] {
+        Shell result;
+        result.reserve(9760);
+        constexpr std::array<double,4> ends{{-2.45,-1.55,1.10,2.45}};
+        constexpr std::array<int,3> counts{{27,80,37}};
+        for (std::size_t band=0; band<counts.size(); ++band) {
+            for (int strip=0; strip<48; ++strip) {
+                if (band==1 && strip>=16 && strip<32) continue;
+                patch(result,counts[band],1,[=](double u,double v) {
+                    return bodySurface(ends[band]+(ends[band+1]-ends[band])*u,
+                                       (strip+v)/48.);
+                });
+            }
+        }
+        // Crown roof: 40 longitudinal x 24 lateral samples, no coarse rings.
+        patch(result,40,24,[](double u,double v) {
+            const double lateral=2*v-1;
+            return Vec{-1.06+1.50*u,lateral*(.70+.025*std::sin(pi*u)),
+                1.47+.082*std::sin(pi*u)+.055*(1-lateral*lateral)};
+        });
+        patch(result,20,24,[](double u,double v) {
+            const double lateral=2*v-1;
+            return Vec{.44+.66*u,lateral*(.70+.14*u),
+                1.47-.425*u+(.055-.020*u)*(1-lateral*lateral)+.018*std::sin(pi*u)};
+        },true);
+        patch(result,16,24,[](double u,double v) {
+            const double lateral=2*v-1;
+            return Vec{-1.55+.49*u,lateral*(.84-.14*u),
+                1.045+.425*u+(.035+.020*u)*(1-lateral*lateral)+.016*std::sin(pi*u)};
+        },true);
+        for (double s : {-1.,1.}) {
+            for (int door=0; door<2; ++door) {
+                patch(result,24,12,[=](double u,double v) {
+                    const Vec lower=door==0 ?
+                        Vec{-.24+1.23*u,s*(.87-.04*u),1.045} :
+                        Vec{-1.42+1.08*u,s*(.835+.035*u),1.045};
+                    const Vec upper=door==0 ?
+                        Vec{-.24+.65*u,s*(.723-.019*u),1.535-.09*u} :
+                        Vec{-.99+.65*u,s*(.704+.019*u),1.445+.09*u};
+                    return lower*(1-v)+upper*v+Vec{0,s*.012*std::sin(pi*u)*std::sin(pi*v),0};
+                },true,s>0);
+            }
+        }
+        for (double x : {-2.45,2.45}) {
+            patch(result,12,48,[=](double u,double v) {
+                const Vec edge=bodySurface(x,v);
+                return Vec{x,edge.y,.30+(edge.z-.30)*u};
+            },false,x>0);
+        }
+        return result;
+    }();
+    return shell;
+}
+void drawMesh(const MeshVertex* vertices,std::size_t count) {
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_NORMAL_ARRAY);
+    glVertexPointer(3,GL_FLOAT,sizeof(MeshVertex),vertices->position);
+    glNormalPointer(GL_FLOAT,sizeof(MeshVertex),vertices->normal);
+    glDrawArrays(GL_QUADS,0,static_cast<GLsizei>(count));
+    glDisableClientState(GL_NORMAL_ARRAY);
+    glDisableClientState(GL_VERTEX_ARRAY);
+}
+void drawTrim(bool structure) {
+    const Color trim = structure ? Color{.40f,.56f,.66f} : dark;
+    // Four arched lips follow the exact side-panel cutout, not a dark box.
+    for (double x : {-wheelX,wheelX}) for (double s : {-1.,1.}) {
+        std::array<Vec,33> lip{};
+        for (std::size_t i=0; i<lip.size(); ++i) {
+            const double a = pi*i/(lip.size()-1);
+            const double xx=x+.479*std::cos(a);
+            lip[i]={xx,s*(bodyWidth(xx)+.004),wheelZ+.479*std::sin(a)};
+        }
+        lineStrip(lip.data(),lip.size(),trim,2);
+    }
+    for (double s : {-1.,1.}) {
+        // Continuous sill and two separate door outlines/handles per side.
+        roundedHousing({0,s*.957,.32},{.91,.045,.046},blue);
+        for (double seam : {-1.18,-.27,.86}) {
+            const double w = bodyWidth(seam)+.009;
+            const Vec points[]{{seam,s*w,1.00},{seam,s*w,.70},
+                               {seam-.035,s*w,.43}};
+            lineStrip(points,3,trim);
+        }
+        const Vec belt[]{{-1.50,s*.85,1.046},{-.30,s*.88,1.050},
+                         {.82,s*.85,1.049},{1.10,s*.84,1.045}};
+        lineStrip(belt,4,metal,1.5f);
+        for (double x : {-.79,.22})
+            roundedHousing({x,s*(bodyWidth(x)+.01),.90},{.095,.018,.018},metal);
+        // A/B/C pillars, window borders, mirrors; no badges or branded trim.
+        cylinder({1.10,s*.84,1.045},{.44,s*.70,1.47},.024,blue);
+        cylinder({-1.55,s*.84,1.045},{-1.06,s*.70,1.47},.037,blue);
+        cylinder({-.29,s*.874,1.045},{-.29,s*.727,1.54},.036,dark);
+        const Vec topRail[]{{-1.06,s*.70,1.47},{-.66,s*.719,1.531},
+                            {-.29,s*.725,1.552},{.08,s*.719,1.529},{.44,s*.70,1.47}};
+        lineStrip(topRail,5,trim,2);
+        cylinder({.72,s*.86,1.05},{.65,s*1.06,1.08},.025,dark);
+        ellipsoid({.62,s*1.115,1.105},{.15,.13,.062},blue,12,24);
+        ellipsoid({.493,s*1.13,1.105},{.013,.090,.040},glass,10,24);
+        // Restrained surface reflection rather than an external texture.
+        const Vec reflection[]{{-.88,s*.719,1.42},{-.50,s*.745,1.35},
+                                {-.37,s*.748,1.34}};
+        lineStrip(reflection,3,{.30f,.47f,.58f},1);
+    }
+    // Bonnet crease pair and trunk spoiler.
+    for (double s : {-1.,1.}) {
+        std::array<Vec,17> crease{};
+        for (std::size_t i=0; i<crease.size(); ++i) {
+            const double x=1.13+1.20*i/(crease.size()-1);
+            crease[i]={x,s*.40,hoodHeight(x)+.055};
+        }
+        lineStrip(crease.data(),crease.size(),{.12f,.39f,.68f});
+    }
+    roundedHousing({-2.24,0,1.007},{.085,.84,.024},blue);
+    roundedHousing({2.41,0,.305},{.10,.95,.038},dark);
+    for (double s : {-1.,1.}) {
+        // Original tall twin openings: stretched superellipse borders,
+        // horizontal slats + fine crossed mesh, deliberately no badges.
+        roundedHousing({2.46,s*.245,.640},{.050,.221,.296},blue);
+        roundedHousing({2.499,s*.245,.642},{.010,.200,.273},dark);
+        glDisable(GL_LIGHTING);
+        color({.11f,.15f,.18f});
+        glBegin(GL_LINES);
+        for (int row=0; row<14; ++row) for (int col=0; col<9; ++col) {
+            const double yy=-.16+col*.04,zz=.414+row*.034;
+            if (std::pow(std::abs(yy)/.19,4)+std::pow(std::abs(zz-.642)/.258,4)>1) continue;
+            vertex({2.511,s*.245+yy-.012,zz-.012});
+            vertex({2.511,s*.245+yy+.012,zz+.012});
+            vertex({2.511,s*.245+yy-.012,zz+.012});
+            vertex({2.511,s*.245+yy+.012,zz-.012});
+        }
+        glEnd();
+        glEnable(GL_LIGHTING);
+        for (int rib=0; rib<8; ++rib) {
+            const double z=.417+rib*.061;
+            const double half=.186*std::pow(1-std::pow(std::abs(z-.642)/.265,4),.25);
+            roundedHousing({2.518,s*.245,z},{.009,half,.008},{.23f,.28f,.32f});
+        }
+        // Broad side air scoop bounded by swept blue bumper cheeks.
+        roundedHousing({2.441,s*.748,.503},{.055,.230,.151},blue);
+        roundedHousing({2.493,s*.758,.503},{.009,.180,.111},dark);
+        for (int rib=0; rib<4; ++rib)
+            box({2.506,s*.758,.437+rib*.043},{.008,.162,.004},{.14f,.18f,.21f});
+        hose({{2.49,s*.56,.63},{2.51,s*.55,.42},{2.46,s*.62,.33}},
+             .026,blue);
+        roundedHousing({2.459,s*.741,.832},{.027,.219,.053},dark);
+        roundedHousing({2.480,s*.742,.835},{.012,.200,.035},glass);
+        for (double y : {.625,.825}) {
+            const Vec led[]{{2.501,s*(y-.060),.853},{2.502,s*(y-.050),.813},
+                            {2.502,s*(y+.041),.814},{2.501,s*(y+.061),.850}};
+            lineStrip(led,4,{.88f,.96f,1.f},2.5f);
+        }
+        const Vec brow[]{{2.502,s*.555,.865},{2.503,s*.724,.873},{2.49,s*.937,.850}};
+        lineStrip(brow,3,{.68f,.84f,.93f},1.5f);
+        // Rear hooked light signature and subtle rear-deck shut line.
+        roundedHousing({-2.455,s*.70,.873},{.025,.241,.050},{.21f,.025f,.035f});
+        const Vec rearLed[]{{-2.483,s*.925,.886},{-2.487,s*.73,.896},
+                            {-2.487,s*.50,.880},{-2.487,s*.50,.852},
+                            {-2.487,s*.67,.852}};
+        lineStrip(rearLed,5,{.98f,.13f,.12f},3);
+    }
+    roundedHousing({-2.40,0,.38},{.10,.91,.10},dark);
+    for (double y : {-.63,-.44,.44,.63}) {
+        cylinder({-2.35,y,.34},{-2.53,y,.34},.064,metal,20);
+        cylinder({-2.532,y,.34},{-2.538,y,.34},.048,dark,20);
+    }
+    for (double y : {-.28,0.,.28})
+        box({-2.43,y,.31},{.11,.012,.08},dark);
+}
+
+void drawWheelGeometry() {
+    constexpr std::array<std::array<double,2>,9> profile{{
+        {{.238,-.148}},{{.302,-.150}},{{.337,-.123}},{{.350,-.080}},
+        {{.350,.080}},{{.337,.123}},{{.302,.150}},{{.238,.148}},{{.238,-.148}}
+    }};
+    material({.035f,.041f,.047f},8);
+    for (std::size_t j=1; j<profile.size(); ++j) {
+        const double dr=profile[j][0]-profile[j-1][0];
+        const double dy=profile[j][1]-profile[j-1][1];
+        glBegin(GL_QUAD_STRIP);
+        for (int i=0; i<=72; ++i) {
+            const double a=2*pi*i/72;
+            normal(unit({dy*std::cos(a),-dr,dy*std::sin(a)}));
+            for (std::size_t k : {j-1,j})
+                vertex({profile[k][0]*std::cos(a),profile[k][1],
+                        profile[k][0]*std::sin(a)});
+        }
+        glEnd();
+    }
+    // Narrow groove rings/short tread bars emphasize rotation without texture.
+    glDisable(GL_LIGHTING);
+    color({.018f,.024f,.03f});
+    glBegin(GL_LINES);
+    for (int i=0; i<72; ++i) {
+        const double a=2*pi*i/72;
+        for (double lane : {-.061,0.,.061}) {
+            vertex({.351*std::cos(a),lane-.020,.351*std::sin(a)});
+            vertex({.351*std::cos(a+.025),lane+.018,.351*std::sin(a+.025)});
+        }
+    }
+    glEnd();
+    glEnable(GL_LIGHTING);
+    // Hollow barrel: no solid cylinder front face hiding discs/spoke voids.
+    material({.16f,.20f,.24f});
+    glBegin(GL_QUAD_STRIP);
+    for (int i=0; i<=72; ++i) {
+        const double a=2*pi*i/72;
+        normal({-std::cos(a),0,-std::sin(a)});
+        vertex({.237*std::cos(a),-.145,.237*std::sin(a)});
+        vertex({.237*std::cos(a),.145,.237*std::sin(a)});
+    }
+    glEnd();
+    for (double s : {-1.,1.}) {
+        cylinder({0,s*.100,0},{0,s*.111,0},.207,{.46f,.50f,.54f},64);
+        glDisable(GL_LIGHTING);
+        color({.13f,.16f,.19f});
+        glPointSize(2);
+        glBegin(GL_POINTS);
+        for (int i=0; i<24; ++i) {
+            const double a=2*pi*i/24;
+            vertex({.175*std::cos(a),s*.113,.175*std::sin(a)});
+            vertex({.147*std::cos(a+.052),s*.113,.147*std::sin(a+.052)});
+        }
+        glEnd();
+        glPointSize(1);
+        glEnable(GL_LIGHTING);
+        material(metal,84);
+        glBegin(GL_QUADS);
+        for (int spoke=0; spoke<5; ++spoke) for (double split : {-.105,.105}) {
+            const double a=2*pi*spoke/5+split;
+            // Tapered swept split spokes with depth, not ten round sticks.
+            auto p=[&](double r,double da,double depth) {
+                return Vec{r*std::cos(a+da),s*depth,r*std::sin(a+da)};
+            };
+            const Vec a0=p(.055,-.065,.162), b0=p(.233,.060,.156);
+            const Vec c0=p(.233,.136,.156), d0=p(.055,.115,.162);
+            quad(a0,b0,c0,d0);
+            quad(a0+Vec{0,-s*.017,0},a0,d0,d0+Vec{0,-s*.017,0});
+            quad(b0,c0,c0+Vec{0,-s*.017,0},b0+Vec{0,-s*.017,0});
+        }
+        glEnd();
+        cylinder({0,s*.163,0},{0,s*.177,0},.055,{.32f,.40f,.46f},20);
+        for (int lug=0; lug<5; ++lug) {
+            const double a=2*pi*lug/5;
+            cylinder({.037*std::cos(a),s*.179,.037*std::sin(a)},
+                     {.037*std::cos(a),s*.184,.037*std::sin(a)},.008,metal,8);
+        }
+        torus({0,s*.156,0},{0,1,0},.240,.009,metal,72,8);
+        torus({0,s*.144,0},{0,1,0},.224,.004,{.29f,.36f,.42f},72,6);
+    }
+}
+void drawTireThermal(double x, double y, double k) {
+    if (!validTemperature(k)) return;
+    glDisable(GL_LIGHTING);
+    color(temperatureColor(k));
+    glLineWidth(2);
+    glBegin(GL_LINES);
+    const double side=y+std::copysign(.178,y);
+    for (int i=0; i<48; ++i) {
+        if (i%4==3) continue;
+        for (int end=0; end<2; ++end) {
+            const double a=2*pi*(i+end)/48;
+            vertex({x+.379*std::cos(a),side,wheelZ+.379*std::sin(a)});
+        }
+    }
+    glEnd();
+    glLineWidth(1);
+    glEnable(GL_LIGHTING);
+}
+void drawSuspension() {
+    for (double x : {-wheelX,wheelX}) for (double s : {-1.,1.}) {
+        const Vec hub{x,s*.86,wheelZ};
+        const Vec tower{x-.055,s*.70,.92};
+        cylinder({x,s*.81,.37},tower,.029,metal,16);
+        cylinder({x,s*.81,.52},tower,.044,{.26f,.32f,.36f},16);
+        // Static coil and wishbones; no claimed hardpoints or articulation.
+        std::array<Vec,121> coil{};
+        for (std::size_t i=0; i<coil.size(); ++i) {
+            const double u=static_cast<double>(i)/(coil.size()-1);
+            const Vec p=Vec{x,s*.80,.52}*(1-u)+tower*u;
+            coil[i]=p+Vec{.072*std::cos(u*12*pi),.072*std::sin(u*12*pi),0};
+        }
+        lineStrip(coil.data(),coil.size(),{.63f,.70f,.73f},2);
+        cylinder({x-.23,s*.38,.30},hub,.025,{.32f,.39f,.44f},12);
+        cylinder({x+.22,s*.38,.30},hub,.025,{.32f,.39f,.44f},12);
+        cylinder({x-.14,s*.48,.48},{x,s*.80,.48},.018,metal,12);
+        roundedHousing({x,s*.855,.35},{.055,.032,.095},{.28f,.34f,.39f});
+    }
+}
+void drawCabin() {
+    const Color leather{.105f,.123f,.142f}, bolster{.055f,.070f,.082f};
+    roundedHousing({-.25,0,.43},{1.20,.76,.035},dark);
+    for (double s : {-1.,1.}) {
+        // Two sculpted bucket seats: rake, bolsters, shoulder wings/headrests.
+        glPushMatrix();
+        glTranslated(-.08,s*.46,.57);
+        roundedHousing({0,0,0},{.255,.255,.075},leather,.65);
+        ellipsoid({.03,-.222,.040},{.24,.047,.074},bolster,12,24);
+        ellipsoid({.03,.222,.040},{.24,.047,.074},bolster,12,24);
+        glPushMatrix();
+        glTranslated(-.205,0,.265);
+        glRotated(-12,0,1,0);
+        roundedHousing({0,0,0},{.070,.230,.285},leather,.65);
+        ellipsoid({.035,-.215,.03},{.09,.075,.25},bolster,16,24);
+        ellipsoid({.035,.215,.03},{.09,.075,.25},bolster,16,24);
+        roundedHousing({-.005,0,.345},{.065,.144,.105},leather,.68);
+        for (double y : {-.105,.105}) {
+            roundedHousing({.073,y,.198},{.008,.036,.029},dark);
+            const Vec stitch[]{{.077,y,-.19},{.081,y,.08},{.075,y,.16}};
+            lineStrip(stitch,3,{.32f,.39f,.43f});
+        }
+        glPopMatrix();
+        glPopMatrix();
+        // Rear bench has sculpted paired pads, seatbelt detail, and headrests.
+        roundedHousing({-.97,s*.44,.57},{.27,.27,.070},leather,.65);
+        roundedHousing({-1.21,s*.43,.80},{.082,.27,.235},leather,.65);
+        roundedHousing({-1.25,s*.43,1.095},{.066,.12,.074},leather,.70);
+        const Vec belt[]{{-1.29,s*.62,1.03},{-1.12,s*.47,.76},{-.95,s*.28,.61}};
+        lineStrip(belt,3,{.21f,.24f,.27f},2);
+        roundedHousing({-.27,s*.802,.75},{.98,.028,.21},bolster,.55);
+        roundedHousing({-.03,s*.774,.745},{.22,.020,.035},leather);
+        cylinder({.02,s*.759,.83},{.12,s*.759,.86},.011,metal,10);
+    }
+    // Low central tunnel/console with controls and circular cupholder wells.
+    roundedHousing({.03,0,.62},{.55,.142,.090},bolster);
+    roundedHousing({-.30,0,.735},{.20,.151,.045},leather);
+    for (double x : {-.03,.12})
+        torus({x,0,.718},{0,0,1},.053,.008,metal,24,8);
+    roundedHousing({.37,0,.765},{.040,.045,.048},metal,.70);
+    cylinder({.29,.073,.716},{.29,.073,.728},.031,metal,16);
+    // Curved dashboard/screen surfaces, original graphics, Japan RHD.
+    roundedHousing({.73,0,.995},{.19,.735,.072},leather,.55);
+    roundedHousing({.588,-.15,1.075},{.022,.445,.095},dark);
+    roundedHousing({.561,-.15,1.075},{.007,.418,.072},{.09f,.20f,.26f});
+    for (double y : {-.60,.10,.55}) {
+        roundedHousing({.555,y,.969},{.012,.10,.018},dark);
+        for (int fin=0; fin<4; ++fin)
+            box({.539,y-.075+fin*.05,.969},{.004,.003,.011},metal);
+    }
+    // Steering is on body -Y (right), never mirrored into a left-hand layout.
+    cylinder({.68,-.46,.89},{.44,-.46,1.025},.028,dark,16);
+    const Vec center{.395,-.46,1.065};
+    torus(center,{1,0,.28},.145,.018,bolster,48,10);
+    roundedHousing(center,{.030,.061,.045},leather,.70);
+    for (Vec end : {Vec{.395,-.33,1.065},Vec{.395,-.59,1.065},Vec{.421,-.46,.941}})
+        cylinder(center,end,.015,{.36f,.42f,.46f},12);
+    for (double y : {-.51,-.42}) {
+        const Vec tick[]{{.548,y,1.116},{.548,y+.03,1.113},{.548,y+.05,1.090}};
+        lineStrip(tick,3,{.37f,.75f,.82f});
+    }
+}
+void drawStructure(bool electric,bool awd) {
+    box({0,0,.29},{1.82,.69,.045},{.17f,.21f,.25f});
+    for (double y : {-.64,.64})
+        box({0,y,.38},{1.87,.035,.055},metal);
+    if (electric) {
+        box({-.10,0,.38},{1.28,.56,.065},{.20f,.39f,.45f});
+        cylinder({-1.39,-.28,.43},{-1.39,.28,.43},.16,{.29f,.46f,.54f},24);
+    } else {
+        // Longitudinal inline-six crankcase + cylinder bank and layered cover.
+        roundedHousing({1.11,0,.60},{.54,.215,.135},{.40f,.46f,.49f});
+        for (int i=0; i<6; ++i) {
+            const double x=.66+i*.18;
+            cylinder({x,0,.62},{x,0,.80},.080,{.47f,.52f,.55f},20);
+            // Curved intake runners and six warm-metal exhaust branches.
+            hose({{x,.14,.79},{x,.28,.86},{x,.39,.80},{x,.43,.70}},
+                 .028,{.29f,.36f,.40f});
+            hose({{x,-.15,.73},{x,-.28,.67},{x,-.36,.61}},
+                 .023,{.48f,.39f,.29f});
+        }
+        roundedHousing({1.11,.43,.70},{.51,.090,.080},{.22f,.28f,.32f});
+        roundedHousing({1.11,0,.835},{.555,.224,.065},dark);
+        roundedHousing({1.11,0,.892},{.495,.183,.028},{.29f,.35f,.40f});
+        for (double y : {-.085,0.,.085})
+            cylinder({.72,y,.924},{1.48,y,.924},.008,metal,12);
+        cylinder({1.50,.11,.927},{1.50,.11,.942},.030,dark,16);
+        for (double x : {.86,1.39}) {
+            torus({x,-.435,.68},{0,1,0},.080,.036,{.51f,.47f,.42f},32,12);
+            ellipsoid({x,-.445,.73},{.105,.100,.081},metal,16,24);
+            cylinder({x,-.52,.73},{x,-.555,.73},.062,dark,24);
+            torus({x,-.557,.73},{0,1,0},.059,.010,metal,32,8);
+            for (int blade=0; blade<7; ++blade) {
+                const double a=2*pi*blade/7;
+                cylinder({x,-.558,.73},{x+.047*std::cos(a),-.558,.73+.047*std::sin(a)},
+                         .006,metal,8);
+            }
+            hose({{x,-.46,.64},{x+.15,-.57,.59},{x+.26,-.51,.48}},
+                 .031,{.46f,.40f,.32f});
+        }
+        // Radiator/fan, airbox, bent boost/coolant hoses and strut braces.
+        roundedHousing({1.88,0,.685},{.055,.63,.22},dark);
+        for (int rib=0; rib<23; ++rib)
+            cylinder({1.943,-.575+rib*.052,.49},{1.943,-.575+rib*.052,.88},
+                     .006,{.36f,.43f,.46f},8);
+        for (double y : {-.30,.30}) {
+            torus({1.809,y,.685},{1,0,0},.174,.012,metal,40,8);
+            cylinder({1.80,y,.685},{1.78,y,.685},.037,dark,16);
+            for (int blade=0; blade<8; ++blade) {
+                const double a=2*pi*blade/8;
+                cylinder({1.791,y,.685},{1.791,y+.15*std::cos(a),.685+.15*std::sin(a)},
+                         .014,{.25f,.31f,.34f},8);
+            }
+        }
+        roundedHousing({1.59,.66,.73},{.23,.13,.095},dark);
+        hose({{1.63,.56,.79},{1.78,.42,.82},{1.69,.23,.81},{1.55,.18,.83}},.048,dark);
+        hose({{1.55,-.48,.77},{1.73,-.58,.81},{1.93,-.50,.69}},.042,{.23f,.29f,.33f});
+        hose({{1.82,.49,.59},{1.65,.53,.52},{1.46,.24,.55}},.026,dark);
+        for (double s : {-1.,1.}) {
+            cylinder({wheelX,s*.69,.94},{.68,0,.97},.017,metal,16);
+            cylinder({wheelX,s*.69,.94},{1.01,s*.27,.98},.016,metal,16);
+            torus({wheelX,s*.69,.936},{0,0,1},.074,.014,metal,24,8);
+        }
+        // Bellhousing, tapered gearbox, rear shaft with universal joints.
+        roundedHousing({.45,0,.57},{.15,.14,.12},{.40f,.46f,.50f},.70);
+        roundedHousing({.13,0,.51},{.20,.115,.090},{.31f,.38f,.44f},.70);
+        cylinder({-.10,0,.44},{-1.39,0,.44},.032,metal,20);
+        for (double x : {-.16,-.66,-1.20})
+            torus({x,0,.44},{1,0,0},.042,.009,metal,20,8);
+        if (awd) {
+            roundedHousing({-.08,-.13,.46},{.105,.16,.080},{.40f,.45f,.48f},.70);
+            cylinder({-.04,-.23,.44},{wheelX,-.23,.44},.027,metal,20);
+            roundedHousing({wheelX,0,.43},{.11,.19,.090},{.35f,.42f,.46f},.70);
+            cylinder({wheelX,-.23,.44},{wheelX,-.13,.43},.039,metal,16);
+            for (double s : {-1.,1.}) {
+                cylinder({wheelX,s*.15,.43},{wheelX,s*.89,wheelZ},.031,metal,16);
+                for (double y : {.28,.78})
+                    cylinder({wheelX,s*(y-.035),.39},{wheelX,s*(y+.035),.39},
+                             .049,dark,16);
+            }
+        }
+    }
+    roundedHousing({-wheelX,0,.43},{.16,.20,.11},{.30f,.36f,.43f},.65);
+    for (double s : {-1.,1.})
+        cylinder({-wheelX,s*.12,.43},{-wheelX,s*.92,wheelZ},.038,metal);
+    // Crossmember is not a driven axle for legacy ICE or the RWD EV.
+    cylinder({wheelX,-.87,.38},{wheelX,.87,.38},.026,{.24f,.29f,.33f});
+    drawSuspension();
+}
+void drawEngineHeatSurface(Color c) {
+    // Material remains dynamic; the rounded single-node annotation geometry
+    // is cached. Does not infer cylinder/fuel/air chemistry or temperature fields.
+    roundedHousing({1.11,0,.898},{.486,.175,.028},c,.45,false);
+}
+
+void drawSky() {
+    glDisable(GL_LIGHTING);
+    glDisable(GL_DEPTH_TEST);
+    glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(-1,1,-1,1,-1,1);
+    glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+    glBegin(GL_QUADS);
+    glColor3f(.78f,.84f,.88f); glVertex2d(-1,-1); glVertex2d(1,-1);
+    glColor3f(.19f,.34f,.51f); glVertex2d(1,1); glVertex2d(-1,1);
+    glEnd();
+    glEnable(GL_DEPTH_TEST);
+}
+void drawTree(double x,double y,double height) {
+    cylinder({x,y,0},{x,y,height*.65},.105,{.25f,.23f,.19f},8);
+    for (int layer=0; layer<3; ++layer) {
+        const double z=height*(.35+.18*layer);
+        const double radius=height*(.25-.045*layer);
+        material({.13f+.015f*layer,.26f+.02f*layer,.21f},4);
+        glBegin(GL_TRIANGLE_FAN);
+        normal({0,0,1}); vertex({x,y,z+height*.38});
+        for (int i=0; i<=12; ++i) {
+            const double a=2*pi*i/12;
+            normal(unit({std::cos(a),std::sin(a),radius/(height*.38)}));
+            vertex({x+radius*std::cos(a),y+radius*std::sin(a),z});
+        }
+        glEnd();
+    }
+}
+void drawRoad(double position) {
+    // Render-origin rebasing: camera and car never jump. Every road marking,
+    // post and tree is tied to longitudinal world position, not paint count.
+    // All driving surfaces stay at Z=0, matching the flat-road solver.
+    material({.20f,.29f,.25f},2);
+    glBegin(GL_QUADS);
+    quad({-900,-900,-.025},{900,-900,-.025},{900,900,-.025},{-900,900,-.025});
+    glEnd();
+    material({.32f,.34f,.35f},3);
+    glBegin(GL_QUADS);
+    quad({-900,-7.3,-.012},{900,-7.3,-.012},{900,7.3,-.012},{-900,7.3,-.012});
+    glEnd();
+    material({.15f,.165f,.18f},5);
+    glBegin(GL_QUADS);
+    quad({-900,-5.4,0},{900,-5.4,0},{900,5.4,0},{-900,5.4,0});
+    glEnd();
+    glDisable(GL_LIGHTING);
+    color({.74f,.76f,.73f});
+    glBegin(GL_QUADS);
+    for (double y : {-5.25,5.25})
+        quad({-900,y-.045,.007},{900,y-.045,.007},
+             {900,y+.045,.007},{-900,y+.045,.007});
+    const double dash=wrap(position,9);
+    for (int i=-35; i<=35; ++i) for (double y : {-1.8,1.8}) {
+        const double x=i*9-dash;
+        quad({x,y-.065,.008},{x+4,y-.065,.008},
+             {x+4,y+.065,.008},{x,y+.065,.008});
+    }
+    // Sparse deterministic aggregate speckles, not a third-party texture.
+    glPointSize(1);
+    color({.25f,.27f,.28f});
+    glBegin(GL_POINTS);
+    const double grain=wrap(position,6);
+    const double grainTile=std::floor(position/6);
+    for (int i=-20; i<=20; ++i) for (int j=0; j<18; ++j) {
+        const auto tile=static_cast<std::uint32_t>(wrap(grainTile+i,65536));
+        const auto hash=tile*917u+static_cast<std::uint32_t>(j)*313u;
+        vertex({i*6-grain+(hash%53)*.10,-5.05+(hash%101)*.10,.004});
+    }
+    glEnd();
+    glEnable(GL_LIGHTING);
+    for (double s : {-1.,1.}) {
+        box({0,s*7.75,.71},{315,.07,.10},{.46f,.51f,.53f});
+        box({0,s*7.75,.49},{315,.05,.025},{.36f,.41f,.44f});
+        const double post=wrap(position,6);
+        for (int i=-30; i<=30; ++i) {
+            const double x=i*6-post;
+            box({x,s*7.78,.34},{.045,.045,.34},{.39f,.44f,.46f});
+            box({x,s*7.67,.81},{.045,.014,.042},{.86f,.87f,.75f});
+        }
+        const double treePhase=wrap(position,22);
+        // Small, bounded hashed variation follows each world tile through
+        // rebasing. fmod before integer conversion also handles huge positions.
+        const double tile=std::floor(position/22);
+        for (int i=-11; i<=11; ++i) {
+            const auto id=static_cast<std::uint32_t>(wrap(tile+i,65536));
+            const auto hash=id*1664525u+1013904223u;
+            drawTree(i*22-treePhase,s*(12.5+(hash%43)*.19),3.5+(hash%29)*.06);
+            drawTree(i*22-treePhase+8,s*(30+(hash%31)*.31),5.0+(hash%19)*.09);
+        }
+    }
+}
+void drawContactShadows() {
+    // Planar presentation occlusion, not a physics contact/pressure solution.
+    // Tire footprints lie on the actual flat ground below the four wheels.
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    for (int layer=5; layer>=0; --layer)
+        ellipse({-.08,0,.010},2.08+.08*layer,.82+.045*layer,{.02f,.035f,.05f,.035f});
+    for (double x : {-wheelX,wheelX}) for (double y : {-wheelY,wheelY})
+        ellipse({x,y,.011},.20,.16,{.015f,.023f,.03f,.30f});
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glEnable(GL_LIGHTING);
+}
+
+struct ForceGlyph {
+    const char* name;
+    double force;
+    Vec anchor, axis;
+    Color tint;
+};
+std::array<ForceGlyph,6> forces(const vehicle::Snapshot& s,
+                              const std::optional<vehicle::ExtendedSnapshot>& extended) {
+    if (extended) return {{
+        {"Front tire +X",extended->axles[0].longitudinalForceN,{wheelX,-1.52,.16},{1,0,0},{.27f,.87f,.65f}},
+        {"Rear tire +X",extended->axles[1].longitudinalForceN,{-wheelX,-1.91,.16},{1,0,0},{.97f,.65f,.32f}},
+        {"Domain +X",extended->domainReactionN,{0,-2.30,.16},{1,0,0},{.90f,.72f,.48f}},
+        {"Aero +X",s.aeroForceN,{.20,1.53,1.10},{1,0,0},{.30f,.74f,1.f}},
+        {"Weight +Z",s.gravityForceN,{-.30,2.02,1.40},{0,0,1},{1.f,.78f,.30f}},
+        {"Support +Z",s.normalForceN,{-.30,2.43,.08},{0,0,1},{.74f,.63f,.98f}}
+    }};
+    return {{
+        {"Drive +X",s.driveForceN,{0,-1.52,.16},{1,0,0},{.27f,.87f,.65f}},
+        {"Brake +X",s.brakeForceN,{0,-1.91,.16},{1,0,0},{.97f,.43f,.32f}},
+        {"Roll +X",s.rollingForceN,{0,-2.30,.16},{1,0,0},{.90f,.72f,.48f}},
+        {"Aero +X",s.aeroForceN,{.20,1.53,1.10},{1,0,0},{.30f,.74f,1.f}},
+        {"Weight +Z",s.gravityForceN,{-.30,2.02,1.40},{0,0,1},{1.f,.78f,.30f}},
+        {"Support +Z",s.normalForceN,{-.30,2.43,.08},{0,0,1},{.74f,.63f,.98f}}
+    }};
+}
+void drawForce(const ForceGlyph& f) {
+    if (!std::isfinite(f.force) || std::abs(f.force)<1) return;
+    const double length=std::clamp(f.force/5000.,-3.,3.);
+    const Vec tip=f.anchor+f.axis*length;
+    const Vec direction=f.axis*std::copysign(1.,length);
+    const Vec u=unit(cross(direction,std::abs(direction.z)<.9?Vec{0,0,1}:Vec{0,1,0}));
+    const Vec v=cross(direction,u);
+    const double head=std::min(.18,std::abs(length)*.4);
+    color(f.tint);
+    glLineWidth(2);
+    glBegin(GL_LINES); vertex(f.anchor); vertex(tip-direction*head); glEnd();
+    glBegin(GL_TRIANGLE_FAN);
+    vertex(tip);
+    for (int i=0; i<=12; ++i) {
+        const double a=2*pi*i/12;
+        vertex(tip-direction*head+(u*std::cos(a)+v*std::sin(a))*(head*.40));
+    }
+    glEnd();
+    glPointSize(4);
+    glBegin(GL_POINTS); vertex(f.anchor); glEnd();
+    glPointSize(1); glLineWidth(1);
+}
+
+void drawAirflow(double time,double relativeSpeed,double relativeTravel) {
+    if (!std::isfinite(time) || !std::isfinite(relativeTravel) ||
+        !std::isfinite(relativeSpeed) || std::abs(relativeSpeed)<1e-6) return;
+    // Analytic deflection around display geometry. NOT a CFD streamline,
+    // pressure, thermal field, boundary layer, or aerodynamic input.
+    // Frozen longitudinal wind: integral(v-air)dt = position - air*time.
+    // Infer that constant wind from the extended signed speed when available.
+    // This uses accepted displacement, NOT current speed*time, frame count,
+    // wall time, or a history accumulator. Replay/seek/pause are deterministic.
+    const double phase=wrap(-relativeTravel,12);
+    const double direction=-std::copysign(1.,relativeSpeed);
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    for (int lane=0; lane<12; ++lane) {
+        const double y=(lane%6-2.5)*.64;
+        const double z=lane<6 ? .85 : 1.48;
+        for (int packet=0; packet<3; ++packet) {
+            const double head=-6+wrap(phase+packet*4+lane*.69,12);
+            glBegin(GL_LINE_STRIP);
+            for (int sample=0; sample<13; ++sample) {
+                const double x=head-direction*.09*(12-sample);
+                const double bump=std::exp(-std::pow(x/2.25,4));
+                const double sideFactor=std::max(0.,1-std::abs(y)/2.4);
+                const double yy=y+std::copysign(.88*bump*sideFactor,y);
+                const double zz=z+(lane>=6 ? .46*bump*sideFactor : .06*bump);
+                const float alpha=static_cast<float>(.06+.42*sample/12.);
+                color({.40f,.84f,.94f,alpha});
+                vertex({x,yy,zz});
+            }
+            glEnd();
+            // Small, directional tracer tip. Reverse tailwind reverses this
+            // glyph as well as advection; zero relative speed has NO glyphs.
+            const double bump=std::exp(-std::pow(head/2.25,4));
+            const double factor=std::max(0.,1-std::abs(y)/2.4);
+            const Vec p{head,y+std::copysign(.88*bump*factor,y),
+                         z+(lane>=6?.46*bump*factor:.06*bump)};
+            color({.54f,.91f,1.f,.65f});
+            glBegin(GL_LINES);
+            vertex(p); vertex(p+Vec{-direction*.14,.055,.025});
+            vertex(p); vertex(p+Vec{-direction*.14,-.055,-.025});
+            glEnd();
+        }
+    }
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glEnable(GL_LIGHTING);
+}
+void drawEngineThermal(double time,double k) {
+    if (!validTemperature(k) || !std::isfinite(time)) return;
+    const double level=std::clamp((k-303.15)/100.,0.,1.);
+    if (level<=0) return;
+    Color c=temperatureColor(k,true);
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    // Thin instructional iso-contours, NOT emission, smoke, or gas temperature.
+    for (int band=0; band<3; ++band) {
+        const double p=wrap(time*.35+band/3.,1);
+        c.a=static_cast<float>(.28*level*(1-p));
+        color(c);
+        glBegin(GL_LINE_LOOP);
+        for (int i=0; i<40; ++i) {
+            const double a=2*pi*i/40;
+            vertex({1.11+(.52+.08*p)*std::cos(a),
+                    (.30+.035*p)*std::sin(a),1.08+.30*p});
+        }
+        glEnd();
+    }
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glEnable(GL_LIGHTING);
+}
+
+QString number(double value,int decimals=1) {
+    return std::isfinite(value) ? QString::number(value,'f',decimals) :
+                                QStringLiteral("INVALID");
+}
+QString temperatureText(double k) {
+    return validTemperature(k) ? number(k-273.15)+QStringLiteral(" °C") :
+                                QStringLiteral("不可用 / invalid");
+}
+QString statusText(vehicle::RunStatus status) {
+    switch (status) {
+    case vehicle::RunStatus::Ready: return QStringLiteral("READY");
+    case vehicle::RunStatus::Running: return QStringLiteral("RUN");
+    case vehicle::RunStatus::Paused: return QStringLiteral("PAUSED");
+    case vehicle::RunStatus::Completed: return QStringLiteral("COMPLETED ≠ validated");
+    case vehicle::RunStatus::Failed: return QStringLiteral("FAILED · last accepted state");
+    }
+    return QStringLiteral("INVALID STATUS");
+}
+void panel(QPainter& p,QRectF rect) {
+    p.setPen(QPen(QColor(145,181,205,65),1));
+    p.setBrush(QColor(10,23,36,205));
+    p.drawRoundedRect(rect,8,8);
+}
+QPointF project(Vec v,const GLdouble* model,const GLdouble* projection,
+                int width,int height) {
+    const double input[]{v.x,v.y,v.z,1};
+    double eye[4]{},clip[4]{};
+    for (int row=0; row<4; ++row)
+        for (int col=0; col<4; ++col) eye[row]+=model[col*4+row]*input[col];
+    for (int row=0; row<4; ++row)
+        for (int col=0; col<4; ++col) clip[row]+=projection[col*4+row]*eye[col];
+    if (clip[3]<=0 || !std::isfinite(clip[3]))
+        return {-10000,-10000};
+    return {(clip[0]/clip[3]+1)*width*.5,(1-clip[1]/clip[3])*height*.5};
+}
+void drawHud(QPainter& p,int w,int h,const vehicle::Snapshot& s,
+             const std::optional<vehicle::ExtendedSnapshot>& ext,bool electric,
+             bool thermal,bool airflow,bool structure,double relativeSpeed,
+             bool validMotion,const GLdouble* model,const GLdouble* projection) {
+    p.setRenderHint(QPainter::Antialiasing);
+    QFont font=p.font();
+    font.setPointSizeF(9);
+    p.setFont(font);
+    panel(p,{12,12,static_cast<double>(w-24),73});
+    p.setPen(QColor("#d9eaf5"));
+    QFont title=font; title.setPointSizeF(12); title.setBold(true); p.setFont(title);
+    p.drawText(24,35,w>=800 ? QStringLiteral("G80-INSPIRED  /  原创四门运动近似") :
+                            QStringLiteral("原创 G80-inspired"));
+    p.setFont(font);
+    p.setPen(QColor("#9eb9ce"));
+    p.drawText(24,56,w>=800 ?
+        QStringLiteral("独立程序化曲面 · 无商标 / 非厂家 CAD 或规格") :
+        QStringLiteral("独立程序化 · 非厂家 CAD / 规格"));
+    p.setPen(QColor("#f3c47b"));
+    p.drawText(24,74,QStringLiteral("assumed / 未校准 · 平路 1D · 世界 X 前 / Y 左 / Z 上"));
+    p.setPen(s.status==vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
+    p.drawText(QRectF(w-230,18,205,24),Qt::AlignRight,
+               number(s.speedMps*3.6)+QStringLiteral(" km/h   t=")+number(s.timeS,2)+QStringLiteral(" s"));
+    p.drawText(QRectF(w-238,53,213,22),Qt::AlignRight,statusText(s.status));
+    if (!validMotion) {
+        p.setPen(QColor("#ff867a"));
+        p.drawText(24,103,QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"));
+    } else if (airflow) {
+        p.setPen(QColor("#b5e4f1"));
+        const QString flow = !std::isfinite(relativeSpeed) ? QStringLiteral("INVALID / unavailable") :
+            std::abs(relativeSpeed)<1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers") :
+            number(-relativeSpeed)+QStringLiteral(" m/s along X");
+        p.drawText(24,103,QStringLiteral("AIR  ")+flow);
+        p.drawText(24,119,QStringLiteral("解析路径示意 · 非 CFD / 压力或温度场"));
+    }
+    if (structure) {
+        p.setPen(QColor("#f3c47b"));
+        p.drawText(QRectF(24,airflow?133:94,310,82),Qt::TextWordWrap,electric ?
+            QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据") :
+            ext ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数") :
+                  QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
+    }
+
+    const int legendY=h-139;
+    const int legendWidth=std::min(w-24,650);
+    panel(p,{12,static_cast<double>(legendY),static_cast<double>(legendWidth),101});
+    p.setPen(QColor("#afc7d9"));
+    p.drawText(24,legendY+19,QStringLiteral("聚合世界力 · 偏置锚点仅示意，不代表力臂 / 无扭矩箭头"));
+    const auto glyphs=forces(s,ext);
+    const int column=(legendWidth-24)/2;
+    for (std::size_t i=0; i<glyphs.size(); ++i) {
+        const auto& f=glyphs[i];
+        p.setPen(qcolor(f.tint));
+        p.drawText(24+static_cast<int>(i%2)*column,legendY+39+static_cast<int>(i/2)*18,
+                   QString::fromLatin1(f.name)+QStringLiteral("  ")+number(f.force,0)+QStringLiteral(" N"));
+    }
+    p.setPen(QColor("#d0dce6"));
+    p.drawText(24,legendY+94,QStringLiteral("1 m = 5 kN，±15 kN 截断；数值不截断。扭矩 ")+
+               number(ext ? ext->driveTorqueNm : s.shaftTorqueNm,0)+QStringLiteral(" N·m (标量)"));
+
+    if (thermal) {
+        const int tw=240;
+        const int ty=114;
+        panel(p,{static_cast<double>(w-tw-12),static_cast<double>(ty),
+                 static_cast<double>(tw),130});
+        p.setPen(QColor("#d9eaf5"));
+        p.drawText(w-tw,ty+19,QStringLiteral("THERMAL · 快照读数 / 教学色标"));
+        p.drawText(w-tw,ty+40,QStringLiteral("前轴轮胎  ")+
+                   (ext ? temperatureText(ext->axles[0].tireTemperatureK) :
+                          QStringLiteral("不可用 / no thermal model")));
+        p.drawText(w-tw,ty+60,QStringLiteral("后轴轮胎  ")+
+                   (ext ? temperatureText(ext->axles[1].tireTemperatureK) :
+                          QStringLiteral("不可用 / no thermal model")));
+        p.drawText(w-tw,ty+80,QStringLiteral("发动机  ")+
+                   (electric ? QStringLiteral("不可用 / EV (无 ICE)") :
+                    ext ? temperatureText(ext->engineTemperatureK) :
+                          QStringLiteral("不可用 / no thermal model")));
+        for (int i=0; i<70; ++i) {
+            const double k=293.15+80.*i/69;
+            p.fillRect(QRectF(w-tw+i*3,ty+90,3,5),qcolor(temperatureColor(k)));
+        }
+        p.setPen(QColor("#b7cddd"));
+        p.drawText(w-tw,ty+110,QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C"));
+        p.drawText(w-tw,ty+124,QStringLiteral("色环/等值线非发光、烟气或安全阈值"));
+        if (validMotion && ext) {
+            for (std::size_t axle=0; axle<2; ++axle) {
+                const double x=axle==0 ? wheelX : -wheelX;
+                const double k=ext->axles[axle].tireTemperatureK;
+                if (!validTemperature(k)) continue;
+                for (double side : {-1.,1.}) {
+                    const QPointF point=project({x,side*1.23,.71},model,projection,w,h);
+                    if (point.x()<20 || point.x()>w-100 || point.y()<260 || point.y()>legendY-20)
+                        continue;
+                    const QRectF label(point.x()-5,point.y()-14,90,21);
+                    p.fillRect(label,QColor(10,23,36,195));
+                    p.setPen(qcolor(temperatureColor(k)));
+                    p.drawText(point,QString(axle==0 ? "F " : "R ")+temperatureText(k));
+                }
+            }
+        }
+    }
+    p.setPen(QColor("#d2e1eb"));
+    p.drawText(18,h-20,QStringLiteral("左拖：环绕 / 高度 · 滚轮：缩放 · 动画只用仿真时间，暂停冻结"));
+    p.setPen(QColor("#9bb3c5"));
+    p.drawText(18,h-5,QStringLiteral("展示尺寸与照明均为示意，不用于车辆参数、接触载荷或科研验收"));
+}
+
+class HudOverlay final : public QWidget {
+public:
+    explicit HudOverlay(QWidget* parent) : QWidget(parent) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAutoFillBackground(false);
+        setStyleSheet("background:transparent;");
+    }
+    std::function<void(QPainter&)> draw;
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        if (draw) draw(painter);
+    }
+};
+} // namespace
+
+struct VehicleScene::RenderCache {
+    enum List : unsigned { Body, Trim, GhostTrim, Cabin, Wheel, Caliper,
+                           EvStructure, RwdStructure, AwdStructure, Heat, Count };
+    GLuint base=0;
+    std::vector<MeshVertex> opaque, sorted;
+    std::vector<std::size_t> order;
+    bool transparentValid=false, lastStructure=false;
+    Vec lastEye{},lastForward{};
+
+    bool initialize() {
+        const auto& shell=shellGeometry();
+        if (shell.empty() || shell.size()>
+            static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())/4) return false;
+        // Local display-geometry invariants, not a vehicle validation test.
+        // Invalid cached surfaces must fail initialization, not become an
+        // apparently successful empty or malformed scientific viewport.
+        for (const auto& face : shell) for (const auto& v : face.vertices) {
+            for (float p : v.position) if (!std::isfinite(p)) return false;
+            const Vec n{v.normal[0],v.normal[1],v.normal[2]};
+            if (!std::isfinite(dot(n,n)) || std::abs(dot(n,n)-1)>1e-4) return false;
+        }
+        base=glGenLists(Count);
+        if (!base) return false;
+        order.resize(shell.size());
+        sorted.resize(shell.size()*4);
+        colors.resize(shell.size()*4);
+        opaque.reserve(shell.size()*4);
+        for (const auto& f : shell)
+            if (!f.window) opaque.insert(opaque.end(),f.vertices.begin(),f.vertices.end());
+        auto compile=[&](List id,auto draw) {
+            glNewList(base+id,GL_COMPILE);
+            draw();
+            glEndList();
+        };
+        compile(Body,[&] { material(blue,78); drawMesh(opaque.data(),opaque.size()); });
+        compile(Trim,[] { drawTrim(false); });
+        compile(GhostTrim,[] { drawTrim(true); });
+        compile(Cabin,[] { drawCabin(); });
+        compile(Wheel,[] { drawWheelGeometry(); });
+        compile(Caliper,[] {
+            for (double s : {-1.,1.}) {
+                roundedHousing({-.13,s*.125,.12},{.048,.031,.084},{.18f,.42f,.64f});
+                cylinder({-.13,s*.160,.10},{-.13,s*.160,.15},.010,metal,10);
+            }
+        });
+        compile(EvStructure,[] { drawStructure(true,false); });
+        compile(RwdStructure,[] { drawStructure(false,false); });
+        compile(AwdStructure,[] { drawStructure(false,true); });
+        compile(Heat,[] { drawEngineHeatSurface({}); });
+        return glGetError()==GL_NO_ERROR;
+    }
+    void call(List list) const { glCallList(base+list); }
+    void shell(bool structure,Vec eye,Vec forward) {
+        if (!structure) call(Body);
+        const auto& faces=shellGeometry();
+        // Mesh-sized retained buffers: no fixed768 overflow and no allocation
+        // or normal/geometry recomputation during painting. Only camera/mode
+        // changes re-sort; pause and ordinary snapshot updates reuse the order.
+        if (!transparentValid || lastStructure!=structure ||
+            dot(eye-lastEye,eye-lastEye)>1e-18 ||
+            dot(forward-lastForward,forward-lastForward)>1e-18) {
+            std::size_t count=0;
+            for (std::size_t i=0; i<faces.size(); ++i)
+                if (structure || faces[i].window) order[count++]=i;
+            std::sort(order.begin(),order.begin()+count,[&](std::size_t a,std::size_t b) {
+                const double da=dot(faces[a].center-eye,forward);
+                const double db=dot(faces[b].center-eye,forward);
+                return da==db ? a<b : da>db;
+            });
+            sorted.resize(count*4); // Never exceeds initial reserved size.
+            std::size_t offset=0;
+            for (std::size_t j=0; j<count; ++j) {
+                Color c=faces[order[j]].window ? glass : blue;
+                c.a=faces[order[j]].window ? .045f : .085f;
+                for (const auto& v : faces[order[j]].vertices) {
+                    sorted[offset]=v; colors[offset]=c; ++offset;
+                }
+            }
+            lastEye=eye; lastForward=forward; lastStructure=structure;
+            transparentValid=true;
+        }
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        if (!structure) {
+            Color c=glass; c.a=.32f;
+            material(c,96);
+            drawMesh(sorted.data(),sorted.size());
+        } else {
+            // A single translucent draw with per-vertex material colors keeps
+            // the cabin/drivetrain opaque below a faint roof/bonnet/windows.
+            // Colors follow precisely the same sorted face order.
+            material(blue,64);
+            glEnableClientState(GL_COLOR_ARRAY);
+            glColorPointer(4,GL_FLOAT,sizeof(Color),colors.data());
+            drawMesh(sorted.data(),sorted.size());
+            glDisableClientState(GL_COLOR_ARRAY);
+        }
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
+    std::vector<Color> colors;
+};
+
+VehicleScene::VehicleScene(QWidget* parent) : QOpenGLWidget(parent),
+    renderCache_(std::make_unique<RenderCache>()) {
+    hud_ = new HudOverlay(this);
+    QSurfaceFormat format=QSurfaceFormat::defaultFormat();
+    format.setRenderableType(QSurfaceFormat::OpenGL);
+    format.setVersion(2,1);
+    format.setProfile(QSurfaceFormat::NoProfile);
+    format.setDepthBufferSize(24);
+    format.setStencilBufferSize(8);
+    // MSAA resolve varied glass pixels by one channel level on repeated frames.
+    format.setSamples(0);
+    setFormat(format);
+    setMinimumSize(580,420);
+    setFocusPolicy(Qt::StrongFocus);
+    setToolTip(QStringLiteral("原创 G80-inspired 近似；非厂家 CAD。右舵座舱与 AWD 拓扑未验证。左键环绕、滚轮缩放。"));
+}
+VehicleScene::~VehicleScene() {
+    if (context()) disconnect(context(),nullptr,this,nullptr);
+    releaseGL();
+}
+void VehicleScene::releaseGL() {
+    if (renderCache_ && renderCache_->base && context() && context()->isValid()) {
+        makeCurrent();
+        if (QOpenGLContext::currentContext()==context())
+            glDeleteLists(renderCache_->base,RenderCache::Count);
+        doneCurrent();
+    }
+    if (renderCache_) renderCache_->base=0;
+    glReady_=false;
+}
+void VehicleScene::setInspectionView(int view) {
+    switch (view) {
+    case 0: azimuthDeg_=-38; elevationDeg_=22; distanceM_=8.4; break;
+    case 1: azimuthDeg_=-142; elevationDeg_=23; distanceM_=8.4; break;
+    // Near-side overhead view keeps the long sedan predominantly horizontal
+    // in a wide smoke-test viewport rather than cropping both bumpers.
+    case 2: azimuthDeg_=-78; elevationDeg_=52; distanceM_=8.8; break;
+    default: return;
+    }
+    update();
+}
+void VehicleScene::initializeGL() {
+    glReady_=false;
+    if (!context() || !context()->isValid() || context()->isOpenGLES() ||
+        context()->format().profile()==QSurfaceFormat::CoreProfile) return;
+    if (!glGetString(GL_VERSION)) return;
+    // Reject a context without the fixed-function pipeline instead of drawing
+    // an empty success-shaped viewport. No SDK/extensions or GLU required.
+    for (int i=0; i<8 && glGetError()!=GL_NO_ERROR; ++i) {}
+    GLint stack=0;
+    glGetIntegerv(GL_MAX_MODELVIEW_STACK_DEPTH,&stack);
+    if (glGetError()!=GL_NO_ERROR || stack<4) return;
+    glClearColor(.35f,.47f,.60f,1);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glEnable(GL_NORMALIZE);
+    glEnable(GL_COLOR_MATERIAL);
+    glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);
+    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE,GL_TRUE);
+    // Context recreation (e.g. reparenting) cannot reuse another context's
+    // lists. aboutToBeDestroyed also cleans up while that context is alive.
+    renderCache_=std::make_unique<RenderCache>();
+    if (!renderCache_->initialize()) {
+        if (renderCache_->base) glDeleteLists(renderCache_->base,RenderCache::Count);
+        renderCache_->base=0;
+        return;
+    }
+    glReady_=true;
+    connect(context(),&QOpenGLContext::aboutToBeDestroyed,this,
+            [this] { releaseGL(); },Qt::DirectConnection);
+}
+void VehicleScene::paintGL() {
+    // Qt allocates the widget FBO after initializeGL(). Check its depth only
+    // here, not against initializeGL's possibly depth-less offscreen surface.
+    if (glReady_) {
+        GLint depth=0;
+        glGetIntegerv(GL_DEPTH_BITS,&depth);
+        if (depth<16) glReady_=false;
+    }
+    if (!glReady_) {
+        hud_->hide(); // Do not retain a stale success-shaped child overlay.
+        QPainter p(this);
+        p.fillRect(rect(),QColor("#101c2a"));
+        p.setPen(QColor("#ffb29c"));
+        p.drawText(rect().adjusted(24,24,-24,-24),Qt::AlignCenter|Qt::TextWordWrap,
+                   QStringLiteral("OpenGL 2.1 兼容上下文、深度缓冲或几何缓存不可用。\n3D 初始化失败，未用空白画面冒充成功。\n请检查桌面 OpenGL 驱动与上下文配置。"));
+        return;
+    }
+    // Snapshot copies are consumed only on the GUI thread. No writes back to
+    // state, extendedState, energy, temperatures, or any simulation object.
+    const auto ext=extendedState;
+    const vehicle::Snapshot s=ext ? ext->motion : state;
+    const bool validMotion=std::isfinite(s.timeS) && s.timeS>=0 &&
+        std::isfinite(s.positionM) && std::isfinite(s.speedMps) &&
+        std::isfinite(s.wheelAngleRad) &&
+        (!ext || (std::isfinite(ext->axles[0].wheelAngleRad) &&
+                  std::isfinite(ext->axles[1].wheelAngleRad)));
+    const double relativeSpeed=ext ? ext->relativeAirSpeedMps : s.speedMps-windMps;
+    const double airSpeed=ext ? s.speedMps-relativeSpeed : windMps;
+    const double relativeTravel=s.positionM-airSpeed*s.timeS;
+
+    // QOpenGLWidget already binds its own FBO and sets a physical-pixel viewport
+    // for the device pixel ratio. Never bind framebuffer zero or set a logical
+    // pixel glViewport here. Painter coordinates remain logical pixels.
+    context()->functions()->glUseProgram(0);
+    // Mesh pointers below are retained CPU arrays, never VBO offsets. Qt or
+    // another painter may have left a buffer bound in the shared context.
+    context()->functions()->glBindBuffer(GL_ARRAY_BUFFER,0);
+    context()->functions()->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glDisableClientState(GL_NORMAL_ARRAY);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_DITHER);
+    glDisable(GL_STENCIL_TEST);
+    glShadeModel(GL_SMOOTH);
+    glLightModeli(GL_LIGHT_MODEL_TWO_SIDE,GL_TRUE);
+    glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_FOG);
+    glDisable(GL_SCISSOR_TEST);
+    glEnable(GL_NORMALIZE);
+    glEnable(GL_COLOR_MATERIAL);
+    glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);
+    glColor4f(1,1,1,1);
+    glNormal3f(0,0,1);
+    glLineWidth(1);
+    glPointSize(1);
+    const GLfloat noEmission[]{0,0,0,1};
+    glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,noEmission);
+    glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+    drawSky();
+    glMatrixMode(GL_PROJECTION); glLoadIdentity();
+    const double aspect=static_cast<double>(std::max(1,width()))/std::max(1,height());
+    constexpr double nearPlane=.15;
+    const double halfHeight=nearPlane*std::tan(36*pi/360);
+    // Small static lens shift reserves the upper/lower HUD bands without
+    // changing physical coordinates or introducing a position-cycling camera.
+    // At 1000x450 the default body/tires fit above the force legend, with the
+    // thermal panel to their right. Zoom/orbit remain explicit user actions.
+    const double halfWidth=halfHeight*aspect;
+    const double shiftX=.06*halfWidth, shiftY=-.25*halfHeight;
+    glFrustum(-halfWidth+shiftX,halfWidth+shiftX,
+              -halfHeight+shiftY,halfHeight+shiftY,nearPlane,450);
+    glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+    const double azimuth=azimuthDeg_*pi/180, elevation=elevationDeg_*pi/180;
+    const Vec target{0,0,.72};
+    const Vec eye=target+Vec{distanceM_*std::cos(elevation)*std::cos(azimuth),
+                            distanceM_*std::cos(elevation)*std::sin(azimuth),
+                            distanceM_*std::sin(elevation)};
+    lookAt(eye,target);
+    const Vec forward=unit(target-eye);
+    GLdouble model[16]{},projection[16]{};
+    glGetDoublev(GL_MODELVIEW_MATRIX,model);
+    glGetDoublev(GL_PROJECTION_MATRIX,projection);
+    const GLfloat ambient[]{.29f,.32f,.36f,1};
+    const GLfloat sun[]{-.30f,-.55f,1.f,0};
+    const GLfloat sunColor[]{.87f,.90f,.93f,1};
+    const GLfloat fill[]{.50f,.75f,.35f,0};
+    const GLfloat fillColor[]{.29f,.39f,.51f,1};
+    glLightModelfv(GL_LIGHT_MODEL_AMBIENT,ambient);
+    glLightfv(GL_LIGHT0,GL_POSITION,sun);
+    glLightfv(GL_LIGHT0,GL_DIFFUSE,sunColor);
+    glLightfv(GL_LIGHT0,GL_SPECULAR,sunColor);
+    glLightfv(GL_LIGHT1,GL_POSITION,fill);
+    glLightfv(GL_LIGHT1,GL_DIFFUSE,fillColor);
+    glEnable(GL_LIGHT0); glEnable(GL_LIGHT1); glEnable(GL_LIGHTING);
+    const GLfloat fog[]{.66f,.74f,.80f,1};
+    glFogi(GL_FOG_MODE,GL_LINEAR);
+    glFogfv(GL_FOG_COLOR,fog);
+    glFogf(GL_FOG_START,85); glFogf(GL_FOG_END,300);
+    glEnable(GL_FOG);
+    drawRoad(validMotion ? s.positionM : 0);
+    glDisable(GL_FOG);
+    drawContactShadows();
+    using Cache=RenderCache;
+    if (showStructure) {
+        renderCache_->call(electric ? Cache::EvStructure :
+                            ext ? Cache::AwdStructure : Cache::RwdStructure);
+        if (!electric && showThermal && ext && validTemperature(ext->engineTemperatureK)) {
+            material(temperatureColor(ext->engineTemperatureK,true),52);
+            renderCache_->call(Cache::Heat);
+        }
+    }
+    renderCache_->call(Cache::Cabin);
+    for (std::size_t axle=0; axle<2; ++axle) {
+        const double x=axle==0 ? wheelX : -wheelX;
+        const double angle=validMotion ? (ext ? ext->axles[axle].wheelAngleRad :
+                                               s.wheelAngleRad) : 0;
+        for (double y : {-wheelY,wheelY}) {
+            glPushMatrix();
+            glTranslated(x,y,wheelZ);
+            renderCache_->call(Cache::Caliper);
+            if (std::isfinite(angle))
+                glRotated(std::remainder(angle,2*pi)*180/pi,0,1,0);
+            renderCache_->call(Cache::Wheel);
+            glPopMatrix();
+        }
+    }
+    renderCache_->shell(showStructure,eye,forward);
+    renderCache_->call(showStructure ? Cache::GhostTrim : Cache::Trim);
+    if (showThermal && ext) {
+        for (std::size_t axle=0; axle<2; ++axle)
+            for (double y : {-wheelY,wheelY})
+                drawTireThermal(axle==0?wheelX:-wheelX,y,ext->axles[axle].tireTemperatureK);
+        if (!electric && validMotion) drawEngineThermal(s.timeS,ext->engineTemperatureK);
+    }
+    if (showAirflow && validMotion) drawAirflow(s.timeS,relativeSpeed,relativeTravel);
+    // Force glyphs are intentional overlays: no hidden/false contact positions,
+    // invented vectors, or ordinary arrows representing shaft torque.
+    glDisable(GL_LIGHTING);
+    glDisable(GL_DEPTH_TEST);
+    if (validMotion) for (const auto& f : forces(s,ext)) drawForce(f);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
+    glDisable(GL_COLOR_MATERIAL);
+    glDisable(GL_NORMALIZE);
+    std::array<GLdouble,16> modelCopy{}, projectionCopy{};
+    std::copy_n(model,16,modelCopy.begin());
+    std::copy_n(projection,16,projectionCopy.begin());
+    auto* overlay=static_cast<HudOverlay*>(hud_);
+    overlay->setGeometry(rect());
+    overlay->draw=[this,s,ext,relativeSpeed,validMotion,modelCopy,projectionCopy](QPainter& painter) {
+        drawHud(painter,width(),height(),s,ext,electric,showThermal,showAirflow,
+                showStructure,relativeSpeed,validMotion,modelCopy.data(),projectionCopy.data());
+    };
+    overlay->raise();
+    overlay->show();
+    overlay->update();
+    ++frameCount; // Instrumentation only; NEVER an animation clock.
+}
+void VehicleScene::mousePressEvent(QMouseEvent* event) {
+    if (event->button()==Qt::LeftButton) {
+        lastMouse_=event->position();
+        event->accept();
+    } else QOpenGLWidget::mousePressEvent(event);
+}
+void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
+    if (event->buttons()&Qt::LeftButton) {
+        const QPointF delta=event->position()-lastMouse_;
+        azimuthDeg_=std::clamp(azimuthDeg_+delta.x()*.35,-175.,175.);
+        elevationDeg_=std::clamp(elevationDeg_+delta.y()*.25,9.,68.);
+        lastMouse_=event->position();
+        update();
+        event->accept();
+    } else QOpenGLWidget::mouseMoveEvent(event);
+}
+void VehicleScene::wheelEvent(QWheelEvent* event) {
+    double steps=event->angleDelta().y()/120.;
+    if (steps==0) steps=event->pixelDelta().y()/40.;
+    distanceM_=std::clamp(distanceM_*std::exp(-steps*.10),5.9,24.);
+    update();
+    event->accept();
+}

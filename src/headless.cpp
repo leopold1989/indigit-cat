@@ -1,4 +1,5 @@
 #include "vehicle/csv_writer.hpp"
+#include "vehicle/extended_csv.hpp"
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -18,17 +19,37 @@ template<class Character>
 int run(int argc, Character** argv) {
     try {
         vehicle::Config config;
+        auto extended = vehicle::assumedExtendedDemo();
+        bool extendedModel = false;
+        bool extendedOptionsUsed_ = false;
         std::filesystem::path output;
         for (int i = 1; i < argc; ++i) {
             const std::string option = asciiArgument(argv[i]);
             if (option == "--help") {
                 std::cout << "vehicle_cli --output file.csv [--powertrain electric|combustion] "
-                             "[--duration seconds] [--throttle 0..1] [--brake 0..1] [--initial-speed m/s]\n";
+                             "[--model legacy|extended] [--duration seconds] [--throttle 0..1] [--brake 0..1] "
+                             "[--initial-speed m/s] [--wind m/s] [--ambient degC] [--payload kg] "
+                             "[--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice]\n";
                 return 0;
             }
             if (++i >= argc) throw std::invalid_argument("Missing value for " + option);
             if (option == "--output") { output = std::filesystem::path(argv[i]); continue; }
             const std::string value = asciiArgument(argv[i]);
+            if (option == "--model") {
+                if (value == "extended") extendedModel = true;
+                else if (value == "legacy") extendedModel = false;
+                else throw std::invalid_argument("Unknown model: " + value);
+                continue;
+            }
+            if (option == "--road") {
+                if (value == "dry") extended.road = vehicle::RoadCondition::Dry;
+                else if (value == "wet") extended.road = vehicle::RoadCondition::Wet;
+                else if (value == "snow") extended.road = vehicle::RoadCondition::Snow;
+                else if (value == "ice") extended.road = vehicle::RoadCondition::Ice;
+                else throw std::invalid_argument("Unknown road condition: " + value);
+                extendedOptionsUsed_ = true;
+                continue;
+            }
             if (option == "--powertrain") {
                 if (value == "electric") config.powertrain = vehicle::Powertrain::Electric;
                 else if (value == "combustion") config.powertrain = vehicle::Powertrain::Combustion;
@@ -43,9 +64,35 @@ int run(int argc, Character** argv) {
             else if (option == "--throttle") config.throttle = number;
             else if (option == "--brake") config.brake = number;
             else if (option == "--initial-speed") config.initialSpeedMps = number;
+            else if (option == "--wind") config.windMps = number;
+            else if (option == "--ambient") { extended.ambientTemperatureK = number + 273.15; extended.roadTemperatureK = number + 273.15; extendedOptionsUsed_ = true; }
+            else if (option == "--payload") { extended.payloadKg = number; extendedOptionsUsed_ = true; }
+            else if (option == "--altitude") { extended.altitudeM = number; extendedOptionsUsed_ = true; }
+            else if (option == "--accessory") { extended.accessoryPowerW = number; extendedOptionsUsed_ = true; }
+            else if (option == "--tire-pressure") { extended.tirePressurePa = number * 1000; extendedOptionsUsed_ = true; }
             else throw std::invalid_argument("Unknown option: " + option);
         }
         if (output.empty()) throw std::invalid_argument("--output is required");
+        if (extendedOptionsUsed_ && !extendedModel)
+            throw std::invalid_argument("Environment/thermal options require --model extended");
+        if (extendedModel) {
+            extended.base = config;
+            vehicle::ExtendedExperiment experiment(extended);
+            vehicle::storage::ExtendedCsvWriter writer(output, extended);
+            writer.write(experiment.snapshot());
+            experiment.start();
+            while (experiment.snapshot().motion.status != vehicle::RunStatus::Completed) {
+                experiment.step();
+                writer.write(experiment.snapshot());
+            }
+            writer.close();
+            const auto s = experiment.snapshot();
+            std::cout << "Completed extended model (UNVALIDATED); t=" << s.motion.timeS
+                      << " s, speed=" << s.motion.speedMps << " m/s; mechanical residual="
+                      << s.mechanicalEnergyResidualJ << " J, thermal residual="
+                      << s.thermalEnergyResidualJ << " J\n";
+            return 0;
+        }
         vehicle::Experiment experiment(config);
         vehicle::storage::CsvWriter writer(output, config);
         writer.write(experiment.snapshot());

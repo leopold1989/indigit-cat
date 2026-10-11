@@ -1,6 +1,6 @@
 # 数字汽车 · C++ M0 原型
 
-当前交付是 **未校准、假设参数的直线降阶演示**，不是 PRD 中的完整科研平台，也不是 BMW 330i / Tesla Model 3 的厂家模型。
+当前交付是 **未校准、假设参数的纵向降阶演示**，不是完整科研平台或 BMW/Tesla 厂家模型。展示采用 **G80 M3 风格原创近似四门车**、公路、热图、相对气流粒子与可选多因素模型；不替换 BMW 330i / Tesla Model 3 首期基线。
 
 ## 运行
 
@@ -11,6 +11,12 @@
 ```
 
 或直接打开 `build\vehicle_desktop.exe`。界面可选择燃油/电动示例、加速/滑行/制动，调整初始配置，运行、暂停、单步、重置、旋转/缩放相机和导出 CSV。运行期间配置冻结；修改配置需重置为新实验。默认实验 60 s、固定物理步长 1 ms，计算落后时不丢物理步骤。
+
+桌面默认使用扩展燃油示例；“求解模型”可切换旧版固定挡模型。燃油扩展为假设8挡、固定前35%/后65%的理想扭矩分配四驱；这不是 M xDrive 的中央差速器、离合器或控制模型。EV 保持后驱单速。扩展可设置干/湿/雪/冰附着、载荷、环境/路温、海拔、固定胎压、附件负载、引擎与轮胎初温。**气流 / 热图 / 结构透视**只改变显示，不改物理：透视查看座舱、前置直六、双涡轮与传动示意；胎温与引擎配色来自模型快照，气流为相对风解析示意，均不是 CFD 或真实表面温度场。轮胎正常温度不应理解为发光、燃烧或烟雾。
+
+需要观察冷却/过热折减时，可显式设置较高初温重新实验；不要把该初始条件当成正常加速实测温度。外观与比例为原创教学示意，参考日本官网 G80 M3 Competition M xDrive 的风格，但不要求完全一致，不使用下载资产或厂家 CAD。年款、配置、轮胎、工程几何与热/动力标定数据尚未冻结，8挡传动比和扭矩分配亦全部假设。
+
+风格参考：[BMW 日本 M3 Sedan（G80）官网](https://www.bmw.co.jp/ja/all-models/m-series/bmw-3-series-m-models/bmw-m3-sedan.html)。网页确认车型与8挡配置，不提供本原型的扭矩曲线、四驱分配、内部 CAD 或热参数。新燃油扩展的加速/温度输出不能与此前后驱7挡记录当成同一模型比较，必须保留 CSV 模型版本与冻结配置。
 
 新环境需 Python 3.12、网络访问及空闲 `V:` 盘符：
 
@@ -24,12 +30,14 @@
 
 ## 无界面计算
 
-GUI 和 CLI 共用 `vehicle::Experiment`，CLI 不加载 Qt：
+GUI 和 CLI 共用 `vehicle::Experiment`（旧版）或 `ExtendedExperiment`（扩展），CLI 不加载 Qt。旧版保持默认；显式启用扩展：
 
 ```powershell
 .\build\vehicle_cli.exe --powertrain electric --duration 10 --output build\electric.csv
 .\build\vehicle_cli.exe --powertrain combustion --duration 10 --output build\combustion.csv
 .\build\vehicle_cli.exe --throttle 0 --brake 0.7 --initial-speed 27.7777777778 --duration 10 --output build\braking.csv
+.\build\vehicle_cli.exe --model extended --powertrain combustion --duration 60 --output build\g80-inspired-assumed.csv
+.\build\vehicle_cli.exe --model extended --powertrain combustion --road wet --ambient 5 --payload 200 --altitude 1500 --accessory 4000 --tire-pressure 200 --duration 10 --output build\wet-load.csv
 ```
 
 CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标、积分器和未验证状态；每个接受步写入一行。CLI 必须指定输出文件，错误返回非零，失败的文件可能不完整；GUI 导出要求先暂停，并以临时文件原子提交。CSV 不是完整实验包，不支持回放、重算导入、HDF5 或哈希校验。
@@ -38,15 +46,16 @@ CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标
 
 | 部分 | 当前能力 |
 |---|---|
-| 物理 | 平路前向 1 自由度、相对风二次阻力、滚阻、静态重力/支承、共享附着力预算 |
-| 动力 | 假设电动恒扭矩/功率上限；假设燃油扭矩查表/固定传动比，不含换挡、离合器 |
-| 数值 | 无副作用模型评估、固定网格隐式中点、停止事件处理、接受步提交功/耗散 |
-| 界面 | Qt Widgets + 自定义 OpenGL 示意车、车轮动画、载荷箭头、速度曲线、计算速度和有效性标识 |
+| 物理 | 旧版一维聚合力；扩展前后轴轮速、饱和纵向滑移、滑移热、静态轴荷、密度/附着/胎压/载荷 |
+| 动力 | 旧版固定比；燃油扩展假设四驱8挡、增压迟滞、换挡断扭、发动机制动、附件负载、热折减；后驱电动对照保留 |
+| 热与能量 | 胎温由实际滑移耗散输入；引擎为显式假设外部热源/冷却，不等于燃油化学能或油耗模型；记录机械与热预算 |
+| 数值 | 旧版隐式中点不变；扩展轮速与热状态独立积分，接受步原子提交；固定物理时间与显示隔离 |
+| 界面 | G80 风格原创近似壳体、四轮、座舱/发动机舱示意、道路/护栏、结构透视、温度配色、解析气流、载荷/车速与诊断 |
 | 数据 | 配置冻结、显示最新快照、全部接受步的有界内存记录、CSV 导出 |
 
-**未实现**：六自由度、轮胎滑移/联合滑移、悬架与接触求解、坡道/转弯/侧风横向响应、再生制动、电池/SOC、燃油消耗、Chrono、VTK、CFD、正式车辆数据、完整实验包与录像式回放。
+**未实现**：六自由度、纵横联合滑移/载荷转移、悬架与空间接触、动态曲轴/离合器、真实冷却回路/燃油热源、坡道/转弯/侧风横向响应、再生制动、电池/SOC、燃油消耗、μ-split/水滑/磨损/标准循环、Chrono/VTK/CFD、正式车辆参数、完整实验包与回放。
 
-动力、制动和滚阻是沿 X 的聚合载荷，重力和静态支承沿 Z，箭头参考点为示意质心。能量预算仅覆盖平动动能、外部输入功和机械耗散，不包含车轮惯量或电池/燃油储能。参数来自代码中的显式假设，不从现有 `car-data` 目录自动选取或拼接未冻结车型数据。
+旧版能量预算只含平动；扩展包含平动和前后轴轮组旋转动能、轮端驱动功、气动功及滑移/制动/滚阻/发动机制动耗散。四驱轮端功率为前后轴各自扭矩与轮速乘积之和，理想轴速采用同一分配权重；不等于轮胎接触功率、轴端燃油或电池功率。热预算单独记录假设热源与冷却。轮胎力参考点是聚合前/后轴接触，空间坐标未解析，渲染锚点仅示意。参数来自显式假设，不自动拼接 `car-data` 或把其他代际 M3 参数充当 G80。
 
 ## 验证
 
@@ -56,6 +65,7 @@ CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标
 Set-Location V:\
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^physics\.constant_acceleration$'
 .\build\vehicle_tests.exe convergence
+.\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^extended\.' --output-on-failure
 ```
 
 现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性，以及 CLI 导出/非法输入。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
@@ -69,4 +79,38 @@ $p = Start-Process .\build\vehicle_desktop.exe -ArgumentList '--smoke-dir','V:\b
 $p.ExitCode
 ```
 
+检查截图位于 `build\smoke\desktop.png`、`structure.png`、`bodywork.png`、`rear.png`、`interior.png`；诊断记录单步与暂停时帧不变。可加 `--legacy`、`--electric` 分别检查旧模型和 EV。`--hot-demo` 只显式设置高初温以检查热显示/冷却，不代表正常驾驶实测热状态。
+
 实现与后续科学验收契约见 `docs\PRD.md`、`docs\ARCHITECTURE.md`。M0 中 Qt/VTK 对比、Chrono 后端和外部 CFD 通路尚未完成，不能把此原型标为完整 M0 验收通过。
+
+## 科学工具链状态（2026-10-11 准备）
+
+固定版本清单见 `tools\versions.json`；验证演示源码集中在 `tools\verify\`。状态口径：
+**已安装** → **已编译验证**（构建成功并运行最小验证）→ **已接入应用**（用到本项目）→ **尚未实现**。
+
+| 依赖 | 固定版本 | 安装位置 | 工具链 | 状态 |
+|---|---|---|---|---|
+| Eigen | 3.4.1 | `tools\thirdparty\src\eigen-3.4.1` | MinGW | 已编译验证 |
+| GoogleTest | 1.18.0 | `tools\thirdparty\gtest-install` | MinGW | 已编译验证（未接入应用：仅 `vehicle_gtest` 演示目标） |
+| HDF5 | 1.14.6 | `tools\thirdparty\hdf5-install` | MinGW 源码构建 | 已编译验证（写读一致 + units 属性）；未接入应用 |
+| MSVC 工具链 | BuildTools 17.14.41 (14.44) | `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools` | — | 已安装 |
+| Qt (MSVC) | 6.8.3 msvc2022_64 | `tools\qt\6.8.3\msvc2022_64` | MSVC | 已安装 |
+| VTK | 9.7.1 | `tools\thirdparty\vtk-msvc-install` | MSVC | 已编译验证（Qt6 集成 demo 真实窗口+抓屏）；未接入应用 |
+| Project Chrono | 10.0.0（core+vehicle 模块） | `tools\thirdparty\chrono-msvc-install` | MSVC | 已编译验证（官方 demo_CH_coords / demo_CH_powertrain / demo_VEH_Test_Accel 通过）；未接入应用 |
+| OpenFOAM | v2606 (OpenCFD) | WSL2 Ubuntu 24.04.5，`D:\wsl\Ubuntu2404` | Linux GCC 13.3 | 已编译验证（icoFoam cavity 教程）；外部 CFD 执行通路未接任务管理器 |
+| clang-format/clang-tidy | LLVM 23.1.3 | `tools\llvm\bin` | MSVC 构建的独立工具 | 已安装（单文件验证；**无 .clang-format 配置，未做全项目格式化**） |
+| vcpkg | 2026.07.29（baseline `9e593bb1`） | `tools\vcpkg` + 根 `vcpkg.json` | x64-windows (MSVC) | 已编译验证（eigen3 manifest 安装） |
+
+新增入口（与现有 setup/build/run 并行，互不影响）：
+
+```powershell
+.\tools\build-sci.ps1            # 独立构建目录 build-sci：原型测试 + GoogleTest gtest.demo
+.\tools\vcpkg\vcpkg.exe install --triplet x64-windows   # 根 vcpkg.json manifest 安装
+wsl -d Ubuntu-24.04              # OpenFOAM 环境（source /usr/lib/openfoam/openfoam2606/etc/bashrc）
+```
+
+要点：
+- VTK/Chrono 为 MSVC 构建，不能链接进 MinGW 原型；MSVC 应用目标与构建预设待后续建立。
+- WSL 发行版位于 `D:\wsl\Ubuntu2404`（用户指定 D 盘），`.wslconfig` 使用 `networkingMode=mirrored`。
+- 大型依赖（`tools\qt`、`tools\thirdparty`、`tools\llvm`、`tools\vcpkg`、`build-*`）均不入库（见 `.gitignore`）；WSL 发行版文件在 `D:\wsl`（仓库外）。
+- Chrono/VTK/OpenFOAM 验证通过**不等于**接入后端的科学验收；接入属于后续开发（PRD M0–M5）。

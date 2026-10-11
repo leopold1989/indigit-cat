@@ -1,0 +1,122 @@
+#pragma once
+
+#include "vehicle/simulation.hpp"
+#include <array>
+#include <string>
+
+namespace vehicle {
+
+enum class RoadCondition { Dry, Wet, Snow, Ice };
+enum class ShiftPhase { Engaged, TorqueCut };
+
+// Explicitly selected, original G80-inspired assumed combustion demo;
+// not BMW specification, manufacturer ratios or calibration. EV remains RWD.
+struct ExtendedConfig {
+    Config base{Powertrain::Combustion};
+    RoadCondition road = RoadCondition::Dry;
+    double payloadKg = 0;
+    double ambientTemperatureK = 293.15;
+    double roadTemperatureK = 293.15;
+    double altitudeM = 0;
+    double tirePressurePa = 240000;
+    double accessoryPowerW = 1000;
+    double roofDragAreaM2 = 0;
+    double initialEngineTemperatureK = 313.15;
+    double initialTireTemperatureK = 293.15;
+    double tireHeatCapacityJPerK = 18000;
+    double engineHeatCapacityJPerK = 85000;
+    double tireGripOptimalTemperatureK = 333.15;
+    double engineDerateTemperatureK = 383.15;
+    double wheelInertiaKgM2 = 2.4; // Each axle group, both wheels.
+    double tireStiffnessN = 70000; // Each axle group.
+    double slipRegularizationMps = 1;
+    double turboRiseTimeS = 0.7;
+    double turboFallTimeS = 0.3;
+    double shiftDurationS = 0.18;
+    double finalDriveRatio = 3.46;
+    // Memoryless fixed ideal split, NOT a physical center differential.
+    // The same front fraction distributes drive and passive engine drag.
+    double frontDriveTorqueFraction = 0.35;
+    std::array<double, 8> gearRatios{4.8, 3.1, 2.2, 1.7, 1.3, 1.0, 0.82, 0.68};
+};
+
+struct AxleSnapshot {
+    double wheelSpeedRadS = 0;
+    double wheelAngleRad = 0;
+    double longitudinalForceN = 0;
+    double normalForceN = 0;
+    double slipRatio = 0;
+    double slipVelocityMps = 0;
+    double slipPowerW = 0;
+    double tireTemperatureK = 293.15;
+    double effectiveFriction = 0;
+    // Aggregate two-wheel axle torques, N*m; positive drive follows forward
+    // wheel rotation (about body +Y). Positive engine drag is subtracted once.
+    // Spatial contact/application coordinates remain unresolved.
+    double driveTorqueNm = 0;
+    double engineBrakeTorqueNm = 0;
+    double brakeTorqueNm = 0;
+    double rollingTorqueNm = 0;
+    double tireHeatInputW = 0;
+    double tireCoolingW = 0;
+};
+
+struct ExtendedSnapshot {
+    // Common motion channel. drive/brake/rolling forces are torque/R equivalents,
+    // NOT contact forces. Actual tire forces live in axles; source power is
+    // sum(axle drive torque*axle wheel speed), and the residual includes wheel K.
+    // motion.shaftSpeedRadS is gearing times the split-weighted wheel speed,
+    // NOT the idle floor used only by the assumed engine envelope/heat source.
+    Snapshot motion;
+    std::array<AxleSnapshot, 2> axles;
+    double relativeAirSpeedMps = 0;
+    double airDensityKgM3 = 0;
+    int gear = 1;
+    ShiftPhase shiftPhase = ShiftPhase::Engaged;
+    double boostFraction = 0;
+    double engineTemperatureK = 313.15;
+    double engineHeatInputW = 0; // Assumed external heat source, NOT fuel chemistry.
+    double engineCoolingW = 0;
+    double engineTorqueFactor = 1;
+    double sourcePowerW = 0; // Delivered wheel drive power, not fuel/battery power.
+    double driveTorqueNm = 0;
+    double engineBrakeTorqueNm = 0;
+    double frontDriveTorqueFraction = 0;
+    double slipEnergyJ = 0;
+    double brakeEnergyJ = 0;
+    double rollingEnergyJ = 0;
+    double engineBrakeEnergyJ = 0;
+    double aeroWorkJ = 0;
+    double sourceWorkJ = 0;
+    double wheelKineticEnergyJ = 0;
+    double mechanicalEnergyResidualJ = 0;
+    double tireHeatInputJ = 0;
+    double tireCoolingJ = 0;
+    double engineHeatInputJ = 0;
+    double engineCoolingJ = 0;
+    double thermalEnergyResidualJ = 0;
+    double domainReactionN = 0; // Explicit forward-only domain support.
+    std::size_t internalSubsteps = 0;
+};
+
+ExtendedConfig assumedExtendedDemo(Powertrain powertrain = Powertrain::Combustion);
+
+class ExtendedExperiment {
+public:
+    explicit ExtendedExperiment(ExtendedConfig config);
+    const ExtendedConfig& config() const;
+    ExtendedSnapshot snapshot() const;
+    void start();
+    void pause();
+    void reset();
+    void step();
+    void advance(std::size_t steps);
+private:
+    ExtendedConfig config_;
+    ExtendedSnapshot current_;
+    std::size_t acceptedSteps_ = 0;
+    double shiftRemainingS_ = 0;
+    double gearDwellS_ = 0;
+};
+
+}

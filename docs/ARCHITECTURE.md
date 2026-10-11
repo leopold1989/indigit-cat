@@ -40,6 +40,8 @@
 
 这些目标依赖多数尚未接入；已构建原型使用的例外版本记录如下，其他版本号必须在技术验证后写入清单，而不是在蓝图中任意指定。Qt、VTK、Chrono、OpenFOAM、HDF5 及模型数据均需核查对应版本和使用/分发方式的许可证；进程隔离不自动免除许可义务。
 
+2026-10-11 科学工具链准备进度（固定版本与验证证据见 `tools\versions.json`、`README.md` 科学工具链状态表）：Eigen 3.4.1、GoogleTest 1.18.0、HDF5 1.14.6（MinGW 源码构建）已编译验证；MSVC Build Tools 17.14.41 + MSVC Qt 6.8.3 已安装；VTK 9.7.1 与 Chrono 10.0.0（core+vehicle）以 MSVC 构建并通过官方最小验证——但均未接入应用（MSVC 应用预设与 IDynamicsBackend 适配层待建立）；OpenFOAM v2606 (OpenCFD) 已在 WSL2 Ubuntu 24.04（`D:\wsl\Ubuntu2404`，mirrored 网络）安装并通过 icoFoam cavity 官方教程，任务管理器与路径转换适配器待实现；vcpkg 2026.07.29 固定 baseline（`9e593bb1`）manifest 就绪；LLVM 23.1.3 工具仅作单文件验证使用，仓库尚无 .clang-format 配置。仍然："候选表不应读成现有依赖"对**已接入应用**层面继续成立。
+
 原型已安装并构建验证的例外为 Qt 6.8.3、MinGW 13.1.0、CMake 3.31.6、Ninja 1.11.1.3；使用固定版本 aqtinstall 3.3.0 获取官方 Qt/MinGW SDK，版本与安装入口见 `tools\requirements.txt`、`tools\setup.ps1`。尚无 vcpkg baseline，测试暂用标准库自包含测试运行器。Eigen、GoogleTest、VTK、Chrono、HDF5、OpenFOAM 尚未接入；上述候选表不应读成现有依赖。当前只作本地原型，不宣称正式分发许可证审查完成。
 
 ## 3. 分层与依赖方向
@@ -87,6 +89,14 @@ CFD task -> validated aero map -> aerodynamic model -> dynamics backend
 核心接口候选：`IDynamicsBackend`、`IPowertrainModel`、`ITireModel`、`IAerodynamicsModel`、`IRoadSurface`、`IResultWriter`、`ICfdRunner`。仅对确有替换需求的边界引入接口，不为每个值对象增加抽象类。
 
 当前最小实现使用 `vehicle::Config`、`Snapshot` 和 `Experiment`（`include\vehicle\simulation.hpp` / `src\simulation.cpp`），合并轻量值对象与实验生命周期，尚未引入上述候选接口。`src\headless.cpp` 和 `src\desktop.cpp` 装配同一 `Experiment`；CSV 适配器独立于内核。GUI 的 `SimulationSession` 在独立工作线程拥有唯一可变实验，主线程只提交启动/暂停/单步命令并读取值拷贝快照。配置在实验内冻结，重置重新创建实验；无科学模式或运行中调参事件。
+
+新增扩展通过 `ExtendedConfig` / `ExtendedSnapshot` / `ExtendedExperiment`（`include\vehicle\extended.hpp`、`src\extended.cpp`）隔离，原 `Experiment` 数值行为与默认 CLI 路径保留。GUI 可选择两种模型，默认展示扩展燃油示例；CLI 需显式 `--model extended`。快照中公共 `motion` 只共享运动/显示通道，扩展实际接触力由前后轴输出，轮端驱动功率不同于接触力×车速；禁止套用旧模型的功率恒等式。车身位置仍为前向一维，轮速/角度独立，静态支承，不声称有六自由度。
+
+扩展连续状态与能量积分使用带局部误差控制的 Dormand–Prince 5(4)、刚度估计内部微步上限与显式零速事件；内部试算不提交状态，外部接受步原子提交热、机械能和离散换挡状态。换挡控制仅在固定公共步边界执行，断扭时长按公共步量化，故换挡事件细化单独标为未验证。热容量为每个轴组两轮合计；`0.8 F_x(Rω−v)` 进入轮胎，剩余滑移耗散不进入该热节点。引擎单节点热源是显式假设输入，不从燃油热值或机械效率计算，机械/热预算分别检查。
+
+燃油探索扩展采用假设8挡与固定理想扭矩分配四驱（默认前35%/后65%），不模拟真实 M xDrive 控制、中央差速器或离合器。驱动和发动机制动使用相同轴组权重；理想轴速由同权重前后轮速求得，机械输入功率为各轴扭矩乘各轴轮速之和，避免不同轮速下重复或漏计能量。EV 工厂配置保持后驱单速；旧模型不变。传动比、分配、轮胎及热参数均为假设。
+
+`src\vehicle_scene.*` 只绘制快照。G80 风格原创近似四门壳体、座舱与直六/双涡轮/传动拓扑为示意，不下载第三方模型；空间接触坐标、真实几何和悬架硬点未知，不会转化成物理参数。日本官网仅作风格与车型参考，不是 CAD 或标定数据来源。气流使用相对风的解析粒子而非 CFD；温度配色使用聚合轴组/引擎单节点状态，非车身表面场。两种动画由仿真时间驱动，暂停不推进。显示开关可实时修改，物理配置只能通过新实验修改。
 
 `IDynamicsBackend` 负责初始化、推进到安全边界、提取公共状态与诊断；后端私有自由度可作为带 schema 的扩展数据保存，不应泄露 Chrono 指针。若后端内部拥有轮胎模型，适配器负责将其结果映射到公共轮胎输出，并禁止再次施加项目轮胎力。
 
@@ -276,7 +286,7 @@ Set-Location V:\
 .\build\vehicle_tests.exe convergence
 ```
 
-目前注册 13 个 `physics.*` 案例和 4 个 `cli.*` 案例（导出、非法输入、中文文件名、写盘失败），测试名见 `CMakeLists.txt`。覆盖简化解析、机械能量、步长细化、确定性与错误路径，不覆盖自由落体、六自由度约束、真实轮胎、CFD 或整车验证。跨扭矩/功率分段点存在非单调细化，结果打印 `UNVALIDATED`，不能把 CTest 通过等同于科研验证。无格式检查或 clang-tidy 目标。
+默认注册 13 个 `physics.*`、11 个 `extended.*` 和 5 个 `cli.*` 案例，共 29 个，测试名见 `CMakeLists.txt`。扩展覆盖滑移/暖机/冷却/增压换挡、环境、机械与热能量、确定性及制动/静止；CLI 额外检查扩展导出。GoogleTest 演示另为可选构建，不是默认依赖。上述不覆盖自由落体、六自由度约束、实测轮胎、CFD 或整车验证。分段/换挡处细化单独报告未验证，不能把 CTest 通过等同于科研验证。无格式检查或 clang-tidy 目标。
 
 当前 CSV 仅为示例交换数据：含单位、冻结配置、假设来源、版本与全部接受步记录；不是第 9 节完整实验包。GUI 内存记录有界，容量不足显式失败，导出要求暂停并原子提交；CLI 流式写入，失败非零退出且文件可能不完整。HDF5、后台存储队列、回放、哈希和恢复仍待实现。
 
