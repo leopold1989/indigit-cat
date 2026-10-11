@@ -1,0 +1,44 @@
+# Repository instructions
+
+This repository now contains an uncalibrated M0 C++ longitudinal desktop prototype; the full scientific platform remains a blueprint. Development must use C++. The target is a Windows desktop platform for scientific vehicle dynamics and 3D visualization, with future Linux support. Both combustion and electric vehicles are in the first-release scope.
+
+## Source of truth
+
+- `docs/PRD.md` defines scope, simulation modes, measurable acceptance requirements, milestones, and unresolved inputs.
+- `docs/ARCHITECTURE.md` defines proposed technology choices, dependency boundaries, physical conventions, experiment formats, and validation strategy.
+- `docs/MODEL_ROUTING.md` documents the repository-native agent roles, model assignments, verified catalog snapshot, and CLI compatibility limits.
+- These documents are written in Chinese. Keep directly related documentation consistent when implementation decisions change.
+- Technology selections are candidates pending M0 prototypes. The recommended desktop route is Qt 6 + VTK; the proposed scientific backend is Project Chrono, with external CFD execution through a separately configured environment.
+- Baseline vehicle candidates are BMW 330i and rear-wheel-drive Tesla Model 3. Freeze model year, market, trim, and tires before assembling parameters; Porsche is a later extension candidate.
+
+## Build, test, and lint status
+
+The current prototype uses Qt 6.8.3/custom OpenGL and a pure C++20 longitudinal kernel shared by desktop and headless entry points. Run `.\tools\setup.ps1`, then `.\tools\build.ps1`, then `.\tools\run.ps1` from the project root. The build script uses a reserved `V:` project mapping and `GCC_EXEC_PREFIX` to work around MinGW Unicode SDK paths. After setup, run `.\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^physics\.constant_acceleration$'` from `V:\` for one real test. CMake registers 13 physics tests and four CLI tests. No format/lint targets exist. MSVC, GoogleTest, VTK, Chrono, HDF5, and CFD commands in architecture section 11.2 remain future plans. CTest success is not vehicle validation; non-monotone refinement at a piecewise torque/power transition is explicitly reported as unvalidated.
+
+## Architecture boundaries
+
+- Keep the C++ domain independent of Qt, VTK, Chrono, storage formats, and OS APIs. The application owns experiment lifecycle; adapters integrate external libraries; entry points assemble dependencies.
+- Desktop and headless execution must share the simulation application layer. UI consumes immutable snapshots and sends commands; it never owns mutable solver state.
+- Separate interactive reduced-order dynamics, high-fidelity multibody solving, offline CFD, and recorded-state replay. Do not equate these modes or claim scientific accuracy from rendering quality.
+- CFD produces validated, versioned aerodynamic maps consumed by dynamics. Do not run CFD inside a physics step or imply transient two-way coupling.
+
+## Physical and data conventions
+
+- Internal quantities use SI. World and body coordinates are right-handed with Z up; body X is forward and Y is left. Serialized attitude is a body-to-world quaternion in `[w,x,y,z]` order.
+- Every force and moment has an explicit frame, application/reference point, and unit. Convert third-party conventions in adapters. Gravity, contact, suspension, and tire forces must each have one owner, never be applied twice.
+- Physics time is independent of render time. Model evaluations must support trial/rejected solver steps without committing fuel, charge, or accumulated energy twice.
+- Display buffers may discard obsolete snapshots; scientific recording must apply backpressure or fail explicitly, never silently discard samples.
+- Scientific runs freeze configuration and reject unauthorized out-of-domain models. Exploratory parameter changes require timestamped events and visible validity warnings.
+- Persist model/backend versions, parameter provenance, units, frames, solver settings, seeds, data hashes, and validation status with every experiment.
+- Parameter provenance uses `official_spec`, `measured`, `calibrated`, `estimated`, or `assumed`, independently of validation status. Do not invent missing manufacturer data or infer a complete model from acceleration figures or a single drag coefficient.
+- Missing calibration or failed computation must not become plausible default values. Keep execution completion distinct from scientific validation.
+- Preserve the PRD's acceptance thresholds and documented limitations; revise the documents explicitly before changing scope or validation criteria.
+
+## Native agent routing
+
+- Prefer the repository-native agents over the installed OMO port. Do not invoke OpenCode-only category tools, OMO continuation loops, or stale plugin roles for this project.
+- Use `vehicle-lead` for coordination, `physics-architect` for substantial physical/numerical design, `cpp-implementer` for bounded implementation, `reference-researcher` for verified sources, `code-explorer` for complex location searches, `simulation-reviewer` for independent substantive review, and `build-runner` for actual validation commands.
+- Complete small tasks directly. Delegate only substantial independent scopes, provide concrete ownership/evidence/stopping conditions, and do not duplicate delegated exploration or create nested delegation chains.
+- Agent profiles declare their own required models and include project instructions. Do not write `subagents` into repository settings or assume Auto preserves the role-specific model split.
+- Pass task `reasoning_effort` explicitly: high for physical design, implementation, and independent review; medium for source research; low for location searches and command logs. The installed CLI did not reliably apply profile-only effort declarations in smoke checks.
+- Multi-model agreement is not scientific verification. Acceptance still requires the PRD's analytic, numerical, and experimental evidence.

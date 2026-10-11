@@ -1,0 +1,112 @@
+# Copilot CLI 原生多模型分工
+
+## 1. 方案与配置范围
+
+采用 Copilot CLI 原生自定义 agents，不依赖 `oh-my-openagent-copilot`。角色设计借鉴 OMO 的协调、研究、实现和复核分工，但不复制其 OpenCode 专用 category 工具、动态路由或循环机制。
+
+- `.github/copilot/settings.json`：本项目主模型、默认推理强度和上下文档位。
+- `.github/agents/*.agent.md`：每个角色的模型、推理强度、工具边界和项目约束。
+- `.github/copilot-instructions.md`：项目契约和委派规则。
+
+没有修改用户级模型配置或认证。迁移检查发现旧 OMO 插件的 `preToolUse` hook 报错，阻断原生代理调用；本机对裸插件名和直接安装来源尝试项目级禁用后仍未生效，因此未保留未经证实有效的禁用配置。已通过官方命令 `copilot plugin disable oh-my-openagent-copilot` 停用该插件，保留安装，未关闭其他 hooks。
+
+此插件停用是用户级变化，会影响当前用户的其他项目；新会话生效，当前会话需要重启。若需恢复旧插件，可执行 `copilot plugin enable oh-my-openagent-copilot`，但重新启用后应先解决其 hook 错误再使用原生派发。
+
+官方配置参考列出的仓库可覆盖字段不包含 `subagents`。因此不把 `subagents.agents` 写入项目 settings 后声称生效，而用原生 agent frontmatter 设置逐角色模型。
+
+## 2. 推荐角色与模型
+
+| Agent ID | 模型 | 推理强度 | 工作范围 |
+|---|---|---|---|
+| `vehicle-lead` | `gpt-6.1-sol` | medium | 默认入口、范围控制、任务拆分、整合与最终验收 |
+| `physics-architect` | `gpt-6.1-sol` | high | 只读物理/数值设计，坐标、能量、求解和验证方案 |
+| `cpp-implementer` | `gpt-6.1-sol` | high | 有界 C++ 实现及直接相关测试 |
+| `reference-researcher` | `gpt-6-luna` | medium | 官方技术文档和车型数据核查，只读 |
+| `code-explorer` | `gpt-5.4-mini` | low | 代码定位和关系检索，只读 |
+| `simulation-reviewer` | `kimi-k3` | high | 不同模型家族的独立正确性/科学有效性复核，只读 |
+| `build-runner` | `gpt-5-mini` | low | 执行已有验证命令，返回事实和错误日志 |
+
+这是按任务风险与当前目录设计的初始分配，不是已完成质量基准测试后的排名。关键物理设计与实现不优先使用轻量模型；复核采用不同模型家族以增加独立视角，但模型之间意见一致不能替代解析测试、收敛研究和试验数据。
+
+各角色声明 `modelPolicy: required`，按官方语义要求使用声明模型；模型不可用时应显式处理，不能假定锁在所有版本/入口都生效。所有角色声明 `include-custom-instructions: true`，使子代理也接收本项目指引。只读角色不授予 edit/execute；执行角色的命令范围还受 CLI 权限控制。
+
+本机检查发现：只声明 profile 的 `reasoningEffort` 时，子代理可能继承主会话推理强度，而不是应用表中的目标强度。`vehicle-lead` 因此在 task 调用中显式传入 `reasoning_effort`；已验证对物理设计与 Kimi 复核的显式 high 派发生效。不要仅通过查看 Markdown 宣称推理档位已经应用。
+
+## 3. 已核实的模型目录
+
+2026-10-11 使用本机登录账号，通过 Copilot CLI ACP 的 `initialize` 和 `session/new` 查询模型目录；未发送推理 prompt。以下是返回的 enabled 模型快照，不代表所有 Copilot 账号的统一列表。
+
+| 分组 | 模型 ID |
+|---|---|
+| Auto | `auto` |
+| GPT-6 | `gpt-6.1-sol`、`gpt-6-sol`、`gpt-6-luna`、`gpt-6-astra` |
+| GPT-5.6 | `gpt-5.6-sol`、`gpt-5.6-terra`、`gpt-5.6-luna` |
+| 其他 GPT | `gpt-5.5`、`gpt-5.4`、`gpt-5.4-mini`、`gpt-5.3-codex`、`gpt-5-mini` |
+| MAI | `mai-code-1.1-flash` |
+| Gemini | `gemini-3.8-flash`、`gemini-3.7-flash` |
+| Grok | `grok-4.7`、`grok-4.6`、`grok-4.5` |
+| Kimi | `kimi-k3` |
+
+Claude 出现在 CLI 静态帮助的候选枚举中，但未出现在本次账号实际可用目录，因此不将其写入配置。订阅名称不能替代账号级模型查询。
+
+服务元数据本次对 `gpt-5-mini` 返回 `copilotUsage: 0x`，对 `gpt-5.4-mini` 返回 `0.33x`，对 Gemini Flash 返回 `14x`。这些字段不是 token 单价，也不是固定账单承诺；不因模型名称带 Flash 就假设它在当前账号更便宜。实际消耗、限制和未来变更以 `/usage`、`/limits` 和当前模型目录为准。
+
+## 4. 使用方式
+
+从项目根目录重新启动 CLI，以加载新的 agents 和项目配置：
+
+```powershell
+copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
+```
+
+在已有交互会话中，可使用 `/restart` 重载，再通过 `/agent` 选择 `vehicle-lead`。`/subagents` 可查看模型分配和模型锁；模型来自各 agent 的定义，不需要把全局 defaults 全部改成昂贵模型。
+
+需要单一专项任务时可直接启动对应角色：
+
+```powershell
+copilot --agent physics-architect --model gpt-6.1-sol --reasoning-effort high
+copilot --agent reference-researcher --model gpt-6-luna --reasoning-effort medium
+copilot --agent cpp-implementer --model gpt-6.1-sol --reasoning-effort high
+copilot --agent simulation-reviewer --model kimi-k3 --reasoning-effort high
+```
+
+直接选择 agent 的 ACP 检查中，切换 persona 没有同时切换主会话模型/推理档位，因此单角色启动命令显式传入两者。交互界面切换角色后也应核对 `/model`，不能把 root persona 选择当作已验证的子代理派发。
+
+保持主模型为明确的 `gpt-6.1-sol`，而不是 Auto。官方参考说明 Auto 会影响子代理模型继承，不能在 Auto 下假定逐角色模型仍按此表执行。个人 `/subagents`、显式调用参数、托管策略及工具版本也会影响行为；发生冲突时以实际配置/错误为准，不宣称无条件强制路由。
+
+原生工具负责运行代理；这些文件不是自动调用全部角色的固定流水线。角色名称出现在说明中不会自行产生并行任务。
+
+## 5. 项目阶段分工与成本控制
+
+| 当前任务 | 分工 | 必须取得的证据 |
+|---|---|---|
+| M0 数据准备 | lead + researcher | BMW 330i / Model 3 后驱的准确身份、官方来源、缺失项与许可状态 |
+| 物理/求解器决策 | lead + architect；重大决策再 reviewer | 方程/假设、数据需求、解析与收敛验收案例 |
+| C++ 功能落地 | 一个 implementer；需要时 runner | 实际改动、可执行的针对性验证和失败处理 |
+| 高风险物理改动 | implementer + 独立 reviewer | 对具体 diff 的复核，以及测试/基准结果 |
+| 代码位置问题 | 直接处理；复杂独立检索再 explorer | 文件/行号和关系，不生成架构猜测 |
+| 编译/测试日志 | runner | 实际命令和退出结果；没有源码时明确不可执行 |
+
+- 小任务直接完成，不走“研究 → 规划 → 审核 → 实现 → 再审核”的全套流水线。
+- 只对独立、足够大的任务分配独立上下文；避免父代理重复搜索同一范围。
+- 默认一次一个实现者；有明确不同文件/模块所有权时才并行写入。
+- 不启动嵌套代理链，不默认启用 fleet、工作流或无限续跑。并发约束是委派策略，不伪装成已配置的运行时硬上限。
+- 上下文默认档位，不默认启用 long_context 或 max 推理；需要升级时先明确证据不足或复杂度原因。
+- 研究代理交付值、单位、车型身份与来源；轻量模型失败时由主代理接手，不让其猜测填空。
+- 当前仍是蓝图；构建/测试代理不能将架构中的未来命令当作已存在的工具链。
+
+## 6. 官方依据与兼容性
+
+- [Copilot CLI 自定义 agents 创建与使用](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/create-custom-agents-for-cli)
+- [Copilot CLI agent frontmatter 与模型优先级](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#custom-agents-reference)
+- [用户与仓库 settings 支持范围](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference)
+- [Copilot 插件格式](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/about-cli-plugins)
+
+### 6.1 本机运行证据
+
+- CLI 已发现全部七个原生角色，且所有配置模型都在本次账号 enabled 目录中。
+- 无项目读写的微型派发检查中，`subagent.started/configured/completed` 事件证实 `code-explorer` 使用 `gpt-5.4-mini`、研究角色使用 `gpt-6-luna`、复核角色使用 `kimi-k3`、命令角色使用 `gpt-5-mini`。
+- `physics-architect` 使用 `gpt-6.1-sol`；显式 `reasoning_effort: high` 后，物理角色与复核角色的 configured 事件均报告 high。
+- 停用旧 OMO 后，上述调用成功完成；未运行车辆仿真、C++ 构建或科学精度验证。
+
+这些证据验证模型路由与配置兼容性，不证明所选模型在项目上的质量最优。仅 JSON/YAML 语法正确不足以证明实际派发；配置变更后重新检查代理发现、所选模型和权限，并记录限制。

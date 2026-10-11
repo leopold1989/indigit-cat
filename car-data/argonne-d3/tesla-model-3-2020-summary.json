@@ -1,0 +1,35 @@
+{
+  "$comment": "Archived summary from the Argonne D3 vehicle page (not raw dynamometer data). Retrieved 2026-10-11.",
+  "dataset": "Argonne Downloadable Dynamometer Database (D3)",
+  "source_url": "https://www.anl.gov/taps/d3-2020-tesla-model-3",
+  "node_url": "https://www.anl.gov/node/416771/",
+  "vehicle": {
+    "make_model": "2020 Tesla Model 3",
+    "trim": "Dual Motor - Long Range, Premium Interior, Base Autopilot",
+    "vin": "5YJ3E1EB5LF618578",
+    "powertrain": {
+      "front_motor": "3-phase induction, four pole, 147 kW",
+      "rear_motor": "3-phase internal permanent magnet, six pole, 188 kW",
+      "final_drive_ratio": 9.04
+    },
+    "hv_battery": {
+      "chemistry": "Lithium-Ion, 2170 form factor cells (21mm x 70mm)",
+      "configuration": "2 outer modules (25 bricks x 46 cells), 2 inner modules (23 bricks x 46 cells)",
+      "nominal_voltage_V": 370,
+      "stated_capacity_kWh": 75
+    },
+    "climate_control": "Cabin: refrigerant cooling / PTC resistance heating; 2 powertrain/battery cooling loops",
+    "epa_label_fuel_economy_mpge": "121 combined (124 city / 116 highway)",
+    "epa_consumption_kWh_per_100mi": 28,
+    "curb_weight_lb": 4072,
+    "curb_weight_kg": 1847,
+    "test_weight_lb": 4250,
+    "test_weight_kg": 1928
+  },
+  "attribution": "This data is from the Downloadable Dynamometer Database and was generated at the Advanced Mobility Technology Laboratory (AMTL) at Argonne National Laboratory under the funding and guidance of the U.S. Department of Energy's Vehicle Technologies Office.",
+  "provenance": "official_spec",
+  "notes": [
+    "Curb weight 1847 kg is a published measured/vehicle-spec value usable as the Model 3 baseline mass.",
+    "Raw dynamometer time-series files are NOT auto-downloadable (Cloudflare + Box embed); see README.md for manual steps."
+  ]
+}
