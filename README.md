@@ -137,7 +137,7 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 | 验收条件冻结（PRD §6.1/§7.1） | 已冻结；参考机指纹已采集（R7 5800X / 64 GB / RTX 3060 Ti，并存在虚拟显示适配器）。1920×1080 基准 3 次运行 P95：VTK 快照 8.60 / 7.54 / 8.10 ms，应用场景 6 次运行 P95 为 1.87–2.31 ms，其中 1 次出现瞬时抖动（P95 12.17 ms、最大 20.1 ms，原因未查明，见 `docs/ACCEPTANCE_CONDITIONS.md`）；均 ≤16.7 ms，CPU 提交墙钟，不含 GPU。交互反馈、CFD 资源字段仍待测 | `docs/ACCEPTANCE_CONDITIONS.md`、`docs/reference-machine.json`、`tools/perf/` |
 | 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest（稳态增益、中性转向、稳态半径、稳定性边界、时间步收敛阶、非法输入）。参数为假设值，未接入界面，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
 
-构建验证：`tools\build.ps1` 为 35/35 CTest 通过（原 29 项 + 横向 6 项）。
+构建验证：`tools\build.ps1` 为 36/36 CTest 通过（29 项原型 + 横向 6 项 + 纵向载荷转移 1 项）。
 
 ## 交接文档索引
 
@@ -148,6 +148,7 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 | `docs/ENVIRONMENT.md` | 全新机器搭建与依赖（原型最小集 + 可选高保真/CFD 工具链） |
 | `docs/NEXT_STEPS.md` | 下一步开发计划（视觉美化、物理接入、CI 等，含负责人/证据/停止条件） |
 | `docs/PHYSICS_AERO_STATUS.md` | 物理与气动的真实性分级（哪些是真实实现、哪些是假设、哪些是纯显示） |
+| `docs/EXTERIOR_DESIGN_IP.md` | 外观与知识产权（为何不照抄 911 等受保护造型） |
 | `docs/AGENT_AUTOREVIEW.md` | 如何让不同模型在任务结束后自动复核 |
 | `docs/BASELINE_PARAMETERS.md` | 基线参数冻结状态与所需用户输入 |
 | `docs/LATERAL_MODEL.md` | 线性二自由度横向模型与验证 |
@@ -155,6 +156,10 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 
 ### 近期变更（2026-10-12）
 
-- `src/vehicle_scene.cpp` 的 `drawAirflow` 重写为平滑渐隐流线（3 层×7 道×2 packet），替代原先零散的点/短线；
-  仅改显示，未改物理。用户反馈的"车模不够精细"已列入 `docs/NEXT_STEPS.md` A1。
+- `src/vehicle_scene.cpp`：`drawAirflow` 重写为平滑渐隐流线；车身材质/细分/天空改进（更金属的车漆高光、更密网格、三段天空渐变），车顶线略降更流线。
+  均为确定性显示改动，不影响物理；smoke 严格帧相等仍通过。外观为**原创**，不复制受保护造型（见 `docs/EXTERIOR_DESIGN_IP.md`）。
+- 扩展动力学：新增**准静态纵向载荷转移**（`wheelbaseM/cgHeightM/frontStaticLoadFraction`，均为 assumed 几何），
+  总垂向载荷守恒；新增 `extended.load_transfer` 测试。CTest 35 → 36 项。
 - 新增应用场景帧预算基准（`vehicle_desktop.exe --bench-dir …`），见 `docs/ACCEPTANCE_CONDITIONS.md` §2。
+- 新增 `.clang-format` 与 CMake `format-check`/`lint` 目标；新增 CI 工作流 `.github/workflows/windows-build.yml`（未在 runner 验证）。
+- 计划与进度见 `docs/NEXT_STEPS.md`。

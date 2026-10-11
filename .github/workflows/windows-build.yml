@@ -1,0 +1,43 @@
+name: windows-build
+
+# UNVALIDATED CI. This repository's build needs the project-isolated Qt SDK +
+# MinGW (installed by tools/setup.ps1, ~1 GB) and a reserved V: mapping created by
+# tools/build.ps1 via `subst`. It has only ever been run on the developer machine,
+# not on a GitHub-hosted runner. Treat a green run as evidence only after the
+# setup/cache/timeout expectations below are confirmed on windows-latest.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Qt SDK and Python venv
+        uses: actions/cache@v4
+        with:
+          path: |
+            tools/qt
+            tools/.venv
+          key: qt-${{ runner.os }}-${{ hashFiles('tools/setup.ps1', 'tools/versions.json') }}
+
+      - name: Setup toolchain (Qt + MinGW + venv)
+        shell: powershell
+        run: .\tools\setup.ps1
+
+      - name: Build and run CTest
+        shell: powershell
+        run: .\tools\build.ps1
+
+      - name: Upload CTest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-log
+          path: |
+            build/Testing/**
+          if-no-files-found: ignore

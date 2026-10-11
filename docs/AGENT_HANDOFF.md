@@ -161,7 +161,7 @@ DP5(4) 自适应嵌入误差控制，刚性估计限定微步；零速事件显�
 
 ## 8. 实际验证证据
 
-本次最终完整构建成功，默认 **35/35 CTest**：13 physics、11 extended、5 CLI、6 lateral（横向二自由度模型，见 `docs/LATERAL_MODEL.md`）。额外 GoogleTest 非默认依赖。这不是整车标定或科学验收。
+本次最终完整构建成功，默认 **36/36 CTest**：13 physics、12 extended（含 `extended.load_transfer` 纵向载荷转移）、5 CLI、6 lateral（横向二自由度模型，见 `docs/LATERAL_MODEL.md`）。额外 GoogleTest 非默认依赖。这不是整车标定或科学验收。
 
 AWD 检查包含0／1分配边界、非等轮速功率闭合、驱动／发动机制动分配、非法分配、EV拒绝非零分配与第8挡边界；位于原 `extended.launch_slip`、`extended.shift_boost` 等案例，无新增测试注册。
 

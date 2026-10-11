@@ -44,7 +44,7 @@ if(BUILD_TESTING)
     add_executable(vehicle_extended_tests tests/extended_tests.cpp)
     target_link_libraries(vehicle_extended_tests PRIVATE vehicle_core)
     foreach(name launch_slip thermal_cooling engine_warmup shift_boost environment energy convergence
-                 lifecycle_invalid determinism braking_rest ev)
+                 lifecycle_invalid determinism braking_rest load_transfer ev)
         add_test(NAME extended.${name} COMMAND vehicle_extended_tests extended.${name})
     endforeach()
     add_test(NAME cli.extended-export COMMAND vehicle_cli --model extended --powertrain combustion --duration 0.1
@@ -61,4 +61,25 @@ if(BUILD_TESTING AND VEHICLE_ENABLE_GTEST)
     add_executable(vehicle_gtest tests/gtest_demo.cpp)
     target_link_libraries(vehicle_gtest PRIVATE vehicle_core GTest::gtest_main)
     add_test(NAME gtest.demo COMMAND vehicle_gtest)
+endif()
+
+# Optional code-quality targets. Never part of the default build; run explicitly, e.g.
+#   cmake --build --preset windows-mingw-debug --target format-check
+# The tree is not yet fully formatted, so format-check reports diffs without rewriting.
+find_program(CLANG_FORMAT_EXE NAMES clang-format HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
+find_program(CLANG_TIDY_EXE NAMES clang-tidy HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
+file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/src/*.cpp" "${CMAKE_SOURCE_DIR}/src/*.hpp"
+    "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp")
+if(CLANG_FORMAT_EXE)
+    add_custom_target(format-check
+        COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "clang-format --dry-run (read-only)")
+endif()
+if(CLANG_TIDY_EXE)
+    add_custom_target(lint
+        COMMAND "${CLANG_TIDY_EXE}" ${VEHICLE_QUALITY_SOURCES} --
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "clang-tidy on tracked sources")
 endif()

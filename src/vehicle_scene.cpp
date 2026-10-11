@@ -52,10 +52,10 @@ bool validTemperature(double k) { return std::isfinite(k) && k > 0; }
 struct Color {
     float r, g, b, a = 1;
 };
-constexpr Color blue{0.075f, 0.29f, 0.57f};
+constexpr Color blue{0.062f, 0.235f, 0.520f};   // metallic paint base
 constexpr Color dark{0.035f, 0.046f, 0.060f};
 constexpr Color metal{0.58f, 0.65f, 0.71f};
-constexpr Color glass{0.09f, 0.18f, 0.25f};
+constexpr Color glass{0.070f, 0.140f, 0.210f};  // dark tinted glazing
 void color(Color c) { glColor4f(c.r, c.g, c.b, c.a); }
 void material(Color c, float shine = 48) {
     color(c);
@@ -299,9 +299,9 @@ void patch(Shell& shell,int rows,int columns,Surface surface,bool window=false,
 const Shell& shellGeometry() {
     static const Shell shell = [] {
         Shell result;
-        result.reserve(9760);
+        result.reserve(16000);
         constexpr std::array<double,4> ends{{-2.45,-1.55,1.10,2.45}};
-        constexpr std::array<int,3> counts{{27,80,37}};
+        constexpr std::array<int,3> counts{{34,104,46}};
         for (std::size_t band=0; band<counts.size(); ++band) {
             for (int strip=0; strip<48; ++strip) {
                 if (band==1 && strip>=16 && strip<32) continue;
@@ -311,37 +311,37 @@ const Shell& shellGeometry() {
                 });
             }
         }
-        // Crown roof: 40 longitudinal x 24 lateral samples, no coarse rings.
-        patch(result,40,24,[](double u,double v) {
+        // Crown roof: 52 longitudinal x 30 lateral samples, no coarse rings.
+        patch(result,52,30,[](double u,double v) {
             const double lateral=2*v-1;
             return Vec{-1.06+1.50*u,lateral*(.70+.025*std::sin(pi*u)),
-                1.47+.082*std::sin(pi*u)+.055*(1-lateral*lateral)};
+                1.43+.090*std::sin(pi*u)+.050*(1-lateral*lateral)};
         });
-        patch(result,20,24,[](double u,double v) {
+        patch(result,24,30,[](double u,double v) {
             const double lateral=2*v-1;
             return Vec{.44+.66*u,lateral*(.70+.14*u),
-                1.47-.425*u+(.055-.020*u)*(1-lateral*lateral)+.018*std::sin(pi*u)};
+                1.43-.385*u+(.050-.020*u)*(1-lateral*lateral)+.018*std::sin(pi*u)};
         },true);
-        patch(result,16,24,[](double u,double v) {
+        patch(result,20,30,[](double u,double v) {
             const double lateral=2*v-1;
             return Vec{-1.55+.49*u,lateral*(.84-.14*u),
-                1.045+.425*u+(.035+.020*u)*(1-lateral*lateral)+.016*std::sin(pi*u)};
+                1.045+.385*u+(.035+.020*u)*(1-lateral*lateral)+.016*std::sin(pi*u)};
         },true);
         for (double s : {-1.,1.}) {
             for (int door=0; door<2; ++door) {
-                patch(result,24,12,[=](double u,double v) {
+                patch(result,30,16,[=](double u,double v) {
                     const Vec lower=door==0 ?
                         Vec{-.24+1.23*u,s*(.87-.04*u),1.045} :
                         Vec{-1.42+1.08*u,s*(.835+.035*u),1.045};
                     const Vec upper=door==0 ?
-                        Vec{-.24+.65*u,s*(.723-.019*u),1.535-.09*u} :
-                        Vec{-.99+.65*u,s*(.704+.019*u),1.445+.09*u};
+                        Vec{-.24+.65*u,s*(.723-.019*u),1.495-.09*u} :
+                        Vec{-.99+.65*u,s*(.704+.019*u),1.405+.09*u};
                     return lower*(1-v)+upper*v+Vec{0,s*.012*std::sin(pi*u)*std::sin(pi*v),0};
                 },true,s>0);
             }
         }
         for (double x : {-2.45,2.45}) {
-            patch(result,12,48,[=](double u,double v) {
+            patch(result,14,56,[=](double u,double v) {
                 const Vec edge=bodySurface(x,v);
                 return Vec{x,edge.y,.30+(edge.z-.30)*u};
             },false,x>0);
@@ -386,11 +386,11 @@ void drawTrim(bool structure) {
         for (double x : {-.79,.22})
             roundedHousing({x,s*(bodyWidth(x)+.01),.90},{.095,.018,.018},metal);
         // A/B/C pillars, window borders, mirrors; no badges or branded trim.
-        cylinder({1.10,s*.84,1.045},{.44,s*.70,1.47},.024,blue);
-        cylinder({-1.55,s*.84,1.045},{-1.06,s*.70,1.47},.037,blue);
-        cylinder({-.29,s*.874,1.045},{-.29,s*.727,1.54},.036,dark);
-        const Vec topRail[]{{-1.06,s*.70,1.47},{-.66,s*.719,1.531},
-                            {-.29,s*.725,1.552},{.08,s*.719,1.529},{.44,s*.70,1.47}};
+        cylinder({1.10,s*.84,1.045},{.44,s*.70,1.43},.024,blue);
+        cylinder({-1.55,s*.84,1.045},{-1.06,s*.70,1.43},.037,blue);
+        cylinder({-.29,s*.874,1.045},{-.29,s*.727,1.50},.036,dark);
+        const Vec topRail[]{{-1.06,s*.70,1.43},{-.66,s*.719,1.491},
+                            {-.29,s*.725,1.512},{.08,s*.719,1.489},{.44,s*.70,1.43}};
         lineStrip(topRail,5,trim,2);
         cylinder({.72,s*.86,1.05},{.65,s*1.06,1.08},.025,dark);
         ellipsoid({.62,s*1.115,1.105},{.15,.13,.062},blue,12,24);
@@ -746,8 +746,11 @@ void drawSky() {
     glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(-1,1,-1,1,-1,1);
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
     glBegin(GL_QUADS);
-    glColor3f(.78f,.84f,.88f); glVertex2d(-1,-1); glVertex2d(1,-1);
-    glColor3f(.19f,.34f,.51f); glVertex2d(1,1); glVertex2d(-1,1);
+    // Three-band gradient: pale ground haze, warm horizon, deep zenith.
+    glColor3f(.86f,.90f,.93f); glVertex2d(-1,-1); glVertex2d(1,-1);
+    glColor3f(.80f,.83f,.86f); glVertex2d(1,-.30); glVertex2d(-1,-.30);
+    glColor3f(.52f,.63f,.75f); glVertex2d(1,-.28); glVertex2d(-1,-.28);
+    glColor3f(.16f,.31f,.49f); glVertex2d(1,1); glVertex2d(-1,1);
     glEnd();
     glEnable(GL_DEPTH_TEST);
 }
@@ -1176,7 +1179,14 @@ struct VehicleScene::RenderCache {
             draw();
             glEndList();
         };
-        compile(Body,[&] { material(blue,78); drawMesh(opaque.data(),opaque.size()); });
+        compile(Body,[&] {
+            // Glossier automotive paint: stronger, tighter specular highlight.
+            color(blue);
+            const GLfloat spec[]{0.74f, 0.78f, 0.84f, 1.f};
+            glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,spec);
+            glMaterialf(GL_FRONT_AND_BACK,GL_SHININESS,104);
+            drawMesh(opaque.data(),opaque.size());
+        });
         compile(Trim,[] { drawTrim(false); });
         compile(GhostTrim,[] { drawTrim(true); });
         compile(Cabin,[] { drawCabin(); });
@@ -1227,8 +1237,8 @@ struct VehicleScene::RenderCache {
         glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
         if (!structure) {
-            Color c=glass; c.a=.32f;
-            material(c,96);
+            Color c=glass; c.a=.36f;
+            material(c,108);
             drawMesh(sorted.data(),sorted.size());
         } else {
             // A single translucent draw with per-vertex material colors keeps

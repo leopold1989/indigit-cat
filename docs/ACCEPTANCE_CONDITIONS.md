@@ -87,7 +87,7 @@
 ## 5. 验收入口命令
 
 ```powershell
-.\tools\build.ps1                      # 原型构建 + 35 项 CTest（含 lateral.* 6 项）
+.\tools\build.ps1                      # 原型构建 + 36 项 CTest（含 lateral.* 6 项、extended.load_transfer）
 .\tools\build-sci.ps1                  # 科学扩展构建 + GoogleTest
 .\tools\build-msvc.ps1 -Component vtk  # VTK 帧预算基准（部署后运行）
 .\build\vehicle_desktop.exe --bench-dir V:\build\app-bench --bench-frames 600 --bench-size 1920x1080  # 应用场景帧预算

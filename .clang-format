@@ -1,0 +1,15 @@
+# Project C++ formatting baseline (C++20, 4-space indent, no hard column limit).
+# Run the optional target: cmake --build --preset windows-mingw-debug --target format-check
+# NOTE: the existing tree is not yet fully reformatted; format-check reports diffs only.
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+PointerAlignment: Left
+SpaceAfterCStyleCast: false
+SortIncludes: false

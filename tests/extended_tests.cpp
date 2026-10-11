@@ -80,7 +80,8 @@ void check(const ExtendedConfig& c, const ExtendedSnapshot& s) {
         require(a.wheelSpeedRadS >= 0, "nonnegative active wheel state without clamping");
         require(a.slipPowerW >= 0, "s*Fx is dissipative for either slip sign");
         require(a.effectiveFriction > 0, "smooth positive grip");
-        near(a.normalForceN, 0.5 * mass * g, 1e-12, 1, "symmetric static axle load");
+        require(a.normalForceN >= 0 && a.normalForceN <= mass * g,
+            "axle vertical load bounded by total weight");
         near(a.slipVelocityMps, c.base.wheelRadiusM * a.wheelSpeedRadS -
             s.motion.speedMps, 1e-12, 1, "signed slip velocity");
         near(a.slipRatio, a.slipVelocityMps /
@@ -102,6 +103,8 @@ void check(const ExtendedConfig& c, const ExtendedSnapshot& s) {
         contact += a.longitudinalForceN;
         wheelK += 0.5 * c.wheelInertiaKgM2 * a.wheelSpeedRadS * a.wheelSpeedRadS;
     }
+    near(s.axles[0].normalForceN + s.axles[1].normalForceN, mass * g, 1e-9, mass * g,
+        "vertical load conserved across axles");
     near(s.motion.accelerationMps2, (contact + s.motion.aeroForceN + s.domainReactionN) /
         mass, 1e-11, 1, "only contact+aero+explicit domain support moves body");
     near(s.motion.driveForceN, s.driveTorqueNm / c.base.wheelRadiusM, 1e-12, 1,
@@ -217,6 +220,7 @@ void fixedSplitCases() {
     // power implementation fail even if equal-speed torque sums pass.
     for (const double fraction : {0.0, 0.35, 0.5, 1.0}) {
         auto c = assumedExtendedDemo();
+        c.cgHeightM = 0; // Isolate split/power closure from the load-transfer model.
         c.frontDriveTorqueFraction = fraction;
         c.base.throttle = 1;
         c.base.durationS = 0.5;
@@ -446,6 +450,7 @@ void shiftBoost() {
         boundEvents == 7, "all eight gears reached and top gear held without out-of-bounds ratio access");
 
     auto c = assumedExtendedDemo();
+    c.cgHeightM = 0; // Shift-logic fixture: isolate from load transfer.
     c.base.throttle = 0.85;
     c.base.durationS = 60;
     ExtendedExperiment e(c);
@@ -868,14 +873,57 @@ void ev() {
         "EV ignores initial engine temperature in dynamics/thermal tire model");
 }
 
+void loadTransfer() {
+    const double gravity = 9.80665;
+    {
+        // Drive torque shifts vertical load rearward: front < rear.
+        auto c = assumedExtendedDemo();
+        c.base.throttle = 1;
+        c.accessoryPowerW = 0;
+        c.base.durationS = 2.0;
+        const double total = (c.base.massKg + c.payloadKg) * gravity;
+        ExtendedExperiment e(c);
+        bool accelerated = false, rearward = false;
+        finish(e, [&](const ExtendedSnapshot& s) {
+            near(s.axles[0].normalForceN + s.axles[1].normalForceN, total, 1e-9, total,
+                 "vertical load conserved under acceleration");
+            if (s.motion.accelerationMps2 > 0.5) {
+                accelerated = true;
+                if (s.axles[1].normalForceN > s.axles[0].normalForceN) rearward = true;
+            }
+        });
+        require(accelerated, "launch must accelerate");
+        require(rearward, "drive must shift load rearward (front < rear)");
+    }
+    {
+        // Braking shifts vertical load forward: front > rear.
+        auto c = assumedExtendedDemo();
+        c.base.initialSpeedMps = 27.0;
+        c.base.throttle = 0;
+        c.base.brake = 0.8;
+        c.accessoryPowerW = 0;
+        c.base.durationS = 1.0;
+        ExtendedExperiment e(c);
+        bool braking = false, forward = false;
+        finish(e, [&](const ExtendedSnapshot& s) {
+            if (s.motion.accelerationMps2 < -0.5) {
+                braking = true;
+                if (s.axles[0].normalForceN > s.axles[1].normalForceN) forward = true;
+            }
+        });
+        require(braking, "braking must decelerate");
+        require(forward, "braking must shift load forward (front > rear)");
+    }
+}
+
 struct Case { std::string_view name; void (*run)(); };
-constexpr std::array<Case, 11> cases{{
+constexpr std::array<Case, 12> cases{{
     {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling},
     {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost},
     {"extended.environment", environment}, {"extended.energy", energy},
     {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid},
     {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest},
-    {"extended.ev", ev}
+    {"extended.load_transfer", loadTransfer}, {"extended.ev", ev}
 }};
 } // namespace
 

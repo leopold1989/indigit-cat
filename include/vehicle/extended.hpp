@@ -34,6 +34,13 @@ struct ExtendedConfig {
     double turboFallTimeS = 0.3;
     double shiftDurationS = 0.18;
     double finalDriveRatio = 3.46;
+    // Assumed chassis geometry for quasi-static longitudinal load transfer.
+    // frontStaticLoadFraction is the static front share of weight (0.5 keeps the
+    // legacy symmetric split); cgHeight/wheelbase set the transfer sensitivity.
+    // These are display/dynamics assumptions, NOT measured chassis parameters.
+    double wheelbaseM = 2.85;
+    double cgHeightM = 0.50;
+    double frontStaticLoadFraction = 0.50;
     // Memoryless fixed ideal split, NOT a physical center differential.
     // The same front fraction distributes drive and passive engine drag.
     double frontDriveTorqueFraction = 0.35;

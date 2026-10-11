@@ -85,6 +85,9 @@ void validate(const ExtendedConfig& c) {
     range(c.turboFallTimeS, 0.01, 20, "turboFallTimeS");
     range(c.shiftDurationS, 0.01, 2, "shiftDurationS");
     range(c.finalDriveRatio, 0.1, 10, "finalDriveRatio");
+    range(c.wheelbaseM, 1.0, 6.0, "wheelbaseM");
+    range(c.cgHeightM, 0.0, 2.0, "cgHeightM");
+    range(c.frontStaticLoadFraction, 0.05, 0.95, "frontStaticLoadFraction");
     range(c.frontDriveTorqueFraction, 0, 1, "frontDriveTorqueFraction");
     if (b.powertrain == Powertrain::Electric && c.frontDriveTorqueFraction != 0) {
         throw std::invalid_argument(diagnostic("config", 0,
@@ -229,6 +232,29 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         torque = std::max(0.0, demand - accessoryTorque) * gearing;
     }
     e.driveTorque = torque; // Never reserve/cap a second friction budget.
+    // Quasi-static longitudinal load transfer. Axle force is first estimated with
+    // the static split to obtain acceleration, then re-evaluated with the
+    // transferred split; total vertical load is conserved exactly. Assumed
+    // chassis geometry (wheelbase/CG height/static front share), NOT measured.
+    const double staticFront = mass * g * c.frontStaticLoadFraction;
+    const double staticRear = mass * g * (1.0 - c.frontStaticLoadFraction);
+    const auto axleLongitudinalForce = [&](std::size_t a, double normalForceN) {
+        const std::size_t wi = a == 0 ? WF : WR;
+        const std::size_t ti = a == 0 ? TF : TR;
+        const double slipVelocity = r * y[wi] - y[V];
+        const double slipRatio = slipVelocity /
+            std::max(std::abs(y[V]), c.slipRegularizationMps);
+        const double temperatureOffset = (y[ti] - c.tireGripOptimalTemperatureK) / 45.0;
+        const double grip = 0.45 + 0.55 * std::exp(-temperatureOffset * temperatureOffset);
+        const double limit = b.frictionCoefficient * roadFactor(c.road) * grip * normalForceN;
+        if (limit <= 0) return 0.0;
+        return limit * std::tanh(c.tireStiffnessN * slipRatio / limit);
+    };
+    const double netStatic = axleLongitudinalForce(0, staticFront) +
+        axleLongitudinalForce(1, staticRear) + e.aero;
+    const double transfer = mass * (netStatic / mass) * c.cgHeightM / c.wheelbaseM;
+    const double frontLoad = std::max(0.0, staticFront - transfer);
+    const double rearLoad = std::max(0.0, staticRear + transfer);
     for (std::size_t a = 0; a < 2; ++a) {
         const std::size_t wi = a == 0 ? WF : WR;
         const std::size_t ai = a == 0 ? AF : AR;
@@ -237,7 +263,7 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         s.wheelSpeedRadS = y[wi];
         s.wheelAngleRad = y[ai];
         s.tireTemperatureK = y[ti];
-        s.normalForceN = 0.5 * mass * g;
+        s.normalForceN = a == 0 ? frontLoad : rearLoad;
         s.slipVelocityMps = r * y[wi] - y[V];
         s.slipRatio = s.slipVelocityMps /
             std::max(std::abs(y[V]), c.slipRegularizationMps);
