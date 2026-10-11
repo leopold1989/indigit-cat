@@ -6,6 +6,7 @@
 #include <QPointF>
 #include <memory>
 #include <optional>
+#include <vector>
 
 class QMouseEvent;
 class QWheelEvent;
@@ -22,6 +23,12 @@ public:
     vehicle::Snapshot state;
     bool electric = true;
     unsigned frameCount = 0;
+    // Opt-in frame-budget instrumentation (presentation only). When
+    // recordFrameTiming is true, every paintGL call appends its CPU wall time
+    // in milliseconds. This NEVER feeds the solver or any animation clock.
+    bool recordFrameTiming = false;
+    std::vector<double> renderStartMs;  // steady_clock start of each paintGL, ms since epoch
+    std::vector<double> renderTimesMs;  // paintGL CPU duration, ms
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
 

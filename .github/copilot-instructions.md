@@ -7,6 +7,7 @@ This repository now contains an uncalibrated M0 C++ longitudinal desktop prototy
 - `docs/PRD.md` defines scope, simulation modes, measurable acceptance requirements, milestones, and unresolved inputs.
 - `docs/ARCHITECTURE.md` defines proposed technology choices, dependency boundaries, physical conventions, experiment formats, and validation strategy.
 - `docs/MODEL_ROUTING.md` documents the repository-native agent roles, model assignments, verified catalog snapshot, and CLI compatibility limits.
+- `docs/ENVIRONMENT.md` lists the fresh-machine dependencies and setup for a new agent machine; `docs/NEXT_STEPS.md` is the current prioritized plan; `docs/PHYSICS_AERO_STATUS.md` states what is real vs assumed vs cosmetic; `docs/AGENT_AUTOREVIEW.md` explains how cross-model review is triggered.
 - These documents are written in Chinese. Keep directly related documentation consistent when implementation decisions change.
 - Technology selections are candidates pending M0 prototypes. The recommended desktop route is Qt 6 + VTK; the proposed scientific backend is Project Chrono, with external CFD execution through a separately configured environment.
 - Baseline vehicle candidates are BMW 330i and rear-wheel-drive Tesla Model 3. Freeze model year, market, trim, and tires before assembling parameters; Porsche is a later extension candidate.
@@ -44,3 +45,11 @@ The opt-in `ExtendedExperiment` adds assumed axle-group longitudinal slip, tire 
 - Agent profiles declare their own required models and include project instructions. Do not write `subagents` into repository settings or assume Auto preserves the role-specific model split.
 - Pass task `reasoning_effort` explicitly: high for physical design, implementation, and independent review; medium for source research; low for location searches and command logs. The installed CLI did not reliably apply profile-only effort declarations in smoke checks.
 - Multi-model agreement is not scientific verification. Acceptance still requires the PRD's analytic, numerical, and experimental evidence.
+
+## Definition of done: independent review
+
+- Any change to physics, numerics, tests, or the rendering/UI must be reviewed by `simulation-reviewer` (a different model family) before it is reported as done. Do not rely on implementer self-check.
+- The reviewer must receive the actual `git diff` (and `git status` for untracked files), not a summary.
+- Report the review outcome and how each finding was addressed in the final message. "Models agree" is not validation; the PRD's analytic, numerical, and experimental evidence still governs acceptance.
+- Small, non-logic tasks (docs-only, comments) may skip review; say so explicitly when skipped.
+- See `docs/AGENT_AUTOREVIEW.md` for the ready-to-use `/review` prompt and the full-automation options.

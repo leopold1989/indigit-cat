@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -901,42 +902,56 @@ void drawAirflow(double time,double relativeSpeed,double relativeTravel) {
     // Infer that constant wind from the extended signed speed when available.
     // This uses accepted displacement, NOT current speed*time, frame count,
     // wall time, or a history accumulator. Replay/seek/pause are deterministic.
-    const double phase=wrap(-relativeTravel,12);
+    const double phase=wrap(-relativeTravel,16);
     const double direction=-std::copysign(1.,relativeSpeed);
+    // Display intensity rises with relative air speed but keeps a visible floor so
+    // the field reads as continuous flow rather than scattered dots.
+    const double strength=std::clamp(std::abs(relativeSpeed)/22.,.35,1.);
     glDisable(GL_LIGHTING);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
-    for (int lane=0; lane<12; ++lane) {
-        const double y=(lane%6-2.5)*.64;
-        const double z=lane<6 ? .85 : 1.48;
-        for (int packet=0; packet<3; ++packet) {
-            const double head=-6+wrap(phase+packet*4+lane*.69,12);
-            glBegin(GL_LINE_STRIP);
-            for (int sample=0; sample<13; ++sample) {
-                const double x=head-direction*.09*(12-sample);
-                const double bump=std::exp(-std::pow(x/2.25,4));
-                const double sideFactor=std::max(0.,1-std::abs(y)/2.4);
-                const double yy=y+std::copysign(.88*bump*sideFactor,y);
-                const double zz=z+(lane>=6 ? .46*bump*sideFactor : .06*bump);
-                const float alpha=static_cast<float>(.06+.42*sample/12.);
-                color({.40f,.84f,.94f,alpha});
-                vertex({x,yy,zz});
+    glLineWidth(1.4f);
+    // Smooth analytic streamlines: three height sheets, seven lateral lanes, two
+    // advected packets each. Trails taper from a faint tail to a brighter head
+    // and spread outward/upward over the body. This is still a display glyph,
+    // NOT a CFD streamline, pressure field, or boundary layer.
+    const int levels=3;
+    const double levelZ[3]={0.55,1.02,1.50};
+    const int lanes=7;
+    const int trail=26;
+    for (int level=0; level<levels; ++level) {
+        const double z=levelZ[level];
+        for (int lane=0; lane<lanes; ++lane) {
+            const double y=(lane-3)*0.62;
+            for (int packet=0; packet<2; ++packet) {
+                const double head=-8+wrap(phase+packet*8+lane*1.13+level*2.1,16);
+                glBegin(GL_LINE_STRIP);
+                for (int s=0; s<=trail; ++s) {
+                    const double f=static_cast<double>(s)/trail;          // 0 tail .. 1 head
+                    const double x=head-direction*4.6*(1-f);
+                    const double bump=std::exp(-std::pow(x/2.7,4.0));
+                    const double spread=1.0+0.55*bump*(1-std::min(1.0,std::abs(y)/2.6));
+                    const double zz=z+(level*0.16+0.10)*bump*(1-std::min(1.0,std::abs(y)/3.0));
+                    const float a=static_cast<float>((0.05+0.50*std::pow(f,1.4))*strength
+                                   *(0.45+0.55*level/2.0));
+                    color({.38f,.80f,.98f,a});
+                    vertex({x,y*spread,zz});
+                }
+                glEnd();
+                // Subtle leading chevron; reverses with tailwind, absent at rest.
+                const double bumpH=std::exp(-std::pow(head/2.7,4.0));
+                const double spreadH=1.0+0.55*bumpH;
+                const Vec headPoint{head,y*spreadH,z+(level*0.16+0.10)*bumpH};
+                color({.62f,.93f,1.f,static_cast<float>(0.5*strength)});
+                glBegin(GL_LINES);
+                vertex(headPoint); vertex(headPoint+Vec{-direction*.16,.05,.02});
+                vertex(headPoint); vertex(headPoint+Vec{-direction*.16,-.05,-.02});
+                glEnd();
             }
-            glEnd();
-            // Small, directional tracer tip. Reverse tailwind reverses this
-            // glyph as well as advection; zero relative speed has NO glyphs.
-            const double bump=std::exp(-std::pow(head/2.25,4));
-            const double factor=std::max(0.,1-std::abs(y)/2.4);
-            const Vec p{head,y+std::copysign(.88*bump*factor,y),
-                         z+(lane>=6?.46*bump*factor:.06*bump)};
-            color({.54f,.91f,1.f,.65f});
-            glBegin(GL_LINES);
-            vertex(p); vertex(p+Vec{-direction*.14,.055,.025});
-            vertex(p); vertex(p+Vec{-direction*.14,-.055,-.025});
-            glEnd();
         }
     }
+    glLineWidth(1.f);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
     glEnable(GL_LIGHTING);
@@ -1303,6 +1318,22 @@ void VehicleScene::initializeGL() {
             [this] { releaseGL(); },Qt::DirectConnection);
 }
 void VehicleScene::paintGL() {
+    // Opt-in frame-budget instrumentation: records the CPU wall time of every
+    // paintGL call (including early-return failure frames) on scope exit.
+    // Measurement only; never feeds the solver or any animation clock.
+    struct FrameTimer {
+        VehicleScene* self;
+        std::chrono::steady_clock::time_point start;
+        ~FrameTimer() {
+            if (self->recordFrameTiming) {
+                const auto end = std::chrono::steady_clock::now();
+                self->renderStartMs.push_back(std::chrono::duration<double, std::milli>(
+                    start.time_since_epoch()).count());
+                self->renderTimesMs.push_back(std::chrono::duration<double, std::milli>(
+                    end - start).count());
+            }
+        }
+    } frameTimer{this, std::chrono::steady_clock::now()};
     // Qt allocates the widget FBO after initializeGL(). Check its depth only
     // here, not against initializeGL's possibly depth-less offscreen surface.
     if (glReady_) {

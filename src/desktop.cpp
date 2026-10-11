@@ -447,6 +447,62 @@ public:
             }
         });
     }
+    // Application-scene frame budget (PRD 6.1 method). Renders the live scene
+    // and records the CPU wall time of VehicleScene::paintGL per frame, then
+    // writes frames.csv for tools/perf/analyze-frames.ps1. Presentation only;
+    // does not advance a different model or change rendering behaviour.
+    void bench(const QString& directory,int frames,int width,int height) {
+        if (!QDir().mkpath(directory)) throw std::runtime_error("Cannot create bench directory");
+        if (frames<=0) throw std::invalid_argument("--bench-frames must be positive");
+        resize(width,height);
+        QElapsedTimer clock; clock.start();
+        QTimer::singleShot(600,this,[this] { autostart(); });
+        QTimer::singleShot(1000,this,[this] {
+            scene_->renderTimesMs.clear();
+            scene_->renderStartMs.clear();
+            scene_->recordFrameTiming=true;
+        });
+        auto* poll=new QTimer(this);
+        connect(poll,&QTimer::timeout,this,[this,directory,frames,width,height,poll,clock] {
+            if (static_cast<int>(scene_->renderTimesMs.size())<frames) return;
+            scene_->recordFrameTiming=false;
+            poll->stop();
+            try {
+                const auto times=scene_->renderTimesMs;
+                const auto starts=scene_->renderStartMs;
+                if (static_cast<int>(times.size())<frames || starts.size()!=times.size())
+                    throw std::runtime_error("Bench sample count mismatch");
+                QSaveFile csv(QDir(directory).filePath("frames.csv"));
+                if (!csv.open(QIODevice::WriteOnly)) throw std::runtime_error("Bench CSV open failed");
+                const double origin=starts.front();
+                QString out=QStringLiteral("# application-scene frame budget: render_ms = CPU wall time of VehicleScene::paintGL; t_start_ms relative to first sample\n")
+                    +QStringLiteral("frame,scene_w,scene_h,t_start_ms,render_ms\n");
+                for (int i=0;i<frames;++i) {
+                    const auto index=static_cast<std::size_t>(i);
+                    out+=QStringLiteral("%1,%2,%3,%4,%5\n").arg(i).arg(scene_->width()).arg(scene_->height())
+                        .arg(starts[index]-origin,0,'f',3).arg(times[index],0,'f',6);
+                }
+                const QByteArray bytes=out.toUtf8();
+                if (csv.write(bytes)!=bytes.size() || !csv.commit())
+                    throw std::runtime_error("Bench CSV write failed");
+                QJsonObject report{{"frames",frames},
+                    {"scene_width",scene_->width()},{"scene_height",scene_->height()},
+                    {"window_width",this->width()},{"window_height",this->height()},
+                    {"requested_width",width},{"requested_height",height},
+                    {"elapsed_ms",static_cast<double>(clock.elapsed())},
+                    {"opengl_valid",scene_->isValid()},{"validation","unvalidated-current-session"}};
+                QSaveFile file(QDir(directory).filePath("desktop-bench.json"));
+                if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(report).toJson())<0 || !file.commit())
+                    throw std::runtime_error("Bench report write failed");
+                QApplication::exit(0);
+            } catch (const std::exception& error) {
+                qCritical("Desktop bench failed: %s",error.what());
+                QApplication::exit(4);
+            }
+        });
+        poll->start(50);
+        QTimer::singleShot(300000,this,[this] { QApplication::exit(5); });
+    }
 private:
     void updateModelControls() {
         const bool extended=model_->currentIndex()==0;
@@ -625,7 +681,24 @@ int main(int argc,char** argv) {
         if (arguments.contains("--electric")) window.useElectric();
         if (arguments.contains("--hot-demo")) window.hotInitialCondition();
         const int smoke=arguments.indexOf("--smoke-dir");
-        if (smoke>=0) {
+        const int bench=arguments.indexOf("--bench-dir");
+        if (bench>=0) {
+            // Argument errors go to stderr and exit: a modal dialog would block automation.
+            if (bench+1>=arguments.size()) { qCritical("--bench-dir requires a directory"); return 4; }
+            int frames=600,width=1920,height=1080;
+            const int benchFrames=arguments.indexOf("--bench-frames");
+            if (benchFrames>=0 && benchFrames+1<arguments.size()) frames=QString(arguments[benchFrames+1]).toInt();
+            const int benchSize=arguments.indexOf("--bench-size");
+            if (benchSize>=0 && benchSize+1<arguments.size()) {
+                const auto parts=QString(arguments[benchSize+1]).split(QLatin1Char('x'));
+                if (parts.size()==2) { width=parts[0].toInt(); height=parts[1].toInt(); }
+            }
+            if (frames<=0 || width<=0 || height<=0) {
+                qCritical("--bench-frames and --bench-size must be positive");
+                return 4;
+            }
+            window.bench(arguments[bench+1],frames,width,height);
+        } else if (smoke>=0) {
             if (smoke+1>=arguments.size()) throw std::invalid_argument("--smoke-dir requires a directory");
             window.smoke(arguments[smoke+1]);
         } else if (arguments.contains("--autostart")) window.autostart();
