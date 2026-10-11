@@ -1,5 +1,5 @@
 {
-  "$comment": "科学工具链固定版本清单。安装/构建前先更新此文件；禁止使用未固定的 latest。状态口径：installed=已安装 / compiled-verified=已编译并运行最小验证 / integrated=已接入应用 / not-implemented=未实现。详见 docs/ARCHITECTURE.md 2.2、README.md。",
+  "$comment": "科学工具链固定版本清单。安装/构建前先更新此文件；禁止使用未固定的 latest。状态口径：installed=已安装 / compiled-verified=已编译并运行最小验证 / integrated=已接入应用 / not-implemented=未实现。详见 docs/ARCHITECTURE.md 2.2 与 README.md。",
   "updated": "2026-10-11",
   "toolchain_mingw": {
     "compiler": "GCC 13.1.0 (tools/qt/Tools/mingw1310_64)",
@@ -8,71 +8,101 @@
     "status": "原型现役；GCC_EXEC_PREFIX 由 CMakePresets base-mingw 注入（缺失会导致 ld 找不到 crt 文件）"
   },
   "toolchain_msvc": {
-    "compiler": "Visual Studio 2022 Build Tools 17.14.41 (C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools)",
+    "compiler": "Visual Studio 2022 Build Tools 17.14.41",
+    "install": "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools",
     "cl": "MSVC 14.44.35207 / x64 19.44.35229",
-    "qt": "6.8.3 win64_msvc2022_64 (tools/qt/6.8.3/msvc2022_64, aqt 安装)",
-    "build_dir": "V:\\build-msvc（独立，尚未建立预设）",
-    "status": "installed; 服务 VTK/Chrono 构建与后续 MSVC 目标"
+    "qt": "6.8.3 win64_msvc2022_64 (tools/qt/6.8.3/msvc2022_64)",
+    "build_dir": "V:/build-msvc (独立于 MinGW 构建)",
+    "status": "installed；服务 VTK/Chrono 构建与后续 MSVC 目标"
   },
   "dependencies": {
     "eigen": {
       "version": "3.4.1",
       "location": "tools/thirdparty/src/eigen-3.4.1 (header-only)",
       "license": "MPL-2.0",
-      "verify": "compiled-verified: 矩阵求解+特征值 demo，残差 9.9e-16，exit=0（V:/build/verify/eigen）"
+      "status": "compiled-verified",
+      "verify": "矩阵求解与特征值 demo（tools/verify/eigen/eigen_demo.cpp），残差 9.9e-16，exit=0"
     },
     "googletest": {
       "version": "1.18.0",
-      "location": "tools/thirdparty/gtest-install (libgtest.a 等, MinGW 静态)",
+      "location": "tools/thirdparty/gtest-install",
       "license": "BSD-3-Clause",
-      "verify": "compiled-verified: tools/build-sci.ps1 → CTest gtest.demo；18/18 通过（tests/gtest_demo.cpp）",
-      "integrated": false
+      "status": "compiled-verified",
+      "verify": "tools/build-sci.ps1 下 CTest gtest.demo，18/18 通过（tests/gtest_demo.cpp）"
     },
     "hdf5": {
       "version": "1.14.6",
       "location": "tools/thirdparty/hdf5-install (MinGW 静态 libhdf5.a / libhdf5_hl.a)",
       "license": "BSD-style (HDF5)",
-      "verify": "compiled-verified: tools/verify/hdf5/h5_verify.cpp 写数集+units 属性→关闭→重读一致，PASS exit=0。MinGW 源码构建成功（594 目标），未走 MSVC 备选"
+      "status": "compiled-verified",
+      "verify": "tools/verify/hdf5/h5_verify.cpp 写数据集与 units 属性，关闭后重读一致，exit=0；MinGW 源码构建 594 目标，未使用 MSVC 备选"
     },
     "vtk": {
       "version": "9.7.1",
       "location": "tools/thirdparty/vtk-msvc-install",
       "license": "BSD-3-Clause",
       "toolchain": "MSVC（官方要求；MinGW 不受支持）",
-      "verify": "compiled-verified: 4923 目标构建+安装；Qt6+VTK 集成 demo 真实窗口渲染并抓屏（vtkqt_demo.png）。遗留：独立自建 wgl 上下文（不经 Qt）的 on-screen/offscreen 路径在本机报 'Failed to initialize OpenGL functions' 后崩溃 — 与 QVTK/Qt 集成路线无关，待后续核查",
-      "integrated": false
+      "status": "compiled-verified",
+      "verify": "4923 目标构建安装；tools/verify/vtk 的 Qt6+VTK 集成 demo 真实窗口渲染并抓屏。P0 显示决策基准：600 帧、1 kHz 快照，帧时间 mean 7.49 ms / P50 6.80 ms / P95 9.44 ms（目标 P95 <= 16.7 ms）；干净目录 windeployqt 部署后启动 exit=0；证据 tools/verify/vtk/evidence/",
+      "open_issue": "不经 Qt 的独立 VTK 窗口路径在本机报 GL 函数初始化失败并崩溃，待单独排查"
     },
     "chrono": {
       "version": "10.0.0",
-      "location": "tools/thirdparty/chrono-msvc-install (Chrono_core.lib / Chrono_vehicle.lib)",
+      "location": "tools/thirdparty/chrono-msvc-install",
       "license": "BSD-3-Clause",
       "toolchain": "MSVC",
-      "verify": "compiled-verified: 官方 demo 三个全通过（demo_CH_coords、demo_CH_powertrain、demo_VEH_Test_Accel 无头车辆仿真 exit=0，最高车速 25.27 m/s）。仅 core+vehicle 模块，未启用渲染/传感器等",
-      "integrated": false
+      "status": "compiled-verified",
+      "verify": "官方 demo_CH_coords / demo_CH_powertrain / demo_VEH_Test_Accel 全部 exit=0。P0 接入检查：adapters/chrono（MSVC 独立工程）BMW_E90 + TMeasy 三场景 exit=0，制动载荷转移前轴 +4231 N、后轴 -4184 N；证据 adapters/chrono/evidence/",
+      "note": "仅 core+vehicle 模块；尚未接入应用（IDynamicsBackend 适配层待做）"
     },
     "openfoam": {
-      "version": "v2606 (包 openfoam2606 2606.0~rc2-1; WM_PROJECT_VERSION=v2606)",
-      "vendor": "OpenCFD/Keysight (dl.openfoam.com/repos/deb) — 未与 openfoam.org 混用",
-      "target": "WSL2 Ubuntu 24.04.5 LTS (D:\\wsl\\Ubuntu2404, ext4.vhdx)",
-      "wsl": "WSL 2.7.12; .wslconfig networkingMode=mirrored（WSL 内可直接用本机代理）",
+      "version": "v2606",
+      "package": "openfoam2606 2606.0~rc2-1（WM_PROJECT_VERSION=v2606）",
+      "vendor": "OpenCFD/Keysight (dl.openfoam.com/repos/deb)，未与 openfoam.org 混用",
+      "target": "WSL2 Ubuntu 24.04.5 LTS，D:/wsl/Ubuntu2404",
+      "wsl": "WSL 2.7.12；.wslconfig networkingMode=mirrored",
       "license": "GPL-3.0",
-      "verify": "compiled-verified: icoFoam cavity 教程 blockMesh/icoFoam/checkMesh 全 exit=0（400 cells，Time=0.5），证据 external-cfd/openfoam-v2606/verification.txt + tutorial-logs.txt",
-      "integrated": false
+      "status": "compiled-verified",
+      "verify": "icoFoam cavity 教程 blockMesh/icoFoam/checkMesh 全部 exit=0（400 cells，Time=0.5），证据 external-cfd/openfoam-v2606/。P0 通路检查：tools/cfd/run-case.ps1 三步 exit=0、mesh-ok、JSON 清单含 SHA256 与版本，证据 external-cfd/manifests/",
+      "note": "尚未接入应用（CFD 任务管理与 AeroMap 导入待做）"
     },
     "llvm": {
       "version": "23.1.3",
-      "location": "tools/llvm/bin (clang-format.exe / clang-tidy.exe，官方 release 选择性抽取)",
+      "location": "tools/llvm/bin (clang-format.exe / clang-tidy.exe)",
       "license": "Apache-2.0 WITH LLVM-exception",
-      "verify": "installed: clang-format 23.1.3 运行正常（--dry-run 单文件检测违规成功，未修改文件）；clang-tidy 在 tests/gtest_demo.cpp 真实运行输出 152 条诊断（只读）。项目未设 .clang-format，未做全项目格式化",
-      "integrated": false
+      "status": "installed",
+      "verify": "clang-format 23.1.3 正常，--dry-run 单文件检测违规成功（未修改文件）；clang-tidy 在 tests/gtest_demo.cpp 运行输出 152 条诊断（只读）",
+      "note": "仓库尚无 .clang-format；未做全项目格式化"
     },
     "vcpkg": {
-      "version": "2026.07.29 (以 tag 浅克隆)",
+      "version": "2026.07.29",
       "baseline": "9e593bb18ea69cc5095e012465dcd675a822ed0d",
       "manifest": "根 vcpkg.json（当前仅声明 eigen3）",
-      "license": "MIT (vcpkg 工具) / 各 port 自带",
+      "license": "MIT (工具) 与各 port 自带",
       "triplet": "x64-windows (MSVC)",
-      "verify": "compiled-verified: manifest-install eigen3:x64-windows@5.0.1 成功（1.1 分钟）"
+      "status": "compiled-verified",
+      "verify": "manifest 模式 install eigen3:x64-windows@5.0.1 成功（1.1 分钟）"
+    }
+  },
+  "m0_gate_evidence": {
+    "updated": "2026-10-11",
+    "note": "P0 = ARCHITECTURE 第 12 节 M0 决策门的三条通路。均为独立验证原型（compiled-verified），尚未接入应用，因此 M0 决策门仅取得证据、未最终关闭。",
+    "chrono_vehicle_constraints_tires_windows": {
+      "artifact": "adapters/chrono (MSVC, vehicle_chrono_check.exe)",
+      "build": "tools/build-msvc.ps1 -Component chrono",
+      "result": "BMW_E90 + TMeasy + 刚性地形；加速/制动/转向三场景 exit=0；制动载荷转移前轴 +4231 N、后轴 -4184 N",
+      "evidence": "adapters/chrono/evidence/brake-downsampled.csv, adapters/chrono/README.md"
+    },
+    "vtk_snapshot_display": {
+      "artifact": "tools/verify/vtk (MSVC, vtkqt_snapshot_bench.exe)",
+      "build": "tools/build-msvc.ps1 -Component vtk",
+      "result": "600 帧、1 kHz 快照、640x400：帧时间 P95 9.44 ms（<=16.7 ms）、mean 7.49 ms；干净目录部署后启动 exit=0",
+      "evidence": "tools/verify/vtk/evidence/, tools/verify/vtk/README.md"
+    },
+    "openfoam_task_channel": {
+      "artifact": "tools/cfd/run-case.ps1",
+      "result": "cavity：blockMesh/icoFoam/checkMesh 全部 exit=0，mesh-ok 400 cells，JSON 清单含 SHA256 与版本",
+      "evidence": "external-cfd/manifests/, tools/cfd/README.md"
     }
   }
 }

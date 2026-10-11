@@ -1,0 +1,49 @@
+{
+    "schemaVersion":  1,
+    "taskId":  "cavity-p0-final-20261011-230304",
+    "generatedAt":  "2026-10-11T23:03:34.8811939+08:00",
+    "status":  "completed",
+    "scientificState":  "unvalidated",
+    "case":  {
+                 "name":  "cavity-p0-final",
+                 "sourceWindows":  "D:\\数字汽车\\tools\\cfd\\cases\\icoFoam-cavity",
+                 "workWindows":  "C:\\Users\\94720\\AppData\\Local\\Temp\\vehicle-cfd\\cavity-p0-final-20261011-230304\\case",
+                 "workWsl":  "/mnt/c/Users/94720/AppData/Local/Temp/vehicle-cfd/cavity-p0-final-20261011-230304/case",
+                 "inputHashes":  {
+                                     "controlDict":  "D42DCA1CB4BF983FE9974B1E899BCB8A746B393A32CCAE35AF67678E42ADD322",
+                                     "blockMeshDict":  "6321615CE9D5B6BCBE480EB274B8AF308E340B91ADEBE1C990AD464B01BFBD80"
+                                 }
+             },
+    "environment":  {
+                        "wslVersion":  "2.7.12.0",
+                        "distro":  "Ubuntu-24.04",
+                        "openFoamVersion":  "v2606",
+                        "openFoamDir":  "/usr/lib/openfoam/openfoam2606",
+                        "kernel":  "6.18.33.2-microsoft-standard-WSL2"
+                    },
+    "steps":  {
+                  "blockMesh":  {
+                                    "command":  "blockMesh",
+                                    "exitCode":  0,
+                                    "seconds":  1.54,
+                                    "workLog":  "C:\\Users\\94720\\AppData\\Local\\Temp\\vehicle-cfd\\cavity-p0-final-20261011-230304\\case\\log.blockMesh"
+                                },
+                  "icoFoam":  {
+                                  "command":  "icoFoam",
+                                  "exitCode":  0,
+                                  "seconds":  2.9,
+                                  "workLog":  "C:\\Users\\94720\\AppData\\Local\\Temp\\vehicle-cfd\\cavity-p0-final-20261011-230304\\case\\log.icoFoam"
+                              },
+                  "checkMesh":  {
+                                    "command":  "checkMesh",
+                                    "exitCode":  0,
+                                    "seconds":  2.18,
+                                    "workLog":  "C:\\Users\\94720\\AppData\\Local\\Temp\\vehicle-cfd\\cavity-p0-final-20261011-230304\\case\\log.checkMesh"
+                                }
+              },
+    "qualityGate":  {
+                        "mesh":  "mesh-ok",
+                        "meshCells":  "400",
+                        "note":  "advisory; not scientific validation"
+                    }
+}

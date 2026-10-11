@@ -105,9 +105,21 @@ $p.ExitCode
 
 ```powershell
 .\tools\build-sci.ps1            # 独立构建目录 build-sci：原型测试 + GoogleTest gtest.demo
+.\tools\build-msvc.ps1           # MSVC 组件（-Component chrono|vtk|all）：Chrono 适配器 / VTK 基准
+.\tools\cfd\run-case.ps1 -CasePath .\tools\cfd\cases\icoFoam-cavity   # WSL2+OpenFOAM 任务通路
 .\tools\vcpkg\vcpkg.exe install --triplet x64-windows   # 根 vcpkg.json manifest 安装
 wsl -d Ubuntu-24.04              # OpenFOAM 环境（source /usr/lib/openfoam/openfoam2606/etc/bashrc）
 ```
+
+## P0 集成验证（M0 决策门证据，2026-10-11）
+
+ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-verified），尚未接入应用：
+
+| 通路 | 产物 / 入口 | 结果 | 证据 |
+|---|---|---|---|
+| Chrono 单车约束/轮胎 + Windows 构建 | `adapters/chrono`（MSVC，`tools\build-msvc.ps1 -Component chrono`） | BMW_E90 + TMeasy：加速/制动/转向三场景 exit=0；制动**前轴 +4231 N / 后轴 −4184 N** 载荷转移 | `adapters/chrono/evidence/`、`adapters/chrono/README.md` |
+| VTK 快照显示（帧预算/线程安全/部署） | `tools/verify/vtk`（MSVC，`-Component vtk`） | 600 帧、1 kHz 快照：帧时间 mean 7.49 / P50 6.80 / **P95 9.44 ms（≤16.7 ms）**；干净目录部署后启动 exit=0 | `tools/verify/vtk/evidence/`、`tools/verify/vtk/README.md` |
+| WSL2/OpenFOAM 任务通路 | `tools/cfd/run-case.ps1` | cavity：blockMesh/icoFoam/checkMesh 全 exit=0、mesh-ok 400 cells、JSON 清单含 SHA256 与版本 | `external-cfd/manifests/`、`tools/cfd/README.md` |
 
 要点：
 - VTK/Chrono 为 MSVC 构建，不能链接进 MinGW 原型；MSVC 应用目标与构建预设待后续建立。

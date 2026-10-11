@@ -42,6 +42,8 @@
 
 2026-10-11 科学工具链准备进度（固定版本与验证证据见 `tools\versions.json`、`README.md` 科学工具链状态表）：Eigen 3.4.1、GoogleTest 1.18.0、HDF5 1.14.6（MinGW 源码构建）已编译验证；MSVC Build Tools 17.14.41 + MSVC Qt 6.8.3 已安装；VTK 9.7.1 与 Chrono 10.0.0（core+vehicle）以 MSVC 构建并通过官方最小验证——但均未接入应用（MSVC 应用预设与 IDynamicsBackend 适配层待建立）；OpenFOAM v2606 (OpenCFD) 已在 WSL2 Ubuntu 24.04（`D:\wsl\Ubuntu2404`，mirrored 网络）安装并通过 icoFoam cavity 官方教程，任务管理器与路径转换适配器待实现；vcpkg 2026.07.29 固定 baseline（`9e593bb1`）manifest 就绪；LLVM 23.1.3 工具仅作单文件验证使用，仓库尚无 .clang-format 配置。仍然："候选表不应读成现有依赖"对**已接入应用**层面继续成立。
 
+2026-10-11 M0 决策门进展（P0，证据见 `tools\versions.json` 的 `m0_gate_evidence`）：§12.1 的三条通路均已取得**独立验证原型**——① `adapters/chrono`（MSVC，`vehicle_chrono_check`：官方 BMW E90 + TMeasy + 刚性地形，加速/制动/转向三场景 exit=0，制动前后轴载荷转移 +4231/−4184 N）；② `tools/verify/vtk`（`vtkqt_snapshot_bench` 600 帧、1 kHz 快照：帧时间 P95 9.44 ms ≤ 16.7 ms 目标，干净目录 windeployqt 部署后启动 exit=0）；③ `tools/cfd/run-case.ps1`（显式步骤 + 每步退出码 + 日志回写 + JSON 清单 + 建议性网格门；cavity 三步 exit=0、mesh-ok 400 cells）。三者均**未接入应用**（IDynamicsBackend、显示适配、CFD 任务管理器/AeroMap 导入），故 M0 决策门只取得证据、尚未最终关闭；VTK 独立窗口（不经 Qt）在本机存在 GL 初始化遗留问题待排查。
+
 原型已安装并构建验证的例外为 Qt 6.8.3、MinGW 13.1.0、CMake 3.31.6、Ninja 1.11.1.3；使用固定版本 aqtinstall 3.3.0 获取官方 Qt/MinGW SDK，版本与安装入口见 `tools\requirements.txt`、`tools\setup.ps1`。尚无 vcpkg baseline，测试暂用标准库自包含测试运行器。Eigen、GoogleTest、VTK、Chrono、HDF5、OpenFOAM 尚未接入；上述候选表不应读成现有依赖。当前只作本地原型，不宣称正式分发许可证审查完成。
 
 ## 3. 分层与依赖方向
