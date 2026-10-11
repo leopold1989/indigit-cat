@@ -45,7 +45,11 @@ public:
             << "; shaft_speed=gearing_times_split_weighted_axle_speed"
             << "; shift_duration_s=" << config.shiftDurationS << "; final_drive=" << config.finalDriveRatio << "; ratios=";
         for (const auto ratio : config.gearRatios) stream_ << ratio << '/';
-        stream_ << "\n# No physical center differential, fuel chemistry, battery, regeneration, lateral dynamics, suspension, dynamic clutch or CFD.\n"
+        stream_ << "; steer_rad=" << config.steerAngleRad << "; crosswind_m_s=" << config.crossWindMps
+            << "; crosswind_drag_area_m2=" << config.crossWindDragAreaM2
+            << "; lateral=linear_bicycle_layer_at_accepted_public_steps_parameters_assumed\n"
+            << "# No physical center differential, fuel chemistry, battery, regeneration, suspension, dynamic clutch or CFD."
+               " Lateral layer is the linear bicycle model with assumed cornering stiffness/inertia, not a validated handling model.\n"
             << "# axle torques=aggregate_two_wheels_Nm; positive_drive=forward_rotation_about_body_+Y;"
                " positive_engine_brake=subtracted_resistance; application_coordinates=unresolved;"
                " engine_idle_floor=lookup_heat_surrogate_only_not_coupled_shaft_speed.\n"
@@ -61,7 +65,8 @@ public:
                 stream_ << ',' << axle << '_' << field;
         stream_ << ",body_kinetic_J,wheel_kinetic_J,source_work_J,aero_work_J,slip_J,brake_J,rolling_J,"
                    "engine_brake_J,mechanical_residual_J,tire_heat_J,tire_cooling_J,engine_heat_J,engine_cooling_J,"
-                   "thermal_residual_J,domain_reaction_N,internal_substeps\n";
+                   "thermal_residual_J,domain_reaction_N,internal_substeps,yaw_rate_rad_s,lateral_velocity_m_s,"
+                   "lateral_accel_m_s2,path_radius_m,heading_rad,lateral_pos_m,steer_rad\n";
     }
     void write(const ExtendedSnapshot& s) {
         const auto& m = s.motion;
@@ -83,7 +88,10 @@ public:
                 << ',' << s.slipEnergyJ << ',' << s.brakeEnergyJ << ',' << s.rollingEnergyJ << ',' << s.engineBrakeEnergyJ
                 << ',' << s.mechanicalEnergyResidualJ << ',' << s.tireHeatInputJ << ',' << s.tireCoolingJ
                 << ',' << s.engineHeatInputJ << ',' << s.engineCoolingJ << ',' << s.thermalEnergyResidualJ
-                << ',' << s.domainReactionN << ',' << s.internalSubsteps << '\n';
+                << ',' << s.domainReactionN << ',' << s.internalSubsteps
+                << ',' << s.yawRateRadS << ',' << s.lateralVelocityMps << ',' << s.lateralAccelerationMps2
+                << ',' << s.pathRadiusM << ',' << s.headingRad << ',' << s.lateralPositionM
+                << ',' << s.steerAngleRad << '\n';
     }
     void close() { stream_.flush(); stream_.close(); }
 private:

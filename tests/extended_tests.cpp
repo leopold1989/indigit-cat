@@ -105,6 +105,11 @@ void check(const ExtendedConfig& c, const ExtendedSnapshot& s) {
     }
     near(s.axles[0].normalForceN + s.axles[1].normalForceN, mass * g, 1e-9, mass * g,
         "vertical load conserved across axles");
+    require(std::isfinite(s.yawRateRadS) && std::isfinite(s.lateralVelocityMps) &&
+        std::isfinite(s.lateralAccelerationMps2) && std::isfinite(s.pathRadiusM) &&
+        std::isfinite(s.headingRad) && std::isfinite(s.lateralPositionM) &&
+        std::isfinite(s.steerAngleRad), "lateral snapshot fields finite");
+    require(std::abs(s.steerAngleRad) <= 0.8 + 1e-12, "steer within validated range");
     near(s.motion.accelerationMps2, (contact + s.motion.aeroForceN + s.domainReactionN) /
         mass, 1e-11, 1, "only contact+aero+explicit domain support moves body");
     near(s.motion.driveForceN, s.driveTorqueNm / c.base.wheelRadiusM, 1e-12, 1,
@@ -916,14 +921,71 @@ void loadTransfer() {
     }
 }
 
+void lateralTurn() {
+    {
+        // Constant steer converges to the linear bicycle steady-state gain.
+        auto c = assumedExtendedDemo(Powertrain::Electric);
+        c.base.initialSpeedMps = 20;
+        c.base.throttle = 0;
+        c.base.dragAreaM2 = 0;
+        c.base.rollingCoefficient = 0;
+        c.accessoryPowerW = 0;
+        c.base.durationS = 12;
+        c.steerAngleRad = 0.04;
+        ExtendedExperiment e(c);
+        const auto end = finish(e);
+        auto params = c.lateralAssumed;
+        params.massKg = c.base.massKg + c.payloadKg;
+        const double gain = lateral::steadyStateYawGain(params, 20.0);
+        const double expectedRate = gain * c.steerAngleRad;
+        near(end.yawRateRadS, expectedRate, 1e-3, 0.01, "steady turn yaw gain");
+        near(end.lateralAccelerationMps2, 20.0 * expectedRate, 1e-2, 0.1,
+             "steady lateral acceleration");
+        near(end.pathRadiusM, 20.0 / expectedRate, 1e-2, 1.0, "steady path radius");
+        require(end.headingRad > 1.0, "vehicle turns substantially over 12 s");
+        require(end.axles[0].normalForceN > 0 && end.axles[1].normalForceN > 0,
+            "no longitudinal transfer at constant speed");
+    }
+    {
+        // Crosswind produces bounded yaw and a world-frame drift, no blow-up.
+        auto c = assumedExtendedDemo(Powertrain::Electric);
+        c.base.initialSpeedMps = 20;
+        c.base.throttle = 0;
+        c.base.dragAreaM2 = 0;
+        c.base.rollingCoefficient = 0;
+        c.accessoryPowerW = 0;
+        c.base.durationS = 6;
+        c.crossWindMps = 12;
+        ExtendedExperiment e(c);
+        const auto end = finish(e);
+        require(std::abs(end.yawRateRadS) > 1e-4 && std::abs(end.yawRateRadS) < 0.5,
+            "bounded nonzero crosswind yaw response");
+        require(end.lateralPositionM > 0.1, "world path drifts under crosswind");
+        require(std::isfinite(end.lateralVelocityMps), "lateral velocity finite");
+    }
+    {
+        // Out-of-range steer is rejected, never clamped.
+        auto c = assumedExtendedDemo();
+        c.steerAngleRad = 2.0;
+        bool threw = false;
+        try {
+            ExtendedExperiment bad(c);
+        } catch (const std::invalid_argument&) {
+            threw = true;
+        }
+        require(threw, "out-of-range steer rejected");
+    }
+}
+
 struct Case { std::string_view name; void (*run)(); };
-constexpr std::array<Case, 12> cases{{
+constexpr std::array<Case, 13> cases{{
     {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling},
     {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost},
     {"extended.environment", environment}, {"extended.energy", energy},
     {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid},
     {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest},
-    {"extended.load_transfer", loadTransfer}, {"extended.ev", ev}
+    {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn},
+    {"extended.ev", ev}
 }};
 } // namespace
 

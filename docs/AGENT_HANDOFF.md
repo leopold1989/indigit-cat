@@ -161,7 +161,7 @@ DP5(4) 自适应嵌入误差控制，刚性估计限定微步；零速事件显�
 
 ## 8. 实际验证证据
 
-本次最终完整构建成功，默认 **36/36 CTest**：13 physics、12 extended（含 `extended.load_transfer` 纵向载荷转移）、5 CLI、6 lateral（横向二自由度模型，见 `docs/LATERAL_MODEL.md`）。额外 GoogleTest 非默认依赖。这不是整车标定或科学验收。
+本次最终完整构建成功，默认 **37/37 CTest**：13 physics、13 extended（含 `extended.load_transfer` 纵向载荷转移、`extended.lateral_turn` 侧向接入）、5 CLI、6 lateral（横向二自由度模型，见 `docs/LATERAL_MODEL.md`）。额外 GoogleTest 非默认依赖。这不是整车标定或科学验收。
 
 AWD 检查包含0／1分配边界、非等轮速功率闭合、驱动／发动机制动分配、非法分配、EV拒绝非零分配与第8挡边界；位于原 `extended.launch_slip`、`extended.shift_boost` 等案例，无新增测试注册。
 
@@ -180,7 +180,7 @@ AWD 检查包含0／1分配边界、非等轮速功率闭合、驱动／发动�
 
 此前 F80 v0.2 曾做 GUI／CLI逐行一致比较；本次 v0.3 没有重做该项，不能直接继承为新版证据。完整独立 simulation-reviewer 报告也没有取得；实现 Agent 自检不能当独立复核。
 
-分段包络／换挡处收敛仍显式未验证，不得把光滑测试推广为全域。1080p 帧时 P95、10分钟实时性、响应 P95、实验数据校准尚未测定。
+分段包络／换挡处收敛仍显式未验证，不得把光滑测试推广为全域。1080p 帧时 P95 已有测量（VTK 基准与应用场景，见 `docs/ACCEPTANCE_CONDITIONS.md` §2；有一次瞬时抖动原因未明）；10 分钟实时性、响应 P95、实验数据校准尚未测定。
 
 ## 9. 官方参考与未验证信息
 

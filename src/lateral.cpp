@@ -19,7 +19,8 @@ struct Rate {
     double dYawRate;
 };
 
-Rate derivatives(const Parameters& p, double speedMps, double steerRad, const State& s) {
+Rate derivatives(const Parameters& p, double speedMps, double steerRad, const State& s,
+                  const ExternalInput& input) {
     const double a = p.frontAxleToCgM;
     const double b = p.rearAxleToCgM;
     // Slip angles at each axle (Rajamani, Vehicle Dynamics and Control, ch. 2).
@@ -28,8 +29,10 @@ Rate derivatives(const Parameters& p, double speedMps, double steerRad, const St
     const double forceFront = p.frontCorneringStiffnessNPerRad * alphaFront;
     const double forceRear = p.rearCorneringStiffnessNPerRad * alphaRear;
     return {
-        (forceFront + forceRear) / p.massKg - speedMps * s.yawRateRadS,
-        (a * forceFront - b * forceRear) / p.yawInertiaKgM2,
+        (forceFront + forceRear) / p.massKg - speedMps * s.yawRateRadS +
+            input.lateralForceN / p.massKg,
+        (a * forceFront - b * forceRear) / p.yawInertiaKgM2 +
+            input.yawMomentNm / p.yawInertiaKgM2,
     };
 }
 
@@ -78,22 +81,26 @@ bool isStableAtSpeed(const Parameters& p, double speedMps) {
     return wheelbase + k * speedMps * speedMps > 0.0;
 }
 
-State advance(const Parameters& p, const State& s, double speedMps, double steerRad, double stepS) {
+State advance(const Parameters& p, const State& s, double speedMps, double steerRad,
+              double stepS, const ExternalInput& input) {
     validate(p, speedMps);
     requirePositive(stepS, "stepS");
     if (!std::isfinite(steerRad)) {
         throw std::invalid_argument("steerRad must be finite");
     }
-    const Rate k1 = derivatives(p, speedMps, steerRad, s);
+    if (!std::isfinite(input.lateralForceN) || !std::isfinite(input.yawMomentNm)) {
+        throw std::invalid_argument("external lateral input must be finite");
+    }
+    const Rate k1 = derivatives(p, speedMps, steerRad, s, input);
     const State s2{s.lateralVelocityMps + 0.5 * stepS * k1.dLateralVelocity,
                    s.yawRateRadS + 0.5 * stepS * k1.dYawRate};
-    const Rate k2 = derivatives(p, speedMps, steerRad, s2);
+    const Rate k2 = derivatives(p, speedMps, steerRad, s2, input);
     const State s3{s.lateralVelocityMps + 0.5 * stepS * k2.dLateralVelocity,
                    s.yawRateRadS + 0.5 * stepS * k2.dYawRate};
-    const Rate k3 = derivatives(p, speedMps, steerRad, s3);
+    const Rate k3 = derivatives(p, speedMps, steerRad, s3, input);
     const State s4{s.lateralVelocityMps + stepS * k3.dLateralVelocity,
                    s.yawRateRadS + stepS * k3.dYawRate};
-    const Rate k4 = derivatives(p, speedMps, steerRad, s4);
+    const Rate k4 = derivatives(p, speedMps, steerRad, s4, input);
     return {
         s.lateralVelocityMps + stepS / 6.0 * (k1.dLateralVelocity + 2.0 * k2.dLateralVelocity +
                                               2.0 * k3.dLateralVelocity + k4.dLateralVelocity),

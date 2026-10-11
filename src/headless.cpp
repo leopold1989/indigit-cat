@@ -29,7 +29,8 @@ int run(int argc, Character** argv) {
                 std::cout << "vehicle_cli --output file.csv [--powertrain electric|combustion] "
                              "[--model legacy|extended] [--duration seconds] [--throttle 0..1] [--brake 0..1] "
                              "[--initial-speed m/s] [--wind m/s] [--ambient degC] [--payload kg] "
-                             "[--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice]\n";
+                             "[--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice] "
+                             "[--steer deg] [--crosswind m/s] (extended lateral layer, assumed)\n";
                 return 0;
             }
             if (++i >= argc) throw std::invalid_argument("Missing value for " + option);
@@ -70,12 +71,16 @@ int run(int argc, Character** argv) {
             else if (option == "--altitude") { extended.altitudeM = number; extendedOptionsUsed_ = true; }
             else if (option == "--accessory") { extended.accessoryPowerW = number; extendedOptionsUsed_ = true; }
             else if (option == "--tire-pressure") { extended.tirePressurePa = number * 1000; extendedOptionsUsed_ = true; }
+            else if (option == "--steer") { extended.steerAngleRad = number * 0.017453292519943295; extendedOptionsUsed_ = true; }
+            else if (option == "--crosswind") { extended.crossWindMps = number; extendedOptionsUsed_ = true; }
             else throw std::invalid_argument("Unknown option: " + option);
         }
         if (output.empty()) throw std::invalid_argument("--output is required");
         if (extendedOptionsUsed_ && !extendedModel)
             throw std::invalid_argument("Environment/thermal options require --model extended");
         if (extendedModel) {
+            if (config.powertrain == vehicle::Powertrain::Electric)
+                extended.frontDriveTorqueFraction = 0; // EV stays RWD.
             extended.base = config;
             vehicle::ExtendedExperiment experiment(extended);
             vehicle::storage::ExtendedCsvWriter writer(output, extended);

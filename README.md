@@ -1,6 +1,6 @@
 # 数字汽车 · C++ M0 原型
 
-当前交付是 **未校准、假设参数的纵向降阶演示**，不是完整科研平台或 BMW/Tesla 厂家模型。展示采用 **G80 M3 风格原创近似四门车**、公路、热图、相对气流粒子与可选多因素模型；不替换 BMW 330i / Tesla Model 3 首期基线。
+当前交付是 **未校准、假设参数的纵向+线性侧向降阶演示**，不是完整科研平台或 BMW/Tesla 厂家模型。展示采用 **原创快背轿车（个人研究 · 非商业）**、公路、热图、相对气流粒子与可选多因素模型；不替换 BMW 330i / Tesla Model 3 首期基线。
 
 ## 运行
 
@@ -135,9 +135,9 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 |---|---|---|
 | 基线参数冻结（PRD §5.1.1） | **阻塞**：BMW 日本官网 3 系页面可访问，但其中列出的车型不含 330i（330i 动力数据仅见第三方转载）；Tesla 日本官网 403。未用任何模型数值补齐。需要用户决定 330i 的市场/年款（或改用日本在售 320i），并提供官方资料或授权数据 | `docs/BASELINE_PARAMETERS.md` |
 | 验收条件冻结（PRD §6.1/§7.1） | 已冻结；参考机指纹已采集（R7 5800X / 64 GB / RTX 3060 Ti，并存在虚拟显示适配器）。1920×1080 基准 3 次运行 P95：VTK 快照 8.60 / 7.54 / 8.10 ms，应用场景 6 次运行 P95 为 1.87–2.31 ms，其中 1 次出现瞬时抖动（P95 12.17 ms、最大 20.1 ms，原因未查明，见 `docs/ACCEPTANCE_CONDITIONS.md`）；均 ≤16.7 ms，CPU 提交墙钟，不含 GPU。交互反馈、CFD 资源字段仍待测 | `docs/ACCEPTANCE_CONDITIONS.md`、`docs/reference-machine.json`、`tools/perf/` |
-| 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest（稳态增益、中性转向、稳态半径、稳定性边界、时间步收敛阶、非法输入）。参数为假设值，未接入界面，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
+| 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest，**已接入扩展模型**（`extended.lateral_turn`；界面转弯/侧风场景、HUD、CSV、前轮转角与航向可视化）。参数为假设值，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
 
-构建验证：`tools\build.ps1` 为 36/36 CTest 通过（29 项原型 + 横向 6 项 + 纵向载荷转移 1 项）。
+构建验证：`tools\build.ps1` 为 37/37 CTest 通过（13 physics + 13 extended + 5 CLI + 6 lateral）。
 
 ## 交接文档索引
 
@@ -156,10 +156,6 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 
 ### 近期变更（2026-10-12）
 
-- `src/vehicle_scene.cpp`：`drawAirflow` 重写为平滑渐隐流线；车身材质/细分/天空改进（更金属的车漆高光、更密网格、三段天空渐变），车顶线略降更流线。
-  均为确定性显示改动，不影响物理；smoke 严格帧相等仍通过。外观为**原创**，不复制受保护造型（见 `docs/EXTERIOR_DESIGN_IP.md`）。
-- 扩展动力学：新增**准静态纵向载荷转移**（`wheelbaseM/cgHeightM/frontStaticLoadFraction`，均为 assumed 几何），
-  总垂向载荷守恒；新增 `extended.load_transfer` 测试。CTest 35 → 36 项。
-- 新增应用场景帧预算基准（`vehicle_desktop.exe --bench-dir …`），见 `docs/ACCEPTANCE_CONDITIONS.md` §2。
-- 新增 `.clang-format` 与 CMake `format-check`/`lint` 目标；新增 CI 工作流 `.github/workflows/windows-build.yml`（未在 runner 验证）。
-- 计划与进度见 `docs/NEXT_STEPS.md`。
+- **A0 外形**：快背车顶线（`fastbackZ`）、贯穿式前后灯带、整体下压更流线——大胆参考流行轿车比例的**原创**设计（个人研究、非商业，见 `docs/EXTERIOR_DESIGN_IP.md`）。
+- **B2 横向接入**：线性二自由度模型接入扩展模型（接受步耦合）；界面新增"恒定半径转弯/侧风"预设与方向盘转角/侧风输入，HUD 显示横摆率/侧向加速度/半径/航向，相机随航向旋转、前轮转角可视化；CLI 新增 `--steer/--crosswind`；CSV 新增侧向列。新测试 `extended.lateral_turn`。
+- 空气动力/车身材质/天空等细节见上轮变更。

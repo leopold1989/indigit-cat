@@ -240,7 +240,7 @@ public:
         auto* title=new QLabel(QStringLiteral("数字汽车  /  VEHICLE DYNAMICS LAB"));
         title->setStyleSheet("font-size:24px;font-weight:700;color:#e3effa;padding:8px;");
         layout->addWidget(title);
-        auto* warning=new QLabel(QStringLiteral("G80 M3 风格原创近似 / 非厂家 CAD；燃油扩展为假设四驱8挡，非 M xDrive 标定。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。330i 与 Model 3 首期基线保留。"));
+        auto* warning=new QLabel(QStringLiteral("原创快背轿车（个人研究 · 非商业）/ 非厂家 CAD；燃油扩展为假设四驱8挡，非 M xDrive 标定。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。330i 与 Model 3 首期基线保留。"));
         warning->setWordWrap(true);
         warning->setStyleSheet("background:#3b3020;color:#f6cd85;padding:12px;border-radius:6px;");
         layout->addWidget(warning);
@@ -263,12 +263,15 @@ public:
         road_=new QComboBox;
         road_->addItems({QStringLiteral("干燥"),QStringLiteral("湿润"),QStringLiteral("积雪"),QStringLiteral("结冰")});
         scenario_=new QComboBox;
-        scenario_->addItems({QStringLiteral("直线加速"),QStringLiteral("滑行"),QStringLiteral("制动")});
+        scenario_->addItems({QStringLiteral("直线加速"),QStringLiteral("滑行"),QStringLiteral("制动"),
+                             QStringLiteral("恒定半径转弯"),QStringLiteral("侧风")});
         mass_=spin(300,5000,1600,50," kg");
         throttle_=spin(0,1,0.65,0.05,"");
         brake_=spin(0,1,0,0.05,"");
         wind_=spin(-30,30,0,1," m/s");
         initial_=spin(0,60,0,1," m/s");
+        steer_=spin(-45,45,0,1," °");
+        crosswind_=spin(-40,40,0,1," m/s");
         payload_=spin(0,800,0,25," kg");
         ambient_=spin(-30,45,20,1," °C");
         altitude_=spin(0,4000,0,100," m");
@@ -284,6 +287,8 @@ public:
         form->addRow(QStringLiteral("制动 [0,1]"),brake_);
         form->addRow(QStringLiteral("顺风 +X"),wind_);
         form->addRow(QStringLiteral("初速"),initial_);
+        form->addRow(QStringLiteral("方向盘转角（前轮，左正）"),steer_);
+        form->addRow(QStringLiteral("侧风 +Y"),crosswind_);
         form->addRow(QStringLiteral("路面附着"),road_);
         form->addRow(QStringLiteral("载荷"),payload_);
         form->addRow(QStringLiteral("环境 / 路温"),ambient_);
@@ -356,9 +361,12 @@ public:
         connect(thermal,&QCheckBox::toggled,this,[this](bool value) { scene_->showThermal=value; scene_->update(); });
         connect(structure,&QCheckBox::toggled,this,[this](bool value) { scene_->showStructure=value; scene_->update(); });
         connect(scenario_,&QComboBox::currentIndexChanged,this,[this](int index) {
-            throttle_->setValue(index==0 ? 0.65 : 0);
+            throttle_->setValue(index==0 ? 0.65 : index==4 ? 0.35 : 0);
             brake_->setValue(index==2 ? 0.7 : 0);
-            initial_->setValue(index==0 ? 0 : 27.7777777778);
+            initial_->setValue(index==0 ? 0 : index==2 ? 27.7777777778 :
+                               index==3 ? 18 : 0);
+            steer_->setValue(index==3 ? 4.0 : 0);
+            crosswind_->setValue(index==4 ? 12.0 : 0);
         });
         connect(model_,&QComboBox::currentIndexChanged,this,[this] { updateModelControls(); });
         connect(powertrain_,&QComboBox::currentIndexChanged,this,[this] { updateModelControls(); });
@@ -372,6 +380,10 @@ public:
     void autostart() { session_->command(SimulationSession::Command::Start); }
     void useLegacy() { model_->setCurrentIndex(1); resetSession(); }
     void useElectric() { powertrain_->setCurrentIndex(0); resetSession(); }
+    void useScenario(int index) {
+        scenario_->setCurrentIndex(std::clamp(index,0,scenario_->count()-1));
+        resetSession();
+    }
     void hotInitialCondition() {
         engineInitial_->setValue(125); tireInitial_->setValue(95); resetSession();
     }
@@ -507,7 +519,7 @@ private:
     void updateModelControls() {
         const bool extended=model_->currentIndex()==0;
         road_->setEnabled(extended);
-        for (auto* input : {payload_,ambient_,altitude_,pressure_,accessory_,tireInitial_})
+        for (auto* input : {payload_,ambient_,altitude_,pressure_,accessory_,tireInitial_,steer_,crosswind_})
             input->setEnabled(extended);
         engineInitial_->setEnabled(extended && powertrain_->currentIndex()==1);
     }
@@ -538,6 +550,8 @@ private:
             extended->roadTemperatureK=extended->ambientTemperatureK;
             extended->altitudeM=altitude_->value();
             extended->tirePressurePa=pressure_->value()*1000;
+            extended->steerAngleRad=steer_->value()*0.017453292519943295;
+            extended->crossWindMps=crosswind_->value();
             extended->accessoryPowerW=accessory_->value();
             extended->initialEngineTemperatureK=engineInitial_->value()+273.15;
             extended->initialTireTemperatureK=tireInitial_->value()+273.15;
@@ -611,11 +625,15 @@ private:
             .arg(state.energyResidualJ,0,'g',4));
         if (frame.extended) {
             const auto& e=*frame.extended;
-            forces_->setText(QStringLiteral("轮胎接触 X：前 %1 / 后 %2 N  |  气动 X %3 N  |  加速度 %4 m/s²\n滑移率：前 %5 / 后 %6  |  滑移耗散：%7 W  |  相对风：%8 m/s")
+            const QString radius=std::abs(e.pathRadiusM)>1e-6 ?
+                QStringLiteral("%1 m").arg(e.pathRadiusM,0,'f',1) : QStringLiteral("直线");
+            forces_->setText(QStringLiteral("轮胎接触 X：前 %1 / 后 %2 N  |  气动 X %3 N  |  加速度 %4 m/s²\n滑移率：前 %5 / 后 %6  |  滑移耗散：%7 W  |  相对风：%8 m/s\n横摆率 %9 rad/s  |  横向加速度 %10 m/s²  |  转弯半径 %11  |  航向 %12°")
                 .arg(e.axles[0].longitudinalForceN,0,'f',0).arg(e.axles[1].longitudinalForceN,0,'f',0)
                 .arg(state.aeroForceN,0,'f',0).arg(state.accelerationMps2,0,'f',2)
                 .arg(e.axles[0].slipRatio,0,'f',3).arg(e.axles[1].slipRatio,0,'f',3)
-                .arg(e.axles[0].slipPowerW+e.axles[1].slipPowerW,0,'f',0).arg(e.relativeAirSpeedMps,0,'f',1));
+                .arg(e.axles[0].slipPowerW+e.axles[1].slipPowerW,0,'f',0).arg(e.relativeAirSpeedMps,0,'f',1)
+                .arg(e.yawRateRadS,0,'f',3).arg(e.lateralAccelerationMps2,0,'f',2).arg(radius)
+                .arg(std::remainder(e.headingRad,2*3.141592653589793)*57.29577951308232,0,'f',1));
             const QString engine = scene_->electric ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
                 : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
                     .arg(e.engineTemperatureK-273.15,0,'f',1).arg(e.gear)
@@ -643,7 +661,7 @@ private:
     std::unique_ptr<SimulationSession> session_;
     QComboBox *powertrain_,*scenario_,*model_,*road_;
     QDoubleSpinBox *mass_,*throttle_,*brake_,*wind_,*initial_;
-    QDoubleSpinBox *payload_,*ambient_,*altitude_,*pressure_,*accessory_,*engineInitial_,*tireInitial_;
+    QDoubleSpinBox *payload_,*ambient_,*altitude_,*pressure_,*accessory_,*engineInitial_,*tireInitial_,*steer_,*crosswind_;
     QGroupBox* bodyGroup_;
     QLabel *speed_,*time_,*distance_,*detail_,*forces_,*status_;
     VehicleScene* scene_;
@@ -680,6 +698,9 @@ int main(int argc,char** argv) {
         if (arguments.contains("--legacy")) window.useLegacy();
         if (arguments.contains("--electric")) window.useElectric();
         if (arguments.contains("--hot-demo")) window.hotInitialCondition();
+        const int scenario=arguments.indexOf("--scenario");
+        if (scenario>=0 && scenario+1<arguments.size())
+            window.useScenario(QString(arguments[scenario+1]).toInt());
         const int smoke=arguments.indexOf("--smoke-dir");
         const int bench=arguments.indexOf("--bench-dir");
         if (bench>=0) {

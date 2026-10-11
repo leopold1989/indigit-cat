@@ -88,6 +88,17 @@ void validate(const ExtendedConfig& c) {
     range(c.wheelbaseM, 1.0, 6.0, "wheelbaseM");
     range(c.cgHeightM, 0.0, 2.0, "cgHeightM");
     range(c.frontStaticLoadFraction, 0.05, 0.95, "frontStaticLoadFraction");
+    range(c.steerAngleRad, -0.8, 0.8, "steerAngleRad");
+    range(c.crossWindMps, -100, 100, "crossWindMps");
+    range(c.crossWindDragAreaM2, 0, 20, "crossWindDragAreaM2");
+    range(c.lateralAssumed.massKg, 100, 20000, "lateralAssumed.massKg");
+    range(c.lateralAssumed.yawInertiaKgM2, 100, 1e5, "lateralAssumed.yawInertiaKgM2");
+    range(c.lateralAssumed.frontAxleToCgM, 0.2, 3, "lateralAssumed.frontAxleToCgM");
+    range(c.lateralAssumed.rearAxleToCgM, 0.2, 3, "lateralAssumed.rearAxleToCgM");
+    range(c.lateralAssumed.frontCorneringStiffnessNPerRad, 1e3, 1e6,
+        "lateralAssumed.frontCorneringStiffnessNPerRad");
+    range(c.lateralAssumed.rearCorneringStiffnessNPerRad, 1e3, 1e6,
+        "lateralAssumed.rearCorneringStiffnessNPerRad");
     range(c.frontDriveTorqueFraction, 0, 1, "frontDriveTorqueFraction");
     if (b.powertrain == Powertrain::Electric && c.frontDriveTorqueFraction != 0) {
         throw std::invalid_argument(diagnostic("config", 0,
@@ -530,6 +541,9 @@ void ExtendedExperiment::reset() {
     acceptedSteps_ = 0;
     shiftRemainingS_ = 0;
     gearDwellS_ = 0;
+    lateralState_ = {};
+    headingRad_ = 0;
+    lateralPositionM_ = 0;
 }
 
 void ExtendedExperiment::start() {
@@ -640,8 +654,37 @@ void ExtendedExperiment::step() {
             fail("integrator", end, "accepted microstep counter overflow");
         const RunStatus status = end == config_.base.durationS ? RunStatus::Completed :
             (current_.motion.status == RunStatus::Running ? RunStatus::Running : RunStatus::Paused);
-        const auto candidate = makeSnapshot(config_, y, control, end, status,
+        // Linear lateral bicycle layer (B2): advanced once per accepted public
+        // step with the end-of-step longitudinal speed. Crosswind enters as an
+        // assumed side force at the CG (no moment arm). Deterministic; never
+        // feeds back into the longitudinal DP5 states.
+        const double lateralSpeed = y[V];
+        const double lateralVyBefore = lateralState_.lateralVelocityMps;
+        if (lateralSpeed >= lateral::minimumSpeedMps) {
+            auto params = config_.lateralAssumed;
+            params.massKg = totalMass(config_);
+            const double sideForce = 0.5 * density(config_) *
+                config_.crossWindDragAreaM2 * config_.crossWindMps *
+                std::abs(config_.crossWindMps);
+            lateralState_ = lateral::advance(params, lateralState_, lateralSpeed,
+                config_.steerAngleRad, publicH, {sideForce, 0.0});
+            headingRad_ += lateralState_.yawRateRadS * publicH;
+            lateralPositionM_ += (lateralSpeed * std::sin(headingRad_) +
+                lateralState_.lateralVelocityMps * std::cos(headingRad_)) * publicH;
+        }
+        const auto lateralAcceleration =
+            (lateralState_.lateralVelocityMps - lateralVyBefore) / publicH +
+            lateralSpeed * lateralState_.yawRateRadS;
+        auto candidate = makeSnapshot(config_, y, control, end, status,
             current_.internalSubsteps + count);
+        candidate.lateralVelocityMps = lateralState_.lateralVelocityMps;
+        candidate.yawRateRadS = lateralState_.yawRateRadS;
+        candidate.lateralAccelerationMps2 = lateralAcceleration;
+        candidate.headingRad = headingRad_;
+        candidate.lateralPositionM = lateralPositionM_;
+        candidate.steerAngleRad = config_.steerAngleRad;
+        candidate.pathRadiusM = std::abs(candidate.yawRateRadS) > 1e-9 ?
+            lateralSpeed / candidate.yawRateRadS : 0.0;
         // Atomic logical commit of complete state + energy + discrete events.
         current_ = candidate;
         shiftRemainingS_ = remaining;

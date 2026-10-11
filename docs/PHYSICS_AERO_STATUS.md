@@ -17,7 +17,7 @@
 | 载荷 | 准静态**纵向**载荷转移（`wheelbaseM/cgHeightM/frontStaticLoadFraction`，assumed） | 无侧向载荷转移；转移系数为假设几何 |
 | 悬架/接触 | 无 | 无空间约束、无真实悬架 |
 | 轮胎 | 假设滑移律 `μ Fz·tanh(C·κ/…)`，热反馈 | **不是**标定 Pacejka；系数 assumed |
-| 横向 | `vehicle::lateral` 线性二自由度自行车模型（独立模块，未接入界面） | 解析正确，参数 assumed，未与实测比对（见 `LATERAL_MODEL.md`） |
+| 横向 | `vehicle::lateral` 线性二自由度自行车模型，**已接入扩展模型**（接受步耦合、界面转弯/侧风场景、CLI/CSV） | 解析正确、`extended.lateral_turn` 通过；参数 assumed，未与实测比对（见 `LATERAL_MODEL.md`） |
 | 数值 | 隐式中点 / DP5(4) 自适应，接受步原子提交 | 实现可测；分段点收敛显式未验证 |
 | 参数 | 建档中，官方数据未取得（见 `BASELINE_PARAMETERS.md`） | **未冻结** |
 
@@ -43,8 +43,8 @@
 
 ## 5. 已具备的验证（仅解析/软件层）
 
-- CTest 36 项：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
-  纵向载荷转移（`extended.load_transfer`）、
+- CTest 37 项：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
+  纵向载荷转移（`extended.load_transfer`）、侧向接入（`extended.lateral_turn`）、
   能量/功率关系、附着预算、双动力、失败原子性、CLI 导出、横向 6 项。
 - 这些只证明"测试工况下软件与简化模型的性质"，**不等于整车科学验收**。
 

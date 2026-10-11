@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vehicle/lateral.hpp"
 #include "vehicle/simulation.hpp"
 #include <array>
 #include <string>
@@ -41,6 +42,13 @@ struct ExtendedConfig {
     double wheelbaseM = 2.85;
     double cgHeightM = 0.50;
     double frontStaticLoadFraction = 0.50;
+    // Linear lateral bicycle layer (B2). Coupled at accepted public steps with
+    // the current longitudinal speed; NOT part of the DP5 continuous states.
+    // massKg in lateralAssumed is replaced by the configured total mass.
+    double steerAngleRad = 0;           // front road-wheel steer, +left
+    double crossWindMps = 0;            // crosswind along body +Y, +left
+    double crossWindDragAreaM2 = 1.6;   // assumed lateral drag area for side force
+    vehicle::lateral::Parameters lateralAssumed{};
     // Memoryless fixed ideal split, NOT a physical center differential.
     // The same front fraction distributes drive and passive engine drag.
     double frontDriveTorqueFraction = 0.35;
@@ -103,6 +111,14 @@ struct ExtendedSnapshot {
     double engineCoolingJ = 0;
     double thermalEnergyResidualJ = 0;
     double domainReactionN = 0; // Explicit forward-only domain support.
+    // Lateral bicycle-layer outputs (B2): integrated at accepted public steps.
+    double lateralVelocityMps = 0;   // body-frame v_y
+    double yawRateRadS = 0;          // r, +CCW
+    double lateralAccelerationMps2 = 0; // d(v_y)/dt + v*r
+    double pathRadiusM = 0;          // signed v/r; 0 = straight (infinite)
+    double headingRad = 0;           // integrated yaw, world CCW
+    double lateralPositionM = 0;     // world Y of the CG (road stays straight)
+    double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
 };
 
@@ -124,6 +140,9 @@ private:
     std::size_t acceptedSteps_ = 0;
     double shiftRemainingS_ = 0;
     double gearDwellS_ = 0;
+    vehicle::lateral::State lateralState_{};
+    double headingRad_ = 0;
+    double lateralPositionM_ = 0;
 };
 
 }

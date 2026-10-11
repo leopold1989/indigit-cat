@@ -46,7 +46,7 @@
 Set-Location V:\
 .\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug --output-on-failure
-.\tools\build.ps1        # 全量：构建 + CTest（当前 36 项）
+.\tools\build.ps1        # 全量：构建 + CTest（当前 37 项）
 .\tools\build-sci.ps1    # 科学扩展构建：原型测试 + GoogleTest（当前 36 项）
 ```
 

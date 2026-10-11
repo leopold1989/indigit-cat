@@ -53,9 +53,16 @@ double steadyStateRadiusM(const Parameters& parameters, double speedMps, double 
 // positive exactly when L + K v^2 > 0.
 bool isStableAtSpeed(const Parameters& parameters, double speedMps);
 
+// External lateral force (body +Y, N) and yaw moment (body +Z, N*m) applied at
+// the CG, e.g. an assumed crosswind side force. Defaults keep the pure model.
+struct ExternalInput {
+    double lateralForceN = 0;
+    double yawMomentNm = 0;
+};
+
 // Advances the state by one fixed step with classical RK4 at constant speed
-// and constant front steer angle.
+// and constant front steer angle; optional external force/moment at the CG.
 State advance(const Parameters& parameters, const State& state, double speedMps,
-              double steerRad, double stepS);
+              double steerRad, double stepS, const ExternalInput& input = {});
 
 }  // namespace vehicle::lateral

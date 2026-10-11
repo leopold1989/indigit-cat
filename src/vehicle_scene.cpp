@@ -247,6 +247,18 @@ double deckHeight(double x) {
     return x>1.10 ? hoodHeight(x) :
         1.045-.090*std::pow(std::max(0.,(-x-1.55)/.90),1.5);
 }
+// Original fastback roofline (A0 redesign): cowl x=1.10 z=1.045 -> roof front
+// x=0.44 z=1.42 -> gentle peak 1.44 near x=-0.38 -> tail x=-2.30 z=1.00.
+// Bold modern proportions, NOT a copy of any protected production shape.
+double fastbackZ(double x) {
+    if (x >= 0.44) {
+        const double u = std::clamp((x - 0.44) / 0.66, 0.0, 1.0);
+        return 1.42 - 0.375 * u;
+    }
+    const double u = std::clamp((0.44 - x) / 2.74, 0.0, 1.0);
+    if (u <= 0.30) return 1.42 + 0.020 * std::sin(pi * u / 0.30);
+    return 1.44 - 0.44 * (u - 0.30) / 0.70;
+}
 Vec bodySurface(double x,double t) {
     const double w=bodyWidth(x), low=archBottom(x), top=deckHeight(x);
     double y=0,z=0;
@@ -314,18 +326,22 @@ const Shell& shellGeometry() {
         // Crown roof: 52 longitudinal x 30 lateral samples, no coarse rings.
         patch(result,52,30,[](double u,double v) {
             const double lateral=2*v-1;
-            return Vec{-1.06+1.50*u,lateral*(.70+.025*std::sin(pi*u)),
-                1.43+.090*std::sin(pi*u)+.050*(1-lateral*lateral)};
+            const double x=-1.06+1.50*u;
+            return Vec{x,lateral*(.70+.025*std::sin(pi*u)),
+                fastbackZ(x)+.050*(1-lateral*lateral)};
         });
         patch(result,24,30,[](double u,double v) {
             const double lateral=2*v-1;
-            return Vec{.44+.66*u,lateral*(.70+.14*u),
-                1.43-.385*u+(.050-.020*u)*(1-lateral*lateral)+.018*std::sin(pi*u)};
+            const double x=.44+.66*u;
+            return Vec{x,lateral*(.70+.14*u),
+                fastbackZ(x)-.01+(.048-.018*u)*(1-lateral*lateral)+.018*std::sin(pi*u)};
         },true);
-        patch(result,20,30,[](double u,double v) {
+        patch(result,26,30,[](double u,double v) {
             const double lateral=2*v-1;
-            return Vec{-1.55+.49*u,lateral*(.84-.14*u),
-                1.045+.385*u+(.035+.020*u)*(1-lateral*lateral)+.016*std::sin(pi*u)};
+            const double x=-2.30+1.24*u;
+            const double w=.70-.10*u;
+            return Vec{x,lateral*w,
+                fastbackZ(x)-.01+(.050-.045*u)*(1-lateral*lateral)};
         },true);
         for (double s : {-1.,1.}) {
             for (int door=0; door<2; ++door) {
@@ -333,9 +349,10 @@ const Shell& shellGeometry() {
                     const Vec lower=door==0 ?
                         Vec{-.24+1.23*u,s*(.87-.04*u),1.045} :
                         Vec{-1.42+1.08*u,s*(.835+.035*u),1.045};
+                    const double x=door==0 ? -.24+.65*u : -.99+.65*u;
                     const Vec upper=door==0 ?
-                        Vec{-.24+.65*u,s*(.723-.019*u),1.495-.09*u} :
-                        Vec{-.99+.65*u,s*(.704+.019*u),1.405+.09*u};
+                        Vec{x,s*(.723-.019*u),fastbackZ(x)-.02} :
+                        Vec{x,s*(.704+.019*u),fastbackZ(x)-.02};
                     return lower*(1-v)+upper*v+Vec{0,s*.012*std::sin(pi*u)*std::sin(pi*v),0};
                 },true,s>0);
             }
@@ -386,18 +403,18 @@ void drawTrim(bool structure) {
         for (double x : {-.79,.22})
             roundedHousing({x,s*(bodyWidth(x)+.01),.90},{.095,.018,.018},metal);
         // A/B/C pillars, window borders, mirrors; no badges or branded trim.
-        cylinder({1.10,s*.84,1.045},{.44,s*.70,1.43},.024,blue);
-        cylinder({-1.55,s*.84,1.045},{-1.06,s*.70,1.43},.037,blue);
-        cylinder({-.29,s*.874,1.045},{-.29,s*.727,1.50},.036,dark);
-        const Vec topRail[]{{-1.06,s*.70,1.43},{-.66,s*.719,1.491},
-                            {-.29,s*.725,1.512},{.08,s*.719,1.489},{.44,s*.70,1.43}};
+        cylinder({1.10,s*.84,1.045},{.44,s*.70,1.42},.024,blue);
+        cylinder({-1.55,s*.84,1.045},{-1.06,s*.70,1.285},.037,blue);
+        cylinder({-.29,s*.874,1.045},{-.29,s*.727,1.427},.036,dark);
+        const Vec topRail[]{{-1.06,s*.70,1.275},{-.66,s*.719,1.367},
+                            {-.29,s*.725,1.417},{.08,s*.719,1.430},{.44,s*.70,1.410}};
         lineStrip(topRail,5,trim,2);
         cylinder({.72,s*.86,1.05},{.65,s*1.06,1.08},.025,dark);
         ellipsoid({.62,s*1.115,1.105},{.15,.13,.062},blue,12,24);
         ellipsoid({.493,s*1.13,1.105},{.013,.090,.040},glass,10,24);
         // Restrained surface reflection rather than an external texture.
-        const Vec reflection[]{{-.88,s*.719,1.42},{-.50,s*.745,1.35},
-                                {-.37,s*.748,1.34}};
+        const Vec reflection[]{{-.88,s*.719,1.30},{-.50,s*.745,1.36},
+                                {-.37,s*.748,1.37}};
         lineStrip(reflection,3,{.30f,.47f,.58f},1);
     }
     // Bonnet crease pair and trunk spoiler.
@@ -457,6 +474,10 @@ void drawTrim(bool structure) {
                             {-2.487,s*.67,.852}};
         lineStrip(rearLed,5,{.98f,.13f,.12f},3);
     }
+    // Full-width light bars (A0 bold modern signature, display glyphs only):
+    // front daytime running bar and rear tail bar spanning the full width.
+    roundedHousing({2.492,0,.845},{.006,.885,.014},{.86f,.94f,1.f},96);
+    roundedHousing({-2.490,0,.888},{.006,.885,.014},{.88f,.10f,.12f},96);
     roundedHousing({-2.40,0,.38},{.10,.91,.10},dark);
     for (double y : {-.63,-.44,.44,.63}) {
         cylinder({-2.35,y,.34},{-2.53,y,.34},.064,metal,20);
@@ -1423,7 +1444,11 @@ void VehicleScene::paintGL() {
     glFrustum(-halfWidth+shiftX,halfWidth+shiftX,
               -halfHeight+shiftY,halfHeight+shiftY,nearPlane,450);
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
-    const double azimuth=azimuthDeg_*pi/180, elevation=elevationDeg_*pi/180;
+    const double headingDeg = (ext && std::isfinite(ext->headingRad)) ?
+        std::remainder(ext->headingRad,2*pi)*180/pi : 0;
+    // Chase-style yaw display: the camera rotates with the heading so the world
+    // sweeps around the car; glass sorting stays view-correct (model unmoved).
+    const double azimuth=(azimuthDeg_-headingDeg)*pi/180, elevation=elevationDeg_*pi/180;
     const Vec target{0,0,.72};
     const Vec eye=target+Vec{distanceM_*std::cos(elevation)*std::cos(azimuth),
                             distanceM_*std::cos(elevation)*std::sin(azimuth),
@@ -1470,6 +1495,10 @@ void VehicleScene::paintGL() {
         for (double y : {-wheelY,wheelY}) {
             glPushMatrix();
             glTranslated(x,y,wheelZ);
+            // Front road-wheel steering visualization (B2); caliper rotates
+            // with the knuckle but not with wheel spin.
+            if (axle==0 && ext && std::isfinite(ext->steerAngleRad))
+                glRotated(ext->steerAngleRad*180/pi,0,0,1);
             renderCache_->call(Cache::Caliper);
             if (std::isfinite(angle))
                 glRotated(std::remainder(angle,2*pi)*180/pi,0,1,0);
