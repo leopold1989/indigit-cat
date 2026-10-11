@@ -1,0 +1,61 @@
+#pragma once
+
+#include <cstddef>
+
+namespace vehicle::lateral {
+
+// Linear two-degree-of-freedom bicycle model (lateral velocity and yaw rate)
+// at constant longitudinal speed. Reduced-order M1 model for analytic
+// verification only; parameters are ASSUMED unless a later data freeze says
+// otherwise (see docs/LATERAL_MODEL.md).
+//
+// Conventions (docs/ARCHITECTURE.md 4.2): SI units, body X forward, Y left,
+// Z up. Yaw rate is positive counter-clockwise (left turn); front road-wheel
+// steer angle is positive to the left.
+//
+// Assumptions: constant speed (longitudinal dynamics decoupled), linear tires
+// (cornering stiffness), no roll or load transfer, flat road, small slip angles.
+
+struct Parameters {
+    double massKg = 1500.0;
+    double yawInertiaKgM2 = 2500.0;
+    double frontAxleToCgM = 1.2;
+    double rearAxleToCgM = 1.5;
+    double frontCorneringStiffnessNPerRad = 60000.0;
+    double rearCorneringStiffnessNPerRad = 60000.0;
+};
+
+struct State {
+    double lateralVelocityMps = 0.0;  // body-frame v_y
+    double yawRateRadS = 0.0;         // r, positive counter-clockwise
+};
+
+// Minimum longitudinal speed accepted by the model; below this the slip-angle
+// definition is singular.
+inline constexpr double minimumSpeedMps = 0.5;
+
+// Throws std::invalid_argument for non-physical parameters or speed.
+void validate(const Parameters& parameters, double speedMps);
+
+// Understeer gradient K = (m / L) * (b / Cf - a / Cr), in rad per (m/s^2).
+// K > 0 is understeer, K = 0 neutral steer, K < 0 oversteer.
+double understeerGradient(const Parameters& parameters);
+
+// Steady-state yaw-rate gain r / delta = v / (L + K v^2) at constant speed.
+double steadyStateYawGain(const Parameters& parameters, double speedMps);
+
+// Steady-state path radius R = (L + K v^2) / delta for a constant steer angle.
+double steadyStateRadiusM(const Parameters& parameters, double speedMps, double steerRad);
+
+// True if the linearized system is asymptotically stable at this speed.
+// The characteristic polynomial determinant equals
+// Cf * Cr * L^2 - m * v^2 * (a * Cf - b * Cr) over m * Iz * v^2, which is
+// positive exactly when L + K v^2 > 0.
+bool isStableAtSpeed(const Parameters& parameters, double speedMps);
+
+// Advances the state by one fixed step with classical RK4 at constant speed
+// and constant front steer angle.
+State advance(const Parameters& parameters, const State& state, double speedMps,
+              double steerRad, double stepS);
+
+}  // namespace vehicle::lateral

@@ -1,0 +1,38 @@
+{
+    "schemaVersion":  1,
+    "capturedAt":  "2026-10-11T23:27:25.6276163+08:00",
+    "cpu":  {
+                "name":  "AMD Ryzen 7 5800X 8-Core Processor",
+                "cores":  8,
+                "logicalProcessors":  16,
+                "maxClockMHz":  3801
+            },
+    "memoryGB":  63.9,
+    "gpus":  [
+                 {
+                     "name":  "OrayIddDriver Device",
+                     "driverVersion":  "17.50.19.949",
+                     "videoRamMB":  0,
+                     "currentModeW":  null,
+                     "currentModeH":  null
+                 },
+                 {
+                     "name":  "NVIDIA GeForce RTX 3060 Ti",
+                     "driverVersion":  "32.0.16.1692",
+                     "videoRamMB":  4095,
+                     "currentModeW":  3440,
+                     "currentModeH":  1440
+                 }
+             ],
+    "storage":  {
+                    "model":  "TOSHIBA DT01ACA1 SCSI Disk Device",
+                    "sizeGB":  932
+                },
+    "os":  {
+               "caption":  "Microsoft Windows 11 家庭版 中文版",
+               "build":  "26200",
+               "version":  "10.0.26200"
+           },
+    "powerPlan":  "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+    "note":  "Fingerprint of the frozen reference machine for PRD 6.1 timing. Changing any field requires a new measurement baseline."
+}

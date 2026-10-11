@@ -75,17 +75,21 @@ int main(int argc, char** argv) {
     double producerHz = 1000.0;
     std::string csvPath = "vtk_snapshot_bench.csv";
     std::string pngPath = "vtk_snapshot_bench.png";
+    int width = 640;
+    int height = 400;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--frames" && i + 1 < argc) frames = std::atoi(argv[++i]);
         else if (a == "--producer-hz" && i + 1 < argc) producerHz = std::atof(argv[++i]);
         else if (a == "--csv" && i + 1 < argc) csvPath = argv[++i];
         else if (a == "--png" && i + 1 < argc) pngPath = argv[++i];
+        else if (a == "--width" && i + 1 < argc) width = std::atoi(argv[++i]);
+        else if (a == "--height" && i + 1 < argc) height = std::atoi(argv[++i]);
     }
 
     QWidget window;
     window.setWindowTitle("vehicle-project VTK snapshot benchmark");
-    window.resize(640, 400);
+    window.resize(width, height);
     auto* layout = new QHBoxLayout(&window);
     auto* vtkWidget = new QVTKRenderWidget(&window);
     layout->addWidget(vtkWidget);
