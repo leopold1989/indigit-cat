@@ -2,28 +2,52 @@
   "version": 6,
   "configurePresets": [
     {
-      "name": "windows-mingw-debug",
+      "name": "base-mingw",
+      "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CXX_COMPILER": "${sourceDir}/tools/qt/Tools/mingw1310_64/bin/g++.exe",
-        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/6.8.3/mingw_64",
         "CMAKE_MAKE_PROGRAM": "${sourceDir}/tools/.venv/Scripts/ninja.exe"
       },
       "environment": {
         "GCC_EXEC_PREFIX": "${sourceDir}/tools/qt/Tools/mingw1310_64/lib/gcc/",
         "PATH": "${sourceDir}/tools/qt/Tools/mingw1310_64/bin;${sourceDir}/tools/qt/6.8.3/mingw_64/bin;$penv{PATH}"
       }
+    },
+    {
+      "name": "windows-mingw-debug",
+      "inherits": "base-mingw",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/6.8.3/mingw_64"
+      }
+    },
+    {
+      "name": "windows-mingw-debug-sci",
+      "inherits": "base-mingw",
+      "binaryDir": "${sourceDir}/build-sci",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/tools/qt/6.8.3/mingw_64;${sourceDir}/tools/thirdparty/gtest-install",
+        "VEHICLE_ENABLE_GTEST": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "windows-mingw-debug", "configurePreset": "windows-mingw-debug" }
+    { "name": "windows-mingw-debug", "configurePreset": "windows-mingw-debug" },
+    { "name": "windows-mingw-debug-sci", "configurePreset": "windows-mingw-debug-sci" }
   ],
   "testPresets": [
     {
       "name": "windows-mingw-debug",
       "configurePreset": "windows-mingw-debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "windows-mingw-debug-sci",
+      "configurePreset": "windows-mingw-debug-sci",
       "output": { "outputOnFailure": true }
     }
   ]
