@@ -19,8 +19,8 @@
 | 直链（已核实 200） | `https://www.epa.gov/system/files/documents/2025-05/24-testcar-2025-05.xlsx`（OWNER_ACTIONS O-004 旧直链 `2024_test_car_list_data.xlsx` 已验失效 403，勿用） |
 | 落点页 | `https://www.epa.gov/compliance-and-fuel-economy-data/data-cars-used-testing-fuel-economy` |
 | 存放 | `car-data/epa/test-car-list/24-testcar-2025-05.xlsx` |
-| 处理 | 筛 id 46656（330i）与 47909（Model 3 RWD）行 → 试验质量 + A/B/C 入 `data/baseline/*.params` |
-| 解锁 | EVD-002 / EVD-003 身份核对 I1–I4 + 达标类输入；ACC-REV-001 接近验收路径的阻塞项 1 |
+| 处理 | 先列出车型候选、核准配置/试验事件/质量与 Target/Set 口径及身份连接，不能直接按 `vehicles.csv` id 46656/47909 筛 XLSX。当前候选冲突与差异见 `docs/evidence/status-change-drafts/EPA-INPUT-001.md`；尚未填参数 |
+| 解锁 | 下载已完成；不等于 I1–I4 通过或可开对比卡。Model 3 RWD 驱动字段冲突、330i 多组系数及关联键未核准，ACC-REV-001 仍是未批准草案 |
 | 字段定义 | `https://www.epa.gov/system/files/documents/2026-08/fuel-economy-test-car-list-field-definitions-for-model-years-2000-2009_1.pdf`（字段名口径） |
 
 补充：同页有 2025/2026 版（`26-testcar-2026-01-21.xlsx`、`25-testcar-2026-01-21.xlsx`），年款核对/行选择用同列规则。
@@ -37,7 +37,32 @@
 | FTP 换挡参考（5 挡标准） | `https://www.epa.gov/sites/default/files/2015-10/ftp5spd.txt` | `car-data/epa/cycles/ftp5spd.txt` |
 | 落点页 | `https://www.epa.gov/vehicle-and-fuel-emissions-testing/dynamometer-drive-schedules` | — |
 
-说明：换挡参考是 EPA 标准 5 挡示例，330i 为 8 挡——只作换挡策略 DES 的*形式参考*，不作参数来源。官方页面（2026-06-22 更新）另有 10 Hz 文件（`ftp10hztable.txt`、`hwy10hztable.txt`）与 "HWFET+15 idle+HWFET" 长文件（落点页内链接）。UDDS 两个口径都要记：官方四相 UDDS（1874 s，`uddscol.txt`）与 EPA75-FTP 组合内的 UDDS 部分——EVD-003 §5 R1 城市口径含冷启动段指的就是 UDDS 起步段。
+说明：换挡参考是 EPA 标准 5 挡示例，330i 为 8 挡——只作换挡策略 DES 的*形式参考*，不作参数来源。官方页面（2026-06-22 更新）另有 10 Hz 文件（`ftp10hztable.txt`、`hwy10hztable.txt`）与 "HWFET+15 idle+HWFET" 长文件（落点页内链接）。原始文件核查（2026-10-12）：`uddscol.txt` 为 1369 s；1874 s 对应 `ftpcol.txt`，不是 UDDS。EVD-003 §5 R1 城市口径含冷启动段，不得把 UDDS 与 FTP 的时长和距离混用。
+
+### 2.1 本机下载归档（2026-10-12）
+
+以下七个文件已从上表 EPA 官方直链下载并保留原始字节；`.gitattributes` 禁止对循环 txt 做换行转换，保证后续检出不改变哈希。
+
+| 原始文件（相对 `car-data/epa/`） | 字节数 | SHA-256 |
+|---|---|---|
+| `test-car-list/24-testcar-2025-05.xlsx` | 1533005 | `e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9` |
+| `cycles/uddscol.txt` | 12611 | `cc9f3edf2f0626976a6552d9f5c88867e1805ed3f321df9ec943a3e0353687b6` |
+| `cycles/hwycol.txt` | 7266 | `e48e278a40312dfe84d31b5f448b601e7046c72487a6a20d3db1d4f85fb3e10a` |
+| `cycles/ftpcol.txt` | 17689 | `9791a45a7fb2415de0bf01948b96e8aeff499bfd63744a8c6ca781ae88826f8a` |
+| `cycles/us06col.txt` | 5700 | `84e9d8cc16fcd4ee3c30c3880f333eb25b61352e56f24e453411a7245c725ad2` |
+| `cycles/hwy5spd.txt` | 917 | `5de7350c03883d26839148907f78cf66e3a920778fabd073afdb89c9150960c8` |
+| `cycles/ftp5spd.txt` | 3523 | `06feae2dfb1f86f559939cbd58de9cce5d6bec86a43d71d154ffd9b039781951` |
+
+速度文件均声明 `mph`，时间严格递增、速度非负且有限。按原始采样间线性插值及 `1 mph = 0.44704 m/s` 计算距离：
+
+| 文件 | 样本数 | 时长（s） | 距离（m） |
+|---|---|---|---|
+| UDDS | 1370 | 1369 | 11990.238656 |
+| HWFET | 766 | 765 | 16506.549664 |
+| FTP | 1875 | 1874 | 17769.437664 |
+| US06 | 601 | 600 | 12887.582048 |
+
+这些是原始文件结构与积分统计，不是车辆对照，也不替代 REQ-003 A5 与 EPA 公布值的独立完整性核对。XLSX 已通过 ZIP 完整性检查，包含 `Equivalent Test Weight (lbs.)` 及 `Target Coef A/B/C`（lbf、lbf/mph、lbf/mph²）列；车型候选行仍需身份选择、单位转换及转录核对，尚未填入 `.params`。不得假定 Test Car List 的标识与 `vehicles.csv` id 可直接等同。
 
 ## 3. 已在库：vehicles.csv（标签能耗/调整值参照）
 
@@ -70,7 +95,7 @@
 Invoke-WebRequest -Uri "https://www.epa.gov/system/files/documents/2025-05/24-testcar-2025-05.xlsx" -OutFile "car-data\epa\test-car-list\24-testcar-2025-05.xlsx"
 
 # 2) SHA-256 登记（写入 BASELINE_PARAMETERS 与证据卡）
-Get-FileHash "car-data\epa\24-testcar-2025-05.xlsx" -Algorithm SHA256
+Get-FileHash "car-data\epa\test-car-list\24-testcar-2025-05.xlsx" -Algorithm SHA256
 
 # 3) 构建 + 单测（EVD-002 §2 verify 扩展后，行选择/口径测试跑在本文件之上）
 .\tools\build.ps1
@@ -80,7 +105,7 @@ ctest --test-dir build -R "physics|lateral|aero"   # 单测例见 .github/copilo
 Import-Module ImportExcel   # Install-Module ImportExcel -Scope CurrentUser（离线用可行手工另存 CSV）
 ```
 
-接线原则（复用 EVD-002 §2）：原始文件只进 `car-data/epa/`，verify 脚本读原始件 + 校验 SHA-256 + 筛行（id 47909/46656），输出进 `.params`——原始件和参数集分离，防转录错。
+接线原则：原始文件只进 `car-data/epa/`，verify 脚本读原始件并校验 SHA-256；先核准数据集之间的身份连接及同一试验事件，再按事先批准的规则提取参数。`vehicles.csv` id 不视为 XLSX 的行键，不用参照能耗接近程度选择输入行。原始件和参数集分离，当前 `.params` 缺项保持 `missing`。
 
 ## 7. 维护注
 
