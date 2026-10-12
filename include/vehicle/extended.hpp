@@ -46,6 +46,12 @@ struct ExtendedConfig {
     double wheelbaseM = 2.85;
     double cgHeightM = 0.50;
     double frontStaticLoadFraction = 0.50;
+    // Assumed geometry for quasi-static LATERAL load transfer (W1 D3). Splits
+    // each aggregated axle load into left/right wheel loads for diagnostics and
+    // domain checks only; the aggregated axle grip budget is unchanged.
+    double frontTrackM = 1.60;
+    double rearTrackM = 1.60;
+    double frontRollStiffnessFraction = 0.50;
     // Linear lateral bicycle layer (B2). Coupled at accepted public steps with
     // the current longitudinal speed; NOT part of the DP5 continuous states.
     // massKg in lateralAssumed is replaced by the configured total mass.
@@ -64,6 +70,9 @@ struct AxleSnapshot {
     double wheelAngleRad = 0;
     double longitudinalForceN = 0;
     double normalForceN = 0;
+    // Quasi-static left/right wheel loads (+Z, N); left + right == normalForceN.
+    double leftNormalForceN = 0;
+    double rightNormalForceN = 0;
     double slipRatio = 0;
     double slipVelocityMps = 0;
     double slipPowerW = 0;
@@ -126,6 +135,17 @@ struct ExtendedSnapshot {
     double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
 };
+
+struct WheelNormalLoads {
+    double leftN = 0;
+    double rightN = 0;
+};
+// Pure quasi-static lateral split. ayMps2 is body +Y (left) acceleration; a
+// left turn (ay > 0) moves load to the right wheels. Delta_i = m*ay*h*phi_i/t_i,
+// F_L = F_axle/2 - Delta_i, F_R = F_axle/2 + Delta_i. No sign/domain check here.
+std::array<WheelNormalLoads, 2> quasiStaticWheelLoads(const ExtendedConfig& config,
+                                                      const std::array<double, 2>& axleNormalForcesN,
+                                                      double ayMps2);
 
 ExtendedConfig assumedExtendedDemo(Powertrain powertrain = Powertrain::Combustion);
 

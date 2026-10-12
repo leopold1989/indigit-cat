@@ -1103,8 +1103,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     p.setPen(QColor("#9eb9ce"));
     p.drawText(24, 56, w >= 800 ? QStringLiteral("独立程序化曲面 · 无商标 / 非厂家 CAD 或规格") : QStringLiteral("独立程序化 · 非厂家 CAD / 规格"));
     p.setPen(QColor("#f3c47b"));
-    p.drawText(24, 74, ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
-                           : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
+    p.drawText(24, 74, ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上") : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
     p.setPen(s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
     p.drawText(QRectF(w - 230, 18, 205, 24), Qt::AlignRight,
                number(s.speedMps * 3.6) + QStringLiteral(" km/h   t=") + number(s.timeS, 2) + QStringLiteral(" s"));

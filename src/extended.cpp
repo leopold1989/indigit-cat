@@ -78,6 +78,9 @@ void validate(const ExtendedConfig& c) {
     range(c.engineDerateTemperatureK, 333.15, 433.15, "engineDerateTemperatureK");
     range(c.wheelInertiaKgM2, 0.05, 100, "wheelInertiaKgM2");
     range(c.tireStiffnessN, 100, 1e6, "tireStiffnessN");
+    range(c.frontTrackM, 0.5, 3, "frontTrackM");
+    range(c.rearTrackM, 0.5, 3, "rearTrackM");
+    range(c.frontRollStiffnessFraction, 0, 1, "frontRollStiffnessFraction");
     range(c.slipRegularizationMps, 0.1, 10, "slipRegularizationMps");
     range(c.turboRiseTimeS, 0.01, 20, "turboRiseTimeS");
     range(c.turboFallTimeS, 0.01, 20, "turboFallTimeS");
@@ -489,6 +492,8 @@ ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
     m.dissipatedEnergyJ = y[SLIP] + y[BRAKE] + y[ROLL] + y[ENGINEBRAKE];
     m.status = status;
     s.axles = e.axles;
+    for (auto& axle : s.axles) // ay = 0 split; step() overwrites at endpoint ay.
+        axle.leftNormalForceN = axle.rightNormalForceN = 0.5 * axle.normalForceN;
     s.relativeAirSpeedMps = y[V] - c.base.windMps;
     s.airDensityKgM3 = density(c);
     s.gear = control.gear;
@@ -544,6 +549,21 @@ void requireUsable(const ExtendedSnapshot& s, const char* operation) {
 }
 
 } // namespace
+
+std::array<WheelNormalLoads, 2> quasiStaticWheelLoads(const ExtendedConfig& c,
+                                                      const std::array<double, 2>& axleNormalForcesN,
+                                                      double ayMps2) {
+    const double rollMoment = totalMass(c) * ayMps2 * c.cgHeightM; // N*m about the roll axis at ground
+    const std::array<double, 2> share{c.frontRollStiffnessFraction, 1.0 - c.frontRollStiffnessFraction};
+    const std::array<double, 2> track{c.frontTrackM, c.rearTrackM};
+    std::array<WheelNormalLoads, 2> out{};
+    for (std::size_t a = 0; a < 2; ++a) {
+        const double delta = rollMoment * share[a] / track[a];
+        out[a].leftN = 0.5 * axleNormalForcesN[a] - delta;
+        out[a].rightN = 0.5 * axleNormalForcesN[a] + delta;
+    }
+    return out;
+}
 
 ExtendedConfig assumedExtendedDemo(Powertrain powertrain) {
     if (powertrain != Powertrain::Combustion && powertrain != Powertrain::Electric) {
@@ -751,6 +771,23 @@ void ExtendedExperiment::step() {
         candidate.lateralPositionM = worldYNext;
         candidate.worldXPositionM = worldXNext;
         candidate.steerAngleRad = config_.steerAngleRad;
+        // Quasi-static lateral load split at the accepted endpoint (diagnostic;
+        // does not feed tire forces, so no algebraic loop). Wheel lift is an
+        // explicit out-of-domain failure before any state is committed.
+        const auto wheels = quasiStaticWheelLoads(
+            config_, {candidate.axles[0].normalForceN, candidate.axles[1].normalForceN},
+            lateralAcceleration);
+        for (std::size_t a = 0; a < 2; ++a) {
+            if (!(wheels[a].leftN >= 0) || !(wheels[a].rightN >= 0)) {
+                std::ostringstream detail;
+                detail << std::setprecision(17) << (a == 0 ? "front" : "rear")
+                       << " wheel lift (no rollover model): left=" << wheels[a].leftN
+                       << " N right=" << wheels[a].rightN << " N ay=" << lateralAcceleration;
+                fail("lateral_load_transfer", end, detail.str());
+            }
+            candidate.axles[a].leftNormalForceN = wheels[a].leftN;
+            candidate.axles[a].rightNormalForceN = wheels[a].rightN;
+        }
         candidate.pathRadiusM = std::abs(candidate.yawRateRadS) > 1e-9 ? lateralSpeed / candidate.yawRateRadS : 0.0;
         // Atomic logical commit of complete state + energy + discrete events.
         current_ = candidate;

@@ -15,7 +15,7 @@ class ExtendedCsvWriter {
         stream_.open(path, std::ios::out | std::ios::trunc);
         const auto& c = config.base;
         stream_ << std::setprecision(17)
-                << "# schema=longitudinal-slip-thermal-3; model=assumed-fixed-split-slip-thermal-v0.3; validation=unvalidated\n"
+                << "# schema=longitudinal-slip-thermal-4; model=assumed-fixed-split-slip-thermal-v0.4; validation=unvalidated\n"
                 << "# provenance=assumed; vehicle_identity=unfrozen; original_demo="
                 << (ice_ ? "G80-inspired combustion AWD/eight-speed; no manufacturer ratios\n" : "electric RWD/fixed-ratio; no manufacturer parameters\n")
                 << "# frame=world; X=forward,Y=left,Z=up; shaft=1D; tire_points=aggregate_front/rear_contact;"
@@ -47,7 +47,10 @@ class ExtendedCsvWriter {
             stream_ << ratio << '/';
         stream_ << "; steer_rad=" << config.steerAngleRad << "; crosswind_m_s=" << config.crossWindMps
                 << "; crosswind_drag_area_m2=" << config.crossWindDragAreaM2
-                << "; lateral=linear_bicycle_layer_at_accepted_public_steps_parameters_assumed\n"
+                << "; lateral=linear_bicycle_layer_at_accepted_public_steps_parameters_assumed"
+                << "; front_track_m=" << config.frontTrackM << "; rear_track_m=" << config.rearTrackM
+                << "; cg_height_m=" << config.cgHeightM << "; front_roll_stiffness_fraction=" << config.frontRollStiffnessFraction
+                << "; lateral_load_transfer=quasi_static_endpoint_ay_diagnostic_only_axle_grip_unchanged\n"
                 << "# No physical center differential, fuel chemistry, battery, regeneration, suspension, dynamic clutch or CFD."
                    " Lateral layer is the linear bicycle model with assumed cornering stiffness/inertia, not a validated handling model.\n"
                 << "# axle torques=aggregate_two_wheels_Nm; positive_drive=forward_rotation_about_body_+Y;"
@@ -66,7 +69,8 @@ class ExtendedCsvWriter {
         stream_ << ",body_kinetic_J,wheel_kinetic_J,source_work_J,aero_work_J,slip_J,brake_J,rolling_J,"
                    "engine_brake_J,mechanical_residual_J,tire_heat_J,tire_cooling_J,engine_heat_J,engine_cooling_J,"
                    "thermal_residual_J,domain_reaction_N,internal_substeps,yaw_rate_rad_s,lateral_velocity_m_s,"
-                   "lateral_accel_m_s2,path_radius_m,heading_rad,lateral_pos_m,steer_rad\n";
+                   "lateral_accel_m_s2,path_radius_m,heading_rad,lateral_pos_m,steer_rad,world_x_m,"
+                   "front_left_normal_z_N,front_right_normal_z_N,rear_left_normal_z_N,rear_right_normal_z_N\n";
     }
     void write(const ExtendedSnapshot& s) {
         const auto& m = s.motion;
@@ -93,7 +97,9 @@ class ExtendedCsvWriter {
                 << ',' << s.domainReactionN << ',' << s.internalSubsteps
                 << ',' << s.yawRateRadS << ',' << s.lateralVelocityMps << ',' << s.lateralAccelerationMps2
                 << ',' << s.pathRadiusM << ',' << s.headingRad << ',' << s.lateralPositionM
-                << ',' << s.steerAngleRad << '\n';
+                << ',' << s.steerAngleRad << ',' << s.worldXPositionM
+                << ',' << s.axles[0].leftNormalForceN << ',' << s.axles[0].rightNormalForceN
+                << ',' << s.axles[1].leftNormalForceN << ',' << s.axles[1].rightNormalForceN << '\n';
     }
     void close() {
         stream_.flush();

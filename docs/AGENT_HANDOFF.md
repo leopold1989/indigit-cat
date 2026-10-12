@@ -133,7 +133,7 @@ DP5(4) 自适应嵌入误差控制，刚性估计限定微步；零速事件显�
 
 新 CSV：
 
-- schema `longitudinal-slip-thermal-3`
+- schema `longitudinal-slip-thermal-4`（W1 D3 起；新增世界 X 与左右轮荷列）
 - model `assumed-fixed-split-slip-thermal-v0.3`
 - 冻结 split、比值、求解器、热参数和来源；每轴实际驱动／发动机制动扭矩有独立列。
 - EV 引擎相关列为空／不可用；不允许伪造引擎、SOC 或燃油输出。

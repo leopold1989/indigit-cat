@@ -53,8 +53,11 @@ std::vector<double> values(const ExtendedSnapshot& s) {
         v.insert(v.end(), {a.wheelSpeedRadS, a.wheelAngleRad, a.longitudinalForceN,
                            a.normalForceN, a.slipRatio, a.slipVelocityMps, a.slipPowerW,
                            a.tireTemperatureK, a.effectiveFriction, a.driveTorqueNm, a.engineBrakeTorqueNm, a.brakeTorqueNm,
-                           a.rollingTorqueNm, a.tireHeatInputW, a.tireCoolingW});
+                           a.rollingTorqueNm, a.tireHeatInputW, a.tireCoolingW,
+                           a.leftNormalForceN, a.rightNormalForceN});
     }
+    v.insert(v.end(), {s.lateralVelocityMps, s.yawRateRadS, s.lateralAccelerationMps2,
+                       s.headingRad, s.lateralPositionM, s.worldXPositionM});
     return v;
 }
 
@@ -328,7 +331,7 @@ void csvSplit() {
             row = line;
     }
     require(!input.bad(), "CSV fixture read succeeds");
-    require(metadata.find("schema=longitudinal-slip-thermal-3") != std::string::npos &&
+    require(metadata.find("schema=longitudinal-slip-thermal-4") != std::string::npos &&
                 metadata.find("validation=unvalidated") != std::string::npos &&
                 metadata.find("provenance=assumed") != std::string::npos &&
                 metadata.find("G80-inspired") != std::string::npos &&
@@ -1032,7 +1035,121 @@ struct Case {
     std::string_view name;
     void (*run)();
 };
-constexpr std::array<Case, 13> cases{{{"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.ev", ev}}};
+void lateralLoadTransfer() {
+    // 1. Analytic steady-circle split vs. an independent roll-moment balance:
+    //    (F_R - F_L) * t_i / 2 == phi_i * m * ay * h, F_L + F_R == F_axle.
+    {
+        auto c = assumedExtendedDemo();
+        c.payloadKg = 120;
+        c.frontTrackM = 1.52;
+        c.rearTrackM = 1.61;
+        c.cgHeightM = 0.53;
+        c.frontRollStiffnessFraction = 0.62;
+        const double m = c.base.massKg + c.payloadKg;
+        const std::array<double, 2> axle{m * g * 0.52, m * g * 0.48};
+        for (const double sign : {1.0, -1.0}) {
+            const double v = 18.0, radius = 85.0;
+            const double ay = sign * v * v / radius;
+            const auto w = quasiStaticWheelLoads(c, axle, ay);
+            const std::array<double, 2> phi{0.62, 0.38}, t{1.52, 1.61};
+            for (std::size_t a = 0; a < 2; ++a) {
+                near((w[a].rightN - w[a].leftN) * t[a] / 2, phi[a] * m * ay * 0.53, 1e-10, 1,
+                     "analytic roll-moment share");
+                near(w[a].leftN + w[a].rightN, axle[a], 1e-10, 1, "axle load conserved");
+                require(sign > 0 ? w[a].rightN > w[a].leftN : w[a].leftN > w[a].rightN,
+                        "left turn (+ay) loads right/outside wheels");
+            }
+            near(w[0].leftN + w[0].rightN + w[1].leftN + w[1].rightN, m * g, 1e-10, 1,
+                 "four wheel loads sum to weight");
+        }
+    }
+    // 2. Integrated turn: every accepted snapshot obeys the split identity with
+    //    its own published ay and axle loads (no second transfer/double count).
+    auto turn = [](double stepS) {
+        auto c = assumedExtendedDemo(Powertrain::Electric);
+        c.base.initialSpeedMps = 18;
+        c.base.throttle = 0.2;
+        c.base.durationS = 3;
+        c.base.stepS = stepS;
+        c.steerAngleRad = 0.05;
+        c.frontRollStiffnessFraction = 0.6;
+        return c;
+    };
+    {
+        const auto c = turn(0.002);
+        ExtendedExperiment e(c);
+        const double m = c.base.massKg + c.payloadKg;
+        finish(e, [&](const ExtendedSnapshot& s) {
+            for (std::size_t a = 0; a < 2; ++a) {
+                const auto& x = s.axles[a];
+                near(x.leftNormalForceN + x.rightNormalForceN, x.normalForceN, 1e-10, 1,
+                     "integrated wheel sum equals axle load");
+                const double phi = a == 0 ? c.frontRollStiffnessFraction : 1 - c.frontRollStiffnessFraction;
+                const double t = a == 0 ? c.frontTrackM : c.rearTrackM;
+                near((x.rightNormalForceN - x.leftNormalForceN) * t / 2,
+                     phi * m * s.lateralAccelerationMps2 * c.cgHeightM, 1e-10, 1,
+                     "integrated split uses published ay");
+            }
+        });
+        require(e.snapshot().lateralAccelerationMps2 > 1.0 &&
+                    e.snapshot().axles[0].rightNormalForceN > e.snapshot().axles[0].leftNormalForceN,
+                "left turn transfers load to the right wheels");
+    }
+    // 3. Refinement h, h/2, h/4: last two levels differ <= 1% (scale m*g/4).
+    {
+        std::array<ExtendedSnapshot, 3> r{};
+        const std::array<double, 3> hs{0.004, 0.002, 0.001};
+        for (std::size_t i = 0; i < 3; ++i) {
+            ExtendedExperiment e(turn(hs[i]));
+            r[i] = finish(e);
+        }
+        const auto c = turn(0.001);
+        const double scale = (c.base.massKg + c.payloadKg) * g / 4;
+        const auto diff = [&](const ExtendedSnapshot& a, const ExtendedSnapshot& b) {
+            double d = 0;
+            for (std::size_t k = 0; k < 2; ++k)
+                d = std::max({d, std::abs(a.axles[k].leftNormalForceN - b.axles[k].leftNormalForceN) / scale,
+                              std::abs(a.axles[k].rightNormalForceN - b.axles[k].rightNormalForceN) / scale});
+            d = std::max(d, std::abs(a.lateralAccelerationMps2 - b.lateralAccelerationMps2) /
+                                std::max(1.0, std::abs(b.lateralAccelerationMps2)));
+            return d;
+        };
+        const double coarse = diff(r[0], r[1]), fine = diff(r[1], r[2]);
+        std::cout << "lateral_load_transfer refinement: |h-h/2|=" << coarse << " |h/2-h/4|=" << fine
+                  << (fine <= coarse ? " (monotone)" : " (NON-MONOTONE: UNVALIDATED)") << '\n';
+        require(fine <= 0.01, "lateral load refinement last two levels <= 1%");
+    }
+    // 4. Wheel lift is an explicit failure; last accepted state is retained.
+    {
+        auto c = turn(0.001);
+        c.frontTrackM = 0.5;
+        c.cgHeightM = 1.2;
+        c.frontRollStiffnessFraction = 1.0;
+        c.steerAngleRad = 0.08;
+        ExtendedExperiment e(c);
+        e.start();
+        bool threw = false;
+        ExtendedSnapshot before = e.snapshot();
+        for (int i = 0; i < 3000 && !threw; ++i) {
+            before = e.snapshot();
+            try {
+                e.step();
+            } catch (const std::runtime_error& error) {
+                threw = std::string(error.what()).find("lateral_load_transfer") != std::string::npos;
+                require(threw, std::string("unexpected failure: ") + error.what());
+            }
+        }
+        require(threw, "wheel lift raises an explicit lateral_load_transfer failure");
+        const auto after = e.snapshot();
+        require(after.motion.status == RunStatus::Failed, "status Failed after wheel lift");
+        const auto a = values(before), b = values(after);
+        for (std::size_t i = 0; i < a.size(); ++i)
+            require(a[i] == b[i] || (std::isnan(a[i]) && std::isnan(b[i])),
+                    "failed step leaves accepted fields unchanged");
+    }
+}
+
+constexpr std::array<Case, 14> cases{{{"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
 } // namespace
 
 int main(int argc, char** argv) {

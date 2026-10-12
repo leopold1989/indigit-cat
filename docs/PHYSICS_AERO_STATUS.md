@@ -14,7 +14,7 @@
 | 方面 | 现状 | 真实性 |
 |---|---|---|
 | 自由度 | 仅纵向 1 维（车体 X）；扩展版是"前后两个聚合轴组" | 降阶。无横摆、无垂向、无侧倾/俯仰 |
-| 载荷 | 准静态**纵向**载荷转移（`wheelbaseM/cgHeightM/frontStaticLoadFraction`，assumed） | 无侧向载荷转移；转移系数为假设几何 |
+| 载荷 | 准静态纵向载荷转移（`wheelbaseM/cgHeightM/frontStaticLoadFraction`）+ 准静态**侧向**左右轮荷分配（`frontTrackM/rearTrackM/frontRollStiffnessFraction`），均 assumed | 侧向分配仅为诊断/域检查，不改变轴附着预算；无载荷敏感性与动态侧倾 |
 | 悬架/接触 | 无 | 无空间约束、无真实悬架 |
 | 轮胎 | 假设滑移律 `μ Fz·tanh(C·κ/…)`，热反馈 | **不是**标定 Pacejka；系数 assumed |
 | 横向 | `vehicle::lateral` 线性二自由度自行车模型，**已接入扩展模型**（接受步耦合、界面转弯/侧风场景、CLI/CSV） | 解析正确、`extended.lateral_turn` 通过；参数 assumed，未与实测比对（见 `LATERAL_MODEL.md`） |
