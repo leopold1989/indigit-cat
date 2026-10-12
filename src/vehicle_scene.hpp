@@ -19,7 +19,7 @@ class QWheelEvent;
 // Original G80-inspired surfaces and the extended ICE AWD construction are
 // unvalidated visual approximations; legacy ICE and EV retain RWD schematics.
 class VehicleScene : public QOpenGLWidget {
-public:
+  public:
     vehicle::Snapshot state;
     bool electric = true;
     unsigned frameCount = 0;
@@ -27,8 +27,8 @@ public:
     // recordFrameTiming is true, every paintGL call appends its CPU wall time
     // in milliseconds. This NEVER feeds the solver or any animation clock.
     bool recordFrameTiming = false;
-    std::vector<double> renderStartMs;  // steady_clock start of each paintGL, ms since epoch
-    std::vector<double> renderTimesMs;  // paintGL CPU duration, ms
+    std::vector<double> renderStartMs; // steady_clock start of each paintGL, ms since epoch
+    std::vector<double> renderTimesMs; // paintGL CPU duration, ms
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
 
@@ -43,14 +43,14 @@ public:
     // Changes presentation only; leaves snapshots and display toggles intact.
     void setInspectionView(int view);
 
-protected:
+  protected:
     void initializeGL() override;
     void paintGL() override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
-private:
+  private:
     struct RenderCache;
     std::unique_ptr<RenderCache> renderCache_;
     void releaseGL();

@@ -20,7 +20,7 @@ struct Rate {
 };
 
 Rate derivatives(const Parameters& p, double speedMps, double steerRad, const State& s,
-                  const ExternalInput& input) {
+                 const ExternalInput& input) {
     const double a = p.frontAxleToCgM;
     const double b = p.rearAxleToCgM;
     // Slip angles at each axle (Rajamani, Vehicle Dynamics and Control, ch. 2).
@@ -36,7 +36,7 @@ Rate derivatives(const Parameters& p, double speedMps, double steerRad, const St
     };
 }
 
-}  // namespace
+} // namespace
 
 void validate(const Parameters& p, double speedMps) {
     requirePositive(p.massKg, "massKg");
@@ -102,11 +102,9 @@ State advance(const Parameters& p, const State& s, double speedMps, double steer
                    s.yawRateRadS + stepS * k3.dYawRate};
     const Rate k4 = derivatives(p, speedMps, steerRad, s4, input);
     return {
-        s.lateralVelocityMps + stepS / 6.0 * (k1.dLateralVelocity + 2.0 * k2.dLateralVelocity +
-                                              2.0 * k3.dLateralVelocity + k4.dLateralVelocity),
-        s.yawRateRadS + stepS / 6.0 * (k1.dYawRate + 2.0 * k2.dYawRate + 2.0 * k3.dYawRate +
-                                       k4.dYawRate),
+        s.lateralVelocityMps + stepS / 6.0 * (k1.dLateralVelocity + 2.0 * k2.dLateralVelocity + 2.0 * k3.dLateralVelocity + k4.dLateralVelocity),
+        s.yawRateRadS + stepS / 6.0 * (k1.dYawRate + 2.0 * k2.dYawRate + 2.0 * k3.dYawRate + k4.dYawRate),
     };
 }
 
-}  // namespace vehicle::lateral
+} // namespace vehicle::lateral

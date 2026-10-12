@@ -26,8 +26,8 @@ struct Parameters {
 };
 
 struct State {
-    double lateralVelocityMps = 0.0;  // body-frame v_y
-    double yawRateRadS = 0.0;         // r, positive counter-clockwise
+    double lateralVelocityMps = 0.0; // body-frame v_y
+    double yawRateRadS = 0.0;        // r, positive counter-clockwise
 };
 
 // Minimum longitudinal speed accepted by the model; below this the slip-angle
@@ -65,4 +65,4 @@ struct ExternalInput {
 State advance(const Parameters& parameters, const State& state, double speedMps,
               double steerRad, double stepS, const ExternalInput& input = {});
 
-}  // namespace vehicle::lateral
+} // namespace vehicle::lateral

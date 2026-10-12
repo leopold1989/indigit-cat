@@ -139,7 +139,7 @@ Loads evaluate(const Config& c, double speed, double time) {
     const double relative = finite(speed - c.windMps, "aero", time, "relative wind");
     // Multiply coefficient first, so disabling drag avoids needless v^2 overflow.
     const double coefficient = finite((0.5 * c.airDensityKgM3) * c.dragAreaM2,
-                                       "aero", time, "drag coefficient");
+                                      "aero", time, "drag coefficient");
     f.aero = finite(-(coefficient * relative) * std::abs(relative),
                     "aero", time, "aeroForceN");
     f.brake = -brakeBudget;
@@ -147,7 +147,7 @@ Loads evaluate(const Config& c, double speed, double time) {
     bool heldAtRest = false;
     if (speed == 0.0) {
         const double forward = std::max(0.0, finite(f.drive + f.aero,
-                                                   "road", time, "rest force"));
+                                                    "road", time, "rest force"));
         f.brake = -std::min(brakeBudget, forward);
         const double afterBrake = std::max(0.0, forward + f.brake);
         f.rolling = -std::min(rollingBudget, afterBrake);
@@ -199,7 +199,8 @@ Snapshot makeSnapshot(const Config& c, double time, double position, double spee
     s.dissipatedEnergyJ = finite(dissipation, "energy", time, "dissipatedEnergyJ");
     s.energyResidualJ = finite(
         finite(s.kineticEnergyJ - kineticEnergy(c, c.initialSpeedMps, 0.0),
-               "energy", time, "kinetic energy change") - work + dissipation,
+               "energy", time, "kinetic energy change") -
+            work + dissipation,
         "energy", time, "energyResidualJ");
     s.status = status;
     return s;
@@ -217,11 +218,11 @@ Segment segmentFromLoads(double v0, double v1, double dt, const Loads& f, double
     s.speed = v1;
     // This form also avoids an unnecessary overflow in v0+v1.
     s.displacement = finite((0.5 * v0 + 0.5 * v1) * dt,
-                             "integrator", time, "segment displacement");
+                            "integrator", time, "segment displacement");
     const double input = finite(f.drive + std::max(0.0, f.aero),
                                 "energy", time, "external work force");
     const double loss = finite(finite(-f.brake - f.rolling, "energy", time,
-                                     "brake+rolling loss") +
+                                      "brake+rolling loss") +
                                    std::max(0.0, -f.aero),
                                "energy", time, "dissipative force");
     s.work = finite(input * s.displacement, "energy", time, "segment work");
@@ -258,17 +259,19 @@ Segment movingSegment(const Config& c, double v0, double dt, double time) {
     const Loads rest = evaluate(c, 0.0, time);
     const double traction = c.frictionCoefficient * rest.normal;
     const double peakTorque = c.powertrain == Powertrain::Electric
-                                  ? electricTorqueNm : 220.0;
+                                  ? electricTorqueNm
+                                  : 220.0;
     const double peakDrive = finite(
         ((c.throttle * peakTorque) / c.wheelRadiusM) * ratio(c),
         "integrator", time, "peak drive bound");
     const double driveBound = std::min(peakDrive, traction * (1.0 - c.brake));
     const double accelerationBound = finite(
         finite(driveBound + std::max(0.0, rest.aero), "integrator", time,
-               "forward force bound") / c.massKg,
+               "forward force bound") /
+            c.massKg,
         "integrator", time, "forward acceleration bound");
     double high = finite(v0 + finite(dt * accelerationBound, "integrator", time,
-                                    "speed increment bound"),
+                                     "speed increment bound"),
                          "integrator", time, "speed bracket");
     if (residual(high) < 0.0) {
         // A few ulps of room for differently rounded traction/force expressions.
@@ -310,14 +313,14 @@ Segment integrate(const Config& c, double v0, double dt, double time) {
             const double stopTime = v0 / (-stopLoads.acceleration);
             if (stopTime <= dt) {
                 Segment stopped = segmentFromLoads(v0, 0.0, stopTime, stopLoads,
-                                                    time + 0.5 * stopTime);
+                                                   time + 0.5 * stopTime);
                 const double remaining = dt - stopTime;
                 if (remaining > 0.0) {
                     const Segment after = movingSegment(c, 0.0, remaining,
                                                         time + stopTime);
                     stopped.speed = after.speed;
                     stopped.displacement = finite(stopped.displacement + after.displacement,
-                                                   "integrator", time, "split displacement");
+                                                  "integrator", time, "split displacement");
                     stopped.work = finite(stopped.work + after.work, "energy", time,
                                           "split work");
                     stopped.dissipation = finite(stopped.dissipation + after.dissipation,
@@ -339,15 +342,15 @@ void requireUsable(const Snapshot& s) {
 
 } // namespace
 
-Experiment::Experiment(Config config) : config_(config) {
+Experiment::Experiment(Config config)
+    : config_(config) {
     validateConfig(config_);
     try {
         current_ = makeSnapshot(config_, 0.0, 0.0, config_.initialSpeedMps,
                                 0.0, 0.0, RunStatus::Ready);
     } catch (const std::runtime_error& error) {
         throw std::invalid_argument(
-            diagnostic("config", 0.0, std::string("invalid derived initial state: ") +
-                                          error.what()));
+            diagnostic("config", 0.0, std::string("invalid derived initial state: ") + error.what()));
     }
 }
 
@@ -402,8 +405,9 @@ void Experiment::step() {
         const Segment next = integrate(config_, current_.speedMps, dt, current_.timeS);
         const RunStatus status = end == config_.durationS
                                      ? RunStatus::Completed
-                                     : current_.status == RunStatus::Running
-                                           ? RunStatus::Running : RunStatus::Paused;
+                                 : current_.status == RunStatus::Running
+                                     ? RunStatus::Running
+                                     : RunStatus::Paused;
         const Snapshot accepted = makeSnapshot(
             config_, end, current_.positionM + next.displacement, next.speed,
             current_.workJ + next.work, current_.dissipatedEnergyJ + next.dissipation,

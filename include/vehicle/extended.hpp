@@ -7,8 +7,12 @@
 
 namespace vehicle {
 
-enum class RoadCondition { Dry, Wet, Snow, Ice };
-enum class ShiftPhase { Engaged, TorqueCut };
+enum class RoadCondition { Dry,
+                           Wet,
+                           Snow,
+                           Ice };
+enum class ShiftPhase { Engaged,
+                        TorqueCut };
 
 // Explicitly selected, original G80-inspired assumed combustion demo;
 // not BMW specification, manufacturer ratios or calibration. EV remains RWD.
@@ -45,9 +49,9 @@ struct ExtendedConfig {
     // Linear lateral bicycle layer (B2). Coupled at accepted public steps with
     // the current longitudinal speed; NOT part of the DP5 continuous states.
     // massKg in lateralAssumed is replaced by the configured total mass.
-    double steerAngleRad = 0;           // front road-wheel steer, +left
-    double crossWindMps = 0;            // crosswind along body +Y, +left
-    double crossWindDragAreaM2 = 1.6;   // assumed lateral drag area for side force
+    double steerAngleRad = 0;         // front road-wheel steer, +left
+    double crossWindMps = 0;          // crosswind along body +Y, +left
+    double crossWindDragAreaM2 = 1.6; // assumed lateral drag area for side force
     vehicle::lateral::Parameters lateralAssumed{};
     // Memoryless fixed ideal split, NOT a physical center differential.
     // The same front fraction distributes drive and passive engine drag.
@@ -112,12 +116,12 @@ struct ExtendedSnapshot {
     double thermalEnergyResidualJ = 0;
     double domainReactionN = 0; // Explicit forward-only domain support.
     // Lateral bicycle-layer outputs (B2): integrated at accepted public steps.
-    double lateralVelocityMps = 0;   // body-frame v_y
-    double yawRateRadS = 0;          // r, +CCW
+    double lateralVelocityMps = 0;      // body-frame v_y
+    double yawRateRadS = 0;             // r, +CCW
     double lateralAccelerationMps2 = 0; // d(v_y)/dt + v*r
-    double pathRadiusM = 0;          // signed v/r; 0 = straight (infinite)
-    double headingRad = 0;           // integrated yaw, world CCW
-    double lateralPositionM = 0;     // world Y of the CG (road stays straight)
+    double pathRadiusM = 0;             // signed v/r; 0 = straight (infinite)
+    double headingRad = 0;              // integrated yaw, world CCW
+    double lateralPositionM = 0;        // world Y of the CG (road stays straight)
     double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
 };
@@ -125,7 +129,7 @@ struct ExtendedSnapshot {
 ExtendedConfig assumedExtendedDemo(Powertrain powertrain = Powertrain::Combustion);
 
 class ExtendedExperiment {
-public:
+  public:
     explicit ExtendedExperiment(ExtendedConfig config);
     const ExtendedConfig& config() const;
     ExtendedSnapshot snapshot() const;
@@ -134,7 +138,8 @@ public:
     void reset();
     void step();
     void advance(std::size_t steps);
-private:
+
+  private:
     ExtendedConfig config_;
     ExtendedSnapshot current_;
     std::size_t acceptedSteps_ = 0;
@@ -145,4 +150,4 @@ private:
     double lateralPositionM_ = 0;
 };
 
-}
+} // namespace vehicle

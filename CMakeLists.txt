@@ -65,7 +65,7 @@ endif()
 
 # Optional code-quality targets. Never part of the default build; run explicitly, e.g.
 #   cmake --build --preset windows-mingw-debug --target format-check
-# The tree is not yet fully formatted, so format-check reports diffs without rewriting.
+# The tree is fully formatted (clang-format 18.1.3); format-check must exit 0. Other major versions may differ.
 find_program(CLANG_FORMAT_EXE NAMES clang-format HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
 find_program(CLANG_TIDY_EXE NAMES clang-tidy HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
 file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS

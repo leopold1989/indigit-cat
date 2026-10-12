@@ -66,8 +66,7 @@ void checkSnapshot(const Config& c, const Snapshot& s) {
          1e-10, 1.0, "ideal wheel/shaft power relation");
     near(s.wheelAngleRad, s.positionM / c.wheelRadiusM, 1e-10, 1.0, "wheel angle");
     const double relative = s.speedMps - c.windMps;
-    near(s.aeroForceN, -0.5 * c.airDensityKgM3 * c.dragAreaM2 *
-                          relative * std::abs(relative),
+    near(s.aeroForceN, -0.5 * c.airDensityKgM3 * c.dragAreaM2 * relative * std::abs(relative),
          1e-10, 1.0, "relative-wind drag at snapshot state");
     const double rawAcceleration =
         (s.driveForceN + s.brakeForceN + s.aeroForceN + s.rollingForceN) / c.massKg;
@@ -115,8 +114,7 @@ void constantSpeed() {
             near(s.positionM, c.initialSpeedMps * s.timeS, 0.001, 1.0,
                  "analytic constant-speed position, <=0.1%");
             near(s.speedMps, c.initialSpeedMps, 0.001, 1.0, "constant speed, <=0.1%");
-            near(s.kineticEnergyJ, 0.5 * c.massKg * c.initialSpeedMps *
-                                      c.initialSpeedMps,
+            near(s.kineticEnergyJ, 0.5 * c.massKg * c.initialSpeedMps * c.initialSpeedMps,
                  0.001, 1.0, "10 s closed mechanical energy drift, <=0.1%");
             require(s.workJ == 0.0 && s.dissipatedEnergyJ == 0.0,
                     "lossless coasting must not accumulate work or losses");
@@ -140,12 +138,10 @@ void constantAcceleration() {
         require(s.shaftSpeedRadS < 90000.0 / 260.0, "stay in EV constant-torque region");
         near(s.speedMps, c.initialSpeedMps + acceleration * s.timeS,
              0.001, 1.0, "analytic constant-acceleration velocity, <=0.1%");
-        near(s.positionM, c.initialSpeedMps * s.timeS +
-                              0.5 * acceleration * s.timeS * s.timeS,
+        near(s.positionM, c.initialSpeedMps * s.timeS + 0.5 * acceleration * s.timeS * s.timeS,
              0.001, 1.0, "analytic constant-acceleration position, <=0.1%");
         near(s.accelerationMps2, acceleration, 1e-10, 1.0, "constant drive acceleration");
-        near(s.workJ, s.kineticEnergyJ - 0.5 * c.massKg *
-                                           c.initialSpeedMps * c.initialSpeedMps,
+        near(s.workJ, s.kineticEnergyJ - 0.5 * c.massKg * c.initialSpeedMps * c.initialSpeedMps,
              1e-8, 1.0, "accepted midpoint work matches translational energy increase");
     }
 }
@@ -202,11 +198,9 @@ void braking() {
     }
     const Snapshot end = experiment.snapshot();
     require(hasStopped, "brake run must stop");
-    near(end.positionM, c.initialSpeedMps * c.initialSpeedMps /
-                           (2.0 * c.frictionCoefficient * gravity),
+    near(end.positionM, c.initialSpeedMps * c.initialSpeedMps / (2.0 * c.frictionCoefficient * gravity),
          0.001, 1.0, "constant brake analytic stopping distance");
-    near(end.dissipatedEnergyJ, 0.5 * c.massKg * c.initialSpeedMps *
-                                  c.initialSpeedMps,
+    near(end.dissipatedEnergyJ, 0.5 * c.massKg * c.initialSpeedMps * c.initialSpeedMps,
          0.001, 1.0, "stopping energy including shortened stop segment");
 
     c = lossless();
@@ -229,8 +223,7 @@ void tailwind() {
     require(tail.speedMps > c.initialSpeedMps, "tailwind adds forward speed");
     require(tail.workJ > 0.0 && tail.dissipatedEnergyJ == 0.0,
             "positive aerodynamic work is external input, not negative loss");
-    near(tail.workJ, tail.kineticEnergyJ -
-                        0.5 * c.massKg * c.initialSpeedMps * c.initialSpeedMps,
+    near(tail.workJ, tail.kineticEnergyJ - 0.5 * c.massKg * c.initialSpeedMps * c.initialSpeedMps,
          1e-8, 1.0, "tailwind energy budget");
 
     c.windMps = c.initialSpeedMps;
