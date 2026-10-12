@@ -1,6 +1,6 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
-**更新时间：2026-10-12（W1 收尾）。** 本文是给下一位 agent 的执行计划。角色与模型见 `docs/MODEL_ROUTING.md`；
+**更新时间：2026-10-12（W1 收尾 + 阶段 B 证据卡方法冻结）。** 本文是给下一位 agent 的执行计划。角色与模型见 `docs/MODEL_ROUTING.md`；
 每个任务给出负责人、输入、证据与停止条件。完成一项就更新本表与 `README.md` 状态。
 
 ## 0. W1 已完成（7 天计划 D1–D7）
@@ -81,7 +81,12 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 - 已完成：`adapters/cycle` 循环文件导入、`vehicle::cycle::tractiveEnergy`（按功率过零分段精确积分）、`vehicle_cli --cycle-energy`、5 项新 CTest（Linux 53/53，format-check 0）。
 - 复核：`simulation-reviewer`（kimi-k3，high）结论"无高置信缺陷"；低严重度 2 项：①单位声明规则比 REQ 宽松 → 已在 REQ-003 中澄清口径；②以数字开头的表头行会被显式拒绝 → 拿到 O-006 的真实 EPA 文件后验证，若被拒再修。
 - 阻塞：真实 UDDS/HWFET（O-006）与 2024 Test Car List（O-004），网址见 `docs/OWNER_ACTIONS.md`。
-- 下一步（agent）：O-004/O-006 到位后写 REQ-002（参数文件接入）与 EVD-002 方法（效率口径事前写定），再出第一张证据卡。
+- 下一步（agent）：EVD-002 方法草案已完成（见 §2.11），待 O-004/O-006 到位后写 REQ-002（参数文件接入纵向模型）并按方法出第一张证据卡。
+
+### 2.11 阶段 B 推进：证据卡方法冻结与第三方数据（2026-10-12，agent 自主）
+- 完成：`docs/evidence/EVD-002-method-draft.md`（Model 3 RWD 第一卡方法：效率链身份、预登记、V1–V4 门槛、I1–I4 身份核对、11 步执行清单）；`docs/evidence/EVD-002-efficiency-literature-draft.md`（η 带宽文献依据：TU München WEVJ 2024 效率图谱实测 + Argonne SAE 2026-01-0453）；`docs/evidence/EVD-003-method-draft.md`（BMW 330i 燃油卡：燃油质量三场景口径冻结、R1/R2/R3 决策树、8 项阻塞清单）及其 §10 第三方候选数据（ZF 8HP51 齿轮比多源一致 `estimated`、外特性四段参数化合成、BSFC 区间先验 `assumed`）；`docs/STRATEGY.md` §5 改"证据卡并行推进"（EVD-002/003/D3 并列，顺序非依赖，编号按创建）。
+- 独立性质检：两卡均"撰审分离"，跨模型复核后冻结（同族预复核先行，跨家族把关在 Copilot CLI kimi-k3 重做，否则标"未经独立复核"）。
+- 阻塞不变：O-004/O-006（第一卡数据）、O-005（第二卡）。330i 卡新增待办：final drive 2.813 车型级核实、换挡策略 DES（physics-architect）、外特性合成 REQ（cpp-implementer）。
 
 ## 3. 通用规则
 
