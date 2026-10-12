@@ -38,9 +38,13 @@ GUI 和 CLI 共用 `vehicle::Experiment`（旧版）或 `ExtendedExperiment`（�
 .\build\vehicle_cli.exe --throttle 0 --brake 0.7 --initial-speed 27.7777777778 --duration 10 --output build\braking.csv
 .\build\vehicle_cli.exe --model extended --powertrain combustion --duration 60 --output build\g80-inspired-assumed.csv
 .\build\vehicle_cli.exe --model extended --powertrain combustion --road wet --ambient 5 --payload 200 --altitude 1500 --accessory 4000 --tire-pressure 200 --duration 10 --output build\wet-load.csv
+.\build\vehicle_cli.exe --replay build\electric.csv.manifest.json   # 按清单重算并比对，最大归一化差 ≤1e-6
+.\build\vehicle_cli.exe --model extended --duration 600 --output build\rt.csv --perf-report build\rt.json  # 600 s / 1 ms 实时比
 ```
 
-CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标、积分器和未验证状态；每个接受步写入一行。CLI 必须指定输出文件，错误返回非零，失败的文件可能不完整；GUI 导出要求先暂停，并以临时文件原子提交。CSV 不是完整实验包，不支持回放、重算导入、HDF5 或哈希校验。
+CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标、积分器和未验证状态；每个接受步写入一行。CLI 必须指定输出文件，错误返回非零，失败的文件可能不完整；GUI 导出要求先暂停，并以临时文件原子提交。
+
+**最小实验清单（ARCHITECTURE §9 子集）**：CLI 与桌面导出都在 CSV 旁写 `<文件>.manifest.json`（共用 `include/vehicle/manifest.hpp` 应用层实现）：模型/CSV schema/版本、冻结的运行选项、步长/积分器/种子/线程、参数来源 `assumed`、CSV 字节数与 SHA-256、执行状态（与科学验证状态 `unvalidated` 分开记录）。`--replay` 先校验 CSV 哈希，再按清单重算并逐列比较（归一化差 = |重算−记录|/列最大绝对值，门槛 1e-6）；这只证明**同环境可复现**，不是科学验证。桌面清单标记 `replayable=false`（交互命令尚未记录为事件）。仍无 HDF5、事件日志、跨平台/跨编译器复现保证。
 
 ## 已实现边界
 
@@ -68,9 +72,9 @@ Set-Location V:\
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^extended\.' --output-on-failure
 ```
 
-现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性，以及 CLI 导出/非法输入。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
+现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性、侧向接入与侧向载荷转移（`extended.lateral_turn`/`lateral_load_transfer`）、AeroMap 导入契约（`aero.*`）、实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`/`replay_determinism`/`write_failure_explicit`/`replay-export`），以及 CLI 导出/非法输入。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
 
-收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。尚未测定**应用场景**的 1080p 帧时间 P95、10 分钟实时性和响应 P95（VTK 单圆柱基准的 1080p P95 已测，见 P0 与 P1 节）。
+收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。应用场景 1080p 帧预算已在参考机测过（见 P1 节）；操作反馈（桌面 `--latency-dir <目录> [--latency-samples 1000]`）与 600 s 实时比（CLI `--perf-report`）的测量入口已实现，**参考机尚未实测**，目前只有 Linux 沙箱数据（见 `docs/ACCEPTANCE_CONDITIONS.md` §3）。
 
 桌面烟雾检查会实际创建窗口、运行、暂停、单步，并导出截图、CSV 和诊断后退出：
 
@@ -137,7 +141,7 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 | 验收条件冻结（PRD §6.1/§7.1） | 已冻结；参考机指纹已采集（R7 5800X / 64 GB / RTX 3060 Ti，并存在虚拟显示适配器）。1920×1080 基准 3 次运行 P95：VTK 快照 8.60 / 7.54 / 8.10 ms，应用场景 6 次运行 P95 为 1.87–2.31 ms，其中 1 次出现瞬时抖动（P95 12.17 ms、最大 20.1 ms，原因未查明，见 `docs/ACCEPTANCE_CONDITIONS.md`）；均 ≤16.7 ms，CPU 提交墙钟，不含 GPU。交互反馈、CFD 资源字段仍待测 | `docs/ACCEPTANCE_CONDITIONS.md`、`docs/reference-machine.json`、`tools/perf/` |
 | 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest，**已接入扩展模型**（`extended.lateral_turn`；界面转弯/侧风场景、HUD、CSV、前轮转角与航向可视化；转弯时以橙色线绘制已接受步世界轨迹，显示用有界环形缓冲 4096 点，道路本身仍为直线示意）。**侧向仅扩展模型；legacy 无侧向层**（HUD 明示）。参数为假设值，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
 
-构建验证：`tools\build.ps1` 为 37/37 CTest 通过（13 physics + 13 extended + 5 CLI + 6 lateral）。
+构建验证：CMake 注册 45 项 CTest（13 physics + 14 extended + 9 CLI + 6 lateral + 3 aero）；W1 期间在 Linux（GCC、`-DVEHICLE_DESKTOP=OFF`）45/45 通过，`format-check` 退出 0。Windows `tools\build.ps1` 上次实测为 CI 运行 38159402886 的 37/37（W1 新增用例前），新增用例需 CI/本机复测。
 
 ## 交接文档索引
 
@@ -159,3 +163,13 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 - **A0 外形**：快背车顶线（`fastbackZ`）、贯穿式前后灯带、整体下压更流线——大胆参考流行轿车比例的**原创**设计（个人研究、非商业，见 `docs/EXTERIOR_DESIGN_IP.md`）。
 - **B2 横向接入**：线性二自由度模型接入扩展模型（接受步耦合）；界面新增"恒定半径转弯/侧风"预设与方向盘转角/侧风输入，HUD 显示横摆率/侧向加速度/半径/航向，相机随航向旋转、前轮转角可视化；CLI 新增 `--steer/--crosswind`；CSV 新增侧向列。新测试 `extended.lateral_turn`。
 - 空气动力/车身材质/天空等细节见上轮变更。
+
+### W1 变更（2026-10-12，7 天计划 D1–D7）
+
+- **C2**：全树 clang-format（纯格式提交），`format-check` 退出 0。
+- **B2 收尾**：已接受步世界 X/Y 与航向原子提交；转弯时绘制已行驶轨迹（显示用环形缓冲）；HUD/README/PRD 明示"侧向仅扩展模型"。
+- **B3 侧向载荷转移**：准静态左右轮荷（仅诊断，不回馈轮胎力，避免代数环与重复施力），轮荷为负显式失败；CSV schema 4；`extended.lateral_load_transfer`（见 `docs/LATERAL_MODEL.md` §6）。
+- **B4 AeroMap**：导入契约 + 纯 C++ 适配器（`adapters/aero`）、单位/坐标系/参考点/有效域/哈希校验，科研拒绝外插；**未接入物理步**，侧风侧向力仍为 assumed 常量。
+- **D5 性能入口**：桌面 `--latency-dir`、CLI `--perf-report`。
+- **D6 实验清单**：`manifest.json` + `vehicle_cli --replay`。
+- 复核：`simulation-reviewer`（kimi-k3）复核 D2/D3 与 D4–D6，处理记录见 PR 描述。

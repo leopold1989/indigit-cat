@@ -1,52 +1,69 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
-**更新时间：2026-10-12。** 本文是给次日 agent 的执行计划。角色与模型见 `docs/MODEL_ROUTING.md`；
+**更新时间：2026-10-12（W1 收尾）。** 本文是给下一位 agent 的执行计划。角色与模型见 `docs/MODEL_ROUTING.md`；
 每个任务给出负责人、输入、证据与停止条件。完成一项就更新本表与 `README.md` 状态。
 
-## 0. 已完成（本轮）
+## 0. W1 已完成（7 天计划 D1–D7）
 
-- **A0**：大胆参考流行轿车比例的**原创**快背外形（`fastbackZ` 车顶线、贯穿式前后灯带、下压流线），个人研究非商业（`docs/EXTERIOR_DESIGN_IP.md`）。
-- **A2**：气流动画平滑流线。
-- **B2**：线性二自由度横向模型接入扩展模型（接受步耦合、`ExternalInput` 侧风力）；界面转弯/侧风场景、HUD、相机随航向、前轮转角可视化；CLI `--steer/--crosswind`；CSV 侧向列；`extended.lateral_turn` 测试。**局限：仅扩展模型有侧向层，legacy 无；路径不渲染（道路仍直线）。**
-- **B3（纵向）**：准静态纵向载荷转移 + `extended.load_transfer`。
-- **C1/C2**：CI 工作流（未验证）、`.clang-format` + `format-check`/`lint` 目标。
-- 验证：`build.ps1` **37/37**、`build-sci.ps1` **38/38**、桌面 smoke（含转弯场景）通过。
-- 注意：本轮 agent 的模型**不支持图像输入**，A0 外形只通过 smoke/几何不变量验证，**外观需人工看图**。
+证据环境说明：W1 在 Linux 沙箱完成（GCC，核心 `-DVEHICLE_DESKTOP=OFF`；桌面以 Qt 6.4 + Xvfb/Mesa 临时工程编译并跑 smoke）。**不是参考机证据**。
 
-## 1. 明日任务（按优先级）
+| 项 | 结果 | 证据 |
+|---|---|---|
+| D1.1 工作区清单 | 克隆干净；`vcpkg_installed/`（628 个文件）与 `tools/verify/*` 被纳入版本库；构建目录/日志已被 `.gitignore` 覆盖 | `git ls-files`；建议把 `vcpkg_installed/` 加入 `.gitignore` 并从索引移除（**未执行**，需维护者决定） |
+| D1.2 C2 全树格式化 | 纯格式提交，`format-check` 退出 0 | clang-format 18.1.3 |
+| D1.3 C1 CI | `windows-build.yml` 运行 38159402886（主干 39cf2f5）成功：`subst V:` 成功、Qt 缓存命中、构建+CTest 约 47 s、37/37 | Actions 日志；W1 新增用例尚待 CI 复测 |
+| D2 B2 收尾 | 已接受步世界 X/Y/航向原子提交；转弯轨迹（显示用环形缓冲）；"侧向仅扩展模型" | 转弯 smoke 截图、`extended.lateral_turn` |
+| D3 侧向载荷转移 | 仅诊断左右轮荷；负轮荷显式失败；CSV schema 4 | `extended.lateral_load_transfer`（解析 ≤1e-10，h/2−h/4 单调收敛） |
+| D4 AeroMap | 导入契约 + 适配器；未接入物理 | `aero.*` 3 项 |
+| D5 性能入口 | 桌面 `--latency-dir`、CLI `--perf-report`；沙箱数据见 `ACCEPTANCE_CONDITIONS.md` §3 | 参考机未测 |
+| D6 实验清单 | `manifest.json` + `--replay`；同二进制最大差 0 | `cli.manifest_roundtrip`/`replay_determinism`/`write_failure_explicit`/`replay-export` |
+| D7 | CTest 45/45（Linux）；文档同步；kimi-k3 复核 | 本文、README |
 
-### 1.1 视觉验收与外形迭代（最高优先，需用户/看图能力）
-- **任务**：打开 `build\smoke-a0\`（desktop.png / rear.png / front 相关截图）核验 A0 快背外形；
-  列出要调整的比例点（车顶曲率、尾部衔接、灯带亮度/位置、轮拱）。
-- **负责人**：`vehicle-lead` + `cpp-implementer`。
-- **停止条件**：用户确认外观方向；给出下一轮外形清单。
-- **注意**：若用无图像能力的 agent 改外形，必须加"渲染确定性 + smoke 通过"之外的几何检查，避免盲改。
+已知问题：Xvfb 下桌面 smoke 的"暂停帧不变"判定偶发失败——在 W1 前的基线提交 39cf2f5 上 6 次中 3 次失败，W1 后 6 次均通过，属已有问题，原因未查（疑为软件渲染/抓帧时序），需在 Windows 参考机确认。
 
-### 1.2 B2 收尾
-- 转弯场景的**路径渲染**：道路/轨迹随 heading 弯曲或显示车体侧移（当前相机转、路不动）。
-- legacy 模型补侧向层，或明确声明"侧向仅扩展模型"。
-- **负责人**：`cpp-implementer`。**证据**：`extended.lateral_turn` 保持通过 + 新截图。
+## 1. M0 → M1 进入条件核对（PRD §8）
 
-### 1.3 B3 侧向载荷转移
-- 过弯时左右轮荷转移，与 lateral 层耦合（需侧向加速度 → 左右轴荷）。**负责人**：`physics-architect` 设计 → 实现。
+M0 交付：技术原型、参考硬件、数据授权清单、验证案例、模型规格；退出：Qt/3D、多体后端、CFD 执行通路可行，冻结可执行验收条件。
 
-### 1.4 B4 气动升级
-- 侧风侧向力的显式来源标注（当前 `crossWindDragAreaM2` 为 assumed）；可选：CFD 气动图谱导入（`tools/cfd` 通路已能跑）。
-- **负责人**：`physics-architect`。**证据**：气动系数来源、适用域、导入校验。
+| 条件 | 状态 | 证据 / 阻塞原因 |
+|---|---|---|
+| 技术原型（Qt 桌面 + 共用应用层的无界面 CLI） | 满足 | 桌面/CLI 共用内核；45 项 CTest；smoke |
+| 参考硬件固定 | 满足 | `docs/reference-machine.json` |
+| 可执行验收条件冻结 | 部分满足 | §2 帧预算已测；§3 操作反馈/实时比入口已实现但**参考机未测**；高精度/CFD 资源字段待办 |
+| Qt/3D 可行 | 满足（M0 原型级） | 应用帧预算 6 次 P95 ≤ 16.7 ms（参考机） |
+| 多体后端（Chrono）通路 | **未满足** | Chrono 尚未接入应用；需用户决定接入时机 |
+| CFD 执行通路 | 部分满足 | `tools/cfd` 可跑；无网格研究；AeroMap 导入契约已有但未接入物理 |
+| 数据授权清单 / 基线参数冻结 | **阻塞** | BMW 330i 市场/年款待用户决定；无授权实测数据 |
+| 模型规格 | 部分满足 | 纵向/扩展/横向/载荷转移/AeroMap 契约有文档；参数全部 `assumed` |
+| 验证案例 | 部分满足 | 解析/收敛/复现/导入已有；整车 ≤5% 对比阻塞 |
 
-### 1.5 C1：CI 落地
-- 在 GitHub Actions 上真实验证 `windows-build.yml`（subst/V:、Qt 缓存、超时）。
-- **负责人**：`build-runner` + 实现。**停止条件**：green badge 或明确记录阻塞原因。
+结论：**M0 未整体通过**，不能进入 M1 验收；阻塞项为基线冻结、Chrono 通路、参考机性能实测。
 
-### 1.6 C2：全树格式化
-- 用 `.clang-format` 一次性重排 `src/include/tests` 并提交；`format-check` 转绿。
-- **负责人**：`cpp-implementer`。**证据**：`cmake --build --preset windows-mingw-debug --target format-check` 退出 0。
+## 2. 下一周任务（W2，按优先级）
 
-### 1.7 B1 基线冻结（阻塞，需用户）
-- 见 `docs/BASELINE_PARAMETERS.md`：330i 市场/年款（日本官网无 330i）与官方资料、Model 3 配置。
-- **负责人**：`reference-researcher`。
+### 2.1 参考机实测（`build-runner`，gpt-5-mini，low）
+- 在参考机上：`tools\build.ps1`（应为 45/45）、`--latency-dir` ×3、`--perf-report`（legacy 与 extended，600 s）×3、应用帧预算 ×3，原样报告 P50/P95/最大值；记录主显示适配器（是否 `OrayIddDriver`）。
+- **停止条件**：`ACCEPTANCE_CONDITIONS.md` §3 两项改为"已测"或记录未达标事实。
 
-## 2. 通用规则
+### 2.2 CI 复测 W1 新用例（`build-runner`）
+- 触发 `windows-build.yml`，确认 45/45 与 Windows 下 `manifest`/`--replay` 的 Unicode 路径（`cli.unicode-export` 已写清单）。
+
+### 2.3 基线冻结（`reference-researcher`，gpt-6-luna，medium；**需用户**）
+- 用户指定 330i 市场/年款后，按 `docs/BASELINE_PARAMETERS.md` 收集带来源等级的参数；随后 `cpp-implementer` 写版本化参数文件（D5.3 顺延），参数哈希进入清单。
+
+### 2.4 Chrono 单车 smoke（`physics-architect` 设计 → `cpp-implementer`；**需用户决定时机**）
+- `adapters/chrono` 最小单车，输出 `SolverDiagnostics`（接受/拒绝步、约束残差）写入清单。
+
+### 2.5 AeroMap 接入物理（`physics-architect` → `cpp-implementer`）
+- 用 Cy 表或显式 `assumed` 常量替换 `crossWindDragAreaM2`；明确侧向力作用点与横摆力矩归属；科研模式拒绝外插。
+
+### 2.6 外观验收（**需用户看图**）
+- 查看 `build\smoke-a0\` 与转弯 smoke 截图后给出意见，再安排外形改动。
+
+### 2.7 小项
+- 侧向载荷转移回馈轮胎力（需新设计，注意代数环）；桌面交互命令记录为事件以使桌面清单可重放；`vcpkg_installed/` 是否移出版本库。
+
+## 3. 通用规则
 
 - 小任务直接做；物理改动先 `physics-architect` 定稿；完成后由不同模型家族 reviewer 复核（`docs/AGENT_AUTOREVIEW.md`）。
 - 禁止下载/提交厂家 CAD；外形为原创程序化几何（`docs/EXTERIOR_DESIGN_IP.md`）。

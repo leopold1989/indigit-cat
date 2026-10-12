@@ -45,9 +45,10 @@
 
 ## 5. 已具备的验证（仅解析/软件层）
 
-- CTest 37 项：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
-  纵向载荷转移（`extended.load_transfer`）、侧向接入（`extended.lateral_turn`）、
-  能量/功率关系、附着预算、双动力、失败原子性、CLI 导出、横向 6 项。
+- CTest 45 项（13 physics、14 extended、9 CLI、6 lateral、3 aero）：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
+  纵向载荷转移（`extended.load_transfer`）、侧向接入（`extended.lateral_turn`）、侧向载荷转移（`extended.lateral_load_transfer`）、
+  能量/功率关系、附着预算、双动力、失败原子性、CLI 导出、横向 6 项、AeroMap 导入契约 3 项、
+  实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`、`cli.replay_determinism`、`cli.write_failure_explicit`、`cli.replay-export`）。
 - 这些只证明"测试工况下软件与简化模型的性质"，**不等于整车科学验收**。
 
 ## 6. 要变得"真实"需要什么（摘要，详见 `NEXT_STEPS.md`）

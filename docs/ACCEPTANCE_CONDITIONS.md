@@ -61,8 +61,8 @@
 
 | PRD 条款 | 冻结方法 | 状态 |
 |---|---|---|
-| 操作/暂停反馈 P95 ≤ 100 ms | 从 GUI 事件到下一个安全步边界的时间，1000 次采样 | 已冻结待测（需应用集成） |
-| 交互降阶 1 ms 步长，10 分钟仿真/墙钟 ≥ 1 | 固定场景连续 600 s 仿真，记录墙钟时间 | 已冻结待测（需应用集成） |
+| 操作/暂停反馈 P95 ≤ 100 ms | 从 GUI 事件到下一个安全步边界的时间，1000 次采样 | **入口已实现，参考机待测**：`vehicle_desktop --latency-dir <目录> [--latency-samples 1000]`，GUI 线程交替发 Pause/Start（5 ms 间隔），计时 = `command()` 入队 → 工作线程在安全公共步边界应用并发布快照（`latency.csv`）；不含操作系统事件分发与下一帧渲染（渲染另由帧预算条款约束）。Linux 沙箱（Xvfb/Mesa，非参考机）3 次：P50 0.023 / 0.023 / 0.024 ms，P95 0.028 / 0.028 / 0.028 ms，最大 1.71 / 1.96 / 0.44 ms |
+| 交互降阶 1 ms 步长，10 分钟仿真/墙钟 ≥ 1 | 固定场景连续 600 s 仿真，记录墙钟时间 | **入口已实现，参考机待测**：`vehicle_cli --duration 600 --output … --perf-report r.json`（计时含每步 CSV 写入，偏保守）。Linux 沙箱（AMD EPYC 2 vCPU，未开优化的默认构建，非参考机）3 次：legacy 实时比 102.2 / 102.6 / 102.8，extended（默认燃油场景）23.3 / 24.0 / 23.4 |
 | 高精度模式报告计算速度、接受/拒绝步数、约束残差 | 由后端 `SolverDiagnostics` 输出，写入实验清单 | 阻塞：Chrono 尚未接入应用 |
 | CFD 记录网格规模、核心数、峰值内存、运行时间 | 扩展 `tools/cfd/run-case.ps1` 清单字段 | 待办（当前仅记录步骤耗时） |
 
@@ -81,16 +81,18 @@
 | CFD 验证 | 三级网格、关键系数末两级差 ≤ 2% | 阻塞：待网格研究案例 |
 | 数据导入 | 原坐标/转换坐标结果一致；拒绝缺单位数据 | **已有（AeroMap）**：`aero.import_reject_missing_units`、`aero.frame_conversion_equivalence`（力/CG 力矩归一化误差 ≤1e-10）、`aero.out_of_domain`；仅覆盖 AeroMap 导入契约，示例表为 assumed，不是气动验证 |
 | 整车验证 | 主要标量误差 ≤ 5% | **阻塞：需授权参考数据**（见 `docs/BASELINE_PARAMETERS.md`） |
-| 可复现性 | 同环境重复，关键时序归一化最大差 ≤ 1e-6 | 已有（确定性测试） |
-| 软件可靠性 | 非法配置、取消、写盘失败、发散 → 明确失败 | 已有（`cli.*`、生命周期测试） |
+| 可复现性 | 同环境重复，关键时序归一化最大差 ≤ 1e-6 | 已有（确定性测试）；**实验清单重算**：`vehicle_cli --replay <manifest>` 校验 CSV SHA-256 后重算并逐列比较（归一化差 = \|重算−记录\|/列最大绝对值），`cli.replay_determinism`、`cli.replay-export`；同二进制实测最大差 0；变异检查（改写 1 个值 1e-5 并更新哈希）报告 MISMATCH。不覆盖跨平台/跨编译器 |
+| 软件可靠性 | 非法配置、取消、写盘失败、发散 → 明确失败 | 已有（`cli.*`、生命周期测试；`cli.write_failure_explicit` 覆盖 CSV 与清单写盘失败抛错） |
 
 ## 5. 验收入口命令
 
 ```powershell
-.\tools\build.ps1                      # 原型构建 + 37 项 CTest（含 lateral.* 6 项、extended.load_transfer / lateral_turn）
+.\tools\build.ps1                      # 原型构建 + 45 项 CTest（13 physics、14 extended、9 cli、6 lateral、3 aero）
 .\tools\build-sci.ps1                  # 科学扩展构建 + GoogleTest
 .\tools\build-msvc.ps1 -Component vtk  # VTK 帧预算基准（部署后运行）
 .\build\vehicle_desktop.exe --bench-dir V:\build\app-bench --bench-frames 600 --bench-size 1920x1080  # 应用场景帧预算
+.\build\vehicle_desktop.exe --latency-dir V:\build\latency --latency-samples 1000   # 操作反馈（3 次）
+.\build\vehicle_cli.exe --model extended --duration 600 --output V:\build\rt.csv --perf-report V:\build\rt.json  # 实时比（3 次）
 .\tools\perf\analyze-frames.ps1 -Csv ...
 .\tools\perf\capture-reference-machine.ps1
 ```
