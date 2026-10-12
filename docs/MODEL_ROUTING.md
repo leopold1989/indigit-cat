@@ -122,13 +122,13 @@ copilot --agent simulation-reviewer --model kimi-k3 --reasoning-effort high
 | AI Agent 产品经理 | 兼任，低频（换模型或流程出问题时） | `vehicle-lead` |
 | 产品需求分析经理 | 独立 agent | `requirements-analyst` |
 | 汽车数字孪生产品经理（收窄为验证与数据产品负责人） | 独立 agent | `twin-validation-pm` |
-| 用户体验设计经理 | 预留，阶段 C 启用 | `ux-designer` |
+| 用户体验设计经理 | 独立 agent，2026-10-12 起提前启用（STRATEGY v0.2） | `ux-designer` |
 
 | Agent ID | 计划模型 | 当前可用替代 | 推理强度 |
 |---|---|---|---|
 | `requirements-analyst` | `claude-opus-5` | `grok-4.7` | high |
 | `twin-validation-pm` | `claude-opus-5` | `grok-4.7` | high |
-| `ux-designer`（预留） | 启用时选支持图像输入的已核实模型 | — | high |
+| `ux-designer` | `gemini-3.8-flash`（支持图像输入；2026-10-12 在本环境 task 模型目录中可选） | — | high |
 
 - **模型核实：** `claude-opus-5` 不在 §3 本账号已核实目录中（§3 记录 Claude 未出现在可用目录）。按本文件"不把未核实模型写入配置"的原则，未为这两个角色创建 Copilot CLI 原生 agent profile；在目标环境用 `/model` 或 ACP 目录核实可用后再写入，核实前使用 `grok-4.7`。替代模型只保证"与实现者不同家族"，**未做质量基准**。
 - **独立性：** 把关 1（`simulation-reviewer`，`kimi-k3`）和把关 2（`twin-validation-pm`）都与 GPT 家族的设计者和实现者不同家族；两道把关之间也尽量不同家族。

@@ -2,11 +2,13 @@
 #include "vehicle/extended_csv.hpp"
 #include "vehicle/manifest.hpp"
 #include "vehicle_scene.hpp"
+#include "baseline_params.hpp"
 
 #include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QDateTime>
+#include <QDialog>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
@@ -28,6 +30,7 @@
 #include <QScrollArea>
 #include <QSurfaceFormat>
 #include <QTemporaryFile>
+#include <QTextEdit>
 #include <QFileInfo>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -296,10 +299,13 @@ class MainWindow : public QMainWindow {
         auto* title = new QLabel(QStringLiteral("数字汽车  /  VEHICLE DYNAMICS LAB"));
         title->setStyleSheet("font-size:24px;font-weight:700;color:#e3effa;padding:8px;");
         layout->addWidget(title);
-        auto* warning = new QLabel(QStringLiteral("原创快背轿车（个人研究 · 非商业）/ 非厂家 CAD；燃油扩展为假设四驱8挡，非 M xDrive 标定。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。330i 与 Model 3 首期基线保留。"));
+        auto* warning = new QLabel(QStringLiteral("默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡，非 M xDrive 标定。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
         warning->setWordWrap(true);
         warning->setStyleSheet("background:#3b3020;color:#f6cd85;padding:12px;border-radius:6px;");
         layout->addWidget(warning);
+        auto* validation = new QLabel(QStringLiteral("科学验证状态：未验证（unvalidated）"));
+        validation->setStyleSheet("color:#f6cd85;font-weight:700;padding:4px;");
+        layout->addWidget(validation);
         auto* body = new QHBoxLayout;
         layout->addLayout(body, 1);
         auto* leftPanel = new QWidget;
@@ -362,7 +368,25 @@ class MainWindow : public QMainWindow {
         auto* save = new QPushButton(QStringLiteral("导出完整步记录 CSV"));
         for (auto* button : {start, pause, step, reset, save})
             left->addWidget(button);
+        auto* ledger = new QPushButton(QStringLiteral("数据来源账本"));
+        left->addWidget(ledger);
+        connect(ledger, &QPushButton::clicked, this, [this] {
+            QDialog dialog(this);
+            dialog.setWindowTitle(QStringLiteral("数据来源账本 · 当前冻结配置 · unvalidated"));
+            auto* contents = new QVBoxLayout(&dialog);
+            auto* text = new QTextEdit(&dialog);
+            text->setReadOnly(true);
+            text->setPlainText(provenanceLedger());
+            contents->addWidget(text);
+            dialog.resize(850, 650);
+            dialog.exec();
+        });
         auto* views = new QHBoxLayout;
+        auto* bodyLabel = new QLabel(QStringLiteral("车身："));
+        bodyStyle_ = new QComboBox;
+        bodyStyle_->addItems({QStringLiteral("中性演示（默认）"), QStringLiteral("内部原创外形（非商业）")});
+        views->addWidget(bodyLabel);
+        views->addWidget(bodyStyle_);
         auto* air = new QCheckBox(QStringLiteral("气流"));
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
@@ -388,6 +412,10 @@ class MainWindow : public QMainWindow {
         right->addLayout(cards);
         right->addLayout(views);
         scene_ = new VehicleScene;
+        connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
+            scene_->neutralBody = index == 0;
+            scene_->update();
+        });
         right->addWidget(scene_, 1);
         forces_ = new QLabel;
         forces_->setWordWrap(true);
@@ -495,6 +523,19 @@ class MainWindow : public QMainWindow {
                 scene_->repaint();
                 if (!grab().save(QDir(directory).filePath("bodywork.png")))
                     throw std::runtime_error("Bodywork screenshot save failed");
+                if (!grab().save(QDir(directory).filePath("neutral-body.png")))
+                    throw std::runtime_error("Neutral body screenshot save failed");
+                bodyStyle_->setCurrentIndex(1);
+                scene_->repaint();
+                if (!grab().save(QDir(directory).filePath("original-body.png")))
+                    throw std::runtime_error("Original body screenshot save failed");
+                bodyStyle_->setCurrentIndex(0);
+                scene_->repaint();
+                // Software evidence of the displayed ledger, not a data/model validation.
+                QSaveFile ledger(QDir(directory).filePath("provenance-ledger.txt"));
+                const auto ledgerBytes = provenanceLedger().toUtf8();
+                if (!ledger.open(QIODevice::WriteOnly) || ledger.write(ledgerBytes) != ledgerBytes.size() || !ledger.commit())
+                    throw std::runtime_error("Provenance ledger save failed");
                 scene_->setInspectionView(1);
                 scene_->repaint();
                 if (!grab().save(QDir(directory).filePath("rear.png")))
@@ -702,6 +743,105 @@ class MainWindow : public QMainWindow {
         computeRatio_ = 0;
         refresh();
     }
+    QString provenanceLedger() const {
+        // Read the session's immutable config, not editable new-experiment widgets.
+        QString text = QStringLiteral("科学验证状态：未验证（unvalidated）\n当前实验冻结配置；所有动力学参数来源 assumed（非基线文件）\n");
+        const auto row = [&](const QString& name, double value, const QString& unit) {
+            text += name + QStringLiteral(": ") +
+                    (std::isfinite(value) ? QString::number(value, 'g', 12) + " " + unit + " · assumed"
+                                          : QStringLiteral("缺失 · missing")) +
+                    "\n";
+        };
+        const auto& c = session_->config();
+        const auto& extended = session_->extendedConfig();
+        row(QStringLiteral("基础质量 mass"), c.massKg, "kg");
+        row(QStringLiteral("轮半径"), c.wheelRadiusM, "m");
+        row(QStringLiteral("阻力面积 CdA"), c.dragAreaM2, "m²");
+        row(QStringLiteral("滚阻系数"), c.rollingCoefficient, "1");
+        row(QStringLiteral("附着系数"), c.frictionCoefficient, "1");
+        row(extended ? QStringLiteral("基础空气密度（兼容字段，扩展模型由环境计算替代）")
+                     : QStringLiteral("空气密度"),
+            c.airDensityKgM3, "kg/m³");
+        row(QStringLiteral("初速"), c.initialSpeedMps, "m/s");
+        row(QStringLiteral("时长"), c.durationS, "s");
+        row(QStringLiteral("公共步长"), c.stepS, "s");
+        row(QStringLiteral("油门"), c.throttle, "1");
+        row(QStringLiteral("制动"), c.brake, "1");
+        row(QStringLiteral("顺风 +X"), c.windMps, "m/s");
+        if (extended) {
+            const auto& e = *extended;
+            row(QStringLiteral("载荷"), e.payloadKg, "kg");
+            row(QStringLiteral("总质量"), c.massKg + e.payloadKg, "kg");
+            row(QStringLiteral("环境温度"), e.ambientTemperatureK, "K");
+            row(QStringLiteral("路温"), e.roadTemperatureK, "K");
+            row(QStringLiteral("海拔"), e.altitudeM, "m");
+            row(QStringLiteral("胎压"), e.tirePressurePa, "Pa");
+            row(QStringLiteral("附件功率"), e.accessoryPowerW, "W");
+            row(QStringLiteral("附加阻力面积"), e.roofDragAreaM2, "m²");
+            row(QStringLiteral("引擎初温（仅燃油模型使用）"), e.initialEngineTemperatureK, "K");
+            row(QStringLiteral("轮胎初温"), e.initialTireTemperatureK, "K");
+            row(QStringLiteral("轮胎热容量（每轴）"), e.tireHeatCapacityJPerK, "J/K");
+            row(QStringLiteral("引擎热容量（仅燃油模型使用）"), e.engineHeatCapacityJPerK, "J/K");
+            row(QStringLiteral("轮转动惯量（每轴）"), e.wheelInertiaKgM2, "kg·m²");
+            row(QStringLiteral("轮胎纵向刚度（每轴）"), e.tireStiffnessN, "N");
+            row(QStringLiteral("轴距"), e.wheelbaseM, "m");
+            row(QStringLiteral("质心高度"), e.cgHeightM, "m");
+            row(QStringLiteral("前静载比例"), e.frontStaticLoadFraction, "1");
+            row(QStringLiteral("前轮距"), e.frontTrackM, "m");
+            row(QStringLiteral("后轮距"), e.rearTrackM, "m");
+            row(QStringLiteral("前侧倾刚度比例"), e.frontRollStiffnessFraction, "1");
+            row(QStringLiteral("前驱扭矩比例"), e.frontDriveTorqueFraction, "1");
+            row(QStringLiteral("前轮转角 +左"), e.steerAngleRad, "rad");
+            row(QStringLiteral("侧风 +Y"), e.crossWindMps, "m/s");
+            row(QStringLiteral("侧风阻力面积"), e.crossWindDragAreaM2, "m²");
+            row(QStringLiteral("横摆惯量"), e.lateralAssumed.yawInertiaKgM2, "kg·m²");
+            row(QStringLiteral("前侧偏刚度"), e.lateralAssumed.frontCorneringStiffnessNPerRad, "N/rad");
+            row(QStringLiteral("后侧偏刚度"), e.lateralAssumed.rearCorneringStiffnessNPerRad, "N/rad");
+        }
+        // These envelopes are internal assumed model constants, not adjustable
+        // Config fields or manufacturer limits. No separate ICE power cap exists.
+        text += QStringLiteral("\n内置包络常量（非 Config 字段）：\n");
+        if (c.powertrain == vehicle::Powertrain::Electric) {
+            row(QStringLiteral("EV 扭矩包络上限"), 260, "N·m");
+            row(QStringLiteral("EV 功率包络上限"), 90000, "W");
+        } else {
+            row(QStringLiteral("ICE 扭矩表最大值（调制前）"), extended ? 390 : 220, "N·m");
+            text += QStringLiteral("ICE 独立功率上限：缺失 · missing（无此参数，功率由扭矩与转速计算）\n");
+        }
+        text += QStringLiteral("\n基线参数文件：未接入动力学（REQ-002 待 O-004）\n");
+        QDir baseline(QDir(QCoreApplication::applicationDirPath()).filePath("../data/baseline"));
+        auto files = baseline.entryList({"*.params"}, QDir::Files, QDir::Name);
+        if (files.isEmpty()) {
+            text += QStringLiteral("安装目录基线参数：缺失；尝试源码目录回退\n");
+            baseline.setPath(QString::fromUtf8(VEHICLE_BASELINE_DIR));
+            files = baseline.entryList({"*.params"}, QDir::Files, QDir::Name);
+        }
+        if (files.isEmpty())
+            text += QStringLiteral("基线参数文件：缺失 · missing\n");
+        for (const auto& name : files) {
+            text += "\n" + baseline.filePath(name) + "\n";
+            try {
+                QFile file(baseline.filePath(name));
+                if (!file.open(QIODevice::ReadOnly))
+                    throw std::runtime_error(file.errorString().toStdString());
+                const auto bytes = file.readAll();
+                if (file.error() != QFileDevice::NoError)
+                    throw std::runtime_error(file.errorString().toStdString());
+                const auto params = vehicle::params::parseBaselineParams(
+                    std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
+                for (const auto& [label, count] : params.provenanceSummary())
+                    text += QString::fromStdString(label) + ": " + QString::number(static_cast<qulonglong>(count)) + "\n";
+                for (const auto& entry : params.entries)
+                    text += QString::fromStdString(entry.name) + ": " +
+                            (entry.value ? QString::fromStdString(*entry.value) + " " + QString::fromStdString(entry.unit)
+                                         : QStringLiteral("缺失")) +
+                            " · " + (entry.value ? QString::fromStdString(entry.provenance) : QStringLiteral("missing")) + "\n";
+            } catch (const std::exception& error) {
+                text += QStringLiteral("读取/解析失败（不是成功状态）：") + QString::fromUtf8(error.what()) + "\n";
+            }
+        }
+        return text;
+    }
     void exportCsv(const QString& path) {
         // Stage and atomically commit the CSV so failed exports never replace an existing result.
         QSaveFile file(path);
@@ -849,7 +989,7 @@ class MainWindow : public QMainWindow {
         }
     }
     std::unique_ptr<SimulationSession> session_;
-    QComboBox *powertrain_, *scenario_, *model_, *road_;
+    QComboBox *powertrain_, *scenario_, *model_, *road_, *bodyStyle_;
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
     QGroupBox* bodyGroup_;
