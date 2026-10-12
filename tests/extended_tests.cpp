@@ -1036,8 +1036,11 @@ struct Case {
     void (*run)();
 };
 void lateralLoadTransfer() {
-    // 1. Analytic steady-circle split vs. an independent roll-moment balance:
-    //    (F_R - F_L) * t_i / 2 == phi_i * m * ay * h, F_L + F_R == F_axle.
+    // 1. Steady-circle split. The per-axle share check is a transcription
+    //    (self-consistency) check of Delta_i = phi_i*m*ay*h/t_i; the
+    //    independent checks are the whole-vehicle overturning-moment balance
+    //    sum_i (F_R - F_L)*t_i/2 == m*ay*h (independent of the phi split),
+    //    load conservation and the sign convention.
     {
         auto c = assumedExtendedDemo();
         c.payloadKg = 120;
@@ -1061,6 +1064,8 @@ void lateralLoadTransfer() {
             }
             near(w[0].leftN + w[0].rightN + w[1].leftN + w[1].rightN, m * g, 1e-10, 1,
                  "four wheel loads sum to weight");
+            near((w[0].rightN - w[0].leftN) * t[0] / 2 + (w[1].rightN - w[1].leftN) * t[1] / 2, m * ay * 0.53,
+                 1e-10, 1, "whole-vehicle overturning moment m*ay*h");
         }
     }
     // 2. Integrated turn: every accepted snapshot obeys the split identity with

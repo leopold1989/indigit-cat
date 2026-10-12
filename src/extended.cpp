@@ -759,13 +759,17 @@ void ExtendedExperiment::step() {
             worldXNext += ds * std::cos(headingNext);
             worldYNext += ds * std::sin(headingNext);
         }
+        // Below the floor the frozen internal lateral state is not published:
+        // the committed path is straight, so published rates/ay/radius are 0.
+        const bool lateralActive = lateralSpeed >= lateral::minimumSpeedMps;
         const auto lateralAcceleration =
-            (lateralNext.lateralVelocityMps - lateralState_.lateralVelocityMps) / publicH +
-            lateralSpeed * lateralNext.yawRateRadS;
+            lateralActive ? (lateralNext.lateralVelocityMps - lateralState_.lateralVelocityMps) / publicH +
+                                lateralSpeed * lateralNext.yawRateRadS
+                          : 0.0;
         auto candidate = makeSnapshot(config_, y, control, end, status,
                                       current_.internalSubsteps + count);
-        candidate.lateralVelocityMps = lateralNext.lateralVelocityMps;
-        candidate.yawRateRadS = lateralNext.yawRateRadS;
+        candidate.lateralVelocityMps = lateralActive ? lateralNext.lateralVelocityMps : 0.0;
+        candidate.yawRateRadS = lateralActive ? lateralNext.yawRateRadS : 0.0;
         candidate.lateralAccelerationMps2 = lateralAcceleration;
         candidate.headingRad = headingNext;
         candidate.lateralPositionM = worldYNext;

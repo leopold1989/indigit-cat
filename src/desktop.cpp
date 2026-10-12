@@ -1,5 +1,6 @@
 #include "vehicle/csv_writer.hpp"
 #include "vehicle/extended_csv.hpp"
+#include "vehicle/manifest.hpp"
 #include "vehicle_scene.hpp"
 
 #include <QApplication>
@@ -737,7 +738,32 @@ class MainWindow : public QMainWindow {
             throw std::runtime_error(file.errorString().toStdString());
         if (!temporary.remove())
             throw std::runtime_error("Exported CSV; temporary-file cleanup failed");
-        status_->setText(QStringLiteral("CSV 已原子导出所有接受步；科学验证状态仍为 unvalidated。"));
+        // Same application-layer manifest as vehicle_cli. Interactive GUI
+        // commands (pause/step/parameter edits) are not recorded as events
+        // yet, so a desktop manifest is explicitly not replayable.
+        vehicle::app::RunRequest request;
+        request.config = session_->config();
+        if (const auto extended = session_->extendedConfig()) {
+            request.extendedModel = true;
+            request.extended = *extended;
+        }
+        auto manifest = vehicle::app::describe(request, "desktop");
+        switch (session_->snapshot().status) {
+        case RunStatus::Completed:
+            manifest.executionStatus = "completed";
+            break;
+        case RunStatus::Failed:
+            manifest.executionStatus = "failed";
+            break;
+        default:
+            manifest.executionStatus = "partial (exported before completion)";
+        }
+        manifest.replayable = false;
+        manifest.replayNote = "interactive session: GUI command events are not recorded; replay unsupported";
+        const std::filesystem::path csv(path.toStdWString());
+        vehicle::app::attachCsv(manifest, csv);
+        vehicle::app::writeManifest(manifest, vehicle::app::manifestPathFor(csv));
+        status_->setText(QStringLiteral("CSV 与 manifest.json 已导出（全部接受步）；科学验证状态仍为 unvalidated。"));
     }
     void refresh() {
         const auto frame = session_->frame();
@@ -800,7 +826,7 @@ class MainWindow : public QMainWindow {
                                                         : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或 M xDrive 控制")
                                                               .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
                                                               .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
-            detail_->setText(QStringLiteral("扩展模型 assumed-v0.3 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n静态轴荷 / 前向 / %10\n无横摆、悬架、负荷转移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
+            detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
                                  .arg(engine)
                                  .arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)
                                  .arg(e.axles[1].tireTemperatureK - 273.15, 0, 'f', 1)

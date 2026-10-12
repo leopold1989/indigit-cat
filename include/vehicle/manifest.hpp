@@ -1,0 +1,92 @@
+#pragma once
+
+#include "vehicle/extended.hpp"
+#include "vehicle/simulation.hpp"
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// Minimal experiment manifest + replay (application layer, std-only; shared by
+// vehicle_cli and vehicle_desktop). ARCHITECTURE section 9 subset: model and
+// CSV schema versions, frozen run options, solver settings, seed, parameter
+// provenance, CSV SHA-256, and execution status kept separate from scientific
+// validation. Not an HDF5 package and not a validation claim.
+namespace vehicle::app {
+
+using Options = std::vector<std::pair<std::string, std::string>>;
+
+struct RunRequest {
+    bool extendedModel = false;
+    Config config;
+    ExtendedConfig extended = assumedExtendedDemo();
+};
+
+// Parses CLI-style option/value pairs (ASCII, without --output/--replay/
+// --perf-report). Throws std::invalid_argument on unknown or invalid input.
+RunRequest parseOptions(const Options& options);
+
+struct RunSummary {
+    std::uint64_t acceptedSteps = 0;
+    double simulatedTimeS = 0.0;
+    double finalSpeedMps = 0.0;
+    double stepS = 0.0;
+};
+
+// Runs to completion and records every accepted step. Stream failures throw
+// (the writers use failbit/badbit exceptions); samples are never dropped.
+RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv);
+
+struct Manifest {
+    std::string manifestSchema = "vehicle-experiment-manifest-1";
+    std::string entryPoint;   // "cli" or "desktop"
+    std::string model;        // "legacy" or "extended"
+    std::string csvSchema;    // e.g. longitudinal-demo-1
+    std::string modelVersion; // e.g. assumed-1d-v0.1
+    Options options;          // Frozen run options, replay input.
+    double stepS = 0.0;
+    std::string integrator;
+    std::string seed = "none";
+    int solverThreads = 1;
+    std::string parameterProvenance = "assumed";
+    std::string csvFile; // UTF-8 file name, relative to the manifest directory.
+    std::uint64_t csvBytes = 0;
+    std::string csvSha256;
+    std::string executionStatus = "completed";
+    std::string scientificValidation = "unvalidated";
+    bool replayable = false;
+    std::string replayNote;
+};
+
+std::string sha256(std::string_view bytes);
+std::string sha256File(const std::filesystem::path& path);
+
+// Fills model/schema/version/solver fields for a request.
+Manifest describe(const RunRequest& request, std::string entryPoint);
+// Hashes `csv` and records its name relative to the manifest directory.
+void attachCsv(Manifest& manifest, const std::filesystem::path& csv);
+// Throws std::runtime_error on any write failure (never silent).
+void writeManifest(const Manifest& manifest, const std::filesystem::path& path);
+Manifest readManifest(const std::filesystem::path& path);
+std::filesystem::path manifestPathFor(const std::filesystem::path& csv);
+
+struct ReplayResult {
+    bool hashMatches = false;
+    bool structureMatches = false;
+    std::size_t rows = 0;
+    double maxNormalizedDifference = 0.0;
+    std::string worstColumn;
+    bool passed = false; // hash, headers/rows identical, max diff <= threshold.
+};
+inline constexpr double replayTolerance = 1e-6;
+
+// Verifies the recorded CSV hash, recomputes from the frozen options into a
+// temporary CSV and compares every numeric column. Normalized difference per
+// value: |replay - recorded| / max(|recorded|, column scale), column scale =
+// max |recorded| in that column (1 for an all-zero column), fixed before the
+// comparison runs.
+ReplayResult replay(const std::filesystem::path& manifestPath);
+
+} // namespace vehicle::app

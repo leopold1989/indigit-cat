@@ -1458,7 +1458,9 @@ void VehicleScene::updateTrail() {
 void VehicleScene::drawTrail() const {
     // Accepted world path re-expressed in the car-fixed render frame (car at
     // origin, body X forward). Shows curvature/lateral offset; road geometry
-    // itself is still the straight display strip.
+    // itself is still the straight display strip. Display-only mismatch: the
+    // road scrolls by longitudinal arc length (positionM) while the trail uses
+    // world X/Y (endpoint-Euler, worldX != arc length in a turn).
     if (!extendedState || trail_.size() < 2)
         return;
     const auto& e = *extendedState;
