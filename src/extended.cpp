@@ -584,6 +584,7 @@ void ExtendedExperiment::reset() {
     lateralState_ = {};
     headingRad_ = 0;
     lateralPositionM_ = 0;
+    worldXPositionM_ = 0;
 }
 
 void ExtendedExperiment::start() {
@@ -710,34 +711,53 @@ void ExtendedExperiment::step() {
         // assumed side force at the CG (no moment arm). Deterministic; never
         // feeds back into the longitudinal DP5 states.
         const double lateralSpeed = y[V];
-        const double lateralVyBefore = lateralState_.lateralVelocityMps;
+        // Trial values: member lateral/kinematic state is committed only after
+        // the complete candidate snapshot exists (no partial commit on throw).
+        auto lateralNext = lateralState_;
+        double headingNext = headingRad_;
+        double worldXNext = worldXPositionM_;
+        double worldYNext = lateralPositionM_;
         if (lateralSpeed >= lateral::minimumSpeedMps) {
             auto params = config_.lateralAssumed;
             params.massKg = totalMass(config_);
             const double sideForce = 0.5 * density(config_) *
                                      config_.crossWindDragAreaM2 * config_.crossWindMps *
                                      std::abs(config_.crossWindMps);
-            lateralState_ = lateral::advance(params, lateralState_, lateralSpeed,
-                                             config_.steerAngleRad, publicH, {sideForce, 0.0});
-            headingRad_ += lateralState_.yawRateRadS * publicH;
-            lateralPositionM_ += (lateralSpeed * std::sin(headingRad_) +
-                                  lateralState_.lateralVelocityMps * std::cos(headingRad_)) *
-                                 publicH;
+            lateralNext = lateral::advance(params, lateralState_, lateralSpeed,
+                                           config_.steerAngleRad, publicH, {sideForce, 0.0});
+            headingNext += lateralNext.yawRateRadS * publicH;
+            worldXNext += (lateralSpeed * std::cos(headingNext) -
+                           lateralNext.lateralVelocityMps * std::sin(headingNext)) *
+                          publicH;
+            worldYNext += (lateralSpeed * std::sin(headingNext) +
+                           lateralNext.lateralVelocityMps * std::cos(headingNext)) *
+                          publicH;
+        } else {
+            // Below the lateral-layer speed floor the heading is frozen and the
+            // accepted longitudinal displacement is projected on it.
+            const double ds = y[X] - current_.motion.positionM;
+            worldXNext += ds * std::cos(headingNext);
+            worldYNext += ds * std::sin(headingNext);
         }
         const auto lateralAcceleration =
-            (lateralState_.lateralVelocityMps - lateralVyBefore) / publicH +
-            lateralSpeed * lateralState_.yawRateRadS;
+            (lateralNext.lateralVelocityMps - lateralState_.lateralVelocityMps) / publicH +
+            lateralSpeed * lateralNext.yawRateRadS;
         auto candidate = makeSnapshot(config_, y, control, end, status,
                                       current_.internalSubsteps + count);
-        candidate.lateralVelocityMps = lateralState_.lateralVelocityMps;
-        candidate.yawRateRadS = lateralState_.yawRateRadS;
+        candidate.lateralVelocityMps = lateralNext.lateralVelocityMps;
+        candidate.yawRateRadS = lateralNext.yawRateRadS;
         candidate.lateralAccelerationMps2 = lateralAcceleration;
-        candidate.headingRad = headingRad_;
-        candidate.lateralPositionM = lateralPositionM_;
+        candidate.headingRad = headingNext;
+        candidate.lateralPositionM = worldYNext;
+        candidate.worldXPositionM = worldXNext;
         candidate.steerAngleRad = config_.steerAngleRad;
         candidate.pathRadiusM = std::abs(candidate.yawRateRadS) > 1e-9 ? lateralSpeed / candidate.yawRateRadS : 0.0;
         // Atomic logical commit of complete state + energy + discrete events.
         current_ = candidate;
+        lateralState_ = lateralNext;
+        headingRad_ = headingNext;
+        worldXPositionM_ = worldXNext;
+        lateralPositionM_ = worldYNext;
         shiftRemainingS_ = remaining;
         gearDwellS_ = dwell;
         ++acceptedSteps_;

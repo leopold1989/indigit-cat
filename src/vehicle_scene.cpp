@@ -1103,7 +1103,8 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     p.setPen(QColor("#9eb9ce"));
     p.drawText(24, 56, w >= 800 ? QStringLiteral("独立程序化曲面 · 无商标 / 非厂家 CAD 或规格") : QStringLiteral("独立程序化 · 非厂家 CAD / 规格"));
     p.setPen(QColor("#f3c47b"));
-    p.drawText(24, 74, QStringLiteral("assumed / 未校准 · 平路 1D · 世界 X 前 / Y 左 / Z 上"));
+    p.drawText(24, 74, ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
+                           : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
     p.setPen(s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
     p.drawText(QRectF(w - 230, 18, 205, 24), Qt::AlignRight,
                number(s.speedMps * 3.6) + QStringLiteral(" km/h   t=") + number(s.timeS, 2) + QStringLiteral(" s"));
@@ -1427,6 +1428,57 @@ void VehicleScene::initializeGL() {
     glReady_ = true;
     connect(context(), &QOpenGLContext::aboutToBeDestroyed, this, [this] { releaseGL(); }, Qt::DirectConnection);
 }
+void VehicleScene::updateTrail() {
+    if (!extendedState) {
+        trail_.clear();
+        trailLastTimeS_ = -1;
+        return;
+    }
+    const auto& e = *extendedState;
+    const double t = e.motion.timeS;
+    if (!std::isfinite(t) || !std::isfinite(e.worldXPositionM) || !std::isfinite(e.lateralPositionM))
+        return;
+    if (t < trailLastTimeS_) {
+        trail_.clear();
+        trailLastTimeS_ = -1;
+    }
+    if (t == trailLastTimeS_)
+        return; // Paused/repeated snapshot: no change, frame stays identical.
+    trailLastTimeS_ = t;
+    const std::array<double, 2> p{e.worldXPositionM, e.lateralPositionM};
+    if (!trail_.empty()) {
+        const auto& last = trail_.back();
+        if (std::hypot(p[0] - last[0], p[1] - last[1]) < .25)
+            return; // Display decimation only.
+    }
+    trail_.push_back(p);
+    while (trail_.size() > trailCapacity_)
+        trail_.pop_front();
+}
+
+void VehicleScene::drawTrail() const {
+    // Accepted world path re-expressed in the car-fixed render frame (car at
+    // origin, body X forward). Shows curvature/lateral offset; road geometry
+    // itself is still the straight display strip.
+    if (!extendedState || trail_.size() < 2)
+        return;
+    const auto& e = *extendedState;
+    const double c = std::cos(e.headingRad), sn = std::sin(e.headingRad);
+    const double x0 = e.worldXPositionM, y0 = e.lateralPositionM;
+    glDisable(GL_LIGHTING);
+    glLineWidth(3);
+    color({.98f, .72f, .18f});
+    glBegin(GL_LINE_STRIP);
+    for (const auto& p : trail_) {
+        const double dx = p[0] - x0, dy = p[1] - y0;
+        vertex({c * dx + sn * dy, -sn * dx + c * dy, .015});
+    }
+    vertex({0, 0, .015});
+    glEnd();
+    glLineWidth(1);
+    glEnable(GL_LIGHTING);
+}
+
 void VehicleScene::paintGL() {
     // Opt-in frame-budget instrumentation: records the CPU wall time of every
     // paintGL call (including early-return failure frames) on scope exit.
@@ -1563,6 +1615,9 @@ void VehicleScene::paintGL() {
     glEnable(GL_FOG);
     drawRoad(validMotion ? s.positionM : 0);
     glDisable(GL_FOG);
+    updateTrail();
+    if (validMotion)
+        drawTrail();
     drawContactShadows();
     using Cache = RenderCache;
     if (showStructure) {

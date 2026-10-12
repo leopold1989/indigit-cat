@@ -122,6 +122,7 @@ struct ExtendedSnapshot {
     double pathRadiusM = 0;             // signed v/r; 0 = straight (infinite)
     double headingRad = 0;              // integrated yaw, world CCW
     double lateralPositionM = 0;        // world Y of the CG (road stays straight)
+    double worldXPositionM = 0;         // world X of the CG (display path; != arc length)
     double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
 };
@@ -148,6 +149,7 @@ class ExtendedExperiment {
     vehicle::lateral::State lateralState_{};
     double headingRad_ = 0;
     double lateralPositionM_ = 0;
+    double worldXPositionM_ = 0;
 };
 
 } // namespace vehicle

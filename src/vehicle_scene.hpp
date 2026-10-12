@@ -4,6 +4,8 @@
 
 #include <QOpenGLWidget>
 #include <QPointF>
+#include <array>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -60,4 +62,12 @@ class VehicleScene : public QOpenGLWidget {
     double elevationDeg_ = 22;
     double distanceM_ = 8.4;
     QPointF lastMouse_;
+    // Display-only bounded ring of accepted world CG positions (X, Y) [m],
+    // sampled from published extended snapshots. Not solver state; cleared
+    // when snapshot time goes backwards (reset) or the model changes.
+    static constexpr std::size_t trailCapacity_ = 4096;
+    std::deque<std::array<double, 2>> trail_;
+    double trailLastTimeS_ = -1;
+    void updateTrail();
+    void drawTrail() const;
 };

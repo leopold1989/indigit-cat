@@ -135,7 +135,7 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 |---|---|---|
 | 基线参数冻结（PRD §5.1.1） | **阻塞**：BMW 日本官网 3 系页面可访问，但其中列出的车型不含 330i（330i 动力数据仅见第三方转载）；Tesla 日本官网 403。未用任何模型数值补齐。需要用户决定 330i 的市场/年款（或改用日本在售 320i），并提供官方资料或授权数据 | `docs/BASELINE_PARAMETERS.md` |
 | 验收条件冻结（PRD §6.1/§7.1） | 已冻结；参考机指纹已采集（R7 5800X / 64 GB / RTX 3060 Ti，并存在虚拟显示适配器）。1920×1080 基准 3 次运行 P95：VTK 快照 8.60 / 7.54 / 8.10 ms，应用场景 6 次运行 P95 为 1.87–2.31 ms，其中 1 次出现瞬时抖动（P95 12.17 ms、最大 20.1 ms，原因未查明，见 `docs/ACCEPTANCE_CONDITIONS.md`）；均 ≤16.7 ms，CPU 提交墙钟，不含 GPU。交互反馈、CFD 资源字段仍待测 | `docs/ACCEPTANCE_CONDITIONS.md`、`docs/reference-machine.json`、`tools/perf/` |
-| 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest，**已接入扩展模型**（`extended.lateral_turn`；界面转弯/侧风场景、HUD、CSV、前轮转角与航向可视化）。参数为假设值，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
+| 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest，**已接入扩展模型**（`extended.lateral_turn`；界面转弯/侧风场景、HUD、CSV、前轮转角与航向可视化；转弯时以橙色线绘制已接受步世界轨迹，显示用有界环形缓冲 4096 点，道路本身仍为直线示意）。**侧向仅扩展模型；legacy 无侧向层**（HUD 明示）。参数为假设值，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
 
 构建验证：`tools\build.ps1` 为 37/37 CTest 通过（13 physics + 13 extended + 5 CLI + 6 lateral）。
 
