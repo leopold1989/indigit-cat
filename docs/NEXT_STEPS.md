@@ -77,6 +77,12 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 - 只能由所有者处理的事项见 `docs/OWNER_ACTIONS.md`（O-001…O-005）。
 - 下一步（agent）：拿到 O-004 后填入试验质量与 A/B/C，并让纵向模型可选读取参数文件（新需求 REQ-002）；在此之前准备 EPA 城市/公路循环（UDDS/HWFET）工况输入与能耗计算口径（REQ-003），为第一张证据卡做好除数据外的全部准备。
 
+### 2.10 阶段 B 准备：REQ-003 循环能量（2026-10-12）
+- 已完成：`adapters/cycle` 循环文件导入、`vehicle::cycle::tractiveEnergy`（按功率过零分段精确积分）、`vehicle_cli --cycle-energy`、5 项新 CTest（Linux 53/53，format-check 0）。
+- 复核：`simulation-reviewer`（kimi-k3，high）结论"无高置信缺陷"；低严重度 2 项：①单位声明规则比 REQ 宽松 → 已在 REQ-003 中澄清口径；②以数字开头的表头行会被显式拒绝 → 拿到 O-006 的真实 EPA 文件后验证，若被拒再修。
+- 阻塞：真实 UDDS/HWFET（O-006）与 2024 Test Car List（O-004），网址见 `docs/OWNER_ACTIONS.md`。
+- 下一步（agent）：O-004/O-006 到位后写 REQ-002（参数文件接入）与 EVD-002 方法（效率口径事前写定），再出第一张证据卡。
+
 ## 3. 通用规则
 
 - 小任务直接做；物理改动先 `physics-architect` 定稿；完成后由不同模型家族 reviewer 复核（`docs/AGENT_AUTOREVIEW.md`）。
