@@ -15,6 +15,10 @@ endif()
 # Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
 add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
 target_link_libraries(vehicle_aero_import PUBLIC vehicle_core)
+# Adapter: versioned baseline parameters (not wired into dynamics).
+add_library(vehicle_baseline_params adapters/params/baseline_params.cpp)
+target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
+target_link_libraries(vehicle_baseline_params PUBLIC vehicle_core)
 add_executable(vehicle_cli src/headless.cpp)
 target_link_libraries(vehicle_cli PRIVATE vehicle_core)
 if(MINGW)
@@ -65,6 +69,13 @@ if(BUILD_TESTING)
     foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain)
         add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
     endforeach()
+    add_executable(vehicle_params_tests tests/params_tests.cpp)
+    target_link_libraries(vehicle_params_tests PRIVATE vehicle_baseline_params)
+    target_compile_definitions(vehicle_params_tests PRIVATE
+        VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
+    foreach(name baseline_files_valid reject_missing_provenance missing_not_defaulted)
+        add_test(NAME params.${name} COMMAND vehicle_params_tests params.${name})
+    endforeach()
     add_executable(vehicle_manifest_tests tests/manifest_tests.cpp)
     target_link_libraries(vehicle_manifest_tests PRIVATE vehicle_core)
     foreach(name manifest_roundtrip replay_determinism write_failure_explicit)
@@ -90,7 +101,8 @@ find_program(CLANG_TIDY_EXE NAMES clang-tidy HINTS "${CMAKE_SOURCE_DIR}/tools/ll
 file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*.cpp" "${CMAKE_SOURCE_DIR}/src/*.hpp"
     "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp"
-    "${CMAKE_SOURCE_DIR}/adapters/aero/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/aero/*.hpp")
+    "${CMAKE_SOURCE_DIR}/adapters/aero/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/aero/*.hpp"
+    "${CMAKE_SOURCE_DIR}/adapters/params/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/params/*.hpp")
 if(CLANG_FORMAT_EXE)
     add_custom_target(format-check
         COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}

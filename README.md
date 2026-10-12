@@ -72,7 +72,7 @@ Set-Location V:\
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^extended\.' --output-on-failure
 ```
 
-现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性、侧向接入与侧向载荷转移（`extended.lateral_turn`/`lateral_load_transfer`）、AeroMap 导入契约（`aero.*`）、实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`/`replay_determinism`/`write_failure_explicit`/`replay-export`），以及 CLI 导出/非法输入。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
+现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性、侧向接入与侧向载荷转移（`extended.lateral_turn`/`lateral_load_transfer`）、AeroMap 导入契约（`aero.*`）、实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`/`replay_determinism`/`write_failure_explicit`/`replay-export`）、基线参数文件/来源约束/缺值不默认化（`params.*`），以及 CLI 导出/非法输入。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
 
 收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。应用场景 1080p 帧预算已在参考机测过（见 P1 节）；操作反馈（桌面 `--latency-dir <目录> [--latency-samples 1000]`）与 600 s 实时比（CLI `--perf-report`）的测量入口已实现，**参考机尚未实测**，目前只有 Linux 沙箱数据（见 `docs/ACCEPTANCE_CONDITIONS.md` §3）。
 
@@ -137,11 +137,11 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 
 | 项 | 状态 | 文件 |
 |---|---|---|
-| 基线参数冻结（PRD §5.1.1） | **阻塞**：BMW 日本官网 3 系页面可访问，但其中列出的车型不含 330i（330i 动力数据仅见第三方转载）；Tesla 日本官网 403。未用任何模型数值补齐。需要用户决定 330i 的市场/年款（或改用日本在售 320i），并提供官方资料或授权数据 | `docs/BASELINE_PARAMETERS.md` |
+| 基线参数冻结（PRD §5.1.1） | 美国 2024 款 Model 3 RWD / 330i Sedan 后驱身份已按 STRATEGY §5 决定；EPA 标签字段已入库 `data/baseline/*.params`，其余显式缺失。完整工程参数仍阻塞，试验质量/滑行阻力 A/B/C 等待所有者 O-004；轮胎配置未冻结。**未接入动力学，导入成功≠验证**，模型继续使用 assumed 值 | `docs/BASELINE_PARAMETERS.md`、`adapters/params/README.md` |
 | 验收条件冻结（PRD §6.1/§7.1） | 已冻结；参考机指纹已采集（R7 5800X / 64 GB / RTX 3060 Ti，并存在虚拟显示适配器）。1920×1080 基准 3 次运行 P95：VTK 快照 8.60 / 7.54 / 8.10 ms，应用场景 6 次运行 P95 为 1.87–2.31 ms，其中 1 次出现瞬时抖动（P95 12.17 ms、最大 20.1 ms，原因未查明，见 `docs/ACCEPTANCE_CONDITIONS.md`）；均 ≤16.7 ms，CPU 提交墙钟，不含 GPU。交互反馈、CFD 资源字段仍待测 | `docs/ACCEPTANCE_CONDITIONS.md`、`docs/reference-machine.json`、`tools/perf/` |
 | 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest，**已接入扩展模型**（`extended.lateral_turn`；界面转弯/侧风场景、HUD、CSV、前轮转角与航向可视化；转弯时以橙色线绘制已接受步世界轨迹，显示用有界环形缓冲 4096 点，道路本身仍为直线示意）。**侧向仅扩展模型；legacy 无侧向层**（HUD 明示）。参数为假设值，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
 
-构建验证：CMake 注册 45 项 CTest（13 physics + 14 extended + 9 CLI + 6 lateral + 3 aero）；W1 期间在 Linux（GCC、`-DVEHICLE_DESKTOP=OFF`）45/45 通过，`format-check` 退出 0。Windows `tools\build.ps1` 上次实测为 CI 运行 38159402886 的 37/37（W1 新增用例前），新增用例需 CI/本机复测。
+构建检查（2026-10-12 参数入库后）：CMake 注册 48 项 CTest（13 physics + 14 extended + 9 CLI + 6 lateral + 3 aero + 3 params）；Linux（GCC、`-DVEHICLE_DESKTOP=OFF`）48/48 通过，`format-check` 退出 0。这是软件检查，不是整车科学验证。Windows `tools\build.ps1` 上次实测为 CI 运行 38159402886 的 37/37（W1 新增用例前），新增用例需 CI/本机复测。
 
 ## 交接文档索引
 
