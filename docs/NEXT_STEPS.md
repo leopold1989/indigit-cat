@@ -9,7 +9,7 @@
 
 | 项 | 结果 | 证据 |
 |---|---|---|
-| D1.1 工作区清单 | 克隆干净；`vcpkg_installed/`（628 个文件）与 `tools/verify/*` 被纳入版本库；构建目录/日志已被 `.gitignore` 覆盖 | `git ls-files`；建议把 `vcpkg_installed/` 加入 `.gitignore` 并从索引移除（**未执行**，需维护者决定） |
+| D1.1 工作区清单 | 克隆干净；`vcpkg_installed/`（628 个文件）与 `tools/verify/*` 被纳入版本库；构建目录/日志已被 `.gitignore` 覆盖 | `git ls-files`；`vcpkg_installed/` 已加入 `.gitignore` 并从索引移除（2026-10-12，阶段 A；可由 `vcpkg.json` 重新生成） |
 | D1.2 C2 全树格式化 | 纯格式提交，`format-check` 退出 0 | clang-format 18.1.3 |
 | D1.3 C1 CI | `windows-build.yml` 运行 38159402886（主干 39cf2f5）成功：`subst V:` 成功、Qt 缓存命中、构建+CTest 约 47 s、37/37 | Actions 日志；W1 新增用例尚待 CI 复测 |
 | D2 B2 收尾 | 已接受步世界 X/Y/航向原子提交；转弯轨迹（显示用环形缓冲）；"侧向仅扩展模型" | 转弯 smoke 截图、`extended.lateral_turn` |
@@ -61,7 +61,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 - 查看 `build\smoke-a0\` 与转弯 smoke 截图后给出意见，再安排外形改动。
 
 ### 2.7 小项
-- 侧向载荷转移回馈轮胎力（需新设计，注意代数环）；桌面交互命令记录为事件以使桌面清单可重放；`vcpkg_installed/` 是否移出版本库。
+- 侧向载荷转移回馈轮胎力（需新设计，注意代数环）；桌面交互命令记录为事件以使桌面清单可重放。
 
 ### 2.8 产品层流水线试运行复盘（2026-10-12）
 - 试运行 REQ-001 / EVD-001 由 `vehicle-lead` 在同一会话按角色文档代写，**不是独立模型执行**；以后须由独立 agent 重跑。
