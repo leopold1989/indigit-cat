@@ -110,3 +110,27 @@ copilot --agent simulation-reviewer --model kimi-k3 --reasoning-effort high
 - 停用旧 OMO 后，上述调用成功完成；未运行车辆仿真、C++ 构建或科学精度验证。
 
 这些证据验证模型路由与配置兼容性，不证明所选模型在项目上的质量最优。仅 JSON/YAML 语法正确不足以证明实际派发；配置变更后重新检查代理发现、所选模型和权限，并记录限制。
+
+## 7. 产品层角色与多 agent 协同（2026-10-12 新增）
+
+角色清单、写入范围和交接物以根目录 `AGENTS.md` 为准；详细提示词见 `docs/agents/`。产品层分工：
+
+| 岗位 | 处理方式 | 承担者 |
+|---|---|---|
+| 产品战略经理 | 兼任，阶段门评审时启用 | `vehicle-lead` |
+| 技术产品经理 | 兼任（与原调度职责重叠） | `vehicle-lead` |
+| AI Agent 产品经理 | 兼任，低频（换模型或流程出问题时） | `vehicle-lead` |
+| 产品需求分析经理 | 独立 agent | `requirements-analyst` |
+| 汽车数字孪生产品经理（收窄为验证与数据产品负责人） | 独立 agent | `twin-validation-pm` |
+| 用户体验设计经理 | 预留，阶段 C 启用 | `ux-designer` |
+
+| Agent ID | 计划模型 | 当前可用替代 | 推理强度 |
+|---|---|---|---|
+| `requirements-analyst` | `claude-opus-5` | `grok-4.7` | high |
+| `twin-validation-pm` | `claude-opus-5` | `grok-4.7` | high |
+| `ux-designer`（预留） | 启用时选支持图像输入的已核实模型 | — | high |
+
+- **模型核实：** `claude-opus-5` 不在 §3 本账号已核实目录中（§3 记录 Claude 未出现在可用目录）。按本文件"不把未核实模型写入配置"的原则，未为这两个角色创建 Copilot CLI 原生 agent profile；在目标环境用 `/model` 或 ACP 目录核实可用后再写入，核实前使用 `grok-4.7`。替代模型只保证"与实现者不同家族"，**未做质量基准**。
+- **独立性：** 把关 1（`simulation-reviewer`，`kimi-k3`）和把关 2（`twin-validation-pm`）都与 GPT 家族的设计者和实现者不同家族；两道把关之间也尽量不同家族。
+- **Codex 等单一家族环境：** 如果环境只能使用一个模型家族，可以在其中完成需求、设计、实现和构建；但两道把关的最终结论必须在能选择其他家族的环境（例如 Copilot CLI）中重新执行，结论写进 PR。做不到时，该改动标为"未经独立复核"，不得报告为完成。Codex 中实际可用的模型须在该环境实测，本文件不预设。
+- **`vehicle-lead` 兼任的约束：** 它写的 `docs/STRATEGY.md`、`AGENTS.md`、`docs/agents/*` 和本文件不由自己复核，由用户审核。
