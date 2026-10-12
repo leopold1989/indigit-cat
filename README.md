@@ -157,6 +157,7 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 | `docs/BASELINE_PARAMETERS.md` | 基线参数冻结状态与所需用户输入 |
 | `docs/LATERAL_MODEL.md` | 线性二自由度横向模型与验证 |
 | `docs/ACCEPTANCE_CONDITIONS.md` | 冻结的验收门槛与实测结果 |
+| `docs/OWNER_ACTIONS.md` | **只能由所有者处理的待办**（CI 批准、合并、参考机实测、手动下载数据） |
 | `AGENTS.md` | 多 agent 协同入口（Codex 等读取）：角色、写入范围、交接物、红线 |
 | `docs/agents/` | 产品层角色定义与派单提示词 |
 | `docs/STRATEGY.md` | 产品战略版本化记录（待用户审核） |

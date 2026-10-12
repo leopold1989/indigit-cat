@@ -1,0 +1,12 @@
+# 所有者待办（OWNER_ACTIONS）
+
+本文件只列出 agent **因权限或物理条件无法完成**、必须由仓库所有者亲自处理的事项。agent 每完成一个阶段就追加；所有者处理后把状态改为"已完成"并写日期（或告诉 agent 代改）。
+其他所有决策由 agent 做出（见 `docs/STRATEGY.md` §5）。
+
+| # | 阶段 | 事项 | 为什么 agent 做不了 | 怎么做 | 完成后解锁 | 状态 |
+|---|---|---|---|---|---|---|
+| O-001 | A | 批准 `windows-build` 运行 | Copilot 推送触发的运行为 `action_required`，需所有者批准 | GitHub → Actions → windows-build → 待批准的运行 → Approve and run | Windows 45/45 在 CI 上确认 | 待办 |
+| O-002 | A | 合并 PR #1 到 `main` | agent 只能推送工作分支 | O-001 变绿后，在 PR #1 点 Merge | 阶段 A 前半部分进入 main | 待办 |
+| O-003 | A | 参考机性能实测 | 需要在参考机（真实显示器/GPU）上运行 | 在 `V:\` 下按 `docs/NEXT_STEPS.md` §2.1 的命令各运行 3 次，把输出目录（CSV/报告）提交或发给 agent | `ACCEPTANCE_CONDITIONS.md` §3 两项改为"已测" | 待办 |
+| O-004 | A/B | 下载 EPA Test Car List（2024 款） | 沙箱无法访问 epa.gov | 打开 https://www.epa.gov/compliance-and-fuel-economy-data/data-cars-used-testing-fuel-economy ，下载 2024 年数据文件，放到 `car-data/epa/test-car-list/`（保持原文件名） | 两款基线车的试验质量与滑行阻力系数 A/B/C 可作为 `official_spec` 入库 | 待办 |
+| O-005 | B | 下载 Argonne D3 原始时序（与 RWD 基线匹配的 Model 3，若有） | 页面为 Box 嵌入且有 Cloudflare 校验 | 打开 https://www.anl.gov/taps/d3-2020-tesla-model-3 ，从页面的数据链接下载原始时序，放到 `car-data/argonne-d3/raw/` | 第二张证据卡（双电机长续航，需先建前电机模型）；**不阻塞**第一张证据卡 | 待办 |
