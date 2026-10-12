@@ -32,6 +32,16 @@
 
 本机检查发现：只声明 profile 的 `reasoningEffort` 时，子代理可能继承主会话推理强度，而不是应用表中的目标强度。`vehicle-lead` 因此在 task 调用中显式传入 `reasoning_effort`；已验证对物理设计与 Kimi 复核的显式 high 派发生效。不要仅通过查看 Markdown 宣称推理档位已经应用。
 
+此规则适用于**每次 task 调用**，包括通用 agent 和显式 `model` 覆盖：定位/命令用 `low`，研究用 `medium`，设计/实现/复核用 `high`，且必须符合目标模型支持范围。委派不使用 `xhigh`/`max`，不继承父会话档位；切换模型时也须显式选择兼容档位，不能只换模型。
+
+### 2.1 云端失败证据与限制
+
+2026-10-12 的 [Copilot job 114691502078](https://github.com/leopold1989/indigit-cat/actions/runs/38213096477/job/114691502078) 因 `gemini-3.8-flash` 收到 `reasoning_effort: xhigh` 返回 HTTP 400，随后整个会话以退出码 1 结束；日志明确列出支持值为 `low medium high`。这是模型/推理档位不兼容，不是 C++ 构建失败。项目 settings 的默认 `medium` 不能保证覆盖运行中会话或子代理继承的档位，因此每次派发都必须显式传值。
+
+仓库指令只能约束派发行为，不能修补托管 Copilot 运行时；若显式兼容档位仍被运行时覆盖，应保留实际请求/错误证据并向 Copilot 反馈，不反复重试同一不支持的组合。此修正不改变模型家族独立性要求，也不构成车辆科学验证。
+
+本次修复在当前 task 工具中显式派发 `gemini-3.8-flash` + `high`，却在模型切换阶段收到 `Reasoning effort 'high' is not supported for model 'gemini-3.8-flash'`，未执行 prompt。因此旧日志的支持列表不能当作当前入口的兼容保证，Gemini 冒烟检查未通过。遇到此情况，按角色表选择当前入口支持的模型/显式档位，并保留跨家族复核；不要省略档位来恢复继承，也不要宣称托管 job 已修复或已重跑成功。
+
 ## 3. 已核实的模型目录
 
 2026-10-11 使用本机登录账号，通过 Copilot CLI ACP 的 `initialize` 和 `session/new` 查询模型目录；未发送推理 prompt。以下是返回的 enabled 模型快照，不代表所有 Copilot 账号的统一列表。
