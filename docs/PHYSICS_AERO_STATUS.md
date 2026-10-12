@@ -19,6 +19,7 @@
 | 轮胎 | 假设滑移律 `μ Fz·tanh(C·κ/…)`，热反馈 | **不是**标定 Pacejka；系数 assumed |
 | 横向 | `vehicle::lateral` 线性二自由度自行车模型，**已接入扩展模型**（接受步耦合、界面转弯/侧风场景、CLI/CSV） | 解析正确、`extended.lateral_turn` 通过；参数 assumed，未与实测比对（见 `LATERAL_MODEL.md`） |
 | 数值 | 隐式中点 / DP5(4) 自适应，接受步原子提交 | 实现可测；分段点收敛显式未验证 |
+| 循环能量计算（轮端，未接入效率，未验证） | `vehicle::cycle` + `adapters/cycle`：线性速度插值、功率过零分段精确积分、原文件 SHA-256；独立 CLI 模式，未接入已有仿真 | 合成夹具与解析/格式测试；不含效率、实际再生策略或 EPA 5 循环修正，导入/计算 ≠ 车辆验证；真实数据待 O-006/O-004 |
 | 参数 | 建档中，官方数据未取得（见 `BASELINE_PARAMETERS.md`） | **未冻结** |
 
 ## 3. 空气动力（气动模型）
@@ -45,10 +46,11 @@
 
 ## 5. 已具备的验证（仅解析/软件层）
 
-- CTest 45 项（13 physics、14 extended、9 CLI、6 lateral、3 aero）：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
+- CTest 53 项（13 physics、14 extended、10 CLI、6 lateral、3 aero、3 params、4 cycle）：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
   纵向载荷转移（`extended.load_transfer`）、侧向接入（`extended.lateral_turn`）、侧向载荷转移（`extended.lateral_load_transfer`）、
   能量/功率关系、附着预算、双动力、失败原子性、CLI 导出、横向 6 项、AeroMap 导入契约 3 项、
-  实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`、`cli.replay_determinism`、`cli.write_failure_explicit`、`cli.replay-export`）。
+  实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`、`cli.replay_determinism`、`cli.write_failure_explicit`、`cli.replay-export`）、
+  基线参数/来源/缺失拒绝（`params.*`）、循环轮端能量解析及导入拒绝（`cycle.*` 4 项）与 CLI 计算/错误路径（`cli.cycle-energy`，新增共 5 项）。
 - 这些只证明"测试工况下软件与简化模型的性质"，**不等于整车科学验收**。
 
 ## 6. 要变得"真实"需要什么（摘要，详见 `NEXT_STEPS.md`）

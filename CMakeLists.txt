@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(VEHICLE_DESKTOP "Build Qt desktop prototype" ON)
 option(VEHICLE_ENABLE_GTEST "Build GoogleTest-based tests (requires tools/thirdparty/gtest-install)" OFF)
-add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp src/aero.cpp src/manifest.cpp)
+add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp src/aero.cpp src/manifest.cpp src/cycle.cpp)
 target_include_directories(vehicle_core PUBLIC include)
 if(MSVC)
     target_compile_options(vehicle_core PRIVATE /W4 /utf-8)
@@ -15,12 +15,16 @@ endif()
 # Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
 add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
 target_link_libraries(vehicle_aero_import PUBLIC vehicle_core)
+# Adapter: prescribed speed cycle import (standard library only).
+add_library(vehicle_cycle_import adapters/cycle/cycle_import.cpp)
+target_include_directories(vehicle_cycle_import PUBLIC adapters/cycle)
+target_link_libraries(vehicle_cycle_import PUBLIC vehicle_core)
 # Adapter: versioned baseline parameters (not wired into dynamics).
 add_library(vehicle_baseline_params adapters/params/baseline_params.cpp)
 target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
 target_link_libraries(vehicle_baseline_params PUBLIC vehicle_core)
 add_executable(vehicle_cli src/headless.cpp)
-target_link_libraries(vehicle_cli PRIVATE vehicle_core)
+target_link_libraries(vehicle_cli PRIVATE vehicle_core vehicle_cycle_import)
 if(MINGW)
     target_link_options(vehicle_cli PRIVATE -municode)
 endif()
@@ -69,6 +73,17 @@ if(BUILD_TESTING)
     foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain)
         add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
     endforeach()
+    add_executable(vehicle_cycle_tests tests/cycle_tests.cpp)
+    target_link_libraries(vehicle_cycle_tests PRIVATE vehicle_cycle_import)
+    target_compile_definitions(vehicle_cycle_tests PRIVATE
+        VEHICLE_CYCLE_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/sample-cycle.txt")
+    foreach(name constant_speed_analytic inertia_only_trapezoid power_sign_change_analytic import_rejects)
+        add_test(NAME cycle.${name} COMMAND vehicle_cycle_tests cycle.${name})
+    endforeach()
+    add_test(NAME cli.cycle-energy COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>"
+        "-DSAMPLE=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/sample-cycle.txt"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cycle_cli_test.cmake")
     add_executable(vehicle_params_tests tests/params_tests.cpp)
     target_link_libraries(vehicle_params_tests PRIVATE vehicle_baseline_params)
     target_compile_definitions(vehicle_params_tests PRIVATE
@@ -102,7 +117,8 @@ file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*.cpp" "${CMAKE_SOURCE_DIR}/src/*.hpp"
     "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp"
     "${CMAKE_SOURCE_DIR}/adapters/aero/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/aero/*.hpp"
-    "${CMAKE_SOURCE_DIR}/adapters/params/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/params/*.hpp")
+    "${CMAKE_SOURCE_DIR}/adapters/params/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/params/*.hpp"
+    "${CMAKE_SOURCE_DIR}/adapters/cycle/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/cycle/*.hpp")
 if(CLANG_FORMAT_EXE)
     add_custom_target(format-check
         COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}

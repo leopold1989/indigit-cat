@@ -1,9 +1,36 @@
+#include "cycle_import.hpp"
 #include "vehicle/manifest.hpp"
+#include <charconv>
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <string>
+
+double cycleNumber(std::string_view text, std::string_view option) {
+    if (!text.empty() && text.front() == '+') {
+        text.remove_prefix(1);
+        if (!text.empty() && (text.front() == '+' || text.front() == '-'))
+            throw std::invalid_argument("Invalid numeric sign for " + std::string(option));
+    }
+    double value = 0;
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size() || !std::isfinite(value))
+        throw std::invalid_argument("Invalid finite number for " + std::string(option));
+    return value;
+}
+
+vehicle::cycle::RoadLoad cycleRoadLoad(std::string_view text, double mass) {
+    const auto first = text.find(','), second = text.find(',', first == std::string_view::npos ? 0 : first + 1);
+    if (first == std::string_view::npos || second == std::string_view::npos ||
+        text.find(',', second + 1) != std::string_view::npos)
+        throw std::invalid_argument("--road-load requires exactly A,B,C in SI");
+    return {cycleNumber(text.substr(0, first), "--road-load A"),
+            cycleNumber(text.substr(first + 1, second - first - 1), "--road-load B"),
+            cycleNumber(text.substr(second + 1), "--road-load C"), mass};
+}
 
 template <class Character>
 std::string asciiArgument(const Character* argument) {
@@ -21,7 +48,10 @@ template <class Character>
 int run(int argc, Character** argv) {
     try {
         vehicle::app::Options options;
-        std::filesystem::path output, replayManifest, perfReport;
+        std::filesystem::path output, replayManifest, perfReport, cycleFile;
+        bool cycleMode = false, simulationOptions = false;
+        std::optional<std::string> roadLoad;
+        std::optional<double> mass;
         for (int i = 1; i < argc; ++i) {
             const std::string option = asciiArgument(argv[i]);
             if (option == "--help") {
@@ -33,19 +63,54 @@ int run(int argc, Character** argv) {
                              "[--perf-report file.json]\n"
                              "  writes <output>.manifest.json next to the CSV\n"
                              "vehicle_cli --replay file.csv.manifest.json  (recompute and compare, max normalized "
-                             "difference <= 1e-6)\n";
+                             "difference <= 1e-6)\n"
+                             "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
+                             "  wheel-end energy, SI coefficients; no efficiency/regeneration/5-cycle adjustment;\n"
+                             "  scientific_validation=unvalidated; cannot combine with simulation/replay options\n";
                 return 0;
             }
             if (++i >= argc)
                 throw std::invalid_argument("Missing value for " + option);
-            if (option == "--output")
-                output = std::filesystem::path(argv[i]);
-            else if (option == "--replay")
-                replayManifest = std::filesystem::path(argv[i]);
-            else if (option == "--perf-report")
-                perfReport = std::filesystem::path(argv[i]);
-            else
-                options.emplace_back(option, asciiArgument(argv[i]));
+            if (option == "--cycle-energy") {
+                if (cycleMode)
+                    throw std::invalid_argument("Duplicate --cycle-energy");
+                cycleMode = true;
+                cycleFile = std::filesystem::path(argv[i]);
+            } else if (option == "--road-load") {
+                if (roadLoad)
+                    throw std::invalid_argument("Duplicate --road-load");
+                roadLoad = asciiArgument(argv[i]);
+            } else if (option == "--mass") {
+                if (mass)
+                    throw std::invalid_argument("Duplicate --mass");
+                mass = cycleNumber(asciiArgument(argv[i]), "--mass");
+            } else {
+                simulationOptions = true;
+                if (option == "--output")
+                    output = std::filesystem::path(argv[i]);
+                else if (option == "--replay")
+                    replayManifest = std::filesystem::path(argv[i]);
+                else if (option == "--perf-report")
+                    perfReport = std::filesystem::path(argv[i]);
+                else
+                    options.emplace_back(option, asciiArgument(argv[i]));
+            }
+        }
+        if (cycleMode || roadLoad || mass) {
+            if (simulationOptions)
+                throw std::invalid_argument("--cycle-energy is mutually exclusive with simulation/replay options");
+            if (!cycleMode || cycleFile.empty() || !roadLoad || !mass)
+                throw std::invalid_argument("--cycle-energy requires a file, --road-load A,B,C and --mass kg");
+            const auto load = cycleRoadLoad(*roadLoad, *mass);
+            if (load.equivalentMassKg <= 0)
+                throw std::invalid_argument("--mass must be positive");
+            const auto imported = vehicle::cycle::importCycle(cycleFile);
+            const auto energy = vehicle::cycle::tractiveEnergy(imported.trace, load);
+            std::cout << std::setprecision(17) << "cycle_sha256=" << imported.fileSha256
+                      << "\nduration_s=" << energy.durationS << "\ndistance_m=" << energy.distanceM
+                      << "\npositive_J=" << energy.positiveJ << "\nnegative_J=" << energy.negativeJ
+                      << "\npositive_J_per_m=" << energy.positiveJPerM << "\nscientific_validation=unvalidated\n";
+            return 0;
         }
         if (!replayManifest.empty()) {
             if (!output.empty() || !perfReport.empty() || !options.empty())

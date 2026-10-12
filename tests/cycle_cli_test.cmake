@@ -1,0 +1,67 @@
+# REQ-003 end-to-end CLI check; only synthetic inputs, no vehicle validation.
+function(run_cli expected_code)
+    execute_process(COMMAND "${CLI}" ${ARGN}
+        RESULT_VARIABLE code OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT "${code}" STREQUAL "${expected_code}")
+        message(FATAL_ERROR "CLI exit=${code}, expected=${expected_code}: ${output}${error}")
+    endif()
+    if(expected_code EQUAL 0)
+        file(SHA256 "${SAMPLE}" hash)
+        if(NOT output MATCHES "cycle_sha256=${hash}\n")
+            message(FATAL_ERROR "Missing/wrong original-byte SHA-256: ${output}")
+        endif()
+        foreach(field duration_s distance_m positive_J negative_J positive_J_per_m)
+            if(NOT output MATCHES "\n${field}=([-+0-9.eE]+)\n")
+                message(FATAL_ERROR "Missing numeric ${field}: ${output}")
+            endif()
+            set(${field} "${CMAKE_MATCH_1}")
+        endforeach()
+        # CMake has no floating-point math; precision-17 output may expose
+        # binary rounding. Match tight decimal prefixes, not broad magnitudes.
+        if(NOT duration_s STREQUAL "2"
+            OR NOT distance_m MATCHES "^8\\.(940800000[0-9]*|940799999[0-9]*)$"
+            OR NOT positive_J MATCHES "^894\\.(0800000[0-9]*|0799999[0-9]*)$"
+            OR NOT negative_J STREQUAL "0"
+            OR NOT positive_J_per_m MATCHES "^(100|100\\.0000000[0-9]*|99\\.99999999[0-9]*)$"
+            OR NOT output MATCHES "\nscientific_validation=unvalidated\n$")
+            message(FATAL_ERROR "Unexpected constant-speed cycle result: ${output}")
+        endif()
+    else()
+        if(NOT error MATCHES "Configuration error:|Experiment failed;")
+            message(FATAL_ERROR "Failure has no explicit diagnostic: ${output}${error}")
+        endif()
+        if(output MATCHES "scientific_validation=|positive_J=")
+            message(FATAL_ERROR "Failure produced success-shaped output: ${output}${error}")
+        endif()
+    endif()
+endfunction()
+
+run_cli(0 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000)
+run_cli(0 --mass 1000 --road-load 100,0,0 --cycle-energy "${SAMPLE}")
+foreach(option --output --replay --perf-report --duration --model --powertrain
+               --throttle --brake --initial-speed --wind --ambient --payload
+               --altitude --accessory --tire-pressure --road --steer --crosswind)
+    run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000 "${option}" 1)
+    run_cli(2 "${option}" 1 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000)
+endforeach()
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0)
+run_cli(2 --cycle-energy "${SAMPLE}" --mass 1000)
+run_cli(2 --road-load 100,0,0 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 0)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass -1)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass nan)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass inf)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0,1 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0, --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load nan,0,0 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,inf,0 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,1e999 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000x)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass +-1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000 --mass 1000)
+run_cli(2 --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000 --road-load 100,0,0)
+run_cli(2 --cycle-energy "${SAMPLE}" --cycle-energy "${SAMPLE}" --road-load 100,0,0 --mass 1000)
+run_cli(2 --cycle-energy)
+run_cli(2 --cycle-energy "${CMAKE_CURRENT_LIST_FILE}" --road-load 100,0,0 --mass 1000)
+run_cli(3 --cycle-energy "${SAMPLE}/missing.txt" --road-load 100,0,0 --mass 1000)
