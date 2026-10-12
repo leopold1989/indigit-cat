@@ -1,0 +1,27 @@
+#pragma once
+
+// AeroMap text importer (adapter; standard library only, no Qt). Converts a
+// declared source frame into the domain body frame (X forward, Y left, Z up).
+// Import success is NOT CFD/wind-tunnel validation. See adapters/aero/README.md.
+
+#include "vehicle/aero.hpp"
+
+#include <cstdint>
+#include <filesystem>
+#include <string_view>
+
+namespace vehicle::aero {
+
+inline constexpr std::string_view requiredUnits =
+    "SI;speed=m/s;angle=rad;length=m;area=m2;coefficients=dimensionless";
+
+// FNV-1a 64-bit over raw bytes (identifier, not cryptographic authentication).
+std::uint64_t fnv1a64(std::string_view bytes);
+
+// Throws std::invalid_argument on missing units/frame/reference data, unknown
+// schema/frame/provenance, incomplete/duplicate grids or malformed numbers;
+// std::runtime_error if the file cannot be read.
+AeroMap importAeroMap(const std::filesystem::path& path);
+AeroMap parseAeroMap(std::string_view text);
+
+} // namespace vehicle::aero

@@ -5,13 +5,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(VEHICLE_DESKTOP "Build Qt desktop prototype" ON)
 option(VEHICLE_ENABLE_GTEST "Build GoogleTest-based tests (requires tools/thirdparty/gtest-install)" OFF)
-add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp)
+add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp src/aero.cpp)
 target_include_directories(vehicle_core PUBLIC include)
 if(MSVC)
     target_compile_options(vehicle_core PRIVATE /W4 /utf-8)
 else()
     target_compile_options(vehicle_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+# Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
+add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
+target_link_libraries(vehicle_aero_import PUBLIC vehicle_core)
 add_executable(vehicle_cli src/headless.cpp)
 target_link_libraries(vehicle_cli PRIVATE vehicle_core)
 if(MINGW)
@@ -55,6 +58,13 @@ if(BUILD_TESTING)
                  convergence_order invalid_input)
         add_test(NAME lateral.${name} COMMAND vehicle_lateral_tests ${name})
     endforeach()
+    add_executable(vehicle_aero_tests tests/aero_tests.cpp)
+    target_link_libraries(vehicle_aero_tests PRIVATE vehicle_aero_import)
+    target_compile_definitions(vehicle_aero_tests PRIVATE
+        VEHICLE_AERO_EXAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
+    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain)
+        add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
+    endforeach()
 endif()
 if(BUILD_TESTING AND VEHICLE_ENABLE_GTEST)
     find_package(GTest CONFIG REQUIRED)
@@ -70,7 +80,8 @@ find_program(CLANG_FORMAT_EXE NAMES clang-format HINTS "${CMAKE_SOURCE_DIR}/tool
 find_program(CLANG_TIDY_EXE NAMES clang-tidy HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
 file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*.cpp" "${CMAKE_SOURCE_DIR}/src/*.hpp"
-    "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp")
+    "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp"
+    "${CMAKE_SOURCE_DIR}/adapters/aero/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/aero/*.hpp")
 if(CLANG_FORMAT_EXE)
     add_custom_target(format-check
         COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}
