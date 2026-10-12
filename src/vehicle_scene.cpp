@@ -242,6 +242,7 @@ struct Face {
     bool window;
 };
 using Shell = std::vector<Face>;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
 double hoodHeight(double x) {
     return 1.045 - .165 * std::pow(std::clamp((x - 1.10) / 1.35, 0., 1.), 1.35);
 }
@@ -296,6 +297,7 @@ Vec bodySurface(double x, double t) {
     }
     return {x, y, z};
 }
+#endif
 template <class Surface>
 void patch(Shell& shell, int rows, int columns, Surface surface, bool window = false,
            bool reverse = false) {
@@ -324,6 +326,7 @@ void patch(Shell& shell, int rows, int columns, Surface surface, bool window = f
             shell.push_back(face);
         }
 }
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
 // 9,760 cached quads / 39,040 vertices. Curved sides, bonnet and roof have
 // per-vertex finite-difference normals. There is a real cabin opening below the
 // greenhouse: no opaque bonnet/deck spans the seats in inspection mode.
@@ -384,6 +387,7 @@ const Shell& shellGeometry() {
     }();
     return shell;
 }
+#endif
 // REQ-005: independently authored three-box sedan, no production-car styling.
 // Display-only dimensions [m]; shared wheel anchors are not chassis parameters.
 const Shell& neutralShellGeometry() {
@@ -453,6 +457,7 @@ void drawMesh(const MeshVertex* vertices, std::size_t count) {
     glDisableClientState(GL_NORMAL_ARRAY);
     glDisableClientState(GL_VERTEX_ARRAY);
 }
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
 void drawTrim(bool structure) {
     const Color trim = structure ? Color{.40f, .56f, .66f} : dark;
     // Four arched lips follow the exact side-panel cutout, not a dark box.
@@ -559,6 +564,7 @@ void drawTrim(bool structure) {
     for (double y : {-.28, 0., .28})
         box({-2.43, y, .31}, {.11, .012, .08}, dark);
 }
+#endif
 
 void drawWheelGeometry() {
     constexpr std::array<std::array<double, 2>, 9> profile{{{{.238, -.148}}, {{.302, -.150}}, {{.337, -.123}}, {{.350, -.080}}, {{.350, .080}}, {{.337, .123}}, {{.302, .150}}, {{.238, .148}}, {{.238, -.148}}}};
@@ -1158,7 +1164,12 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     title.setPointSizeF(12);
     title.setBold(true);
     p.setFont(title);
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
     p.drawText(24, 35, neutralBody ? QStringLiteral("中性演示车身 / GENERIC SEDAN") : QStringLiteral("内部原创外形（非商业）"));
+#else
+    (void)neutralBody;
+    p.drawText(24, 35, QStringLiteral("中性演示车身 / GENERIC SEDAN"));
+#endif
     p.setFont(font);
     p.setPen(QColor("#9eb9ce"));
     p.drawText(24, 56, QStringLiteral("程序化示意 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
@@ -1263,11 +1274,8 @@ class HudOverlay final : public QWidget {
 } // namespace
 
 struct VehicleScene::RenderCache {
-    enum List : unsigned { Body,
-                           NeutralBody,
+    enum List : unsigned { NeutralBody,
                            NeutralTrim,
-                           Trim,
-                           GhostTrim,
                            Cabin,
                            Wheel,
                            Caliper,
@@ -1275,23 +1283,36 @@ struct VehicleScene::RenderCache {
                            RwdStructure,
                            AwdStructure,
                            Heat,
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+                           Body,
+                           Trim,
+                           GhostTrim,
+#endif
                            Count };
     GLuint base = 0;
-    std::vector<MeshVertex> opaque, neutralOpaque, sorted;
+    std::vector<MeshVertex> neutralOpaque, sorted;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    std::vector<MeshVertex> opaque;
+#endif
     std::vector<std::size_t> order;
     bool transparentValid = false, lastStructure = false, lastNeutral = false;
     Vec lastEye{}, lastForward{};
 
     bool initialize() {
-        const auto& shell = shellGeometry();
         const auto& neutral = neutralShellGeometry();
-        const auto capacity = std::max(shell.size(), neutral.size());
-        if (shell.empty() || neutral.empty() || capacity > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) / 4)
-            return false;
+        const Shell* geometries[]{&neutral,
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+                                  &shellGeometry()
+#endif
+        };
+        std::size_t capacity = 0;
         // Local display-geometry invariants, not a vehicle validation test.
         // Invalid cached surfaces must fail initialization, not become an
         // apparently successful empty or malformed scientific viewport.
-        for (const auto* geometry : {&shell, &neutral})
+        for (const auto* geometry : geometries) {
+            if (geometry->empty())
+                return false;
+            capacity = std::max(capacity, geometry->size());
             for (const auto& face : *geometry)
                 for (const auto& v : face.vertices) {
                     for (float p : v.position)
@@ -1301,16 +1322,22 @@ struct VehicleScene::RenderCache {
                     if (!std::isfinite(dot(n, n)) || std::abs(dot(n, n) - 1) > 1e-4)
                         return false;
                 }
+        }
+        if (capacity > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) / 4)
+            return false;
         base = glGenLists(Count);
         if (!base)
             return false;
         order.resize(capacity);
         sorted.resize(capacity * 4);
         colors.resize(capacity * 4);
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        const auto& shell = shellGeometry();
         opaque.reserve(shell.size() * 4);
         for (const auto& f : shell)
             if (!f.window)
                 opaque.insert(opaque.end(), f.vertices.begin(), f.vertices.end());
+#endif
         for (const auto& f : neutral)
             if (!f.window)
                 neutralOpaque.insert(neutralOpaque.end(), f.vertices.begin(), f.vertices.end());
@@ -1319,6 +1346,7 @@ struct VehicleScene::RenderCache {
             draw();
             glEndList();
         };
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
         compile(Body, [&] {
             // Glossier automotive paint: stronger, tighter specular highlight.
             color(blue);
@@ -1328,12 +1356,13 @@ struct VehicleScene::RenderCache {
             drawMesh(opaque.data(), opaque.size());
         });
         compile(Trim, [] { drawTrim(false); });
+        compile(GhostTrim, [] { drawTrim(true); });
+#endif
         compile(NeutralBody, [&] {
             material(blue, 48);
             drawMesh(neutralOpaque.data(), neutralOpaque.size());
         });
         compile(NeutralTrim, [] { drawNeutralTrim(); });
-        compile(GhostTrim, [] { drawTrim(true); });
         compile(Cabin, [] { drawCabin(); });
         compile(Wheel, [] { drawWheelGeometry(); });
         compile(Caliper, [] {
@@ -1350,9 +1379,15 @@ struct VehicleScene::RenderCache {
     }
     void call(List list) const { glCallList(base + list); }
     void shell(bool structure, bool neutral, Vec eye, Vec forward) {
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
         if (!structure)
             call(neutral ? NeutralBody : Body);
         const auto& faces = neutral ? neutralShellGeometry() : shellGeometry();
+#else
+        if (!structure)
+            call(NeutralBody);
+        const auto& faces = neutralShellGeometry();
+#endif
         // Mesh-sized retained buffers: no fixed768 overflow and no allocation
         // or normal/geometry recomputation during painting. Only camera/mode
         // changes re-sort; pause and ordinary snapshot updates reuse the order.
@@ -1721,8 +1756,12 @@ void VehicleScene::paintGL() {
         }
     }
     renderCache_->shell(showStructure, neutralBody, eye, forward);
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
     renderCache_->call(neutralBody ? Cache::NeutralTrim : showStructure ? Cache::GhostTrim
                                                                         : Cache::Trim);
+#else
+    renderCache_->call(Cache::NeutralTrim);
+#endif
     if (showThermal && ext) {
         for (std::size_t axle = 0; axle < 2; ++axle)
             for (double y : {-wheelY, wheelY})

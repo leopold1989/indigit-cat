@@ -63,12 +63,20 @@ class SimulationSession {
         Snapshot motion;
         std::optional<vehicle::ExtendedSnapshot> extended;
     };
+    struct Recording {
+        Frame frame;
+        std::vector<Snapshot> records;
+        std::vector<vehicle::ExtendedSnapshot> extendedRecords;
+        std::vector<vehicle::app::AuditEvent> events;
+    };
     explicit SimulationSession(Config config, std::optional<vehicle::ExtendedConfig> extended = {})
         : config_(config), extendedConfig_(std::move(extended)) {
         if (extendedConfig_)
             publish(vehicle::ExtendedExperiment(*extendedConfig_).snapshot(), true);
         else
             publish(vehicle::Experiment(config).snapshot(), true);
+        // Reset creates a new frozen experiment and a new audit timeline.
+        events_.push_back({0, 0, "Reset"});
         worker_ = std::jthread([this](std::stop_token stop) { run(stop); });
     }
     ~SimulationSession() {
@@ -105,6 +113,14 @@ class SimulationSession {
         std::lock_guard lock(mutex_);
         return extendedRecords_;
     }
+    Recording recording() const {
+        std::lock_guard lock(mutex_);
+        if (latest_.motion.status == RunStatus::Running || !commands_.empty() || commandsInFlight_)
+            throw std::runtime_error("Export requires a stable paused/terminal boundary with no pending commands");
+        if (latest_.motion.status == RunStatus::Failed || !error_.empty())
+            throw std::runtime_error("Cannot export a failed solver session as replayable");
+        return {latest_, records_, extendedRecords_, events_};
+    }
     // Opt-in operation-feedback instrumentation (ACCEPTANCE §3): for every
     // applied command, ms from command() enqueue to the publish of the state
     // at the next safe public-step boundary. Measurement only; never feeds
@@ -120,7 +136,18 @@ class SimulationSession {
     }
 
   private:
-    void publish(const Snapshot& snapshot, bool record) {
+    void audit(const Snapshot& snapshot, std::optional<Command> applied) {
+        if (!applied)
+            return;
+        if (events_.size() >= 60002)
+            throw std::runtime_error("Scientific audit recording capacity exceeded");
+        constexpr const char* names[]{"Start", "Pause", "Step"};
+        const auto size = extendedConfig_ ? extendedRecords_.size() : records_.size();
+        events_.push_back({snapshot.timeS, static_cast<std::uint64_t>(size - 1),
+                           names[static_cast<unsigned>(*applied)]});
+        --commandsInFlight_;
+    }
+    void publish(const Snapshot& snapshot, bool record, std::optional<Command> applied = {}) {
         std::lock_guard lock(mutex_);
         latest_.motion = snapshot;
         if (record) {
@@ -128,8 +155,9 @@ class SimulationSession {
                 throw std::runtime_error("Scientific recording capacity exceeded");
             records_.push_back(snapshot);
         }
+        audit(snapshot, applied);
     }
-    void publish(const vehicle::ExtendedSnapshot& snapshot, bool record) {
+    void publish(const vehicle::ExtendedSnapshot& snapshot, bool record, std::optional<Command> applied = {}) {
         std::lock_guard lock(mutex_);
         latest_ = Frame{snapshot.motion, snapshot};
         if (record) {
@@ -137,6 +165,7 @@ class SimulationSession {
                 throw std::runtime_error("Scientific recording capacity exceeded");
             extendedRecords_.push_back(snapshot);
         }
+        audit(snapshot.motion, applied);
     }
     template <class Backend>
     void runBackend(Backend experiment, std::stop_token stop) {
@@ -153,22 +182,21 @@ class SimulationSession {
                 if (motion().status != RunStatus::Running && commands_.empty())
                     wake_.wait(lock, [&] { return stop.stop_requested() || !commands_.empty(); });
                 commands.swap(commands_);
+                commandsInFlight_ += commands.size();
             }
             if (stop.stop_requested())
                 break;
             for (const auto& [command, issued] : commands) {
-                if (motion().status == RunStatus::Completed)
-                    continue;
                 if (command == Command::Start)
                     experiment.start();
                 else if (command == Command::Pause) {
                     if (motion().status == RunStatus::Running)
                         experiment.pause();
-                } else if (motion().status != RunStatus::Running) {
+                } else if (motion().status != RunStatus::Running && motion().status != RunStatus::Completed) {
                     experiment.step();
                     publish(experiment.snapshot(), true);
                 }
-                publish(experiment.snapshot(), false);
+                publish(experiment.snapshot(), false, command);
                 std::lock_guard lock(mutex_);
                 if (recordLatency_)
                     latenciesMs_.push_back(std::chrono::duration<double, std::milli>(
@@ -207,6 +235,8 @@ class SimulationSession {
     Frame latest_;
     std::vector<Snapshot> records_;
     std::vector<vehicle::ExtendedSnapshot> extendedRecords_;
+    std::vector<vehicle::app::AuditEvent> events_;
+    std::size_t commandsInFlight_ = 0;
     std::deque<std::pair<Command, std::chrono::steady_clock::time_point>> commands_;
     bool recordLatency_ = false;
     std::vector<double> latenciesMs_;
@@ -291,7 +321,7 @@ class SpeedPlot : public QWidget {
 class MainWindow : public QMainWindow {
   public:
     MainWindow() {
-        setWindowTitle(QStringLiteral("数字汽车 · G80 风格多因素研究原型"));
+        setWindowTitle(QStringLiteral("数字汽车 · 多因素研究原型"));
         resize(1480, 960);
         auto* root = new QWidget;
         setCentralWidget(root);
@@ -299,7 +329,11 @@ class MainWindow : public QMainWindow {
         auto* title = new QLabel(QStringLiteral("数字汽车  /  VEHICLE DYNAMICS LAB"));
         title->setStyleSheet("font-size:24px;font-weight:700;color:#e3effa;padding:8px;");
         layout->addWidget(title);
-        auto* warning = new QLabel(QStringLiteral("默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡，非 M xDrive 标定。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        auto* warning = new QLabel(QStringLiteral("默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
+#else
+        auto* warning = new QLabel(QStringLiteral("仅中性演示车身 / 非厂家 CAD。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
+#endif
         warning->setWordWrap(true);
         warning->setStyleSheet("background:#3b3020;color:#f6cd85;padding:12px;border-radius:6px;");
         layout->addWidget(warning);
@@ -382,11 +416,15 @@ class MainWindow : public QMainWindow {
             dialog.exec();
         });
         auto* views = new QHBoxLayout;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* bodyLabel = new QLabel(QStringLiteral("车身："));
         bodyStyle_ = new QComboBox;
         bodyStyle_->addItems({QStringLiteral("中性演示（默认）"), QStringLiteral("内部原创外形（非商业）")});
         views->addWidget(bodyLabel);
         views->addWidget(bodyStyle_);
+#else
+        views->addWidget(new QLabel(QStringLiteral("车身：中性演示")));
+#endif
         auto* air = new QCheckBox(QStringLiteral("气流"));
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
@@ -412,10 +450,12 @@ class MainWindow : public QMainWindow {
         right->addLayout(cards);
         right->addLayout(views);
         scene_ = new VehicleScene;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
         connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->neutralBody = index == 0;
             scene_->update();
         });
+#endif
         right->addWidget(scene_, 1);
         forces_ = new QLabel;
         forces_->setWordWrap(true);
@@ -525,12 +565,14 @@ class MainWindow : public QMainWindow {
                     throw std::runtime_error("Bodywork screenshot save failed");
                 if (!grab().save(QDir(directory).filePath("neutral-body.png")))
                     throw std::runtime_error("Neutral body screenshot save failed");
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
                 bodyStyle_->setCurrentIndex(1);
                 scene_->repaint();
                 if (!grab().save(QDir(directory).filePath("original-body.png")))
                     throw std::runtime_error("Original body screenshot save failed");
                 bodyStyle_->setCurrentIndex(0);
                 scene_->repaint();
+#endif
                 // Software evidence of the displayed ledger, not a data/model validation.
                 QSaveFile ledger(QDir(directory).filePath("provenance-ledger.txt"));
                 const auto ledgerBytes = provenanceLedger().toUtf8();
@@ -547,6 +589,7 @@ class MainWindow : public QMainWindow {
                     throw std::runtime_error("Interior screenshot save failed");
                 scene_->setInspectionView(0);
                 QJsonObject report{{"passed", okay}, {"opengl_valid", scene_->isValid()}, {"frames", static_cast<int>(scene_->frameCount)}, {"time_s", state.timeS}, {"speed_m_s", state.speedMps}, {"single_step_verified", advanced}, {"pause_frame_frozen", pauseFrozen_}, {"validation", "unvalidated"}, {"error", QString::fromStdString(session_->error())}};
+                report.insert("original_body_available", bool(VEHICLE_INTERNAL_ORIGINAL_BODY));
                 if (const auto e = session_->frame().extended) {
                     report.insert("model", "extended");
                     report.insert("front_tire_K", e->axles[0].tireTemperatureK);
@@ -843,11 +886,15 @@ class MainWindow : public QMainWindow {
         return text;
     }
     void exportCsv(const QString& path) {
+        const auto recording = session_->recording();
+        const auto count = session_->extendedConfig() ? recording.extendedRecords.size() : recording.records.size();
+        if (!count)
+            throw std::runtime_error("No accepted initialization record to export");
         // Stage and atomically commit the CSV so failed exports never replace an existing result.
         QSaveFile file(path);
         if (!file.open(QIODevice::WriteOnly))
             throw std::runtime_error(file.errorString().toStdString());
-        QTemporaryFile temporary(QFileInfo(path).absolutePath() + "\\vehicle-record-XXXXXX.csv");
+        QTemporaryFile temporary(QDir(QFileInfo(path).absolutePath()).filePath("vehicle-record-XXXXXX.csv"));
         if (!temporary.open())
             throw std::runtime_error(temporary.errorString().toStdString());
         temporary.close();
@@ -855,12 +902,12 @@ class MainWindow : public QMainWindow {
             const std::filesystem::path output(temporary.fileName().toStdWString());
             if (session_->extendedConfig()) {
                 vehicle::storage::ExtendedCsvWriter writer(output, *session_->extendedConfig());
-                for (const auto& record : session_->extendedRecords())
+                for (const auto& record : recording.extendedRecords)
                     writer.write(record);
                 writer.close();
             } else {
                 vehicle::storage::CsvWriter writer(output, session_->config());
-                for (const auto& record : session_->records())
+                for (const auto& record : recording.records)
                     writer.write(record);
                 writer.close();
             }
@@ -878,17 +925,19 @@ class MainWindow : public QMainWindow {
             throw std::runtime_error(file.errorString().toStdString());
         if (!temporary.remove())
             throw std::runtime_error("Exported CSV; temporary-file cleanup failed");
-        // Same application-layer manifest as vehicle_cli. Interactive GUI
-        // commands (pause/step/parameter edits) are not recorded as events
-        // yet, so a desktop manifest is explicitly not replayable.
+        // Preserve original duration and every SI config bit. Commands are
+        // audit-only; accepted-step count defines the stable replay boundary.
         vehicle::app::RunRequest request;
         request.config = session_->config();
         if (const auto extended = session_->extendedConfig()) {
             request.extendedModel = true;
             request.extended = *extended;
         }
+        request.stopAfterSteps = static_cast<std::uint64_t>(count - 1);
         auto manifest = vehicle::app::describe(request, "desktop");
-        switch (session_->snapshot().status) {
+        manifest.options = vehicle::app::frozenOptions(request);
+        manifest.events = recording.events;
+        switch (recording.frame.motion.status) {
         case RunStatus::Completed:
             manifest.executionStatus = "completed";
             break;
@@ -898,8 +947,8 @@ class MainWindow : public QMainWindow {
         default:
             manifest.executionStatus = "partial (exported before completion)";
         }
-        manifest.replayable = false;
-        manifest.replayNote = "interactive session: GUI command events are not recorded; replay unsupported";
+        manifest.replayable = true;
+        manifest.replayNote = "frozen SI config and accepted-step prefix; command events are audit only";
         const std::filesystem::path csv(path.toStdWString());
         vehicle::app::attachCsv(manifest, csv);
         vehicle::app::writeManifest(manifest, vehicle::app::manifestPathFor(csv));
@@ -963,7 +1012,7 @@ class MainWindow : public QMainWindow {
                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
                                                           .arg(e.engineHeatInputW, 0, 'f', 0);
             const QString drivetrain = scene_->electric ? QStringLiteral("后驱 / 单速（EV）")
-                                                        : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或 M xDrive 控制")
+                                                        : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
                                                               .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
                                                               .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
             detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
@@ -989,7 +1038,10 @@ class MainWindow : public QMainWindow {
         }
     }
     std::unique_ptr<SimulationSession> session_;
-    QComboBox *powertrain_, *scenario_, *model_, *road_, *bodyStyle_;
+    QComboBox *powertrain_, *scenario_, *model_, *road_;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    QComboBox* bodyStyle_;
+#endif
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
     QGroupBox* bodyGroup_;
