@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 
@@ -71,7 +72,114 @@ void manifestRoundtrip() {
     require(rejected, "manifest missing required keys must be rejected");
 }
 
+void replayCsvSemantics() {
+    for (const auto& options : {Options{{"--duration", "0.01"}},
+                                Options{{"--model", "extended"}, {"--duration", "0.01"}},
+                                Options{{"--model", "extended"}, {"--powertrain", "combustion"}, {"--duration", "0.01"}}}) {
+        const auto directory = scratch("csv-semantics");
+        const auto path = record(directory, options);
+        const auto csv = directory / "run.csv";
+        auto manifest = readManifest(path);
+        std::ifstream input(csv, std::ios::binary);
+        const std::string original((std::istreambuf_iterator<char>(input)), {});
+        require(!input.bad(), "read recorded CSV bytes");
+        input.close();
+        std::string lf;
+        for (std::size_t i = 0; i < original.size(); ++i) {
+            if (original[i] == '\r' && i + 1 < original.size() && original[i + 1] == '\n')
+                continue;
+            lf += original[i];
+        }
+        const auto writeCsv = [&](const std::string& bytes, bool refreshHash = true) {
+            std::ofstream output(csv, std::ios::binary | std::ios::trunc);
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            output << bytes;
+            output.close();
+            if (refreshHash) {
+                attachCsv(manifest, csv);
+                writeManifest(manifest, path);
+            }
+        };
+        const auto lineEndings = [](const std::string& text, const std::string& ending) {
+            std::string bytes;
+            for (const char ch : text)
+                bytes += ch == '\n' ? ending : std::string(1, ch);
+            return bytes;
+        };
+        for (const std::string ending : {"\n", "\r\n"}) {
+            auto bytes = lineEndings(lf, ending);
+            writeCsv(bytes, false);
+            if (bytes != original) {
+                const auto tampered = replay(path);
+                require(!tampered.hashMatches && !tampered.passed, "line-ending changes still invalidate the byte hash");
+            }
+            writeCsv(bytes);
+            const auto result = replay(path);
+            require(result.hashMatches && result.structureMatches && result.passed && result.maxNormalizedDifference == 0,
+                    "LF/CRLF comments, columns and numeric/empty cells must replay identically");
+            bytes.resize(bytes.size() - ending.size());
+            writeCsv(bytes);
+            require(replay(path).passed, "final CSV row without a line ending must replay");
+            // Restore the original manifest hash for the next stale-hash check.
+            writeCsv(original);
+        }
+        const auto header = lf.find("\ntime_s,");
+        require(header != std::string::npos, "CSV column header exists");
+        const auto rowStart = lf.find('\n', header + 1) + 1;
+        const auto rowEnd = lf.find('\n', rowStart);
+        const auto lastComma = lf.rfind(',', rowEnd);
+        require(lastComma >= rowStart && lastComma < rowEnd, "CSV final cell exists");
+        for (const std::string ending : {"\n", "\r\n"}) {
+            auto empty = lf;
+            empty.erase(lastComma + 1, rowEnd - lastComma - 1);
+            writeCsv(lineEndings(empty, ending));
+            const auto result = replay(path);
+            require(result.hashMatches && result.structureMatches && !result.passed,
+                    "trailing empty cell is present but cannot match a numeric cell");
+        }
+        const auto requireRejected = [&](const std::string& bad) {
+            writeCsv(bad);
+            bool rejected = false;
+            try {
+                replay(path);
+            } catch (const std::runtime_error&) {
+                rejected = true;
+            }
+            require(rejected, "malformed CSV cells/rows must be rejected");
+            require(!fs::exists(directory / "run.csv.replay.tmp"), "failed replay temporary removed");
+        };
+        for (const std::string cell : {"invalid", "nan", "1 ", "1\r2", "1\r\r"}) {
+            auto bad = lf;
+            bad.replace(lastComma + 1, rowEnd - lastComma - 1, cell);
+            requireRejected(bad);
+        }
+        auto loneCr = lf;
+        loneCr.back() = '\r';
+        requireRejected(loneCr);
+        auto blankRow = lf;
+        blankRow.insert(rowStart, "\n");
+        requireRejected(blankRow);
+        for (const bool extraColumn : {false, true}) {
+            auto bad = lf;
+            if (extraColumn)
+                bad.insert(rowEnd, ",0");
+            else
+                bad.erase(lastComma, rowEnd - lastComma);
+            requireRejected(bad);
+        }
+        for (const auto position : {std::size_t{2}, header + 2}) {
+            auto changed = lf;
+            changed[position] = 'X';
+            writeCsv(changed);
+            const auto result = replay(path);
+            require(result.hashMatches && !result.structureMatches && !result.passed,
+                    "changed comments/columns must fail even with a matching hash");
+        }
+    }
+}
+
 void replayDeterminism() {
+    replayCsvSemantics();
     for (const auto& options : {Options{{"--duration", "0.5"}},
                                 Options{{"--model", "extended"}, {"--duration", "0.5"}, {"--steer", "3"}, {"--crosswind", "8"}}}) {
         const auto directory = scratch("replay");
