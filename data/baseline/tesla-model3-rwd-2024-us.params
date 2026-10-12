@@ -8,7 +8,7 @@ name	value	unit	provenance	source
 drive	Rear-Wheel Drive	text	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
 transmission	Automatic (A1)	text	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
 motor_description	192 kW ACPM 3-Phase	text	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
-rear_motor_rated_power	192000	W	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); EPA motor label 192 kW, converted to W (not a peak/torque map)
+epa_motor_label_power	192000	W	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); EPA evMotor label 192 kW, converted to W; EPA does not define it as rated, continuous or peak power
 epa_combined_consumption	569.2376521	J/m	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); converted from combE kWh/100mi (25.4472*3.6e6/160934.4)
 epa_range	437741.568	m	official_spec	fueleconomy.gov vehicles.csv id=47909 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); converted from range mi (272*1609.344)
 curb_mass	missing	kg	-	-

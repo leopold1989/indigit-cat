@@ -71,6 +71,12 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 - 闲置：`ux-designer` 按计划未启用；`requirements-analyst` 与 `twin-validation-pm` 暂不合并，待第二轮试运行后再评估。
 - 阶段 A 第一项任务：重新执行 D4–D6 的跨家族复核（原复核结果未读取即丢失）。**已完成（2026-10-12）**：`simulation-reviewer`（kimi-k3，high）复核 `b9520ed..dd34fd9` 实际 diff，结论"无高置信缺陷"；备注 `--replay` 只证明同一二进制的确定性与篡改检测，不证明跨平台复现（文档已如实限定）。这是代码复核（把关 1），不是科学验证。
 
+### 2.9 阶段 A 进度（2026-10-12，agent 自主决策）
+- 已完成：D4–D6 跨家族复核；`vcpkg_installed/` 移出版本库；基线身份冻结为美国 2024 款 Model 3 RWD / 330i Sedan RWD；`data/baseline/*.params` 参数文件（仅 EPA `official_spec` 字段，其余为缺失）+ 标准库加载器 + 3 项 `params.*` CTest（Linux 48/48）；`tools/verify-baseline-epa.py` 可重复核对转录。
+- 复核：`simulation-reviewer`（kimi-k3，high）发现 2 项：①转录核对不可复现 → 新增核对脚本；②`rear_motor_rated_power` 越界解读 EPA 标签 → 改名为 `epa_motor_label_power`。均已处理。
+- 只能由所有者处理的事项见 `docs/OWNER_ACTIONS.md`（O-001…O-005）。
+- 下一步（agent）：拿到 O-004 后填入试验质量与 A/B/C，并让纵向模型可选读取参数文件（新需求 REQ-002）；在此之前准备 EPA 城市/公路循环（UDDS/HWFET）工况输入与能耗计算口径（REQ-003），为第一张证据卡做好除数据外的全部准备。
+
 ## 3. 通用规则
 
 - 小任务直接做；物理改动先 `physics-architect` 定稿；完成后由不同模型家族 reviewer 复核（`docs/AGENT_AUTOREVIEW.md`）。

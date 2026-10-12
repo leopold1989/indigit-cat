@@ -115,7 +115,7 @@ void baselineFilesValid() {
     require(entry(tesla, "transmission").value == "Automatic (A1)" &&
                 entry(tesla, "motor_description").value == "192 kW ACPM 3-Phase",
             "Tesla EPA labels");
-    near(tesla, "rear_motor_rated_power", 192000);
+    near(tesla, "epa_motor_label_power", 192000);
     near(tesla, "epa_combined_consumption", 25.4472 * 3.6e6 / 160934.4, 1e-9);
     near(tesla, "epa_range", 272 * 1609.344);
     require(entry(tesla, "epa_combined_consumption").unit == "J/m", "consumption stored in SI");

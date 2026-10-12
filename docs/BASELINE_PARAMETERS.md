@@ -63,10 +63,10 @@ Phase A “参数文件入库”使用 `vehicle-baseline-params-1`：身份头�
 
 | 参数文件 | 冻结身份（agent 决策：`docs/STRATEGY.md` §5） | `official_spec` 字段 | 缺项 |
 |---|---|---|---|
-| `data/baseline/tesla-model3-rwd-2024-us.params` | US / 2024 / Tesla Model 3 RWD；EPA id 47909 | 6 项：后驱、Automatic (A1)、192 kW ACPM 3-Phase 电机标签、标签功率 192000 W、综合标签能耗 569.2376521 J/m、标签续航 437741.568 m | 16 项：整备/试验质量、轴距/轮距、质心高度/轴荷比例、CdA、轮胎规格/滚动半径、滑行阻力 A/B/C、主减速比、电池可用能量、电机峰值扭矩 |
+| `data/baseline/tesla-model3-rwd-2024-us.params` | US / 2024 / Tesla Model 3 RWD；EPA id 47909 | 6 项：后驱、Automatic (A1)、192 kW ACPM 3-Phase 电机标签、EPA 电机标签功率 `epa_motor_label_power` 192000 W（EPA 未定义为额定/持续/峰值功率）、综合标签能耗 569.2376521 J/m、标签续航 437741.568 m | 16 项：整备/试验质量、轴距/轮距、质心高度/轴荷比例、CdA、轮胎规格/滚动半径、滑行阻力 A/B/C、主减速比、电池可用能量、电机峰值扭矩 |
 | `data/baseline/bmw-330i-sedan-rwd-2024-us.params` | US / 2024 / BMW 330i Sedan RWD；EPA id 46656（原始车型名 330i Sedan，drive 为 Rear-Wheel Drive） | 7 项：后驱、Automatic (S8)、由 S8 得到 8 挡、2.0 L 换算为 0.002 m3、4 缸、涡轮增压（tCharger=T）、Premium 燃料标签 | 18 项：同上质量/几何/轴荷/CdA/轮胎/滑行阻力/主减速比，另有挡位传动比、发动机峰值功率/扭矩及扭矩曲线 |
 
-已用 Python `csv` 对照本地 `car-data/epa/vehicles.csv` 的两条记录；出处携带 EPA id 与归档
+转录核对可重复执行：`python3 tools/verify-baseline-epa.py`（校验归档 CSV 的 SHA-256，并从 id 47909/46656 原始行重算每个 EPA 字段，2026-10-12 输出 OK、退出码 0）；出处携带 EPA id 与归档
 SHA-256 `33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a`。
 Tesla 能耗换算为 `25.4472 * 3.6e6 / 160934.4 = 569.237652111… J/m`，
 续航换算为 `272 * 1609.344 = 437741.568 m`；出处保留原值/单位与换算说明。

@@ -23,7 +23,7 @@ const std::map<std::string_view, std::string_view> expectedUnits{
     {"drive", "text"},
     {"transmission", "text"},
     {"motor_description", "text"},
-    {"rear_motor_rated_power", "W"},
+    {"epa_motor_label_power", "W"},
     {"epa_combined_consumption", "J/m"},
     {"epa_range", "m"},
     {"curb_mass", "kg"},
