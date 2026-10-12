@@ -225,6 +225,10 @@ CsvTable readCsv(const std::filesystem::path& path) {
     std::string line;
     bool haveColumns = false;
     while (std::getline(stream, line)) {
+        // Binary input retains CR from CRLF. Remove only that line terminator,
+        // not cell whitespace or a lone CR on an unterminated final line.
+        if (!stream.eof() && !line.empty() && line.back() == '\r')
+            line.pop_back();
         if (!haveColumns && line.rfind("#", 0) == 0) {
             table.headerLines.push_back(line);
             continue;
@@ -233,6 +237,9 @@ CsvTable readCsv(const std::filesystem::path& path) {
         std::stringstream fields(line);
         for (std::string cell; std::getline(fields, cell, ',');)
             cells.push_back(cell);
+        // getline does not emit the empty field after a final delimiter.
+        if (!line.empty() && line.back() == ',')
+            cells.emplace_back();
         if (!haveColumns) {
             table.columns = cells;
             haveColumns = true;

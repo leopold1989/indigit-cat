@@ -1,0 +1,4 @@
+car-data/epa/cycles/*.txt -text
+car-data/epa/test-car-list/*.xlsx binary
+# Preserve the archived vehicles.csv blob bytes for SHA-256 verification.
+car-data/epa/vehicles.csv -text
