@@ -76,7 +76,7 @@ class SimulationSession {
         std::lock_guard lock(mutex_);
         if (commands_.size() >= 32)
             throw std::runtime_error("Command queue full");
-        commands_.push_back(command);
+        commands_.push_back({command, std::chrono::steady_clock::now()});
         wake_.notify_all();
     }
     Snapshot snapshot() const {
@@ -100,6 +100,19 @@ class SimulationSession {
     std::vector<vehicle::ExtendedSnapshot> extendedRecords() const {
         std::lock_guard lock(mutex_);
         return extendedRecords_;
+    }
+    // Opt-in operation-feedback instrumentation (ACCEPTANCE §3): for every
+    // applied command, ms from command() enqueue to the publish of the state
+    // at the next safe public-step boundary. Measurement only; never feeds
+    // the solver.
+    void setLatencyRecording(bool enabled) {
+        std::lock_guard lock(mutex_);
+        recordLatency_ = enabled;
+        latenciesMs_.clear();
+    }
+    std::vector<double> latenciesMs() const {
+        std::lock_guard lock(mutex_);
+        return latenciesMs_;
     }
 
   private:
@@ -130,7 +143,7 @@ class SimulationSession {
                 return experiment.snapshot().motion;
         };
         while (!stop.stop_requested()) {
-            std::deque<Command> commands;
+            std::deque<std::pair<Command, std::chrono::steady_clock::time_point>> commands;
             {
                 std::unique_lock lock(mutex_);
                 if (motion().status != RunStatus::Running && commands_.empty())
@@ -139,7 +152,7 @@ class SimulationSession {
             }
             if (stop.stop_requested())
                 break;
-            for (const auto command : commands) {
+            for (const auto& [command, issued] : commands) {
                 if (motion().status == RunStatus::Completed)
                     continue;
                 if (command == Command::Start)
@@ -152,6 +165,11 @@ class SimulationSession {
                     publish(experiment.snapshot(), true);
                 }
                 publish(experiment.snapshot(), false);
+                std::lock_guard lock(mutex_);
+                if (recordLatency_)
+                    latenciesMs_.push_back(std::chrono::duration<double, std::milli>(
+                                               std::chrono::steady_clock::now() - issued)
+                                               .count());
             }
             if (motion().status == RunStatus::Running) {
                 const auto deadline = std::chrono::steady_clock::now() + 10ms;
@@ -185,7 +203,9 @@ class SimulationSession {
     Frame latest_;
     std::vector<Snapshot> records_;
     std::vector<vehicle::ExtendedSnapshot> extendedRecords_;
-    std::deque<Command> commands_;
+    std::deque<std::pair<Command, std::chrono::steady_clock::time_point>> commands_;
+    bool recordLatency_ = false;
+    std::vector<double> latenciesMs_;
     std::string error_;
     std::jthread worker_;
 };
@@ -513,6 +533,55 @@ class MainWindow : public QMainWindow {
     // and records the CPU wall time of VehicleScene::paintGL per frame, then
     // writes frames.csv for tools/perf/analyze-frames.ps1. Presentation only;
     // does not advance a different model or change rendering behaviour.
+    void latencyBench(const QString& directory, int samples) {
+        if (!QDir().mkpath(directory))
+            throw std::runtime_error("Cannot create latency directory");
+        if (samples <= 0)
+            throw std::invalid_argument("--latency-samples must be positive");
+        QTimer::singleShot(600, this, [this] { autostart(); });
+        auto* issue = new QTimer(this);
+        auto issued = std::make_shared<int>(0);
+        connect(issue, &QTimer::timeout, this, [this, issue, issued, samples, directory] {
+            if (!session_->error().empty() || session_->snapshot().status == RunStatus::Completed) {
+                issue->stop();
+                qCritical("Latency bench aborted: experiment failed or completed early");
+                QApplication::exit(4);
+                return;
+            }
+            if (*issued < samples) {
+                // Alternate Pause/Start from the GUI thread; each is one sample.
+                session_->command(*issued % 2 == 0 ? SimulationSession::Command::Pause
+                                                   : SimulationSession::Command::Start);
+                ++*issued;
+                return;
+            }
+            const auto latencies = session_->latenciesMs();
+            if (static_cast<int>(latencies.size()) < samples)
+                return; // Wait for the worker to apply the last commands.
+            issue->stop();
+            try {
+                QSaveFile csv(QDir(directory).filePath("latency.csv"));
+                if (!csv.open(QIODevice::WriteOnly))
+                    throw std::runtime_error("Latency CSV open failed");
+                QString out = QStringLiteral("# operation feedback: ms from GUI command() enqueue to publish at next safe public-step boundary; alternating Pause/Start\nsample,command,latency_ms\n");
+                for (int i = 0; i < samples; ++i)
+                    out += QStringLiteral("%1,%2,%3\n").arg(i).arg(i % 2 == 0 ? QStringLiteral("pause") : QStringLiteral("start")).arg(latencies[static_cast<std::size_t>(i)], 0, 'f', 6);
+                const QByteArray bytes = out.toUtf8();
+                if (csv.write(bytes) != bytes.size() || !csv.commit())
+                    throw std::runtime_error("Latency CSV write failed");
+                QApplication::exit(0);
+            } catch (const std::exception& error) {
+                qCritical("Latency bench failed: %s", error.what());
+                QApplication::exit(4);
+            }
+        });
+        QTimer::singleShot(1000, this, [this, issue] {
+            session_->setLatencyRecording(true); // after the autostart command was applied
+            issue->start(5);
+        });
+        QTimer::singleShot(300000, this, [] { QApplication::exit(5); });
+    }
+
     void bench(const QString& directory, int frames, int width, int height) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create bench directory");
@@ -800,6 +869,19 @@ int main(int argc, char** argv) {
         if (scenario >= 0 && scenario + 1 < arguments.size())
             window.useScenario(QString(arguments[scenario + 1]).toInt());
         const int smoke = arguments.indexOf("--smoke-dir");
+        const int latency = arguments.indexOf("--latency-dir");
+        if (latency >= 0) {
+            if (latency + 1 >= arguments.size()) {
+                qCritical("--latency-dir requires a directory");
+                return 4;
+            }
+            int samples = 1000;
+            const int count = arguments.indexOf("--latency-samples");
+            if (count >= 0 && count + 1 < arguments.size())
+                samples = QString(arguments[count + 1]).toInt();
+            window.latencyBench(arguments[latency + 1], samples);
+            return app.exec();
+        }
         const int bench = arguments.indexOf("--bench-dir");
         if (bench >= 0) {
             // Argument errors go to stderr and exit: a modal dialog would block automation.
