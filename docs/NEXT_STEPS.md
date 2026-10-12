@@ -47,6 +47,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 
 ### 2.2 CI 复测 W1 新用例（`build-runner`）
 - 触发 `windows-build.yml`，确认 45/45 与 Windows 下 `manifest`/`--replay` 的 Unicode 路径（`cli.unicode-export` 已写清单）。
+- 现状（2026-10-12）：由 Copilot 推送触发的运行（run 38201624475）状态为 `action_required`，需仓库所有者在 Actions 页面批准后才会执行；**Windows 45/45 尚未在 CI 确认**。
 
 ### 2.3 基线冻结（`reference-researcher`，gpt-6-luna，medium；**需用户**）
 - 用户指定 330i 市场/年款后，按 `docs/BASELINE_PARAMETERS.md` 收集带来源等级的参数；随后 `cpp-implementer` 写版本化参数文件（D5.3 顺延），参数哈希进入清单。
@@ -68,7 +69,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 - 有效之处：EVD 模板的"车辆身份核对"在实现前拦下了问题——Argonne D3 归档车辆是 2020 款双电机长续航四驱，与 RWD 基线不符，且无原始时序；结论如实为"未验证"。
 - 失真风险：`claude-opus-5` 未在本账号目录中核实，两个新角色暂用 `grok-4.7`；新角色尚未注册为 Copilot CLI 原生 profile（需在用户机器上的 `.github/agents/` 添加）。
 - 闲置：`ux-designer` 按计划未启用；`requirements-analyst` 与 `twin-validation-pm` 暂不合并，待第二轮试运行后再评估。
-- 阶段 A 第一项任务：重新执行 D4–D6 的跨家族复核（原复核结果未读取即丢失）。
+- 阶段 A 第一项任务：重新执行 D4–D6 的跨家族复核（原复核结果未读取即丢失）。**已完成（2026-10-12）**：`simulation-reviewer`（kimi-k3，high）复核 `b9520ed..dd34fd9` 实际 diff，结论"无高置信缺陷"；备注 `--replay` 只证明同一二进制的确定性与篡改检测，不证明跨平台复现（文档已如实限定）。这是代码复核（把关 1），不是科学验证。
 
 ## 3. 通用规则
 
