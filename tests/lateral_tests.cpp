@@ -173,7 +173,7 @@ void invalidInput() {
 
 using TestFn = void (*)();
 
-}  // namespace
+} // namespace
 
 int main(int argc, char** argv) {
     if (argc != 2) {

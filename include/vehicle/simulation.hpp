@@ -4,8 +4,13 @@
 
 namespace vehicle {
 
-enum class Powertrain { Combustion, Electric };
-enum class RunStatus { Ready, Running, Paused, Completed, Failed };
+enum class Powertrain { Combustion,
+                        Electric };
+enum class RunStatus { Ready,
+                       Running,
+                       Paused,
+                       Completed,
+                       Failed };
 
 // M0 demonstration only: every default and internal powertrain constant has
 // provenance "assumed", validation status "unvalidated", and no manufacturer
@@ -40,19 +45,19 @@ struct Snapshot {
     double speedMps = 0.0;
     double accelerationMps2 = 0.0;
     double driveForceN = 0.0;
-    double brakeForceN = 0.0; // <= 0, actual holding force at rest.
-    double aeroForceN = 0.0; // -rho*CdA*(v-w)*abs(v-w)/2; can be positive.
+    double brakeForceN = 0.0;   // <= 0, actual holding force at rest.
+    double aeroForceN = 0.0;    // -rho*CdA*(v-w)*abs(v-w)/2; can be positive.
     double rollingForceN = 0.0; // <= 0, static hold limited at rest.
-    double normalForceN = 0.0; // +m*g, aggregate road support.
+    double normalForceN = 0.0;  // +m*g, aggregate road support.
     double gravityForceN = 0.0; // -m*g; no separate longitudinal gravity.
     double shaftSpeedRadS = 0.0;
-    double shaftTorqueNm = 0.0; // Delivered drive torque after traction cap.
-    double wheelAngleRad = 0.0; // position/radius, positive about +Y.
-    double mechanicalPowerW = 0.0; // T*omega = driveForce*speed.
-    double kineticEnergyJ = 0.0; // Translational only: m*v*v/2.
-    double workJ = 0.0; // Accepted drive work + positive aerodynamic work.
+    double shaftTorqueNm = 0.0;     // Delivered drive torque after traction cap.
+    double wheelAngleRad = 0.0;     // position/radius, positive about +Y.
+    double mechanicalPowerW = 0.0;  // T*omega = driveForce*speed.
+    double kineticEnergyJ = 0.0;    // Translational only: m*v*v/2.
+    double workJ = 0.0;             // Accepted drive work + positive aerodynamic work.
     double dissipatedEnergyJ = 0.0; // Brake + rolling + negative aero work.
-    double energyResidualJ = 0.0; // K-K_initial-work+dissipation.
+    double energyResidualJ = 0.0;   // K-K_initial-work+dissipation.
     RunStatus status = RunStatus::Ready;
 };
 
@@ -91,7 +96,7 @@ struct Snapshot {
 // contain subsystem and simulation time. Completed means integration only,
 // never recorded-data completion or scientific validation.
 class Experiment {
-public:
+  public:
     explicit Experiment(Config config);
 
     const Config& config() const;
@@ -102,7 +107,7 @@ public:
     void step();
     void advance(std::size_t steps);
 
-private:
+  private:
     Config config_;
     Snapshot current_;
     std::size_t acceptedSteps_ = 0;

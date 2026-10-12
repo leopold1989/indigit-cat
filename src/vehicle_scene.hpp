@@ -4,6 +4,8 @@
 
 #include <QOpenGLWidget>
 #include <QPointF>
+#include <array>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -19,7 +21,7 @@ class QWheelEvent;
 // Original G80-inspired surfaces and the extended ICE AWD construction are
 // unvalidated visual approximations; legacy ICE and EV retain RWD schematics.
 class VehicleScene : public QOpenGLWidget {
-public:
+  public:
     vehicle::Snapshot state;
     bool electric = true;
     unsigned frameCount = 0;
@@ -27,8 +29,8 @@ public:
     // recordFrameTiming is true, every paintGL call appends its CPU wall time
     // in milliseconds. This NEVER feeds the solver or any animation clock.
     bool recordFrameTiming = false;
-    std::vector<double> renderStartMs;  // steady_clock start of each paintGL, ms since epoch
-    std::vector<double> renderTimesMs;  // paintGL CPU duration, ms
+    std::vector<double> renderStartMs; // steady_clock start of each paintGL, ms since epoch
+    std::vector<double> renderTimesMs; // paintGL CPU duration, ms
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
 
@@ -43,14 +45,14 @@ public:
     // Changes presentation only; leaves snapshots and display toggles intact.
     void setInspectionView(int view);
 
-protected:
+  protected:
     void initializeGL() override;
     void paintGL() override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
-private:
+  private:
     struct RenderCache;
     std::unique_ptr<RenderCache> renderCache_;
     void releaseGL();
@@ -60,4 +62,12 @@ private:
     double elevationDeg_ = 22;
     double distanceM_ = 8.4;
     QPointF lastMouse_;
+    // Display-only bounded ring of accepted world CG positions (X, Y) [m],
+    // sampled from published extended snapshots. Not solver state; cleared
+    // when snapshot time goes backwards (reset) or the model changes.
+    static constexpr std::size_t trailCapacity_ = 4096;
+    std::deque<std::array<double, 2>> trail_;
+    double trailLastTimeS_ = -1;
+    void updateTrail();
+    void drawTrail() const;
 };

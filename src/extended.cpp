@@ -38,9 +38,7 @@ std::string diagnostic(const char* subsystem, double t, const std::string& detai
 void validate(const ExtendedConfig& c) {
     const auto range = [](double x, double lo, double hi, const char* name) {
         if (!std::isfinite(x) || x < lo || x > hi) {
-            throw std::invalid_argument(diagnostic("config", 0, std::string(name) +
-                " must be finite in [" + std::to_string(lo) + "," +
-                std::to_string(hi) + "]"));
+            throw std::invalid_argument(diagnostic("config", 0, std::string(name) + " must be finite in [" + std::to_string(lo) + "," + std::to_string(hi) + "]"));
         }
     };
     const auto& b = c.base;
@@ -80,6 +78,9 @@ void validate(const ExtendedConfig& c) {
     range(c.engineDerateTemperatureK, 333.15, 433.15, "engineDerateTemperatureK");
     range(c.wheelInertiaKgM2, 0.05, 100, "wheelInertiaKgM2");
     range(c.tireStiffnessN, 100, 1e6, "tireStiffnessN");
+    range(c.frontTrackM, 0.5, 3, "frontTrackM");
+    range(c.rearTrackM, 0.5, 3, "rearTrackM");
+    range(c.frontRollStiffnessFraction, 0, 1, "frontRollStiffnessFraction");
     range(c.slipRegularizationMps, 0.1, 10, "slipRegularizationMps");
     range(c.turboRiseTimeS, 0.01, 20, "turboRiseTimeS");
     range(c.turboFallTimeS, 0.01, 20, "turboFallTimeS");
@@ -96,19 +97,19 @@ void validate(const ExtendedConfig& c) {
     range(c.lateralAssumed.frontAxleToCgM, 0.2, 3, "lateralAssumed.frontAxleToCgM");
     range(c.lateralAssumed.rearAxleToCgM, 0.2, 3, "lateralAssumed.rearAxleToCgM");
     range(c.lateralAssumed.frontCorneringStiffnessNPerRad, 1e3, 1e6,
-        "lateralAssumed.frontCorneringStiffnessNPerRad");
+          "lateralAssumed.frontCorneringStiffnessNPerRad");
     range(c.lateralAssumed.rearCorneringStiffnessNPerRad, 1e3, 1e6,
-        "lateralAssumed.rearCorneringStiffnessNPerRad");
+          "lateralAssumed.rearCorneringStiffnessNPerRad");
     range(c.frontDriveTorqueFraction, 0, 1, "frontDriveTorqueFraction");
     if (b.powertrain == Powertrain::Electric && c.frontDriveTorqueFraction != 0) {
         throw std::invalid_argument(diagnostic("config", 0,
-            "electric demo supports RWD only; frontDriveTorqueFraction must be zero"));
+                                               "electric demo supports RWD only; frontDriveTorqueFraction must be zero"));
     }
     for (std::size_t i = 0; i < c.gearRatios.size(); ++i) {
         range(c.gearRatios[i], 0.1, 12, "gearRatios");
         if (i && c.gearRatios[i - 1] <= c.gearRatios[i]) {
             throw std::invalid_argument(diagnostic("config", 0,
-                "gearRatios must be strictly decreasing and positive"));
+                                                   "gearRatios must be strictly decreasing and positive"));
         }
     }
     if (std::ceil(b.durationS / b.stepS) > static_cast<double>(maximumPublicSteps)) {
@@ -119,9 +120,27 @@ void validate(const ExtendedConfig& c) {
 // Continuous coordinates AND every energy quadrature use the same DP5(4)
 // tableau. Evaluation/trials have no access to the experiment's mutable state.
 enum Index : std::size_t {
-    X, V, WF, WR, AF, AR, TF, TR, TE, BOOST,
-    SOURCE, AERO, SLIP, BRAKE, ROLL, ENGINEBRAKE,
-    TIREHEAT, TIRECOOL, ENGINEHEAT, ENGINECOOL, N
+    X,
+    V,
+    WF,
+    WR,
+    AF,
+    AR,
+    TF,
+    TR,
+    TE,
+    BOOST,
+    SOURCE,
+    AERO,
+    SLIP,
+    BRAKE,
+    ROLL,
+    ENGINEBRAKE,
+    TIREHEAT,
+    TIRECOOL,
+    ENGINEHEAT,
+    ENGINECOOL,
+    N
 };
 using State = std::array<double, N>;
 
@@ -130,7 +149,9 @@ struct Control {
     ShiftPhase phase = ShiftPhase::Engaged;
 };
 
-double totalMass(const ExtendedConfig& c) { return c.base.massKg + c.payloadKg; }
+double totalMass(const ExtendedConfig& c) {
+    return c.base.massKg + c.payloadKg;
+}
 
 double density(const ExtendedConfig& c) {
     // Dry-air standard-pressure approximation, not humid/weather atmosphere:
@@ -141,23 +162,28 @@ double density(const ExtendedConfig& c) {
 
 double roadFactor(RoadCondition road) {
     switch (road) {
-    case RoadCondition::Dry: return 1;
-    case RoadCondition::Wet: return 0.65;
-    case RoadCondition::Snow: return 0.30;
-    case RoadCondition::Ice: return 0.12;
+    case RoadCondition::Dry:
+        return 1;
+    case RoadCondition::Wet:
+        return 0.65;
+    case RoadCondition::Snow:
+        return 0.30;
+    case RoadCondition::Ice:
+        return 0.12;
     }
     throw std::logic_error("validated road enum changed");
 }
 
 double ratio(const ExtendedConfig& c, const Control& control) {
-    return c.base.powertrain == Powertrain::Electric ? 9.0 :
-        c.finalDriveRatio * c.gearRatios[static_cast<std::size_t>(control.gear - 1)];
+    return c.base.powertrain == Powertrain::Electric ? 9.0 : c.finalDriveRatio * c.gearRatios[static_cast<std::size_t>(control.gear - 1)];
 }
 
 double engineEnvelope(double omega) {
     const double rpm = omega * (60.0 / (2.0 * std::numbers::pi));
-    if (rpm <= rpmAxis.front()) return torqueAxis.front();
-    if (rpm >= rpmAxis.back()) return 0;
+    if (rpm <= rpmAxis.front())
+        return torqueAxis.front();
+    if (rpm >= rpmAxis.back())
+        return 0;
     for (std::size_t i = 1; i < rpmAxis.size(); ++i) {
         if (rpm <= rpmAxis[i]) {
             const double q = (rpm - rpmAxis[i - 1]) / (rpmAxis[i] - rpmAxis[i - 1]);
@@ -184,7 +210,8 @@ struct Evaluation {
 Evaluation evaluate(const ExtendedConfig& c, const Control& control,
                     const State& y, double time, bool supportAtRest) {
     for (const double value : y) {
-        if (!std::isfinite(value)) fail("trial", time, "non-finite continuous state");
+        if (!std::isfinite(value))
+            fail("trial", time, "non-finite continuous state");
     }
     Evaluation e;
     State& d = e.derivative;
@@ -193,7 +220,7 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
     const double mass = totalMass(c);
     const double relative = y[V] - b.windMps;
     e.aero = -0.5 * density(c) * (b.dragAreaM2 + c.roofDragAreaM2) *
-        relative * std::abs(relative);
+             relative * std::abs(relative);
     const double gearing = ratio(c, control);
     const bool ice = b.powertrain == Powertrain::Combustion;
     const std::array<double, 2> fractions{
@@ -208,19 +235,20 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
     if (ice) {
         // Smooth bounded derating [0.25,1], no calibrated overheat curve.
         e.engineFactor = 0.625 - 0.375 *
-            std::tanh((y[TE] - c.engineDerateTemperatureK) / 10.0);
+                                     std::tanh((y[TE] - c.engineDerateTemperatureK) / 10.0);
         const double envelope = engineEnvelope(engineOmega) *
-            (0.55 + 0.45 * y[BOOST]) * e.engineFactor *
-            std::pow(density(c) / (101325.0 / (287.05 * 293.15)), 0.7);
+                                (0.55 + 0.45 * y[BOOST]) * e.engineFactor *
+                                std::pow(density(c) / (101325.0 / (287.05 * 293.15)), 0.7);
         const bool engaged = control.phase == ShiftPhase::Engaged;
         if (engaged) {
             torque = std::max(0.0, b.throttle * envelope -
-                c.accessoryPowerW / engineOmega) * gearing;
+                                       c.accessoryPowerW / engineOmega) *
+                     gearing;
         }
         if (b.throttle <= 1e-6 && engaged) {
             e.engineBrakeTorque = gearing *
-                (22.0 + 0.018 * (engineOmega - idleOmega)) *
-                std::tanh(coupledWheelOmega * r / passiveVelocityMps);
+                                  (22.0 + 0.018 * (engineOmega - idleOmega)) *
+                                  std::tanh(coupledWheelOmega * r / passiveVelocityMps);
         }
         const double target = engaged ? b.throttle : 0.0;
         const double tau = target >= y[BOOST] ? c.turboRiseTimeS : c.turboFallTimeS;
@@ -228,9 +256,9 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         // External assumed heat: idle warms even without delivered wheel work.
         // It is deliberately NOT inferred fuel consumption or a DFCO claim.
         e.engineInput = 8000.0 +
-            0.30 * (engaged ? b.throttle * envelope * engineOmega : 0.0);
+                        0.30 * (engaged ? b.throttle * envelope * engineOmega : 0.0);
         e.engineCooling = (150.0 + 25.0 * std::sqrt(std::abs(y[V]))) *
-            (y[TE] - c.ambientTemperatureK);
+                          (y[TE] - c.ambientTemperatureK);
         d[TE] = (e.engineInput - e.engineCooling) / c.engineHeatCapacityJPerK;
     } else {
         const double omega = std::abs(e.shaftOmega);
@@ -239,7 +267,7 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         // neither battery power nor SOC. No regeneration, engine or boost.
         const double demand = b.throttle * envelope;
         const double accessoryTorque = c.accessoryPowerW /
-            std::max(90000.0 / 260.0, omega);
+                                       std::max(90000.0 / 260.0, omega);
         torque = std::max(0.0, demand - accessoryTorque) * gearing;
     }
     e.driveTorque = torque; // Never reserve/cap a second friction budget.
@@ -254,15 +282,16 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         const std::size_t ti = a == 0 ? TF : TR;
         const double slipVelocity = r * y[wi] - y[V];
         const double slipRatio = slipVelocity /
-            std::max(std::abs(y[V]), c.slipRegularizationMps);
+                                 std::max(std::abs(y[V]), c.slipRegularizationMps);
         const double temperatureOffset = (y[ti] - c.tireGripOptimalTemperatureK) / 45.0;
         const double grip = 0.45 + 0.55 * std::exp(-temperatureOffset * temperatureOffset);
         const double limit = b.frictionCoefficient * roadFactor(c.road) * grip * normalForceN;
-        if (limit <= 0) return 0.0;
+        if (limit <= 0)
+            return 0.0;
         return limit * std::tanh(c.tireStiffnessN * slipRatio / limit);
     };
     const double netStatic = axleLongitudinalForce(0, staticFront) +
-        axleLongitudinalForce(1, staticRear) + e.aero;
+                             axleLongitudinalForce(1, staticRear) + e.aero;
     const double transfer = mass * (netStatic / mass) * c.cgHeightM / c.wheelbaseM;
     const double frontLoad = std::max(0.0, staticFront - transfer);
     const double rearLoad = std::max(0.0, staticRear + transfer);
@@ -277,11 +306,11 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         s.normalForceN = a == 0 ? frontLoad : rearLoad;
         s.slipVelocityMps = r * y[wi] - y[V];
         s.slipRatio = s.slipVelocityMps /
-            std::max(std::abs(y[V]), c.slipRegularizationMps);
+                      std::max(std::abs(y[V]), c.slipRegularizationMps);
         const double temperatureOffset = (y[ti] - c.tireGripOptimalTemperatureK) / 45.0;
         // Smooth cold/hot grip in (0.45,1], a demo envelope, not tire data.
         const double grip = 0.45 + 0.55 *
-            std::exp(-temperatureOffset * temperatureOffset);
+                                       std::exp(-temperatureOffset * temperatureOffset);
         s.effectiveFriction = b.frictionCoefficient * roadFactor(c.road) * grip;
         const double limit = s.effectiveFriction * s.normalForceN;
         s.longitudinalForceN = limit * std::tanh(c.tireStiffnessN * s.slipRatio / limit);
@@ -290,17 +319,18 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         // at omega=0. They oppose BOTH signs without explicit Euler clamping.
         const double sign = std::tanh(r * y[wi] / passiveVelocityMps);
         s.brakeTorqueNm = b.brake * b.frictionCoefficient * roadFactor(c.road) *
-            s.normalForceN * r * sign;
+                          s.normalForceN * r * sign;
         s.rollingTorqueNm = b.rollingCoefficient * (240000.0 / c.tirePressurePa) *
-            s.normalForceN * r * sign;
+                            s.normalForceN * r * sign;
         s.tireHeatInputW = 0.8 * s.slipPowerW;
         s.tireCoolingW = 35.0 * (y[ti] - c.roadTemperatureK) +
-            (20.0 + 10.0 * std::sqrt(std::abs(y[V]))) *
-            (y[ti] - c.ambientTemperatureK);
+                         (20.0 + 10.0 * std::sqrt(std::abs(y[V]))) *
+                             (y[ti] - c.ambientTemperatureK);
         s.driveTorqueNm = fractions[a] * torque;
         s.engineBrakeTorqueNm = fractions[a] * e.engineBrakeTorque;
         d[wi] = (s.driveTorqueNm - r * s.longitudinalForceN - s.brakeTorqueNm -
-            s.rollingTorqueNm - s.engineBrakeTorqueNm) / c.wheelInertiaKgM2;
+                 s.rollingTorqueNm - s.engineBrakeTorqueNm) /
+                c.wheelInertiaKgM2;
         d[ai] = y[wi];
         d[ti] = (s.tireHeatInputW - s.tireCoolingW) / c.tireHeatCapacityJPerK;
         d[SLIP] += s.slipPowerW;
@@ -312,10 +342,11 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
         d[TIRECOOL] += s.tireCoolingW; // Signed: warm surroundings can add heat.
     }
     const double net = e.axles[0].longitudinalForceN +
-        e.axles[1].longitudinalForceN + e.aero;
+                       e.axles[1].longitudinalForceN + e.aero;
     // Trial continuation permits signed v to locate the stop event. Accepted
     // states are forward-only. Reaction at rest has exactly zero actual work.
-    if (supportAtRest && y[V] <= 0 && net < 0) e.reaction = -net;
+    if (supportAtRest && y[V] <= 0 && net < 0)
+        e.reaction = -net;
     e.acceleration = (net + e.reaction) / mass;
     d[X] = y[V];
     d[V] = e.acceleration;
@@ -323,7 +354,8 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
     d[ENGINEHEAT] = e.engineInput;
     d[ENGINECOOL] = e.engineCooling;
     for (const double value : d) {
-        if (!std::isfinite(value)) fail("model", time, "non-finite force/thermal derivative");
+        if (!std::isfinite(value))
+            fail("model", time, "non-finite force/thermal derivative");
     }
     return e;
 }
@@ -344,23 +376,22 @@ Trial trial(const ExtendedConfig& c, const Control& control, const State& y,
         State z = y;
         for (std::size_t i = 0; i < N; ++i) {
             double sum = 0;
-            for (std::size_t j = 0; j < n; ++j) sum += weights[j] * k[j][i];
+            for (std::size_t j = 0; j < n; ++j)
+                sum += weights[j] * k[j][i];
             z[i] += h * sum;
         }
         k[n] = evaluate(c, control, z, t + fraction * h, support).derivative;
     };
-    stage(1, 1.0/5, {1.0/5, 0, 0, 0, 0, 0, 0});
-    stage(2, 3.0/10, {3.0/40, 9.0/40, 0, 0, 0, 0, 0});
-    stage(3, 4.0/5, {44.0/45, -56.0/15, 32.0/9, 0, 0, 0, 0});
-    stage(4, 8.0/9, {19372.0/6561, -25360.0/2187, 64448.0/6561,
-                    -212.0/729, 0, 0, 0});
-    stage(5, 1, {9017.0/3168, -355.0/33, 46732.0/5247, 49.0/176,
-                 -5103.0/18656, 0, 0});
-    constexpr std::array<double, 7> fifth{35.0/384, 0, 500.0/1113,
-        125.0/192, -2187.0/6784, 11.0/84, 0};
+    stage(1, 1.0 / 5, {1.0 / 5, 0, 0, 0, 0, 0, 0});
+    stage(2, 3.0 / 10, {3.0 / 40, 9.0 / 40, 0, 0, 0, 0, 0});
+    stage(3, 4.0 / 5, {44.0 / 45, -56.0 / 15, 32.0 / 9, 0, 0, 0, 0});
+    stage(4, 8.0 / 9, {19372.0 / 6561, -25360.0 / 2187, 64448.0 / 6561, -212.0 / 729, 0, 0, 0});
+    stage(5, 1, {9017.0 / 3168, -355.0 / 33, 46732.0 / 5247, 49.0 / 176, -5103.0 / 18656, 0, 0});
+    constexpr std::array<double, 7> fifth{35.0 / 384, 0, 500.0 / 1113,
+                                          125.0 / 192, -2187.0 / 6784, 11.0 / 84, 0};
     stage(6, 1, fifth);
-    constexpr std::array<double, 7> fourth{5179.0/57600, 0, 7571.0/16695,
-        393.0/640, -92097.0/339200, 187.0/2100, 1.0/40};
+    constexpr std::array<double, 7> fourth{5179.0 / 57600, 0, 7571.0 / 16695,
+                                           393.0 / 640, -92097.0 / 339200, 187.0 / 2100, 1.0 / 40};
     Trial result;
     for (std::size_t i = 0; i < N; ++i) {
         double sum = 0, error = 0;
@@ -369,12 +400,12 @@ Trial trial(const ExtendedConfig& c, const Control& control, const State& y,
             error += (fifth[j] - fourth[j]) * k[j][i];
         }
         result.state[i] = y[i] + h * sum;
-        const double atol = i >= SOURCE ? 1e-5 :
-            (i == TF || i == TR || i == TE ? 1e-7 : 1e-9);
+        const double atol = i >= SOURCE ? 1e-5 : (i == TF || i == TR || i == TE ? 1e-7 : 1e-9);
         const double scale = atol + 1e-8 * std::max(std::abs(y[i]), std::abs(result.state[i]));
         result.error = std::max(result.error, std::abs(h * error) / scale);
     }
-    if (!std::isfinite(result.error)) fail("integrator", t, "non-finite embedded error");
+    if (!std::isfinite(result.error))
+        fail("integrator", t, "non-finite embedded error");
     return result;
 }
 
@@ -382,26 +413,29 @@ double microstepCeiling(const ExtendedConfig& c) {
     const double r = c.base.wheelRadiusM;
     const double normal = 0.5 * totalMass(c) * g;
     const double passiveTorque = (c.base.brake * c.base.frictionCoefficient *
-        roadFactor(c.road) + c.base.rollingCoefficient * 240000.0 / c.tirePressurePa) *
-        normal * r;
+                                      roadFactor(c.road) +
+                                  c.base.rollingCoefficient * 240000.0 / c.tirePressurePa) *
+                                 normal * r;
     const double tireRate = c.tireStiffnessN / c.slipRegularizationMps *
-        (r * r / c.wheelInertiaKgM2 + 2.0 / totalMass(c));
+                            (r * r / c.wheelInertiaKgM2 + 2.0 / totalMass(c));
     const double gear = c.finalDriveRatio * c.gearRatios.front();
     const double engineBrakeRate = c.base.powertrain == Powertrain::Combustion &&
-        c.base.throttle <= 1e-6 ? gear * (22 + 0.018 * 1000) * r /
-        (passiveVelocityMps * c.wheelInertiaKgM2) +
-        0.018 * gear * gear / c.wheelInertiaKgM2 : 0;
-    const double rate = tireRate + passiveTorque * r /
-        (passiveVelocityMps * c.wheelInertiaKgM2) + engineBrakeRate +
-        1 / std::min(c.turboRiseTimeS, c.turboFallTimeS) +
-        500 / std::min(c.tireHeatCapacityJPerK, c.engineHeatCapacityJPerK) +
-        density(c) * (c.base.dragAreaM2 + c.roofDragAreaM2) * 400 / totalMass(c);
+                                           c.base.throttle <= 1e-6
+                                       ? gear * (22 + 0.018 * 1000) * r /
+                                                 (passiveVelocityMps * c.wheelInertiaKgM2) +
+                                             0.018 * gear * gear / c.wheelInertiaKgM2
+                                       : 0;
+    const double rate = tireRate + passiveTorque * r / (passiveVelocityMps * c.wheelInertiaKgM2) + engineBrakeRate +
+                        1 / std::min(c.turboRiseTimeS, c.turboFallTimeS) +
+                        500 / std::min(c.tireHeatCapacityJPerK, c.engineHeatCapacityJPerK) +
+                        density(c) * (c.base.dragAreaM2 + c.roofDragAreaM2) * 400 / totalMass(c);
     return std::min(c.base.stepS, 0.8 / rate);
 }
 
 void checkState(const State& y, double t) {
     for (double v : y) {
-        if (!std::isfinite(v)) fail("state", t, "non-finite candidate");
+        if (!std::isfinite(v))
+            fail("state", t, "non-finite candidate");
     }
     if (y[X] < 0 || y[V] < 0 || y[V] > 200 || y[WF] < 0 || y[WR] < 0 ||
         y[WF] > 10000 || y[WR] > 10000) {
@@ -409,24 +443,25 @@ void checkState(const State& y, double t) {
     }
     for (const auto i : {TF, TR, TE}) {
         if (y[i] < 200 || y[i] > 550) {
-            fail("thermal", t, "candidate temperature outside [200,550] K; index=" +
-                std::to_string(i) + " value=" + std::to_string(y[i]));
+            fail("thermal", t, "candidate temperature outside [200,550] K; index=" + std::to_string(i) + " value=" + std::to_string(y[i]));
         }
     }
-    if (y[BOOST] < 0 || y[BOOST] > 1) fail("turbo", t, "candidate boost outside [0,1]");
+    if (y[BOOST] < 0 || y[BOOST] > 1)
+        fail("turbo", t, "candidate boost outside [0,1]");
     for (const auto i : {SLIP, BRAKE, ROLL, ENGINEBRAKE, TIREHEAT, ENGINEHEAT}) {
-        if (y[i] < 0) fail("energy", t, "negative candidate dissipative/input integral");
+        if (y[i] < 0)
+            fail("energy", t, "negative candidate dissipative/input integral");
     }
 }
 
 State unpack(const ExtendedSnapshot& s) {
     return {s.motion.positionM, s.motion.speedMps,
-        s.axles[0].wheelSpeedRadS, s.axles[1].wheelSpeedRadS,
-        s.axles[0].wheelAngleRad, s.axles[1].wheelAngleRad,
-        s.axles[0].tireTemperatureK, s.axles[1].tireTemperatureK,
-        s.engineTemperatureK, s.boostFraction, s.sourceWorkJ, s.aeroWorkJ,
-        s.slipEnergyJ, s.brakeEnergyJ, s.rollingEnergyJ, s.engineBrakeEnergyJ,
-        s.tireHeatInputJ, s.tireCoolingJ, s.engineHeatInputJ, s.engineCoolingJ};
+            s.axles[0].wheelSpeedRadS, s.axles[1].wheelSpeedRadS,
+            s.axles[0].wheelAngleRad, s.axles[1].wheelAngleRad,
+            s.axles[0].tireTemperatureK, s.axles[1].tireTemperatureK,
+            s.engineTemperatureK, s.boostFraction, s.sourceWorkJ, s.aeroWorkJ,
+            s.slipEnergyJ, s.brakeEnergyJ, s.rollingEnergyJ, s.engineBrakeEnergyJ,
+            s.tireHeatInputJ, s.tireCoolingJ, s.engineHeatInputJ, s.engineCoolingJ};
 }
 
 ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
@@ -442,9 +477,9 @@ ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
     m.accelerationMps2 = e.acceleration;
     m.driveForceN = e.driveTorque / c.base.wheelRadiusM; // Torque-equivalent ONLY.
     m.brakeForceN = -(e.axles[0].brakeTorqueNm + e.axles[1].brakeTorqueNm) /
-        c.base.wheelRadiusM;
+                    c.base.wheelRadiusM;
     m.rollingForceN = -(e.axles[0].rollingTorqueNm + e.axles[1].rollingTorqueNm) /
-        c.base.wheelRadiusM;
+                      c.base.wheelRadiusM;
     m.aeroForceN = e.aero;
     m.normalForceN = totalMass(c) * g;
     m.gravityForceN = -m.normalForceN;
@@ -453,10 +488,12 @@ ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
     m.wheelAngleRad = y[AR]; // Rear display channel, NOT position/R.
     m.mechanicalPowerW = e.derivative[SOURCE];
     m.kineticEnergyJ = 0.5 * totalMass(c) * y[V] * y[V]; // Translation only.
-    m.workJ = y[SOURCE] + y[AERO]; // Signed external mechanical work.
+    m.workJ = y[SOURCE] + y[AERO];                       // Signed external mechanical work.
     m.dissipatedEnergyJ = y[SLIP] + y[BRAKE] + y[ROLL] + y[ENGINEBRAKE];
     m.status = status;
     s.axles = e.axles;
+    for (auto& axle : s.axles) // ay = 0 split; step() overwrites at endpoint ay.
+        axle.leftNormalForceN = axle.rightNormalForceN = 0.5 * axle.normalForceN;
     s.relativeAirSpeedMps = y[V] - c.base.windMps;
     s.airDensityKgM3 = density(c);
     s.gear = control.gear;
@@ -477,27 +514,29 @@ ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
     s.aeroWorkJ = y[AERO];
     s.sourceWorkJ = y[SOURCE];
     s.wheelKineticEnergyJ = 0.5 * c.wheelInertiaKgM2 *
-        (y[WF] * y[WF] + y[WR] * y[WR]);
+                            (y[WF] * y[WF] + y[WR] * y[WR]);
     const double initialWheel = c.base.initialSpeedMps / c.base.wheelRadiusM;
     const double initialK = 0.5 * totalMass(c) * c.base.initialSpeedMps *
-        c.base.initialSpeedMps + c.wheelInertiaKgM2 * initialWheel * initialWheel;
+                                c.base.initialSpeedMps +
+                            c.wheelInertiaKgM2 * initialWheel * initialWheel;
     s.mechanicalEnergyResidualJ = m.kineticEnergyJ + s.wheelKineticEnergyJ -
-        initialK - m.workJ + m.dissipatedEnergyJ;
+                                  initialK - m.workJ + m.dissipatedEnergyJ;
     m.energyResidualJ = s.mechanicalEnergyResidualJ; // Includes wheel K, unlike legacy.
     s.tireHeatInputJ = y[TIREHEAT];
     s.tireCoolingJ = y[TIRECOOL];
     s.engineHeatInputJ = y[ENGINEHEAT];
     s.engineCoolingJ = y[ENGINECOOL];
     s.thermalEnergyResidualJ = c.tireHeatCapacityJPerK *
-        (y[TF] + y[TR] - 2 * c.initialTireTemperatureK) +
-        c.engineHeatCapacityJPerK * (y[TE] - c.initialEngineTemperatureK) -
-        y[TIREHEAT] + y[TIRECOOL] - y[ENGINEHEAT] + y[ENGINECOOL];
+                                   (y[TF] + y[TR] - 2 * c.initialTireTemperatureK) +
+                               c.engineHeatCapacityJPerK * (y[TE] - c.initialEngineTemperatureK) -
+                               y[TIREHEAT] + y[TIRECOOL] - y[ENGINEHEAT] + y[ENGINECOOL];
     s.domainReactionN = e.reaction;
     s.internalSubsteps = substeps; // Cumulative accepted microsegments only.
     for (const double value : {m.driveForceN, m.kineticEnergyJ, m.workJ,
-         m.dissipatedEnergyJ, s.wheelKineticEnergyJ, s.mechanicalEnergyResidualJ,
-         s.thermalEnergyResidualJ}) {
-        if (!std::isfinite(value)) fail("snapshot", t, "non-finite output/budget");
+                               m.dissipatedEnergyJ, s.wheelKineticEnergyJ, s.mechanicalEnergyResidualJ,
+                               s.thermalEnergyResidualJ}) {
+        if (!std::isfinite(value))
+            fail("snapshot", t, "non-finite output/budget");
     }
     return s;
 }
@@ -505,11 +544,26 @@ ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
 void requireUsable(const ExtendedSnapshot& s, const char* operation) {
     if (s.motion.status == RunStatus::Failed) {
         throw std::logic_error(diagnostic("lifecycle", s.motion.timeS,
-            std::string(operation) + " requires reset after failure"));
+                                          std::string(operation) + " requires reset after failure"));
     }
 }
 
 } // namespace
+
+std::array<WheelNormalLoads, 2> quasiStaticWheelLoads(const ExtendedConfig& c,
+                                                      const std::array<double, 2>& axleNormalForcesN,
+                                                      double ayMps2) {
+    const double rollMoment = totalMass(c) * ayMps2 * c.cgHeightM; // N*m about the roll axis at ground
+    const std::array<double, 2> share{c.frontRollStiffnessFraction, 1.0 - c.frontRollStiffnessFraction};
+    const std::array<double, 2> track{c.frontTrackM, c.rearTrackM};
+    std::array<WheelNormalLoads, 2> out{};
+    for (std::size_t a = 0; a < 2; ++a) {
+        const double delta = rollMoment * share[a] / track[a];
+        out[a].leftN = 0.5 * axleNormalForcesN[a] - delta;
+        out[a].rightN = 0.5 * axleNormalForcesN[a] + delta;
+    }
+    return out;
+}
 
 ExtendedConfig assumedExtendedDemo(Powertrain powertrain) {
     if (powertrain != Powertrain::Combustion && powertrain != Powertrain::Electric) {
@@ -518,17 +572,23 @@ ExtendedConfig assumedExtendedDemo(Powertrain powertrain) {
     ExtendedConfig c; // Explicit opt-in; all inputs assumed, identity unfrozen.
     c.base = Config{};
     c.base.powertrain = powertrain;
-    if (powertrain == Powertrain::Electric) c.frontDriveTorqueFraction = 0;
+    if (powertrain == Powertrain::Electric)
+        c.frontDriveTorqueFraction = 0;
     return c;
 }
 
-ExtendedExperiment::ExtendedExperiment(ExtendedConfig config) : config_(config) {
+ExtendedExperiment::ExtendedExperiment(ExtendedConfig config)
+    : config_(config) {
     validate(config_);
     reset();
 }
 
-const ExtendedConfig& ExtendedExperiment::config() const { return config_; }
-ExtendedSnapshot ExtendedExperiment::snapshot() const { return current_; }
+const ExtendedConfig& ExtendedExperiment::config() const {
+    return config_;
+}
+ExtendedSnapshot ExtendedExperiment::snapshot() const {
+    return current_;
+}
 
 void ExtendedExperiment::reset() {
     State initial{};
@@ -544,6 +604,7 @@ void ExtendedExperiment::reset() {
     lateralState_ = {};
     headingRad_ = 0;
     lateralPositionM_ = 0;
+    worldXPositionM_ = 0;
 }
 
 void ExtendedExperiment::start() {
@@ -554,19 +615,23 @@ void ExtendedExperiment::start() {
 
 void ExtendedExperiment::pause() {
     requireUsable(current_, "pause");
-    if (current_.motion.status == RunStatus::Running) current_.motion.status = RunStatus::Paused;
+    if (current_.motion.status == RunStatus::Running)
+        current_.motion.status = RunStatus::Paused;
 }
 
 void ExtendedExperiment::step() {
     requireUsable(current_, "step");
-    if (current_.motion.status == RunStatus::Completed) return;
+    if (current_.motion.status == RunStatus::Completed)
+        return;
     try {
-        if (acceptedSteps_ >= maximumPublicSteps) fail("integrator", current_.motion.timeS,
-            "public accepted step limit reached");
+        if (acceptedSteps_ >= maximumPublicSteps)
+            fail("integrator", current_.motion.timeS,
+                 "public accepted step limit reached");
         const double begin = current_.motion.timeS;
         const double end = std::min(config_.base.durationS,
-            static_cast<double>(acceptedSteps_ + 1) * config_.base.stepS);
-        if (!(end > begin)) fail("integrator", begin, "public time grid cannot progress");
+                                    static_cast<double>(acceptedSteps_ + 1) * config_.base.stepS);
+        if (!(end > begin))
+            fail("integrator", begin, "public time grid cannot progress");
         const double publicH = end - begin;
         Control control{current_.gear, current_.shiftPhase};
         double remaining = shiftRemainingS_;
@@ -576,10 +641,12 @@ void ExtendedExperiment::step() {
         if (config_.base.powertrain == Powertrain::Combustion &&
             control.phase == ShiftPhase::Engaged && dwell >= 0.8) {
             const double rpm = current_.motion.shaftSpeedRadS *
-                (60.0 / (2.0 * std::numbers::pi));
+                               (60.0 / (2.0 * std::numbers::pi));
             int next = control.gear;
-            if (rpm > 5800 && next < static_cast<int>(config_.gearRatios.size())) ++next;
-            else if (rpm < 1900 && next > 1) --next;
+            if (rpm > 5800 && next < static_cast<int>(config_.gearRatios.size()))
+                ++next;
+            else if (rpm < 1900 && next > 1)
+                --next;
             if (next != control.gear) {
                 control.gear = next;
                 control.phase = ShiftPhase::TorqueCut;
@@ -597,50 +664,56 @@ void ExtendedExperiment::step() {
         double t = begin;
         std::size_t count = 0;
         for (std::size_t slice = 1; slice <= sliceCount; ++slice) {
-          const double boundary = slice == sliceCount ? end :
-              begin + publicH * (static_cast<double>(slice) / static_cast<double>(sliceCount));
-          while (t < boundary) {
-            double h = boundary - t;
-            Trial candidate;
-            bool accepted = false;
-            bool stop = false;
-            for (int retry = 0; retry < 40; ++retry) {
-                if (h <= 1e-12 || t + h == t) fail("integrator", t,
-                    "embedded error/domain event exhausted minimum microstep");
-                candidate = trial(config_, control, y, h, t, y[V] == 0);
-                stop = candidate.state[V] < 0 && y[V] > 0;
-                if (stop) {
-                    // Locate the explicit unilateral stop event using pure
-                    // signed trial continuation, then set its v=0 exactly.
-                    // This is an event constraint, not hidden state clipping.
-                    double lo = 0, hi = h;
-                    for (int n = 0; n < 55; ++n) {
-                        const double mid = 0.5 * lo + 0.5 * hi;
-                        const auto root = trial(config_, control, y, mid, t, false);
-                        if (root.state[V] > 0) lo = mid;
-                        else hi = mid;
+            const double boundary = slice == sliceCount ? end : begin + publicH * (static_cast<double>(slice) / static_cast<double>(sliceCount));
+            while (t < boundary) {
+                double h = boundary - t;
+                Trial candidate;
+                bool accepted = false;
+                bool stop = false;
+                for (int retry = 0; retry < 40; ++retry) {
+                    if (h <= 1e-12 || t + h == t)
+                        fail("integrator", t,
+                             "embedded error/domain event exhausted minimum microstep");
+                    candidate = trial(config_, control, y, h, t, y[V] == 0);
+                    stop = candidate.state[V] < 0 && y[V] > 0;
+                    if (stop) {
+                        // Locate the explicit unilateral stop event using pure
+                        // signed trial continuation, then set its v=0 exactly.
+                        // This is an event constraint, not hidden state clipping.
+                        double lo = 0, hi = h;
+                        for (int n = 0; n < 55; ++n) {
+                            const double mid = 0.5 * lo + 0.5 * hi;
+                            const auto root = trial(config_, control, y, mid, t, false);
+                            if (root.state[V] > 0)
+                                lo = mid;
+                            else
+                                hi = mid;
+                        }
+                        h = 0.5 * lo + 0.5 * hi;
+                        candidate = trial(config_, control, y, h, t, false);
+                        if (std::abs(candidate.state[V]) >
+                            1e-10 * std::max(1.0, y[V]))
+                            fail("domain", t, "stop root not resolved");
                     }
-                    h = 0.5 * lo + 0.5 * hi;
-                    candidate = trial(config_, control, y, h, t, false);
-                    if (std::abs(candidate.state[V]) >
-                        1e-10 * std::max(1.0, y[V])) fail("domain", t, "stop root not resolved");
+                    if (candidate.error <= 1 && (stop || candidate.state[V] >= 0) &&
+                        candidate.state[WF] >= 0 && candidate.state[WR] >= 0) {
+                        accepted = true;
+                        break;
+                    }
+                    h *= 0.5; // Nothing, including quadratures or counters, committed.
                 }
-                if (candidate.error <= 1 && (stop || candidate.state[V] >= 0) &&
-                    candidate.state[WF] >= 0 && candidate.state[WR] >= 0) {
-                    accepted = true;
-                    break;
-                }
-                h *= 0.5; // Nothing, including quadratures or counters, committed.
+                if (!accepted)
+                    fail("integrator", t, "40 embedded-error/domain retries exhausted");
+                if (stop)
+                    candidate.state[V] = 0; // Explicit resolved event, zero-work support.
+                checkState(candidate.state, t + h);
+                y = candidate.state;
+                t = h >= boundary - t ? boundary : t + h;
+                if (++count > maximumSubstepsPerStep)
+                    fail("integrator", t, "microstep count bound");
+                // Fixed slice endpoints avoid accumulated-time slivers. Retries
+                // and stop events split a slice without discarding its remainder.
             }
-            if (!accepted) fail("integrator", t, "40 embedded-error/domain retries exhausted");
-            if (stop) candidate.state[V] = 0; // Explicit resolved event, zero-work support.
-            checkState(candidate.state, t + h);
-            y = candidate.state;
-            t = h >= boundary - t ? boundary : t + h;
-            if (++count > maximumSubstepsPerStep) fail("integrator", t, "microstep count bound");
-            // Fixed slice endpoints avoid accumulated-time slivers. Retries
-            // and stop events split a slice without discarding its remainder.
-          }
         }
         dwell += publicH;
         if (control.phase == ShiftPhase::TorqueCut) {
@@ -652,41 +725,80 @@ void ExtendedExperiment::step() {
         }
         if (count > std::numeric_limits<std::size_t>::max() - current_.internalSubsteps)
             fail("integrator", end, "accepted microstep counter overflow");
-        const RunStatus status = end == config_.base.durationS ? RunStatus::Completed :
-            (current_.motion.status == RunStatus::Running ? RunStatus::Running : RunStatus::Paused);
+        const RunStatus status = end == config_.base.durationS ? RunStatus::Completed : (current_.motion.status == RunStatus::Running ? RunStatus::Running : RunStatus::Paused);
         // Linear lateral bicycle layer (B2): advanced once per accepted public
         // step with the end-of-step longitudinal speed. Crosswind enters as an
         // assumed side force at the CG (no moment arm). Deterministic; never
         // feeds back into the longitudinal DP5 states.
         const double lateralSpeed = y[V];
-        const double lateralVyBefore = lateralState_.lateralVelocityMps;
+        // Trial values: member lateral/kinematic state is committed only after
+        // the complete candidate snapshot exists (no partial commit on throw).
+        auto lateralNext = lateralState_;
+        double headingNext = headingRad_;
+        double worldXNext = worldXPositionM_;
+        double worldYNext = lateralPositionM_;
         if (lateralSpeed >= lateral::minimumSpeedMps) {
             auto params = config_.lateralAssumed;
             params.massKg = totalMass(config_);
             const double sideForce = 0.5 * density(config_) *
-                config_.crossWindDragAreaM2 * config_.crossWindMps *
-                std::abs(config_.crossWindMps);
-            lateralState_ = lateral::advance(params, lateralState_, lateralSpeed,
-                config_.steerAngleRad, publicH, {sideForce, 0.0});
-            headingRad_ += lateralState_.yawRateRadS * publicH;
-            lateralPositionM_ += (lateralSpeed * std::sin(headingRad_) +
-                lateralState_.lateralVelocityMps * std::cos(headingRad_)) * publicH;
+                                     config_.crossWindDragAreaM2 * config_.crossWindMps *
+                                     std::abs(config_.crossWindMps);
+            lateralNext = lateral::advance(params, lateralState_, lateralSpeed,
+                                           config_.steerAngleRad, publicH, {sideForce, 0.0});
+            headingNext += lateralNext.yawRateRadS * publicH;
+            worldXNext += (lateralSpeed * std::cos(headingNext) -
+                           lateralNext.lateralVelocityMps * std::sin(headingNext)) *
+                          publicH;
+            worldYNext += (lateralSpeed * std::sin(headingNext) +
+                           lateralNext.lateralVelocityMps * std::cos(headingNext)) *
+                          publicH;
+        } else {
+            // Below the lateral-layer speed floor the heading is frozen and the
+            // accepted longitudinal displacement is projected on it.
+            const double ds = y[X] - current_.motion.positionM;
+            worldXNext += ds * std::cos(headingNext);
+            worldYNext += ds * std::sin(headingNext);
         }
+        // Below the floor the frozen internal lateral state is not published:
+        // the committed path is straight, so published rates/ay/radius are 0.
+        const bool lateralActive = lateralSpeed >= lateral::minimumSpeedMps;
         const auto lateralAcceleration =
-            (lateralState_.lateralVelocityMps - lateralVyBefore) / publicH +
-            lateralSpeed * lateralState_.yawRateRadS;
+            lateralActive ? (lateralNext.lateralVelocityMps - lateralState_.lateralVelocityMps) / publicH +
+                                lateralSpeed * lateralNext.yawRateRadS
+                          : 0.0;
         auto candidate = makeSnapshot(config_, y, control, end, status,
-            current_.internalSubsteps + count);
-        candidate.lateralVelocityMps = lateralState_.lateralVelocityMps;
-        candidate.yawRateRadS = lateralState_.yawRateRadS;
+                                      current_.internalSubsteps + count);
+        candidate.lateralVelocityMps = lateralActive ? lateralNext.lateralVelocityMps : 0.0;
+        candidate.yawRateRadS = lateralActive ? lateralNext.yawRateRadS : 0.0;
         candidate.lateralAccelerationMps2 = lateralAcceleration;
-        candidate.headingRad = headingRad_;
-        candidate.lateralPositionM = lateralPositionM_;
+        candidate.headingRad = headingNext;
+        candidate.lateralPositionM = worldYNext;
+        candidate.worldXPositionM = worldXNext;
         candidate.steerAngleRad = config_.steerAngleRad;
-        candidate.pathRadiusM = std::abs(candidate.yawRateRadS) > 1e-9 ?
-            lateralSpeed / candidate.yawRateRadS : 0.0;
+        // Quasi-static lateral load split at the accepted endpoint (diagnostic;
+        // does not feed tire forces, so no algebraic loop). Wheel lift is an
+        // explicit out-of-domain failure before any state is committed.
+        const auto wheels = quasiStaticWheelLoads(
+            config_, {candidate.axles[0].normalForceN, candidate.axles[1].normalForceN},
+            lateralAcceleration);
+        for (std::size_t a = 0; a < 2; ++a) {
+            if (!(wheels[a].leftN >= 0) || !(wheels[a].rightN >= 0)) {
+                std::ostringstream detail;
+                detail << std::setprecision(17) << (a == 0 ? "front" : "rear")
+                       << " wheel lift (no rollover model): left=" << wheels[a].leftN
+                       << " N right=" << wheels[a].rightN << " N ay=" << lateralAcceleration;
+                fail("lateral_load_transfer", end, detail.str());
+            }
+            candidate.axles[a].leftNormalForceN = wheels[a].leftN;
+            candidate.axles[a].rightNormalForceN = wheels[a].rightN;
+        }
+        candidate.pathRadiusM = std::abs(candidate.yawRateRadS) > 1e-9 ? lateralSpeed / candidate.yawRateRadS : 0.0;
         // Atomic logical commit of complete state + energy + discrete events.
         current_ = candidate;
+        lateralState_ = lateralNext;
+        headingRad_ = headingNext;
+        worldXPositionM_ = worldXNext;
+        lateralPositionM_ = worldYNext;
         shiftRemainingS_ = remaining;
         gearDwellS_ = dwell;
         ++acceptedSteps_;
@@ -700,7 +812,7 @@ void ExtendedExperiment::advance(std::size_t steps) {
     requireUsable(current_, "advance");
     if (steps > maximumPublicSteps) {
         throw std::invalid_argument(diagnostic("lifecycle", current_.motion.timeS,
-            "advance count exceeds 36000000"));
+                                               "advance count exceeds 36000000"));
     }
     for (std::size_t i = 0; i < steps && current_.motion.status != RunStatus::Completed; ++i)
         step();

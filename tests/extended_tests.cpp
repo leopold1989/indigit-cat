@@ -24,7 +24,8 @@ using namespace vehicle;
 constexpr double g = 9.80665;
 
 void require(bool ok, const std::string& message) {
-    if (!ok) throw std::runtime_error(message);
+    if (!ok)
+        throw std::runtime_error(message);
 }
 
 void near(double actual, double expected, double tolerance, double scale,
@@ -32,40 +33,44 @@ void near(double actual, double expected, double tolerance, double scale,
     require(std::isfinite(actual) && std::isfinite(expected), message + ": non-finite");
     const double error = std::abs(actual - expected) / std::max(scale, std::abs(expected));
     require(error <= tolerance, message + ": actual=" + std::to_string(actual) +
-        " expected=" + std::to_string(expected) + " normalized=" + std::to_string(error));
+                                    " expected=" + std::to_string(expected) + " normalized=" + std::to_string(error));
 }
 
 std::vector<double> values(const ExtendedSnapshot& s) {
     const auto& m = s.motion;
     std::vector<double> v{m.timeS, m.positionM, m.speedMps, m.accelerationMps2,
-        m.driveForceN, m.brakeForceN, m.aeroForceN, m.rollingForceN, m.normalForceN,
-        m.gravityForceN, m.shaftSpeedRadS, m.shaftTorqueNm, m.wheelAngleRad,
-        m.mechanicalPowerW, m.kineticEnergyJ, m.workJ, m.dissipatedEnergyJ,
-        m.energyResidualJ, s.relativeAirSpeedMps, s.airDensityKgM3, s.boostFraction,
-        s.engineTemperatureK, s.engineHeatInputW, s.engineCoolingW, s.engineTorqueFactor,
-        s.sourcePowerW, s.driveTorqueNm, s.engineBrakeTorqueNm, s.slipEnergyJ,
-        s.brakeEnergyJ, s.rollingEnergyJ, s.engineBrakeEnergyJ, s.aeroWorkJ,
-        s.sourceWorkJ, s.wheelKineticEnergyJ, s.mechanicalEnergyResidualJ,
-        s.tireHeatInputJ, s.tireCoolingJ, s.engineHeatInputJ, s.engineCoolingJ,
-        s.thermalEnergyResidualJ, s.domainReactionN, s.frontDriveTorqueFraction};
+                          m.driveForceN, m.brakeForceN, m.aeroForceN, m.rollingForceN, m.normalForceN,
+                          m.gravityForceN, m.shaftSpeedRadS, m.shaftTorqueNm, m.wheelAngleRad,
+                          m.mechanicalPowerW, m.kineticEnergyJ, m.workJ, m.dissipatedEnergyJ,
+                          m.energyResidualJ, s.relativeAirSpeedMps, s.airDensityKgM3, s.boostFraction,
+                          s.engineTemperatureK, s.engineHeatInputW, s.engineCoolingW, s.engineTorqueFactor,
+                          s.sourcePowerW, s.driveTorqueNm, s.engineBrakeTorqueNm, s.slipEnergyJ,
+                          s.brakeEnergyJ, s.rollingEnergyJ, s.engineBrakeEnergyJ, s.aeroWorkJ,
+                          s.sourceWorkJ, s.wheelKineticEnergyJ, s.mechanicalEnergyResidualJ,
+                          s.tireHeatInputJ, s.tireCoolingJ, s.engineHeatInputJ, s.engineCoolingJ,
+                          s.thermalEnergyResidualJ, s.domainReactionN, s.frontDriveTorqueFraction};
     for (const auto& a : s.axles) {
         v.insert(v.end(), {a.wheelSpeedRadS, a.wheelAngleRad, a.longitudinalForceN,
-            a.normalForceN, a.slipRatio, a.slipVelocityMps, a.slipPowerW,
-            a.tireTemperatureK, a.effectiveFriction, a.driveTorqueNm, a.engineBrakeTorqueNm, a.brakeTorqueNm,
-            a.rollingTorqueNm, a.tireHeatInputW, a.tireCoolingW});
+                           a.normalForceN, a.slipRatio, a.slipVelocityMps, a.slipPowerW,
+                           a.tireTemperatureK, a.effectiveFriction, a.driveTorqueNm, a.engineBrakeTorqueNm, a.brakeTorqueNm,
+                           a.rollingTorqueNm, a.tireHeatInputW, a.tireCoolingW,
+                           a.leftNormalForceN, a.rightNormalForceN});
     }
+    v.insert(v.end(), {s.lateralVelocityMps, s.yawRateRadS, s.lateralAccelerationMps2,
+                       s.headingRad, s.lateralPositionM, s.worldXPositionM});
     return v;
 }
 
 void check(const ExtendedConfig& c, const ExtendedSnapshot& s) {
-    for (double v : values(s)) require(std::isfinite(v), "every snapshot field finite");
+    for (double v : values(s))
+        require(std::isfinite(v), "every snapshot field finite");
     const double mass = c.base.massKg + c.payloadKg;
     require(s.motion.timeS >= 0 && s.motion.timeS <= c.base.durationS, "bounded time");
     require(s.motion.speedMps >= 0 && s.motion.positionM >= 0, "forward domain");
     require(s.gear >= 1 && s.gear <= static_cast<int>(c.gearRatios.size()), "valid gear");
     near(s.frontDriveTorqueFraction, c.frontDriveTorqueFraction, 1e-12, 1, "frozen split");
     require(s.shiftPhase == ShiftPhase::Engaged || s.shiftPhase == ShiftPhase::TorqueCut,
-        "valid shift phase");
+            "valid shift phase");
     require(s.boostFraction >= 0 && s.boostFraction <= 1, "bounded boost");
     near(s.motion.normalForceN, mass * g, 1e-12, 1, "static support once");
     near(s.motion.gravityForceN, -mass * g, 1e-12, 1, "gravity once");
@@ -81,22 +86,20 @@ void check(const ExtendedConfig& c, const ExtendedSnapshot& s) {
         require(a.slipPowerW >= 0, "s*Fx is dissipative for either slip sign");
         require(a.effectiveFriction > 0, "smooth positive grip");
         require(a.normalForceN >= 0 && a.normalForceN <= mass * g,
-            "axle vertical load bounded by total weight");
-        near(a.slipVelocityMps, c.base.wheelRadiusM * a.wheelSpeedRadS -
-            s.motion.speedMps, 1e-12, 1, "signed slip velocity");
-        near(a.slipRatio, a.slipVelocityMps /
-            std::max(s.motion.speedMps, c.slipRegularizationMps), 1e-12, 1, "signed slip");
+                "axle vertical load bounded by total weight");
+        near(a.slipVelocityMps, c.base.wheelRadiusM * a.wheelSpeedRadS - s.motion.speedMps, 1e-12, 1, "signed slip velocity");
+        near(a.slipRatio, a.slipVelocityMps / std::max(s.motion.speedMps, c.slipRegularizationMps), 1e-12, 1, "signed slip");
         const double limit = a.effectiveFriction * a.normalForceN;
-        near(a.longitudinalForceN, limit * std::tanh(c.tireStiffnessN *
-            a.slipRatio / limit), 1e-12, 1, "tanh tire force, no reserved traction budget");
+        near(a.longitudinalForceN, limit * std::tanh(c.tireStiffnessN * a.slipRatio / limit), 1e-12, 1, "tanh tire force, no reserved traction budget");
         near(a.slipPowerW, a.slipVelocityMps * a.longitudinalForceN, 1e-12, 1,
-            "actual slip heat power");
+             "actual slip heat power");
         near(a.tireHeatInputW, 0.8 * a.slipPowerW, 1e-12, 1, "80% tire heat input");
         require(a.brakeTorqueNm * a.wheelSpeedRadS >= 0 &&
-            a.rollingTorqueNm * a.wheelSpeedRadS >= 0, "passive resistance power");
+                    a.rollingTorqueNm * a.wheelSpeedRadS >= 0,
+                "passive resistance power");
         near(a.driveTorqueNm, fraction * s.driveTorqueNm, 1e-12, 1, "fixed axle drive split");
         near(a.engineBrakeTorqueNm, fraction * s.engineBrakeTorqueNm, 1e-12, 1,
-            "engine brake uses identical fixed split");
+             "engine brake uses identical fixed split");
         sourcePower += a.driveTorqueNm * a.wheelSpeedRadS;
         engineBrakePower += a.engineBrakeTorqueNm * a.wheelSpeedRadS;
         coupledWheelOmega += fraction * a.wheelSpeedRadS;
@@ -104,48 +107,44 @@ void check(const ExtendedConfig& c, const ExtendedSnapshot& s) {
         wheelK += 0.5 * c.wheelInertiaKgM2 * a.wheelSpeedRadS * a.wheelSpeedRadS;
     }
     near(s.axles[0].normalForceN + s.axles[1].normalForceN, mass * g, 1e-9, mass * g,
-        "vertical load conserved across axles");
+         "vertical load conserved across axles");
     require(std::isfinite(s.yawRateRadS) && std::isfinite(s.lateralVelocityMps) &&
-        std::isfinite(s.lateralAccelerationMps2) && std::isfinite(s.pathRadiusM) &&
-        std::isfinite(s.headingRad) && std::isfinite(s.lateralPositionM) &&
-        std::isfinite(s.steerAngleRad), "lateral snapshot fields finite");
+                std::isfinite(s.lateralAccelerationMps2) && std::isfinite(s.pathRadiusM) &&
+                std::isfinite(s.headingRad) && std::isfinite(s.lateralPositionM) &&
+                std::isfinite(s.steerAngleRad),
+            "lateral snapshot fields finite");
     require(std::abs(s.steerAngleRad) <= 0.8 + 1e-12, "steer within validated range");
-    near(s.motion.accelerationMps2, (contact + s.motion.aeroForceN + s.domainReactionN) /
-        mass, 1e-11, 1, "only contact+aero+explicit domain support moves body");
+    near(s.motion.accelerationMps2, (contact + s.motion.aeroForceN + s.domainReactionN) / mass, 1e-11, 1, "only contact+aero+explicit domain support moves body");
     near(s.motion.driveForceN, s.driveTorqueNm / c.base.wheelRadiusM, 1e-12, 1,
-        "driveForce is labeled torque-equivalent, not contact");
+         "driveForce is labeled torque-equivalent, not contact");
     near(s.axles[0].driveTorqueNm + s.axles[1].driveTorqueNm, s.driveTorqueNm,
-        1e-12, 1, "sum axle drive torques");
+         1e-12, 1, "sum axle drive torques");
     near(s.axles[0].engineBrakeTorqueNm + s.axles[1].engineBrakeTorqueNm, s.engineBrakeTorqueNm,
-        1e-12, 1, "sum axle engine brake torques");
-    const double gearing = c.base.powertrain == Powertrain::Electric ? 9 :
-        c.finalDriveRatio * c.gearRatios[static_cast<std::size_t>(s.gear - 1)];
+         1e-12, 1, "sum axle engine brake torques");
+    const double gearing = c.base.powertrain == Powertrain::Electric ? 9 : c.finalDriveRatio * c.gearRatios[static_cast<std::size_t>(s.gear - 1)];
     near(s.motion.shaftSpeedRadS, gearing * coupledWheelOmega, 1e-12, 1,
-        "actual split-weighted shaft kinematics, no idle floor");
+         "actual split-weighted shaft kinematics, no idle floor");
     near(s.sourcePowerW, sourcePower, 1e-12, 1, "sum delivered axle source powers");
     near(s.sourcePowerW, s.driveTorqueNm * coupledWheelOmega, 1e-12, 1, "weighted wheel power");
     near(s.sourcePowerW, s.motion.shaftTorqueNm * s.motion.shaftSpeedRadS, 1e-12, 1,
-        "ideal shaft/unequal axle power closure");
+         "ideal shaft/unequal axle power closure");
     require(engineBrakePower >= 0, "engine braking remains passive");
     if (c.base.powertrain == Powertrain::Combustion && c.base.throttle <= 1e-6 &&
         s.shiftPhase == ShiftPhase::Engaged) {
         const double idle = 800 * (2 * std::numbers::pi / 60);
-        const double expectedDrag = gearing * (22 + 0.018 *
-            (std::max(idle, s.motion.shaftSpeedRadS) - idle)) *
-            std::tanh(coupledWheelOmega * c.base.wheelRadiusM / 0.1);
+        const double expectedDrag = gearing * (22 + 0.018 * (std::max(idle, s.motion.shaftSpeedRadS) - idle)) *
+                                    std::tanh(coupledWheelOmega * c.base.wheelRadiusM / 0.1);
         near(s.engineBrakeTorqueNm, expectedDrag, 1e-12, 1, "weighted passive engine drag law");
     }
     near(s.motion.mechanicalPowerW, s.sourcePowerW, 1e-12, 1, "common wheel power label");
     near(s.motion.wheelAngleRad, s.axles[1].wheelAngleRad, 1e-12, 1,
-        "rear display angle, not pos/R");
+         "rear display angle, not pos/R");
     near(s.wheelKineticEnergyJ, wheelK, 1e-12, 1, "both wheel group inertias");
     near(s.motion.kineticEnergyJ, 0.5 * mass * s.motion.speedMps * s.motion.speedMps,
-        1e-12, 1, "common translational K");
+         1e-12, 1, "common translational K");
     near(s.relativeAirSpeedMps, s.motion.speedMps - c.base.windMps, 1e-12, 1,
-        "air velocity sign");
-    near(s.motion.aeroForceN, -0.5 * s.airDensityKgM3 *
-        (c.base.dragAreaM2 + c.roofDragAreaM2) * s.relativeAirSpeedMps *
-        std::abs(s.relativeAirSpeedMps), 1e-12, 1, "dry atmosphere relative aero");
+         "air velocity sign");
+    near(s.motion.aeroForceN, -0.5 * s.airDensityKgM3 * (c.base.dragAreaM2 + c.roofDragAreaM2) * s.relativeAirSpeedMps * std::abs(s.relativeAirSpeedMps), 1e-12, 1, "dry atmosphere relative aero");
 }
 
 struct Budget {
@@ -157,28 +156,29 @@ struct Budget {
         // This formula is fixed before running, never selected from results.
         const double initialOmega = c.base.initialSpeedMps / c.base.wheelRadiusM;
         const double initialK = 0.5 * (c.base.massKg + c.payloadKg) *
-            c.base.initialSpeedMps * c.base.initialSpeedMps +
-            c.wheelInertiaKgM2 * initialOmega * initialOmega;
+                                    c.base.initialSpeedMps * c.base.initialSpeedMps +
+                                c.wheelInertiaKgM2 * initialOmega * initialOmega;
         const double mech = std::max(1000.0, initialK + std::abs(s.sourceWorkJ) +
-            std::abs(s.aeroWorkJ) + s.motion.dissipatedEnergyJ);
+                                                 std::abs(s.aeroWorkJ) + s.motion.dissipatedEnergyJ);
         const double therm = std::max(1000.0, s.tireHeatInputJ +
-            std::abs(s.tireCoolingJ) + s.engineHeatInputJ + std::abs(s.engineCoolingJ));
+                                                  std::abs(s.tireCoolingJ) + s.engineHeatInputJ + std::abs(s.engineCoolingJ));
         mechanical = std::max(mechanical, std::abs(s.mechanicalEnergyResidualJ) / mech);
         thermal = std::max(thermal, std::abs(s.thermalEnergyResidualJ) / therm);
     }
     void report(const std::string& name) const {
         std::cout << name << " max normalized mechanical=" << mechanical
-            << " thermal=" << thermal << " (required <=0.001)\n";
+                  << " thermal=" << thermal << " (required <=0.001)\n";
         require(mechanical <= 0.001 && thermal <= 0.001, name + " 0.1% budget");
     }
 };
 
 ExtendedSnapshot finish(ExtendedExperiment& e,
-                       const std::function<void(const ExtendedSnapshot&)>& observer = {}) {
+                        const std::function<void(const ExtendedSnapshot&)>& observer = {}) {
     e.start();
     const auto& c = e.config();
     const std::size_t bound = static_cast<std::size_t>(std::ceil(c.base.durationS /
-        c.base.stepS)) + 2;
+                                                                 c.base.stepS)) +
+                              2;
     ExtendedSnapshot previous = e.snapshot();
     check(c, previous);
     std::size_t accepted = 0;
@@ -188,21 +188,23 @@ ExtendedSnapshot finish(ExtendedExperiment& e,
         check(c, s);
         require(s.internalSubsteps > previous.internalSubsteps, "all accepted substeps counted");
         require(s.slipEnergyJ >= previous.slipEnergyJ &&
-            s.brakeEnergyJ >= previous.brakeEnergyJ &&
-            s.rollingEnergyJ >= previous.rollingEnergyJ &&
-            s.engineBrakeEnergyJ >= previous.engineBrakeEnergyJ &&
-            s.tireHeatInputJ >= previous.tireHeatInputJ &&
-            s.engineHeatInputJ >= previous.engineHeatInputJ, "all accepted quadratures monotone");
+                    s.brakeEnergyJ >= previous.brakeEnergyJ &&
+                    s.rollingEnergyJ >= previous.rollingEnergyJ &&
+                    s.engineBrakeEnergyJ >= previous.engineBrakeEnergyJ &&
+                    s.tireHeatInputJ >= previous.tireHeatInputJ &&
+                    s.engineHeatInputJ >= previous.engineHeatInputJ,
+                "all accepted quadratures monotone");
         ++accepted;
         near(s.motion.timeS, std::min(c.base.durationS, accepted * c.base.stepS),
-            1e-13, 1, "accepted public grid, no dropped steps");
-        if (observer) observer(s);
+             1e-13, 1, "accepted public grid, no dropped steps");
+        if (observer)
+            observer(s);
         previous = s;
     }
     require(previous.motion.status == RunStatus::Completed, "bounded completion");
     require(previous.motion.timeS == c.base.durationS, "exact shortened terminal duration");
     require(accepted == static_cast<std::size_t>(std::ceil(c.base.durationS / c.base.stepS)),
-        "every expected public step accepted");
+            "every expected public step accepted");
     require(previous.internalSubsteps >= accepted, "cumulative internal count");
     return previous;
 }
@@ -219,8 +221,9 @@ ExtendedConfig losslessEV() {
 void fixedSplitCases() {
     ExtendedExperiment defaults(ExtendedConfig{});
     require(defaults.config().base.powertrain == Powertrain::Combustion &&
-        defaults.config().frontDriveTorqueFraction == 0.35 &&
-        defaults.config().gearRatios.size() == 8, "default extended config is assumed combustion AWD/eight-speed");
+                defaults.config().frontDriveTorqueFraction == 0.35 &&
+                defaults.config().gearRatios.size() == 8,
+            "default extended config is assumed combustion AWD/eight-speed");
     // Soft tires retain appreciably unequal axle speeds, making a rear-only
     // power implementation fail even if equal-speed torque sums pass.
     for (const double fraction : {0.0, 0.35, 0.5, 1.0}) {
@@ -234,7 +237,8 @@ void fixedSplitCases() {
         c.accessoryPowerW = 0;
         ExtendedExperiment e(c);
         require(e.snapshot().motion.shaftSpeedRadS == 0 && e.snapshot().sourcePowerW == 0 &&
-            e.snapshot().driveTorqueNm > 0, "idle surrogate does not invent delivered shaft work");
+                    e.snapshot().driveTorqueNm > 0,
+                "idle surrogate does not invent delivered shaft work");
         Budget b;
         bool unequal = false;
         const auto end = finish(e, [&](const auto& s) {
@@ -244,24 +248,27 @@ void fixedSplitCases() {
                 unequal = true; // check() verifies weighted and summed power for every sample.
                 const double wrongAxleOmega = s.axles[fraction == 0 ? 0 : 1].wheelSpeedRadS;
                 require(std::abs(s.sourcePowerW - s.driveTorqueNm * wrongAxleOmega) > 1,
-                    "asymmetric fixture distinguishes wrong single-axle source power");
+                        "asymmetric fixture distinguishes wrong single-axle source power");
             }
         });
         b.report("fixed split launch f=" + std::to_string(fraction));
         if (fraction == 0.5) {
             require(end.axles[0].wheelSpeedRadS == end.axles[1].wheelSpeedRadS &&
-                end.axles[0].tireTemperatureK == end.axles[1].tireTemperatureK,
-                "equal split symmetric axle trajectories");
-        } else require(unequal, "fixture exercises unequal wheel speed");
+                        end.axles[0].tireTemperatureK == end.axles[1].tireTemperatureK,
+                    "equal split symmetric axle trajectories");
+        } else
+            require(unequal, "fixture exercises unequal wheel speed");
         if (fraction == 0) {
             require(end.axles[0].driveTorqueNm == 0 && end.axles[0].slipVelocityMps < 0 &&
-                end.axles[1].slipVelocityMps > 0, "fraction zero retains RWD launch");
+                        end.axles[1].slipVelocityMps > 0,
+                    "fraction zero retains RWD launch");
             near(end.sourcePowerW, end.driveTorqueNm * end.axles[1].wheelSpeedRadS,
-                1e-12, 1, "RWD source power regression");
+                 1e-12, 1, "RWD source power regression");
         }
-        if (fraction == 1) require(end.axles[1].driveTorqueNm == 0 &&
-            end.axles[1].slipVelocityMps < 0 && end.axles[0].slipVelocityMps > 0,
-            "fraction one drives only front");
+        if (fraction == 1)
+            require(end.axles[1].driveTorqueNm == 0 &&
+                        end.axles[1].slipVelocityMps < 0 && end.axles[0].slipVelocityMps > 0,
+                    "fraction one drives only front");
 
         c.base.initialSpeedMps = 20;
         c.base.throttle = 0;
@@ -270,7 +277,8 @@ void fixedSplitCases() {
         double integratedPower = 0;
         const auto brakingPower = [](const auto& s) {
             double p = 0;
-            for (const auto& a : s.axles) p += a.engineBrakeTorqueNm * a.wheelSpeedRadS;
+            for (const auto& a : s.axles)
+                p += a.engineBrakeTorqueNm * a.wheelSpeedRadS;
             return p;
         };
         double previousPower = brakingPower(passive.snapshot());
@@ -283,22 +291,26 @@ void fixedSplitCases() {
             previousTime = s.motion.timeS;
         });
         near(slowed.engineBrakeEnergyJ, integratedPower, 1e-5, 1000,
-            "accepted engine drag quadrature agrees with sum of unequal axle powers");
+             "accepted engine drag quadrature agrees with sum of unequal axle powers");
         require(slowed.sourceWorkJ == 0 && slowed.engineBrakeEnergyJ > 0,
-            "passive split removes work without drive");
-        if (fraction != 0.5) require(std::abs(slowed.axles[0].wheelSpeedRadS -
-            slowed.axles[1].wheelSpeedRadS) > 0.01, "engine drag fixture has unequal axle speeds");
+                "passive split removes work without drive");
+        if (fraction != 0.5)
+            require(std::abs(slowed.axles[0].wheelSpeedRadS -
+                             slowed.axles[1].wheelSpeedRadS) > 0.01,
+                    "engine drag fixture has unequal axle speeds");
         passiveBudget.report("fixed split engine drag f=" + std::to_string(fraction));
     }
 }
 
 void csvSplit() {
     const auto path = std::filesystem::temp_directory_path() /
-        ("vehicle-extended-split-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()) + ".csv");
+                      ("vehicle-extended-split-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".csv");
     struct Cleanup {
         std::filesystem::path path;
-        ~Cleanup() { std::error_code error; std::filesystem::remove(path, error); }
+        ~Cleanup() {
+            std::error_code error;
+            std::filesystem::remove(path, error);
+        }
     } cleanup{path};
     auto c = assumedExtendedDemo();
     c.base.initialSpeedMps = 10;
@@ -311,23 +323,27 @@ void csvSplit() {
     require(input.is_open(), "read CSV fixture");
     std::string line, metadata, header, row;
     while (std::getline(input, line)) {
-        if (line.starts_with('#')) metadata += line + '\n';
-        else if (header.empty()) header = line;
-        else row = line;
+        if (line.starts_with('#'))
+            metadata += line + '\n';
+        else if (header.empty())
+            header = line;
+        else
+            row = line;
     }
     require(!input.bad(), "CSV fixture read succeeds");
-    require(metadata.find("schema=longitudinal-slip-thermal-3") != std::string::npos &&
-        metadata.find("validation=unvalidated") != std::string::npos &&
-        metadata.find("provenance=assumed") != std::string::npos &&
-        metadata.find("G80-inspired") != std::string::npos &&
-        metadata.find("memoryless_fixed_ideal_same_drive_and_engine_drag") != std::string::npos &&
-        metadata.find("front_drive_torque_fraction=0.34999999999999998") != std::string::npos,
-        "versioned assumed fixed-split CSV metadata freezes configuration");
+    require(metadata.find("schema=longitudinal-slip-thermal-4") != std::string::npos &&
+                metadata.find("validation=unvalidated") != std::string::npos &&
+                metadata.find("provenance=assumed") != std::string::npos &&
+                metadata.find("G80-inspired") != std::string::npos &&
+                metadata.find("memoryless_fixed_ideal_same_drive_and_engine_drag") != std::string::npos &&
+                metadata.find("front_drive_torque_fraction=0.34999999999999998") != std::string::npos,
+            "versioned assumed fixed-split CSV metadata freezes configuration");
     const auto split = [](const std::string& text) {
         std::vector<std::string> fields;
         std::istringstream stream(text);
         std::string field;
-        while (std::getline(stream, field, ',')) fields.push_back(field);
+        while (std::getline(stream, field, ','))
+            fields.push_back(field);
         return fields;
     };
     const auto columns = split(header), cells = split(row);
@@ -343,7 +359,7 @@ void csvSplit() {
         const std::string prefix = a == 0 ? "front_" : "rear_";
         near(field(prefix + "drive_Nm"), s.axles[a].driveTorqueNm, 1e-12, 1, "CSV actual axle drive");
         near(field(prefix + "engine_brake_Nm"), s.axles[a].engineBrakeTorqueNm,
-            1e-12, 1, "CSV actual axle engine drag");
+             1e-12, 1, "CSV actual axle engine drag");
     }
 }
 
@@ -357,17 +373,17 @@ void launchSlip() {
     const auto end = finish(e);
     require(end.slipEnergyJ > 0 && end.tireHeatInputJ > 0, "launch has slip dissipation");
     require(end.axles[1].tireTemperatureK > c.initialTireTemperatureK,
-        "launch heats rear tires from actual slip");
+            "launch heats rear tires from actual slip");
     require(end.axles[1].wheelAngleRad > end.motion.positionM / c.base.wheelRadiusM,
-        "rear wheel angle is integrated, not cosmetic pos/R");
+            "rear wheel angle is integrated, not cosmetic pos/R");
     require(end.axles[0].wheelAngleRad < end.axles[1].wheelAngleRad, "rear-biased independent axles");
     require(end.axles[1].slipVelocityMps > 0, "driven positive slip");
     require(end.axles[0].slipVelocityMps > 0 && end.axles[0].driveTorqueNm > 0,
-        "default AWD front axle has driven positive slip");
+            "default AWD front axle has driven positive slip");
     near(end.tireHeatInputJ, 0.8 * end.slipEnergyJ, 1e-10, 1, "same-method heat integral");
     std::cout << "assumed launch rear slip=" << end.axles[1].slipRatio
-        << " rear temperature=" << end.axles[1].tireTemperatureK
-        << " K; not BMW acceleration/temperature data\n";
+              << " rear temperature=" << end.axles[1].tireTemperatureK
+              << " K; not BMW acceleration/temperature data\n";
 }
 
 void thermalCooling() {
@@ -378,8 +394,8 @@ void thermalCooling() {
     Budget b;
     const auto atRest = finish(stationary, [&](const auto& s) { b.sample(c, s); });
     const double restExpected = c.ambientTemperatureK +
-        (c.initialTireTemperatureK - c.ambientTemperatureK) *
-        std::exp(-55.0 * c.base.durationS / c.tireHeatCapacityJPerK);
+                                (c.initialTireTemperatureK - c.ambientTemperatureK) *
+                                    std::exp(-55.0 * c.base.durationS / c.tireHeatCapacityJPerK);
     near(atRest.axles[0].tireTemperatureK, restExpected, 1e-9, 1, "analytic stationary cooling");
     require(atRest.tireHeatInputJ == 0 && atRest.slipEnergyJ == 0, "no fake stationary heat");
     b.report("10s stationary cooling");
@@ -388,26 +404,27 @@ void thermalCooling() {
     const auto inMotion = finish(moving);
     const double coefficient = 55.0 + 10.0 * std::sqrt(20.0);
     const double expected = c.ambientTemperatureK +
-        (c.initialTireTemperatureK - c.ambientTemperatureK) *
-        std::exp(-coefficient * c.base.durationS / c.tireHeatCapacityJPerK);
+                            (c.initialTireTemperatureK - c.ambientTemperatureK) *
+                                std::exp(-coefficient * c.base.durationS / c.tireHeatCapacityJPerK);
     near(inMotion.axles[0].tireTemperatureK, expected, 1e-9, 1, "speed convection analytic");
     require(inMotion.axles[0].tireTemperatureK < atRest.axles[0].tireTemperatureK,
-        "speed improves cooling");
+            "speed improves cooling");
     c.base.durationS = 1;
     c.initialTireTemperatureK = 223.15;
     ExtendedExperiment cold(c);
     const auto warmed = finish(cold);
     require(warmed.tireCoolingJ < 0 && warmed.axles[0].tireTemperatureK >
-        c.initialTireTemperatureK, "signed cooling admits heat from surroundings");
+                                           c.initialTireTemperatureK,
+            "signed cooling admits heat from surroundings");
     auto optimum = c;
     optimum.initialTireTemperatureK = optimum.tireGripOptimalTemperatureK;
     ExtendedExperiment best(optimum);
     require(best.snapshot().axles[0].effectiveFriction > cold.snapshot().axles[0].effectiveFriction,
-        "cold grip reduction");
+            "cold grip reduction");
     optimum.initialTireTemperatureK = 473.15;
     ExtendedExperiment hot(optimum);
     require(best.snapshot().axles[0].effectiveFriction > hot.snapshot().axles[0].effectiveFriction,
-        "hot grip reduction");
+            "hot grip reduction");
 }
 
 void engineWarmup() {
@@ -421,19 +438,20 @@ void engineWarmup() {
     require(end.motion.positionM == 0 && end.sourceWorkJ == 0, "idle is not delivered wheel work");
     require(end.engineHeatInputW == 8000 && end.engineHeatInputJ > 0, "explicit assumed idle source");
     const double expected = c.ambientTemperatureK + 8000.0 / 150.0 *
-        (1 - std::exp(-150.0 * 60 / c.engineHeatCapacityJPerK));
+                                                        (1 - std::exp(-150.0 * 60 / c.engineHeatCapacityJPerK));
     near(end.engineTemperatureK, expected, 1e-9, 1, "analytic external-heat warmup");
     near(c.engineHeatCapacityJPerK * (end.engineTemperatureK - c.initialEngineTemperatureK),
-        end.engineHeatInputJ - end.engineCoolingJ, 1e-8, 1000, "engine integral boundary");
+         end.engineHeatInputJ - end.engineCoolingJ, 1e-8, 1000, "engine integral boundary");
     c.base.throttle = 0.7;
     c.initialEngineTemperatureK = 313.15;
     ExtendedExperiment cool(c);
     c.initialEngineTemperatureK = 433.15;
     ExtendedExperiment hot(c);
     require(hot.snapshot().engineTorqueFactor < cool.snapshot().engineTorqueFactor &&
-        hot.snapshot().driveTorqueNm < cool.snapshot().driveTorqueNm, "thermal torque feedback");
+                hot.snapshot().driveTorqueNm < cool.snapshot().driveTorqueNm,
+            "thermal torque feedback");
     std::cout << "60s assumed idle engine temperature=" << end.engineTemperatureK
-        << " K; heat is external, fuel/DFCO unavailable\n";
+              << " K; heat is external, fuel/DFCO unavailable\n";
 }
 
 void shiftBoost() {
@@ -449,10 +467,14 @@ void shiftBoost() {
     int maximumGear = 1;
     int boundEvents = 0;
     const auto top = finish(topGear, [&](const auto& s) {
-        if (s.gear > maximumGear) { maximumGear = s.gear; ++boundEvents; }
+        if (s.gear > maximumGear) {
+            maximumGear = s.gear;
+            ++boundEvents;
+        }
     });
     require(bounded.gearRatios.size() == 8 && maximumGear == 8 && top.gear == 8 &&
-        boundEvents == 7, "all eight gears reached and top gear held without out-of-bounds ratio access");
+                boundEvents == 7,
+            "all eight gears reached and top gear held without out-of-bounds ratio access");
 
     auto c = assumedExtendedDemo();
     c.cgHeightM = 0; // Shift-logic fixture: isolate from load transfer.
@@ -462,7 +484,7 @@ void shiftBoost() {
     e.step();
     const auto early = e.snapshot();
     require(early.boostFraction > 0 && early.boostFraction < c.base.throttle * 0.01,
-        "finite turbo rise lag, no instant boost");
+            "finite turbo rise lag, no instant boost");
     e.reset();
     int gear = 1;
     int events = 0;
@@ -475,11 +497,13 @@ void shiftBoost() {
     const auto end = finish(e, [&](const auto& s) {
         if (s.gear != gear) {
             require(s.motion.timeS - lastEvent >= 0.8 - 2 * c.base.stepS,
-                "accepted-boundary gear dwell");
+                    "accepted-boundary gear dwell");
             require(std::abs(s.gear - gear) == 1, "one gear per rule boundary");
             require(s.shiftPhase == ShiftPhase::TorqueCut, "gear change begins cut phase");
-            if (s.gear > gear) ++upshifts;
-            else ++downshifts;
+            if (s.gear > gear)
+                ++upshifts;
+            else
+                ++downshifts;
             lastEvent = s.motion.timeS;
             gear = s.gear;
             ++events;
@@ -487,18 +511,19 @@ void shiftBoost() {
         if (s.shiftPhase == ShiftPhase::TorqueCut) {
             sawCut = true;
             require(s.driveTorqueNm == 0 && s.sourcePowerW == 0, "shift interrupts wheel torque");
-            if (s.boostFraction < previousBoost) sawBoostFall = true;
+            if (s.boostFraction < previousBoost)
+                sawBoostFall = true;
         }
         previousBoost = s.boostFraction;
     });
     require(upshifts > 0 && downshifts > 0 && sawCut && sawBoostFall,
-        "60s ICE exercises up/down shifts, torque cut and turbo fall lag");
+            "60s ICE exercises up/down shifts, torque cut and turbo fall lag");
     require(end.engineTemperatureK > c.initialEngineTemperatureK, "loaded ICE warmup");
     require(end.boostFraction > 0 && end.boostFraction <= c.base.throttle, "bounded boost feedback");
     std::cout << "60s assumed ICE gear events=" << events << " up=" << upshifts
-        << " down=" << downshifts << " final gear=" << end.gear
-        << " boost=" << end.boostFraction << " engine=" << end.engineTemperatureK
-        << " K; kinematic equivalent coupling, not dynamic engine/clutch\n";
+              << " down=" << downshifts << " final gear=" << end.gear
+              << " boost=" << end.boostFraction << " engine=" << end.engineTemperatureK
+              << " K; kinematic equivalent coupling, not dynamic engine/clutch\n";
 }
 
 void environment() {
@@ -510,9 +535,10 @@ void environment() {
     high.altitudeM = 2000;
     ExtendedExperiment altitude(high);
     require(altitude.snapshot().airDensityKgM3 < original.airDensityKgM3 &&
-        altitude.snapshot().driveTorqueNm < original.driveTorqueNm, "altitude air and intake effect");
+                altitude.snapshot().driveTorqueNm < original.driveTorqueNm,
+            "altitude air and intake effect");
     near(original.airDensityKgM3, 101325 / (287.05 * c.ambientTemperatureK),
-        1e-12, 1, "sea level dry ideal gas");
+         1e-12, 1, "sea level dry ideal gas");
     auto cold = c;
     cold.ambientTemperatureK = 253.15;
     ExtendedExperiment coldAir(cold);
@@ -529,7 +555,7 @@ void environment() {
     low.tirePressurePa = 160000;
     ExtendedExperiment underPressure(low);
     near(underPressure.snapshot().axles[0].rollingTorqueNm,
-        original.axles[0].rollingTorqueNm * 1.5, 1e-12, 1, "assumed inverse pressure rolling");
+         original.axles[0].rollingTorqueNm * 1.5, 1e-12, 1, "assumed inverse pressure rolling");
     auto accessory = c;
     accessory.accessoryPowerW = 5000;
     ExtendedExperiment demand(accessory);
@@ -547,12 +573,13 @@ void environment() {
     matched.base.windMps = matched.base.initialSpeedMps;
     ExtendedExperiment zeroWind(matched);
     require(zeroWind.snapshot().relativeAirSpeedMps == 0 &&
-        zeroWind.snapshot().motion.aeroForceN == 0, "zero relative wind force exactly zero");
+                zeroWind.snapshot().motion.aeroForceN == 0,
+            "zero relative wind force exactly zero");
     matched = c;
     matched.base.airDensityKgM3 = 4;
     ExtendedExperiment ignoredLegacyDensity(matched);
     require(ignoredLegacyDensity.snapshot().airDensityKgM3 == original.airDensityKgM3,
-        "atmosphere explicitly replaces legacy density, no duplicate density factor");
+            "atmosphere explicitly replaces legacy density, no duplicate density factor");
     auto rest = losslessEV();
     rest.base.dragAreaM2 = 0.65;
     rest.base.windMps = -20;
@@ -560,13 +587,15 @@ void environment() {
     ExtendedExperiment headwind(rest);
     const auto held = finish(headwind);
     require(held.motion.speedMps == 0 && held.motion.positionM == 0 &&
-        held.domainReactionN > 0, "explicit forward-domain headwind support");
+                held.domainReactionN > 0,
+            "explicit forward-domain headwind support");
     require(held.motion.aeroForceN < 0 && held.aeroWorkJ == 0, "headwind has no work at rest");
     rest.base.windMps = 20;
     ExtendedExperiment tailwind(rest);
     const auto pushed = finish(tailwind);
     require(pushed.motion.speedMps > 0 && pushed.aeroWorkJ > 0 &&
-        pushed.domainReactionN == 0, "tailwind is external positive aero work");
+                pushed.domainReactionN == 0,
+            "tailwind is external positive aero work");
 }
 
 void energy() {
@@ -577,7 +606,8 @@ void energy() {
         Budget b;
         const auto end = finish(e, [&](const auto& s) { b.sample(c, s); });
         require(end.slipEnergyJ > 0 && end.sourceWorkJ > 0 &&
-            end.rollingEnergyJ > 0, "open driven mechanical budget populated");
+                    end.rollingEnergyJ > 0,
+                "open driven mechanical budget populated");
         b.report(powertrain == Powertrain::Combustion ? "10s ICE drive" : "10s EV drive");
     }
     auto coast = losslessEV();
@@ -589,7 +619,7 @@ void energy() {
     near(end.motion.speedMps, 20, 1e-12, 1, "lossless translation constant");
     near(end.motion.positionM, 200, 1e-10, 1, "lossless position");
     require(end.sourceWorkJ == 0 && end.slipEnergyJ == 0 && end.aeroWorkJ == 0,
-        "no success-shaped manufactured work");
+            "no success-shaped manufactured work");
     closedBudget.report("10s closed translation+wheel K");
     auto c = assumedExtendedDemo();
     c.base.durationS = 10;
@@ -600,13 +630,14 @@ void energy() {
     Budget passiveBudget;
     const auto slowed = finish(passive, [&](const auto& s) { passiveBudget.sample(c, s); });
     require(slowed.engineBrakeEnergyJ > 0 && slowed.brakeEnergyJ > 0 &&
-        slowed.sourceWorkJ == 0, "closed throttle engine drag, no invented DFCO fuel");
+                slowed.sourceWorkJ == 0,
+            "closed throttle engine drag, no invented DFCO fuel");
     passiveBudget.report("10s ICE passive braking");
 }
 
 std::array<double, 6> outputs(const ExtendedSnapshot& s) {
     return {s.motion.speedMps, s.motion.positionM, s.axles[1].wheelAngleRad,
-        s.axles[1].tireTemperatureK, s.engineTemperatureK, s.sourceWorkJ};
+            s.axles[1].tireTemperatureK, s.engineTemperatureK, s.sourceWorkJ};
 }
 
 void convergence() {
@@ -638,7 +669,8 @@ void convergence() {
         std::cout << "smooth output[" << i << "] h/h2=" << coarse << " h2/h4=" << fine;
         if (fine > coarse && fine > 1e-10)
             std::cout << " UNVALIDATED nonmonotone (no order claim)";
-        else if (coarse < 1e-10) std::cout << " roundoff/stiffness-ceiling limited (no order claim)";
+        else if (coarse < 1e-10)
+            std::cout << " roundoff/stiffness-ceiling limited (no order claim)";
         std::cout << '\n';
     }
     require(last <= 0.01, "smooth final refinement");
@@ -654,30 +686,36 @@ void convergence() {
     const double coarse = std::abs(shifted[0].motion.speedMps - shifted[1].motion.speedMps);
     const double fine = std::abs(shifted[1].motion.speedMps - shifted[2].motion.speedMps);
     std::cout << "UNVALIDATED shift-event refinement speed differences " << coarse << ", "
-        << fine << " m/s; control/torque-map boundaries are nonsmooth";
-    if (fine > coarse) std::cout << ", NONMONOTONE";
+              << fine << " m/s; control/torque-map boundaries are nonsmooth";
+    if (fine > coarse)
+        std::cout << ", NONMONOTONE";
     std::cout << "; no full-domain convergence/order claim\n";
 }
 
 std::vector<double*> parameters(ExtendedConfig& c) {
     auto& b = c.base;
     std::vector<double*> v{&b.massKg, &b.wheelRadiusM, &b.dragAreaM2, &b.rollingCoefficient,
-        &b.frictionCoefficient, &b.airDensityKgM3, &b.initialSpeedMps, &b.durationS,
-        &b.stepS, &b.throttle, &b.brake, &b.windMps, &c.payloadKg,
-        &c.ambientTemperatureK, &c.roadTemperatureK, &c.altitudeM, &c.tirePressurePa,
-        &c.accessoryPowerW, &c.roofDragAreaM2, &c.initialEngineTemperatureK,
-        &c.initialTireTemperatureK, &c.tireHeatCapacityJPerK, &c.engineHeatCapacityJPerK,
-        &c.tireGripOptimalTemperatureK, &c.engineDerateTemperatureK, &c.wheelInertiaKgM2,
-        &c.tireStiffnessN, &c.slipRegularizationMps, &c.turboRiseTimeS, &c.turboFallTimeS,
-        &c.shiftDurationS, &c.finalDriveRatio, &c.frontDriveTorqueFraction};
-    for (double& r : c.gearRatios) v.push_back(&r);
+                           &b.frictionCoefficient, &b.airDensityKgM3, &b.initialSpeedMps, &b.durationS,
+                           &b.stepS, &b.throttle, &b.brake, &b.windMps, &c.payloadKg,
+                           &c.ambientTemperatureK, &c.roadTemperatureK, &c.altitudeM, &c.tirePressurePa,
+                           &c.accessoryPowerW, &c.roofDragAreaM2, &c.initialEngineTemperatureK,
+                           &c.initialTireTemperatureK, &c.tireHeatCapacityJPerK, &c.engineHeatCapacityJPerK,
+                           &c.tireGripOptimalTemperatureK, &c.engineDerateTemperatureK, &c.wheelInertiaKgM2,
+                           &c.tireStiffnessN, &c.slipRegularizationMps, &c.turboRiseTimeS, &c.turboFallTimeS,
+                           &c.shiftDurationS, &c.finalDriveRatio, &c.frontDriveTorqueFraction};
+    for (double& r : c.gearRatios)
+        v.push_back(&r);
     return v;
 }
 
-template<class Exception, class F>
+template <class Exception, class F>
 void throws(F action, const std::string& message) {
     bool caught = false;
-    try { action(); } catch (const Exception&) { caught = true; }
+    try {
+        action();
+    } catch (const Exception&) {
+        caught = true;
+    }
     require(caught, message);
 }
 
@@ -686,11 +724,11 @@ void lifecycleInvalid() {
     const auto count = parameters(c).size();
     for (std::size_t i = 0; i < count; ++i) {
         for (double bad : {std::numeric_limits<double>::quiet_NaN(),
-                          std::numeric_limits<double>::infinity()}) {
+                           std::numeric_limits<double>::infinity()}) {
             auto invalid = c;
             *parameters(invalid)[i] = bad;
             throws<std::invalid_argument>([&] { ExtendedExperiment e(invalid); },
-                "reject every nonfinite config field " + std::to_string(i));
+                                          "reject every nonfinite config field " + std::to_string(i));
         }
     }
     const std::vector<std::function<void(ExtendedConfig&)>> invalidations{
@@ -727,20 +765,20 @@ void lifecycleInvalid() {
         throws<std::invalid_argument>([&] { ExtendedExperiment e(bad); }, "reject invalid range");
     }
     throws<std::invalid_argument>([] { assumedExtendedDemo(static_cast<Powertrain>(-1)); },
-        "factory enum validation");
+                                  "factory enum validation");
     c.base.durationS = 0.00235;
     ExtendedExperiment e(c);
     auto copy = e.snapshot();
     copy.motion.speedMps = 42;
     copy.axles[1].wheelSpeedRadS = 100;
     require(e.snapshot().motion.speedMps == 0 && e.snapshot().axles[1].wheelSpeedRadS == 0,
-        "snapshot independent immutable-by-copy");
+            "snapshot independent immutable-by-copy");
     c.base.massKg = 2000;
     require(e.config().base.massKg == 1600, "frozen configuration copy");
     e.advance(0);
     require(e.snapshot().motion.status == RunStatus::Ready, "zero advance unchanged");
     throws<std::invalid_argument>([&] { e.advance(std::numeric_limits<std::size_t>::max()); },
-        "bounded advance count");
+                                  "bounded advance count");
     e.step();
     require(e.snapshot().motion.status == RunStatus::Paused, "ready single step pauses");
     e.start();
@@ -750,12 +788,15 @@ void lifecycleInvalid() {
     e.advance(10);
     const auto terminal = e.snapshot();
     require(terminal.motion.status == RunStatus::Completed && terminal.motion.timeS == 0.00235,
-        "short terminal step exact");
-    e.step(); e.pause(); e.start();
+            "short terminal step exact");
+    e.step();
+    e.pause();
+    e.start();
     require(values(e.snapshot()) == values(terminal), "completed is unchanged");
     e.reset();
     require(e.snapshot().motion.status == RunStatus::Ready && e.snapshot().internalSubsteps == 0 &&
-        e.snapshot().sourceWorkJ == 0, "reset counters and quadratures");
+                e.snapshot().sourceWorkJ == 0,
+            "reset counters and quadratures");
 
     auto failure = assumedExtendedDemo(Powertrain::Electric);
     failure.base.throttle = 1;
@@ -768,47 +809,53 @@ void lifecycleInvalid() {
     bool failed = false;
     for (int i = 0; i < 2000; ++i) {
         last = failing.snapshot();
-        try { failing.step(); }
-        catch (const std::runtime_error& error) {
+        try {
+            failing.step();
+        } catch (const std::runtime_error& error) {
             failed = true;
             const std::string text = error.what();
             require(text.find("[thermal]") != std::string::npos &&
-                text.find("t=") != std::string::npos, "runtime failure contains subsystem/time");
+                        text.find("t=") != std::string::npos,
+                    "runtime failure contains subsystem/time");
             break;
         }
     }
     require(failed, "out-of-domain runtime temperature fails explicitly");
     const auto retained = failing.snapshot();
     require(retained.motion.status == RunStatus::Failed && values(retained) == values(last) &&
-        retained.gear == last.gear && retained.shiftPhase == last.shiftPhase &&
-        retained.internalSubsteps == last.internalSubsteps,
-        "rejected public candidate commits no motion/energy/thermal/discrete counters");
+                retained.gear == last.gear && retained.shiftPhase == last.shiftPhase &&
+                retained.internalSubsteps == last.internalSubsteps,
+            "rejected public candidate commits no motion/energy/thermal/discrete counters");
     throws<std::logic_error>([&] { failing.start(); }, "failed start requires reset");
     throws<std::logic_error>([&] { failing.pause(); }, "failed pause requires reset");
     throws<std::logic_error>([&] { failing.step(); }, "failed step requires reset");
     throws<std::logic_error>([&] { failing.advance(0); }, "failed advance requires reset");
     failing.reset();
     require(failing.snapshot().motion.status == RunStatus::Ready &&
-        failing.snapshot().motion.timeS == 0, "failure reset");
+                failing.snapshot().motion.timeS == 0,
+            "failure reset");
 }
 
 void determinism() {
     auto c = assumedExtendedDemo();
     c.base.durationS = 2;
     ExtendedExperiment a(c), b(c);
-    a.start(); b.start();
+    a.start();
+    b.start();
     while (a.snapshot().motion.status != RunStatus::Completed) {
-        a.step(); b.step();
+        a.step();
+        b.step();
         const auto x = a.snapshot(), y = b.snapshot();
         require(values(x) == values(y) && x.gear == y.gear && x.shiftPhase == y.shiftPhase &&
-            x.internalSubsteps == y.internalSubsteps && x.motion.status == y.motion.status,
-            "same-build entire accepted sequence deterministic");
+                    x.internalSubsteps == y.internalSubsteps && x.motion.status == y.motion.status,
+                "same-build entire accepted sequence deterministic");
     }
     const auto first = a.snapshot();
     a.reset();
     const auto second = finish(a);
     require(values(first) == values(second) && first.gear == second.gear &&
-        first.internalSubsteps == second.internalSubsteps, "reset repeatability including shifts");
+                first.internalSubsteps == second.internalSubsteps,
+            "reset repeatability including shifts");
 }
 
 void brakingRest() {
@@ -826,11 +873,13 @@ void brakingRest() {
             require(s.sourceWorkJ == 0, "no source energy during EV friction brake");
         });
         require(end.motion.speedMps < 1e-6 && end.axles[0].wheelSpeedRadS < 1e-5 &&
-            end.axles[1].wheelSpeedRadS < 1e-5, "regularized passive stop, no reverse overshoot");
+                    end.axles[1].wheelSpeedRadS < 1e-5,
+                "regularized passive stop, no reverse overshoot");
         require(end.brakeEnergyJ > 0 && end.rollingEnergyJ > 0 && end.slipEnergyJ > 0,
-            "resolved passive energy channels");
-        if (wind < 0) require(end.motion.speedMps == 0 && end.domainReactionN > 0,
-            "resolved zero-speed event and explicit headwind reaction");
+                "resolved passive energy channels");
+        if (wind < 0)
+            require(end.motion.speedMps == 0 && end.domainReactionN > 0,
+                    "resolved zero-speed event and explicit headwind reaction");
         budget.report(wind == 0 ? "10s zero-wind braking" : "10s headwind braking");
     }
     auto rest = losslessEV();
@@ -839,7 +888,8 @@ void brakingRest() {
     ExtendedExperiment e(rest);
     const auto end = finish(e);
     require(end.motion.speedMps == 0 && end.brakeEnergyJ == 0 &&
-        end.axles[0].brakeTorqueNm == 0, "passive brake does not create energy at rest");
+                end.axles[0].brakeTorqueNm == 0,
+            "passive brake does not create energy at rest");
 }
 
 void ev() {
@@ -859,14 +909,16 @@ void ev() {
     ExtendedExperiment e(c);
     const auto end = finish(e);
     require(end.axles[0].driveTorqueNm == 0 && end.axles[0].engineBrakeTorqueNm == 0 &&
-        end.frontDriveTorqueFraction == 0, "EV remains rear drive with no engine drag");
+                end.frontDriveTorqueFraction == 0,
+            "EV remains rear drive with no engine drag");
     require(end.gear == 1 && end.shiftPhase == ShiftPhase::Engaged && end.boostFraction == 0,
-        "EV no gearbox/boost state evolution");
+            "EV no gearbox/boost state evolution");
     require(end.engineTemperatureK == c.initialEngineTemperatureK &&
-        end.engineHeatInputW == 0 && end.engineCoolingW == 0 &&
-        end.engineHeatInputJ == 0 && end.engineCoolingJ == 0 &&
-        end.engineBrakeTorqueNm == 0 && end.engineBrakeEnergyJ == 0 &&
-        end.engineTorqueFactor == 1, "EV optional engine placeholder has no physical effect");
+                end.engineHeatInputW == 0 && end.engineCoolingW == 0 &&
+                end.engineHeatInputJ == 0 && end.engineCoolingJ == 0 &&
+                end.engineBrakeTorqueNm == 0 && end.engineBrakeEnergyJ == 0 &&
+                end.engineTorqueFactor == 1,
+            "EV optional engine placeholder has no physical effect");
     require(end.sourcePowerW <= 90000 * (1 + 1e-12), "no regeneration or SOC claims");
     c.base.durationS = 0.1;
     ExtendedExperiment hot(c);
@@ -874,8 +926,8 @@ void ev() {
     ExtendedExperiment cold(c);
     const auto h = finish(hot), l = finish(cold);
     require(h.motion.speedMps == l.motion.speedMps && h.sourceWorkJ == l.sourceWorkJ &&
-        h.axles[1].tireTemperatureK == l.axles[1].tireTemperatureK,
-        "EV ignores initial engine temperature in dynamics/thermal tire model");
+                h.axles[1].tireTemperatureK == l.axles[1].tireTemperatureK,
+            "EV ignores initial engine temperature in dynamics/thermal tire model");
 }
 
 void loadTransfer() {
@@ -894,7 +946,8 @@ void loadTransfer() {
                  "vertical load conserved under acceleration");
             if (s.motion.accelerationMps2 > 0.5) {
                 accelerated = true;
-                if (s.axles[1].normalForceN > s.axles[0].normalForceN) rearward = true;
+                if (s.axles[1].normalForceN > s.axles[0].normalForceN)
+                    rearward = true;
             }
         });
         require(accelerated, "launch must accelerate");
@@ -913,7 +966,8 @@ void loadTransfer() {
         finish(e, [&](const ExtendedSnapshot& s) {
             if (s.motion.accelerationMps2 < -0.5) {
                 braking = true;
-                if (s.axles[0].normalForceN > s.axles[1].normalForceN) forward = true;
+                if (s.axles[0].normalForceN > s.axles[1].normalForceN)
+                    forward = true;
             }
         });
         require(braking, "braking must decelerate");
@@ -944,7 +998,7 @@ void lateralTurn() {
         near(end.pathRadiusM, 20.0 / expectedRate, 1e-2, 1.0, "steady path radius");
         require(end.headingRad > 1.0, "vehicle turns substantially over 12 s");
         require(end.axles[0].normalForceN > 0 && end.axles[1].normalForceN > 0,
-            "no longitudinal transfer at constant speed");
+                "no longitudinal transfer at constant speed");
     }
     {
         // Crosswind produces bounded yaw and a world-frame drift, no blow-up.
@@ -959,7 +1013,7 @@ void lateralTurn() {
         ExtendedExperiment e(c);
         const auto end = finish(e);
         require(std::abs(end.yawRateRadS) > 1e-4 && std::abs(end.yawRateRadS) < 0.5,
-            "bounded nonzero crosswind yaw response");
+                "bounded nonzero crosswind yaw response");
         require(end.lateralPositionM > 0.1, "world path drifts under crosswind");
         require(std::isfinite(end.lateralVelocityMps), "lateral velocity finite");
     }
@@ -977,16 +1031,130 @@ void lateralTurn() {
     }
 }
 
-struct Case { std::string_view name; void (*run)(); };
-constexpr std::array<Case, 13> cases{{
-    {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling},
-    {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost},
-    {"extended.environment", environment}, {"extended.energy", energy},
-    {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid},
-    {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest},
-    {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn},
-    {"extended.ev", ev}
-}};
+struct Case {
+    std::string_view name;
+    void (*run)();
+};
+void lateralLoadTransfer() {
+    // 1. Steady-circle split. The per-axle share check is a transcription
+    //    (self-consistency) check of Delta_i = phi_i*m*ay*h/t_i; the
+    //    independent checks are the whole-vehicle overturning-moment balance
+    //    sum_i (F_R - F_L)*t_i/2 == m*ay*h (independent of the phi split),
+    //    load conservation and the sign convention.
+    {
+        auto c = assumedExtendedDemo();
+        c.payloadKg = 120;
+        c.frontTrackM = 1.52;
+        c.rearTrackM = 1.61;
+        c.cgHeightM = 0.53;
+        c.frontRollStiffnessFraction = 0.62;
+        const double m = c.base.massKg + c.payloadKg;
+        const std::array<double, 2> axle{m * g * 0.52, m * g * 0.48};
+        for (const double sign : {1.0, -1.0}) {
+            const double v = 18.0, radius = 85.0;
+            const double ay = sign * v * v / radius;
+            const auto w = quasiStaticWheelLoads(c, axle, ay);
+            const std::array<double, 2> phi{0.62, 0.38}, t{1.52, 1.61};
+            for (std::size_t a = 0; a < 2; ++a) {
+                near((w[a].rightN - w[a].leftN) * t[a] / 2, phi[a] * m * ay * 0.53, 1e-10, 1,
+                     "analytic roll-moment share");
+                near(w[a].leftN + w[a].rightN, axle[a], 1e-10, 1, "axle load conserved");
+                require(sign > 0 ? w[a].rightN > w[a].leftN : w[a].leftN > w[a].rightN,
+                        "left turn (+ay) loads right/outside wheels");
+            }
+            near(w[0].leftN + w[0].rightN + w[1].leftN + w[1].rightN, m * g, 1e-10, 1,
+                 "four wheel loads sum to weight");
+            near((w[0].rightN - w[0].leftN) * t[0] / 2 + (w[1].rightN - w[1].leftN) * t[1] / 2, m * ay * 0.53,
+                 1e-10, 1, "whole-vehicle overturning moment m*ay*h");
+        }
+    }
+    // 2. Integrated turn: every accepted snapshot obeys the split identity with
+    //    its own published ay and axle loads (no second transfer/double count).
+    auto turn = [](double stepS) {
+        auto c = assumedExtendedDemo(Powertrain::Electric);
+        c.base.initialSpeedMps = 18;
+        c.base.throttle = 0.2;
+        c.base.durationS = 3;
+        c.base.stepS = stepS;
+        c.steerAngleRad = 0.05;
+        c.frontRollStiffnessFraction = 0.6;
+        return c;
+    };
+    {
+        const auto c = turn(0.002);
+        ExtendedExperiment e(c);
+        const double m = c.base.massKg + c.payloadKg;
+        finish(e, [&](const ExtendedSnapshot& s) {
+            for (std::size_t a = 0; a < 2; ++a) {
+                const auto& x = s.axles[a];
+                near(x.leftNormalForceN + x.rightNormalForceN, x.normalForceN, 1e-10, 1,
+                     "integrated wheel sum equals axle load");
+                const double phi = a == 0 ? c.frontRollStiffnessFraction : 1 - c.frontRollStiffnessFraction;
+                const double t = a == 0 ? c.frontTrackM : c.rearTrackM;
+                near((x.rightNormalForceN - x.leftNormalForceN) * t / 2,
+                     phi * m * s.lateralAccelerationMps2 * c.cgHeightM, 1e-10, 1,
+                     "integrated split uses published ay");
+            }
+        });
+        require(e.snapshot().lateralAccelerationMps2 > 1.0 &&
+                    e.snapshot().axles[0].rightNormalForceN > e.snapshot().axles[0].leftNormalForceN,
+                "left turn transfers load to the right wheels");
+    }
+    // 3. Refinement h, h/2, h/4: last two levels differ <= 1% (scale m*g/4).
+    {
+        std::array<ExtendedSnapshot, 3> r{};
+        const std::array<double, 3> hs{0.004, 0.002, 0.001};
+        for (std::size_t i = 0; i < 3; ++i) {
+            ExtendedExperiment e(turn(hs[i]));
+            r[i] = finish(e);
+        }
+        const auto c = turn(0.001);
+        const double scale = (c.base.massKg + c.payloadKg) * g / 4;
+        const auto diff = [&](const ExtendedSnapshot& a, const ExtendedSnapshot& b) {
+            double d = 0;
+            for (std::size_t k = 0; k < 2; ++k)
+                d = std::max({d, std::abs(a.axles[k].leftNormalForceN - b.axles[k].leftNormalForceN) / scale,
+                              std::abs(a.axles[k].rightNormalForceN - b.axles[k].rightNormalForceN) / scale});
+            d = std::max(d, std::abs(a.lateralAccelerationMps2 - b.lateralAccelerationMps2) /
+                                std::max(1.0, std::abs(b.lateralAccelerationMps2)));
+            return d;
+        };
+        const double coarse = diff(r[0], r[1]), fine = diff(r[1], r[2]);
+        std::cout << "lateral_load_transfer refinement: |h-h/2|=" << coarse << " |h/2-h/4|=" << fine
+                  << (fine <= coarse ? " (monotone)" : " (NON-MONOTONE: UNVALIDATED)") << '\n';
+        require(fine <= 0.01, "lateral load refinement last two levels <= 1%");
+    }
+    // 4. Wheel lift is an explicit failure; last accepted state is retained.
+    {
+        auto c = turn(0.001);
+        c.frontTrackM = 0.5;
+        c.cgHeightM = 1.2;
+        c.frontRollStiffnessFraction = 1.0;
+        c.steerAngleRad = 0.08;
+        ExtendedExperiment e(c);
+        e.start();
+        bool threw = false;
+        ExtendedSnapshot before = e.snapshot();
+        for (int i = 0; i < 3000 && !threw; ++i) {
+            before = e.snapshot();
+            try {
+                e.step();
+            } catch (const std::runtime_error& error) {
+                threw = std::string(error.what()).find("lateral_load_transfer") != std::string::npos;
+                require(threw, std::string("unexpected failure: ") + error.what());
+            }
+        }
+        require(threw, "wheel lift raises an explicit lateral_load_transfer failure");
+        const auto after = e.snapshot();
+        require(after.motion.status == RunStatus::Failed, "status Failed after wheel lift");
+        const auto a = values(before), b = values(after);
+        for (std::size_t i = 0; i < a.size(); ++i)
+            require(a[i] == b[i] || (std::isnan(a[i]) && std::isnan(b[i])),
+                    "failed step leaves accepted fields unchanged");
+    }
+}
+
+constexpr std::array<Case, 14> cases{{{"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
 } // namespace
 
 int main(int argc, char** argv) {
@@ -998,14 +1166,15 @@ int main(int argc, char** argv) {
     bool selected = false;
     int failures = 0;
     for (const auto& test : cases) {
-        if (argc == 2 && test.name != argv[1]) continue;
+        if (argc == 2 && test.name != argv[1])
+            continue;
         selected = true;
         const auto begin = std::chrono::steady_clock::now();
         try {
             test.run();
             std::cout << "PASS " << test.name << " ("
-                << std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count()
-                << " s wall)\n";
+                      << std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count()
+                      << " s wall)\n";
         } catch (const std::exception& error) {
             ++failures;
             std::cerr << "FAIL " << test.name << ": " << error.what() << '\n';

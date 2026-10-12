@@ -9,7 +9,7 @@
 namespace vehicle::storage {
 
 class CsvWriter {
-public:
+  public:
     CsvWriter(const std::filesystem::path& path, const Config& config) {
         stream_.exceptions(std::ios::failbit | std::ios::badbit);
         stream_.open(path, std::ios::out | std::ios::trunc);
@@ -36,8 +36,12 @@ public:
                 << s.shaftTorqueNm << ',' << s.wheelAngleRad << ',' << s.mechanicalPowerW << ','
                 << s.kineticEnergyJ << ',' << s.workJ << ',' << s.dissipatedEnergyJ << ',' << s.energyResidualJ << '\n';
     }
-    void close() { stream_.flush(); stream_.close(); }
-private:
+    void close() {
+        stream_.flush();
+        stream_.close();
+    }
+
+  private:
     std::ofstream stream_;
 };
-}
+} // namespace vehicle::storage

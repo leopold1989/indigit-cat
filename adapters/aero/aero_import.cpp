@@ -1,0 +1,208 @@
+#include "aero_import.hpp"
+
+#include <cmath>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace vehicle::aero {
+namespace {
+
+constexpr std::string_view bodyFrame = "BODY_X_FORWARD_Y_LEFT_Z_UP";
+constexpr std::string_view saeFrame = "SAE_X_FORWARD_Y_RIGHT_Z_DOWN";
+
+[[noreturn]] void reject(const std::string& detail) {
+    throw std::invalid_argument("aeromap import: " + detail);
+}
+
+std::string trim(std::string s) {
+    const auto first = s.find_first_not_of(" \t\r");
+    if (first == std::string::npos)
+        return {};
+    const auto last = s.find_last_not_of(" \t\r");
+    return s.substr(first, last - first + 1);
+}
+
+double number(const std::string& text, const std::string& what) {
+    const std::string t = trim(text);
+    std::size_t used = 0;
+    double v = 0;
+    try {
+        v = std::stod(t, &used);
+    } catch (const std::exception&) {
+        reject("invalid number for " + what + ": '" + t + "'");
+    }
+    if (used != t.size() || !std::isfinite(v))
+        reject("invalid number for " + what + ": '" + t + "'");
+    return v;
+}
+
+std::vector<double> list(const std::string& text, const std::string& what) {
+    std::vector<double> out;
+    std::stringstream in(text);
+    std::string item;
+    while (std::getline(in, item, ','))
+        out.push_back(number(item, what));
+    return out;
+}
+
+Range range(const std::string& text, const std::string& what) {
+    const auto v = list(text, what);
+    if (v.size() != 2)
+        reject(what + " must be 'lo,hi'");
+    return {v[0], v[1]};
+}
+
+} // namespace
+
+std::uint64_t fnv1a64(std::string_view bytes) {
+    std::uint64_t h = 14695981039346656037ull;
+    for (unsigned char c : bytes) {
+        h ^= c;
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+
+AeroMap parseAeroMap(std::string_view text) {
+    std::map<std::string, std::string> header;
+    std::vector<std::string> rows;
+    {
+        std::istringstream in{std::string(text)};
+        std::string line;
+        bool table = false;
+        while (std::getline(in, line)) {
+            line = trim(line);
+            if (line.empty() || line.front() == '#')
+                continue;
+            if (!table) {
+                if (line == "[table]") {
+                    table = true;
+                    continue;
+                }
+                const auto eq = line.find('=');
+                if (eq == std::string::npos)
+                    reject("header line without '=': " + line);
+                const auto key = trim(line.substr(0, eq));
+                if (!header.emplace(key, trim(line.substr(eq + 1))).second)
+                    reject("duplicate header key " + key);
+            } else
+                rows.push_back(line);
+        }
+        if (!table)
+            reject("missing [table] section");
+    }
+    const auto need = [&](const char* key) -> const std::string& {
+        const auto it = header.find(key);
+        if (it == header.end() || it->second.empty())
+            reject(std::string("missing required key ") + key);
+        return it->second;
+    };
+    if (need("schema") != "aeromap-1")
+        reject("unknown schema " + header["schema"]);
+    if (need("units") != requiredUnits)
+        reject("units must be exactly '" + std::string(requiredUnits) + "'");
+    const std::string frame = need("frame");
+    if (frame != bodyFrame && frame != saeFrame)
+        reject("unsupported frame " + frame);
+    if (need("origin") != "CG")
+        reject("moment_reference_point must be expressed from origin=CG");
+    if (need("coefficient_definition") != "signed_force_on_vehicle")
+        reject("coefficient_definition must be signed_force_on_vehicle");
+
+    AeroMap m;
+    m.sourceFrame = frame;
+    m.referenceAreaM2 = number(need("reference_area_m2"), "reference_area_m2");
+    m.referenceLengthM = number(need("reference_length_m"), "reference_length_m");
+    const auto ref = list(need("moment_reference_point_m"), "moment_reference_point_m");
+    if (ref.size() != 3)
+        reject("moment_reference_point_m must be 'x,y,z'");
+    m.momentReferencePointBodyM = {ref[0], ref[1], ref[2]};
+    m.speedAxisMps = list(need("speed_axis_m_s"), "speed_axis_m_s");
+    m.betaAxisRad = list(need("beta_axis_rad"), "beta_axis_rad");
+    m.rideHeightAxisM = list(need("ride_height_axis_m"), "ride_height_axis_m");
+    m.validity.speedMps = range(need("speed_valid_m_s"), "speed_valid_m_s");
+    m.validity.betaRad = range(need("beta_valid_rad"), "beta_valid_rad");
+    m.validity.rideHeightM = range(need("ride_height_valid_m"), "ride_height_valid_m");
+    m.validity.pitchRad = range(need("pitch_valid_rad"), "pitch_valid_rad");
+    m.validity.rollRad = range(need("roll_valid_rad"), "roll_valid_rad");
+    m.provenance = need("provenance");
+    m.sourceReference = need("source_reference");
+    m.qualityEvidenceReference = need("quality_evidence_reference");
+    if (need("hash_algorithm") != "fnv1a64")
+        reject("hash_algorithm must be fnv1a64");
+
+    if (rows.empty() || rows.front() != "speed_m_s,beta_rad,ride_height_m,Cx,Cy,Cz,CMx,CMy,CMz")
+        reject("table header must be speed_m_s,beta_rad,ride_height_m,Cx,Cy,Cz,CMx,CMy,CMz");
+    const std::size_t ns = m.speedAxisMps.size(), nb = m.betaAxisRad.size(), nh = m.rideHeightAxisM.size();
+    if (ns < 2 || nb < 2 || nh < 2)
+        reject("each axis needs at least two nodes");
+    const auto index = [](const std::vector<double>& axis, double x, const char* name) {
+        for (std::size_t i = 0; i < axis.size(); ++i)
+            if (axis[i] == x)
+                return i;
+        reject(std::string("table value not on ") + name + " axis");
+    };
+    m.coefficients.assign(ns * nb * nh, {});
+    std::vector<bool> seen(m.coefficients.size(), false);
+    for (std::size_t r = 1; r < rows.size(); ++r) {
+        const auto v = list(rows[r], "table row");
+        if (v.size() != 9)
+            reject("table row needs 9 columns");
+        const std::size_t cell = (index(m.speedAxisMps, v[0], "speed") * nb +
+                                  index(m.betaAxisRad, v[1], "beta")) *
+                                     nh +
+                                 index(m.rideHeightAxisM, v[2], "ride_height");
+        if (seen[cell])
+            reject("duplicate table node");
+        seen[cell] = true;
+        m.coefficients[cell] = {v[3], v[4], v[5], v[6], v[7], v[8]};
+    }
+    for (bool s : seen)
+        if (!s)
+            reject("incomplete table grid");
+
+    if (frame == saeFrame) {
+        // R = diag(1,-1,-1): proper rotation, so forces, moments and the
+        // reference point transform identically; beta_body = -beta_sae.
+        for (auto& c : m.coefficients) {
+            c.cy = -c.cy;
+            c.cz = -c.cz;
+            c.cmy = -c.cmy;
+            c.cmz = -c.cmz;
+        }
+        m.momentReferencePointBodyM[1] = -m.momentReferencePointBodyM[1];
+        m.momentReferencePointBodyM[2] = -m.momentReferencePointBodyM[2];
+        std::vector<double> beta(nb);
+        for (std::size_t j = 0; j < nb; ++j)
+            beta[j] = -m.betaAxisRad[nb - 1 - j];
+        std::vector<Coefficients> reordered(m.coefficients.size());
+        for (std::size_t i = 0; i < ns; ++i)
+            for (std::size_t j = 0; j < nb; ++j)
+                for (std::size_t k = 0; k < nh; ++k)
+                    reordered[(i * nb + j) * nh + k] = m.coefficients[(i * nb + (nb - 1 - j)) * nh + k];
+        m.betaAxisRad = std::move(beta);
+        m.coefficients = std::move(reordered);
+        m.validity.betaRad = {-m.validity.betaRad.hi, -m.validity.betaRad.lo};
+    }
+    validate(m);
+    return m;
+}
+
+AeroMap importAeroMap(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in)
+        throw std::runtime_error("aeromap import: cannot open file");
+    const std::string bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    if (in.bad())
+        throw std::runtime_error("aeromap import: read failure");
+    auto map = parseAeroMap(bytes);
+    map.fileHashFnv1a64 = fnv1a64(bytes);
+    return map;
+}
+
+} // namespace vehicle::aero

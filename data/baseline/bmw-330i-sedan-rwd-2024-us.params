@@ -1,0 +1,32 @@
+schema=vehicle-baseline-params-1
+vehicle=BMW 330i Sedan RWD
+market=US
+model_year=2024
+identity_source=fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
+
+name	value	unit	provenance	source
+drive	Rear-Wheel Drive	text	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
+transmission	Automatic (S8)	text	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
+gear_count	8	1	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); derived from trany S8
+engine_displacement	0.002	m3	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); converted from displ 2.0 L
+cylinders	4	1	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
+turbocharged	yes	text	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv); EPA tCharger=T
+fuel	Premium	text	official_spec	fueleconomy.gov vehicles.csv id=46656 sha256=33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a (car-data/epa/vehicles.csv)
+curb_mass	missing	kg	-	-
+test_mass	missing	kg	-	-
+wheelbase	missing	m	-	-
+front_track	missing	m	-	-
+rear_track	missing	m	-	-
+cg_height	missing	m	-	-
+front_axle_load_fraction	missing	1	-	-
+drag_area_CdA	missing	m2	-	-
+tire_size	missing	text	-	-
+tire_rolling_radius	missing	m	-	-
+road_load_A	missing	N	-	-
+road_load_B	missing	N*s/m	-	-
+road_load_C	missing	N*s2/m2	-	-
+final_drive_ratio	missing	1	-	-
+gear_ratios	missing	text	-	-
+engine_peak_power	missing	W	-	-
+engine_peak_torque	missing	N*m	-	-
+torque_curve	missing	text	-	-

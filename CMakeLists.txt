@@ -5,15 +5,26 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(VEHICLE_DESKTOP "Build Qt desktop prototype" ON)
 option(VEHICLE_ENABLE_GTEST "Build GoogleTest-based tests (requires tools/thirdparty/gtest-install)" OFF)
-add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp)
+add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp src/aero.cpp src/manifest.cpp src/cycle.cpp)
 target_include_directories(vehicle_core PUBLIC include)
 if(MSVC)
     target_compile_options(vehicle_core PRIVATE /W4 /utf-8)
 else()
     target_compile_options(vehicle_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+# Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
+add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
+target_link_libraries(vehicle_aero_import PUBLIC vehicle_core)
+# Adapter: prescribed speed cycle import (standard library only).
+add_library(vehicle_cycle_import adapters/cycle/cycle_import.cpp)
+target_include_directories(vehicle_cycle_import PUBLIC adapters/cycle)
+target_link_libraries(vehicle_cycle_import PUBLIC vehicle_core)
+# Adapter: versioned baseline parameters (not wired into dynamics).
+add_library(vehicle_baseline_params adapters/params/baseline_params.cpp)
+target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
+target_link_libraries(vehicle_baseline_params PUBLIC vehicle_core)
 add_executable(vehicle_cli src/headless.cpp)
-target_link_libraries(vehicle_cli PRIVATE vehicle_core)
+target_link_libraries(vehicle_cli PRIVATE vehicle_core vehicle_cycle_import)
 if(MINGW)
     target_link_options(vehicle_cli PRIVATE -municode)
 endif()
@@ -44,7 +55,7 @@ if(BUILD_TESTING)
     add_executable(vehicle_extended_tests tests/extended_tests.cpp)
     target_link_libraries(vehicle_extended_tests PRIVATE vehicle_core)
     foreach(name launch_slip thermal_cooling engine_warmup shift_boost environment energy convergence
-                 lifecycle_invalid determinism braking_rest load_transfer lateral_turn ev)
+                 lifecycle_invalid determinism braking_rest load_transfer lateral_turn lateral_load_transfer ev)
         add_test(NAME extended.${name} COMMAND vehicle_extended_tests extended.${name})
     endforeach()
     add_test(NAME cli.extended-export COMMAND vehicle_cli --model extended --powertrain combustion --duration 0.1
@@ -55,6 +66,40 @@ if(BUILD_TESTING)
                  convergence_order invalid_input)
         add_test(NAME lateral.${name} COMMAND vehicle_lateral_tests ${name})
     endforeach()
+    add_executable(vehicle_aero_tests tests/aero_tests.cpp)
+    target_link_libraries(vehicle_aero_tests PRIVATE vehicle_aero_import)
+    target_compile_definitions(vehicle_aero_tests PRIVATE
+        VEHICLE_AERO_EXAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
+    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain)
+        add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
+    endforeach()
+    add_executable(vehicle_cycle_tests tests/cycle_tests.cpp)
+    target_link_libraries(vehicle_cycle_tests PRIVATE vehicle_cycle_import)
+    target_compile_definitions(vehicle_cycle_tests PRIVATE
+        VEHICLE_CYCLE_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/sample-cycle.txt")
+    foreach(name constant_speed_analytic inertia_only_trapezoid power_sign_change_analytic import_rejects)
+        add_test(NAME cycle.${name} COMMAND vehicle_cycle_tests cycle.${name})
+    endforeach()
+    add_test(NAME cli.cycle-energy COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>"
+        "-DSAMPLE=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/sample-cycle.txt"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cycle_cli_test.cmake")
+    add_executable(vehicle_params_tests tests/params_tests.cpp)
+    target_link_libraries(vehicle_params_tests PRIVATE vehicle_baseline_params)
+    target_compile_definitions(vehicle_params_tests PRIVATE
+        VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
+    foreach(name baseline_files_valid reject_missing_provenance missing_not_defaulted)
+        add_test(NAME params.${name} COMMAND vehicle_params_tests params.${name})
+    endforeach()
+    add_executable(vehicle_manifest_tests tests/manifest_tests.cpp)
+    target_link_libraries(vehicle_manifest_tests PRIVATE vehicle_core)
+    foreach(name manifest_roundtrip replay_determinism write_failure_explicit)
+        add_test(NAME cli.${name} COMMAND vehicle_manifest_tests cli.${name})
+    endforeach()
+    # End-to-end CLI replay of the manifest written by cli.export.
+    add_test(NAME cli.replay-export COMMAND vehicle_cli --replay "${CMAKE_CURRENT_BINARY_DIR}/test-results.csv.manifest.json")
+    set_tests_properties(cli.export PROPERTIES FIXTURES_SETUP cli_export)
+    set_tests_properties(cli.replay-export PROPERTIES FIXTURES_REQUIRED cli_export)
 endif()
 if(BUILD_TESTING AND VEHICLE_ENABLE_GTEST)
     find_package(GTest CONFIG REQUIRED)
@@ -65,12 +110,15 @@ endif()
 
 # Optional code-quality targets. Never part of the default build; run explicitly, e.g.
 #   cmake --build --preset windows-mingw-debug --target format-check
-# The tree is not yet fully formatted, so format-check reports diffs without rewriting.
+# The tree is fully formatted (clang-format 18.1.3); format-check must exit 0. Other major versions may differ.
 find_program(CLANG_FORMAT_EXE NAMES clang-format HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
 find_program(CLANG_TIDY_EXE NAMES clang-tidy HINTS "${CMAKE_SOURCE_DIR}/tools/llvm/bin")
 file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*.cpp" "${CMAKE_SOURCE_DIR}/src/*.hpp"
-    "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp")
+    "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp"
+    "${CMAKE_SOURCE_DIR}/adapters/aero/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/aero/*.hpp"
+    "${CMAKE_SOURCE_DIR}/adapters/params/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/params/*.hpp"
+    "${CMAKE_SOURCE_DIR}/adapters/cycle/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/cycle/*.hpp")
 if(CLANG_FORMAT_EXE)
     add_custom_target(format-check
         COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}

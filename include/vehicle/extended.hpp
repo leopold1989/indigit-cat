@@ -7,8 +7,12 @@
 
 namespace vehicle {
 
-enum class RoadCondition { Dry, Wet, Snow, Ice };
-enum class ShiftPhase { Engaged, TorqueCut };
+enum class RoadCondition { Dry,
+                           Wet,
+                           Snow,
+                           Ice };
+enum class ShiftPhase { Engaged,
+                        TorqueCut };
 
 // Explicitly selected, original G80-inspired assumed combustion demo;
 // not BMW specification, manufacturer ratios or calibration. EV remains RWD.
@@ -42,12 +46,18 @@ struct ExtendedConfig {
     double wheelbaseM = 2.85;
     double cgHeightM = 0.50;
     double frontStaticLoadFraction = 0.50;
+    // Assumed geometry for quasi-static LATERAL load transfer (W1 D3). Splits
+    // each aggregated axle load into left/right wheel loads for diagnostics and
+    // domain checks only; the aggregated axle grip budget is unchanged.
+    double frontTrackM = 1.60;
+    double rearTrackM = 1.60;
+    double frontRollStiffnessFraction = 0.50;
     // Linear lateral bicycle layer (B2). Coupled at accepted public steps with
     // the current longitudinal speed; NOT part of the DP5 continuous states.
     // massKg in lateralAssumed is replaced by the configured total mass.
-    double steerAngleRad = 0;           // front road-wheel steer, +left
-    double crossWindMps = 0;            // crosswind along body +Y, +left
-    double crossWindDragAreaM2 = 1.6;   // assumed lateral drag area for side force
+    double steerAngleRad = 0;         // front road-wheel steer, +left
+    double crossWindMps = 0;          // crosswind along body +Y, +left
+    double crossWindDragAreaM2 = 1.6; // assumed lateral drag area for side force
     vehicle::lateral::Parameters lateralAssumed{};
     // Memoryless fixed ideal split, NOT a physical center differential.
     // The same front fraction distributes drive and passive engine drag.
@@ -60,6 +70,9 @@ struct AxleSnapshot {
     double wheelAngleRad = 0;
     double longitudinalForceN = 0;
     double normalForceN = 0;
+    // Quasi-static left/right wheel loads (+Z, N); left + right == normalForceN.
+    double leftNormalForceN = 0;
+    double rightNormalForceN = 0;
     double slipRatio = 0;
     double slipVelocityMps = 0;
     double slipPowerW = 0;
@@ -112,20 +125,32 @@ struct ExtendedSnapshot {
     double thermalEnergyResidualJ = 0;
     double domainReactionN = 0; // Explicit forward-only domain support.
     // Lateral bicycle-layer outputs (B2): integrated at accepted public steps.
-    double lateralVelocityMps = 0;   // body-frame v_y
-    double yawRateRadS = 0;          // r, +CCW
+    double lateralVelocityMps = 0;      // body-frame v_y
+    double yawRateRadS = 0;             // r, +CCW
     double lateralAccelerationMps2 = 0; // d(v_y)/dt + v*r
-    double pathRadiusM = 0;          // signed v/r; 0 = straight (infinite)
-    double headingRad = 0;           // integrated yaw, world CCW
-    double lateralPositionM = 0;     // world Y of the CG (road stays straight)
+    double pathRadiusM = 0;             // signed v/r; 0 = straight (infinite)
+    double headingRad = 0;              // integrated yaw, world CCW
+    double lateralPositionM = 0;        // world Y of the CG (road stays straight)
+    double worldXPositionM = 0;         // world X of the CG (display path; != arc length)
     double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
 };
 
+struct WheelNormalLoads {
+    double leftN = 0;
+    double rightN = 0;
+};
+// Pure quasi-static lateral split. ayMps2 is body +Y (left) acceleration; a
+// left turn (ay > 0) moves load to the right wheels. Delta_i = m*ay*h*phi_i/t_i,
+// F_L = F_axle/2 - Delta_i, F_R = F_axle/2 + Delta_i. No sign/domain check here.
+std::array<WheelNormalLoads, 2> quasiStaticWheelLoads(const ExtendedConfig& config,
+                                                      const std::array<double, 2>& axleNormalForcesN,
+                                                      double ayMps2);
+
 ExtendedConfig assumedExtendedDemo(Powertrain powertrain = Powertrain::Combustion);
 
 class ExtendedExperiment {
-public:
+  public:
     explicit ExtendedExperiment(ExtendedConfig config);
     const ExtendedConfig& config() const;
     ExtendedSnapshot snapshot() const;
@@ -134,7 +159,8 @@ public:
     void reset();
     void step();
     void advance(std::size_t steps);
-private:
+
+  private:
     ExtendedConfig config_;
     ExtendedSnapshot current_;
     std::size_t acceptedSteps_ = 0;
@@ -143,6 +169,7 @@ private:
     vehicle::lateral::State lateralState_{};
     double headingRad_ = 0;
     double lateralPositionM_ = 0;
+    double worldXPositionM_ = 0;
 };
 
-}
+} // namespace vehicle
