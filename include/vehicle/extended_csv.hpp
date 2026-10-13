@@ -105,6 +105,8 @@ class ExtendedCsvWriter {
         stream_ << '\n';
     }
     void write(const ExtendedSnapshot& s) {
+        if (!std::holds_alternative<FuelNotSelected>(s.fuel))
+            throw std::invalid_argument("dynamic fuel: StageAHasNoLegacyCsvFormat");
         const auto& m = s.motion;
         stream_ << m.timeS << ',' << m.positionM << ',' << m.speedMps << ',' << m.accelerationMps2 << ','
                 << s.axles[0].longitudinalForceN + s.axles[1].longitudinalForceN << ',' << m.aeroForceN << ','
