@@ -1,6 +1,6 @@
 # 数据下载清单（DATA_DOWNLOADS）
 
-清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。所有 URL 于 2026-10-12 用 `curl -I` 核实 HTTP 200（ANL 一页除外，见 §5）。EPA 文件直链偶尔随官网改版迁移；404 时从各条"落点页"重新提取。
+清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。初版 URL 于 2026-10-12 用 `curl -I` 核实 HTTP 200（ANL 一页除外，见 §5）；2026-10-13 新增原件的实际获取记录见 §2.2。EPA 文件直链偶尔随官网改版迁移；404 时从各条"落点页"重新提取。
 
 存放约定（与 `docs/OWNER_ACTIONS.md` 各 O 项一致）：
 
@@ -21,7 +21,7 @@
 | 存放 | `car-data/epa/test-car-list/24-testcar-2025-05.xlsx` |
 | 处理 | 先列出车型候选、核准配置/试验事件/质量与 Target/Set 口径及身份连接，不能直接按 `vehicles.csv` id 46656/47909 筛 XLSX。当前候选冲突与差异见 `docs/evidence/status-change-drafts/EPA-INPUT-001.md`；尚未填参数 |
 | 解锁 | 下载已完成；不等于 I1–I4 通过或可开对比卡。Model 3 RWD 驱动字段冲突、330i 多组系数及关联键未核准，ACC-REV-001 仍是未批准草案 |
-| 字段定义 | `https://www.epa.gov/system/files/documents/2026-08/fuel-economy-test-car-list-field-definitions-for-model-years-2000-2009_1.pdf`（字段名口径） |
+| 历史字段定义 | `https://www.epa.gov/system/files/documents/2026-08/fuel-economy-test-car-list-field-definitions-for-model-years-2000-2009_1.pdf`；标题明确为 **Model Years 2000–2009**，2026 年发布不证明适用于 2024，不能作为本次行选择或 CD 电耗口径依据 |
 
 补充：同页有 2025/2026 版（`26-testcar-2026-01-21.xlsx`、`25-testcar-2026-01-21.xlsx`），年款核对/行选择用同列规则。
 
@@ -64,6 +64,20 @@
 
 这些是原始文件结构与积分统计，不是车辆对照，也不替代 REQ-003 A5 与 EPA 公布值的独立完整性核对。XLSX 已通过 ZIP 完整性检查，包含 `Equivalent Test Weight (lbs.)` 及 `Target Coef A/B/C`（lbf、lbf/mph、lbf/mph²）列；车型候选行仍需身份选择、单位转换及转录核对，尚未填入 `.params`。不得假定 Test Car List 的标识与 `vehicles.csv` id 可直接等同。
 
+### 2.2 官方公开图表与历史定义归档（2026-10-13）
+
+主协调器通过 `Invoke-WebRequest` 从 EPA 原始直链获取以下原件，并核对归档与构建目录副本字节一致。官方循环页面同时链接了上述 txt 和两张 GIF。字段说明页面仍只列出 2000–2009 与更早年款的定义；尚未取得 2024 适用性证据。
+
+| 原始文件（相对 `car-data/epa/`） | 官方直链 | 字节数 | SHA-256 |
+|---|---|---|---|
+| `cycles/uddsdds.gif` | `https://www.epa.gov/sites/default/files/2015-10/uddsdds.gif` | 7698 | `3a87f73e8ecb4d24ef77fd52b2b4aa6fdaa099886c9561bebdeb0e413124a4a8` |
+| `cycles/hwfetdds.gif` | `https://www.epa.gov/sites/default/files/2015-10/hwfetdds.gif` | 5666 | `e6103581acabf959613c79b6f1607f8c6fa600510925332a414457ebe4550a49` |
+| `test-car-list/field-definitions-2000-2009.pdf` | `https://www.epa.gov/system/files/documents/2026-08/fuel-economy-test-car-list-field-definitions-for-model-years-2000-2009_1.pdf` | 1766127 | `e38af9b1d7ac9e15ebf4e934b8a7fe2d63ca850daf68e583e2f365736092f6b5` |
+
+主协调器直接读图：UDDS 图注为 **1369 seconds / 7.45 miles**，HWFET 为 **765 seconds / 10.26 miles**。实际 CLI 导入两份 txt 均退出 0，时长精确一致；距离分别打印 `11990.238656` m 与 `16506.549663999998` m。按精确定义 `1 mile = 1609.344 m` 换算后，两位小数显示与图注相符。这不是未舍入官方参考的验证，不是新设容差，也不是车辆能耗对照。
+
+独立记录见 `docs/evidence/EVD-004.md`：Grok 证据角色无法接收图像像素，也未独立重算哈希或除法，不能称为独立读图验收。历史 PDF 的适用边界见 `docs/evidence/status-change-drafts/EPA-SOURCE-002.md`；不解决 Model 3 驱动冲突、BMW 多套系数或标签 id 连接。科学状态保持未验证。
+
 ## 3. 已在库：vehicles.csv（标签能耗/调整值参照）
 
 | 项 | 值 |
@@ -83,7 +97,7 @@
 |---|---|
 | 落点页 | `https://www.anl.gov/taps/d3-2020-tesla-model-3`（即 OWNER_ACTIONS O-005 的 Box+Cloudflare 页面；**curl/wget 403**，须人工浏览器下载） |
 | 存放 | `car-data/argonne-d3/raw/`（现目录下只有 `tesla-model-3-2020-summary.json` 占位，原始时序缺 = O-005 本体） |
-| 解锁 | D3 2020 双电机长续航第三张证据卡（EVD-004 候选）；与 EVD-002 并行推进（`STRATEGY.md` §5） |
+| 解锁 | D3 2020 双电机长续航证据卡（数据到位、实际创建时分配下一未使用编号；EVD-004 已用于循环完整性记录）；与 EVD-002 并行推进（`STRATEGY.md` §5） |
 | 用途 | 实测能耗/质量/电耗曲线 → `calibrated`（注意红线：标定/验证数据分离） |
 
 ## 6. Windows 构建测试接线
