@@ -1,6 +1,6 @@
 # 数据下载清单（DATA_DOWNLOADS）
 
-清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。所有 URL 于 2026-10-12 用 `curl -I` 核实 HTTP 200（ANL 一页除外，见 §5）。EPA 文件直链偶尔随官网改版迁移；404 时从各条"落点页"重新提取。
+清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。EPA 各 URL 于 2026-10-12 用 `curl -I` 核实 HTTP 200（ANL 一页除外，见 §5）；2026-10-13 新增的 §7 中，GitHub raw 直链已核实 HTTP 200，**Dropbox 直链未核实**（沙箱与本机访问 Dropbox 均不可达，见 §7 核实状态行）。EPA 文件直链偶尔随官网改版迁移；404 时从各条"落点页"重新提取。
 
 存放约定（与 `docs/OWNER_ACTIONS.md` 各 O 项一致）：
 
@@ -82,7 +82,37 @@ Import-Module ImportExcel   # Install-Module ImportExcel -Scope CurrentUser（�
 
 接线原则（复用 EVD-002 §2）：原始文件只进 `car-data/epa/`，verify 脚本读原始件 + 校验 SHA-256 + 筛行（id 47909/46656），输出进 `.params`——原始件和参数集分离，防转录错。
 
-## 7. 维护注
+## 7. O-011：DrivAerNet++ 气动系数与迎风面积（CFD 见证）
+
+| 项 | 内容 |
+|---|---|
+| 落点页 | https://github.com/Mohamedelrefaie/DrivAerNet （README 的 "Drag values ... Here" 链接） |
+| 系数 CSV（HF README 名） | `DrivAerNetPlusPlus_Drag_8k.csv` — `https://www.dropbox.com/scl/fi/cfuv2zyaoxp87r7zgr0si/DrivAerNetPlusPlus_Drag_8k.csv?rlkey=3fd4c3c5a38plue3ir2r8kx7b&dl=1` |
+| 系数 CSV（GitHub README 旧名） | `DrivAerNetPlusPlus_Cd_8k_Updated.csv` — `https://www.dropbox.com/scl/fi/2rtchqnpmzy90uwa9wwny/DrivAerNetPlusPlus_Cd_8k_Updated.csv?rlkey=vjnjurtxfuqr40zqgupnks8sn&st=6dx1mfct&dl=1` |
+| 迎风面积 CSV | `DrivAerNetPlusPlus_CarDesign_Areas.csv` — `https://www.dropbox.com/scl/fi/b7fenj0wmhzqx64bj82t1/DrivAerNetPlusPlus_CarDesign_Areas.csv?rlkey=usbunuupxwmx6g49r9r7dh8zk&st=xcmc3gm7&dl=1` |
+| 参数表（GitHub raw） | `https://raw.githubusercontent.com/Mohamedelrefaie/DrivAerNet/main/ParametricModels/DrivAerNet_ParametricData.csv` |
+| split ×3（GitHub raw） | `https://raw.githubusercontent.com/Mohamedelrefaie/DrivAerNet/main/train_val_test_splits/{train,val,test}_design_ids.txt` |
+| 列名（代码核实） | `Design`、`Average Cd`、`Average Cl`、`Average Cl_f`、`Average Cl_r`（+ `Std *`）；面积 CSV 列名**待核** |
+| 参考量 | `u∞=30 m/s`，`ρ=1.184 kg/m³`，`q=½ρu∞²=532.8 Pa`（arXiv 2406.09624v2 Table 6） |
+| 存放 | `car-data/drivaernet/`（保留原文件名 + 记录 SHA-256） |
+| 许可 | CC BY-NC 4.0（禁商用，需署名）；引用 BibTeX 见下方代码块；许可/再分发适用范围为开放问题（`docs/requirements/REQ-008.md` §5.2） |
+| 核实状态 | GitHub raw：2026-10-13 `curl -I` 抽查 HTTP 200（`DrivAerNet_ParametricData.csv` 1,441,150 B、`train_design_ids.txt` 86,235 B）；`val`/`test` split 同路径未逐个核实（复查时本机对 raw.githubusercontent.com 现返回 HTTP 000/超时）；Dropbox ×3：**未核实**——沙箱与本机访问 Dropbox 均不可达（403/超时），须在能访问 Dropbox 的机器下载 |
+| 注意 | Dropbox 直链用 `dl=1`；只取小体积 CSV（约 39 TB 的 STL/VTK/Cp/点云几何/场数据不下载）；系数 CSV 列名经仓库代码核实、**未实测文件**，面积 CSV 列名未知（`docs/requirements/REQ-008.md` §5.5） |
+
+引用 BibTeX（信息取自 arXiv 2406.09624v2 与 NeurIPS 2024 D&B 页面）：
+
+```bibtex
+@inproceedings{NEURIPS2024_013cf29a,
+  author    = {Elrefaie, Mohamed and Morar, Florin and Dai, Angela and Ahmed, Faez},
+  booktitle = {Advances in Neural Information Processing Systems},
+  pages     = {499--536},
+  title     = {DrivAerNet++: A Large-Scale Multimodal Car Dataset with Computational Fluid Dynamics Simulations and Deep Learning Benchmarks},
+  volume    = {37},
+  year      = {2024}
+}
+```
+
+## 8. 维护注
 
 - URL 更新责任：`vehicle-lead`（本文件属数据获取运维文档）；等级/证据归属由 twin-validation-pm 证据卡记录。
-- 新增 O 项（含 O-007 BMW 官方外特性/final drive）到位后在本表追加行。
+- 新增 O 项（含 O-007 BMW 官方外特性/final drive、O-011 DrivAerNet++）到位后在本表追加行。
