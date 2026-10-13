@@ -1,4 +1,5 @@
 #include "vehicle/fuel.hpp"
+#include "vehicle/detail/fuel_metadata.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +20,10 @@ void domain(bool condition, const char* message) {
         throw std::domain_error(std::string("fuel: ") + message);
 }
 
-void metadata(const Metadata& m, const char* units, SourcePolicy policy, const std::string& identity) {
+} // namespace
+
+namespace detail {
+void validateMetadata(const Metadata& m, const char* units, SourcePolicy policy, const std::string& identity) {
     switch (m.provenance) {
     case Provenance::OfficialSpec:
     case Provenance::Measured:
@@ -39,6 +43,10 @@ void metadata(const Metadata& m, const char* units, SourcePolicy policy, const s
     require(m.siUnits == units, "missing or incompatible SI units");
     require(m.applicableIdentity == identity, "source contradicts model applicability identity");
 }
+} // namespace detail
+
+namespace {
+using detail::validateMetadata;
 
 void range(const Range& r, double minimum, const char* message) {
     require(std::isfinite(r.lo) && std::isfinite(r.hi) && r.lo >= minimum && r.lo <= r.hi, message);
@@ -71,12 +79,12 @@ void validate(const FuelModelDefinition& d) {
     require(d.applicableIdentity.find_first_not_of(" \t\r\n") != std::string::npos, "missing applicability identity");
     require(d.sourcePolicy == SourcePolicy::Scientific || d.sourcePolicy == SourcePolicy::Exploratory, "invalid source policy");
     if (d.idleSpeedRadS) {
-        metadata(d.idleSpeedRadS->source, "rad/s", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(d.idleSpeedRadS->source, "rad/s", d.sourcePolicy, d.applicableIdentity);
         require(std::isfinite(d.idleSpeedRadS->value) && d.idleSpeedRadS->value > 0, "invalid idle speed");
     }
     if (d.bsfc) {
         const auto& m = *d.bsfc;
-        metadata(m.source, "rad/s;N*m;K;kg/J", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(m.source, "rad/s;N*m;K;kg/J", d.sourcePolicy, d.applicableIdentity);
         require(m.station == MapStation::EngineBrakeOutputBeforeExternalAccessories, "unsupported BSFC station/accessory boundary");
         axis(m.speedAxisRadS, true);
         axis(m.torqueAxisNm, true);
@@ -87,7 +95,7 @@ void validate(const FuelModelDefinition& d) {
     }
     if (d.idle) {
         const auto& m = *d.idle;
-        metadata(m.source, "rad/s;W;K;kg/s", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(m.source, "rad/s;W;K;kg/s", d.sourcePolicy, d.applicableIdentity);
         require(std::isfinite(m.idleSpeedRadS) && m.idleSpeedRadS > 0, "invalid idle map speed");
         require(!d.idleSpeedRadS || m.idleSpeedRadS == d.idleSpeedRadS->value, "idle map contradicts declared idle speed");
         axis(m.accessoryAxisW, false);
@@ -97,7 +105,7 @@ void validate(const FuelModelDefinition& d) {
     }
     if (d.dfco) {
         const auto& r = *d.dfco;
-        metadata(r.source, "rad/s;W;K;1", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(r.source, "rad/s;W;K;1", d.sourcePolicy, d.applicableIdentity);
         positiveRange(r.speedRadS, "invalid DFCO speed domain");
         range(r.enginePowerW, -std::numeric_limits<double>::max(), "invalid DFCO power domain");
         require(r.enginePowerW.hi <= 0, "DFCO power must be nonpositive");
@@ -176,14 +184,14 @@ FuelEvaluation FuelModel::evaluate(const ExplicitOperatingPoint& p) const {
     if (p.mode)
         validMode(*p.mode);
     if (p.source)
-        metadata(*p.source, "s;rad/s;N*m;K", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(*p.source, "s;rad/s;N*m;K", d.sourcePolicy, d.applicableIdentity);
     if (p.accessory) {
-        metadata(p.accessory->source, "W", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(p.accessory->source, "W", d.sourcePolicy, d.applicableIdentity);
         domain(std::isfinite(p.accessory->powerW) && p.accessory->powerW >= 0, "invalid accessory power");
         domain(p.accessory->ownership == AccessoryOwnership::ExternalCrankshaftMechanical, "UnsupportedAccessoryOwnership");
     }
     if (p.dfcoControl)
-        metadata(p.dfcoControl->source, "1", d.sourcePolicy, d.applicableIdentity);
+        validateMetadata(p.dfcoControl->source, "1", d.sourcePolicy, d.applicableIdentity);
     if (!p.timeS || !p.engineSpeedRadS || !p.shaftSpeedRadS || !p.shaftTorqueNm || !p.temperatureK || !p.mode || !p.source)
         return UnavailableFuel{UnavailableReason::MissingOperatingInput};
     if (!d.idleSpeedRadS)
@@ -250,7 +258,7 @@ FuelLedger::FuelLedger(FuelModel model, InitialFuel initial, std::vector<Mode> r
     require(std::isfinite(initial.timeS) && initial.timeS >= 0 &&
                 std::isfinite(initial.fuelKg) && initial.fuelKg >= 0,
             "invalid explicit initial fuel/time");
-    metadata(initial.source, "kg", d.sourcePolicy, d.applicableIdentity);
+    validateMetadata(initial.source, "kg", d.sourcePolicy, d.applicableIdentity);
     require(d.idleSpeedRadS.has_value(), "required idle speed missing");
     require(!requiredModes_.empty(), "required operating modes must be explicit");
     for (std::size_t i = 0; i < requiredModes_.size(); ++i) {
