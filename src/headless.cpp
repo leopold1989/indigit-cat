@@ -112,6 +112,9 @@ int run(int argc, Character** argv) {
                              "[--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice] "
                              "[--steer deg] [--crosswind m/s] (extended lateral layer, assumed) "
                              "[--aeromap path --aero-policy scientific|exploratory --ride-height-m m] (extended only) "
+                             "[--mass-kg kg] [--initial-engine-temperature-k K] [--initial-tire-temperature-k K] "
+                             "[--ambient-k K] [--road-temperature-k K] [--tire-pressure-pa Pa] [--steer-rad rad] "
+                             "[--step-s seconds] [--stop-after-steps N] "
                              "[--perf-report file.json]\n"
                              "  writes <output>.manifest.json next to the CSV\n"
                              "vehicle_cli --replay file.csv.manifest.json  (recompute and compare, max normalized "
@@ -210,7 +213,8 @@ int run(int argc, Character** argv) {
             report.close();
         }
         const auto utf8 = output.u8string();
-        std::cout << "Completed " << manifest.model << " model (scientific validation: UNVALIDATED); t="
+        std::cout << (manifest.executionStatus == "completed" ? "Completed " : "Recorded prefix of ")
+                  << manifest.model << " model (scientific validation: UNVALIDATED); t="
                   << summary.simulatedTimeS << " s, speed=" << summary.finalSpeedMps
                   << " m/s; output=" << std::string(utf8.begin(), utf8.end()) << " (+ .manifest.json)\n";
         return 0;

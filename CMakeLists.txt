@@ -4,6 +4,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(VEHICLE_DESKTOP "Build Qt desktop prototype" ON)
+option(VEHICLE_INTERNAL_ORIGINAL_BODY "Include internal original display body (not for distribution)" ON)
+set(VEHICLE_QT_MIN_VERSION 6.8 CACHE STRING "Minimum Qt version (6.8 for the supported desktop)")
 option(VEHICLE_ENABLE_GTEST "Build GoogleTest-based tests (requires tools/thirdparty/gtest-install)" OFF)
 add_library(vehicle_core src/simulation.cpp src/extended.cpp src/lateral.cpp src/aero.cpp src/cycle.cpp src/fuel.cpp src/rwd.cpp src/dynamic_fuel.cpp)
 target_include_directories(vehicle_core PUBLIC include)
@@ -40,14 +42,72 @@ if(MINGW)
     target_link_options(vehicle_cli PRIVATE -municode)
 endif()
 if(VEHICLE_DESKTOP)
-    find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+    find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets OpenGLWidgets)
     find_package(OpenGL REQUIRED)
     add_executable(vehicle_desktop WIN32 src/desktop.cpp src/vehicle_scene.cpp)
-    target_link_libraries(vehicle_desktop PRIVATE vehicle_application Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
+    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
+    target_compile_definitions(vehicle_desktop PRIVATE
+        VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>
+        VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
     if(MSVC)
         target_compile_options(vehicle_desktop PRIVATE /utf-8)
     endif()
 endif()
+
+# Portable beta layout. Documentation may be supplied after configuration.
+install(TARGETS vehicle_cli RUNTIME DESTINATION bin)
+if(VEHICLE_DESKTOP)
+    install(TARGETS vehicle_desktop RUNTIME DESTINATION bin)
+    if(WIN32)
+        get_target_property(VEHICLE_QMAKE_EXE Qt6::qmake IMPORTED_LOCATION)
+        get_filename_component(VEHICLE_QT_BIN_DIR "${VEHICLE_QMAKE_EXE}" DIRECTORY)
+        find_program(VEHICLE_WINDEPLOYQT_EXE NAMES windeployqt
+            HINTS "${VEHICLE_QT_BIN_DIR}" NO_DEFAULT_PATH)
+        if(VEHICLE_WINDEPLOYQT_EXE)
+            set(VEHICLE_DEPLOY_CODE [[
+                execute_process(
+                    COMMAND "@VEHICLE_WINDEPLOYQT_EXE@" --compiler-runtime --no-translations
+                        "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/bin/$<TARGET_FILE_NAME:vehicle_desktop>"
+                    RESULT_VARIABLE deploy_result)
+                if(NOT "${deploy_result}" STREQUAL "0")
+                    message(FATAL_ERROR "windeployqt failed: ${deploy_result}; beta package is incomplete")
+                endif()
+            ]])
+            string(CONFIGURE "${VEHICLE_DEPLOY_CODE}" VEHICLE_DEPLOY_CODE @ONLY)
+            install(CODE "${VEHICLE_DEPLOY_CODE}")
+        else()
+            message(WARNING "windeployqt was not found next to Qt qmake (${VEHICLE_QT_BIN_DIR}). Qt runtime deployment is unavailable; the Windows beta package will be incomplete.")
+        endif()
+    endif()
+endif()
+install(DIRECTORY data/baseline DESTINATION data FILES_MATCHING PATTERN "*.params")
+install(DIRECTORY adapters/aero/examples/ DESTINATION examples/aero FILES_MATCHING PATTERN "*.aeromap")
+install(FILES tests/data/sample-cycle.txt DESTINATION examples)
+install(FILES docs/beta/README.md docs/beta/QUICKSTART.md docs/beta/LAB-01-ice-vs-ev.md
+    docs/beta/BETA_AGREEMENT.md docs/beta/FEEDBACK_FORM.md DESTINATION docs/beta OPTIONAL)
+install(FILES docs/beta/README.md DESTINATION . RENAME README-BETA.md OPTIONAL)
+install(FILES LICENSES-PENDING.txt DESTINATION .)
+execute_process(COMMAND git rev-parse --short HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    RESULT_VARIABLE VEHICLE_GIT_RESULT OUTPUT_VARIABLE VEHICLE_GIT_HASH
+    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT "${VEHICLE_GIT_RESULT}" STREQUAL "0" OR VEHICLE_GIT_HASH STREQUAL "")
+    set(VEHICLE_GIT_HASH "unknown")
+endif()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/VERSION.txt"
+    "DigitalVehicle ${PROJECT_VERSION}\ngit ${VEHICLE_GIT_HASH}\n")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/VERSION.txt" DESTINATION .)
+set(CPACK_GENERATOR ZIP)
+find_program(VEHICLE_MAKENSIS_EXE NAMES makensis)
+if(VEHICLE_MAKENSIS_EXE)
+    list(APPEND CPACK_GENERATOR NSIS)
+    set(CPACK_NSIS_EXECUTABLE "${VEHICLE_MAKENSIS_EXE}")
+endif()
+set(CPACK_PACKAGE_FILE_NAME "DigitalVehicle-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}")
+if(VEHICLE_INTERNAL_ORIGINAL_BODY)
+    string(APPEND CPACK_PACKAGE_FILE_NAME "-INTERNAL-not-for-distribution")
+endif()
+include(CPack)
 include(CTest)
 if(BUILD_TESTING)
     add_executable(vehicle_dynamic_production_tests tests/dynamic_production_tests.cpp)
@@ -165,10 +225,34 @@ if(BUILD_TESTING)
     foreach(name manifest_roundtrip replay_determinism write_failure_explicit)
         add_test(NAME cli.${name} COMMAND vehicle_manifest_tests cli.${name})
     endforeach()
+    add_executable(vehicle_partial_replay_tests tests/partial_replay_tests.cpp)
+    target_link_libraries(vehicle_partial_replay_tests PRIVATE vehicle_application)
+    target_compile_definitions(vehicle_partial_replay_tests PRIVATE
+        VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap")
+    foreach(name stop_zero partial_prefix hot_ice_shifts braking_rest_replay lateral_crosswind_replay
+                 clipped_terminal_replay old_manifest_replay unreachable_steps frozen_precision audit_scheduling
+                 mapped_partial_replay mapped_old_manifest_replay)
+        add_test(NAME cli.${name} COMMAND vehicle_partial_replay_tests ${name})
+    endforeach()
+    add_test(NAME cli.merge_cross_regression COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>"
+        "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+        "-DMAP=${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/merge-cross-regression"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/merge_cross_regression_test.cmake")
     # End-to-end CLI replay of the manifest written by cli.export.
     add_test(NAME cli.replay-export COMMAND vehicle_cli --replay "${CMAKE_CURRENT_BINARY_DIR}/test-results.csv.manifest.json")
     set_tests_properties(cli.export PROPERTIES FIXTURES_SETUP cli_export)
     set_tests_properties(cli.replay-export PROPERTIES FIXTURES_REQUIRED cli_export)
+    add_test(NAME package.install_layout COMMAND "${CMAKE_COMMAND}"
+        "-DINTERNAL_ORIGINAL_BODY=${VEHICLE_INTERNAL_ORIGINAL_BODY}"
+        "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+        "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DPREFIX=${CMAKE_CURRENT_BINARY_DIR}/install-layout"
+        "-DCONFIG=$<CONFIG>"
+        "-DCLI_NAME=$<TARGET_FILE_NAME:vehicle_cli>"
+        "-DDESKTOP_NAME=$<IF:$<BOOL:${VEHICLE_DESKTOP}>,vehicle_desktop${CMAKE_EXECUTABLE_SUFFIX},>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_install_test.cmake")
 endif()
 if(BUILD_TESTING AND VEHICLE_ENABLE_GTEST)
     find_package(GTest CONFIG REQUIRED)
