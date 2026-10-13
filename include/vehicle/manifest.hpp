@@ -4,6 +4,7 @@
 #include "vehicle/simulation.hpp"
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,11 +29,17 @@ struct RunRequest {
     ExtendedConfig extended = assumedExtendedDemo();
     Options frozenOptions;
     std::optional<FrozenAeroMap> aeromap;
+    // Schema 1/2 application recording boundary, not a solver input.
+    // Absent = complete legacy/extended run. Dynamic schema 3 is a separate
+    // strict contract and does not accept this option or audit extensions.
+    std::optional<std::uint64_t> stopAfterSteps;
 };
 
 // Parses CLI-style option/value pairs (ASCII, without --output/--replay/
 // --perf-report). Throws std::invalid_argument on unknown or invalid input.
 RunRequest parseOptions(const Options& options);
+// Lossless SI option/value pairs from the frozen request, never UI values.
+Options frozenOptions(const RunRequest& request);
 
 struct RunSummary {
     std::uint64_t acceptedSteps = 0;
@@ -41,17 +48,26 @@ struct RunSummary {
     double stepS = 0.0;
 };
 
-// Runs to completion and records every accepted step. Stream failures throw
+// Records initialization and every accepted step up to completion or the
+// requested boundary. Unreachable step counts are rejected before CSV creation.
+// Stream failures throw
 // (the writers use failbit/badbit exceptions); samples are never dropped.
 RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv);
 
+struct AuditEvent {
+    double simTimeS = 0;
+    std::uint64_t acceptedStep = 0;
+    std::string command; // Start / Pause / Step / Reset, audit only.
+};
+
 struct Manifest {
     std::string manifestSchema = "vehicle-experiment-manifest-1";
-    std::string entryPoint;   // "cli" or "desktop"
-    std::string model;        // "legacy" or "extended"
-    std::string csvSchema;    // e.g. longitudinal-demo-1
-    std::string modelVersion; // e.g. assumed-1d-v0.1
-    Options options;          // Frozen run options, replay input.
+    std::string entryPoint;         // "cli" or "desktop"
+    std::string model;              // "legacy" or "extended"
+    std::string csvSchema;          // e.g. longitudinal-demo-1
+    std::string modelVersion;       // e.g. assumed-1d-v0.1
+    Options options;                // Frozen run options, replay input.
+    std::vector<AuditEvent> events; // Optional in schema 1/2; audit only, not solver input.
     double stepS = 0.0;
     std::string integrator;
     std::string seed = "none";

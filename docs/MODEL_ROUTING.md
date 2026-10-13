@@ -132,7 +132,7 @@ copilot --agent simulation-reviewer --model kimi-k3 --reasoning-effort high
 | AI Agent 产品经理 | 兼任，低频（换模型或流程出问题时） | `vehicle-lead` |
 | 产品需求分析经理 | 独立 agent | `requirements-analyst` |
 | 汽车数字孪生产品经理（收窄为验证与数据产品负责人） | 独立 agent | `twin-validation-pm` |
-| 用户体验设计经理 | 预留，阶段 C 启用 | `ux-designer` |
+| 用户体验设计经理 | 预留；历史内测计划仅保存候选，不绕过AGENTS启用条件 | `ux-designer` |
 
 | Agent ID | 计划模型 | 当前可用替代 | 推理强度 |
 |---|---|---|---|

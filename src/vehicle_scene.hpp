@@ -33,6 +33,12 @@ class VehicleScene : public QOpenGLWidget {
     std::vector<double> renderTimesMs; // paintGL CPU duration, ms
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
+    // Display selection only; never enters experiment configuration or snapshots.
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    bool neutralBody = true;
+#else
+    static constexpr bool neutralBody = true;
+#endif
 
     // Legacy snapshots do not carry air velocity. Parent should publish the
     // frozen config's world +X wind here (m/s, positive = tailwind). Extended

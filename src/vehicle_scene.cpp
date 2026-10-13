@@ -242,6 +242,7 @@ struct Face {
     bool window;
 };
 using Shell = std::vector<Face>;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
 double hoodHeight(double x) {
     return 1.045 - .165 * std::pow(std::clamp((x - 1.10) / 1.35, 0., 1.), 1.35);
 }
@@ -296,6 +297,7 @@ Vec bodySurface(double x, double t) {
     }
     return {x, y, z};
 }
+#endif
 template <class Surface>
 void patch(Shell& shell, int rows, int columns, Surface surface, bool window = false,
            bool reverse = false) {
@@ -324,6 +326,7 @@ void patch(Shell& shell, int rows, int columns, Surface surface, bool window = f
             shell.push_back(face);
         }
 }
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
 // 9,760 cached quads / 39,040 vertices. Curved sides, bonnet and roof have
 // per-vertex finite-difference normals. There is a real cabin opening below the
 // greenhouse: no opaque bonnet/deck spans the seats in inspection mode.
@@ -384,6 +387,67 @@ const Shell& shellGeometry() {
     }();
     return shell;
 }
+#endif
+// REQ-010: independently authored three-box sedan, no production-car styling.
+// Display-only dimensions [m]; shared wheel anchors are not chassis parameters.
+const Shell& neutralShellGeometry() {
+    static const Shell shell = [] {
+        Shell result;
+        auto body = [](double x, double t) {
+            const double end = std::clamp((std::abs(x) - 2.10) / .20, 0., 1.);
+            const double width = .78 + .16 * std::sqrt(std::max(0., 1 - end * end));
+            double bottom = .28;
+            for (double axle : {-wheelX, wheelX}) {
+                const double dx = x - axle;
+                if (std::abs(dx) < .43)
+                    bottom = std::max(bottom, wheelZ + std::sqrt(.43 * .43 - dx * dx));
+            }
+            if (t < .25 || t > .75) {
+                const double u = t < .25 ? 4 * t : 4 * (1 - t);
+                return Vec{x, (t < .25 ? -1 : 1) * width,
+                           bottom + (.89 - bottom) * u};
+            }
+            const double a = (t - .25) * 2 * pi;
+            return Vec{x, -width * std::cos(a), .89 + .10 * std::sin(a)};
+        };
+        for (int strip = 0; strip < 40; ++strip)
+            patch(result, 160, 1, [=](double u, double v) {
+                return body(-2.30 + 4.60 * u, (strip + v) / 40.);
+            });
+        for (double x : {-2.30, 2.30})
+            patch(result, 12, 40, [=](double u, double v) {
+                const Vec edge = body(x, v);
+                return Vec{x, edge.y, .28 + (edge.z - .28) * u}; }, false, x > 0);
+        // Separate upright greenhouse; both ends descend to the deck, leaving
+        // distinct bonnet and boot. No fastback, lamp bars, grilles or badges.
+        patch(result, 24, 24, [](double u, double v) {
+            const double y = 2 * v - 1;
+            return Vec{-.60 + 1.20 * u, .70 * y, 1.48 + .02 * (1 - y * y)};
+        });
+        for (double s : {-1., 1.}) {
+            patch(result, 16, 24, [=](double u, double v) { return Vec{s * (.60 + .30 * u), (2 * v - 1) * (.70 + .12 * u),
+                                                                       1.48 - .50 * u}; }, true, s < 0);
+            patch(result, 36, 16, [=](double u, double v) {
+                const double halfLength = .90 - .30 * v;
+                return Vec{(2 * u - 1) * halfLength, s * (.82 - .12 * v),
+                           .98 + .50 * v}; }, true, s > 0);
+        }
+        return result;
+    }();
+    return shell;
+}
+void drawNeutralTrim() {
+    for (double x : {-wheelX, wheelX})
+        for (double side : {-1., 1.}) {
+            std::array<Vec, 33> arch;
+            for (std::size_t i = 0; i < arch.size(); ++i) {
+                const double angle = pi * i / (arch.size() - 1);
+                arch[i] = {x + .435 * std::cos(angle), side * .945,
+                           wheelZ + .435 * std::sin(angle)};
+            }
+            lineStrip(arch.data(), arch.size(), dark, 2);
+        }
+}
 void drawMesh(const MeshVertex* vertices, std::size_t count) {
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_NORMAL_ARRAY);
@@ -393,6 +457,7 @@ void drawMesh(const MeshVertex* vertices, std::size_t count) {
     glDisableClientState(GL_NORMAL_ARRAY);
     glDisableClientState(GL_VERTEX_ARRAY);
 }
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
 void drawTrim(bool structure) {
     const Color trim = structure ? Color{.40f, .56f, .66f} : dark;
     // Four arched lips follow the exact side-panel cutout, not a dark box.
@@ -499,6 +564,7 @@ void drawTrim(bool structure) {
     for (double y : {-.28, 0., .28})
         box({-2.43, y, .31}, {.11, .012, .08}, dark);
 }
+#endif
 
 void drawWheelGeometry() {
     constexpr std::array<std::array<double, 2>, 9> profile{{{{.238, -.148}}, {{.302, -.150}}, {{.337, -.123}}, {{.350, -.080}}, {{.350, .080}}, {{.337, .123}}, {{.302, .150}}, {{.238, .148}}, {{.238, -.148}}}};
@@ -1087,7 +1153,7 @@ QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
 void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
              const std::optional<vehicle::ExtendedSnapshot>& ext, bool electric,
              bool thermal, bool airflow, bool structure, double relativeSpeed,
-             bool validMotion, const GLdouble* model, const GLdouble* projection) {
+             bool validMotion, bool neutralBody, const GLdouble* model, const GLdouble* projection) {
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
     font.setPointSizeF(9);
@@ -1098,10 +1164,15 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     title.setPointSizeF(12);
     title.setBold(true);
     p.setFont(title);
-    p.drawText(24, 35, w >= 800 ? QStringLiteral("G80-INSPIRED  /  原创四门运动近似") : QStringLiteral("原创 G80-inspired"));
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    p.drawText(24, 35, neutralBody ? QStringLiteral("中性演示车身 / GENERIC SEDAN") : QStringLiteral("内部原创外形（非商业）"));
+#else
+    (void)neutralBody;
+    p.drawText(24, 35, QStringLiteral("中性演示车身 / GENERIC SEDAN"));
+#endif
     p.setFont(font);
     p.setPen(QColor("#9eb9ce"));
-    p.drawText(24, 56, w >= 800 ? QStringLiteral("独立程序化曲面 · 无商标 / 非厂家 CAD 或规格") : QStringLiteral("独立程序化 · 非厂家 CAD / 规格"));
+    p.drawText(24, 56, QStringLiteral("程序化示意 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
     p.setPen(QColor("#f3c47b"));
     p.drawText(24, 74, ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上") : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
     p.setPen(s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
@@ -1203,9 +1274,8 @@ class HudOverlay final : public QWidget {
 } // namespace
 
 struct VehicleScene::RenderCache {
-    enum List : unsigned { Body,
-                           Trim,
-                           GhostTrim,
+    enum List : unsigned { NeutralBody,
+                           NeutralTrim,
                            Cabin,
                            Wheel,
                            Caliper,
@@ -1213,45 +1283,70 @@ struct VehicleScene::RenderCache {
                            RwdStructure,
                            AwdStructure,
                            Heat,
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+                           Body,
+                           Trim,
+                           GhostTrim,
+#endif
                            Count };
     GLuint base = 0;
-    std::vector<MeshVertex> opaque, sorted;
+    std::vector<MeshVertex> neutralOpaque, sorted;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    std::vector<MeshVertex> opaque;
+#endif
     std::vector<std::size_t> order;
-    bool transparentValid = false, lastStructure = false;
+    bool transparentValid = false, lastStructure = false, lastNeutral = false;
     Vec lastEye{}, lastForward{};
 
     bool initialize() {
-        const auto& shell = shellGeometry();
-        if (shell.empty() || shell.size() >
-                                 static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) / 4)
-            return false;
+        const auto& neutral = neutralShellGeometry();
+        const Shell* geometries[]{&neutral,
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+                                  &shellGeometry()
+#endif
+        };
+        std::size_t capacity = 0;
         // Local display-geometry invariants, not a vehicle validation test.
         // Invalid cached surfaces must fail initialization, not become an
         // apparently successful empty or malformed scientific viewport.
-        for (const auto& face : shell)
-            for (const auto& v : face.vertices) {
-                for (float p : v.position)
-                    if (!std::isfinite(p))
+        for (const auto* geometry : geometries) {
+            if (geometry->empty())
+                return false;
+            capacity = std::max(capacity, geometry->size());
+            for (const auto& face : *geometry)
+                for (const auto& v : face.vertices) {
+                    for (float p : v.position)
+                        if (!std::isfinite(p))
+                            return false;
+                    const Vec n{v.normal[0], v.normal[1], v.normal[2]};
+                    if (!std::isfinite(dot(n, n)) || std::abs(dot(n, n) - 1) > 1e-4)
                         return false;
-                const Vec n{v.normal[0], v.normal[1], v.normal[2]};
-                if (!std::isfinite(dot(n, n)) || std::abs(dot(n, n) - 1) > 1e-4)
-                    return false;
-            }
+                }
+        }
+        if (capacity > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) / 4)
+            return false;
         base = glGenLists(Count);
         if (!base)
             return false;
-        order.resize(shell.size());
-        sorted.resize(shell.size() * 4);
-        colors.resize(shell.size() * 4);
+        order.resize(capacity);
+        sorted.resize(capacity * 4);
+        colors.resize(capacity * 4);
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        const auto& shell = shellGeometry();
         opaque.reserve(shell.size() * 4);
         for (const auto& f : shell)
             if (!f.window)
                 opaque.insert(opaque.end(), f.vertices.begin(), f.vertices.end());
+#endif
+        for (const auto& f : neutral)
+            if (!f.window)
+                neutralOpaque.insert(neutralOpaque.end(), f.vertices.begin(), f.vertices.end());
         auto compile = [&](List id, auto draw) {
             glNewList(base + id, GL_COMPILE);
             draw();
             glEndList();
         };
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
         compile(Body, [&] {
             // Glossier automotive paint: stronger, tighter specular highlight.
             color(blue);
@@ -1262,6 +1357,12 @@ struct VehicleScene::RenderCache {
         });
         compile(Trim, [] { drawTrim(false); });
         compile(GhostTrim, [] { drawTrim(true); });
+#endif
+        compile(NeutralBody, [&] {
+            material(blue, 48);
+            drawMesh(neutralOpaque.data(), neutralOpaque.size());
+        });
+        compile(NeutralTrim, [] { drawNeutralTrim(); });
         compile(Cabin, [] { drawCabin(); });
         compile(Wheel, [] { drawWheelGeometry(); });
         compile(Caliper, [] {
@@ -1277,14 +1378,20 @@ struct VehicleScene::RenderCache {
         return glGetError() == GL_NO_ERROR;
     }
     void call(List list) const { glCallList(base + list); }
-    void shell(bool structure, Vec eye, Vec forward) {
+    void shell(bool structure, bool neutral, Vec eye, Vec forward) {
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
         if (!structure)
-            call(Body);
-        const auto& faces = shellGeometry();
+            call(neutral ? NeutralBody : Body);
+        const auto& faces = neutral ? neutralShellGeometry() : shellGeometry();
+#else
+        if (!structure)
+            call(NeutralBody);
+        const auto& faces = neutralShellGeometry();
+#endif
         // Mesh-sized retained buffers: no fixed768 overflow and no allocation
         // or normal/geometry recomputation during painting. Only camera/mode
         // changes re-sort; pause and ordinary snapshot updates reuse the order.
-        if (!transparentValid || lastStructure != structure ||
+        if (!transparentValid || lastStructure != structure || lastNeutral != neutral ||
             dot(eye - lastEye, eye - lastEye) > 1e-18 ||
             dot(forward - lastForward, forward - lastForward) > 1e-18) {
             std::size_t count = 0;
@@ -1310,6 +1417,7 @@ struct VehicleScene::RenderCache {
             lastEye = eye;
             lastForward = forward;
             lastStructure = structure;
+            lastNeutral = neutral;
             transparentValid = true;
         }
         glEnable(GL_BLEND);
@@ -1351,7 +1459,7 @@ VehicleScene::VehicleScene(QWidget* parent)
     setFormat(format);
     setMinimumSize(580, 420);
     setFocusPolicy(Qt::StrongFocus);
-    setToolTip(QStringLiteral("原创 G80-inspired 近似；非厂家 CAD。右舵座舱与 AWD 拓扑未验证。左键环绕、滚轮缩放。"));
+    setToolTip(QStringLiteral("默认中性程序化车身；非厂家 CAD。外形与传动示意未验证。左键环绕、滚轮缩放。"));
 }
 VehicleScene::~VehicleScene() {
     if (context())
@@ -1647,8 +1755,13 @@ void VehicleScene::paintGL() {
             glPopMatrix();
         }
     }
-    renderCache_->shell(showStructure, eye, forward);
-    renderCache_->call(showStructure ? Cache::GhostTrim : Cache::Trim);
+    renderCache_->shell(showStructure, neutralBody, eye, forward);
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    renderCache_->call(neutralBody ? Cache::NeutralTrim : showStructure ? Cache::GhostTrim
+                                                                        : Cache::Trim);
+#else
+    renderCache_->call(Cache::NeutralTrim);
+#endif
     if (showThermal && ext) {
         for (std::size_t axle = 0; axle < 2; ++axle)
             for (double y : {-wheelY, wheelY})
@@ -1677,7 +1790,7 @@ void VehicleScene::paintGL() {
     overlay->setGeometry(rect());
     overlay->draw = [this, s, ext, relativeSpeed, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
-                showStructure, relativeSpeed, validMotion, modelCopy.data(), projectionCopy.data());
+                showStructure, relativeSpeed, validMotion, neutralBody, modelCopy.data(), projectionCopy.data());
     };
     overlay->raise();
     overlay->show();

@@ -7,12 +7,14 @@
 #include "aero_import.hpp"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 
@@ -39,6 +41,66 @@ double number(const std::string& option, const std::string& value) {
     if (consumed != value.size() || !std::isfinite(result))
         throw std::invalid_argument("Invalid number for " + option);
     return result;
+}
+
+std::uint64_t stepCount(const std::string& option, const std::string& value) {
+    std::uint64_t count = 0;
+    const auto parsed = std::from_chars(value.data(), value.data() + value.size(), count);
+    if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size())
+        throw std::invalid_argument(option + " requires an unsigned integer");
+    return count;
+}
+
+template <class ConfigType>
+struct NumericOption {
+    const char* name;
+    double ConfigType::* member;
+};
+// Canonical SI fields shared by parsing and frozen serialization. Legacy
+// display-unit aliases remain accepted below for old CLI/manifests.
+constexpr NumericOption<Config> baseOptions[]{
+    {"--mass-kg", &Config::massKg}, {"--wheel-radius-m", &Config::wheelRadiusM}, {"--drag-area-m2", &Config::dragAreaM2}, {"--rolling-coefficient", &Config::rollingCoefficient}, {"--friction-coefficient", &Config::frictionCoefficient}, {"--air-density-kg-m3", &Config::airDensityKgM3}, {"--initial-speed", &Config::initialSpeedMps}, {"--duration", &Config::durationS}, {"--step-s", &Config::stepS}, {"--throttle", &Config::throttle}, {"--brake", &Config::brake}, {"--wind", &Config::windMps}};
+constexpr NumericOption<ExtendedConfig> extendedOptions[]{
+    {"--payload", &ExtendedConfig::payloadKg}, {"--ambient-k", &ExtendedConfig::ambientTemperatureK}, {"--road-temperature-k", &ExtendedConfig::roadTemperatureK}, {"--altitude", &ExtendedConfig::altitudeM}, {"--tire-pressure-pa", &ExtendedConfig::tirePressurePa}, {"--accessory", &ExtendedConfig::accessoryPowerW}, {"--roof-drag-area-m2", &ExtendedConfig::roofDragAreaM2}, {"--initial-engine-temperature-k", &ExtendedConfig::initialEngineTemperatureK}, {"--initial-tire-temperature-k", &ExtendedConfig::initialTireTemperatureK}, {"--tire-heat-capacity-j-k", &ExtendedConfig::tireHeatCapacityJPerK}, {"--engine-heat-capacity-j-k", &ExtendedConfig::engineHeatCapacityJPerK}, {"--tire-optimal-temperature-k", &ExtendedConfig::tireGripOptimalTemperatureK}, {"--engine-derate-temperature-k", &ExtendedConfig::engineDerateTemperatureK}, {"--wheel-inertia-kg-m2", &ExtendedConfig::wheelInertiaKgM2}, {"--tire-stiffness-n", &ExtendedConfig::tireStiffnessN}, {"--slip-regularization-m-s", &ExtendedConfig::slipRegularizationMps}, {"--turbo-rise-s", &ExtendedConfig::turboRiseTimeS}, {"--turbo-fall-s", &ExtendedConfig::turboFallTimeS}, {"--shift-duration-s", &ExtendedConfig::shiftDurationS}, {"--final-drive-ratio", &ExtendedConfig::finalDriveRatio}, {"--wheelbase-m", &ExtendedConfig::wheelbaseM}, {"--cg-height-m", &ExtendedConfig::cgHeightM}, {"--front-static-load-fraction", &ExtendedConfig::frontStaticLoadFraction}, {"--front-track-m", &ExtendedConfig::frontTrackM}, {"--rear-track-m", &ExtendedConfig::rearTrackM}, {"--front-roll-stiffness-fraction", &ExtendedConfig::frontRollStiffnessFraction}, {"--steer-rad", &ExtendedConfig::steerAngleRad}, {"--crosswind", &ExtendedConfig::crossWindMps}, {"--crosswind-drag-area-m2", &ExtendedConfig::crossWindDragAreaM2}, {"--front-drive-torque-fraction", &ExtendedConfig::frontDriveTorqueFraction}};
+constexpr NumericOption<lateral::Parameters> lateralOptions[]{
+    {"--lateral-mass-kg", &lateral::Parameters::massKg},
+    {"--yaw-inertia-kg-m2", &lateral::Parameters::yawInertiaKgM2},
+    {"--front-axle-to-cg-m", &lateral::Parameters::frontAxleToCgM},
+    {"--rear-axle-to-cg-m", &lateral::Parameters::rearAxleToCgM},
+    {"--front-cornering-stiffness-n-rad", &lateral::Parameters::frontCorneringStiffnessNPerRad},
+    {"--rear-cornering-stiffness-n-rad", &lateral::Parameters::rearCorneringStiffnessNPerRad}};
+
+// Same public-grid endpoint convention as the existing solvers. Correct the
+// division's rounding using n*h; duration itself is NEVER shortened for replay.
+std::uint64_t completionSteps(const Config& config) {
+    const double gridCount = std::ceil(config.durationS / config.stepS);
+    if (!std::isfinite(config.durationS) || config.durationS <= 0 ||
+        !std::isfinite(config.stepS) || config.stepS <= 0 || !std::isfinite(gridCount) ||
+        gridCount < 1 || gridCount >= static_cast<double>(std::numeric_limits<std::uint64_t>::max()))
+        throw std::invalid_argument("Invalid duration/step for an accepted-step boundary");
+    auto steps = static_cast<std::uint64_t>(gridCount);
+    while (steps && static_cast<double>(steps - 1) * config.stepS >= config.durationS)
+        --steps;
+    while (static_cast<double>(steps) * config.stepS < config.durationS)
+        ++steps;
+    return steps;
+}
+void checkStop(const RunRequest& request, const Config& config) {
+    if (request.stopAfterSteps && *request.stopAfterSteps > completionSteps(config))
+        throw std::invalid_argument("--stop-after-steps exceeds the completion boundary");
+}
+void checkEvents(const std::vector<AuditEvent>& events) {
+    double lastTime = 0;
+    std::uint64_t lastStep = 0;
+    for (const auto& event : events) {
+        if (!std::isfinite(event.simTimeS) || event.simTimeS < lastTime ||
+            event.acceptedStep < lastStep ||
+            (event.command != "Start" && event.command != "Pause" &&
+             event.command != "Step" && event.command != "Reset"))
+            throw std::invalid_argument("Invalid/non-monotone manifest audit event");
+        lastTime = event.simTimeS;
+        lastStep = event.acceptedStep;
+    }
 }
 
 // --- SHA-256 (FIPS 180-4) ---
@@ -135,7 +197,8 @@ std::string quote(const std::string& text) {
 
 std::string exact(double value) {
     std::ostringstream out;
-    out << std::setprecision(17) << value;
+    out.imbue(std::locale::classic());
+    out << std::setprecision(std::numeric_limits<double>::max_digits10) << value;
     return out.str();
 }
 
@@ -297,6 +360,12 @@ RunRequest parseOptions(const Options& options) {
             }
             continue;
         }
+        if (option == "--stop-after-steps") {
+            if (request.stopAfterSteps)
+                throw std::invalid_argument("Duplicate --stop-after-steps");
+            request.stopAfterSteps = stepCount(option, value);
+            continue;
+        }
         if (option == "--model") {
             ++models;
             if (value == "extended")
@@ -330,45 +399,55 @@ RunRequest parseOptions(const Options& options) {
                 throw std::invalid_argument("Unknown powertrain: " + value);
             continue;
         }
-        if (option != "--duration" && option != "--throttle" && option != "--brake" &&
-            option != "--initial-speed" && option != "--wind" && option != "--ambient" && option != "--payload" &&
-            option != "--altitude" && option != "--accessory" && option != "--tire-pressure" &&
-            option != "--steer" && option != "--crosswind")
+        bool recognized = false;
+        for (const auto& field : baseOptions)
+            if (option == field.name) {
+                request.config.*field.member = number(option, value);
+                recognized = true;
+                break;
+            }
+        if (recognized)
+            continue;
+        for (const auto& field : extendedOptions)
+            if (option == field.name) {
+                request.extended.*field.member = number(option, value);
+                recognized = extendedOptionsUsed = true;
+                break;
+            }
+        for (const auto& field : lateralOptions)
+            if (option == field.name) {
+                request.extended.lateralAssumed.*field.member = number(option, value);
+                recognized = extendedOptionsUsed = true;
+                break;
+            }
+        if (option.starts_with("--gear-ratio-")) {
+            const auto index = stepCount(option, option.substr(13));
+            if (index < 1 || index > request.extended.gearRatios.size())
+                throw std::invalid_argument("Gear ratio index must be 1..8");
+            request.extended.gearRatios[index - 1] = number(option, value);
+            recognized = extendedOptionsUsed = true;
+        }
+        if (recognized)
+            continue;
+        if (option != "--ambient" && option != "--tire-pressure" && option != "--steer")
             throw std::invalid_argument("Unknown option: " + option);
         const double value_ = number(option, value);
         auto& e = request.extended;
-        if (option == "--duration")
-            request.config.durationS = value_;
-        else if (option == "--throttle")
-            request.config.throttle = value_;
-        else if (option == "--brake")
-            request.config.brake = value_;
-        else if (option == "--initial-speed")
-            request.config.initialSpeedMps = value_;
-        else if (option == "--wind")
-            request.config.windMps = value_;
-        else {
-            extendedOptionsUsed = true;
-            if (option == "--ambient")
-                e.ambientTemperatureK = e.roadTemperatureK = value_ + 273.15;
-            else if (option == "--payload")
-                e.payloadKg = value_;
-            else if (option == "--altitude")
-                e.altitudeM = value_;
-            else if (option == "--accessory")
-                e.accessoryPowerW = value_;
-            else if (option == "--tire-pressure")
-                e.tirePressurePa = value_ * 1000;
-            else if (option == "--steer")
-                e.steerAngleRad = value_ * 0.017453292519943295;
-            else
-                e.crossWindMps = value_;
-        }
+        extendedOptionsUsed = true;
+        if (option == "--ambient")
+            e.ambientTemperatureK = e.roadTemperatureK = value_ + 273.15;
+        else if (option == "--tire-pressure")
+            e.tirePressurePa = value_ * 1000;
+        else
+            e.steerAngleRad = value_ * 0.017453292519943295;
     }
     if (extendedOptionsUsed && !request.extendedModel)
         throw std::invalid_argument("Environment/thermal options require --model extended");
     if (request.extendedModel) {
-        if (request.config.powertrain == Powertrain::Electric)
+        if (request.config.powertrain == Powertrain::Electric &&
+            std::none_of(options.begin(), options.end(), [](const auto& option) {
+                return option.first == "--front-drive-torque-fraction";
+            }))
             request.extended.frontDriveTorqueFraction = 0; // EV stays RWD.
         request.extended.base = request.config;
     }
@@ -403,6 +482,41 @@ RunRequest parseOptions(const Options& options) {
     return request;
 }
 
+Options frozenOptions(const RunRequest& request) {
+    const auto& config = request.extendedModel ? request.extended.base : request.config;
+    Options options{{"--model", request.extendedModel ? "extended" : "legacy"},
+                    {"--powertrain", config.powertrain == Powertrain::Electric ? "electric" : "combustion"}};
+    for (const auto& field : baseOptions)
+        options.emplace_back(field.name, exact(config.*field.member));
+    if (request.extendedModel) {
+        constexpr const char* roads[]{"dry", "wet", "snow", "ice"};
+        const auto road = static_cast<unsigned>(request.extended.road);
+        if (road >= std::size(roads))
+            throw std::invalid_argument("Invalid frozen road");
+        options.emplace_back("--road", roads[road]);
+        for (const auto& field : extendedOptions)
+            options.emplace_back(field.name, exact(request.extended.*field.member));
+        for (const auto& field : lateralOptions)
+            options.emplace_back(field.name, exact(request.extended.lateralAssumed.*field.member));
+        for (std::size_t i = 0; i < request.extended.gearRatios.size(); ++i)
+            options.emplace_back("--gear-ratio-" + std::to_string(i + 1), exact(request.extended.gearRatios[i]));
+    }
+    if (request.extended.mappedAero.has_value() != request.aeromap.has_value() ||
+        (request.aeromap && !request.extendedModel))
+        throw std::invalid_argument("Mapped frozen options require shared application preparation");
+    if (request.aeromap) {
+        const auto& map = *request.aeromap;
+        if (!map.rideHeightM)
+            throw std::invalid_argument("Mapped frozen options missing ride height");
+        options.emplace_back("--aeromap", map.path);
+        options.emplace_back("--aero-policy", map.policy);
+        options.emplace_back("--ride-height-m", exact(*map.rideHeightM));
+    }
+    if (request.stopAfterSteps)
+        options.emplace_back("--stop-after-steps", std::to_string(*request.stopAfterSteps));
+    return options;
+}
+
 RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv) {
     RunSummary summary;
     summary.stepS = request.config.stepS;
@@ -415,10 +529,13 @@ RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv)
         };
         try {
             ExtendedExperiment experiment(request.extended);
+            summary.stepS = request.extended.base.stepS;
+            checkStop(request, request.extended.base);
             storage::ExtendedCsvWriter writer(csv, request.extended);
             writer.write(experiment.snapshot());
             experiment.start();
-            while (experiment.snapshot().motion.status != RunStatus::Completed) {
+            while (experiment.snapshot().motion.status != RunStatus::Completed &&
+                   (!request.stopAfterSteps || summary.acceptedSteps < *request.stopAfterSteps)) {
                 experiment.step();
                 writer.write(experiment.snapshot());
                 recordedTime = experiment.snapshot().motion.timeS;
@@ -437,10 +554,12 @@ RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv)
         }
     }
     Experiment experiment(request.config);
+    checkStop(request, request.config);
     storage::CsvWriter writer(csv, request.config);
     writer.write(experiment.snapshot());
     experiment.start();
-    while (experiment.snapshot().status != RunStatus::Completed) {
+    while (experiment.snapshot().status != RunStatus::Completed &&
+           (!request.stopAfterSteps || summary.acceptedSteps < *request.stopAfterSteps)) {
         experiment.step();
         writer.write(experiment.snapshot());
         ++summary.acceptedSteps;
@@ -475,8 +594,12 @@ std::string sha256File(const std::filesystem::path& path) {
 Manifest describe(const RunRequest& request, std::string entryPoint) {
     Manifest manifest;
     manifest.entryPoint = std::move(entryPoint);
-    manifest.stepS = request.config.stepS;
-    manifest.options = request.frozenOptions;
+    const auto& config = request.extendedModel ? request.extended.base : request.config;
+    checkStop(request, config);
+    manifest.stepS = config.stepS;
+    manifest.options = frozenOptions(request);
+    if (request.stopAfterSteps && *request.stopAfterSteps < completionSteps(config))
+        manifest.executionStatus = "partial (accepted-step boundary)";
     if (request.extendedModel) {
         manifest.model = "extended";
         manifest.csvSchema = "longitudinal-slip-thermal-4";
@@ -513,6 +636,7 @@ void attachCsv(Manifest& manifest, const std::filesystem::path& csv) {
 }
 
 void writeManifest(const Manifest& m, const std::filesystem::path& path) {
+    checkEvents(m.events);
     std::ostringstream out;
     out << "{\n";
     const auto field = [&out](const char* name, const std::string& json, bool last = false) {
@@ -539,6 +663,14 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
     for (std::size_t i = 0; i < m.options.size(); ++i)
         options += (i ? ", [" : "[") + quote(m.options[i].first) + ", " + quote(m.options[i].second) + "]";
     field("options", options + "]");
+    std::string events = "[";
+    for (std::size_t i = 0; i < m.events.size(); ++i) {
+        const auto& event = m.events[i];
+        events += (i ? ", " : "") + std::string("{\"sim_time_s\": ") + exact(event.simTimeS) +
+                  ", \"accepted_step\": " + std::to_string(event.acceptedStep) +
+                  ", \"command\": " + quote(event.command) + "}";
+    }
+    field("events", events + "]");
     field("step_s", exact(m.stepS));
     field("integrator", quote(m.integrator));
     field("seed", quote(m.seed));
@@ -591,6 +723,35 @@ Manifest readManifest(const std::filesystem::path& path) {
                     auto value = json.string();
                     json.expect(']');
                     m.options.emplace_back(std::move(option), std::move(value));
+                } while (json.consume(','));
+                json.expect(']');
+            }
+        } else if (key == "events") {
+            json.expect('[');
+            if (!json.consume(']')) {
+                do {
+                    AuditEvent event;
+                    std::vector<std::string> eventKeys;
+                    json.expect('{');
+                    do {
+                        const auto eventKey = json.string();
+                        if (std::find(eventKeys.begin(), eventKeys.end(), eventKey) != eventKeys.end())
+                            json.fail("duplicate audit key " + eventKey);
+                        eventKeys.push_back(eventKey);
+                        json.expect(':');
+                        if (eventKey == "sim_time_s")
+                            event.simTimeS = number(eventKey, json.scalar());
+                        else if (eventKey == "accepted_step")
+                            event.acceptedStep = stepCount(eventKey, json.scalar());
+                        else if (eventKey == "command")
+                            event.command = json.string();
+                        else
+                            json.fail("unknown audit key " + eventKey);
+                    } while (json.consume(','));
+                    json.expect('}');
+                    if (eventKeys.size() != 3)
+                        json.fail("audit event requires sim_time_s, accepted_step and command");
+                    m.events.push_back(std::move(event));
                 } while (json.consume(','));
                 json.expect(']');
             }
@@ -660,6 +821,7 @@ Manifest readManifest(const std::filesystem::path& path) {
     } while (json.consume(','));
     json.expect('}');
     json.end();
+    checkEvents(m.events);
     if (m.manifestSchema != "vehicle-experiment-manifest-1" && m.manifestSchema != "vehicle-experiment-manifest-2")
         throw std::runtime_error("Unsupported manifest schema: " + m.manifestSchema);
     for (const char* key : {"model", "csv_schema", "model_version", "options", "step_s", "csv_file", "csv_sha256"})

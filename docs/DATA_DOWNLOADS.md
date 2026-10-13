@@ -1,6 +1,6 @@
 # 数据下载清单（DATA_DOWNLOADS）
 
-清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。初版 URL 于 2026-10-12 用 `curl -I` 核实 HTTP 200（ANL 一页除外，见 §5）；2026-10-13 新增原件的实际获取记录见 §2.2。EPA 文件直链偶尔随官网改版迁移；404 时从各条"落点页"重新提取。
+清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。初版URL于2026-10-12核实，新增EPA原件实际获取见§2.2。额外分支§4.1/§7的来源/HTTP/数值声明仅合并为候选记录，本次未重做外部核验；Dropbox仍未取得，不能把可访问或来源字符串当模型验证。EPA直链失效时从落点页重新提取。
 
 存放约定（与 `docs/OWNER_ACTIONS.md` 各 O 项一致）：
 
@@ -91,6 +91,16 @@
 - `data/baseline/tesla-model3-rwd-2024-us.params` — Model 3 卡输入
 - `data/baseline/bmw-330i-sedan-rwd-2024-us.params` — 330i 卡输入（18 项缺失待 O-004/官方资料）
 
+### 4.1 BMW气动标量候选（待核准准确车型；O-012）
+
+| 项 | 值 |
+|---|---|
+| 来源 | BMW 官方新闻资料页 PDF：`https://www.press.bmwgroup.com/canada/article/attachment/T0307390EN/448943`（3 Series 技术数据表） |
+| 历史分支摘录（待核） | G20两配置：`Cx` Min 0.26 / 0.27，Max 0.31；`Cx×A` 0.58–0.69 m²（另一配置0.60–0.69）；`Stirnfläche` A候选2.22 m² |
+| 用法限制 | 不可直接入`official_spec`或补US2024 330i参数。先归档原PDF、记录页码/年款/市场/trim/轮胎/许可与SHA，核准准确适用身份；除法自洽不能证明车型匹配 |
+| 核实状态 | PDF未落盘、本次未重新提取或核准，所有缺项保持missing。URL为加拿大资料，不推定等于美国2024基线；候选获取由agent先尝试，确需人工时才提示O-012 |
+| 红线说明 | 只取官方公开**标量参数**（Cx、A、外特性、final drive）；不下载/重建厂商几何或 CAD（`docs/EXTERIOR_DESIGN_IP.md`） |
+
 ## 5. O-005：Argonne Downloadable Dynamometer Database（D3）
 
 | 项 | 值 |
@@ -121,7 +131,37 @@ Import-Module ImportExcel   # Install-Module ImportExcel -Scope CurrentUser（�
 
 接线原则：原始文件只进 `car-data/epa/`，verify 脚本读原始件并校验 SHA-256；先核准数据集之间的身份连接及同一试验事件，再按事先批准的规则提取参数。`vehicles.csv` id 不视为 XLSX 的行键，不用参照能耗接近程度选择输入行。原始件和参数集分离，当前 `.params` 缺项保持 `missing`。
 
-## 7. 维护注
+## 7. O-011：DrivAerNet++ 气动系数与迎风面积（CFD 见证）
+
+| 项 | 内容 |
+|---|---|
+| 落点页 | https://github.com/Mohamedelrefaie/DrivAerNet （README 的 "Drag values ... Here" 链接） |
+| 系数 CSV（HF README 名） | `DrivAerNetPlusPlus_Drag_8k.csv` — `https://www.dropbox.com/scl/fi/cfuv2zyaoxp87r7zgr0si/DrivAerNetPlusPlus_Drag_8k.csv?rlkey=3fd4c3c5a38plue3ir2r8kx7b&dl=1` |
+| 系数 CSV（GitHub README 旧名） | `DrivAerNetPlusPlus_Cd_8k_Updated.csv` — `https://www.dropbox.com/scl/fi/2rtchqnpmzy90uwa9wwny/DrivAerNetPlusPlus_Cd_8k_Updated.csv?rlkey=vjnjurtxfuqr40zqgupnks8sn&st=6dx1mfct&dl=1` |
+| 迎风面积 CSV | `DrivAerNetPlusPlus_CarDesign_Areas.csv` — `https://www.dropbox.com/scl/fi/b7fenj0wmhzqx64bj82t1/DrivAerNetPlusPlus_CarDesign_Areas.csv?rlkey=usbunuupxwmx6g49r9r7dh8zk&st=xcmc3gm7&dl=1` |
+| 参数表（GitHub raw） | `https://raw.githubusercontent.com/Mohamedelrefaie/DrivAerNet/main/ParametricModels/DrivAerNet_ParametricData.csv` |
+| split ×3（GitHub raw） | `https://raw.githubusercontent.com/Mohamedelrefaie/DrivAerNet/main/train_val_test_splits/{train,val,test}_design_ids.txt` |
+| 列名（代码核实） | `Design`、`Average Cd`、`Average Cl`、`Average Cl_f`、`Average Cl_r`（+ `Std *`）；面积 CSV 列名**待核** |
+| 参考量 | `u∞=30 m/s`，`ρ=1.184 kg/m³`，`q=½ρu∞²=532.8 Pa`（arXiv 2406.09624v2 Table 6） |
+| 存放 | `car-data/drivaernet/`（保留原文件名 + 记录 SHA-256） |
+| 许可 | CC BY-NC 4.0（禁商用，需署名）；引用 BibTeX 见下方代码块；许可/再分发适用范围为开放问题（`docs/requirements/REQ-008.md` §5.2） |
+| 核实状态 | GitHub raw：2026-10-13 `curl -I` 抽查 HTTP 200（`DrivAerNet_ParametricData.csv` 1,441,150 B、`train_design_ids.txt` 86,235 B）；`val`/`test` split 同路径未逐个核实（复查时本机对 raw.githubusercontent.com 现返回 HTTP 000/超时）；Dropbox ×3：**未核实**——沙箱与本机访问 Dropbox 均不可达（403/超时），须在能访问 Dropbox 的机器下载 |
+| 注意 | Dropbox 直链用 `dl=1`；只取小体积 CSV（约 39 TB 的 STL/VTK/Cp/点云几何/场数据不下载）；系数 CSV 列名经仓库代码核实、**未实测文件**，面积 CSV 列名未知（`docs/requirements/REQ-008.md` §5.5） |
+
+引用 BibTeX（信息取自 arXiv 2406.09624v2 与 NeurIPS 2024 D&B 页面）：
+
+```bibtex
+@inproceedings{NEURIPS2024_013cf29a,
+  author    = {Elrefaie, Mohamed and Morar, Florin and Dai, Angela and Ahmed, Faez},
+  booktitle = {Advances in Neural Information Processing Systems},
+  pages     = {499--536},
+  title     = {DrivAerNet++: A Large-Scale Multimodal Car Dataset with Computational Fluid Dynamics Simulations and Deep Learning Benchmarks},
+  volume    = {37},
+  year      = {2024}
+}
+```
+
+## 8. 维护注
 
 - URL 更新责任：`vehicle-lead`（本文件属数据获取运维文档）；等级/证据归属由 twin-validation-pm 证据卡记录。
-- 新增 O 项（含 O-007 BMW 官方外特性/final drive）到位后在本表追加行。
+- 新增候选O-012 BMW标量核准见§4.1；O-011 DrivAerNet++见§7。O-007保留为干净Windows内测包验证，不复用编号。资料合并不批准PRD-REV-001或第六来源类别。
