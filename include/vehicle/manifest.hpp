@@ -18,10 +18,16 @@ namespace vehicle::app {
 
 using Options = std::vector<std::pair<std::string, std::string>>;
 
+struct FrozenAeroMap {
+    std::string path, sha256, fnv1a64, schema, policy, provenance;
+    std::optional<double> rideHeightM; // absence is an error, never default height
+};
 struct RunRequest {
     bool extendedModel = false;
     Config config;
     ExtendedConfig extended = assumedExtendedDemo();
+    Options frozenOptions;
+    std::optional<FrozenAeroMap> aeromap;
 };
 
 // Parses CLI-style option/value pairs (ASCII, without --output/--replay/
@@ -58,6 +64,7 @@ struct Manifest {
     std::string scientificValidation = "unvalidated";
     bool replayable = false;
     std::string replayNote;
+    std::optional<FrozenAeroMap> aeromap;
 };
 
 std::string sha256(std::string_view bytes);

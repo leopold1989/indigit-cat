@@ -115,6 +115,7 @@ AeroMap parseAeroMap(std::string_view text) {
         reject("coefficient_definition must be signed_force_on_vehicle");
 
     AeroMap m;
+    m.sourceSchema = need("schema");
     m.sourceFrame = frame;
     m.referenceAreaM2 = number(need("reference_area_m2"), "reference_area_m2");
     m.referenceLengthM = number(need("reference_length_m"), "reference_length_m");
@@ -194,14 +195,27 @@ AeroMap parseAeroMap(std::string_view text) {
 }
 
 AeroMap importAeroMap(const std::filesystem::path& path) {
+    std::string bytes;
+    return importAeroMap(path, bytes);
+}
+
+AeroMap importAeroMap(const std::filesystem::path& path, std::string& rawBytes) {
+    const auto utf8 = path.u8string();
+    const std::string name(utf8.begin(), utf8.end());
     std::ifstream in(path, std::ios::binary);
     if (!in)
-        throw std::runtime_error("aeromap import: cannot open file");
+        throw std::runtime_error("aeromap import: cannot open file " + name);
     const std::string bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     if (in.bad())
-        throw std::runtime_error("aeromap import: read failure");
-    auto map = parseAeroMap(bytes);
+        throw std::runtime_error("aeromap import: read failure " + name);
+    AeroMap map;
+    try {
+        map = parseAeroMap(bytes);
+    } catch (const std::invalid_argument& error) {
+        throw std::invalid_argument(name + ": " + error.what());
+    }
     map.fileHashFnv1a64 = fnv1a64(bytes);
+    rawBytes = bytes;
     return map;
 }
 

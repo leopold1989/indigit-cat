@@ -36,6 +36,8 @@ std::string diagnostic(const char* subsystem, double t, const std::string& detai
 }
 
 void validate(const ExtendedConfig& c) {
+    if (c.mappedAero)
+        validateMappedAero(*c.mappedAero);
     const auto range = [](double x, double lo, double hi, const char* name) {
         if (!std::isfinite(x) || x < lo || x > hi) {
             throw std::invalid_argument(diagnostic("config", 0, std::string(name) + " must be finite in [" + std::to_string(lo) + "," + std::to_string(hi) + "]"));
@@ -147,6 +149,7 @@ using State = std::array<double, N>;
 struct Control {
     int gear = 1;
     ShiftPhase phase = ShiftPhase::Engaged;
+    AeroKinematics aeroHold;
 };
 
 double totalMass(const ExtendedConfig& c) {
@@ -205,6 +208,7 @@ struct Evaluation {
     double engineFactor = 1;
     double engineInput = 0;
     double engineCooling = 0;
+    MappedAeroSample mappedAero;
 };
 
 Evaluation evaluate(const ExtendedConfig& c, const Control& control,
@@ -219,8 +223,18 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
     const double r = b.wheelRadiusM;
     const double mass = totalMass(c);
     const double relative = y[V] - b.windMps;
-    e.aero = -0.5 * density(c) * (b.dragAreaM2 + c.roofDragAreaM2) *
-             relative * std::abs(relative);
+    if (c.mappedAero) {
+        try {
+            e.mappedAero = evaluateMappedAero(*c.mappedAero, y[V], control.aeroHold,
+                                              b.windMps, c.crossWindMps, density(c));
+        } catch (const std::domain_error& error) {
+            throw std::domain_error(diagnostic("aeromap", time, error.what()));
+        }
+        e.aero = e.mappedAero.wrench.forceN[0];
+    } else {
+        e.aero = -0.5 * density(c) * (b.dragAreaM2 + c.roofDragAreaM2) *
+                 relative * std::abs(relative);
+    }
     const double gearing = ratio(c, control);
     const bool ice = b.powertrain == Powertrain::Combustion;
     const std::array<double, 2> fractions{
@@ -363,6 +377,7 @@ Evaluation evaluate(const ExtendedConfig& c, const Control& control,
 struct Trial {
     State state{};
     double error = 0;
+    unsigned warnings = 0;
 };
 
 // Dormand-Prince 5(4), with embedded local error control and a conservative
@@ -370,7 +385,10 @@ struct Trial {
 Trial trial(const ExtendedConfig& c, const Control& control, const State& y,
             double h, double t, bool support) {
     std::array<State, 7> k{};
-    k[0] = evaluate(c, control, y, t, support).derivative;
+    Trial result;
+    const auto first = evaluate(c, control, y, t, support);
+    k[0] = first.derivative;
+    result.warnings |= first.mappedAero.warnings;
     const auto stage = [&](std::size_t n, double fraction,
                            const std::array<double, 7>& weights) {
         State z = y;
@@ -380,7 +398,9 @@ Trial trial(const ExtendedConfig& c, const Control& control, const State& y,
                 sum += weights[j] * k[j][i];
             z[i] += h * sum;
         }
-        k[n] = evaluate(c, control, z, t + fraction * h, support).derivative;
+        const auto evaluated = evaluate(c, control, z, t + fraction * h, support);
+        k[n] = evaluated.derivative;
+        result.warnings |= evaluated.mappedAero.warnings;
     };
     stage(1, 1.0 / 5, {1.0 / 5, 0, 0, 0, 0, 0, 0});
     stage(2, 3.0 / 10, {3.0 / 40, 9.0 / 40, 0, 0, 0, 0, 0});
@@ -392,7 +412,6 @@ Trial trial(const ExtendedConfig& c, const Control& control, const State& y,
     stage(6, 1, fifth);
     constexpr std::array<double, 7> fourth{5179.0 / 57600, 0, 7571.0 / 16695,
                                            393.0 / 640, -92097.0 / 339200, 187.0 / 2100, 1.0 / 40};
-    Trial result;
     for (std::size_t i = 0; i < N; ++i) {
         double sum = 0, error = 0;
         for (std::size_t j = 0; j < 7; ++j) {
@@ -428,7 +447,7 @@ double microstepCeiling(const ExtendedConfig& c) {
     const double rate = tireRate + passiveTorque * r / (passiveVelocityMps * c.wheelInertiaKgM2) + engineBrakeRate +
                         1 / std::min(c.turboRiseTimeS, c.turboFallTimeS) +
                         500 / std::min(c.tireHeatCapacityJPerK, c.engineHeatCapacityJPerK) +
-                        density(c) * (c.base.dragAreaM2 + c.roofDragAreaM2) * 400 / totalMass(c);
+                        (c.mappedAero ? 0.0 : density(c) * (c.base.dragAreaM2 + c.roofDragAreaM2) * 400 / totalMass(c));
     return std::min(c.base.stepS, 0.8 / rate);
 }
 
@@ -495,6 +514,11 @@ ExtendedSnapshot makeSnapshot(const ExtendedConfig& c, const State& y,
     for (auto& axle : s.axles) // ay = 0 split; step() overwrites at endpoint ay.
         axle.leftNormalForceN = axle.rightNormalForceN = 0.5 * axle.normalForceN;
     s.relativeAirSpeedMps = y[V] - c.base.windMps;
+    if (c.mappedAero) {
+        s.mappedAero = e.mappedAero;
+        s.relativeAirSpeedMps = e.mappedAero.speedMps;
+        s.mappedAeroStep.warnings = e.mappedAero.warnings;
+    }
     s.airDensityKgM3 = density(c);
     s.gear = control.gear;
     s.shiftPhase = control.phase;
@@ -549,6 +573,72 @@ void requireUsable(const ExtendedSnapshot& s, const char* operation) {
 }
 
 } // namespace
+
+void validateMappedAero(const MappedAeroConfig& c) {
+    aero::validate(c.map); // General six-component importer remains general.
+    if (c.policy != aero::LookupPolicy::Scientific && c.policy != aero::LookupPolicy::Exploratory)
+        throw std::invalid_argument("extended aeromap: invalid lookup policy");
+    if (!std::isfinite(c.rideHeightM))
+        throw std::invalid_argument("extended aeromap: ride height must be finite SI m");
+    const auto& m = c.map;
+    if (c.policy == aero::LookupPolicy::Scientific &&
+        (c.rideHeightM < m.validity.rideHeightM.lo || c.rideHeightM > m.validity.rideHeightM.hi))
+        throw std::invalid_argument("extended aeromap: scientific ride height outside declared validity");
+    for (const auto& [name, range] : {std::pair{"pitch", m.validity.pitchRad},
+                                      std::pair{"roll", m.validity.rollRad}})
+        if (range.lo != 0 || range.hi != 0)
+            throw std::invalid_argument(std::string("extended aeromap: unsupported ") + name + " validity must be [0,0]");
+    for (std::size_t i = 0; i < m.coefficients.size(); ++i) {
+        const auto& n = m.coefficients[i];
+        const auto reject = [&](const char* component) {
+            std::ostringstream out;
+            out << "extended aeromap: node " << i << " unsupported " << component
+                << "; reference point (from CG, body m)=[" << std::setprecision(17)
+                << m.momentReferencePointBodyM[0] << ',' << m.momentReferencePointBodyM[1]
+                << ',' << m.momentReferencePointBodyM[2] << ']';
+            throw std::invalid_argument(out.str());
+        };
+        if (n.cz != 0)
+            reject("Cz");
+        if (n.cmx != 0)
+            reject("CMx");
+        if (n.cmy != 0)
+            reject("CMy");
+        // Check factors, never an underflow-prone product, across ALL nodes.
+        if (m.momentReferencePointBodyM[2] != 0 && n.cy != 0)
+            reject("CG Mx induced by r.z*Cy");
+        if (m.momentReferencePointBodyM[2] != 0 && n.cx != 0)
+            reject("CG My induced by r.z*Cx");
+    }
+}
+
+MappedAeroSample evaluateMappedAero(const MappedAeroConfig& c, double vx,
+                                    AeroKinematics k, double wind, double crosswind, double rho) {
+    for (const double value : {vx, k.lateralVelocityMps, k.headingRad, wind, crosswind, rho})
+        if (!std::isfinite(value))
+            throw std::domain_error("extended aeromap: non-finite kinematics/density");
+    if (!(rho > 0))
+        throw std::domain_error("extended aeromap: density must be positive");
+    MappedAeroSample out;
+    out.rideHeightM = c.rideHeightM;
+    out.relativeX = vx - wind * std::cos(k.headingRad);
+    out.relativeY = k.lateralVelocityMps + wind * std::sin(k.headingRad) - crosswind;
+    out.speedMps = std::hypot(out.relativeX, out.relativeY);
+    if (!std::isfinite(out.speedMps))
+        throw std::domain_error("extended aeromap: non-finite relative air speed");
+    if (out.speedMps == 0)
+        return out; // no atan2, no lookup, no invented beta, no proxy fallback
+    out.betaDefined = true;
+    out.betaRad = std::atan2(out.relativeY, out.relativeX);
+    const auto found = aero::lookup(c.map, {out.speedMps, out.betaRad, c.rideHeightM, 0, 0}, c.policy);
+    out.warnings = found.warnings;
+    out.wrench = aero::bodyWrench(c.map, found.coefficients, rho, out.speedMps);
+    for (const auto& values : {out.wrench.forceN, out.wrench.momentAtCgNm})
+        for (const double value : values)
+            if (!std::isfinite(value))
+                throw std::domain_error("extended aeromap: non-finite body wrench");
+    return out;
+}
 
 std::array<WheelNormalLoads, 2> quasiStaticWheelLoads(const ExtendedConfig& c,
                                                       const std::array<double, 2>& axleNormalForcesN,
@@ -633,7 +723,7 @@ void ExtendedExperiment::step() {
         if (!(end > begin))
             fail("integrator", begin, "public time grid cannot progress");
         const double publicH = end - begin;
-        Control control{current_.gear, current_.shiftPhase};
+        Control control{current_.gear, current_.shiftPhase, {current_.lateralVelocityMps, current_.headingRad}};
         double remaining = shiftRemainingS_;
         double dwell = gearDwellS_;
         // Rules only at accepted public boundaries; gear, dwell, phase and
@@ -663,6 +753,7 @@ void ExtendedExperiment::step() {
         const auto sliceCount = static_cast<std::size_t>(std::max(1.0, slices));
         double t = begin;
         std::size_t count = 0;
+        unsigned stepWarnings = 0;
         for (std::size_t slice = 1; slice <= sliceCount; ++slice) {
             const double boundary = slice == sliceCount ? end : begin + publicH * (static_cast<double>(slice) / static_cast<double>(sliceCount));
             while (t < boundary) {
@@ -707,6 +798,7 @@ void ExtendedExperiment::step() {
                 if (stop)
                     candidate.state[V] = 0; // Explicit resolved event, zero-work support.
                 checkState(candidate.state, t + h);
+                stepWarnings |= candidate.warnings; // accepted segment only
                 y = candidate.state;
                 t = h >= boundary - t ? boundary : t + h;
                 if (++count > maximumSubstepsPerStep)
@@ -737,14 +829,26 @@ void ExtendedExperiment::step() {
         double headingNext = headingRad_;
         double worldXNext = worldXPositionM_;
         double worldYNext = lateralPositionM_;
+        MappedAeroStep aeroStep;
+        if (config_.mappedAero) {
+            aeroStep.intervalDefined = true;
+            aeroStep.longitudinalHold = control.aeroHold;
+            aeroStep.holdEndpoint = evaluate(config_, control, y, end, true).mappedAero;
+            aeroStep.warnings = stepWarnings | aeroStep.holdEndpoint.warnings;
+        }
         if (lateralSpeed >= lateral::minimumSpeedMps) {
             auto params = config_.lateralAssumed;
             params.massKg = totalMass(config_);
-            const double sideForce = 0.5 * density(config_) *
-                                     config_.crossWindDragAreaM2 * config_.crossWindMps *
-                                     std::abs(config_.crossWindMps);
+            const double sideForce = config_.mappedAero ? aeroStep.holdEndpoint.wrench.forceN[1] : 0.5 * density(config_) * config_.crossWindDragAreaM2 * config_.crossWindMps * std::abs(config_.crossWindMps);
+            const double yawMoment = config_.mappedAero ? aeroStep.holdEndpoint.wrench.momentAtCgNm[2] : 0;
             lateralNext = lateral::advance(params, lateralState_, lateralSpeed,
-                                           config_.steerAngleRad, publicH, {sideForce, 0.0});
+                                           config_.steerAngleRad, publicH, {sideForce, yawMoment});
+            if (config_.mappedAero) {
+                aeroStep.lateralUnapplied = false;
+                aeroStep.unappliedReason = 0;
+                aeroStep.appliedY = sideForce;
+                aeroStep.appliedMz = yawMoment;
+            }
             headingNext += lateralNext.yawRateRadS * publicH;
             worldXNext += (lateralSpeed * std::cos(headingNext) -
                            lateralNext.lateralVelocityMps * std::sin(headingNext)) *
@@ -753,6 +857,7 @@ void ExtendedExperiment::step() {
                            lateralNext.lateralVelocityMps * std::cos(headingNext)) *
                           publicH;
         } else {
+            aeroStep.unappliedReason = 1;
             // Below the lateral-layer speed floor the heading is frozen and the
             // accepted longitudinal displacement is projected on it.
             const double ds = y[X] - current_.motion.positionM;
@@ -766,8 +871,20 @@ void ExtendedExperiment::step() {
             lateralActive ? (lateralNext.lateralVelocityMps - lateralState_.lateralVelocityMps) / publicH +
                                 lateralSpeed * lateralNext.yawRateRadS
                           : 0.0;
-        auto candidate = makeSnapshot(config_, y, control, end, status,
+        for (const double value : {lateralNext.lateralVelocityMps, lateralNext.yawRateRadS,
+                                   headingNext, worldXNext, worldYNext, lateralAcceleration})
+            if (!std::isfinite(value))
+                fail("lateral", end, "non-finite candidate kinematics");
+        // Publication re-evaluates the actual published vy/heading, not the hold.
+        Control publication = control;
+        if (config_.mappedAero)
+            publication.aeroHold = {lateralActive ? lateralNext.lateralVelocityMps : 0.0, headingNext};
+        auto candidate = makeSnapshot(config_, y, publication, end, status,
                                       current_.internalSubsteps + count);
+        if (config_.mappedAero) {
+            aeroStep.warnings |= candidate.mappedAero.warnings;
+            candidate.mappedAeroStep = aeroStep;
+        }
         candidate.lateralVelocityMps = lateralActive ? lateralNext.lateralVelocityMps : 0.0;
         candidate.yawRateRadS = lateralActive ? lateralNext.yawRateRadS : 0.0;
         candidate.lateralAccelerationMps2 = lateralAcceleration;
@@ -802,6 +919,12 @@ void ExtendedExperiment::step() {
         shiftRemainingS_ = remaining;
         gearDwellS_ = dwell;
         ++acceptedSteps_;
+    } catch (const std::domain_error&) {
+        current_.motion.status = RunStatus::Failed;
+        throw;
+    } catch (const std::invalid_argument&) {
+        current_.motion.status = RunStatus::Failed;
+        throw;
     } catch (const std::runtime_error&) {
         current_.motion.status = RunStatus::Failed; // Last accepted data retained.
         throw;

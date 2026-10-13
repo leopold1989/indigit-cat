@@ -66,6 +66,35 @@ CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标
 真实循环独立完整性核对、车型参数提取及单独的效率口径复核仍待办，尚未进行整车能耗比对。
 接口与格式说明见 `adapters/cycle/README.md`。
 
+### 可选平面 AeroMap（REQ-004 / DES-001）
+
+仅显式 `--model extended` 配齐以下三个选项时装载；不增加桌面控件，默认 CLI/桌面与无图 extended 不变：
+
+```powershell
+.\build\vehicle_cli.exe --model extended --aeromap adapters\aero\examples\assumed-planar.aeromap --aero-policy exploratory --ride-height-m 0.15 --initial-speed 20 --duration 0.1 --output build\mapped.csv
+.\build\vehicle_cli.exe --replay build\mapped.csv.manifest.json
+```
+
+该文件是手写 **assumed 软件夹具，不是厂家、风洞或 CFD 数据**。Scientific 策略拒绝 assumed/estimated；
+探索策略必须显式给出，并在 stderr/CSV 告警，成功仍为 `scientific_validation=unvalidated`。
+三个新选项各限一次、必须成组，只能用于 extended，与 cycle-energy/replay 混用失败。
+图路径与 output 一样支持 Unicode。缺文件、坏导入、域错误、不支持分量、求解/写盘失败均非成功，不回退代理。
+
+地图 **替换**（不叠加）原纵向面积阻力和侧风代理，只施加车体 Fx/Fy 和质心 Mz。
+整个网格的 Cz/CMx/CMy 非零、r.z 诱发 roll/pitch 或 pitch/roll 有效域非仅 0 都装载拒绝。
+旧 `assumed-demo.aeromap` 保留通用六分量导入用途，不能用于此降阶动力学。
+横向低于 0.5 m/s 明确记录未施加 Fy/Mz，不偷偷使用代理；Fx 仍由地图拥有。
+
+保持 DES 的分区算法而非共同积分：纵向 DP5 试算保持上一公开 vy/heading；
+横向 RK4 使用候选 vx 上的保持终点常量载荷；发布瞬时力按最终公开 vy/heading 重算。
+新 CSV `longitudinal-slip-thermal-aeromap-1` 保留旧列顺序并追加风矢量、beta 定义位、Fy/CG Mz、
+严格零的未支持分量、高度/警告位、保持输入/终点载荷和实际区间侧向输入。气动功只积分 Fx*vx，
+不把公开端点梯形或横摆/侧向功并入已有预算。
+新清单 `vehicle-experiment-manifest-2` 冻结绝对 UTF-8 图路径、原字节 SHA-256/FNV-1a64、
+同次导入 schema、policy、高度和来源；重放发现缺图/改图/矛盾字段即失败。
+无图 CSV schema4 和清单 schema1 不加空列/空键。Gemini 3.8 Flash/high 已基于实际 diff/status 与新增文件独立复核，未发现阻塞接线缺陷；不作科学验收结论。
+细节见 `adapters/aero/README.md`。
+
 ## 已实现边界
 
 | 部分 | 当前能力 |
@@ -77,7 +106,7 @@ CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标
 | 界面 | G80 风格原创近似壳体、四轮、座舱/发动机舱示意、道路/护栏、结构透视、温度配色、解析气流、载荷/车速与诊断 |
 | 数据 | 配置冻结、显示最新快照、全部接受步的有界内存记录、CSV 导出 |
 
-**未实现**：六自由度、纵横联合滑移、侧向载荷转移对轮胎力的反馈（当前左右轮荷仅为诊断输出）、悬架/侧倾与空间接触、动态曲轴/离合器、真实冷却回路/燃油热源、坡道场景、AeroMap 接入物理（导入契约已有，侧风侧向力仍用 assumed 常量）、再生制动、电池/SOC、燃油消耗、μ-split/水滑/磨损/标准循环车辆验证（仅独立轮端能量计算已实现）、Chrono/VTK/CFD、正式车辆参数、完整实验包与回放。
+**未实现**：六自由度、纵横联合滑移、侧向载荷转移对轮胎力的反馈（当前左右轮荷仅为诊断输出）、悬架/侧倾与空间接触、动态曲轴/离合器、真实冷却回路/燃油热源、坡道场景、六分量 AeroMap 动力学/真实气动图验证（仅可选平面接线；无图侧风仍用 assumed 常量）、再生制动、电池/SOC、燃油消耗、μ-split/水滑/磨损/标准循环车辆验证（仅独立轮端能量计算已实现）、Chrono/VTK/CFD、正式车辆参数、完整实验包与回放。
 
 旧版能量预算只含平动；扩展包含平动和前后轴轮组旋转动能、轮端驱动功、气动功及滑移/制动/滚阻/发动机制动耗散。四驱轮端功率为前后轴各自扭矩与轮速乘积之和，理想轴速采用同一分配权重；不等于轮胎接触功率、轴端燃油或电池功率。热预算单独记录假设热源与冷却。轮胎力参考点是聚合前/后轴接触，空间坐标未解析，渲染锚点仅示意。参数来自显式假设，不自动拼接 `car-data` 或把其他代际 M3 参数充当 G80。
 
@@ -90,9 +119,12 @@ Set-Location V:\
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^physics\.constant_acceleration$'
 .\build\vehicle_tests.exe convergence
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^extended\.' --output-on-failure
+.\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^(aeromap_|cli\.aeromap)' --output-on-failure
 ```
 
 现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性、侧向接入与侧向载荷转移（`extended.lateral_turn`/`lateral_load_transfer`）、AeroMap 导入契约（`aero.*`）、实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`/`replay_determinism`/`write_failure_explicit`/`replay-export`）、基线参数文件/来源约束/缺值不默认化（`params.*`）、循环能量解析/导入拒绝（`cycle.*` 4 项），以及 CLI 导出/非法输入/循环能量（`cli.cycle-energy`）。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
+
+REQ-004 新增 13 项平面 AeroMap 接线/记录/重放/CLI 检查，当前共 **66 项**。本机 Windows 完整检查 66/66；独立命令角色受影响选择器 19/19、format-check 退出 0、EPA 转录核查 OK。默认地图未启用，不把此前性能证据当作新地图路径的性能或精度证据。
 
 收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。2026-10-13 参考机当前会话已完成操作反馈、600 s 实时比与应用帧预算各 3 次测量（`docs/evidence/PERF-001.md`），均达到原性能门槛；主显示适配器未确认，不能替代独显会话复测。当前 GL 区域 1422×589，不与旧 1422×605 逐值比较；仍不构成整车验证。
 

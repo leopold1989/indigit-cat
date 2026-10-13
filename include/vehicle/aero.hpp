@@ -2,7 +2,8 @@
 
 // AeroMap contract (W1 D4). Pure domain types and lookup; no file I/O, Qt or
 // CFD. Maps are produced offline (CFD/wind tunnel) and imported by an adapter
-// (adapters/aero). Nothing here runs CFD or is wired into a physics step yet.
+// (adapters/aero). The extended consumer optionally applies planar Fx/Fy/Mz.
+// Nothing here runs CFD.
 //
 // Frame: body, X forward, Y left, Z up (adapters convert other frames).
 // Coefficients are signed force/moment on the vehicle in that frame:
@@ -45,6 +46,7 @@ struct AeroMap {
     std::string qualityEvidenceReference;
     std::uint64_t fileHashFnv1a64 = 0; // identifier of imported bytes, not authentication
     std::string sourceFrame;           // as declared in the file, before conversion
+    std::string sourceSchema;          // from the same adapter parse as the grid
 };
 
 enum class LookupPolicy { Scientific,
