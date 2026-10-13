@@ -1,6 +1,7 @@
 #include "vehicle/csv_writer.hpp"
 #include "vehicle/extended_csv.hpp"
 #include "vehicle/manifest.hpp"
+#include "vehicle/dynamic_recording.hpp"
 #include "vehicle_scene.hpp"
 #include "baseline_params.hpp"
 
@@ -38,10 +39,12 @@
 #include <GL/gl.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <deque>
+#include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <numbers>
@@ -58,10 +61,12 @@ class SimulationSession {
   public:
     enum class Command { Start,
                          Pause,
-                         Step };
+                         Step,
+                         Reset };
     struct Frame {
         Snapshot motion;
         std::optional<vehicle::ExtendedSnapshot> extended;
+        std::optional<vehicle::app::DynamicSessionState> dynamic;
     };
     struct Recording {
         Frame frame;
@@ -79,16 +84,48 @@ class SimulationSession {
         events_.push_back({0, 0, "Reset"});
         worker_ = std::jthread([this](std::stop_token stop) { run(stop); });
     }
+    explicit SimulationSession(vehicle::app::PreparedDynamicRun&& prepared, std::size_t capacity = 60002,
+                               const vehicle::app::testing::DynamicJournalHook& hook = {})
+        : dynamic_(std::make_unique<vehicle::app::DynamicInteractiveSession>(std::move(prepared), capacity, hook)) {
+        publishDynamic();
+        worker_ = std::jthread([this](std::stop_token stop) { run(stop); });
+    }
     ~SimulationSession() {
         worker_.request_stop();
         wake_.notify_all();
         worker_.join();
     }
     void command(Command command) {
-        std::lock_guard lock(mutex_);
+        std::unique_lock lock(mutex_, std::defer_lock);
+        if (command == Command::Reset) {
+            if (!lock.try_lock())
+                throw std::runtime_error("Reset rejected: command/solver in flight");
+        } else
+            lock.lock();
+        if (workerStopped_)
+            throw std::runtime_error("Worker stopped: replace session; reset cannot be processed");
+        if (dynamic_ && command != Command::Reset && latest_.motion.status == RunStatus::Failed)
+            throw std::runtime_error("Failed dynamic session: only reset is allowed");
+        if (dynamic_ && command == Command::Step &&
+            (latest_.motion.status == RunStatus::Running || !commands_.empty() || commandsInFlight_))
+            throw std::runtime_error("Single step requires a stable non-running boundary");
+        if (command == Command::Reset &&
+            (latest_.motion.status == RunStatus::Running || !commands_.empty() || commandsInFlight_))
+            throw std::runtime_error("Reset rejected: running/queued/in-flight commands");
         if (commands_.size() >= 32)
             throw std::runtime_error("Command queue full");
         commands_.push_back({command, std::chrono::steady_clock::now()});
+        wake_.notify_all();
+    }
+    // Smoke-only queue scheduling seam: one mutex batch, no solver/state override.
+    // Deliberately permits commands that become invalid after an earlier command.
+    void queueBatchForSmoke(std::initializer_list<Command> batch) {
+        std::lock_guard lock(mutex_);
+        if (!dynamic_ || workerStopped_ || latest_.motion.status == RunStatus::Running ||
+            !commands_.empty() || commandsInFlight_ || batch.size() > 32)
+            throw std::runtime_error("Smoke batch requires a stable dynamic boundary");
+        for (const auto command : batch)
+            commands_.push_back({command, std::chrono::steady_clock::now()});
         wake_.notify_all();
     }
     Snapshot snapshot() const {
@@ -103,8 +140,31 @@ class SimulationSession {
         std::lock_guard lock(mutex_);
         return error_;
     }
-    const Config& config() const { return config_; }
+    const Config& config() const {
+        if (dynamic_)
+            throw std::runtime_error("Dynamic session has no demo solver configuration");
+        return config_;
+    }
     const std::optional<vehicle::ExtendedConfig>& extendedConfig() const { return extendedConfig_; }
+    bool isDynamic() const { return bool(dynamic_); }
+    const vehicle::DynamicFuelConfig& dynamicConfig() const { return dynamic_->configuration(); }
+    const vehicle::app::DynamicFrozenIdentity& dynamicIdentity() const { return dynamic_->identity(); }
+    bool stable() const {
+        std::unique_lock lock(mutex_, std::try_to_lock);
+        if (!lock.owns_lock())
+            return false;
+        return latest_.motion.status != RunStatus::Running && commands_.empty() && !commandsInFlight_;
+    }
+    void exportDynamic(const std::filesystem::path& path) {
+        std::unique_lock lock(mutex_, std::try_to_lock);
+        if (!lock.owns_lock())
+            throw std::runtime_error("Dynamic export rejected: command/solver in flight");
+        if (!dynamic_ || latest_.motion.status == RunStatus::Running || !commands_.empty() || commandsInFlight_)
+            throw std::runtime_error("Dynamic export rejected: running/queued/in-flight commands");
+        if (latest_.motion.status != RunStatus::Completed || !error_.empty())
+            throw std::runtime_error("Dynamic export rejected: worker is not successfully Completed");
+        dynamic_->exportCompleted(path);
+    }
     std::vector<Snapshot> records() const {
         std::lock_guard lock(mutex_);
         return records_;
@@ -136,6 +196,80 @@ class SimulationSession {
     }
 
   private:
+    // Called by the single worker with mutex held (constructor has no worker).
+    void publishDynamic() {
+        const auto s = dynamic_->state();
+        latest_ = Frame{s.snapshot.motion, s.snapshot, s};
+        error_ = s.diagnostic;
+    }
+    void runDynamic(std::stop_token stop) {
+        std::unique_lock lock(mutex_);
+        while (!stop.stop_requested()) {
+            if (latest_.motion.status != RunStatus::Running && commands_.empty())
+                wake_.wait(lock, [&] { return stop.stop_requested() || !commands_.empty(); });
+            if (stop.stop_requested())
+                return;
+            while (!commands_.empty()) {
+                const auto [command, issued] = commands_.front();
+                commands_.pop_front();
+                ++commandsInFlight_;
+                bool commandFailed = false;
+                try {
+                    switch (command) {
+                    case Command::Start:
+                        dynamic_->start();
+                        break;
+                    case Command::Pause:
+                        dynamic_->pause();
+                        break;
+                    case Command::Step:
+                        if (latest_.motion.status == RunStatus::Running)
+                            throw std::runtime_error("Single step requires non-running boundary");
+                        dynamic_->step();
+                        break;
+                    case Command::Reset:
+                        dynamic_->reset();
+                        break;
+                    }
+                } catch (const std::exception& e) {
+                    commandFailed = true;
+                    // A rejected command must not kill the worker that owns Reset.
+                    // Publish actual domain/journal state before marking bridge failure.
+                    publishDynamic();
+                    if (latest_.motion.status == RunStatus::Running) {
+                        dynamic_->pause();
+                        publishDynamic();
+                    }
+                    error_ = std::string("Dynamic command failed: ") + e.what() +
+                             (error_.empty() ? "" : "; " + error_);
+                    latest_.motion.status = RunStatus::Failed;
+                    latest_.extended->motion.status = RunStatus::Failed;
+                    latest_.dynamic->snapshot.motion.status = RunStatus::Failed;
+                    latest_.dynamic->recordingComplete = false;
+                    latest_.dynamic->diagnostic = error_;
+                }
+                // A command exception already published its failure; never overwrite it
+                // with a success-shaped domain control state.
+                if (!commandFailed)
+                    publishDynamic();
+                --commandsInFlight_;
+                if (latest_.motion.status == RunStatus::Failed)
+                    std::erase_if(commands_, [](const auto& queued) { return queued.first != Command::Reset; });
+                if (recordLatency_)
+                    latenciesMs_.push_back(std::chrono::duration<double, std::milli>(
+                                               std::chrono::steady_clock::now() - issued)
+                                               .count());
+            }
+            if (latest_.motion.status == RunStatus::Running) {
+                const auto deadline = std::chrono::steady_clock::now() + 10ms;
+                for (int i = 0; i < 10 && latest_.motion.status == RunStatus::Running; ++i) {
+                    dynamic_->step();
+                    publishDynamic();
+                }
+                wake_.wait_until(lock, deadline, [&] { return stop.stop_requested() || !commands_.empty(); });
+            }
+        }
+    }
     void audit(const Snapshot& snapshot, std::optional<Command> applied) {
         if (!applied)
             return;
@@ -216,20 +350,33 @@ class SimulationSession {
     }
     void run(std::stop_token stop) {
         try {
-            if (extendedConfig_)
+            if (dynamic_)
+                runDynamic(stop);
+            else if (extendedConfig_)
                 runBackend(vehicle::ExtendedExperiment(*extendedConfig_), stop);
             else
                 runBackend(vehicle::Experiment(config_), stop);
         } catch (const std::exception& error) {
             std::lock_guard lock(mutex_);
+            // If publication/resources themselves fail, do not retry in a busy loop
+            // or accept commands on a dead worker. A stable replacement is still safe.
+            workerStopped_ = true;
+            commands_.clear();
+            commandsInFlight_ = 0;
             latest_.motion.status = RunStatus::Failed;
             if (latest_.extended)
                 latest_.extended->motion.status = RunStatus::Failed;
+            if (latest_.dynamic) {
+                latest_.dynamic->snapshot.motion.status = RunStatus::Failed;
+                latest_.dynamic->recordingComplete = false;
+                latest_.dynamic->diagnostic = error.what();
+            }
             error_ = error.what();
         }
     }
-    const Config config_;
+    const Config config_{};
     const std::optional<vehicle::ExtendedConfig> extendedConfig_;
+    std::unique_ptr<vehicle::app::DynamicInteractiveSession> dynamic_;
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     Frame latest_;
@@ -239,6 +386,7 @@ class SimulationSession {
     std::size_t commandsInFlight_ = 0;
     std::deque<std::pair<Command, std::chrono::steady_clock::time_point>> commands_;
     bool recordLatency_ = false;
+    bool workerStopped_ = false;
     std::vector<double> latenciesMs_;
     std::string error_;
     std::jthread worker_;
@@ -252,6 +400,10 @@ class SpeedPlot : public QWidget {
     explicit SpeedPlot(QWidget* parent = nullptr)
         : QWidget(parent) { setMinimumHeight(150); }
     void append(const Snapshot& state, const std::optional<vehicle::ExtendedSnapshot>& extended = {}, bool ice = false) {
+        if (!samples.empty() && state.timeS < samples.back().x()) {
+            samples.clear();
+            temperatures.clear();
+        }
         if (!samples.empty() && state.timeS == samples.back().x())
             return;
         samples.emplace_back(state.timeS, state.speedMps * 3.6);
@@ -285,7 +437,8 @@ class SpeedPlot : public QWidget {
             painter.setPen(QColor("#283d50"));
         }
         painter.setPen(QColor("#a8bfd1"));
-        painter.drawText(12, 20, temperatures.empty() ? QStringLiteral("车速 km/h · CSV 保存每个接受步") : QStringLiteral("车速 km/h（青 / 左轴）  ·  胎温 °C（前蓝 / 后橙）  ·  引擎 °C（红，ICE / 右轴）"));
+        painter.drawText(12, 20, temperatures.empty() ? QStringLiteral("车速 km/h · CSV 保存每个接受步") : engineAvailable ? QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙） · 引擎 °C（红）")
+                                                                                                                           : QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙）；发动机热不支持"));
         if (!samples.empty()) {
             const double left = std::max(0.0, samples.back().x() - 20);
             QPolygonF line;
@@ -335,6 +488,8 @@ class MainWindow : public QMainWindow {
         auto* warning = new QLabel(QStringLiteral("仅中性演示车身 / 非厂家 CAD。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
 #endif
         warning->setWordWrap(true);
+        warning_ = warning;
+        demoWarning_ = warning->text();
         warning->setStyleSheet("background:#3b3020;color:#f6cd85;padding:12px;border-radius:6px;");
         layout->addWidget(warning);
         auto* validation = new QLabel(QStringLiteral("科学验证状态：未验证（unvalidated）"));
@@ -395,13 +550,37 @@ class MainWindow : public QMainWindow {
         form->addRow(QStringLiteral("轮胎初温"), tireInitial_);
         bodyGroup_ = group;
         left->addWidget(group);
-        auto* start = new QPushButton(QStringLiteral("运行 / 继续"));
-        auto* pause = new QPushButton(QStringLiteral("暂停"));
-        auto* step = new QPushButton(QStringLiteral("单步 1 ms"));
-        auto* reset = new QPushButton(QStringLiteral("应用配置 / 重置"));
-        auto* save = new QPushButton(QStringLiteral("导出已接受步 CSV"));
+        auto* start = startButton_ = new QPushButton(QStringLiteral("运行 / 继续"));
+        auto* pause = pauseButton_ = new QPushButton(QStringLiteral("暂停"));
+        auto* step = stepButton_ = new QPushButton(QStringLiteral("单步 1 ms"));
+        auto* reset = resetButton_ = new QPushButton(QStringLiteral("应用配置 / 重置"));
+        auto* save = saveButton_ = new QPushButton(QStringLiteral("导出已接受步 CSV"));
         for (auto* button : {start, pause, step, reset, save})
             left->addWidget(button);
+        auto* import = new QPushButton(QStringLiteral("打开合成动态 JSON…"));
+        auto* demo = new QPushButton(QStringLiteral("显式返回演示（保留原控件配置）"));
+        left->addWidget(import);
+        left->addWidget(demo);
+        frozen_ = new QLabel;
+        frozen_->setWordWrap(true);
+        layout->insertWidget(3, frozen_);
+        notice_ = new QLabel;
+        notice_->setWordWrap(true);
+        notice_->setStyleSheet("color:#f6cd85;padding:6px;");
+        layout->insertWidget(4, notice_);
+        connect(import, &QPushButton::clicked, this, [this] {
+            const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("显式选择合成动态配置"),
+                                                           {}, "JSON (*.json);;All files (*)");
+            if (!path.isEmpty())
+                loadDynamic(path);
+        });
+        connect(demo, &QPushButton::clicked, this, [this] {
+            guarded([this] {
+                if (!session_->stable())
+                    throw std::runtime_error("Return to demo rejected: running/queued/in-flight commands");
+                resetSession(true);
+            });
+        });
         auto* ledger = new QPushButton(QStringLiteral("数据来源账本"));
         left->addWidget(ledger);
         connect(ledger, &QPushButton::clicked, this, [this] {
@@ -449,6 +628,10 @@ class MainWindow : public QMainWindow {
         }
         right->addLayout(cards);
         right->addLayout(views);
+        fuelPanel_ = new QLabel;
+        fuelPanel_->setWordWrap(true);
+        fuelPanel_->setStyleSheet("background:#15283a;color:#f6cd85;padding:8px;");
+        right->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
@@ -461,7 +644,7 @@ class MainWindow : public QMainWindow {
         forces_->setWordWrap(true);
         forces_->setStyleSheet("background:#15283a;color:#bbcede;padding:10px;");
         right->addWidget(forces_);
-        auto* legend = new QLabel(QStringLiteral("X 前 / Y 左 / Z 上 · 轮胎力参考点：前后轴聚合接触，空间坐标未解析；显示锚点仅示意。\n温度颜色与气流粒子不代表红热发光、烟雾或 CFD 场。拖动旋转 / 滚轮缩放 / 结构透视查看座舱、直六与传动示意。"));
+        auto* legend = structureLegend_ = new QLabel;
         legend->setWordWrap(true);
         legend->setStyleSheet("color:#8ba5ba;font-size:11px;");
         right->addWidget(legend);
@@ -471,7 +654,7 @@ class MainWindow : public QMainWindow {
         layout->addWidget(status_);
         connect(start, &QPushButton::clicked, this, [this] {
             guarded([this] {
-                if (session_->snapshot().status == RunStatus::Ready)
+                if (!session_->isDynamic() && session_->snapshot().status == RunStatus::Ready)
                     resetSession();
                 session_->command(SimulationSession::Command::Start);
             });
@@ -480,6 +663,10 @@ class MainWindow : public QMainWindow {
         connect(step, &QPushButton::clicked, this, [this] { guarded([this] { session_->command(SimulationSession::Command::Step); }); });
         connect(reset, &QPushButton::clicked, this, [this] { guarded([this] { resetSession(); }); });
         connect(save, &QPushButton::clicked, this, [this] {
+            if (session_->isDynamic() && !dynamicExportAllowed()) {
+                notice_->setText(QStringLiteral("动态保存拒绝：仅 Completed、完整记录且无排队/在途命令可封存；Ready / Paused / Failed 不可保存。"));
+                return;
+            }
             if (session_->snapshot().status == RunStatus::Running) {
                 QMessageBox::warning(this, QStringLiteral("先暂停"), QStringLiteral("请暂停后导出，保证记录边界一致。"));
                 return;
@@ -510,6 +697,25 @@ class MainWindow : public QMainWindow {
         connect(timer, &QTimer::timeout, this, [this] { refresh(); });
         timer->start(33);
     }
+    bool loadDynamic(const QString& path, std::size_t capacity = 60002,
+                     const vehicle::app::testing::DynamicJournalHook& hook = {}) {
+        try {
+            if (!session_->stable())
+                throw std::runtime_error("Import rejected: running/queued/in-flight commands");
+            auto prepared = vehicle::app::prepareDynamic(std::filesystem::path(path.toStdWString()));
+            auto next = std::make_unique<SimulationSession>(std::move(prepared), capacity, hook);
+            if (!session_->stable())
+                throw std::runtime_error("Import rejected: boundary changed");
+            session_ = std::move(next);
+            clearDisplay();
+            notice_->setText(QStringLiteral("合成配置导入成功；unvalidated（不代表车型验证）。"));
+            refresh();
+            return true;
+        } catch (const std::exception& e) {
+            notice_->setText(QStringLiteral("导入失败 / 旧会话保持：") + QString::fromUtf8(e.what()));
+            return false;
+        }
+    }
     void autostart() { session_->command(SimulationSession::Command::Start); }
     void useLegacy() {
         model_->setCurrentIndex(1);
@@ -527,6 +733,333 @@ class MainWindow : public QMainWindow {
         engineInitial_->setValue(125);
         tireInitial_->setValue(95);
         resetSession();
+    }
+    void dynamicSmoke(const QString& configPath, const QString& directory) {
+        dynamicSmokeActive_ = true;
+        if (!QDir().mkpath(directory))
+            throw std::runtime_error("Cannot create dynamic smoke directory");
+        auto phase = std::make_shared<int>(0);
+        auto report = std::make_shared<QJsonObject>();
+        auto poll = new QTimer(this);
+        auto clock = std::make_shared<QElapsedTimer>();
+        clock->start();
+        connect(poll, &QTimer::timeout, this, [this, configPath, directory, phase, report, clock, poll] {
+            const auto check = [](bool b, const char* text) {
+                if (!b)
+                    throw std::runtime_error(text);
+            };
+            const auto screenshot = [&](const char* name) {
+                refresh();
+                centralWidget()->layout()->activate();
+                repaint();
+                scene_->repaint();
+                check(grab().save(QDir(directory).filePath(QString::fromLatin1(name))), "Dynamic screenshot save failed");
+            };
+            try {
+                check(clock->elapsed() < 15000, "Dynamic smoke timed out (bounded, not performance acceptance)");
+                if (*phase == 0) {
+                    check(loadDynamic(configPath), "Dynamic GUI import failed");
+                    refresh();
+                    const auto before = session_->frame();
+                    const auto hash = session_->dynamicIdentity().rawSha256;
+                    check(before.dynamic && before.dynamic->recordedSamples == 1 &&
+                              before.motion.timeS == 0 && before.motion.status == RunStatus::Ready,
+                          "Import t0 missing");
+                    check(!bodyGroup_->isEnabled() && !mass_->isEnabled() && !engineInitial_->isEnabled() &&
+                              bodyGroup_->isHidden() && !saveButton_->isEnabled() && !plot_->engineAvailable,
+                          "Dynamic capability/config controls not gated");
+                    (*report)["config_controls_disabled"] = !bodyGroup_->isEnabled();
+                    (*report)["demo_config_hidden"] = bodyGroup_->isHidden();
+                    (*report)["structure_legend"] = structureLegend_->text();
+                    (*report)["engine_plot_available"] = plot_->engineAvailable;
+                    (*report)["initial_panel"] = fuelPanel_->text();
+                    (*report)["frozen_text"] = frozen_->text();
+                    screenshot("initial.png");
+                    check(fuelPanel_->grab().save(QDir(directory).filePath("fuelpanel.png")), "Fuel panel screenshot failed");
+                    // Explicit, non-secret temporary bad JSON; same GUI load path.
+                    QSaveFile bad(QDir(directory).filePath("invalid synthetic.json"));
+                    const QByteArray bytes("{\"unknown\":true}\n");
+                    check(bad.open(QIODevice::WriteOnly) && bad.write(bytes) == bytes.size() && bad.commit(), "Bad fixture write failed");
+                    check(!loadDynamic(bad.fileName()) &&
+                              session_->dynamicIdentity().rawSha256 == hash &&
+                              std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(session_->frame().dynamic->snapshot.fuel) ==
+                                  std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(before.dynamic->snapshot.fuel),
+                          "Bad import replaced old session");
+                    (*report)["bad_import_notice"] = notice_->text();
+                    (*report)["bad_import_preserved"] = session_->dynamicIdentity().rawSha256 == hash;
+                    screenshot("bad-import.png");
+                    bool rejected = false;
+                    try {
+                        exportCsv(QDir(directory).filePath("premature.csv"));
+                    } catch (const std::exception&) {
+                        rejected = true;
+                    }
+                    check(rejected && !QFile::exists(QDir(directory).filePath("premature.csv")), "Ready export not rejected");
+                    (*report)["ready_export_rejected"] = rejected;
+                    stepButton_->click();
+                    *phase = 1;
+                    return;
+                }
+                if (!session_->stable())
+                    return;
+                refresh();
+                const auto frame = session_->frame();
+                check(frame.dynamic.has_value() && frame.motion.status != RunStatus::Failed, "Dynamic worker failed");
+                if (*phase == 1) {
+                    check(frame.motion.timeS == session_->dynamicConfig().chassis.base.stepS &&
+                              frame.motion.status == RunStatus::Paused && frame.dynamic->recordedSamples == 2,
+                          "Manual public step missing");
+                    (*report)["single_step_time_s"] = frame.motion.timeS;
+                    (*report)["single_step_panel"] = fuelPanel_->text();
+                    screenshot("single-step.png");
+                    pauseButton_->click();
+                    *phase = 2;
+                } else if (*phase == 2) {
+                    check(frame.motion.timeS == session_->dynamicConfig().chassis.base.stepS, "Pause advanced solver");
+                    (*report)["pause_time_s"] = frame.motion.timeS;
+                    screenshot("paused.png");
+                    resetButton_->click();
+                    *phase = 3;
+                } else if (*phase == 3) {
+                    check(frame.motion.timeS == 0 && frame.motion.status == RunStatus::Ready &&
+                              frame.dynamic->recordedSamples == 1 &&
+                              notice_->text().contains(QStringLiteral("重置完成")),
+                          "Frozen reset failed");
+                    (*report)["reset_time_s"] = frame.motion.timeS;
+                    (*report)["reset_panel"] = fuelPanel_->text();
+                    screenshot("reset.png");
+                    startButton_->click();
+                    // Running/queued boundary must refuse replacement, reset and export.
+                    check(!loadDynamic(configPath), "Running/queued import not rejected");
+                    (*report)["running_import_notice"] = notice_->text();
+                    bool resetRejected = false, exportRejected = false;
+                    try {
+                        resetSession();
+                    } catch (const std::exception&) {
+                        resetRejected = true;
+                    }
+                    try {
+                        exportCsv(QDir(directory).filePath("running.csv"));
+                    } catch (const std::exception&) {
+                        exportRejected = true;
+                    }
+                    check(resetRejected && exportRejected, "Running/queued reset/export not rejected");
+                    (*report)["running_reset_rejected"] = resetRejected;
+                    (*report)["running_export_rejected"] = exportRejected;
+                    pauseButton_->click();
+                    *phase = 4;
+                } else if (*phase == 4) {
+                    check(frame.motion.status == RunStatus::Paused, "Pause command not applied");
+                    stepButton_->click();
+                    *phase = 5;
+                } else if (*phase == 5) {
+                    check(frame.motion.status == RunStatus::Paused, "Mixed manual schedule not paused");
+                    startButton_->click();
+                    *phase = 6;
+                } else if (*phase == 6) {
+                    if (frame.motion.status != RunStatus::Completed)
+                        return;
+                    check(frame.dynamic->recordingComplete && saveButton_->isEnabled() &&
+                              scene_->isValid() && scene_->frameCount > 0,
+                          "Completed Qt record/GL not ready");
+                    const auto a = std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(frame.extended->fuel);
+                    const auto f = std::get<vehicle::fuel::AvailableFuel>(a->endpoint.fuel);
+                    bool fileRejected = false;
+                    try {
+                        exportCsv(QDir(directory).filePath("missing directory/result.csv"));
+                    } catch (const std::exception&) {
+                        fileRejected = true;
+                    }
+                    check(fileRejected && notice_->text().contains(QStringLiteral("封存失败")), "File failure not visible");
+                    (*report)["file_failure_notice"] = notice_->text();
+                    screenshot("file-failure.png");
+                    const auto out = QDir(directory).filePath("desktop.csv");
+                    exportCsv(out); // Identical GUI export handler, recorded journal only.
+                    const auto after = std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(session_->frame().extended->fuel);
+                    check(after == a && after->stageEvaluations == a->stageEvaluations, "Export reran solver");
+                    screenshot("completed.png");
+                    scene_->showStructure = true;
+                    screenshot("structure.png");
+                    scene_->showStructure = false;
+                    (*report)["passed"] = frame.dynamic->recordingComplete && after == a && scene_->isValid();
+                    (*report)["opengl_valid"] = scene_->isValid();
+                    (*report)["frames"] = static_cast<int>(scene_->frameCount);
+                    (*report)["time_s"] = frame.motion.timeS;
+                    (*report)["generation"] = static_cast<qint64>(a->generation);
+                    (*report)["stage_evaluations"] = static_cast<qint64>(a->stageEvaluations);
+                    (*report)["recorded_samples"] = static_cast<qint64>(frame.dynamic->recordedSamples);
+                    (*report)["fuel_rate_kg_s"] = f.fuelRateKgS;
+                    (*report)["consumed_fuel_kg"] = a->consumedFuelKg;
+                    (*report)["remaining_fuel_kg"] = a->remainingFuelKg;
+                    (*report)["shaft_W"] = a->endpoint.mechanical.shaftPowerW;
+                    (*report)["rear_W"] = a->endpoint.mechanical.rearPowerW;
+                    (*report)["engine_thermal_boost_supported"] = frame.extended->engineThermalAndBoostSupported;
+                    (*report)["gear_index_applicable"] = frame.extended->gearIndexApplicable;
+                    (*report)["completed_panel"] = fuelPanel_->text();
+                    (*report)["export_notice"] = notice_->text();
+                    (*report)["csv"] = out;
+                    (*report)["validation"] = "unvalidated";
+                    QSaveFile file(QDir(directory).filePath("dynamic-smoke.json"));
+                    const auto bytes = QJsonDocument(*report).toJson();
+                    check(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "Dynamic smoke report write failed");
+                    poll->stop();
+                    QApplication::exit(0);
+                }
+            } catch (const std::exception& e) {
+                poll->stop();
+                qCritical("Dynamic Qt smoke failed: %s", e.what());
+                QApplication::exit(4);
+            }
+        });
+        poll->start(50);
+    }
+    void dynamicFailureSmoke(const QString& configPath, const QString& directory) {
+        dynamicFailureSmokeActive_ = true;
+        if (!QDir().mkpath(directory))
+            throw std::runtime_error("Cannot create failure smoke directory");
+        auto phase = std::make_shared<int>(0);
+        auto report = std::make_shared<QJsonObject>();
+        auto failReset = std::make_shared<std::atomic_bool>(false);
+        auto identity = std::make_shared<std::string>();
+        auto poll = new QTimer(this);
+        auto clock = std::make_shared<QElapsedTimer>();
+        clock->start();
+        connect(poll, &QTimer::timeout, this, [this, configPath, directory, phase, report, failReset, identity, poll, clock] {
+            const auto check = [](bool b, const char* text) {
+                if (!b)
+                    throw std::runtime_error(text);
+            };
+            const auto fuel = [](const vehicle::ExtendedSnapshot& s) -> const vehicle::DynamicFuelAvailable& {
+                return *std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(s.fuel);
+            };
+            const auto screenshot = [&](const char* name) {
+                refresh();
+                centralWidget()->layout()->activate();
+                scene_->showStructure = true;
+                scene_->repaint();
+                check(grab().save(QDir(directory).filePath(QString::fromLatin1(name))), "Failure smoke screenshot failed");
+            };
+            try {
+                check(clock->elapsed() < 15000, "Failure recovery smoke timed out");
+                if (*phase == 0) {
+                    // Existing application journal seam: legal t0, next true accepted
+                    // step exceeds capacity. Hook only injects a later reset failure.
+                    check(loadDynamic(configPath, 1, [failReset](std::uint64_t g) {
+                              if (g == 0 && failReset->load())
+                                  throw std::runtime_error("smoke reset t0 journal failure");
+                          }),
+                          "Failure fixture import failed");
+                    const auto initial = session_->frame();
+                    check(initial.motion.status == RunStatus::Ready && initial.dynamic->recordedSamples == 1 &&
+                              fuel(initial.dynamic->snapshot).generation == 0,
+                          "Failure fixture t0 invalid");
+                    *identity = session_->dynamicIdentity().rawSha256;
+                    session_->queueBatchForSmoke({SimulationSession::Command::Step, SimulationSession::Command::Pause,
+                                                  SimulationSession::Command::Start});
+                    *phase = 1;
+                    return;
+                }
+                if (!session_->stable())
+                    return;
+                refresh();
+                const auto f = session_->frame();
+                if (*phase == 1) {
+                    check(f.motion.status == RunStatus::Failed && f.dynamic->recordingFailed &&
+                              !f.dynamic->recordingComplete && !session_->error().empty() &&
+                              fuel(f.dynamic->lastAccepted).generation == 1 &&
+                              fuel(*f.dynamic->lastRecorded).generation == 0 &&
+                              fuel(f.dynamic->snapshot).consumedFuelKg == fuel(f.dynamic->lastAccepted).consumedFuelKg &&
+                              f.dynamic->recordedSamples == 1 && !saveButton_->isEnabled(),
+                          "Failed batch lost state/record boundary or did not drain");
+                    (*report)["failed_status"] = static_cast<int>(f.motion.status);
+                    (*report)["failed_stable"] = session_->stable();
+                    (*report)["last_accepted"] = static_cast<qint64>(fuel(f.dynamic->lastAccepted).generation);
+                    (*report)["last_recorded"] = static_cast<qint64>(fuel(*f.dynamic->lastRecorded).generation);
+                    (*report)["accepted_consumed_kg"] = fuel(f.dynamic->lastAccepted).consumedFuelKg;
+                    (*report)["diagnostic"] = QString::fromStdString(session_->error());
+                    bool rejected = false;
+                    try {
+                        exportCsv(QDir(directory).filePath("failed.csv"));
+                    } catch (const std::exception&) {
+                        rejected = true;
+                    }
+                    check(rejected && !QFile::exists(QDir(directory).filePath("failed.csv")), "Failed export was success-shaped");
+                    (*report)["failed_export_rejected"] = rejected;
+                    screenshot("failed-recording.png");
+                    *failReset = true;
+                    resetSession();
+                    check(notice_->text().contains(QStringLiteral("已请求")) &&
+                              !notice_->text().contains(QStringLiteral("重置完成")),
+                          "Reset enqueue announced success");
+                    (*report)["reset_requested_notice"] = notice_->text();
+                    *phase = 2;
+                } else if (*phase == 2) {
+                    check(f.motion.status == RunStatus::Failed && f.dynamic->recordingFailed &&
+                              notice_->text().contains(QStringLiteral("重置失败")) &&
+                              !notice_->text().contains(QStringLiteral("重置完成")),
+                          "Reset recording failure announced success");
+                    (*report)["reset_failure_notice"] = notice_->text();
+                    screenshot("reset-failed.png");
+                    *failReset = false;
+                    resetSession();
+                    *phase = 3;
+                } else if (*phase == 3 || *phase == 5) {
+                    check(f.motion.status == RunStatus::Ready && f.dynamic->recordedSamples == 1 &&
+                              fuel(f.dynamic->snapshot).generation == 0 && session_->error().empty() &&
+                              session_->dynamicIdentity().rawSha256 == *identity &&
+                              notice_->text().contains(QStringLiteral("重置完成")),
+                          "Live worker reset did not establish frozen Ready generation 0");
+                    if (*phase == 3) {
+                        (*report)["reset_status"] = static_cast<int>(f.motion.status);
+                        (*report)["reset_generation"] = static_cast<qint64>(fuel(f.dynamic->snapshot).generation);
+                        (*report)["reset_stable"] = session_->stable();
+                        (*report)["reset_completed_notice"] = notice_->text();
+                        screenshot("recovered-ready.png");
+                        check(loadDynamic(configPath), "Import after failed recovery rejected");
+                        (*report)["import_after_recovery"] = session_->dynamicIdentity().rawSha256 == *identity;
+                        // Exercise the per-command exception, not just step()'s
+                        // internally captured solver/recording failure.
+                        session_->queueBatchForSmoke({SimulationSession::Command::Start, SimulationSession::Command::Step,
+                                                      SimulationSession::Command::Pause});
+                        *phase = 4;
+                    } else {
+                        (*report)["command_exception_reset_notice"] = notice_->text();
+                        check(loadDynamic(configPath), "Import after command failure recovery rejected");
+                        resetSession(true);
+                        check(!session_->isDynamic() && session_->snapshot().status == RunStatus::Ready &&
+                                  !bodyGroup_->isHidden() && bodyGroup_->isEnabled(),
+                              "Return demo after recovery failed");
+                        (*report)["returned_demo"] = !session_->isDynamic();
+                        screenshot("returned-demo.png");
+                        (*report)["passed"] = true; // Only after all real worker/UI checks.
+                        (*report)["validation"] = "unvalidated";
+                        QSaveFile file(QDir(directory).filePath("failure-recovery-smoke.json"));
+                        const auto bytes = QJsonDocument(*report).toJson();
+                        check(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                              "Failure smoke report write failed");
+                        poll->stop();
+                        QApplication::exit(0);
+                    }
+                } else if (*phase == 4) {
+                    check(f.motion.status == RunStatus::Failed &&
+                              session_->error().find("Single step requires non-running boundary") != std::string::npos &&
+                              fuel(f.dynamic->lastAccepted).generation == 0 &&
+                              fuel(*f.dynamic->lastRecorded).generation == 0 &&
+                              f.dynamic->recordedSamples == 1 && !saveButton_->isEnabled(),
+                          "Command exception killed worker or fabricated/advanced state");
+                    (*report)["command_exception_diagnostic"] = QString::fromStdString(session_->error());
+                    (*report)["command_exception_stable"] = session_->stable();
+                    screenshot("failed-command.png");
+                    resetSession();
+                    *phase = 5;
+                }
+            } catch (const std::exception& e) {
+                poll->stop();
+                qCritical("Dynamic failure recovery smoke failed: %s", e.what());
+                QApplication::exit(4);
+            }
+        });
+        poll->start(50);
     }
     void smoke(const QString& directory) {
         if (!QDir().mkpath(directory))
@@ -728,6 +1261,21 @@ class MainWindow : public QMainWindow {
     }
 
   private:
+    bool dynamicExportAllowed() const {
+        const auto f = session_->frame();
+        return f.motion.status == RunStatus::Completed && f.dynamic &&
+               f.dynamic->recordingComplete && session_->stable();
+    }
+    void clearDisplay() {
+        plot_->samples.clear();
+        plot_->temperatures.clear();
+        plot_->engineAvailable = false;
+        lastError_.clear();
+        previousTime_ = 0;
+        previousWall_ = wall_.elapsed();
+        computeRatio_ = 0;
+        dynamicResetPending_ = false;
+    }
     void updateModelControls() {
         const bool extended = model_->currentIndex() == 0;
         road_->setEnabled(extended);
@@ -752,7 +1300,15 @@ class MainWindow : public QMainWindow {
             QMessageBox::critical(this, QStringLiteral("实验错误"), QString::fromUtf8(error.what()));
         }
     }
-    void resetSession() {
+    void resetSession(bool returnDemo = false) {
+        if (session_ && !session_->stable())
+            throw std::runtime_error("Reset rejected: running/queued/in-flight commands");
+        if (session_ && session_->isDynamic() && !returnDemo) {
+            session_->command(SimulationSession::Command::Reset);
+            dynamicResetPending_ = true;
+            notice_->setText(QStringLiteral("重置已请求；等待 worker 确认新 Ready / generation 0，不重新读取源文件。"));
+            return;
+        }
         Config config;
         config.powertrain = powertrain_->currentIndex() == 0 ? vehicle::Powertrain::Electric : vehicle::Powertrain::Combustion;
         config.massKg = mass_->value();
@@ -778,15 +1334,17 @@ class MainWindow : public QMainWindow {
         }
         auto next = std::make_unique<SimulationSession>(config, extended);
         session_ = std::move(next);
-        plot_->samples.clear();
-        plot_->temperatures.clear();
-        lastError_.clear();
-        previousTime_ = 0;
-        previousWall_ = wall_.elapsed();
-        computeRatio_ = 0;
+        clearDisplay();
+        notice_->clear();
         refresh();
     }
     QString provenanceLedger() const {
+        if (session_->isDynamic()) {
+            const auto& id = session_->dynamicIdentity();
+            return QStringLiteral("动态配置来源政策：Exploratory；合成参数按原件声明 assumed / estimated，端口推导 estimated；unvalidated\n原件路径：%1\nraw SHA256：%2\ncanonical SHA256：%3\n完整冻结配置（逐组来源与单位）：\n%4")
+                .arg(QString::fromStdString(id.path), QString::fromStdString(id.rawSha256),
+                     QString::fromStdString(id.canonicalSha256), QString::fromStdString(id.canonical));
+        }
         // Read the session's immutable config, not editable new-experiment widgets.
         QString text = QStringLiteral("科学验证状态：未验证（unvalidated）\n当前实验冻结配置；所有动力学参数来源 assumed（非基线文件）\n");
         const auto row = [&](const QString& name, double value, const QString& unit) {
@@ -886,6 +1444,16 @@ class MainWindow : public QMainWindow {
         return text;
     }
     void exportCsv(const QString& path) {
+        if (session_->isDynamic()) {
+            try {
+                session_->exportDynamic(std::filesystem::path(path.toStdWString()));
+                notice_->setText(QStringLiteral("文件封存成功：CSV + desktop manifest 3；完整记录，unvalidated。"));
+            } catch (const std::exception& e) {
+                notice_->setText(QStringLiteral("文件封存失败（计算/内存记录完成不等于文件成功）：") + QString::fromUtf8(e.what()));
+                throw;
+            }
+            return;
+        }
         const auto recording = session_->recording();
         const auto count = session_->extendedConfig() ? recording.extendedRecords.size() : recording.records.size();
         if (!count)
@@ -966,12 +1534,31 @@ class MainWindow : public QMainWindow {
         previousTime_ = state.timeS;
         previousWall_ = now;
         scene_->state = state;
-        scene_->electric = session_->config().powertrain == vehicle::Powertrain::Electric;
-        scene_->windMps = session_->config().windMps;
+        scene_->electric = !session_->isDynamic() && session_->config().powertrain == vehicle::Powertrain::Electric;
+        scene_->windMps = session_->isDynamic() ? session_->dynamicConfig().chassis.base.windMps : session_->config().windMps;
         scene_->extendedState = frame.extended;
+        warning_->setText(session_->isDynamic()
+                              ? QStringLiteral("显式合成动态后驱 / 固定挡；参数来源按原件逐组声明 assumed / estimated，端口为数值推导。unvalidated、固定质量、化学能不闭合；发动机热 / boost 不支持。中性车身非厂家 CAD，气流不是 CFD；不使用演示 AWD / 8 挡动力。")
+                              : demoWarning_);
         scene_->update();
-        plot_->append(state, frame.extended, !scene_->electric);
-        bodyGroup_->setEnabled(state.status == RunStatus::Ready);
+        plot_->append(state, frame.extended, !scene_->electric && frame.extended && frame.extended->engineThermalAndBoostSupported);
+        bodyGroup_->setEnabled(!session_->isDynamic() && state.status == RunStatus::Ready);
+        bodyGroup_->setVisible(!session_->isDynamic());
+        const bool dynamicMechanical = frame.extended &&
+                                       !frame.extended->gearIndexApplicable &&
+                                       !std::holds_alternative<vehicle::FuelNotSelected>(frame.extended->fuel);
+        structureLegend_->setText(QStringLiteral("X 前 / Y 左 / Z 上 · 轮胎力参考点：前后轴聚合接触，空间坐标未解析；显示锚点仅示意。\n温度颜色与气流粒子不代表红热发光、烟雾或 CFD 场。拖动旋转 / 滚轮缩放 / 结构透视查看") +
+                                  (dynamicMechanical ? QStringLiteral("座舱、假设机械源 / 固定后驱示意；无发动机热 / boost。")
+                                                     : QStringLiteral("座舱、直六与传动示意。")));
+        frozen_->setText(session_->isDynamic()
+                             ? QStringLiteral("动态配置已冻结：控件不是求解输入；重置保留原配置与 raw/canonical 身份。换配置必须再次导入。")
+                             : QStringLiteral("演示配置：应用配置 / 重置建立新实验。"));
+        stepButton_->setText(session_->isDynamic()
+                                 ? QStringLiteral("单次公共步 %1 s").arg(session_->dynamicConfig().chassis.base.stepS, 0, 'g', 12)
+                                 : QStringLiteral("单步 1 ms"));
+        saveButton_->setEnabled(!session_->isDynamic() || dynamicExportAllowed());
+        saveButton_->setToolTip(QStringLiteral("动态仅 Completed + 完整记录 + 稳定边界；其它状态拒绝封存"));
+        fuelPanel_->setVisible(session_->isDynamic());
         speed_->setText(QStringLiteral("%1 km/h").arg(state.speedMps * 3.6, 0, 'f', 1));
         time_->setText(QStringLiteral("%1 s").arg(state.timeS, 0, 'f', 3));
         distance_->setText(QStringLiteral("%1 m").arg(state.positionM, 0, 'f', 1));
@@ -1005,18 +1592,20 @@ class MainWindow : public QMainWindow {
                                  .arg(e.lateralAccelerationMps2, 0, 'f', 2)
                                  .arg(radius)
                                  .arg(std::remainder(e.headingRad, 2 * 3.141592653589793) * 57.29577951308232, 0, 'f', 1));
-            const QString engine = scene_->electric ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
-                                                    : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
-                                                          .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
-                                                          .arg(e.gear)
-                                                          .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
-                                                          .arg(e.boostFraction * 100, 0, 'f', 0)
-                                                          .arg(e.engineTorqueFactor, 0, 'f', 2)
-                                                          .arg(e.engineHeatInputW, 0, 'f', 0);
-            const QString drivetrain = scene_->electric ? QStringLiteral("后驱 / 单速（EV）")
-                                                        : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
-                                                              .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
-                                                              .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
+            const QString engine = !e.engineThermalAndBoostSupported ? QStringLiteral("发动机热 / boost：不支持（固定地图温度不是热解）；挡位索引：不适用")
+                                   : scene_->electric                ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
+                                                                     : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
+                                                                           .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
+                                                                           .arg(e.gear)
+                                                                           .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
+                                                                           .arg(e.boostFraction * 100, 0, 'f', 0)
+                                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
+                                                                           .arg(e.engineHeatInputW, 0, 'f', 0);
+            const QString drivetrain = !e.gearIndexApplicable ? QStringLiteral("后驱 / 冻结固定挡标签；不是演示 1 挡")
+                                       : scene_->electric     ? QStringLiteral("后驱 / 单速（EV）")
+                                                              : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
+                                                                    .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
+                                                                    .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
             detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
                                  .arg(engine)
                                  .arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)
@@ -1034,9 +1623,69 @@ class MainWindow : public QMainWindow {
                              .arg(names[static_cast<int>(state.status)])
                              .arg(frame.extended ? QStringLiteral("纵向滑移与热状态") : QStringLiteral("旧版直线"))
                              .arg(computeRatio_, 0, 'f', 2));
+        if (frame.dynamic) {
+            const auto& d = *frame.dynamic;
+            const auto& c = session_->dynamicConfig();
+            const auto* a = std::get_if<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(&d.snapshot.fuel);
+            QString fuel = QStringLiteral("Unavailable：未选择或不可用；燃油数字不提供");
+            if (a && *a) {
+                const auto& v = **a;
+                const auto* f = std::get_if<vehicle::fuel::AvailableFuel>(&v.endpoint.fuel);
+                if (f)
+                    fuel = QStringLiteral("available / %1  |  fuelRate %2 kg/s  |  consumed %3 kg  |  remaining %4 kg  |  initial %5 kg\nactual shaft Ps %6 W  |  rear Pr %7 W  |  generation %8  |  lastRecorded %9  |  samples %10")
+                               .arg(f->branch == vehicle::fuel::Branch::Bsfc ? "bsfc" : "explicit_dfco")
+                               .arg(f->fuelRateKgS, 0, 'g', 12)
+                               .arg(v.consumedFuelKg, 0, 'g', 12)
+                               .arg(v.remainingFuelKg, 0, 'g', 12)
+                               .arg(v.initialFuelKg, 0, 'g', 12)
+                               .arg(v.endpoint.mechanical.shaftPowerW, 0, 'g', 12)
+                               .arg(v.endpoint.mechanical.rearPowerW, 0, 'g', 12)
+                               .arg(v.generation)
+                               .arg(d.lastRecorded ? QString::number(std::get<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(d.lastRecorded->fuel)->generation) : "not_started")
+                               .arg(d.recordedSamples);
+            } else if (const auto* u = std::get_if<vehicle::fuel::UnavailableFuel>(&d.snapshot.fuel))
+                fuel = QStringLiteral("Unavailable / reason=%1；燃油数字不提供").arg(static_cast<int>(u->reason));
+            fuelPanel_->setText((state.status == RunStatus::Failed ? QStringLiteral("失败 / 最后接受状态：") : QString{}) + fuel +
+                                QStringLiteral("\nfixed label %1  |  configId %2  |  source policy Exploratory / per-source assumed / estimated；见账本；ports estimated\nconfigHash raw %3\ncanonical %4\nunvalidated  |  fixed mass %5 kg  |  no chemical energy closure  |  engine thermal / boost unsupported  |  gear index not applicable")
+                                    .arg(QString::fromStdString(c.transmission.gear.label), QString::fromStdString(c.configurationId),
+                                         QString::fromStdString(session_->dynamicIdentity().rawSha256),
+                                         QString::fromStdString(session_->dynamicIdentity().canonicalSha256))
+                                    .arg(c.chassis.base.massKg, 0, 'g', 12));
+            detail_->setText(QStringLiteral("真实动态后驱 / 公共步 %1 s / 时长 %2 s\n发动机热 / boost：不支持\n挡位索引：不适用（仅固定标签）\n前胎 %3 K / 后胎 %4 K\n胎温与轮速来自接受快照\n气流仅解析示意，非 CFD\n固定质量 / 化学能不闭合 / unvalidated")
+                                 .arg(c.chassis.base.stepS, 0, 'g', 12)
+                                 .arg(c.chassis.base.durationS, 0, 'g', 12)
+                                 .arg(d.snapshot.axles[0].tireTemperatureK, 0, 'g', 12)
+                                 .arg(d.snapshot.axles[1].tireTemperatureK, 0, 'g', 12));
+            status_->setText(QStringLiteral("动态状态：%1 | 内存记录 %2 | 文件封存状态另见通知；unvalidated")
+                                 .arg(names[static_cast<int>(state.status)])
+                                 .arg(d.recordingFailed ? "Failed / lastAccepted != lastRecorded" : d.recordingComplete ? "完整"
+                                                                                                                        : "尚未完整；保存禁用"));
+            if (dynamicResetPending_ && session_->stable()) {
+                // The frame read at refresh entry may predate command completion.
+                // Re-read after the stable boundary; the worker is now waiting.
+                const auto confirmed = session_->frame();
+                const auto& reset = *confirmed.dynamic;
+                const auto* resetFuel = std::get_if<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(&reset.snapshot.fuel);
+                const bool resetDone = confirmed.motion.status == RunStatus::Ready && confirmed.motion.timeS == 0 &&
+                                       resetFuel && *resetFuel && (*resetFuel)->generation == 0 && reset.recordedSamples == 1 &&
+                                       !reset.recordingFailed && reset.diagnostic.empty();
+                dynamicResetPending_ = false;
+                if (resetDone) {
+                    clearDisplay();
+                    notice_->setText(QStringLiteral("重置完成：worker 已确认新 Ready / generation 0；使用原冻结配置，不重新读取源文件。"));
+                } else
+                    notice_->setText(QStringLiteral("重置失败 / 未确认新时间线：") + QString::fromStdString(reset.diagnostic));
+            }
+        }
         if (!error.empty() && error != lastError_) {
             lastError_ = error;
-            QMessageBox::critical(this, QStringLiteral("求解停止"), QString::fromStdString(error));
+            if (dynamicFailureSmokeActive_)
+                qWarning("Expected dynamic failure smoke diagnostic: %s", error.c_str());
+            else if (dynamicSmokeActive_) {
+                qCritical("Dynamic Qt solver/recording stopped: %s", error.c_str());
+                QApplication::exit(4);
+            } else
+                QMessageBox::critical(this, QStringLiteral("求解停止"), QString::fromStdString(error));
         }
     }
     std::unique_ptr<SimulationSession> session_;
@@ -1047,13 +1696,18 @@ class MainWindow : public QMainWindow {
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
     QGroupBox* bodyGroup_;
-    QLabel *speed_, *time_, *distance_, *detail_, *forces_, *status_;
+    QLabel *speed_, *time_, *distance_, *detail_, *forces_, *status_, *fuelPanel_, *frozen_, *notice_, *warning_, *structureLegend_;
+    QString demoWarning_;
+    QPushButton *startButton_, *pauseButton_, *stepButton_, *resetButton_, *saveButton_;
     VehicleScene* scene_;
     SpeedPlot* plot_;
     std::string lastError_;
     Snapshot smokePaused_;
     QImage pausedFrame_;
     bool pauseFrozen_ = false;
+    bool dynamicSmokeActive_ = false;
+    bool dynamicFailureSmokeActive_ = false;
+    bool dynamicResetPending_ = false;
     QElapsedTimer wall_;
     double previousTime_ = 0, computeRatio_ = 0;
     qint64 previousWall_ = 0;
@@ -1089,6 +1743,24 @@ int main(int argc, char** argv) {
         if (scenario >= 0 && scenario + 1 < arguments.size())
             window.useScenario(QString(arguments[scenario + 1]).toInt());
         const int smoke = arguments.indexOf("--smoke-dir");
+        const int failureSmoke = arguments.indexOf("--dynamic-failure-smoke-config");
+        if (failureSmoke >= 0) {
+            if (failureSmoke + 1 >= arguments.size() || smoke < 0 || smoke + 1 >= arguments.size()) {
+                qCritical("--dynamic-failure-smoke-config requires a path and --smoke-dir");
+                return 4;
+            }
+            window.dynamicFailureSmoke(arguments[failureSmoke + 1], arguments[smoke + 1]);
+            return app.exec();
+        }
+        const int dynamicSmoke = arguments.indexOf("--dynamic-smoke-config");
+        if (dynamicSmoke >= 0) {
+            if (dynamicSmoke + 1 >= arguments.size() || smoke < 0 || smoke + 1 >= arguments.size()) {
+                qCritical("--dynamic-smoke-config requires a path and --smoke-dir");
+                return 4;
+            }
+            window.dynamicSmoke(arguments[dynamicSmoke + 1], arguments[smoke + 1]);
+            return app.exec();
+        }
         const int latency = arguments.indexOf("--latency-dir");
         if (latency >= 0) {
             if (latency + 1 >= arguments.size()) {

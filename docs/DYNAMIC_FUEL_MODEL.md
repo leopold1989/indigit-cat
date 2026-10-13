@@ -9,7 +9,8 @@
 
 `DynamicFuelConfig` 是不同于 `ExtendedConfig` 的显式类型；从不转换成演示
 配置。不支持起步、零轮速、倒车、换挡、断开、低于或等于怠速、动态曲轴、
-发动机热/boost。阶段 B 支持显式生产 CLI/CSV/manifest/replay；Qt 控件与默认会话未改变。
+发动机热/boost。阶段 B 支持显式生产 CLI/CSV/manifest/replay；
+REQ-013 / DES-007 新增显式 Qt 动态导入，默认演示配置与默认会话保持原样。
 新快照 `engineThermalAndBoostSupported=false`；发动机温度只指固定地图温度。
 `config()` 对新对象拒绝；旧 CSV writer 对新快照拒绝。旧对象 fuel 是
 `FuelNotSelected`，不是数值零。新成功燃油快照是不可变 `Available` 指针；
@@ -428,11 +429,135 @@ Grok4.7/high读取实际diff/status及全部新增全文，确认两项设计阻
 其余沿旧reader/打印/错误码；窄复核进一步指出原始子串会误判缺schema/截断文件，
 已取消该提示并加入相应CLI回归。不改变重放容差或失败规则。
 Grok最终窄复核确认该识别阻塞关闭，未发现新高置信错误；修复后20/20与format0再次通过。
-共享记录目前只有CLI产品入口，entry_point=cli；将来接Qt必须显式传入真实入口，
-不能复用硬编码值。预检未取得文件所有权前的诊断为stderr-only限制已写明。
+上述阶段 B 当时只有 CLI 产品入口；后续 Qt 接线见下节，显式传入真实入口。
+预检未取得文件所有权前的诊断为stderr-only限制已写明。
 
 旧错误码修复后增量构建、20项受影响生产/旧CLI回归、format-check及diff-check均exit0；
 不是将首轮118结果冒称修复后全量重跑。手动格式命令曾误用不存在的venv路径，
 未进入构建，改用既有tools/llvm/bin/clang-format.exe后成功，没有安装额外工具。
 本实现/重放/恒等式测试不证明实车精度、动态阶数、实时性能或S1/S2；
 固定质量、化学能不闭合、真实参数缺失仍保留。
+
+## REQ-013 / DES-007：显式 Qt 动态会话
+
+`vehicle::app::DynamicInteractiveSession` 属于 std-only 应用/记录边界。
+构造消费 `PreparedDynamicRun&&`，不从配置另建 preview 或工作实验；
+worker 是同一实验的唯一可变访问者。GUI 只提交 start/pause/公共单步/reset，
+读取值快照与不可变 fuel/configuration 指针。只读演示 Config getter 在动态
+模式抛错，渲染直接取真实冻结动态字段，不通过 assumedExtendedDemo 装动力。
+
+原生文件对话框可选择任意合法合成 JSON 文件名，Windows 路径用宽字符
+filesystem 通道。准备、t0 和记录分配全部成功才交换会话；失败通知明确、
+旧会话保持，运行/排队/在途时拒导入与重置。动态物理控件禁用，冻结原因
+常驻文字可见；显式返回演示保留导入前原控件值。reset 调用原 experiment.reset，
+开启新时间线，不再读源文件，不改变 raw/canonical 身份。
+
+记录容量由应用构造显式给出，桌面沿用 60002。只记录 t0 与每次真实公共
+接受步；手动单步先 start，在真实 Running 接受/记录后 pause，终步保持
+Completed，因此与 headless 的 run_status 离散列相同。试探/拒绝不记录。
+容量或 bad_alloc 失败停止、应用 Failed，保留 lastAccepted/lastRecorded
+的差异，保存禁用，已接受物理/燃油不回滚。测试窄 journal hook 只在 append
+前注入分配失败，不覆盖求解器。模型/积分失败记录不完整，不生成成功样本。
+
+面板显示真实 available/bsfc 或 available/explicit_dfco（精确 0），Unavailable
+分支不提供数值；展示 kg/s、kg、实际有符号轴端 Ps / 后轴 Pr（W）、初库存、
+累计、剩余、generation、lastRecorded、固定挡标签、来源政策、配置 ID 与
+raw/canonical hash。fixed mass、no chemical closure、unvalidated 常驻。
+场景和曲线按真实快照 capability 禁止发动机热/boost/挡位索引伪值；固定地图
+温度不是发动机热解。轮转、胎温和车身轨迹仍只消费接受快照，气流不是 CFD。
+
+仅 Completed + 完整 journal + worker 稳定边界允许动态导出。
+共享 `DynamicRecorder` 同一封存流程同步消费 headless 接受生成器或私有完成
+journal；桌面不重算、不接受外部可写 snapshot 数组。检查冻结指针、t0、
+generation、公共时间轴和末态；共享格式、锁、partial、逐行 flush、hash、
+failure.json 与成功 manifest 最后发布。文件写失败通知与内存完整状态分开，
+failure.json 的 lastAccepted 是真实实验末代，lastRecorded 是最后成功 flush 行。
+旧演示暂停前缀导出保持原流程。
+
+定型 `DynamicEntryPoint::{Cli,Desktop}`：CLI 默认 `cli`，descriptor 不新增
+入口键，原 schema 3 字节/键约定保留；桌面 manifest.entry_point=`desktop`，
+descriptor 同时有 `entry_point=desktop`。schema 3 不新增 events 或停止步数。
+重放仅接受这两个入口，按声明同后端/同 writer 构造期望 descriptor；改入口
+而不改 preamble 失败。原 raw 配置文件仍必需；改源后 reset 用旧冻结值，
+但旧导出重放必须失败。重放通过不等于科学验证或签名认证。
+
+新增 9 个 `dynamic_session.*` CTest：生命周期/显示不重算、D1/D2 混合调度
+完整重放、改源与冻结 reset、容量失败、bad_alloc、求解失败、旧 CLI/入口篡改、
+文件锁/partial/lastAccepted 与 flushed lastRecorded 分离。端口恒等式仍用
+既有 1e-10 / SI 尺度 1，重放仍数值 ≤1e-6、离散精确，不改数值域或容差。
+
+有界真实 Qt 自动入口：
+
+```powershell
+Set-Location V:\
+$env:PATH="V:\tools\qt\Tools\mingw1310_64\bin;V:\tools\qt\6.8.3\mingw_64\bin;$env:PATH"
+& .\build\vehicle_desktop.exe --dynamic-smoke-config <显式合成JSON路径> --smoke-dir <新输出目录>
+& .\build\vehicle_cli.exe --replay <输出目录>\desktop.csv.manifest.json
+```
+
+两参数必须搭配；未传 dynamic-smoke-config 时旧 smoke 不变。动态 smoke 走同一
+GUI load、真实按钮命令、控件能力和导出 handler，保存 initial/fuelpanel、
+single-step、paused、reset、bad-import、file-failure、completed PNG 与真实
+widgets/frame 的 JSON 报告。自动化不驱动原生对话框选点，路径直接传给同一个
+加载 handler；交互入口仍为原生对话框。15 s 只是防挂死上限，不是性能门槛。
+报告数值不硬编码，D1/D2 仍为原 .15 s / 原图 / 原 dt，未上传图片。
+
+实现者 Windows 应用/记录定向构建及 **48/48 回归，26.30 s，exit 0**，自有 C++ 文件
+`clang-format --dry-run --Werror` 与 `git diff --check` exit 0；真实 Qt D1/D2 smoke 各 exit 0，
+各 151 行 desktop 导出由 CLI 重放，归一化最大差 0、离散匹配。
+旧默认 extended 与 legacy 的真实 Qt smoke/暂停前缀导出也各 exit 0，
+CLI 重放最大差 0；缺 --smoke-dir 的动态 smoke 参数组合 exit 4。
+随后仅 Qt 显示来源标签、时间线曲线清理与 worker 失败保存 guard 调整，
+末次增量构建、自有格式、**9/9 会话测试（2.70 s）**、D1/D2 真实 Qt smoke
+及 CLI 重放再次 exit 0。末次证据在 `build/req013-qt-evidence/D1` 与 `D2`：
+各 generation=150、samples=151、stageEvaluations=1925；single-step 与 paused
+PNG 的实际 SHA256 相同。旧 smoke 证据在 `build/req013-qt-delivery/demo` 与
+`legacy`，不冒称最后 Qt-only guard 后再次运行旧 smoke。
+后续独立 runner 已完整执行 Windows 构建/Qt部署141/141、format-check与diff-check，
+均exit 0，并以最新CLI重算上述两组桌面输出，151行、归一化最大差0。
+Grok首次实际diff/UI复核发现下节worker失败恢复阻塞及两项非阻塞显示问题，
+不把该次复核当作通过；科学状态保持 unvalidated。
+
+### Qt worker 失败恢复窄修（2026-10-14）
+
+`SimulationSession` 的动态命令异常不再退出 worker：先发布真实应用快照和
+lastAccepted / lastRecorded，必要时停止运行节奏，再明确发布桥接 Failed 与
+命令诊断。同批剩余 Start / Pause / Step 被丢弃，队列和在途计数回到稳定边界；
+后续 Reset 仍由同一 worker 执行。应用内捕获的求解/记录失败也走这个队列清理。
+已接受物理步、累计燃油与最后记录代不回滚。若快照发布等资源本身异常使 worker
+无法继续，则清空队列/计数，明确停止并拒绝后续命令，不空转、不假装 Reset 可执行；
+稳定边界仍可显式替换会话。
+
+Reset 入队只提示“已请求”。refresh 在命令完成的稳定边界重新读取真实状态，
+只有新 Ready、time=0、generation=0、t0 唯一记录且无失败诊断才提示“重置完成”；
+Reset 的 t0 写入失败明确提示失败。动态模式隐藏旧演示配置组，返回演示恢复原控件。
+结构文字按真实 fuel variant / capability 显示“假设机械源 / 固定后驱示意”，
+不回落 legacy 直六 / 双涡轮；默认模型、结构几何与不支持发动机热的 gating 不变。
+
+新增真实 Qt worker 回归入口（不是新增 solver / test backend）：
+
+```powershell
+Set-Location V:\
+$env:PATH="V:\tools\qt\Tools\mingw1310_64\bin;V:\tools\qt\6.8.3\mingw_64\bin;$env:PATH"
+& .\build\vehicle_desktop.exe --dynamic-failure-smoke-config .\tests\data\dynamic-d1.json --smoke-dir <新目录>
+```
+
+窄 enqueue seam 只用一个 mutex 排批次，不注入成功状态或修改求解器。现有 journal
+容量设为 1，使合法 t0 后的第一步真实接受但记录失败；Step/Pause/Start 同批后必须
+Failed 且 stable，lastAccepted=1 / lastRecorded=0。现有 journal hook 再注入 Reset
+t0 写入失败，确认不会报成功；移除失败后，同一 worker 必须恢复 Ready/generation=0，
+允许导入和返回演示。另以 Start/Step/Pause 批次直接覆盖命令异常和后续 Reset。
+
+最终窄验证证据：`build/req013-final-fix-evidence/20261014-worker-fix-02/`。
+只定向构建 `vehicle_desktop vehicle_dynamic_session_tests vehicle_cli`，不重跑 full141；
+9/9 `dynamic_session.*`、format-check、diff-check 与失败恢复 Qt smoke 均 exit 0。
+没有新增 CTest 注册，总数仍为 141；新增的是上述 Qt worker smoke。
+D1/D2 正常 smoke、结构 PNG、151 行完整导出及 CLI replay 均 exit 0，最大归一化差 0；
+旧默认 extended / legacy smoke 和暂停前缀 replay 也均 exit 0、最大差 0。
+缺目录导出的诊断是正常 smoke 中的预期失败检查，不被记为文件成功。
+Grok 4.7/high 基于实际 diff/status、新增文件及真实 JSON/PNG 做最终窄复核，
+明确确认 **worker失败恢复阻塞关闭**，两项显示问题也已关闭，无新的高置信阻塞。
+该复核没有重跑二进制、CTest或format；执行证据来自上述实际构建和smoke。
+快照发布资源耗尽的fatal停止guard仅经代码核对，未做实际资源耗尽注入。
+Qt工程交付独立复核完成；本节末尾的交付状态更新属于文档小项，跳过重复代码复核。
+这只是失败恢复/兼容性软件证据，科学状态不变，仍 unvalidated。

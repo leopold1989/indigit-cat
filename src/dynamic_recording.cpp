@@ -80,7 +80,8 @@ const char* status(RunStatus s) {
     }
     throw std::runtime_error("invalid run status");
 }
-J descriptor(const DynamicFrozenIdentity& id, const ExtendedSnapshot& s) {
+J descriptor(const DynamicFrozenIdentity& id, const ExtendedSnapshot& s,
+             DynamicEntryPoint entry = DynamicEntryPoint::Cli) {
     const auto& a = available(s);
     const auto& source = *a.endpoint.operatingPoint.source;
     require(source.provenance == fuel::Provenance::Estimated &&
@@ -90,6 +91,8 @@ J descriptor(const DynamicFrozenIdentity& id, const ExtendedSnapshot& s) {
     J j;
     auto str = [&](const char* k, const std::string& v) { j.object[k] = J::string(v); };
     str("csv_schema", dynamicCsvSchema);
+    if (entry == DynamicEntryPoint::Desktop)
+        str("entry_point", "desktop");
     str("model", "dynamic");
     str("model_version", dynamicFuelModelVersion);
     str("backend", dynamicBackend);
@@ -255,11 +258,12 @@ std::vector<std::string> cells(const ExtendedSnapshot& s, const fuel::Metadata& 
     require(v.size() == columns().size(), "internal CSV schema binding mismatch");
     return v;
 }
-J manifestBase(const DynamicFrozenIdentity& id, const DynamicFuelConfig& d) {
+J manifestBase(const DynamicFrozenIdentity& id, const DynamicFuelConfig& d,
+               DynamicEntryPoint entry = DynamicEntryPoint::Cli) {
     J j;
     auto s = [&](const char* k, const std::string& v) { j.object[k] = J::string(v); };
     s("manifest_schema", dynamicManifestSchema);
-    s("entry_point", "cli");
+    s("entry_point", entry == DynamicEntryPoint::Cli ? "cli" : "desktop");
     s("model", "dynamic");
     s("csv_schema", dynamicCsvSchema);
     s("model_version", dynamicFuelModelVersion);
@@ -333,6 +337,7 @@ void validateManifest(const J& j) {
     auto csv = path(j.at("csv_file").str());
     require(!csv.empty() && !csv.has_parent_path() && csv != "." && csv != "..", "CSV must be bare file name");
     require(path(j.at("dynamic_config_path").str()).is_absolute(), "config path must be absolute");
+    require(j.at("entry_point").str() == "cli" || j.at("entry_point").str() == "desktop", "unknown entry_point");
 }
 bool samePath(const fs::path& a, const fs::path& b) {
     if (fs::weakly_canonical(a) == fs::weakly_canonical(b))
@@ -436,11 +441,31 @@ PreparedDynamicRun prepareDynamic(const fs::path& input) {
 }
 struct DynamicRecorder {
     static RunSummary run(PreparedDynamicRun& prepared, const fs::path& output, const testing::DynamicIoHook& hook, bool seal,
-                          std::vector<fs::path>* owned = nullptr) {
-        require(bool(prepared.impl_) && !prepared.impl_->used, "preparation already consumed/moved");
+                          std::vector<fs::path>* owned = nullptr, DynamicEntryPoint entry = DynamicEntryPoint::Cli,
+                          const std::vector<ExtendedSnapshot>* journal = nullptr) {
+        require(bool(prepared.impl_) && (journal || !prepared.impl_->used), "preparation already consumed/moved");
+        require(entry == DynamicEntryPoint::Cli || entry == DynamicEntryPoint::Desktop, "unknown entry point");
         auto& p = *prepared.impl_;
         p.used = true;
         auto& e = p.experiment;
+        std::size_t index = 0;
+        const auto current = [&] { return journal ? journal->at(index) : e.snapshot(); };
+        if (journal) {
+            require(!journal->empty() && journal->back().motion.status == RunStatus::Completed, "incomplete journal");
+            for (std::size_t i = 0; i < journal->size(); ++i) {
+                const auto& s = journal->at(i);
+                const auto& a = available(s);
+                require(a.configuration.get() == available(e.snapshot()).configuration.get() &&
+                            a.generation == i && s.motion.timeS == std::min(i * e.dynamicConfig().chassis.base.stepS, e.dynamicConfig().chassis.base.durationS),
+                        "journal frozen configuration/generation/time mismatch");
+                require(s.motion.status == (i == 0 ? RunStatus::Ready : i + 1 == journal->size() ? RunStatus::Completed
+                                                                                                 : RunStatus::Running),
+                        "journal accepted status mismatch");
+            }
+            require(available(journal->back()).generation == available(e.snapshot()).generation &&
+                        journal->back().motion.timeS == e.dynamicConfig().chassis.base.durationS,
+                    "journal endpoint mismatch");
+        }
         const auto csv = fs::absolute(output).lexically_normal();
         const auto partial = suffix(csv, ".partial"), manifest = manifestPathFor(csv),
                    manifestPartial = suffix(manifest, ".partial"), lock = suffix(csv, ".recording-lock"), failure = suffix(csv, ".failure.json");
@@ -459,9 +484,9 @@ struct DynamicRecorder {
             J diagnostic;
             diagnostic.object["failure_schema"] = J::string("dynamic-recording-failure-1");
             diagnostic.object["reason"] = J::string(original.what());
-            diagnostic.object["execution_status"] = J::string("ready");
+            diagnostic.object["execution_status"] = J::string(status(e.snapshot().motion.status));
             diagnostic.object["recording_status"] = J::string("failed");
-            diagnostic.object["lastAccepted"] = J::integer(0);
+            diagnostic.object["lastAccepted"] = J::integer(available(e.snapshot()).generation);
             diagnostic.object["lastRecorded"] = J::string("not_started");
             diagnostic.object["scientific_validation"] = J::string("unvalidated");
             try {
@@ -486,22 +511,22 @@ struct DynamicRecorder {
         for (const auto& target : {csv, partial, manifest, manifestPartial, failure})
             require(!present(target), "recording artifact appeared before reservation: " + utf8(target));
         std::uint64_t rows = 0, lastRecorded = 0;
-        bool recordedInitial = false, solverComplete = false;
+        bool recordedInitial = false, solverComplete = journal != nullptr;
         std::ofstream stream;
-        auto invoke = [&](Phase phase) { if (hook) hook(phase,available(e.snapshot()).generation); };
+        auto invoke = [&](Phase phase) { if (hook) hook(phase,available(current()).generation); };
         try {
             stream.exceptions(std::ios::failbit | std::ios::badbit);
             stream.open(partial, std::ios::binary | std::ios::trunc);
             if (owned)
                 owned->push_back(partial);
-            stream << "# descriptor=" << io::compact(p.description) << "\n# configuration=" << p.id.canonical.substr(0, p.id.canonical.size() - 1) << '\n';
+            stream << "# descriptor=" << io::compact(entry == DynamicEntryPoint::Cli ? p.description : descriptor(p.id, current(), entry)) << "\n# configuration=" << p.id.canonical.substr(0, p.id.canonical.size() - 1) << '\n';
             std::vector<std::string> header;
             for (const auto& c : columns())
                 header.push_back(c.name);
             csvRow(stream, header);
             auto record = [&](Phase phase) {
                 invoke(phase);
-                auto snapshot = e.snapshot();
+                auto snapshot = current();
                 csvRow(stream, cells(snapshot, p.derived));
                 // Per-row flush makes lastRecorded an observable successful I/O
                 // boundary, not merely a buffered ostream acceptance.
@@ -511,9 +536,13 @@ struct DynamicRecorder {
                 ++rows;
             };
             record(Phase::InitialWrite);
-            e.start();
-            while (e.snapshot().motion.status != RunStatus::Completed) {
-                e.step();
+            if (!journal)
+                e.start();
+            while (current().motion.status != RunStatus::Completed) {
+                if (journal)
+                    ++index;
+                else
+                    e.step();
                 record(Phase::AcceptedWrite); // synchronous backpressure
             }
             solverComplete = true;
@@ -524,7 +553,7 @@ struct DynamicRecorder {
             invoke(Phase::Hash);
             auto hash = sha256File(partial);
             auto size = fs::file_size(partial);
-            auto m = manifestBase(p.id, e.dynamicConfig());
+            auto m = manifestBase(p.id, e.dynamicConfig(), entry);
             m.object["csv_file"] = J::string(utf8(csv.filename()));
             m.object["csv_bytes"] = J::integer(size);
             m.object["csv_sha256"] = J::string(hash);
@@ -566,11 +595,122 @@ struct DynamicRecorder {
         }
     }
 };
-RunSummary runDynamicToCsv(PreparedDynamicRun& p, const fs::path& out) {
-    return DynamicRecorder::run(p, out, {}, true);
+RunSummary runDynamicToCsv(PreparedDynamicRun& p, const fs::path& out, DynamicEntryPoint entry) {
+    return DynamicRecorder::run(p, out, {}, true, nullptr, entry);
 }
 RunSummary testing::runDynamicToCsv(PreparedDynamicRun& p, const fs::path& out, const DynamicIoHook& h) {
     return DynamicRecorder::run(p, out, h, true);
+}
+struct DynamicInteractiveSession::Impl {
+    PreparedDynamicRun prepared;
+    const std::size_t capacity;
+    std::vector<ExtendedSnapshot> journal;
+    ExtendedSnapshot accepted;
+    bool failed = false, recordingFailed = false;
+    std::string diagnostic;
+    testing::DynamicJournalHook hook;
+    Impl(PreparedDynamicRun&& p, std::size_t c, testing::DynamicJournalHook h)
+        : prepared(std::move(p)), capacity(c), hook(std::move(h)) {
+        require(bool(prepared.impl_) && !prepared.impl_->used, "preparation already consumed/moved");
+        require(capacity > 0, "session recording capacity zero");
+        accepted = prepared.impl_->experiment.snapshot();
+        record(); // Allocation failure aborts atomic import.
+        prepared.impl_->used = true;
+    }
+    void record() {
+        require(journal.size() < capacity, "session recording capacity exhausted; last accepted step retained");
+        if (hook)
+            hook(available(accepted).generation);
+        journal.push_back(accepted);
+    }
+    void fail(const std::exception& e, bool recording) {
+        failed = true;
+        recordingFailed = recording;
+        diagnostic = e.what();
+        if (prepared.impl_->experiment.snapshot().motion.status == RunStatus::Running)
+            prepared.impl_->experiment.pause();
+    }
+};
+DynamicInteractiveSession::DynamicInteractiveSession(PreparedDynamicRun&& p, std::size_t c)
+    : DynamicInteractiveSession(std::move(p), c, {}) {}
+DynamicInteractiveSession::DynamicInteractiveSession(PreparedDynamicRun&& p, std::size_t c,
+                                                     const testing::DynamicJournalHook& h)
+    : impl_(std::make_unique<Impl>(std::move(p), c, h)) {}
+DynamicInteractiveSession::~DynamicInteractiveSession() = default;
+const DynamicFuelConfig& DynamicInteractiveSession::configuration() const {
+    return impl_->prepared.configuration();
+}
+const DynamicFrozenIdentity& DynamicInteractiveSession::identity() const {
+    return impl_->prepared.identity();
+}
+DynamicSessionState DynamicInteractiveSession::state() const {
+    auto snapshot = impl_->prepared.impl_->experiment.snapshot();
+    const auto accepted = available(snapshot).generation == available(impl_->accepted).generation
+                              ? impl_->accepted
+                              : snapshot; // A post-commit snapshot allocation failure cannot roll back physics.
+    if (impl_->failed)
+        snapshot.motion.status = RunStatus::Failed;
+    return {snapshot, accepted,
+            impl_->journal.empty() ? std::nullopt : std::optional(impl_->journal.back()),
+            impl_->journal.size(), impl_->recordingFailed,
+            !impl_->failed && snapshot.motion.status == RunStatus::Completed &&
+                impl_->journal.size() == available(impl_->accepted).generation + 1,
+            impl_->diagnostic};
+}
+void DynamicInteractiveSession::start() {
+    require(!impl_->failed, "failed session requires reset");
+    impl_->prepared.impl_->experiment.start();
+}
+void DynamicInteractiveSession::pause() {
+    require(!impl_->failed, "failed session requires reset");
+    auto& e = impl_->prepared.impl_->experiment;
+    if (e.snapshot().motion.status == RunStatus::Running)
+        e.pause();
+}
+void DynamicInteractiveSession::step() {
+    require(!impl_->failed, "failed session cannot step");
+    auto& e = impl_->prepared.impl_->experiment;
+    if (e.snapshot().motion.status == RunStatus::Completed)
+        return;
+    const bool manual = e.snapshot().motion.status != RunStatus::Running;
+    bool recording = false;
+    try {
+        if (manual)
+            e.start();
+        e.step();
+        recording = true;
+        impl_->accepted = e.snapshot();
+        impl_->record();
+        recording = false;
+        if (manual && e.snapshot().motion.status != RunStatus::Completed)
+            e.pause(); // Journal contains the true pre-pause accepted status.
+    } catch (const std::exception& error) {
+        impl_->fail(error, recording);
+    }
+}
+void DynamicInteractiveSession::reset() {
+    auto& e = impl_->prepared.impl_->experiment;
+    require(e.snapshot().motion.status != RunStatus::Running, "reset requires stable non-running boundary");
+    bool recording = false;
+    try {
+        e.reset(); // Same domain object and frozen inputs, never reread path.
+        impl_->accepted = e.snapshot();
+        impl_->journal.clear();
+        impl_->failed = impl_->recordingFailed = false;
+        impl_->diagnostic.clear();
+        recording = true;
+        impl_->record();
+    } catch (const std::exception& error) {
+        impl_->fail(error, recording);
+    }
+}
+RunSummary DynamicInteractiveSession::exportCompleted(const fs::path& out, DynamicEntryPoint entry) {
+    return exportCompleted(out, entry, {});
+}
+RunSummary DynamicInteractiveSession::exportCompleted(const fs::path& out, DynamicEntryPoint entry,
+                                                      const testing::DynamicIoHook& hook) {
+    require(state().recordingComplete, "dynamic export requires Completed and complete accepted recording");
+    return DynamicRecorder::run(impl_->prepared, out, hook, true, nullptr, entry, &impl_->journal);
 }
 ReplayResult replayDynamic(const fs::path& manifestPath) {
     const auto m = io::parse(read(manifestPath));
@@ -581,7 +721,8 @@ ReplayResult replayDynamic(const fs::path& manifestPath) {
     if (!result.hashMatches)
         return result;
     auto prepared = prepareDynamic(path(m.at("dynamic_config_path").str())); // required original, no fallback
-    const auto expected = manifestBase(prepared.identity(), prepared.configuration());
+    const auto entry = m.at("entry_point").str() == "cli" ? DynamicEntryPoint::Cli : DynamicEntryPoint::Desktop;
+    const auto expected = manifestBase(prepared.identity(), prepared.configuration(), entry);
     for (const auto& [k, v] : expected.object) {
         if (k == "options")
             continue; // validated complete pair set, order immaterial
@@ -616,7 +757,7 @@ ReplayResult replayDynamic(const fs::path& manifestPath) {
         }
     } cleanup{directory, {}};
     cleanup.files.reserve(3);
-    DynamicRecorder::run(prepared, temporary, {}, false, &cleanup.files); // same writer, no completed manifest
+    DynamicRecorder::run(prepared, temporary, {}, false, &cleanup.files, entry); // same writer, no completed manifest
     const auto original = table(csv), recomputed = table(temporary);
     result.rows = original.rows.size();
     result.structureMatches = original.descriptor == recomputed.descriptor && original.configuration == recomputed.configuration &&
