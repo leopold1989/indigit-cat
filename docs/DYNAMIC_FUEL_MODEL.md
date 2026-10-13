@@ -1,6 +1,6 @@
-# DES-004 阶段 A：共享 DP5(4) 后驱动态燃油模型
+# DES-004 / REQ-006：共享 DP5(4) 后驱动态燃油与生产记录
 
-本文件只说明新增内存模型，不修改 DES/REQ/科学状态或生产格式。身份
+本文件说明阶段 A 内存模型及下文阶段 B 生产配置/记录；不修改 DES/REQ 或科学状态。身份
 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.1`。真实参数**缺失**，
 整车、独立高精度时序对照、实时性能均 **unvalidated**。固定质量、开放
 机械预算，不闭合燃油化学能、排气或发动机热。接触空间坐标仍未解决。
@@ -9,7 +9,7 @@
 
 `DynamicFuelConfig` 是不同于 `ExtendedConfig` 的显式类型；从不转换成演示
 配置。不支持起步、零轮速、倒车、换挡、断开、低于或等于怠速、动态曲轴、
-发动机热/boost、生产 CLI/Qt/CSV/manifest/replay。未来 Qt 未改变。
+发动机热/boost。阶段 B 支持显式生产 CLI/CSV/manifest/replay；Qt 控件与默认会话未改变。
 新快照 `engineThermalAndBoostSupported=false`；发动机温度只指固定地图温度。
 `config()` 对新对象拒绝；旧 CSV writer 对新快照拒绝。旧对象 fuel 是
 `FuelNotSelected`，不是数值零。新成功燃油快照是不可变 `Available` 指针；
@@ -290,7 +290,149 @@ Grok4.7/high基于实际diff/status及全部新文件，核对共享阶段、端
 `git diff --check`重执行，均退出0。没有将失败命令记成成功。
 Grok窄范围复核确认标记不改变旧格式，新动态对象不能伪装演示1挡。
 
-**交接状态：实现及上述有界验证完成，未经独立实际 diff 复核。**
-按本次 single-codewriter/no-delegation 边界没有启动 reviewer 或 runner。
-完整构建/部署、跨家族实际 diff+untracked 全文复核留独立执行；
-真实车型地图、独立时序参考、质量耦合/化学闭合、生产记录与性能仍待验证。
+**阶段A实现者中途交接（历史，已被上述最终独立复核取代）**：当时尚未执行独立runner/reviewer；
+其后完成的实际验证/复核见上节。真实车型地图、独立时序参考、质量耦合/化学闭合与性能仍待验证。
+
+## REQ-006 / DES-005 阶段 B 生产入口（2026-10-13）
+
+本节取代上述阶段 A 对“尚无生产记录”的实现范围说明；不改变历史测量、
+动力学、DP5(4)、公共事务、默认演示参数或任何科学验收门槛。
+真实车型数据与独立精度对照仍**缺失 / unvalidated**。
+
+### 单文件与共享应用
+
+- 完整可运行合成文件：`tests/data/dynamic-d1.json`（正向 BSFC）、
+  `tests/data/dynamic-d2.json`（反拖显式 DFCO）。两者保留原 .15 s、.001 s
+  公共步、.017 kg 库存；不是品牌参数。全部数值和十字段来源显式给出。
+- 格式 `vehicle-dynamic-fuel-config-1`；详细字段见 DES-005 §2–3。
+  UTF-8 无 BOM；拒未知/重复嵌套键、缺项、非法 UTF-8/escape、非有限/溢出/
+  非零下溢和类型替代。无 include、外部地图或补默认值。
+- 输入仅允许 `Exploratory`、`des004-synthetic-only`、
+  `estimated/assumed`；不接受 Scientific、真实车型身份、厂家/测量/标定声明，
+  不把 330i 基线 `.params` 接入此链。原始/SI 单位必须与各组 SI 字符串精确一致；
+  没有 rpm 等单位转换。
+- `vehicle::app::prepareDynamic(path)`（`include/vehicle/dynamic_recording.hpp`）
+  唯一装配真实 `ExtendedExperiment`。`PreparedDynamicRun` 不可复制，只有只读
+  冻结配置/身份访问；`runDynamicToCsv(prepared, output)` 只消费一次。
+  未来 Qt 可调用此入口，不需另建 solver；本次不接 Qt。
+- 原配置二进制只读一次，同缓冲计算原始 bytes/SHA-256 并解析，使用已有
+  `vehicle::app::sha256`。规范快照从实际冻结领域配置导出，
+  `dynamic-config-canonical-1`：ASCII 键字典序、数组原顺序、紧凑 JSON 末 LF、
+  `max_digits10`、负零转零、不做 NFC、缺席可选对象不补 null。
+  LF/CRLF 可以得到同一规范快照但不同 raw hash。准备后原文件改变不会改变本次运行身份。
+
+### 已实现命令
+
+已有 Windows 构建及 V: 映射下：
+
+```powershell
+Set-Location V:\
+.\build\vehicle_cli.exe --model dynamic --dynamic-config .\tests\data\dynamic-d1.json --output .\build\new-dynamic-d1.csv
+.\build\vehicle_cli.exe --replay .\build\new-dynamic-d1.csv.manifest.json
+```
+
+输出必须是未占用路径；再次执行需自行选择另一文件名。D2 只需显式换配置路径。
+`--model dynamic`、`--dynamic-config`、`--output` 各一次且全部必需，顺序任意；
+任何旧覆盖选项、其他模式、replay 或 help 混入都拒绝。独立 `--help` 保持。
+Windows 使用 `wmain` 原生 Unicode 路径，配置/输出/重放路径可含中文与空格。
+配置失败退出 2、记录/运行/封存失败退出 3，已识别schema3的重放失败/不一致退出1。
+未识别或无法打开的清单保持旧错误路径（配置2、运行3），不是动态MISMATCH；正常比较不一致仍退出1。
+旧合法 schema 1/2、legacy/extended、AeroMap 和桌面默认链未改成新格式。
+
+### CSV、来源和实际端口
+
+新 schema `dynamic-rwd-slip-fuel-1`，125 个固定列；两行 preamble 分别为
+`# descriptor=<compact JSON>`、`# configuration=<complete canonical JSON>`，
+随后表头、t=0 和每个公共接受步。std 同步 writer 逐行写入并 flush，写完才推进；
+不先收集整场内存，也不丢样。CSV 字符串用标准双引号/引号加倍，数字使用 LF/
+`max_digits10`、bool 0/1、uint64 十进制整数、枚举字符串。
+
+- `shaft_W/Nm/rad_s` 直接来自 endpoint.mechanical 的
+  `shaftPowerW/shaftTorqueNm/shaftOmegaRadS`；后轴列直接来自
+  `rearPowerW/rearTorqueNm/query.actualRearWheelOmegaRadS.value`。
+  `engine_W` 来自 `AvailableFuel.enginePowerW`；
+  `front_transmission_Nm` 是真实端口精确 0。
+  D2 初态 Ps=−7308 W、Pr=−9744 W，不用 drive-only 的 0 代替反拖。
+- 接触 X 力是两轴实际接触力之和，不再施力；world Y 取 `lateralPositionM`。
+  `source_work_J` 与 `shaft_work_J` 分别直接取 `ExtendedSnapshot.sourceWorkJ`
+  和 `DynamicFuelAvailable.shaftWorkJ`，不可混用。
+- descriptor 保存后端初态 operatingPoint.source 的**完整十字段**
+  `derived_port_source`，类别 `estimated`、数值推导前缀与
+  `siUnits=s;rad/s;N*m;K`。其 `originalUnits` 按真实后端保留机械图原来源
+  `rad/s;1;N*m;K`，不是重新伪造输入来源。每行 `fuel_source_ids` 按真实
+  `AvailableFuel.sources` 顺序绑定来源路径，并逐项检查完整 Metadata；
+  另有 `port_provenance/reference/units` 离散列。
+- t=0 为 ready/not_started、累计 0、库存初值，内部最小步为空；
+  后续为真实接受积分。显式 DFCO 是 available/explicit_dfco 和数字 0，
+  不可用直接失败，不输出成功燃油数值行。
+- 固定质量 true、发动机热/boost false、挡位索引不适用且空，
+  化学能/排气/发动机热能始终空；所有成功记录 scientific_validation=unvalidated。
+  接触空间点仍未解析，不宣称化学/热闭合。
+
+### 封存、失败与重算
+
+原子 `create_directory(output.recording-lock)` 获取单写者预留，取得后再次检查
+所有最终/partial/诊断文件。拒覆盖已有文件（含遗留 partial/lock），拒配置与输出
+或清单相同/等价路径。不自动删遗留文件。先写 `.partial`，检查 flush/close/hash，
+最终 CSV 发布后，最后才发布 `vehicle-experiment-manifest-3` 成功清单。
+无成功清单的孤立 CSV **不是 Completed 实验**。
+
+失败停止推进，尽力写 `<output>.failure.json`，只有原因、execution/recording 状态、
+`lastAccepted` 与 `lastRecorded`（初写失败为 `not_started`），没有燃油速率/质量数字。
+诊断介质也失败时 stderr 同时报告原错误和诊断错误。失败阶段可能保留本次 partial；
+不能自动续跑或当作成功清单。标准库 flush/close/rename **不是断电持久化保证**。
+取得输出所有权前的路径冲突/预检异常只向调用者或stderr报告，不碰已有诊断文件。
+
+schema 3 强制完整字段/类型/能力/版本/来源/选项组合，bytes/rows 直接 uint64，
+不经过 double。重放首先核对 CSV bytes/SHA-256，必须重新打开原配置并核对冻结 raw
+身份、完整规范快照和真实后端 descriptor；**原文件丢失不得回退到内嵌快照**。
+通过同一共享记录函数写独占临时目录，不发布新 completed manifest，清理只针对本次
+实际创建的文件/锁。比较精确 preamble/表头/行数/空值/时间轴；枚举、计数、来源 ID、
+能力精确相等。连续列按原记录整列 maxabs（全零取 1）归一化，最大差保持 ≤1e−6。
+更新 CSV hash 后的离散篡改仍失败。哈希与来源字符串不是认证、签名或授权证据。
+
+### 有界工程验证与交接
+
+新增 15 个 CTest：`dynamic_config.*` 6 项、`dynamic_recording.*` 6 项、
+`dynamic_cli.*` 3 项。覆盖 REQ-006 A1–A8，包括逐字段/来源变异、完整可选图冻结、
+uint64 的 2^53 / 2^53+1 / 最大值、准备后改原文件、Unicode CLI、离散篡改更新哈希、
+写入/flush/close/hash/清单阶段故障及双失败。窄 `vehicle::app::testing` I/O hook
+仅在显式测试重载使用，不覆盖物理配置、积分或默认生产失败行为。
+A8 用独立 raw CSV 解析和预登记 SI 尺度 1 / 1e−10 检查 D1/D2 每行 `P=T*omega`，
+含上述手算初态，不调用生产地图/resolver 作为 oracle。
+
+实现者已配置/构建定向目标，最终运行新生产测试 + 动态内存/求解回归 + schema 1/2/
+AeroMap 清单回归 **37/37，18.23 s，exit 0**。首轮 13 项中有一个测试将真实
+`internal_substeps=1` “篡改”为同值 1，未构成篡改而测试失败；修正为 2 后通过，
+未放宽生产比较或容差。最终 `format-check` 和 `git diff --check` 均 exit 0；
+`ctest -N` 实际确认新增 15、总计 118；不把未运行的全套写成已通过。
+
+实际定向命令（使用已有依赖，没有执行 setup 或安装包）：
+
+```powershell
+Set-Location V:\
+$env:PATH="V:\tools\qt\Tools\mingw1310_64\bin;V:\tools\qt\6.8.3\mingw_64\bin;$env:PATH"
+& .\tools\.venv\Scripts\cmake.exe --preset windows-mingw-debug
+& .\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug --target vehicle_dynamic_production_tests vehicle_cli vehicle_dynamic_fuel_tests vehicle_manifest_tests vehicle_aeromap_manifest_tests
+& .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^(dynamic_config\.|dynamic_recording\.|dynamic_cli\.|dynamic_fuel\.|aeromap_manifest\.|cli\.(manifest_roundtrip|replay_determinism|write_failure_explicit|export|extended-export|replay-export|unicode-export)$)' --output-on-failure
+& .\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug --target format-check
+git --no-pager diff --check
+& .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -N -R '^(dynamic_config\.|dynamic_recording\.|dynamic_cli\.)'
+```
+
+后续独立runner完整执行Windows构建/Qt部署、118/118、format-check与diff-check，均exit0。
+Grok4.7/high读取实际diff/status及全部新增全文，确认两项设计阻塞关闭：
+实际有符号端口绑定与完整estimated推导来源，无实质实现阻塞。
+
+非阻塞意见处置：旧replay错误码回归已修复，只有字段确认为schema3才包装动态异常，
+其余沿旧reader/打印/错误码；窄复核进一步指出原始子串会误判缺schema/截断文件，
+已取消该提示并加入相应CLI回归。不改变重放容差或失败规则。
+Grok最终窄复核确认该识别阻塞关闭，未发现新高置信错误；修复后20/20与format0再次通过。
+共享记录目前只有CLI产品入口，entry_point=cli；将来接Qt必须显式传入真实入口，
+不能复用硬编码值。预检未取得文件所有权前的诊断为stderr-only限制已写明。
+
+旧错误码修复后增量构建、20项受影响生产/旧CLI回归、format-check及diff-check均exit0；
+不是将首轮118结果冒称修复后全量重跑。手动格式命令曾误用不存在的venv路径，
+未进入构建，改用既有tools/llvm/bin/clang-format.exe后成功，没有安装额外工具。
+本实现/重放/恒等式测试不证明实车精度、动态阶数、实时性能或S1/S2；
+固定质量、化学能不闭合、真实参数缺失仍保留。

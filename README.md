@@ -130,7 +130,16 @@ REQ-005 / DES-002 S0 新增独立 std-only 燃油映射与保持工况接受步�
 
 DES-003 新增后驱定挡代数端口与S0纯工况桥接（`docs\RWD_MODEL.md`），14项新检查使当时注册总数为 **92项**。完整构建/部署92/92；独立复核发现的零轮速缺模式错误已修复，修复后受影响14/14、format-check0，并经独立复核确认解决。不将代数切片当完整S1或实车模型。
 
-DES-004阶段A已接入真实ExtendedExperiment共享DP5：实际后轴滑移轮速、同阶段燃油/附件/损失求积和误差控制、公共步原子提交，以及共享内存应用，详见 `docs\DYNAMIC_FUEL_MODEL.md`。11项新增检查使当前总数 **103项**；完整Windows构建/部署103/103、format-check0，Grok实际改动独立复核无高置信阻塞。D1/D2为原创合成非恒速夹具，不是330i实车。舍入级非单调细化明确UNVALIDATED，不宣称阶数。新路径固定质量、无化学能闭合，未接生产CLI/CSV/manifest或Qt新入口；默认演示不变，真实数据与科学门禁保留。
+DES-004阶段A已接入真实ExtendedExperiment共享DP5：实际后轴滑移轮速、同阶段燃油/附件/损失求积和误差控制、公共步原子提交，以及共享内存应用，详见 `docs\DYNAMIC_FUEL_MODEL.md`。11项新增检查使当时总数 **103项**；完整Windows构建/部署103/103、format-check0，Grok实际改动独立复核无高置信阻塞。D1/D2为原创合成非恒速夹具，不是330i实车。舍入级非单调细化明确UNVALIDATED，不宣称阶数。新路径固定质量、无化学能闭合；默认演示不变，真实数据与科学门禁保留。
+
+REQ-006 / DES-005阶段B已提供显式生产入口：
+
+```powershell
+.\build\vehicle_cli.exe --model dynamic --dynamic-config tests\data\dynamic-d1.json --output build\new-dynamic.csv
+.\build\vehicle_cli.exe --replay build\new-dynamic.csv.manifest.json
+```
+
+合成配置全部字段/来源显式给出，不补车型参数；拒绝CLI物理覆盖和既有输出，原配置必须保留供重算。共享应用逐接受步同步记录125列、新manifest3冻结原始/规范配置身份，离散字段精确核对、连续列≤1e-6。15项新增检查使当前总数 **118项**，独立构建/复核已完成；实际反拖功率和estimated来源保留，失败不产成功清单。Qt新入口尚未接入、默认效果不变，重算不是科学验证。
 
 收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。2026-10-13 参考机当前会话已完成操作反馈、600 s 实时比与应用帧预算各 3 次测量（`docs/evidence/PERF-001.md`），均达到原性能门槛；主显示适配器未确认，不能替代独显会话复测。当前 GL 区域 1422×589，不与旧 1422×605 逐值比较；仍不构成整车验证。
 

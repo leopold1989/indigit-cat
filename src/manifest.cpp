@@ -1,4 +1,6 @@
 #include "vehicle/manifest.hpp"
+#include "vehicle/dynamic_recording.hpp"
+#include "strict_json.hpp"
 
 #include "vehicle/csv_writer.hpp"
 #include "vehicle/extended_csv.hpp"
@@ -667,6 +669,31 @@ Manifest readManifest(const std::filesystem::path& path) {
 }
 
 ReplayResult replay(const std::filesystem::path& manifestPath) {
+    // Schema 3 uses its strict typed adapter; do not change schema 1/2 parsing.
+    // The token is an identification hint only, never trusted as validation.
+    {
+        std::ifstream input(manifestPath, std::ios::binary);
+        if (!input)
+            throw std::runtime_error("Cannot open manifest " + pathUtf8(manifestPath));
+        std::string bytes((std::istreambuf_iterator<char>(input)), {});
+        if (input.bad())
+            throw std::runtime_error("Manifest read failed");
+        bool schema3 = false;
+        // Standard Unicode escapes are legal in the new schema string.
+        // A failed hint parse leaves the established old reader in charge.
+        try {
+            const auto hint = dynamic_io::parse(bytes);
+            schema3 = hint.at("manifest_schema").str() == dynamicManifestSchema;
+        } catch (const std::invalid_argument&) {
+        }
+        if (schema3) {
+            try {
+                return replayDynamic(manifestPath);
+            } catch (const std::exception& error) {
+                throw DynamicReplayError(error.what());
+            }
+        }
+    }
     const auto manifest = readManifest(manifestPath);
     if (!manifest.replayable)
         throw std::runtime_error("Manifest is not replayable: " + manifest.replayNote);
