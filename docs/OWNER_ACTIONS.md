@@ -15,3 +15,5 @@
 | O-008 | C | 参考机全流程演练 + 备用录屏 | 需要真实显示器与人工讲解 | 在参考机上按 `docs/beta/DEMO_SCRIPT.md` 完整走一遍（同时完成 O-003），录制 15 分钟备用录屏（只用中性车身） | 客户演示可用 | 待办 |
 | O-009 | C | 确定 1–3 家内测机构并发出邀请 | agent 无法联系客户 | 填写 `docs/beta/OUTREACH.md` §2 联系清单，用 §3 邮件草稿发出；签署前请专业人员审阅 `docs/beta/BETA_AGREEMENT.md` | 阶段 C 门槛（至少一所机构试用并有结构化反馈）开始计数 | 待办 |
 | O-010 | C/E | 审阅商业计划书对齐表；如有现成计划书放入 `docs/business/` | 战略/商业文件由所有者审核（AGENTS.md） | 审阅 `docs/business/ALIGNMENT.md` 与 `docs/STRATEGY.md` v0.2，意见写在 PR 评论 | 计划书与产品对齐定稿 | 待办 |
+| O-011 | D | 下载 DrivAerNet++ 气动系数与迎风面积 CSV | 沙箱与本机 Dropbox 均不可达（403/超时），须在能访问 Dropbox 的机器下载（HuggingFace 本机也不可达） | 下载 `DrivAerNetPlusPlus_Drag_8k.csv`（或 `DrivAerNetPlusPlus_Cd_8k_Updated.csv`）与 `DrivAerNetPlusPlus_CarDesign_Areas.csv`（Dropbox 直链见 `docs/DATA_DOWNLOADS.md` §7），放到 `car-data/drivaernet/`，保持原文件名；只取小体积 CSV，不下 STL/VTK | 解锁数据核实与转换设计（表头/单位 → 符号映射）；**不直接生成**合规 `aeromap-1` 样本（三轴契约缺口见 `docs/requirements/REQ-008.md` 开放问题 3） | 待办 |
+| O-012 | B/D | BMW候选标量准确车型/原件核准 | 当前未归档且US2024身份未核准；仅agent尝试失败或需认证时才请所有者 | 先由agent尝试获取DATA_DOWNLOADS §4.1 PDF并逐字段核准；必要人工归档只取公开标量，不厂商CAD | 不自动解锁官方入参，真实适用身份/许可仍须证据 | 未核准；不是立即需要用户下载 |
