@@ -136,11 +136,46 @@ copilot --agent simulation-reviewer --model kimi-k3 --reasoning-effort high
 
 | Agent ID | 计划模型 | 当前可用替代 | 推理强度 |
 |---|---|---|---|
-| `requirements-analyst` | `claude-opus-5` | `grok-4.7` | high |
-| `twin-validation-pm` | `claude-opus-5` | `grok-4.7` | high |
+| `requirements-analyst` | `grok-4.7` | 不静默替换 | high |
+| `twin-validation-pm` | `grok-4.7` | 不静默替换 | high |
 | `ux-designer`（预留） | 启用时选支持图像输入的已核实模型 | — | high |
 
-- **模型核实：** `claude-opus-5` 不在 §3 本账号已核实目录中（§3 记录 Claude 未出现在可用目录）。按本文件"不把未核实模型写入配置"的原则，未为这两个角色创建 Copilot CLI 原生 agent profile；在目标环境用 `/model` 或 ACP 目录核实可用后再写入，核实前使用 `grok-4.7`。替代模型只保证"与实现者不同家族"，**未做质量基准**。
+- **模型核实（2026-10-13 更新）：** 本机 CLI 1.0.95 的 ACP `initialize` / `session/new` 实时目录仍无 Claude/Opus；所有者已同意使用其他模型替代。主编排继续使用 `gpt-6.1-sol`，两个产品角色已创建 `.github/agents/*.agent.md` 原生 profile，均使用目录中 enabled 的 `grok-4.7`。这是可用性选择，**未做质量基准**；不得称为 Opus 编排。将来切换 Opus 须先核实目标入口目录、推理兼容性和实际派发，不能只改模型字符串。
 - **独立性：** 把关 1（`simulation-reviewer`，`kimi-k3`）和把关 2（`twin-validation-pm`）都与 GPT 家族的设计者和实现者不同家族；两道把关之间也尽量不同家族。
 - **Codex 等单一家族环境：** 如果环境只能使用一个模型家族，可以在其中完成需求、设计、实现和构建；但两道把关的最终结论必须在能选择其他家族的环境（例如 Copilot CLI）中重新执行，结论写进 PR。做不到时，该改动标为"未经独立复核"，不得报告为完成。Codex 中实际可用的模型须在该环境实测，本文件不预设。
 - **`vehicle-lead` 兼任的约束：** 它写的 `docs/STRATEGY.md`、`AGENTS.md`、`docs/agents/*` 和本文件不由自己复核，由用户审核。
+
+## 8. 原生编排入口与执行协议（2026-10-13）
+
+这是类似 OMO 的角色分工与编排方式，不是安装旧插件或复刻其运行时。实际调度由 Copilot CLI 的原生 task 子代理执行，协调规则位于 `.github/agents/vehicle-lead.agent.md`。
+
+```powershell
+copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
+```
+
+使用新会话加载新增角色；旧会话可 `/restart` 后选择 `/agent vehicle-lead`，并核对 `/model`。不修改用户级设置、不写仓库 `subagents` 配置、不自动打开全权限或无限续跑。
+
+| 工作 | 派发角色 | 默认模型 / 显式 effort |
+|---|---|---|
+| 拆分、依赖、所有权、结果整合 | vehicle-lead | GPT-6.1 Sol / medium |
+| 需求条目 | requirements-analyst | Grok 4.7 / high |
+| 物理与数值设计、C++ 实现 | physics-architect / cpp-implementer | GPT-6.1 Sol / high |
+| 官方来源研究 | reference-researcher | GPT-6 Luna / medium |
+| 代码定位 | code-explorer | GPT-5.4 mini / low |
+| 构建与测量 | build-runner | GPT-5 mini / low |
+| 独立代码/科学正确性复核 | simulation-reviewer | Kimi K3 / high |
+| 独立证据卡与状态提案 | twin-validation-pm | Grok 4.7 / high |
+
+协调者按任务选角色，默认沿用 profile 模型；不得为了“多模型”把小任务拆碎。多步任务使用会话 todo 和真实依赖；独立只读工作可并行，同一时刻一个实现者。专业角色不再派发下一层。
+
+科学功能按 REQ → 必要的 DES → 实现 → 构建/测量 → 代码复核 → 证据卡 → 状态更新执行；明确修复任务可不新建 REQ，小文档任务可跳过无关阶段。复核必须收到实际 diff/status 与新增文件内容。失败后只将具体问题回交同目标实现者，重新执行受影响检查并复核更新后的 diff；没有新证据时停止重复重试。
+
+每次 task 显式传入兼容的 low/medium/high；模型不可用或 effort 不兼容时明确阻塞。任何临时换模必须基于当前入口证据、显式传 `model`，且保持复核/证据把关与设计及实现家族独立。子代理返回结果须读取，执行证据、代码复核和科学验证分别记录。
+
+### 8.1 本轮运行证据
+
+- CLI 1.0.95 的新 ACP 会话发现九个原生角色，含新增 `requirements-analyst` / `twin-validation-pm`；路由表使用的六个模型均在实时目录中。
+- 使用 `--agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium` 执行只读派发冒烟，禁止写文件、shell 和 URL 工具；主模型发出恰好两次同步 task，均显式 `reasoning_effort=high`，未覆盖 `model`。
+- JSONL 实际事件中，两个子代理的 `subagent.started` / `subagent.configured` / `subagent.completed` 均匹配：`requirements-analyst` → `grok-4.7/high`、`twin-validation-pm` → `grok-4.7/high`。父代理读取两项结果后退出 0，未改变项目文件。
+- 本轮只证明发现和派发，不是完整开发流水线验收或科学验证。模板中文在冒烟返回中出现乱码，中文读取/输出编码需另行核查；不将该输出作为正式证据卡。
+- 本轮没有修改物理、数值、测试或 UI；跳过 simulation-reviewer。编排规则仍需所有者审核，不把编排者自检当作独立复核。

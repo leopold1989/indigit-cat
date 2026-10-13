@@ -1,6 +1,7 @@
 ---
 name: vehicle-aero
-description: Use when implementing, importing, or reviewing aerodynamic force and moment models for the C++20 vehicle digital twin. Covers drag, lift, and side-force coefficient equations (F = 0.5*rho*v^2*C*A), frontal reference-area convention, air density (ISA 1.225 kg/m^3 vs altitude/temperature), relative wind velocity, yaw and sideslip-beta dependence of Cd, Reynolds-number sensitivity, EPA coastdown decomposition into aero (v^2) and rolling (v) terms, Cd provenance rules, and center-of-pressure to center-of-gravity moment transfer for the AeroMap six-component import. Triggers: aero, aerodynamic, drag coefficient, Cd, CdA, lift coefficient, downforce, side force, air density, wind, sideslip, yaw, coastdown, road load, frontal area, center of pressure, AeroMap, aerodynamic moment.
+description: >-
+  Use when implementing, importing, or reviewing aerodynamic force and moment models for the C++20 vehicle digital twin. Covers drag, lift, and side-force coefficient equations (F = 0.5*rho*v^2*C*A), frontal reference-area convention, air density (ISA 1.225 kg/m^3 vs altitude/temperature), relative wind velocity, yaw and sideslip-beta dependence of Cd, Reynolds-number sensitivity, EPA coastdown decomposition into aero (v^2) and rolling (v) terms, Cd provenance rules, and center-of-pressure to center-of-gravity moment transfer for the AeroMap six-component import. Triggers: aero, aerodynamic, drag coefficient, Cd, CdA, lift coefficient, downforce, side force, air density, wind, sideslip, yaw, coastdown, road load, frontal area, center of pressure, AeroMap, aerodynamic moment.
 compatibility: C++20
 metadata:
   reference-area: frontal area A (m^2)

@@ -40,6 +40,7 @@ The opt-in `ExtendedExperiment` adds assumed axle-group longitudinal slip, tire 
 ## Native agent routing
 
 - Prefer the repository-native agents over the installed OMO port. Do not invoke OpenCode-only category tools, OMO continuation loops, or stale plugin roles for this project.
+- `vehicle-lead` is the GPT-6.1 Sol main orchestrator. Route requirements to `requirements-analyst` and independent evidence/status proposals to `twin-validation-pm` (both Grok 4.7); their native profiles are registered. Opus is unavailable in the current verified catalog and must not be implied by a role name.
 - Use `vehicle-lead` for coordination, `physics-architect` for substantial physical/numerical design, `cpp-implementer` for bounded implementation, `reference-researcher` for verified sources, `code-explorer` for complex location searches, `simulation-reviewer` for independent substantive review, and `build-runner` for actual validation commands.
 - Complete small tasks directly. Delegate only substantial independent scopes, provide concrete ownership/evidence/stopping conditions, and do not duplicate delegated exploration or create nested delegation chains.
 - Agent profiles declare their own required models and include project instructions. Do not write `subagents` into repository settings or assume Auto preserves the role-specific model split.

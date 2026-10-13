@@ -62,8 +62,9 @@ CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标
 `duration_s`、`distance_m`、`positive_J`、`negative_J`（≤0）、`positive_J_per_m`，
 以及 `scientific_validation=unvalidated`。格式错误报告行号，缺参/混用/读文件失败及零距离均明确失败。
 **导入与轮端能量计算不等于车辆验证**：没有效率、实际再生制动策略或 EPA 5 循环标签修正，
-负能量不是实际回收量。真实循环完整性检查仍等待 O-006；参数及整车能耗比对仍等待 O-004
-及单独的效率口径。接口与格式说明见 `adapters/cycle/README.md`。
+负能量不是实际回收量。O-004/O-006 原始数据已下载（来源与哈希见 `docs/DATA_DOWNLOADS.md` §2.1）；
+真实循环独立完整性核对、车型参数提取及单独的效率口径复核仍待办，尚未进行整车能耗比对。
+接口与格式说明见 `adapters/cycle/README.md`。
 
 ## 已实现边界
 
@@ -93,7 +94,7 @@ Set-Location V:\
 
 现有 CTest 覆盖解析匀速/恒加速、滑行能量、制动/静止、顺风符号、步长细化、可复现性、非法配置、生命周期、终止时间/功率关系、附着预算、双动力模型、失败原子性、侧向接入与侧向载荷转移（`extended.lateral_turn`/`lateral_load_transfer`）、AeroMap 导入契约（`aero.*`）、实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`/`replay_determinism`/`write_failure_explicit`/`replay-export`）、基线参数文件/来源约束/缺值不默认化（`params.*`）、循环能量解析/导入拒绝（`cycle.*` 4 项），以及 CLI 导出/非法输入/循环能量（`cli.cycle-energy`）。它们只证明测试工况下的软件与简化模型性质，**不等于整车科学验收**。
 
-收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。应用场景 1080p 帧预算已在参考机测过（见 P1 节）；操作反馈（桌面 `--latency-dir <目录> [--latency-samples 1000]`）与 600 s 实时比（CLI `--perf-report`）的测量入口已实现，**参考机尚未实测**，目前只有 Linux 沙箱数据（见 `docs/ACCEPTANCE_CONDITIONS.md` §3）。
+收敛检查包含光滑工况及跨越扭矩/功率分段点的工况，最后两级差值保留 PRD 的 ≤1% 门槛。分段点附近存在非单调细化，测试显式输出 `UNVALIDATED` 诊断；不声称整个适用域已验证收敛阶。2026-10-13 参考机当前会话已完成操作反馈、600 s 实时比与应用帧预算各 3 次测量（`docs/evidence/PERF-001.md`），均达到原性能门槛；主显示适配器未确认，不能替代独显会话复测。当前 GL 区域 1422×589，不与旧 1422×605 逐值比较；仍不构成整车验证。
 
 桌面烟雾检查会实际创建窗口、运行、暂停、单步，并导出截图、CSV 和诊断后退出：
 
@@ -156,11 +157,21 @@ ARCHITECTURE §12 的三条通路均已取得**独立验证原型**（compiled-v
 
 | 项 | 状态 | 文件 |
 |---|---|---|
-| 基线参数冻结（PRD §5.1.1） | 美国 2024 款 Model 3 RWD / 330i Sedan 后驱身份已按 STRATEGY §5 决定；EPA 标签字段已入库 `data/baseline/*.params`，其余显式缺失。完整工程参数仍阻塞，试验质量/滑行阻力 A/B/C 等待所有者 O-004；轮胎配置未冻结。**未接入动力学，导入成功≠验证**，模型继续使用 assumed 值 | `docs/BASELINE_PARAMETERS.md`、`adapters/params/README.md` |
+| 基线参数冻结（PRD §5.1.1） | 美国 2024 款 Model 3 RWD / 330i Sedan 后驱身份已按 STRATEGY §5 决定；EPA 标签字段已入库 `data/baseline/*.params`，其余显式缺失。O-004 原始 Test Car List 已下载，试验质量/滑行阻力 A/B/C 待身份与单位核对后提取；轮胎配置未冻结。**未接入动力学，导入成功≠验证**，模型继续使用 assumed 值 | `docs/BASELINE_PARAMETERS.md`、`adapters/params/README.md` |
 | 验收条件冻结（PRD §6.1/§7.1） | 已冻结；参考机指纹已采集（R7 5800X / 64 GB / RTX 3060 Ti，并存在虚拟显示适配器）。1920×1080 基准 3 次运行 P95：VTK 快照 8.60 / 7.54 / 8.10 ms，应用场景 6 次运行 P95 为 1.87–2.31 ms，其中 1 次出现瞬时抖动（P95 12.17 ms、最大 20.1 ms，原因未查明，见 `docs/ACCEPTANCE_CONDITIONS.md`）；均 ≤16.7 ms，CPU 提交墙钟，不含 GPU。交互反馈、CFD 资源字段仍待测 | `docs/ACCEPTANCE_CONDITIONS.md`、`docs/reference-machine.json`、`tools/perf/` |
 | 横向动力学（线性二自由度） | 已实现并通过 6 项解析 CTest，**已接入扩展模型**（`extended.lateral_turn`；界面转弯/侧风场景、HUD、CSV、前轮转角与航向可视化；转弯时以橙色线绘制已接受步世界轨迹，显示用有界环形缓冲 4096 点，道路本身仍为直线示意）。**侧向仅扩展模型；legacy 无侧向层**（HUD 明示）。参数为假设值，未与实测比对 | `include/vehicle/lateral.hpp`、`src/lateral.cpp`、`tests/lateral_tests.cpp`、`docs/LATERAL_MODEL.md` |
 
-构建检查（2026-10-12 REQ-003 循环能量加入后）：CMake 注册 53 项 CTest（13 physics + 14 extended + 10 CLI + 6 lateral + 3 aero + 3 params + 4 cycle，新增共 5 项）；Linux（GCC、`-DVEHICLE_DESKTOP=OFF`）53/53 通过，`format-check` 退出 0。这是软件检查，不是整车科学验证。Windows `tools\build.ps1` 上次实测为 CI 运行 38159402886 的 37/37（W1 新增用例前），新增用例需 CI/本机复测。
+构建检查：CMake 注册 53 项 CTest（13 physics + 14 extended + 10 CLI + 6 lateral + 3 aero + 3 params + 4 cycle）。Linux 既有记录为 53/53；2026-10-13 修复 CRLF 回放与末列空值后，本机 `tools\build.ps1` **53/53、部署完成**，真实 desktop smoke 退出 0。PR #3 的 Windows push/PR CI 均成功（38281671483 / 38281680437），日志确认 **53/53**。EPA 标签转录核查 OK，原始数据哈希未放宽。这些是软件与复现检查，不是整车科学验证。输入身份矛盾与方法草案阻塞见 `docs/NEXT_STEPS.md` §2.14。
+
+## 原生多模型编排
+
+GPT-6.1 Sol 作为协调入口，按任务派发需求、设计、实现、研究、构建和独立复核；不依赖旧 OMO 插件：
+
+```powershell
+copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
+```
+
+现有九个原生角色；需求分析与证据把关为 Grok 4.7，代码/科学正确性复核为 Kimi K3，其他专业角色与推理档位见 `docs/MODEL_ROUTING.md` §8。新角色需要新会话或 `/restart` 加载。Opus 当前不可用，此配置不称为 Opus 编排；模型派发成功不等于科学验证。
 
 ## 交接文档索引
 

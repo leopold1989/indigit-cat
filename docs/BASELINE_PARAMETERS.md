@@ -72,9 +72,28 @@ Tesla 能耗换算为 `25.4472 * 3.6e6 / 160934.4 = 569.237652111… J/m`，
 续航换算为 `272 * 1609.344 = 437741.568 m`；出处保留原值/单位与换算说明。
 电机功率仅为 EPA 电机标签含义，不是已获得峰值扭矩、效率或持续功率映射。
 
-两款车的**试验质量与滑行阻力 A/B/C 等待所有者 O-004**（`docs/OWNER_ACTIONS.md`）下载
-2024 EPA Test Car List，核对身份和单位后才能填入，当前均为缺失。其他缺项不从 D3、G80 或示例模型搬用。
+两款车的**试验质量与滑行阻力 A/B/C 仍为缺失**。O-004 下载已完成（agent，2026-10-12），
+原件为 `car-data/epa/test-car-list/24-testcar-2025-05.xlsx`，SHA-256
+`e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9`；
+须核对候选行身份、质量口径、单位并扩展转录核对后才能填入。2026-10-13 输入就绪评估见 §6 与 `docs/evidence/status-change-drafts/EPA-INPUT-001.md`：候选行已列出，仍不得填入。其他缺项不从 D3、G80 或示例模型搬用。
 本轮不包含不确定度/完整许可账本、标定或车辆对照证据，不能视为 PRD §5.1.1 的完整交付。
 
 **未接入动力学，导入成功≠验证。** 仿真模型继续使用原有 `assumed` 值，不读取这两份文件。
 三项 `params.*` CTest 只检查入库格式、来源约束、换算及缺值不被默认化，不证明车辆模型精度。
+
+## 6. 下载后字段现状（2026-10-13，不改值、不填参数）
+
+评估：`docs/evidence/status-change-drafts/EPA-INPUT-001.md`。本段只记录归档事实与阻塞，不把任何 XLSX 单元格写入上表或 `.params`。已有 `official_spec` 数值不改。
+
+| 项 | 现状 |
+|---|---|
+| 原件 | XLSX、UDDS、HWFET、vehicles.csv 在库。记录哈希与 §5 / `docs/DATA_DOWNLOADS.md` §2.1 相同。本门禁未重算哈希，未重开工作表。 |
+| 候选行 | 父解析 23 行（所称 Sheet1 行 37–45、3250–3263）。无一被选为参数行。 |
+| 试验质量 | 仍 `missing`。候选列是 Equivalent Test Weight (lbs.)，不是已核准的 SI 试验质量。 |
+| A/B/C | 仍 `missing`。候选行内 Target 与 Set 不一致；330i Sedan 后驱有两套 Target。不得转录。 |
+| 驱动 | 车型名 Model 3 RWD 的候选行 Drive System 为 `4` / `4-Wheel Drive`，与 id 47909 的 Rear-Wheel Drive 冲突。不得判笔误，不得改用 Long Range RWD 行。 |
+| 身份连接 | 无已核实 model index 将 id 47909/46656 等同于 XLSX 行。 |
+| 轮胎 / 主减速比 | 仍缺失。XLSX 有 Axle Ratio 单元格，2024 字段定义未冻结，不填。 |
+| 循环 | O-006 原件在库。距离积分为派生统计，不是 REQ-003 A5 通过。 |
+
+结论：下载完成 ≠ 参数可填 ≠ 第一张证据卡可解锁。验收状态不因本段改变。科学结论维持未验证。

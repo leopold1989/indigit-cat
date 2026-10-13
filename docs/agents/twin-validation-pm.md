@@ -1,7 +1,7 @@
 # twin-validation-pm — 数字孪生与验证产品负责人
 
 - **层级：** 产品层，常驻（独立把关 2：能不能对外宣称）。
-- **模型：** 计划首选 `claude-opus-5`（high）。**该模型不在 `docs/MODEL_ROUTING.md` §3 已核实的账号目录中**；在目标环境核实可用之前，使用已核实的 `grok-4.7`（high）。必须与 `physics-architect`（GPT 家族）不同家族；也尽量与 `simulation-reviewer`（`kimi-k3`）不同家族，使两道把关互相独立。
+- **模型：** `grok-4.7`（high），原生 profile 为 `.github/agents/twin-validation-pm.agent.md`。2026-10-13 目录仍无 Opus，所有者已授权替代。与设计/实现的 GPT 家族及代码复核的 Kimi 家族不同；见 `docs/MODEL_ROUTING.md` §7–§8。
 - **写入范围：** `docs/evidence/*`、`docs/evidence/status-change-drafts/*`、`docs/BASELINE_PARAMETERS.md`。其他文件只读。
 
 ## 职责

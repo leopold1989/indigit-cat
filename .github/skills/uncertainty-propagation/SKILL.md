@@ -10,7 +10,7 @@ metadata:
 
 # Uncertainty Propagation
 
-Purpose: give every computed quantity an uncertainty interval, never a bare point value, when any input is `assumed`/`estimated`/`calibrated` with a stated range. A result without a band is not publishable in this repo (PRD §7.1 requires error reported by explicit sampling and statistic; EVD-002 §0 pre-registers the method before any number is produced).
+Purpose: report an uncertainty interval, not only a bare point value, when any input is `assumed`/`estimated`/`calibrated` with a stated range. A band does not establish scientific validity. EVD-002 is an unfrozen method draft, not an approved execution or publication contract.
 
 ## 1. GUM framework (JCGM 100)
 
@@ -100,15 +100,15 @@ Rules for this repo:
 
 ## 7. Project integration: efficiency-chain interval (EVD-002)
 
-The first evidence card's uncertainty method is pre-registered in `docs/evidence/EVD-002-method-draft.md`. Read §5.1, §5.2, §5.3, §6, §7 before touching these numbers.
+The proposed first vehicle evidence card's method is described in `docs/evidence/EVD-002-method-draft.md` v0.2, which remains unfrozen. Read §5.1, §5.2, §5.3, §6, §7 before touching these numbers. Identity, reference column/unit/energy boundary, independent review, and approval gates must pass before any vehicle comparison. This skill cannot authorize a run or freeze.
 
 ### 7.1 Structural identity (§5.1)
 
 ```
-E_ref ~= (E+/eta_pt - eta_regen*|E-| + E_aux) / eta_ac
+E_ref_total = (E+/eta_pt - eta_regen*|E-| + E_aux) / eta_ac
 ```
 
-Wheel-end positive traction `E+`, recoverable negative-traction cap `|E-|`, aux energy `E_aux`, AC wall-side reference `E_ref`. `eta_pt` is the electric drive chain (motor+inverter+reducer+battery discharge) combined efficiency; `eta_regen` is regen net recovery (wheel-end recoverable mechanical -> battery net recovered, already includes regen chain + battery charge + SOC cutback, NOT divided by eta_pt again); `eta_ac` maps model DC side to EPA wall-side AC.
+All energies here are total J, with `E_ref_total = e_ref * D` after converting `e_ref` to J/m. `eta_pt` is the assumed electric drive-chain discharge efficiency; `eta_regen` is assumed net recovery (not divided by `eta_pt` again). The proposed AC/DC boundary and the applicability of `eta_ac` to the actual EPA reference remain unverified.
 
 ### 7.2 Assumed efficiency band (§5.2, all `assumed`)
 
@@ -123,35 +123,34 @@ Centers and intervals are fixed at freeze time and do not move after results com
 
 ```
 e_label_sim = (E+/eta_pt - eta_regen*|E-| + E_aux) / (eta_ac * D)
-e_net       = E+ / (eta_pt * D)          (eta_regen = 0 baseline)
+e_net       = E+ / (eta_pt * D)          # discharge-side intermediate, not e_label_sim with regen disabled
 e_raw       = E+ / D                     (uncorrected, structural-bias evidence only)
 ```
 
-Error definition (ACCEPTANCE_CONDITIONS.md §4 normalized-error rule, physical scale frozen):
+Proposed error definition (ACCEPTANCE_CONDITIONS.md §4 normalized-error form; the draft's physical scale is not approved or frozen):
 
 ```
-err = |e_label_sim - e_ref| / max(e_ref, 0.15 kWh/mi)
+err = |e_label_sim - e_ref| / max(|e_ref|, 0.15 kWh/mi)
 ```
 
 ### 7.3 V2: 32-corner joint enumeration (§6)
 
-Scan = eta 3-tuple extrema (2 corners) x E_aux ends (2) x A/B/C rounding corners (8) = 32 combos. Take max/min error over all 32 as the sensitivity band. Gate: max err <= 5%. If the band crosses the reference value, min err = 0 and is not judged.
+Proposed scan: eta 3-tuple extrema (2 corners) x E_aux ends (2) x A/B/C rounding corners (8) = 32 combos. Pair `E+` and `|E-|` from the same integration at each road-load corner. Report vertex samples, not a proven full uncertainty enclosure. The frozen vehicle error gate is 5%, but satisfying it with the current assumed chain does not authorize a validated vehicle claim.
 
-Monotonicity precondition: `Q = E+/eta_pt - eta_regen*|E-| + E_aux` must be > 0 at every scanned corner. If not, eta_ac monotonicity fails and the scan degrades to full 128-combination enumeration.
+For each fixed pair `E+ >= 0`, `N = |E-| >= 0`, check the minimum `Q` at `eta_pt_max`, `eta_regen_max`, `E_aux_min`. The two-efficiency-corner shortcut requires this minimum > 0 and `E+ > 0`, `D > 0`. Otherwise enumerate all 16 efficiency/auxiliary vertices per road-load corner (up to 128 samples). Neither scan automatically bounds the continuous A/B/C domain without a monotonicity or enclosure proof.
 
 ### 7.4 V4: reverse-solve band check (§6)
 
-Solve the §5.1 identity for `E+` with `E_aux = 0`:
+Use the complete auxiliary-energy prior, converting 0.25 kWh to 900000 J:
 
 ```
-E+/eta_pt - eta_regen*|E-| = eta_ac * E_ref
-E+ = eta_pt * (eta_ac * E_ref + eta_regen * |E-|)
-
-E+ in [eta_pt_min*(eta_ac_min*E_ref + eta_regen_min*|E-|),
-       eta_pt_max*(eta_ac_max*E_ref + eta_regen_max*|E-|)]
+B = eta_ac * E_ref_total + eta_regen * N - E_aux
+Eplus_candidate = eta_pt * B
+# Enumerate all 16 vertices of eta_pt, eta_ac, eta_regen, E_aux.
+# Raw min/max are exact for this multilinear map at fixed E_ref_total and N.
 ```
 
-`E+` (J) must land inside this band. Inside = direction self-consistent. Outside = method or reference definition is wrong; fix the method (v0.2) before judging data; do not push toward compliance.
+If `B` crosses zero, multiplying the minimum bracket by `eta_pt_min` is not a valid minimum shortcut. Report negative candidates explicitly; do not silently clip them or change priors. A nonnegative observed `E+` inside the range indicates prior compatibility only, not model accuracy or parameter identification. Outside: preserve the failed result; data, definitions, priors, or model inadequacy may be responsible. Do not tune against the same reference and then claim validation. Any future method revision needs independent review and approval before new runs, and cannot retroactively pass an old run.
 
 ### 7.5 Uncertainty budget (§7)
 
@@ -160,11 +159,11 @@ A/B/C file rounding        -> 8 corner combos, joined into V2
 cycle interpolation (1 Hz) -> fixed method, not tracked as error
 eta / eta_regen bands      -> V2 corner scan
 E_aux band                 -> V2 two ends
-interpolation energy error -> measured <= 1e-10, negligible
+integration analytic test  -> REQ-003 A3 software criterion, not vehicle interpolation error
 ```
 
-Unit anchor: `1 kWh/mi = 3.6e6 J / 1609.344 m = 2236.94 J/m`. All internal quantities stay SI (J, m, s, W, N).
+Unit anchor: `1 kWh/mi = 3.6e6 J / 1609.344 m`, approximately `2236.94 J/m` for display only. Use the exact ratio for conversions. All internal quantities stay SI (J, m, s, W, N).
 
 ## 8. Report format
 
-Every propagated quantity reports: input provenance classes, each input's range and its basis, the method (Type A / Type B / RSS / MC / corner), the number of samples or corners, and the resulting interval. A center value alone is a defect. Cite the frozen method doc; do not re-derive the band after seeing the result (EVD-002 §6 pre-registration).
+Every propagated quantity reports: input provenance classes, each input's range and its basis, the method (Type A / Type B / RSS / MC / corner), the number of samples or corners, and the resulting interval. A center value alone is a defect. Cite the actual method version and approval status. EVD-002 v0.2 remains an unfrozen proposal; do not re-derive the band after seeing a comparison result or claim a run is authorized by this skill.

@@ -1,7 +1,7 @@
 # requirements-analyst — 产品需求分析经理
 
 - **层级：** 产品层，常驻。
-- **模型：** 计划首选 `claude-opus-5`（high）。**该模型不在 `docs/MODEL_ROUTING.md` §3 已核实的账号目录中**；在目标环境核实可用之前，使用已核实的 `grok-4.7`（high）。两者都与实现者（GPT 家族）不同家族。见 `docs/MODEL_ROUTING.md` §7。
+- **模型：** `grok-4.7`（high），原生 profile 为 `.github/agents/requirements-analyst.agent.md`。2026-10-13 目录仍无 Opus，所有者已授权替代；当前模型与实现者（GPT 家族）不同家族。见 `docs/MODEL_ROUTING.md` §7–§8。
 - **写入范围：** `docs/requirements/*`、`docs/requirements/prd-revision-drafts/*`。其他文件只读。
 
 ## 职责

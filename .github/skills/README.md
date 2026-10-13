@@ -10,6 +10,8 @@ C++20 vehicle digital-twin 专用 agent skills。目标：扩展 GitHub Copilot 
 | Codex（迁移时） | `.codex/skills/<name>/SKILL.md`（拷贝即可） | `~/.codex/skills/` |
 | Claude Code / opencode | `.claude/skills/`、`.opencode/skills/` | 同左 |
 
+本仓清单中的 10 个 skill 已随 Git 文件提供，无需另外下载或全局安装。Copilot CLI 自动发现项目技能；用 `copilot skill list` 检查实际加载及解析错误。新会话加载最新文件，已有会话可 `/restart` 重载。文末外部仓库仅为主题/结构参考，不是待安装依赖。
+
 **迁移到 Codex**：`cp -r .github/skills/* .codex/skills/`。frontmatter 只用标准 6 字段（`name`、`description` 必需；`license`、`compatibility`、`metadata`、`allowed-tools` 可选），不含任何工具专属字段，故文件可原样搬运。
 
 ## 清单
@@ -31,6 +33,7 @@ C++20 vehicle digital-twin 专用 agent skills。目标：扩展 GitHub Copilot 
 
 - 文件名为 `SKILL.md`，位于 `skills/<skill-name>/`，`name` 字段 == 目录名（小写连字符，≤64 字符）。
 - `description` 承载全部触发面（第三人称 "Use when..."，触发词前置，≤1024 字符）。
+- 描述含冒号加空格（如 `Triggers: ...`）时，使用 YAML 引号或 `description: >-` 缩进块，不能直接写成未加引号的单行值。
 - 正文：密集技术参考，ASCII 数学放代码块，C++20 片段，只引用本仓真实文件路径。
 - 禁止：emoji、营销语、编造引用、非 SI 单位、空泛建议。
 
