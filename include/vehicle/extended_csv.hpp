@@ -10,19 +10,24 @@ namespace vehicle::storage {
 class ExtendedCsvWriter {
   public:
     ExtendedCsvWriter(const std::filesystem::path& path, const ExtendedConfig& config)
-        : ice_(config.base.powertrain == Powertrain::Combustion) {
+        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()) {
         stream_.exceptions(std::ios::failbit | std::ios::badbit);
         stream_.open(path, std::ios::out | std::ios::trunc);
         const auto& c = config.base;
         stream_ << std::setprecision(17)
-                << "# schema=longitudinal-slip-thermal-4; model=assumed-fixed-split-slip-thermal-v0.4; validation=unvalidated\n"
+                << "# schema=" << (mapped_ ? mappedCsvSchema : "longitudinal-slip-thermal-4")
+                << "; model=" << (mapped_ ? mappedModelVersion : "assumed-fixed-split-slip-thermal-v0.4")
+                << "; validation=unvalidated\n"
                 << "# provenance=assumed; vehicle_identity=unfrozen; original_demo="
                 << (ice_ ? "G80-inspired combustion AWD/eight-speed; no manufacturer ratios\n" : "electric RWD/fixed-ratio; no manufacturer parameters\n")
-                << "# frame=world; X=forward,Y=left,Z=up; shaft=1D; tire_points=aggregate_front/rear_contact;"
-                   " spatial_contact_coordinates=unresolved; attitude=[1,0,0,0]\n"
+                << (mapped_ ? "# frame=world_position/body_velocity_force; body_X=forward,Y=left,Z=up; CG_moment=body_Nm;"
+                              " shaft=1D; tire_points=aggregate_front/rear_contact; spatial_contact_coordinates=unresolved;"
+                              " attitude=yaw_heading_rad_only_no_roll_pitch\n"
+                            : "# frame=world; X=forward,Y=left,Z=up; shaft=1D; tire_points=aggregate_front/rear_contact;"
+                              " spatial_contact_coordinates=unresolved; attitude=[1,0,0,0]\n")
                 << "# seed=none; solver_threads=1; public_step_s=" << c.stepS
-                << "; numerical_method=Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;"
-                   " thermal_source=explicit_assumed_external_heat\n"
+                << "; numerical_method=" << (mapped_ ? mappedIntegrator : "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events")
+                << "; thermal_source=explicit_assumed_external_heat\n"
                 << "# powertrain=" << (ice_ ? "combustion" : "electric") << "; mass_kg=" << c.massKg
                 << "; payload_kg=" << config.payloadKg << "; wheel_radius_m=" << c.wheelRadiusM
                 << "; drag_area_m2=" << c.dragAreaM2 << "; roof_drag_area_m2=" << config.roofDragAreaM2
@@ -57,8 +62,23 @@ class ExtendedCsvWriter {
                    " positive_engine_brake=subtracted_resistance; application_coordinates=unresolved;"
                    " engine_idle_floor=lookup_heat_surrogate_only_not_coupled_shaft_speed.\n"
                 << "# contact_x_N is actual tire force; wheel_source_W is delivered wheel power;"
-                   " source_work_J is not fuel/electrical energy; EV engine fields are empty/unavailable.\n"
-                << "time_s,position_x_m,speed_x_m_s,acceleration_x_m_s2,contact_x_N,aero_x_N,relative_air_m_s,density_kg_m3,"
+                   " source_work_J is not fuel/electrical energy; EV engine fields are empty/unavailable.\n";
+        if (mapped_) {
+            const auto& a = *config.mappedAero;
+            stream_ << "# aeromap_schema=" << a.map.sourceSchema << "; aeromap_provenance=" << a.map.provenance
+                    << "; aero_policy=" << (a.policy == aero::LookupPolicy::Scientific ? "scientific" : "exploratory")
+                    << "; ride_height_m=" << a.rideHeightM
+                    << "; unsupported_components=load_rejected; validation=unvalidated\n"
+                    << "# split=DP5_vx_stages_hold_previous_published_vy_heading;"
+                       " RK4_Fy_Mz_constant_from_hold_endpoint; published_aero=final_published_vx_vy_heading;"
+                       " aero_work_J=DP5_integral_Fx_vx_only_not_Fy_vy_or_Mz_yaw;"
+                       " beta_defined=0_numeric_beta_is_undefined_placeholder;"
+                       " lateral_unapplied_reason=0_active/1_below_0.5mps/2_no_interval\n";
+            if (a.policy == aero::LookupPolicy::Exploratory)
+                stream_ << "# WARNING: explicit exploratory AeroMap; clamping flags are not valid-domain predictions;"
+                           " import/replay is not CFD or vehicle validation.\n";
+        }
+        stream_ << "time_s,position_x_m,speed_x_m_s,acceleration_x_m_s2,contact_x_N,aero_x_N,relative_air_m_s,density_kg_m3,"
                    "normal_z_N,gravity_z_N,gear,shift_phase,boost_fraction,engine_K,engine_heat_W,engine_cooling_W,"
                    "engine_torque_factor,shaft_rad_s,shaft_Nm,wheel_source_W,drive_torque_Nm,engine_brake_Nm,front_drive_torque_fraction";
         for (const char* axle : {"front", "rear"})
@@ -70,7 +90,19 @@ class ExtendedCsvWriter {
                    "engine_brake_J,mechanical_residual_J,tire_heat_J,tire_cooling_J,engine_heat_J,engine_cooling_J,"
                    "thermal_residual_J,domain_reaction_N,internal_substeps,yaw_rate_rad_s,lateral_velocity_m_s,"
                    "lateral_accel_m_s2,path_radius_m,heading_rad,lateral_pos_m,steer_rad,world_x_m,"
-                   "front_left_normal_z_N,front_right_normal_z_N,rear_left_normal_z_N,rear_right_normal_z_N\n";
+                   "front_left_normal_z_N,front_right_normal_z_N,rear_left_normal_z_N,rear_right_normal_z_N";
+        if (mapped_)
+            stream_ << ",relative_air_x_m_s,relative_air_y_m_s,aero_beta_rad,aero_beta_defined,"
+                       "aero_y_N,aero_mz_cg_Nm,aero_z_N,aero_mx_cg_Nm,aero_my_cg_Nm,"
+                       "aero_ride_height_m,aero_lookup_warnings,aero_step_warnings,"
+                       "aero_interval_defined,aero_lateral_unapplied,aero_lateral_unapplied_reason,"
+                       "aero_longitudinal_hold_vy_m_s,aero_longitudinal_hold_heading_rad,"
+                       "aero_hold_endpoint_relative_air_m_s,aero_hold_endpoint_beta_rad,"
+                       "aero_hold_endpoint_beta_defined,aero_hold_endpoint_fx_N,"
+                       "aero_hold_endpoint_fy_N,aero_hold_endpoint_mz_cg_Nm,"
+                       "aero_hold_endpoint_warnings,aero_interval_applied_y_N,"
+                       "aero_interval_applied_mz_cg_Nm";
+        stream_ << '\n';
     }
     void write(const ExtendedSnapshot& s) {
         const auto& m = s.motion;
@@ -99,7 +131,22 @@ class ExtendedCsvWriter {
                 << ',' << s.pathRadiusM << ',' << s.headingRad << ',' << s.lateralPositionM
                 << ',' << s.steerAngleRad << ',' << s.worldXPositionM
                 << ',' << s.axles[0].leftNormalForceN << ',' << s.axles[0].rightNormalForceN
-                << ',' << s.axles[1].leftNormalForceN << ',' << s.axles[1].rightNormalForceN << '\n';
+                << ',' << s.axles[1].leftNormalForceN << ',' << s.axles[1].rightNormalForceN;
+        if (mapped_) {
+            const auto& a = s.mappedAero;
+            const auto& b = s.mappedAeroStep;
+            const auto& e = b.holdEndpoint;
+            stream_ << ',' << a.relativeX << ',' << a.relativeY << ',' << a.betaRad << ',' << a.betaDefined
+                    << ',' << a.wrench.forceN[1] << ',' << a.wrench.momentAtCgNm[2]
+                    << ',' << a.wrench.forceN[2] << ',' << a.wrench.momentAtCgNm[0] << ',' << a.wrench.momentAtCgNm[1]
+                    << ',' << a.rideHeightM << ',' << a.warnings << ',' << b.warnings
+                    << ',' << b.intervalDefined << ',' << b.lateralUnapplied << ',' << b.unappliedReason
+                    << ',' << b.longitudinalHold.lateralVelocityMps << ',' << b.longitudinalHold.headingRad
+                    << ',' << e.speedMps << ',' << e.betaRad << ',' << e.betaDefined
+                    << ',' << e.wrench.forceN[0] << ',' << e.wrench.forceN[1] << ',' << e.wrench.momentAtCgNm[2]
+                    << ',' << e.warnings << ',' << b.appliedY << ',' << b.appliedMz;
+        }
+        stream_ << '\n';
     }
     void close() {
         stream_.flush();
@@ -109,5 +156,6 @@ class ExtendedCsvWriter {
   private:
     std::ofstream stream_;
     bool ice_;
+    bool mapped_;
 };
 } // namespace vehicle::storage

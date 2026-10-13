@@ -22,6 +22,8 @@ std::uint64_t fnv1a64(std::string_view bytes);
 // schema/frame/provenance, incomplete/duplicate grids or malformed numbers;
 // std::runtime_error if the file cannot be read.
 AeroMap importAeroMap(const std::filesystem::path& path);
+// Same parse, with the exact imported bytes for application SHA-256 freezing.
+AeroMap importAeroMap(const std::filesystem::path& path, std::string& rawBytes);
 AeroMap parseAeroMap(std::string_view text);
 
 } // namespace vehicle::aero

@@ -57,6 +57,9 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 
 ### 2.5 AeroMap 接入物理（`physics-architect` → `cpp-implementer`）
 - 用 Cy 表或显式 `assumed` 常量替换 `crossWindDragAreaM2`；明确侧向力作用点与横摆力矩归属；科研模式拒绝外插。
+- **工程接线完成（2026-10-13）**：REQ-004 / DES-001，仅显式 extended 启用，地图替换 Fx/Fy 并施加 CG Mz；默认无图行为不变。不支持 Cz/CMx/CMy、参考点诱发侧倾/俯仰及非仅零姿态域在装载时拒绝，不伪装六自由度。
+- DP5 纵向保持 + RK4 横向分区，CSV 分别记录最终瞬时与区间实际输入；原始图 SHA/FNV/schema/policy/height 冻结入 schema2 清单，旧无图 schema1 重放保持。手写平面图只作 assumed 软件夹具，科学状态不变。
+- 实际 Windows 构建/部署成功，完整检查 66/66；独立 runner 受影响选择器 19/19、format-check 0、EPA 转录 OK。Gemini 3.8 Flash/high 基于实际 diff/status 与新增文件独立复核，无阻塞接线缺陷。无真实气动图验证或 CFD 运行，地图路径未做性能验收。
 
 ### 2.6 外观验收（**需用户看图**）
 - 查看 `build\smoke-a0\` 与转弯 smoke 截图后给出意见，再安排外形改动。

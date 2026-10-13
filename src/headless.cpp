@@ -60,6 +60,7 @@ int run(int argc, Character** argv) {
                              "[--initial-speed m/s] [--wind m/s] [--ambient degC] [--payload kg] "
                              "[--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice] "
                              "[--steer deg] [--crosswind m/s] (extended lateral layer, assumed) "
+                             "[--aeromap path --aero-policy scientific|exploratory --ride-height-m m] (extended only) "
                              "[--perf-report file.json]\n"
                              "  writes <output>.manifest.json next to the CSV\n"
                              "vehicle_cli --replay file.csv.manifest.json  (recompute and compare, max normalized "
@@ -92,7 +93,10 @@ int run(int argc, Character** argv) {
                     replayManifest = std::filesystem::path(argv[i]);
                 else if (option == "--perf-report")
                     perfReport = std::filesystem::path(argv[i]);
-                else
+                else if (option == "--aeromap") {
+                    const auto path = std::filesystem::path(argv[i]).u8string();
+                    options.emplace_back(option, std::string(path.begin(), path.end()));
+                } else
                     options.emplace_back(option, asciiArgument(argv[i]));
             }
         }
@@ -129,10 +133,13 @@ int run(int argc, Character** argv) {
         if (output.empty())
             throw std::invalid_argument("--output is required");
         const auto wallStart = std::chrono::steady_clock::now();
+        if (request.aeromap && request.aeromap->policy == "exploratory")
+            std::cerr << "WARNING: explicit exploratory AeroMap " << request.aeromap->path
+                      << "; provenance=" << request.aeromap->provenance
+                      << "; clamping recorded, scientific_validation=unvalidated\n";
         const auto summary = vehicle::app::runToCsv(request, output);
         const double wallS = std::chrono::duration<double>(std::chrono::steady_clock::now() - wallStart).count();
         auto manifest = vehicle::app::describe(request, "cli");
-        manifest.options = options;
         manifest.replayable = true;
         manifest.replayNote = "deterministic headless run from frozen options";
         vehicle::app::attachCsv(manifest, output);

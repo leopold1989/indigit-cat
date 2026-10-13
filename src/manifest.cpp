@@ -2,6 +2,7 @@
 
 #include "vehicle/csv_writer.hpp"
 #include "vehicle/extended_csv.hpp"
+#include "aero_import.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -272,9 +273,30 @@ CsvTable readCsv(const std::filesystem::path& path) {
 
 RunRequest parseOptions(const Options& options) {
     RunRequest request;
+    request.frozenOptions = options;
     bool extendedOptionsUsed = false;
+    std::optional<std::string> mapPath, policy;
+    std::optional<double> height;
+    std::size_t models = 0;
     for (const auto& [option, value] : options) {
+        if (option == "--aeromap" || option == "--aero-policy" || option == "--ride-height-m") {
+            if (option == "--aeromap") {
+                if (mapPath || value.empty())
+                    throw std::invalid_argument("Duplicate or empty --aeromap");
+                mapPath = value;
+            } else if (option == "--aero-policy") {
+                if (policy || (value != "scientific" && value != "exploratory"))
+                    throw std::invalid_argument("Duplicate or invalid --aero-policy (scientific|exploratory)");
+                policy = value;
+            } else {
+                if (height)
+                    throw std::invalid_argument("Duplicate --ride-height-m");
+                height = number(option, value);
+            }
+            continue;
+        }
         if (option == "--model") {
+            ++models;
             if (value == "extended")
                 request.extendedModel = true;
             else if (value == "legacy")
@@ -348,6 +370,34 @@ RunRequest parseOptions(const Options& options) {
             request.extended.frontDriveTorqueFraction = 0; // EV stays RWD.
         request.extended.base = request.config;
     }
+    if (mapPath || policy || height) {
+        if (!mapPath || !policy || !height || !request.extendedModel || models != 1)
+            throw std::invalid_argument("--aeromap, --aero-policy and --ride-height-m require each other and exactly one --model extended");
+        const auto path = std::filesystem::absolute(utf8Path(*mapPath)).lexically_normal();
+        const auto name = pathUtf8(path);
+        std::string bytes;
+        auto map = aero::importAeroMap(path, bytes);
+        if (*policy == "scientific" && (map.provenance == "assumed" || map.provenance == "estimated"))
+            throw std::invalid_argument(name + ": scientific AeroMap rejects provenance=" + map.provenance);
+        MappedAeroConfig mapped{std::move(map),
+                                *policy == "scientific" ? aero::LookupPolicy::Scientific : aero::LookupPolicy::Exploratory,
+                                *height};
+        try {
+            validateMappedAero(mapped);
+        } catch (const std::invalid_argument& error) {
+            throw std::invalid_argument(name + " policy=" + *policy + ": " + error.what());
+        }
+        const auto hash = sha256(bytes);
+        if (sha256File(path) != hash)
+            throw std::runtime_error(name + ": AeroMap changed while preparing experiment");
+        std::ostringstream fnv;
+        fnv << std::hex << std::setw(16) << std::setfill('0') << mapped.map.fileHashFnv1a64;
+        request.aeromap = FrozenAeroMap{name, hash, fnv.str(), mapped.map.sourceSchema, *policy, mapped.map.provenance, *height};
+        for (auto& [option, value] : request.frozenOptions)
+            if (option == "--aeromap")
+                value = name;
+        request.extended.mappedAero = std::move(mapped);
+    }
     return request;
 }
 
@@ -355,19 +405,34 @@ RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv)
     RunSummary summary;
     summary.stepS = request.config.stepS;
     if (request.extendedModel) {
-        ExtendedExperiment experiment(request.extended);
-        storage::ExtendedCsvWriter writer(csv, request.extended);
-        writer.write(experiment.snapshot());
-        experiment.start();
-        while (experiment.snapshot().motion.status != RunStatus::Completed) {
-            experiment.step();
+        if (request.extended.mappedAero.has_value() != request.aeromap.has_value())
+            throw std::invalid_argument("Mapped recording requires shared application preparation and frozen metadata");
+        double recordedTime = 0;
+        const auto context = [&] {
+            return (request.aeromap ? request.aeromap->path + " policy=" + request.aeromap->policy + "; " : "") + "CSV=" + pathUtf8(csv) + " last_recorded_t=" + exact(recordedTime) + " s: ";
+        };
+        try {
+            ExtendedExperiment experiment(request.extended);
+            storage::ExtendedCsvWriter writer(csv, request.extended);
             writer.write(experiment.snapshot());
-            ++summary.acceptedSteps;
+            experiment.start();
+            while (experiment.snapshot().motion.status != RunStatus::Completed) {
+                experiment.step();
+                writer.write(experiment.snapshot());
+                recordedTime = experiment.snapshot().motion.timeS;
+                ++summary.acceptedSteps;
+            }
+            writer.close();
+            summary.simulatedTimeS = experiment.snapshot().motion.timeS;
+            summary.finalSpeedMps = experiment.snapshot().motion.speedMps;
+            return summary;
+        } catch (const std::domain_error& error) {
+            throw std::domain_error(context() + error.what());
+        } catch (const std::invalid_argument& error) {
+            throw std::invalid_argument(context() + error.what());
+        } catch (const std::runtime_error& error) {
+            throw std::runtime_error(context() + error.what());
         }
-        writer.close();
-        summary.simulatedTimeS = experiment.snapshot().motion.timeS;
-        summary.finalSpeedMps = experiment.snapshot().motion.speedMps;
-        return summary;
     }
     Experiment experiment(request.config);
     storage::CsvWriter writer(csv, request.config);
@@ -409,11 +474,21 @@ Manifest describe(const RunRequest& request, std::string entryPoint) {
     Manifest manifest;
     manifest.entryPoint = std::move(entryPoint);
     manifest.stepS = request.config.stepS;
+    manifest.options = request.frozenOptions;
     if (request.extendedModel) {
         manifest.model = "extended";
         manifest.csvSchema = "longitudinal-slip-thermal-4";
         manifest.modelVersion = "assumed-fixed-split-slip-thermal-v0.4";
         manifest.integrator = "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events";
+        if (request.extended.mappedAero) {
+            if (!request.aeromap)
+                throw std::invalid_argument("Mapped manifest requires frozen application metadata");
+            manifest.manifestSchema = "vehicle-experiment-manifest-2";
+            manifest.csvSchema = mappedCsvSchema;
+            manifest.modelVersion = mappedModelVersion;
+            manifest.integrator = mappedIntegrator;
+            manifest.aeromap = request.aeromap;
+        }
     } else {
         manifest.model = "legacy";
         manifest.csvSchema = "longitudinal-demo-1";
@@ -446,6 +521,18 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
     field("model", quote(m.model));
     field("csv_schema", quote(m.csvSchema));
     field("model_version", quote(m.modelVersion));
+    if (m.aeromap) {
+        const auto& a = *m.aeromap;
+        if (!a.rideHeightM)
+            throw std::invalid_argument("Mapped manifest missing ride height");
+        field("aeromap_path", quote(a.path));
+        field("aeromap_sha256", quote(a.sha256));
+        field("aeromap_fnv1a64", quote(a.fnv1a64));
+        field("aeromap_schema", quote(a.schema));
+        field("aero_policy", quote(a.policy));
+        field("ride_height_m", exact(*a.rideHeightM));
+        field("aeromap_provenance", quote(a.provenance));
+    }
     std::string options = "[";
     for (std::size_t i = 0; i < m.options.size(); ++i)
         options += (i ? ", [" : "[") + quote(m.options[i].first) + ", " + quote(m.options[i].second) + "]";
@@ -507,7 +594,11 @@ Manifest readManifest(const std::filesystem::path& path) {
             }
         } else if (key == "step_s")
             m.stepS = number(key, json.scalar());
-        else if (key == "solver_threads")
+        else if (key == "ride_height_m") {
+            if (!m.aeromap)
+                m.aeromap.emplace();
+            m.aeromap->rideHeightM = number(key, json.scalar());
+        } else if (key == "solver_threads")
             m.solverThreads = static_cast<int>(number(key, json.scalar()));
         else if (key == "csv_bytes")
             m.csvBytes = static_cast<std::uint64_t>(number(key, json.scalar()));
@@ -544,13 +635,30 @@ Manifest readManifest(const std::filesystem::path& path) {
                 m.scientificValidation = std::move(value);
             else if (key == "replay_note")
                 m.replayNote = std::move(value);
-            else
+            else if (key == "aeromap_path" || key == "aeromap_sha256" || key == "aeromap_fnv1a64" ||
+                     key == "aeromap_schema" || key == "aero_policy" || key == "aeromap_provenance") {
+                if (!m.aeromap)
+                    m.aeromap.emplace();
+                auto& a = *m.aeromap;
+                if (key == "aeromap_path")
+                    a.path = std::move(value);
+                else if (key == "aeromap_sha256")
+                    a.sha256 = std::move(value);
+                else if (key == "aeromap_fnv1a64")
+                    a.fnv1a64 = std::move(value);
+                else if (key == "aeromap_schema")
+                    a.schema = std::move(value);
+                else if (key == "aero_policy")
+                    a.policy = std::move(value);
+                else
+                    a.provenance = std::move(value);
+            } else
                 json.fail("unknown key " + key);
         }
     } while (json.consume(','));
     json.expect('}');
     json.end();
-    if (m.manifestSchema != "vehicle-experiment-manifest-1")
+    if (m.manifestSchema != "vehicle-experiment-manifest-1" && m.manifestSchema != "vehicle-experiment-manifest-2")
         throw std::runtime_error("Unsupported manifest schema: " + m.manifestSchema);
     for (const char* key : {"model", "csv_schema", "model_version", "options", "step_s", "csv_file", "csv_sha256"})
         if (std::find(seen.begin(), seen.end(), key) == seen.end())
@@ -572,10 +680,62 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
     if (!result.hashMatches)
         return result; // Recorded data changed since the manifest was written.
 
+    const bool mapped = manifest.manifestSchema == "vehicle-experiment-manifest-2";
+    if (mapped != manifest.aeromap.has_value())
+        throw std::runtime_error("Manifest schema/map fields inconsistent");
+    if (mapped) {
+        const auto& a = *manifest.aeromap;
+        const auto hex = [](const std::string& s, std::size_t n) {
+            return s.size() == n && s.find_first_not_of("0123456789abcdef") == std::string::npos;
+        };
+        if (manifest.model != "extended" || a.path.empty() || !utf8Path(a.path).is_absolute() ||
+            !hex(a.sha256, 64) || !hex(a.fnv1a64, 16) || a.schema.empty() ||
+            (a.policy != "scientific" && a.policy != "exploratory") ||
+            !a.rideHeightM || !aero::isKnownProvenance(a.provenance))
+            throw std::runtime_error("Manifest missing/invalid required AeroMap fields");
+        // Check frozen options before trying any files; no stale normalization.
+        std::size_t maps = 0, policies = 0, heights = 0, models = 0;
+        for (const auto& [key, value] : manifest.options) {
+            if (key == "--aeromap") {
+                ++maps;
+                if (value != a.path)
+                    throw std::runtime_error("Manifest aeromap_path/options contradiction");
+            } else if (key == "--aero-policy") {
+                ++policies;
+                if (value != a.policy)
+                    throw std::runtime_error("Manifest aero_policy/options contradiction");
+            } else if (key == "--ride-height-m") {
+                ++heights;
+                if (number(key, value) != *a.rideHeightM)
+                    throw std::runtime_error("Manifest ride height/options contradiction");
+            } else if (key == "--model") {
+                ++models;
+                if (value != "extended")
+                    throw std::runtime_error("Manifest model/options contradiction");
+            }
+        }
+        if (maps != 1 || policies != 1 || heights != 1 || models != 1)
+            throw std::runtime_error("Manifest incomplete/duplicate mapped options");
+    } else {
+        for (const auto& [key, value] : manifest.options) {
+            (void)value;
+            if (key == "--aeromap" || key == "--aero-policy" || key == "--ride-height-m")
+                throw std::runtime_error("Manifest schema1 forbids AeroMap options");
+        }
+    }
     const auto request = parseOptions(manifest.options);
+    if (mapped) {
+        const auto& a = *manifest.aeromap;
+        const auto& b = *request.aeromap;
+        if (a.sha256 != b.sha256 || a.fnv1a64 != b.fnv1a64 || a.schema != b.schema ||
+            a.provenance != b.provenance)
+            throw std::runtime_error(a.path + ": AeroMap SHA256/FNV/schema/provenance mismatch");
+    }
     const auto expected = describe(request, manifest.entryPoint);
     if (expected.model != manifest.model || expected.csvSchema != manifest.csvSchema ||
-        expected.modelVersion != manifest.modelVersion || expected.stepS != manifest.stepS)
+        expected.modelVersion != manifest.modelVersion || expected.stepS != manifest.stepS ||
+        expected.manifestSchema != manifest.manifestSchema ||
+        (mapped && expected.integrator != manifest.integrator))
         throw std::runtime_error("Manifest model/schema/version/step does not match this build");
 
     auto replayPath = recordedPath;

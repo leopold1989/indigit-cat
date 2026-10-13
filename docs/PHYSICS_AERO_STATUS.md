@@ -32,11 +32,29 @@
 | 风 | 纵向：沿世界 +X（`windMps`）；扩展模型另有车体 +Y 侧风（见下行） | legacy 无侧风侧向力 |
 | 升力/俯仰/侧倾力矩 | 无 | 不做下压力/气动力矩 |
 | 侧风 | 扩展模型：`F_y=½ρ·crossWindDragAreaM2·w|w|` 作用于 CG（`crossWindDragAreaM2=1.6`，assumed），横摆归横向层 | 假设代理量，非 Cy 实测 |
-| AeroMap 导入 | `adapters/aero`：六分量系数、单位/坐标系/参考点/有效域/来源/哈希校验，SAE→车体系转换，科研拒绝外插（`aero.*` 3 项 CTest） | 契约与导入已测；**未接入物理步**；示例表 assumed |
+| AeroMap 导入与可选平面消费 | `adapters/aero` 保留六分量导入/坐标/参考点校验；REQ-004 显式 extended 接线替换 Fx/Fy 并施加 CG Mz，拒绝不支持分量；科研查表拒绝域外 | 软件接线与记录/重放已测、经独立代码复核；**无真实图谱或车辆气动验证**；示例表 assumed |
 | CFD 耦合 | 无；CFD 通路仅"能跑"，未生成气动图谱 | 蓝图，未实现 |
 
 结论：气动是**一维二次阻力**的降阶近似；能给出合理的量级趋势，但**不能说"真实"**，因为 CdA 假设、侧风侧向力只是假设代理量、
 无升力/力矩、无气动图谱。渲染质量不证明气动精度。
+
+### REQ-004 / DES-001 可选接线说明（工程复核完成，科学状态不变）
+
+新增显式 extended AeroMap 路径，**只替换**代理 Fx/Fy 并施加关于 CG 的 Mz，不是六自由度。
+无图公式与默认会话不变。六分量导入器仍通用；扩展消费方严格装载拒绝
+非零 Cz/CMx/CMy、r.z 诱发 roll/pitch、以及非仅 0 的姿态有效域。
+手写 `assumed-planar.aeromap` 仅是软件夹具；原六分量 assumed 示例不兼容该消费方。
+Scientific 应用策略拒绝 assumed/estimated；探索必须显式告警，所有成功结果仍 unvalidated。
+新增 SHA-256/FNV/schema/policy/height 冻结与重放核查不是数据真实性认证。
+
+地图相对风按公开车体 vy/heading 旋转世界纵风；零风精确零 wrench、beta 定义位为 false，
+配置验证仍执行。分区 DP5 阶段保持上一公开 vy/heading，RK4 取保持终点常量输入；
+公开瞬时载荷按最终公开状态重算，CSV 同时记录实际区间输入，不能把两者混为一体。
+低于 0.5 m/s 明确记录横向载荷未施加，无代理回退；气动功仍仅 Fx*vx 阶段积分。
+失败候选不提交横向、位置、能量、换挡或计数，只改变运行状态。
+保持耦合、线性轮胎、插值折点与 beta 分支限制仍在；没有真实图谱、CFD/升力反馈或整车精度结论。
+上述接线说明不改变本文件科学状态列、既有车型参数或冻结验收门槛。
+Gemini 3.8 Flash/high 已读取实际 diff/status 与新增文件，未发现阻塞接线缺陷；手写图不等于车辆验证数据。
 
 ## 4. 气流粒子动画
 
@@ -46,12 +64,13 @@
 
 ## 5. 已具备的验证（仅解析/软件层）
 
-- CTest 53 项（13 physics、14 extended、10 CLI、6 lateral、3 aero、3 params、4 cycle）：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
+- 原有 CTest 53 项（13 physics、14 extended、10 CLI、6 lateral、3 aero、3 params、4 cycle）：匀速/恒加速解析、滑行能量、制动/静止、顺风符号、收敛、确定性、非法配置、生命周期、
   纵向载荷转移（`extended.load_transfer`）、侧向接入（`extended.lateral_turn`）、侧向载荷转移（`extended.lateral_load_transfer`）、
   能量/功率关系、附着预算、双动力、失败原子性、CLI 导出、横向 6 项、AeroMap 导入契约 3 项、
   实验清单往返/重算复现/写盘失败（`cli.manifest_roundtrip`、`cli.replay_determinism`、`cli.write_failure_explicit`、`cli.replay-export`）、
   基线参数/来源/缺失拒绝（`params.*`）、循环轮端能量解析及导入拒绝（`cycle.*` 4 项）与 CLI 计算/错误路径（`cli.cycle-energy`，新增共 5 项）。
 - 这些只证明"测试工况下软件与简化模型的性质"，**不等于整车科学验收**。
+- REQ-004 新增 13 项：解析/单一拥有者/域与自由度拒绝/零风/失败原子性/分区细化/新清单重放与篡改/CLI 组合/完整记录/未验证声明；总计 **66 项，本机 Windows 66/66**。
 
 ## 6. 要变得"真实"需要什么（摘要，详见 `NEXT_STEPS.md`）
 

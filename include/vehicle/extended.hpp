@@ -2,7 +2,9 @@
 
 #include "vehicle/lateral.hpp"
 #include "vehicle/simulation.hpp"
+#include "vehicle/aero.hpp"
 #include <array>
+#include <optional>
 #include <string>
 
 namespace vehicle {
@@ -13,6 +15,44 @@ enum class RoadCondition { Dry,
                            Ice };
 enum class ShiftPhase { Engaged,
                         TorqueCut };
+
+inline constexpr const char* mappedCsvSchema = "longitudinal-slip-thermal-aeromap-1";
+inline constexpr const char* mappedModelVersion = "assumed-fixed-split-slip-thermal-aeromap-v0.1";
+inline constexpr const char* mappedIntegrator =
+    "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;lateral_RK4_endpoint_hold_split";
+
+// Domain owns its frozen map by value; no file paths or mutable external aliases.
+struct MappedAeroConfig {
+    aero::AeroMap map;
+    aero::LookupPolicy policy = aero::LookupPolicy::Scientific;
+    double rideHeightM = 0; // Required explicitly by application assembly.
+};
+struct AeroKinematics {
+    double lateralVelocityMps = 0;
+    double headingRad = 0;
+};
+struct MappedAeroSample {
+    double relativeX = 0, relativeY = 0, speedMps = 0, betaRad = 0;
+    bool betaDefined = false; // numeric beta=0 is only an undefined placeholder
+    double rideHeightM = 0;
+    unsigned warnings = 0;
+    aero::BodyWrench wrench;
+};
+struct MappedAeroStep {
+    bool intervalDefined = false;
+    bool lateralUnapplied = true;
+    int unappliedReason = 2; // 0 active, 1 below 0.5 m/s, 2 t=0 (no interval)
+    AeroKinematics longitudinalHold;
+    MappedAeroSample holdEndpoint;
+    double appliedY = 0, appliedMz = 0; // actual constant RK4 interval input
+    unsigned warnings = 0;              // accepted DP5 stages + endpoint/publication, not retries
+};
+void validateMappedAero(const MappedAeroConfig& config);
+// Pure evaluation of a previously validated config. ExtendedExperiment always
+// validates before even the zero-air initial sample; application checks sources.
+MappedAeroSample evaluateMappedAero(const MappedAeroConfig& config, double vx,
+                                    AeroKinematics kinematics, double windMps,
+                                    double crossWindMps, double densityKgM3);
 
 // Explicitly selected, original G80-inspired assumed combustion demo;
 // not BMW specification, manufacturer ratios or calibration. EV remains RWD.
@@ -63,6 +103,7 @@ struct ExtendedConfig {
     // The same front fraction distributes drive and passive engine drag.
     double frontDriveTorqueFraction = 0.35;
     std::array<double, 8> gearRatios{4.8, 3.1, 2.2, 1.7, 1.3, 1.0, 0.82, 0.68};
+    std::optional<MappedAeroConfig> mappedAero; // explicit opt-in; defaults absent
 };
 
 struct AxleSnapshot {
@@ -134,6 +175,8 @@ struct ExtendedSnapshot {
     double worldXPositionM = 0;         // world X of the CG (display path; != arc length)
     double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
+    MappedAeroSample mappedAero;
+    MappedAeroStep mappedAeroStep;
 };
 
 struct WheelNormalLoads {
