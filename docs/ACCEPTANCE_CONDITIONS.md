@@ -100,7 +100,7 @@
 ## 5. 验收入口命令
 
 ```powershell
-.\tools\build.ps1                      # 原型构建 + 66 项 CTest（原53项 + REQ-004平面AeroMap接线13项；不等于科学验收）
+.\tools\build.ps1                      # 原型构建 + 103 项 CTest（原53 + AeroMap13 + 燃油12 + 后驱14 + 动态11；不等于科学验收）
 .\tools\build-sci.ps1                  # 科学扩展构建 + GoogleTest
 .\tools\build-msvc.ps1 -Component vtk  # VTK 帧预算基准（部署后运行）
 .\build\vehicle_desktop.exe --bench-dir V:\build\app-bench --bench-frames 600 --bench-size 1920x1080  # 应用场景帧预算

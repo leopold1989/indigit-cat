@@ -3,6 +3,7 @@
 #include "vehicle/lateral.hpp"
 #include "vehicle/simulation.hpp"
 #include "vehicle/aero.hpp"
+#include "vehicle/dynamic_fuel.hpp"
 #include <array>
 #include <optional>
 #include <string>
@@ -131,6 +132,8 @@ struct AxleSnapshot {
 };
 
 struct ExtendedSnapshot {
+    DynamicFuelSnapshot fuel = FuelNotSelected{};
+    bool engineThermalAndBoostSupported = true; // false for fixed-map-temperature Stage A
     // Common motion channel. drive/brake/rolling forces are torque/R equivalents,
     // NOT contact forces. Actual tire forces live in axles; source power is
     // sum(axle drive torque*axle wheel speed), and the residual includes wheel K.
@@ -141,6 +144,7 @@ struct ExtendedSnapshot {
     double relativeAirSpeedMps = 0;
     double airDensityKgM3 = 0;
     int gear = 1;
+    bool gearIndexApplicable = true; // dynamic fixed gear uses its frozen label, not this demo index
     ShiftPhase shiftPhase = ShiftPhase::Engaged;
     double boostFraction = 0;
     double engineTemperatureK = 313.15;
@@ -195,7 +199,9 @@ ExtendedConfig assumedExtendedDemo(Powertrain powertrain = Powertrain::Combustio
 class ExtendedExperiment {
   public:
     explicit ExtendedExperiment(ExtendedConfig config);
+    explicit ExtendedExperiment(DynamicFuelConfig config);
     const ExtendedConfig& config() const;
+    const DynamicFuelConfig& dynamicConfig() const;
     ExtendedSnapshot snapshot() const;
     void start();
     void pause();
@@ -204,7 +210,14 @@ class ExtendedExperiment {
     void advance(std::size_t steps);
 
   private:
-    ExtendedConfig config_;
+    template <class C>
+    void resetPolicy(const C&);
+    template <class C>
+    void stepPolicy(const C&);
+    std::optional<ExtendedConfig> config_;
+    std::shared_ptr<const DynamicFuelConfig> dynamic_;
+    std::optional<rwd::RwdFuelBridge> bridge_;
+    DynamicNumericalBound bound_{};
     ExtendedSnapshot current_;
     std::size_t acceptedSteps_ = 0;
     double shiftRemainingS_ = 0;
