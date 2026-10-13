@@ -17,7 +17,9 @@ add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
 target_link_libraries(vehicle_aero_import PUBLIC vehicle_core)
 target_include_directories(vehicle_aero_import PUBLIC adapters/aero)
 # Application assembly/recording depends on adapters, never the domain reverse.
-add_library(vehicle_application src/manifest.cpp src/dynamic_application.cpp)
+add_library(vehicle_application src/manifest.cpp src/dynamic_application.cpp src/dynamic_recording.cpp
+    adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp)
+target_include_directories(vehicle_application PUBLIC adapters/dynamic)
 target_link_libraries(vehicle_application PUBLIC vehicle_core vehicle_aero_import)
 if(MSVC)
     target_compile_options(vehicle_application PRIVATE /W4 /utf-8)
@@ -48,6 +50,24 @@ if(VEHICLE_DESKTOP)
 endif()
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(vehicle_dynamic_production_tests tests/dynamic_production_tests.cpp)
+    target_link_libraries(vehicle_dynamic_production_tests PRIVATE vehicle_application)
+    target_compile_definitions(vehicle_dynamic_production_tests PRIVATE
+        VEHICLE_DYNAMIC_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+        VEHICLE_BASELINE_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline/bmw-330i-sedan-rwd-2024-us.params")
+    foreach(name required_fields strict_json provenance_units canonical_optional uint64_exact domain_maps)
+        add_test(NAME dynamic_config.${name} COMMAND vehicle_dynamic_production_tests ${name})
+    endforeach()
+    foreach(name schema_ports replay_tamper frozen_input string_encoding io_failures path_ownership)
+        add_test(NAME dynamic_recording.${name} COMMAND vehicle_dynamic_production_tests ${name})
+    endforeach()
+    foreach(name strict unicode replay)
+        add_test(NAME dynamic_cli.${name} COMMAND "${CMAKE_COMMAND}"
+            "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DDATA=${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+            "-DBASELINE=${CMAKE_CURRENT_SOURCE_DIR}/data/baseline/bmw-330i-sedan-rwd-2024-us.params"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dynamic-cli-${name}" "-DSELECTOR=${name}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/dynamic_cli_test.cmake")
+    endforeach()
     add_executable(vehicle_dynamic_fuel_tests tests/dynamic_fuel_tests.cpp)
     target_link_libraries(vehicle_dynamic_fuel_tests PRIVATE vehicle_application)
     foreach(name initial_oracle dynamic_trace stage_quadrature bsfc_nodes_edges strict_domain_sources backdrive_dfco
@@ -167,7 +187,8 @@ file(GLOB_RECURSE VEHICLE_QUALITY_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/include/*.hpp" "${CMAKE_SOURCE_DIR}/tests/*.cpp"
     "${CMAKE_SOURCE_DIR}/adapters/aero/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/aero/*.hpp"
     "${CMAKE_SOURCE_DIR}/adapters/params/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/params/*.hpp"
-    "${CMAKE_SOURCE_DIR}/adapters/cycle/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/cycle/*.hpp")
+    "${CMAKE_SOURCE_DIR}/adapters/cycle/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/cycle/*.hpp"
+    "${CMAKE_SOURCE_DIR}/adapters/dynamic/*.cpp" "${CMAKE_SOURCE_DIR}/adapters/dynamic/*.hpp")
 if(CLANG_FORMAT_EXE)
     add_custom_target(format-check
         COMMAND "${CLANG_FORMAT_EXE}" --dry-run --Werror ${VEHICLE_QUALITY_SOURCES}

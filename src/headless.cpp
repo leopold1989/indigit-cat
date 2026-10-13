@@ -1,5 +1,6 @@
 #include "cycle_import.hpp"
 #include "vehicle/manifest.hpp"
+#include "vehicle/dynamic_recording.hpp"
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -47,6 +48,56 @@ std::string asciiArgument(const Character* argument) {
 template <class Character>
 int run(int argc, Character** argv) {
     try {
+        // Scan the entire native argument sequence before help or any old
+        // option parser can discard a conflicting new production intent.
+        const auto is = [](const Character* value, std::string_view token) {
+            std::size_t i = 0;
+            while (value[i] && i < token.size() && value[i] == static_cast<Character>(token[i]))
+                ++i;
+            return i == token.size() && !value[i];
+        };
+        bool dynamicIntent = false, replayIntent = false;
+        for (int i = 1; i < argc; ++i) {
+            dynamicIntent |= is(argv[i], "--dynamic-config") ||
+                             (is(argv[i], "--model") && i + 1 < argc && is(argv[i + 1], "dynamic"));
+            replayIntent |= is(argv[i], "--replay");
+        }
+        if (dynamicIntent) {
+            std::filesystem::path config, output;
+            bool model = false, haveConfig = false, haveOutput = false;
+            for (int i = 1; i < argc; ++i) {
+                const auto option = asciiArgument(argv[i]);
+                if (option != "--model" && option != "--dynamic-config" && option != "--output")
+                    throw std::invalid_argument("Dynamic intent forbids option " + option);
+                if (++i >= argc || !*argv[i])
+                    throw std::invalid_argument("Missing dynamic value for " + option);
+                if (option == "--model") {
+                    if (model || !is(argv[i], "dynamic"))
+                        throw std::invalid_argument("--model dynamic required exactly once");
+                    model = true;
+                } else if (option == "--dynamic-config") {
+                    if (haveConfig)
+                        throw std::invalid_argument("Duplicate --dynamic-config");
+                    haveConfig = true;
+                    config = std::filesystem::path(argv[i]);
+                } else {
+                    if (haveOutput)
+                        throw std::invalid_argument("Duplicate --output");
+                    haveOutput = true;
+                    output = std::filesystem::path(argv[i]);
+                }
+            }
+            if (!model || !haveConfig || !haveOutput)
+                throw std::invalid_argument("Dynamic run requires --model dynamic --dynamic-config path --output path");
+            auto prepared = vehicle::app::prepareDynamic(config);
+            const auto summary = vehicle::app::runDynamicToCsv(prepared, output);
+            std::cout << "Completed dynamic recording; scientific_validation=unvalidated; t=" << summary.simulatedTimeS << '\n';
+            return 0;
+        }
+        if (replayIntent) {
+            if (argc != 3 || !is(argv[1], "--replay") || !*argv[2])
+                throw std::invalid_argument("--replay requires exactly one manifest and no other options");
+        }
         vehicle::app::Options options;
         std::filesystem::path output, replayManifest, perfReport, cycleFile;
         bool cycleMode = false, simulationOptions = false;
@@ -66,6 +117,7 @@ int run(int argc, Character** argv) {
                              "vehicle_cli --replay file.csv.manifest.json  (recompute and compare, max normalized "
                              "difference <= 1e-6)\n"
                              "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
+                             "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
                              "  wheel-end energy, SI coefficients; no efficiency/regeneration/5-cycle adjustment;\n"
                              "  scientific_validation=unvalidated; cannot combine with simulation/replay options\n";
                 return 0;
@@ -162,6 +214,9 @@ int run(int argc, Character** argv) {
                   << summary.simulatedTimeS << " s, speed=" << summary.finalSpeedMps
                   << " m/s; output=" << std::string(utf8.begin(), utf8.end()) << " (+ .manifest.json)\n";
         return 0;
+    } catch (const vehicle::app::DynamicReplayError& error) {
+        std::cerr << "Dynamic replay MISMATCH: " << error.what() << '\n';
+        return 1;
     } catch (const std::invalid_argument& error) {
         std::cerr << "Configuration error: " << error.what() << '\n';
         return 2;
