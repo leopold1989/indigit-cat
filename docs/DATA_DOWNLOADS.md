@@ -52,6 +52,16 @@
 - `data/baseline/tesla-model3-rwd-2024-us.params` — Model 3 卡输入
 - `data/baseline/bmw-330i-sedan-rwd-2024-us.params` — 330i 卡输入（18 项缺失待 O-004/官方资料）
 
+### 4.1 BMW 官方气动参数（供 330i 参数补缺；O-007 顺带件）
+
+| 项 | 值 |
+|---|---|
+| 来源 | BMW 官方新闻资料页 PDF：`https://www.press.bmwgroup.com/canada/article/attachment/T0307390EN/448943`（3 Series 技术数据表） |
+| 官方值（G20 330i 两配置） | `Cx` Min 0.26 / 0.27；`Cx` Max 0.31；`Cx×A` 0.58–0.69 m²（另一配置 0.60–0.69）；`Stirnfläche`（迎风面积 A）= **2.22 m²** |
+| 用法 | `A_ref = 2.22 m²` 可直接入 `official_spec`；`Cd = (Cx×A)/A` 反除（0.58/2.22≈0.261，0.69/2.22≈0.311，与官方 Cx 区间自洽） |
+| 核实状态 | 数值经网络检索读出；**PDF 未落盘**，入参前须人工下载归档 `car-data/bmw/` + SHA-256（待 O-007 到位时一并处理） |
+| 红线说明 | 只取官方公开**标量参数**（Cx、A、外特性、final drive）；不下载/重建厂商几何或 CAD（`docs/EXTERIOR_DESIGN_IP.md`） |
+
 ## 5. O-005：Argonne Downloadable Dynamometer Database（D3）
 
 | 项 | 值 |
@@ -115,4 +125,4 @@ Import-Module ImportExcel   # Install-Module ImportExcel -Scope CurrentUser（�
 ## 8. 维护注
 
 - URL 更新责任：`vehicle-lead`（本文件属数据获取运维文档）；等级/证据归属由 twin-validation-pm 证据卡记录。
-- 新增 O 项（含 O-007 BMW 官方外特性/final drive、O-011 DrivAerNet++）到位后在本表追加行。
+- 新增 O 项（含 O-007 BMW 官方外特性/final drive——同源顺带取 `Cx`、`Cx×A`、`Stirnfläche`，见 §4.1；O-011 DrivAerNet++）到位后在本表追加行。
