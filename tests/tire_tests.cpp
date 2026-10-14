@@ -8,6 +8,7 @@
 
 namespace {
 using namespace vehicle::tire;
+// allow: SIZE_OK - task requires this standalone tire regression suite to remain self-contained.
 
 // Local helpers permit standalone verification without Qt/manifest builds.
 void require(bool value, const std::string& message) {
@@ -51,6 +52,140 @@ TireModel synthetic() {
             "OCD MF5.2 94f8fb187fb0ed22bba1d809bd74f66d1ff75af4 defaults"};
 }
 
+TireModel goldenModel() {
+    auto m = synthetic();
+    auto& p = m.parameters;
+    p.PDY3 = 0.8;
+    p.PEY5 = 0.3;
+    p.PKY5 = 0.2;
+    p.PKY6 = 0.7;
+    p.PKY7 = -0.1;
+    p.RBX3 = 1.2;
+    p.RBY4 = 2;
+    p.RVY6 = 7.5; // Nonzero additive SVyk, unlike OCD defaults.
+    return m;
+}
+
+void golden() {
+    const auto m = goldenModel();
+    // Independent DES-008 derivation: .omo/evidence/tire_golden_derive.py.
+    // Contact frame C, forces on vehicle at P [N]; assumed, not tire fidelity.
+    constexpr double scale = 1; // N; same declared scale for every force comparison.
+    struct Case { double Fz, kappa, alpha_public, gamma, Fx0, Fy0, Fx, Fy, Gxa, Gyk, SVyk; };
+    const Case cases[] = {
+        {4200, 0, 0.12, 0.21, 0, 3680.9357317326894, 0, 3680.9357317326894,
+         0.33028439361397177, 1, 0},
+        {2400, 0.08, 0, 0, 3145.1377877922723, -133.1442729505311,
+         3145.1377877922723, -83.506685943110682, 1, 0.68035886670414458, 7.0792007096599532},
+        {3900, 0.11, 0.09, 0.18, 5495.7908988030913, 3708.3667591476342,
+         3819.4565532604079, 3117.0694660627873, 0.69497850693195651,
+         0.79747391104860132, 159.74372304269681},
+        {2700, -0.07, -0.08, -0.16, -3477.9955613734242, -2601.5252139932122,
+         -2190.2723909867882, -1914.9907007124227, 0.62975134738868743,
+         0.76445275369055976, 73.752412920111084}};
+    for (const auto& c : cases) {
+        const double alpha_MF = -c.alpha_public;
+        near(long_force_pure_slip(m, c.Fz, c.kappa), c.Fx0, 1e-10, scale);
+        near(lat_force_pure_slip(m, c.Fz, alpha_MF, c.gamma), c.Fy0, 1e-10, scale);
+        const auto out = evaluate(m, c.Fz, c.kappa, c.alpha_public, c.gamma);
+        near(out.FxN, c.Fx, 1e-10, scale);
+        near(out.FyN, c.Fy, 1e-10, scale);
+        near(long_force_combined_slip(m, c.Fz, c.kappa, alpha_MF, 1, c.gamma), c.Gxa, 1e-10, 1);
+        // Fy0=0 isolates additive SVyk; difference at Fy0=1 isolates Gyk.
+        const double SVyk = lat_force_combined_slip(m, c.Fz, c.kappa, alpha_MF, 0, c.gamma);
+        near(SVyk, c.SVyk, 1e-10, scale);
+        near(lat_force_combined_slip(m, c.Fz, c.kappa, alpha_MF, 1, c.gamma) - SVyk,
+             c.Gyk, 1e-10, 1);
+    }
+}
+
+void combinedSlip() {
+    const auto m = goldenModel();
+    for (double gamma : {0.0, 0.18, -0.21}) {
+        for (double slip : {-0.11, 0.0, 0.09}) {
+            require(long_force_combined_slip(m, 3900, slip, 0, 1, gamma) == 1,
+                    "Gxa(alpha_MF=0) must equal 1 exactly");
+            require(lat_force_combined_slip(m, 3900, 0, slip, 1, gamma) == 1,
+                    "Gyk(kappa=0) must equal 1 exactly; SVyk=0");
+        }
+    }
+    // Shifted cosine normalization can exceed 1: no global force-reduction bound.
+    auto shifted = m;
+    shifted.parameters.RVY6 = 0; // Isolate Gyk from additive force.
+    const double Gyk = lat_force_combined_slip(shifted, 3000, 0.02, -0.08, 1, 0);
+    require(Gyk > 1, "shifted Gyk counterexample must remain above 1");
+}
+
+void pac02Smoke() {
+    // Parser/mapping smoke ONLY. Project Chrono sample: BSD-3-Clause (car-data/README.md:15).
+    // MISSING: PKY4-7, PEY5, PPY1-5, LKYG, combined R-block, PDX3.
+    // Retain explicit assumed synthetic values for missing fields; never infer fidelity.
+    // Unsupported: dimensions, vertical/contact, ranges, aligning/moment coefficients.
+    // PHY3 and PTY1-2 are mapped but unused by frozen steady-state formulas.
+    // Sample units are newton/radian, TYRESIDE='LEFT'; no automatic side mirroring.
+    auto m = synthetic();
+    m.sourceFrame = "Pac02 LEFT/newton/radian; smoke only, canonical interpretation assumed";
+    m.sourceSchema = "PAC2002 lateral overlay on explicit synthetic MF5.2; NOT fidelity";
+    struct Field { const char* key; double Parameters::*member; };
+    const Field fields[] = {
+        {"FNOMIN", &Parameters::FNOMIN}, {"LFZO", &Parameters::LFZO},
+        {"LCY", &Parameters::LCY}, {"LMUY", &Parameters::LMUY}, {"LEY", &Parameters::LEY},
+        {"LKY", &Parameters::LKY}, {"LHY", &Parameters::LHY}, {"LVY", &Parameters::LVY},
+        {"PCY1", &Parameters::PCY1}, {"PDY1", &Parameters::PDY1}, {"PDY2", &Parameters::PDY2},
+        {"PDY3", &Parameters::PDY3}, {"PEY1", &Parameters::PEY1}, {"PEY2", &Parameters::PEY2},
+        {"PEY3", &Parameters::PEY3}, {"PEY4", &Parameters::PEY4}, {"PKY1", &Parameters::PKY1},
+        {"PKY2", &Parameters::PKY2}, {"PKY3", &Parameters::PKY3}, {"PHY1", &Parameters::PHY1},
+        {"PHY2", &Parameters::PHY2}, {"PHY3", &Parameters::PHY3}, {"PVY1", &Parameters::PVY1},
+        {"PVY2", &Parameters::PVY2}, {"PVY3", &Parameters::PVY3}, {"PVY4", &Parameters::PVY4},
+        {"PTY1", &Parameters::PTY1}, {"PTY2", &Parameters::PTY2}};
+    // Required header whitelist: stdio declarations arrive through g++ stream headers.
+    std::string path = "car-data/chrono/Sedan_Pac02Tire.tir";
+    struct File {
+        std::FILE* handle;
+        ~File() { if (handle) std::fclose(handle); }
+    } file{std::fopen(path.c_str(), "r")};
+    if (!file.handle) {
+        const std::string source = __FILE__;
+        const auto slash = source.find_last_of("/\\");
+        path = source.substr(0, slash == std::string::npos ? 0 : slash + 1) + "../" + path;
+        file.handle = std::fopen(path.c_str(), "r");
+    }
+    require(file.handle != nullptr, "cannot read Pac02 fixture: " + path);
+    char buffer[1024];
+    int mapped = 0;
+    while (std::fgets(buffer, sizeof(buffer), file.handle)) {
+        std::string line(buffer);
+        const auto comment = line.find_first_of("$!");
+        if (comment != std::string::npos) line.erase(comment);
+        const auto equals = line.find('=');
+        if (equals == std::string::npos) continue;
+        std::string key;
+        std::istringstream(line.substr(0, equals)) >> key;
+        for (const auto& field : fields) {
+            if (key != field.key) continue;
+            double value;
+            std::istringstream input(line.substr(equals + 1));
+            require(bool(input >> value) && std::isfinite(value), "invalid Pac02 numeric field: " + key);
+            input >> std::ws;
+            require(input.eof(), "trailing Pac02 numeric data: " + key);
+            m.parameters.*field.member = value;
+            ++mapped;
+        }
+    }
+    require(!std::ferror(file.handle), "Pac02 fixture read failed");
+    require(mapped == 28, "Pac02 lateral mapping count");
+    near(m.parameters.FNOMIN, 4850);
+    near(m.parameters.LFZO, 0.81);
+    near(m.parameters.PDY3, -2.8821);
+    near(m.parameters.PKY1, -21.92);
+    validate(m);
+    for (double alpha_public : {-0.05, 0.05}) {
+        const auto out = evaluate(m, 4850, 0, alpha_public, 0);
+        require(std::isfinite(out.FxN) && std::isfinite(out.FyN), "finite Pac02 smoke output");
+        require(out.FyN * alpha_public > 0, "Pac02 smoke contact +Y/public alpha sign");
+    }
+}
+
 void analytic() {
     auto m = synthetic();
     auto& p = m.parameters;
@@ -77,6 +212,8 @@ void analytic() {
     }
     near(evaluate(m, Fz, 0, 0, 0).FxN, 0, 1e-10, scale);
     near(evaluate(m, Fz, 0, 0, 0).FyN, 0, 1e-10, scale);
+    golden();
+    combinedSlip();
 }
 
 void invalidInputs() {
@@ -152,6 +289,7 @@ void provenance() {
         require(std::isfinite(out.FxN) && std::isfinite(out.FyN), "finite evaluation");
         require(m.provenance == name, "evaluation must not mutate provenance");
     }
+    pac02Smoke();
 }
 } // namespace
 
@@ -161,7 +299,7 @@ int main(int argc, char** argv) {
             analytic();
             invalidInputs();
             provenance();
-            std::cout << "analytic, invalid_inputs, provenance passed (UNVALIDATED tire)\n";
+            std::cout << "analytic, invalid_inputs, provenance, golden, combined_slip, pac02_smoke passed (UNVALIDATED tire)\n";
             return 0;
         }
         require(argc == 2, "expected zero arguments or one case name");
@@ -172,6 +310,12 @@ int main(int argc, char** argv) {
             invalidInputs();
         else if (name == "provenance")
             provenance();
+        else if (name == "golden")
+            golden();
+        else if (name == "combined_slip")
+            combinedSlip();
+        else if (name == "pac02_smoke")
+            pac02Smoke();
         else
             throw std::invalid_argument("unknown case " + name);
         std::cout << name << " passed (UNVALIDATED tire)\n";
