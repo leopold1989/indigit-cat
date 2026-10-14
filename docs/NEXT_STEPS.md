@@ -246,7 +246,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 |---|---|---|
 | PR #13 | `docs/reviews/REV-004.md` 记录独立工程复核 **APPROVE**、无 blockers；2026-10-15 直接查询 [PR #13](https://github.com/leopold1989/indigit-cat/pull/13) 仍为 OPEN、mergedAt=null | 未合并；APPROVE 是 REV-004 文档内的工程结论，不是 GitHub 正式审批或科学验收 |
 | 5 个原始文件恢复 | D3 `62005011/12/19/21 Test Data.txt` 与 DrivAerNet `DrivAerNetPlusPlus_CarDesign_Areas.csv` 按 CRLF 恢复；本轮直接重算两目录 `SHA256SUMS.txt`，**11/11 匹配**。EPA UDDS/HWFET 与 2024 Test Car List 原件另与 `docs/DATA_DOWNLOADS.md` §2.1 SHA 逐项匹配 | 关闭原字节散列不符的当前阻塞，不追改历史观察；身份、参数转录、许可、方法与整车验证仍未核准 |
-| `data.*` 校验入口 | `CMakeLists.txt` 已注册 `data.checksums`、`data.tamper`、`data.missing`、`data.malformed`，入口为 `vehicle_data_checksum` 与 `tests/data_checksum_test.cmake`；运行方式 `ctest --test-dir <对应构建目录> -R '^data\.' --output-on-failure` | 本轮只核对接线与原件散列，不声称重跑这四项 CTest，也不升级科学状态 |
+| `data.*` 校验入口 | `CMakeLists.txt` 已注册 `data.checksums`、`data.tamper`、`data.missing`、`data.malformed`、`data.traversal`（1 正向 + 4 负向，共 5 用例），入口为 `vehicle_data_checksum` 与 `tests/data_checksum_test.cmake`；运行方式 `ctest --test-dir <对应构建目录> -R '^data\.' --output-on-failure` | 本轮只核对接线与原件散列，不声称重跑这五项 CTest，也不升级科学状态 |
 | ACC 修订草案 | `docs/requirements/prd-revision-drafts/ACC-REV-002-graylist.md`（当前 v0.1）列黑/灰/白名单与止损规则；`ACC-REV-001-near-acceptance-claim-class.md` **v0.2** 增补“区间一致（未验证）”声明档 | 均待用户文本签批；方向批准不等于文本生效，区间覆盖不等于 ≤5% 通过 |
 | 代理车预登记 | `docs/evidence/EVD-005-proxy-method.md`、`docs/design/DES-010.md`、`docs/requirements/REQ-016.md` 已形成 2020 D3 双电机长续航代理车的方法/能力/需求交接 | 已由 REV-007 独立复核 APPROVE（2026-10-15）；未实现、未运行；代理车结果不能转作 2024 RWD 基线验证 |
 | 许可账本 | `docs/evidence/status-change-drafts/LICENSE-LEDGER-001.md` 已登记第三方许可与干净 Windows 验收缺口 | 草案，许可材料与干净机证据仍待核，不是外发放行 |
