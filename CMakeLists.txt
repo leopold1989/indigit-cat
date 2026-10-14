@@ -38,6 +38,8 @@ target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
 target_link_libraries(vehicle_baseline_params PUBLIC vehicle_application)
 add_executable(vehicle_cli src/headless.cpp)
 target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_cycle_import)
+add_executable(vehicle_data_checksum src/data_checksum.cpp)
+target_link_libraries(vehicle_data_checksum PRIVATE vehicle_application)
 if(MINGW)
     target_link_options(vehicle_cli PRIVATE -municode)
 endif()
@@ -110,6 +112,15 @@ endif()
 include(CPack)
 include(CTest)
 if(BUILD_TESTING)
+    add_test(NAME data.checksums COMMAND vehicle_data_checksum --root "${CMAKE_CURRENT_SOURCE_DIR}")
+    foreach(mode tamper missing malformed)
+        add_test(NAME data.${mode} COMMAND "${CMAKE_COMMAND}"
+            "-DCHECKSUM=$<TARGET_FILE:vehicle_data_checksum>"
+            "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/data-checksum-${mode}"
+            "-DMODE=${mode}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/data_checksum_test.cmake")
+    endforeach()
     add_executable(vehicle_tire_tests tests/tire_tests.cpp)
     target_link_libraries(vehicle_tire_tests PRIVATE vehicle_core)
     foreach(name analytic invalid_inputs provenance)
