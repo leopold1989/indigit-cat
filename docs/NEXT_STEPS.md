@@ -8,7 +8,7 @@
 
 | 维度 | 2026-10-14 执行事实 | 工件 / 核对依据与限制 |
 |---|---|---|
-| PR #11 工程收口 | 已合并到 main，合并提交 `a66b6325c0b97fee8a7788526cc5c337b96762d8`；合并前独立 Kimi 工程复核未发现具体阻塞 | `.omo/evidence/pr11-p01-delivery-code-review.md`：CLEAR / APPROVE / blockers none；[PR #11](https://github.com/leopold1989/indigit-cat/pull/11)。仅工程结论，非科学验收 |
+| PR #11 工程收口 | 已合并到 main，合并提交 `a66b6325c0b97fee8a7788526cc5c337b96762d8`；合并前独立 Kimi 工程复核未发现具体阻塞 | `docs/reviews/REV-003.md`：CLEAR / APPROVE / blockers none；[PR #11](https://github.com/leopold1989/indigit-cat/pull/11)。仅工程结论，非科学验收 |
 | CI 绑定 | run `38430894515` 在 head `7be82268d0e54a839e1f03d4e1aa59c1bd5f55d3` 报告 141/141、0 failed | 同上复核记录及[原始运行](https://github.com/leopold1989/indigit-cat/actions/runs/38430894515)；P0-8 重新读取 head/conclusion/原日志，未重跑构建。此结果不为后来的轮胎模块或本周期整树背书 |
 | 本地 main 与整合 | 2026-10-14 本地 main fast-forward 到 `2881d7c53a62321df160e723b2f60239bb153eca`；本周期分支已包含此基线 | `git reflog show main --date=iso`、`git log`；`docs/design/DES-009.md` 编号核查亦记录 main `2881d7c`。轮胎 S0 已随 main 带入，合同为 `docs/requirements/REQ-014.md`、`docs/design/DES-008.md`；独立力律求值不等于已接整车或真实轮胎验证 |
 | 数据落地 | main 同时带入 Argonne D3 子集（4 个 Extended TXT + XLSX summary）及 DrivAerNet 3 CSV + train/val/test splits | `docs/DATA_DOWNLOADS.md` §5/§7、`car-data/argonne-d3/raw/`、`car-data/drivaernet/`；O-005 部分下载，全量仍缺；O-011 下载已解决，转换/核准仍开放。当前 checkout 的4个D3 TXT及Areas CSV与各自SHA256SUMS原字节散列不符，不能据下载记录认证原件保真，见下方阻塞账本 |
@@ -20,7 +20,7 @@
 
 | 项 | 实际处置 | 工件路径与观察 | 等待原因 / 下一触发 |
 |---|---|---|---|
-| P0-1 当前工程交付收口 | **完成工程收口** | `.omo/evidence/pr11-p01-delivery-code-review.md`；PR #11 → `a66b632`，CI `38430894515` 的141/141绑定 `7be8226`；本地main已快进 `2881d7c` | 工程收口不解除实车数据、方法或科学门 |
+| P0-1 当前工程交付收口 | **完成工程收口** | `docs/reviews/REV-003.md`；PR #11 → `a66b632`，CI `38430894515` 的141/141绑定 `7be8226`；本地main已快进 `2881d7c` | 工程收口不解除实车数据、方法或科学门 |
 | P0-2 方法口径清理 | **完成修订与跨家族增量复核；未冻结** | `docs/evidence/EVD-003-method-draft.md`：v0.2 → v0.2.1；`docs/reviews/REV-001.md`：NEEDS-CHANGE，0 critical/0 high、6 medium；`docs/reviews/REV-002.md`：6 medium及2 low均解决，APPROVE仅限增量 | UNFROZEN保持；正式方法批准与独立科学把关仍缺。增量通过不追溯改草案正文的历史自查状态 |
 | P0-3 官方身份与数据缺口核准 | **完成逐字段草案与阻塞交接；未核准输入** | `docs/evidence/status-change-drafts/EPA-SOURCE-003.md` G01–G10：Tesla标签→试验组→报告试验车/config/CD事件有部分官方链；drive mode、3R024/3R124冲突及事件轮胎未解；BMW label efid与试验组不匹配 | ETW、Target/Set、AC/DC、逐文件许可仍开放；§5外部联系请求为DRAFT / UNSENT，须明确发送授权及官方回复 |
 | P0-4 可执行验证路径与预登记 | **完成预登记草案和循环复核记录；未获科学运行授权** | `docs/evidence/status-change-drafts/VALIDATION-PATH-003.md`：D0–D8封存表、13条NOT-RUNNABLE候选路径；`docs/evidence/status-change-drafts/CYCLE-A5-003.md`：独立精确分数复算一致，GIF/PNG像素复查零差 | A5仅公布显示精度一致；未舍入官方距离/舍入规则、可信构建来源及真实路径仍缺；车辆结论保持「未验证」 |
