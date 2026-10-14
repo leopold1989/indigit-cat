@@ -1191,8 +1191,11 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     }
     if (structure) {
         p.setPen(QColor("#f3c47b"));
-        p.drawText(QRectF(24, airflow ? 133 : 94, 310, 82), Qt::TextWordWrap, electric ? QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据") : ext ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数")
-                                                                                                                                                                               : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
+        const bool dynamicMechanical = ext && !ext->gearIndexApplicable &&
+                                       !std::holds_alternative<vehicle::FuelNotSelected>(ext->fuel);
+        p.drawText(QRectF(24, airflow ? 133 : 94, 310, 82), Qt::TextWordWrap, dynamicMechanical ? QStringLiteral("假设机械源 / 固定后驱示意\n无发动机热 / boost；非直六或涡轮模型\n右舵座舱 / 悬架几何非工程数据") : electric                      ? QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据")
+                                                                                                                                                                                                                 : ext && ext->gearIndexApplicable ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数")
+                                                                                                                                                                                                                                                   : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
     }
 
     const int legendY = h - 139;
@@ -1220,14 +1223,15 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
         p.drawText(w - tw, ty + 19, QStringLiteral("THERMAL · 快照读数 / 教学色标"));
         p.drawText(w - tw, ty + 40, QStringLiteral("前轴轮胎  ") + (ext ? temperatureText(ext->axles[0].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
         p.drawText(w - tw, ty + 60, QStringLiteral("后轴轮胎  ") + (ext ? temperatureText(ext->axles[1].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
-        p.drawText(w - tw, ty + 80, QStringLiteral("发动机  ") + (electric ? QStringLiteral("不可用 / EV (无 ICE)") : ext ? temperatureText(ext->engineTemperatureK)
-                                                                                                                          : QStringLiteral("不可用 / no thermal model")));
+        p.drawText(w - tw, ty + 80, QStringLiteral("发动机  ") + (ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("不支持 / 固定地图非热解") : electric ? QStringLiteral("不可用 / EV (无 ICE)")
+                                                                                                                                                        : ext        ? temperatureText(ext->engineTemperatureK)
+                                                                                                                                                                     : QStringLiteral("不可用 / no thermal model")));
         for (int i = 0; i < 70; ++i) {
             const double k = 293.15 + 80. * i / 69;
             p.fillRect(QRectF(w - tw + i * 3, ty + 90, 3, 5), qcolor(temperatureColor(k)));
         }
         p.setPen(QColor("#b7cddd"));
-        p.drawText(w - tw, ty + 110, QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C"));
+        p.drawText(w - tw, ty + 110, ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("胎 20 / 60 / 100 °C · 无发动机热解") : QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C"));
         p.drawText(w - tw, ty + 124, QStringLiteral("色环/等值线非发光、烟气或安全阈值"));
         if (validMotion && ext) {
             for (std::size_t axle = 0; axle < 2; ++axle) {
@@ -1730,9 +1734,9 @@ void VehicleScene::paintGL() {
     drawContactShadows();
     using Cache = RenderCache;
     if (showStructure) {
-        renderCache_->call(electric ? Cache::EvStructure : ext ? Cache::AwdStructure
-                                                               : Cache::RwdStructure);
-        if (!electric && showThermal && ext && validTemperature(ext->engineTemperatureK)) {
+        renderCache_->call(electric ? Cache::EvStructure : ext && ext->gearIndexApplicable ? Cache::AwdStructure
+                                                                                           : Cache::RwdStructure);
+        if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK)) {
             material(temperatureColor(ext->engineTemperatureK, true), 52);
             renderCache_->call(Cache::Heat);
         }
@@ -1766,7 +1770,7 @@ void VehicleScene::paintGL() {
         for (std::size_t axle = 0; axle < 2; ++axle)
             for (double y : {-wheelY, wheelY})
                 drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
-        if (!electric && validMotion)
+        if (!electric && validMotion && ext->engineThermalAndBoostSupported)
             drawEngineThermal(s.timeS, ext->engineTemperatureK);
     }
     if (showAirflow && validMotion)

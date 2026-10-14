@@ -110,6 +110,13 @@ endif()
 include(CPack)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(vehicle_dynamic_session_tests tests/dynamic_session_tests.cpp)
+    target_link_libraries(vehicle_dynamic_session_tests PRIVATE vehicle_application)
+    target_compile_definitions(vehicle_dynamic_session_tests PRIVATE
+        VEHICLE_DYNAMIC_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+    foreach(name lifecycle mixed_d1 mixed_d2 frozen_reset capacity allocation_failure solver_failure entry_compat file_failure)
+        add_test(NAME dynamic_session.${name} COMMAND vehicle_dynamic_session_tests ${name})
+    endforeach()
     add_executable(vehicle_dynamic_production_tests tests/dynamic_production_tests.cpp)
     target_link_libraries(vehicle_dynamic_production_tests PRIVATE vehicle_application)
     target_compile_definitions(vehicle_dynamic_production_tests PRIVATE
