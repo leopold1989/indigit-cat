@@ -1,6 +1,7 @@
 #include "vehicle/tire.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <string>
 #include <stdexcept>
 #include <iostream>
@@ -68,7 +69,7 @@ TireModel goldenModel() {
 
 void golden() {
     const auto m = goldenModel();
-    // Independent DES-008 derivation: .omo/evidence/tire_golden_derive.py.
+    // Independent DES-008 derivation: tools/tire_golden_derive.py.
     // Contact frame C, forces on vehicle at P [N]; assumed, not tire fidelity.
     constexpr double scale = 1; // N; same declared scale for every force comparison.
     struct Case { double Fz, kappa, alpha_public, gamma, Fx0, Fy0, Fx, Fy, Gxa, Gyk, SVyk; };
@@ -116,6 +117,34 @@ void combinedSlip() {
     require(Gyk > 1, "shifted Gyk counterexample must remain above 1");
 }
 
+void combinedDenominator() {
+    auto m = synthetic();
+    auto& p = m.parameters;
+    p.RBX1 = p.RBY1 = p.LXAL = p.LYKA = 1;
+    p.RBX2 = p.RBY2 = p.RBY3 = 0;
+    p.RCX1 = p.RCY1 = 2;
+    p.REX1 = p.REX2 = p.REY1 = p.REY2 = p.RHY2 = 0;
+    p.RVY6 = 0; // Isolate Gyk from the additive force.
+    // B=1, C=2, E=0, shift=1 gives phase=2*atan(1), rounded pi/2.
+    // cos(rounded pi/2) is NOT zero. The exact-zero G guard has no finite
+    // binary64 root with ordinary libm: cosine roots are odd multiples of
+    // irrational pi/2, not representable doubles. Do not invent an epsilon
+    // or count an earlier phase overflow rejection as zero-G coverage.
+    for (double shift : {std::nextafter(1.0, 0.0), 1.0, std::nextafter(1.0, 2.0)}) {
+        p.RHX1 = p.RHY1 = shift;
+        const double normalizer = std::cos(2 * std::atan(shift));
+        require(std::isfinite(normalizer) && normalizer != 0,
+                "rounded pi/2 G normalizer must remain finite and nonzero");
+        validate(m); // Structural validation cannot reject state-dependent G.
+        require(long_force_combined_slip(m, 3000, 0, 0, 1, 0) == 1,
+                "nonzero near-root Gxa normalizer must not be epsilon-rejected");
+        require(lat_force_combined_slip(m, 3000, 0, 0, 1, 0) == 1,
+                "nonzero near-root Gyk normalizer must not be epsilon-rejected");
+    }
+    std::cout << "Gxa0=Gyk0 at phase=2*atan(1): " << std::cos(2 * std::atan(1.0))
+              << " (nonzero; exact-zero rejection unreachable)\n";
+}
+
 void pac02Smoke() {
     // Parser/mapping smoke ONLY. Project Chrono sample: BSD-3-Clause (car-data/README.md:15).
     // MISSING: PKY4-7, PEY5, PPY1-5, LKYG, combined R-block, PDX3.
@@ -138,7 +167,6 @@ void pac02Smoke() {
         {"PHY2", &Parameters::PHY2}, {"PHY3", &Parameters::PHY3}, {"PVY1", &Parameters::PVY1},
         {"PVY2", &Parameters::PVY2}, {"PVY3", &Parameters::PVY3}, {"PVY4", &Parameters::PVY4},
         {"PTY1", &Parameters::PTY1}, {"PTY2", &Parameters::PTY2}};
-    // Required header whitelist: stdio declarations arrive through g++ stream headers.
     std::string path = "car-data/chrono/Sedan_Pac02Tire.tir";
     struct File {
         std::FILE* handle;
@@ -298,8 +326,9 @@ int main(int argc, char** argv) {
         if (argc == 1) {
             analytic();
             invalidInputs();
+            combinedDenominator();
             provenance();
-            std::cout << "analytic, invalid_inputs, provenance, golden, combined_slip, pac02_smoke passed (UNVALIDATED tire)\n";
+            std::cout << "analytic, invalid_inputs, provenance, golden, combined_slip, combined_denominator, pac02_smoke passed (UNVALIDATED tire)\n";
             return 0;
         }
         require(argc == 2, "expected zero arguments or one case name");
@@ -314,6 +343,8 @@ int main(int argc, char** argv) {
             golden();
         else if (name == "combined_slip")
             combinedSlip();
+        else if (name == "combined_denominator")
+            combinedDenominator();
         else if (name == "pac02_smoke")
             pac02Smoke();
         else
