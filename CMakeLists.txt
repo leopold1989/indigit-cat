@@ -121,6 +121,12 @@ if(BUILD_TESTING)
             "-DMODE=${mode}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/data_checksum_test.cmake")
     endforeach()
+    add_test(NAME data.traversal COMMAND "${CMAKE_COMMAND}"
+        "-DCHECKSUM=$<TARGET_FILE:vehicle_data_checksum>"
+        "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/data-checksum-traversal"
+        "-DMODE=traversal"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/data_checksum_test.cmake")
     add_executable(vehicle_tire_tests tests/tire_tests.cpp)
     target_link_libraries(vehicle_tire_tests PRIVATE vehicle_core)
     foreach(name analytic invalid_inputs provenance)
