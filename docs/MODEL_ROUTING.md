@@ -179,3 +179,65 @@ copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
 - JSONL 实际事件中，两个子代理的 `subagent.started` / `subagent.configured` / `subagent.completed` 均匹配：`requirements-analyst` → `grok-4.7/high`、`twin-validation-pm` → `grok-4.7/high`。父代理读取两项结果后退出 0，未改变项目文件。
 - 本轮只证明发现和派发，不是完整开发流水线验收或科学验证。模板中文在冒烟返回中出现乱码，中文读取/输出编码需另行核查；不将该输出作为正式证据卡。
 - 本轮没有修改物理、数值、测试或 UI；跳过 simulation-reviewer。编排规则仍需所有者审核，不把编排者自检当作独立复核。
+
+## 9. Codex / LazyCodex 编排配置（2026-10-14）
+
+第 1–8 节是 Copilot CLI 的原生 agent 分工。本节记录 Codex 侧用 LazyCodex（omo 插件 5.1.32）实现的同类分工：角色名是 LazyCodex 原生角色，模型从 Codex 的 `opencodex-catalog.json` enabled 目录中选取。用户要求编排用 `gpt-6-astra` 保证质量，其余工作按已有模型目录下沉分配。
+
+### 9.1 配置位置与生效方式
+
+| 项 | 位置 | 说明 |
+|---|---|---|
+| 角色路由 | `D:\数字汽车\.omo\omo.jsonc` | 项目级配置，`[codex].agents.<角色>` 覆盖；`.omo/` 已在 `.gitignore` 中，只在本机生效 |
+| 编排器模型 | `%CODEX_HOME%\config.toml` 根设置 | Codex 主会话就是 LazyCodex 的协调者，设为 `gpt-6-astra` |
+| 落盘结果 | `%CODEX_HOME%\agents\*.toml`、`.lazycodex-agent-models.json` | 由 omo bootstrap 供给写入，运行时不再读 `omo.jsonc` |
+
+`omo.jsonc` 只在 omo 的 bootstrap 供给流程里被消费（`components/bootstrap/dist/cli.js` 的 `linkBundledAgentsStep` → `applyAgentOverride`）。改完必须重跑一次供给，否则已安装的 agent 定义不变。工作目录为本仓库，用 Codex 自带的 Node：
+
+```powershell
+$env:PLUGIN_ROOT = "$env:USERPROFILE\.codex\plugins\cache\sisyphuslabs\omo\5.1.32"
+$env:PLUGIN_DATA = "$env:USERPROFILE\.codex\plugins\data\omo-sisyphuslabs"
+$env:CODEX_HOME  = "$env:USERPROFILE\.codex"
+node "$env:PLUGIN_ROOT\components\bootstrap\dist\cli.js" worker --once
+```
+
+### 9.2 角色与模型
+
+| LazyCodex 角色 | 模型 | 强度 | 职责与理由 |
+|---|---|---|---|
+| 编排器（Codex 主会话） | `gpt-6-astra` | high（计划模式 xhigh） | 任务拆分、依赖与所有权判断、结果整合；按用户要求用最强模型保证质量 |
+| `plan` | `gpt-6.1-sol` | high | 设计尚未收敛时的规划顾问，产出可执行计划 |
+| `explorer` | `gpt-6-luna` | low | 只读代码定位，低成本高频 |
+| `librarian` | `gpt-6-luna` | medium | 外部文档与开源实现研究 |
+| `lazycodex-worker-low` | `gpt-6-luna` | low | 单点修复、样板、配置类小改动 |
+| `lazycodex-worker-medium` | `gpt-6.1-sol` | medium | 既有层次内的常规功能 |
+| `lazycodex-worker-high` | `gpt-6.1-sol` | high | 大改动、跨模块重构 |
+| `default`（未指定角色的回退） | `gpt-6.1-sol` | medium | 由 `worker-medium` 派生，不能单独覆盖 |
+| `metis` | `github-copilot/grok-4.7` | high | 计划前的矛盾、歧义与执行风险分析 |
+| `momus` | `github-copilot/kimi-k3` | high | 计划可执行性复核 |
+| `lazycodex-code-reviewer` | `github-copilot/kimi-k3` | high | 代码与测试的独立复核（把关 1） |
+| `lazycodex-gate-reviewer` | `github-copilot/grok-4.7` | high | 交付前的最终把关复核（把关 2） |
+| `lazycodex-qa-executor` | `gpt-6.1-sol` | high | 真实场景手动 QA 与证据记录 |
+| `lazycodex-clone-fidelity-reviewer` | `github-copilot/kimi-k3` | high | 克隆与设计保真复核 |
+
+### 9.3 与独立性规则的关系
+
+设计与实现（`plan`、`worker-*`、`qa-executor`、`default`）都在 GPT 家族；`lazycodex-code-reviewer`（Kimi K3）和 `lazycodex-gate-reviewer`（Grok 4.7）都不与实现同家族，两道把关之间也不同家族，符合 AGENTS.md 第 5 节。
+
+主会话的 `gpt-6-astra` 同属 GPT 家族，因此编排者自检不算独立复核；对外的精度表述仍必须先有 `twin-validation-pm` 的证据卡。
+
+这是可用性与成本的分配，不是质量基准测试结果。模型之间意见一致不能替代解析测试、收敛研究和试验数据。
+
+### 9.4 本轮证据与限制
+
+写入 `.omo/omo.jsonc` 后重跑一次 bootstrap 供给，`%CODEX_HOME%\agents\*.toml` 与 `.lazycodex-agent-models.json` 按上表改写，共 12 个角色。
+
+会话内的 `spawn_agent` 角色目录实时报告各角色的模型与强度：explorer → gpt-6-luna/low、librarian → gpt-6-luna/medium、plan → gpt-6.1-sol/high、metis → grok-4.7/high、momus → kimi-k3/high、worker-low → gpt-6-luna/low、worker-medium → gpt-6.1-sol/medium、worker-high → gpt-6.1-sol/high、code-reviewer → kimi-k3/high、clone-fidelity-reviewer → kimi-k3/high、qa-executor → gpt-6.1-sol/high、gate-reviewer → grok-4.7/high、default → gpt-6.1-sol/medium，并标注这些设置不可在调用时更改，即确实来自角色定义。这验证了路由配置被 Codex 读取，不等于已经做过质量评估。
+
+根模型改为 `gpt-6-astra`、`model_context_window = 600000`、`model_reasoning_effort = "high"`、`plan_mode_reasoning_effort = "xhigh"`，与插件管理的 `model-catalog.json` 当前档一致，避免后续供给把根模型判为待迁移配置。`model_context_window` 在 Codex 二进制中存在（26 处），不是未知键。
+
+根模型是用户级改动，影响本账号的所有项目；备份为 `%CODEX_HOME%\config.toml.backup-before-lazycodex-routing-20261014`，要回退可恢复该文件。
+
+本轮没有运行车辆仿真、C++ 构建或科学精度验证，也没有测量耗时或成本变化；不给更快或更好的量化结论。
+
+改动留在工作区，与仓库里已有的其他在途改动分开，由所有者决定是否入库。
