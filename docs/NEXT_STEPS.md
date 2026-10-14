@@ -217,13 +217,38 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 
 ### 本轮事实与结论边界
 
+### 每任务状态与阶段结算（T13）
+
+下表 PASS 仅表示本轮分配的有界任务交付完成；草案、预登记、工程运行和交接均不构成科学验收，也不使待签文本生效。证据路径相对本工作树；既有运行结果按其固定源码与场景记录，不为当前整树背书。
+
+| 任务 | 状态 | 一句话证据与路径 |
+|---|---|---|
+| 1 | PASS | PR #13 的状态、head 与检查结果已核对，独立工程复核记录为 APPROVE；见 `build/evidence-delivery-next-20261014/task-1-pr.json`、`docs/reviews/REV-004.md`，合并决定仍待所有者。 |
+| 2 | PASS | 五个原始文件字节恢复及散列核对已交付；见 `build/evidence-delivery-next-20261014/task-2/` 与 `car-data/argonne-d3/raw/SHA256SUMS.txt`、`car-data/drivaernet/SHA256SUMS.txt`，不核准身份或许可。 |
+| 3 | PASS | `data.*` 正常散列与篡改、缺失、清单错误场景的校验入口及验收输出已交付；见 `build/evidence-delivery-next-20261014/task-3/acceptance.txt`、`build/evidence-delivery-next-20261014/task-3/ctest-ok.txt`。 |
+| 4 | PASS | 黑/灰/白名单及“区间一致（未验证）”声明草案完成文档自检；见 `docs/requirements/prd-revision-drafts/ACC-REV-002-graylist.md`、`docs/requirements/prd-revision-drafts/ACC-REV-001-near-acceptance-claim-class.md`、`build/evidence-delivery-next-20261014/task-4-review.md`，文本待签批。 |
+| 5 | PASS | D3 四试验字段/时基盘点、代理车预登记与能力缺口交接已落盘；见 `build/evidence-delivery-next-20261014/task-5/inventory.md`、`docs/evidence/EVD-005-proxy-method.md`、`docs/design/DES-010.md`、`docs/requirements/REQ-016.md`，未运行真实对照。 |
+| 6 | NOT-STARTED | G2–G6 未获逐项签批，替代参数任务未启动；依据 `docs/requirements/prd-revision-drafts/ACC-REV-002-graylist.md` 灰名单批准栏，不以方向批准代替逐项授权。 |
+| 7 | PASS | 固定源码中性包、148/148 CTest、导出/重放/篡改拒绝及 GUI 工程证据已交付；见 `build/evidence-delivery-next-20261014/package/REPORT.md`、`build/evidence-delivery-next-20261014/package/evidence-ledger.json`；format-check 预存失败转 [issue #14](https://github.com/leopold1989/indigit-cat/issues/14)，包其余门全过，格式门仍未通过。 |
+| 8 | PASS | 第三方许可账本及干净机操作交接完成；见 `docs/evidence/status-change-drafts/LICENSE-LEDGER-001.md`、`build/evidence-delivery-next-20261014/task-8/task-8-check.txt`；干净机 **NOT-RUN**，按 O-007 交接环境/权限，许可仍待核。 |
+| 9 | PASS | 数据请求草案与 EPA 缺口复查表完成；见 `docs/evidence/status-change-drafts/DATA-REQUEST-001.md`、`docs/evidence/status-change-drafts/EPA-SOURCE-003.md`、`build/evidence-delivery-next-20261014/task-9-check.txt`，请求保持 DRAFT / UNSENT。 |
+| 10 | PASS | 数据缺失止损安排与本轮事实纠偏已记录；见本节、`docs/STRATEGY.md`、`docs/requirements/REQ-003.md`、`build/evidence-delivery-next-20261014/task-10-check.txt`，未授权外部联系或放宽冻结门槛。 |
+| 11 | PASS | CFD 资源清单与外部任务失败契约需求完成文档自检；见 `docs/design/DES-009.md`、`docs/requirements/REQ-017.md`、`build/evidence-delivery-next-20261014/task-11-fix.txt`，未实现或执行 CFD 科学运行。 |
+| 12 | PASS | 证据卡模板已补齐“区间一致（未验证）”声明字段及 ≤5% 边界；见 `docs/evidence/TEMPLATE.md`、`build/evidence-delivery-next-20261014/task-12-check.txt`，G11 文本待签批。 |
+
+**T13＝本轮结算**：本状态表与 `docs/OWNER_ACTIONS.md` 的 O-013 构成本次阶段交接；自检工件为 `build/evidence-delivery-next-20261014/task-13-check.txt`。下一触发条件为用户逐项签批 **G2–G6 / G14**，以及 **G8 / G11 / G13 文本签批**；签批须按灰名单批准栏逐项留痕。PR #13 与本分支 PR 的合并均需用户明确同意，任务 PASS 不授权合并。
+
+本次只做两文件文档结算，跳过需求设计、物理/数值设计、代码实现、构建测量及两道独立把关；文档自检不替代独立复核或科学验收，流程文件仍由用户审核。
+
+### 既有事实明细
+
 | 事项 | 本轮核对与交付 | 限制 / 下一触发 |
 |---|---|---|
 | PR #13 | `docs/reviews/REV-004.md` 记录独立工程复核 **APPROVE**、无 blockers；2026-10-15 直接查询 [PR #13](https://github.com/leopold1989/indigit-cat/pull/13) 仍为 OPEN、mergedAt=null | 未合并；APPROVE 是 REV-004 文档内的工程结论，不是 GitHub 正式审批或科学验收 |
 | 5 个原始文件恢复 | D3 `62005011/12/19/21 Test Data.txt` 与 DrivAerNet `DrivAerNetPlusPlus_CarDesign_Areas.csv` 按 CRLF 恢复；本轮直接重算两目录 `SHA256SUMS.txt`，**11/11 匹配**。EPA UDDS/HWFET 与 2024 Test Car List 原件另与 `docs/DATA_DOWNLOADS.md` §2.1 SHA 逐项匹配 | 关闭原字节散列不符的当前阻塞，不追改历史观察；身份、参数转录、许可、方法与整车验证仍未核准 |
 | `data.*` 校验入口 | `CMakeLists.txt` 已注册 `data.checksums`、`data.tamper`、`data.missing`、`data.malformed`，入口为 `vehicle_data_checksum` 与 `tests/data_checksum_test.cmake`；运行方式 `ctest --test-dir <对应构建目录> -R '^data\.' --output-on-failure` | 本轮只核对接线与原件散列，不声称重跑这四项 CTest，也不升级科学状态 |
 | ACC 修订草案 | `docs/requirements/prd-revision-drafts/ACC-REV-002-graylist.md`（当前 v0.1）列黑/灰/白名单与止损规则；`ACC-REV-001-near-acceptance-claim-class.md` **v0.2** 增补“区间一致（未验证）”声明档 | 均待用户文本签批；方向批准不等于文本生效，区间覆盖不等于 ≤5% 通过 |
-| 代理车预登记 | `docs/evidence/EVD-005-proxy-method.md`、`docs/design/DES-010.md`、`docs/requirements/REQ-016.md` 已形成 2020 D3 双电机长续航代理车的方法/能力/需求交接 | 草案或能力盘点，未经独立复核；未实现、未运行；代理车结果不能转作 2024 RWD 基线验证 |
+| 代理车预登记 | `docs/evidence/EVD-005-proxy-method.md`、`docs/design/DES-010.md`、`docs/requirements/REQ-016.md` 已形成 2020 D3 双电机长续航代理车的方法/能力/需求交接 | 已由 REV-007 独立复核 APPROVE（2026-10-15）；未实现、未运行；代理车结果不能转作 2024 RWD 基线验证 |
 | 许可账本 | `docs/evidence/status-change-drafts/LICENSE-LEDGER-001.md` 已登记第三方许可与干净 Windows 验收缺口 | 草案，许可材料与干净机证据仍待核，不是外发放行 |
 | CFD 工程需求 | `docs/requirements/REQ-017.md` 已形成资源清单与外部任务失败契约 | 草案、未经独立复核；不授权实现或科学运行，不关闭 CFD 科学门 |
 | 格式既有问题 | [issue #14](https://github.com/leopold1989/indigit-cat/issues/14) 为 OPEN：main 轮胎模块既有 `format-check` 退出 1 问题 | 本轮不修代码；保持 format-check 必须退出 0 的要求，不将 issue 存在计为修复 |
