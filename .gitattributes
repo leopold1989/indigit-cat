@@ -2,3 +2,9 @@ car-data/epa/cycles/*.txt -text
 car-data/epa/test-car-list/*.xlsx binary
 # Preserve the archived vehicles.csv blob bytes for SHA-256 verification.
 car-data/epa/vehicles.csv -text
+
+# raw byte-preservation for archived data (SHA-256 manifests)
+car-data/argonne-d3/raw/*.txt -text
+car-data/argonne-d3/raw/*.xlsx binary
+car-data/drivaernet/*.csv -text
+car-data/drivaernet/*.txt -text

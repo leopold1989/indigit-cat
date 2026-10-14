@@ -106,7 +106,7 @@
 | 项 | 值 |
 |---|---|
 | 落点页 | `https://www.anl.gov/taps/d3-2020-tesla-model-3`（即 OWNER_ACTIONS O-005 的 Box+Cloudflare 页面；**curl/wget 403**，须人工浏览器下载） |
-| 存放 | `car-data/argonne-d3/raw/`（现目录下只有 `tesla-model-3-2020-summary.json` 占位，原始时序缺 = O-005 本体） |
+| 存放 | `car-data/argonne-d3/raw/`（agent 2026-10-13 已入库：xlsx 摘要 123,104 B + 4 个小 Extended txt（62005011/12/19/21，15.3–42.7 MB，SHA-256 见 `docs/DATA_DOWNLOADS.md` 仓库清单）；占位 `tesla-model-3-2020-summary.json` 同存；**全量 On-Road/DC Fast/其余 Extended 未下**） |
 | 解锁 | D3 2020 双电机长续航证据卡（数据到位、实际创建时分配下一未使用编号；EVD-004 已用于循环完整性记录）；与 EVD-002 并行推进（`STRATEGY.md` §5） |
 | 用途 | 实测能耗/质量/电耗曲线 → `calibrated`（注意红线：标定/验证数据分离） |
 
@@ -145,8 +145,9 @@ Import-Module ImportExcel   # Install-Module ImportExcel -Scope CurrentUser（�
 | 参考量 | `u∞=30 m/s`，`ρ=1.184 kg/m³`，`q=½ρu∞²=532.8 Pa`（arXiv 2406.09624v2 Table 6） |
 | 存放 | `car-data/drivaernet/`（保留原文件名 + 记录 SHA-256） |
 | 许可 | CC BY-NC 4.0（禁商用，需署名）；引用 BibTeX 见下方代码块；许可/再分发适用范围为开放问题（`docs/requirements/REQ-008.md` §5.2） |
-| 核实状态 | GitHub raw：2026-10-13 `curl -I` 抽查 HTTP 200（`DrivAerNet_ParametricData.csv` 1,441,150 B、`train_design_ids.txt` 86,235 B）；`val`/`test` split 同路径未逐个核实（复查时本机对 raw.githubusercontent.com 现返回 HTTP 000/超时）；Dropbox ×3：**未核实**——沙箱与本机访问 Dropbox 均不可达（403/超时），须在能访问 Dropbox 的机器下载 |
-| 注意 | Dropbox 直链用 `dl=1`；只取小体积 CSV（约 39 TB 的 STL/VTK/Cp/点云几何/场数据不下载）；系数 CSV 列名经仓库代码核实、**未实测文件**，面积 CSV 列名未知（`docs/requirements/REQ-008.md` §5.5） |
+| 核实状态 | **6 文件已落地**（2026-10-13，agent 经本机系统代理 `127.0.0.1:10808`）：Dropbox ×2（`DrivAerNetPlusPlus_CarDesign_Areas.csv` 197,291 B、`DrivAerNetPlusPlus_Cd_8k_Updated.csv` 273,749 B）+ GitHub raw ×4（`DrivAerNet_ParametricData.csv` 1,441,150 B + train 86,235 / val 17,048 / test 17,155 B splits）；SHA-256 已记录随文件 |
+| 实测表头（2026-10-13） | Areas：`Car Design,Frontal Area (m2)`（8,007 数据行）；ParametricData：31 列（1 id + 23 参数 + Average/Std Cd、Cl、Cl_f、Cl_r），**4,165 数据行**（HPC 子集，非全 8k）；Cd_8k_Updated：`ID,Drag_Value`（8,121 行）；splits：每行一个 design id |
+| 注意 | 只取小体积 CSV（约 39 TB 的 STL/VTK/Cp/点云几何/场数据不下载）；`Drag_8k` 旧直链无 `st=` 签名 → 返回 Dropbox HTML 页，**不可用已弃**（系数列由 ParametricData 覆盖）；**id 体系混杂**：`ParametricData`/`Areas` 用 `E_S_WWC_WM_xxx` 型，`Cd_8k_Updated` 兼含 `F_D_WM_WW_0001` 型且 8,121 行 > 8,000——导入 join 键先以 ParametricData↔Areas 同 id 体系为准（`docs/requirements/REQ-008.md` §5.5） |
 
 引用 BibTeX（信息取自 arXiv 2406.09624v2 与 NeurIPS 2024 D&B 页面）：
 
