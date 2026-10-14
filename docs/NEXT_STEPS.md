@@ -1,87 +1,61 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
-**更新时间：2026-10-14（Asia/Shanghai，总裁进度评估与下一周期计划）。作者：vehicle-lead。状态：计划草案，待用户审核。**
+**更新时间：2026-10-14（Asia/Shanghai，已执行周期收尾）。作者：vehicle-lead。状态：执行事实记录；流程文件仍由用户审核。**
 
-**当前排期以本页“本期计划”各节为准；下方 W1/W2 与历次续执行记录作为历史保留，不再作为当前派发队列。** 角色与模型见 `docs/MODEL_ROUTING.md`。本次只做进度核查与计划编制；计划中的合并、实现、外发与科学运行均未在本次执行。
+**当前口径以本页“本轮执行记录”为准；下方 W1/W2 与历次续执行记录原样保留，描述的是各自日期的观察和授权，不作为当前派发队列。** 本轮在隔离工作树 `C:/Users/94720/.codex/worktrees/president-cycle-20261014/数字汽车`、分支 `codex/president-cycle-20261014` 执行；P0-8 只更新本文件与 `docs/OWNER_ACTIONS.md`，不编辑原 `D:/数字汽车` 或其他车道文件。
 
-## 本期计划 A：管理结论与核查基线
+## 本轮执行记录 A：交付基线与结论边界
 
-项目已经形成可运行、可重放、具备失败恢复的研究原型，但尚无已完成真实整车对照的证据卡。下一阶段的主约束是**输入身份、数据使用条件、方法批准与验证路径**。继续增加合成物理功能或外观细节，不能自动缩短这些阻塞的持续时间。
-
-产品方向沿用 PRD §1：**燃油车优先，Model 3 保留为同版本对照基线**；EV 专属深化不抢占燃油主线。战略原定第一张纵向卡仍以 US 2024 Model 3 RWD 为目标，BMW 数据/方法并行准备；不得为了先出一张卡换成另一年款或四驱车。
-
-本轮查阅了源代码入口、需求/设计/证据文件与 GitHub 实时 PR/CI。软件事实核查不构成独立科学复核。
-
-| 维度 | 2026-10-14 核查结果 | 依据与限制 |
+| 维度 | 2026-10-14 执行事实 | 工件 / 核对依据与限制 |
 |---|---|---|
-| 工作分支 | `feat/qt-dynamic-session`，HEAD `7be82268d0e54a839e1f03d4e1aa59c1bd5f55d3`；PR #11 为 OPEN、可合并 | [PR #11](https://github.com/leopold1989/indigit-cat/pull/11)；本地与缓存 origin/main 为 `52e2d23296718e29be9aa5d66a26e16e438f2a3e`。功能分支交付不能写成已进入 main |
-| 工程测试 | 当前 PR 两项 Windows build 检查成功；已读取 PR 运行完整测试汇总：141/141、0 failed、95.68 s | [运行 38430894515](https://github.com/leopold1989/indigit-cat/actions/runs/38430894515)，headSha 与上述 HEAD 一致；另一 push 运行 38430793053 成功。本次未重跑构建 |
-| 动态燃油纵向切片 | 合成配置 → 共用应用 → Qt/CLI → 完整 CSV/manifest3 → CLI 重算；失败/Reset 恢复已做有界交付 | REQ-006/013、DES-005/007、`DYNAMIC_FUEL_MODEL.md`；实际 Qt smoke/独立复核采用该文既有记录，本次未重跑。固定后驱/固定挡/固定质量，化学能未闭合，不是 BMW 油耗模型 |
-| 气动与多体 | AeroMap 已有可选平面动力学接线；Chrono 有独立编译/运行检查；CFD 有外部任务通路 | REQ-004/DES-001、`adapters/chrono/README.md`、`tools/cfd/README.md`；尚无完整应用多体后端、真实气动图或三级网格验证 |
-| 真实车型输入 | BMW 参数文件 18 项、Tesla 参数文件 16 项为 `missing`；另有未入该格式的地图/控制输入 | `data/baseline/*.params`；已有 7/6 个 `official_spec` 标签字段，不能再笼统写“所有数据均 assumed”；标签文件尚未接入动力学 |
-| 科学结果 | 已完成真实整车对照的证据卡为 0；EVD-002 v0.2、EVD-003 v0.1 均未冻结 | EVD-001/004 均未验证；整车 ≤5%、多体约束、CFD 等冻结门槛未获整体验收 |
-| 分发与用户反馈 | 包布局/已安装 CLI 重算有测试，教程和反馈材料已有草稿；干净 Windows 桌面验证、许可审查、机构反馈尚无完成证据 | REQ-009～012、O-007～010；CI 中 `package.install_layout` 通过不等于干净机器上的 GUI 试用 |
+| PR #11 工程收口 | 已合并到 main，合并提交 `a66b6325c0b97fee8a7788526cc5c337b96762d8`；合并前独立 Kimi 工程复核未发现具体阻塞 | `.omo/evidence/pr11-p01-delivery-code-review.md`：CLEAR / APPROVE / blockers none；[PR #11](https://github.com/leopold1989/indigit-cat/pull/11)。仅工程结论，非科学验收 |
+| CI 绑定 | run `38430894515` 在 head `7be82268d0e54a839e1f03d4e1aa59c1bd5f55d3` 报告 141/141、0 failed | 同上复核记录及[原始运行](https://github.com/leopold1989/indigit-cat/actions/runs/38430894515)；P0-8 重新读取 head/conclusion/原日志，未重跑构建。此结果不为后来的轮胎模块或本周期整树背书 |
+| 本地 main 与整合 | 2026-10-14 本地 main fast-forward 到 `2881d7c53a62321df160e723b2f60239bb153eca`；本周期分支已包含此基线 | `git reflog show main --date=iso`、`git log`；`docs/design/DES-009.md` 编号核查亦记录 main `2881d7c`。轮胎 S0 已随 main 带入，合同为 `docs/requirements/REQ-014.md`、`docs/design/DES-008.md`；独立力律求值不等于已接整车或真实轮胎验证 |
+| 数据落地 | main 同时带入 Argonne D3 子集（4 个 Extended TXT + XLSX summary）及 DrivAerNet 3 CSV + train/val/test splits | `docs/DATA_DOWNLOADS.md` §5/§7、`car-data/argonne-d3/raw/`、`car-data/drivaernet/`；O-005 部分下载，全量仍缺；O-011 下载已解决，转换/核准仍开放。当前 checkout 的4个D3 TXT及Areas CSV与各自SHA256SUMS原字节散列不符，不能据下载记录认证原件保真，见下方阻塞账本 |
+| 科学结论 | 本周期没有执行真实车辆对照，没有科学状态变更；方法仍未冻结，M0/M5 不据此关闭 | `docs/evidence/EVD-003-method-draft.md`、`docs/evidence/status-change-drafts/VALIDATION-PATH-003.md`、`CYCLE-A5-003.md`。测试、重放、图像与独立文本复核均不替代科学证据卡 |
 
-不估算“项目完成百分比”：PRD 的科学发布门槛没有按任务数加权，141 项测试也不是 141 份实车验证。M0 尚无整体通过记录；已实现部分后续阶段功能，不会倒推早期阶段通过。
+## 本轮执行记录 B：八项已批准任务的实际处置
 
-## 本期计划 B：必须先处理的管理缺口
+“完成”仅指该项获授权的有界交付；阻塞交接和条件未启动均明确记录，不计作科学验收。
 
-1. **交付基线未收口。** PR #11 已具备当前 CI 证据，但仍未合并。当前工作区另有 `.github/skills/README.md`、`docs/MODEL_ROUTING.md`、`.agents/`、`opencode.json` 在途改动；不能混入 Qt 交付或本次计划提交。
-2. **方法文件存在互相冲突的执行口径。** EVD-003 §11 仍有“冻结”“接近验收”和“带宽宽度 = 精度声明”，§8/§11 的前置也不一致；与现行模板、未批准 ACC-REV-001 及 EVD-002 v0.2 不一致。先由证据负责人修订和独立复核，不能由协调者把草案当运行授权。
-3. **“下载完成”没有解除身份门。** Tesla 候选试验行名称与驱动字段冲突；BMW 多套 Target/Set 无核准选择规则；标签 id 与试验车的官方连接、ETW、能量参照边界仍待核准。原件已在库，不再把重新下载列为主任务。
-4. **有计算入口不等于有可执行的真实对照。** `--cycle-energy` 计算轮端能量；当前动态配置只支持合成身份和固定挡。真实燃油循环还涉及工况、挡位/损失/怠速规则、地图及参照边界。禁止只换 JSON 中的车型名就运行“330i 验证”。
-5. **战略 A–E 与 PRD M0–M5 混用。** A/B 是工作流标签，不是科学里程碑；首张纵向卡也不能替代两类车型、多体、CFD 和完整发布验收。用户先前“完整科学验收后才关机”的额外约束保留。
-
-## 本期计划 C：建议的 10 个工作日队列
-
-排期假设：沿用现有人员/agent 能力、一个 `cpp-implementer`，不新增采购或付费算力承诺。D1 从本计划获采用后开始计；若 2026-10-15 开始，参考窗口为 10-15 至 10-28。该窗口是**工作与决策节点估计**，不是科研验收或发布承诺。科学相关任务没有满足前置就保持阻塞。
-
-| 任务 / 优先级 | 时间与依赖 | 负责人及输入 | 可审核交付与完成/停止条件 |
+| 项 | 实际处置 | 工件路径与观察 | 等待原因 / 下一触发 |
 |---|---|---|---|
-| P0-1 当前工程交付收口 | D1；可立即准备 | vehicle-lead；PR #11、REQ-013、最终复核与 CI | 整理当前提交/检查/独立复核/限制清单，准备合并结果供审核；合并获授权并成功后才更新 main 状态。当前提交已有完整 CI，不为制作清单重复跑全套；新代码、合并冲突或证据不匹配才复测 |
-| P0-2 方法口径清理 | D1–D2；不依赖新数据 | twin-validation-pm，simulation-reviewer；EVD-002/003、F1–F8、ACC-REV-001 | 版本化修订 EVD-003，消除未获批准的冻结/声明类别和历史交叉引用；将现有固定挡切片与待实现循环路径逐项对齐。真实 diff/status/新增全文交给不同于作者的模型家族复核；消除文档冲突不等于批准方法运行 |
-| P0-3 官方身份与数据缺口核准 | D1–D3；与 P0-2 并行 | reference-researcher 只读获取 → twin-validation-pm 落盘；EPA-INPUT-001、EPA-SOURCE-002、BASELINE、DATA_DOWNLOADS | 分别给 BMW 与 Tesla 列出官方定义适用年款、连接键、ETW、Target/Set、试验事件、能量参照边界、轮胎和数据使用条件；每项有原件/哈希/页码或行号及结论。缺失项不得补猜。D3 仍无可用新证据时交付具体缺口和可联系来源的草稿，停止重复搜索同一路径；发送联系请求须另有明确授权 |
-| P0-4 可执行验证路径与预登记 | D3–D5；科学冻结依赖 P0-2/3 的适用前置 | physics-architect、requirements-analyst、twin-validation-pm，按各自路径交接；EVD-004、REQ-003/005/006、DES-004/005 | 独立补核循环图/哈希/距离计算，明确 A5 的显示精度限制；为选定路径列清所需模型、数据、单位/坐标、有效域、参照列、标定/验证分离、物理尺度与误差定义、方法版本与批准人。任何缺口未关即交付不可运行清单，保持未冻结；不靠新容差消除数据问题 |
-| P1-5 数据接入与首轮对照（条件任务） | 最早 D6–D10；仅在身份/许可/方法/模型前置全部通过后 | requirements-analyst → physics-architect → 唯一 cpp-implementer → build-runner → 两道独立把关 | 先编号 REQ/必要 DES，再接适用参数与唯一应用链，冻结输入后执行、保存成功和失败结果。只能发布证据支持的未验证/已对比（达标或未达标）结论。若需要完整换挡或其他新模型，先给出新的有界设计与工作量，不能挤进本周期并承诺验收；D10 数据仍阻塞则本项未启动 |
-| P1-6 内测候选包就绪检查 | D3–D8；与数据任务并行；外发另有门禁 | vehicle-lead 协调，build-runner 执行；REQ-009～012、O-007/008、beta 材料 | 以明确提交构建中性车身候选包，记录包哈希/依赖清单；在无开发 SDK 的 Windows 环境观察 GUI 启动→运行→导出→CLI 重放及错误提示。没有可用环境就输出 O-007 具体操作包，不冒称通过。许可/数据分发检查与实际包一致；核准前不邀请、不外发 |
-| P1-7 M0 剩余门槛与后端工作包 | D4–D8；不依赖整车对照成功 | physics-architect → twin-validation-pm → vehicle-lead；PRD §7/§8、ACCEPTANCE、Chrono/CFD 已有通路 | 逐项列出已具备证据、适用范围与缺口；形成应用多体接入、SolverDiagnostics、CFD 资源字段/三级网格的有界后续设计与资源估计。保留“首张纵向证据卡后再接入 Chrono 应用”的现行顺序；可行性补证和计划可以并行。不得把已有 E90 smoke 当作 US 2024 330i 验证 |
-| P0-8 阶段复盘与再排期 | D5 中期、D10 收口；汇总全部任务 | vehicle-lead；本期交付、阻塞账本及证据提案 | 给出每项完成/未完成、证据路径、等待原因、下一负责人和触发条件；对数据未到位的任务明确停止实施。首卡只证明其适用对象与工况；不因此关闭整个 M0/M5，不关机 |
+| P0-1 当前工程交付收口 | **完成工程收口** | `.omo/evidence/pr11-p01-delivery-code-review.md`；PR #11 → `a66b632`，CI `38430894515` 的141/141绑定 `7be8226`；本地main已快进 `2881d7c` | 工程收口不解除实车数据、方法或科学门 |
+| P0-2 方法口径清理 | **完成修订与跨家族增量复核；未冻结** | `docs/evidence/EVD-003-method-draft.md`：v0.2 → v0.2.1；`docs/reviews/REV-001.md`：NEEDS-CHANGE，0 critical/0 high、6 medium；`docs/reviews/REV-002.md`：6 medium及2 low均解决，APPROVE仅限增量 | UNFROZEN保持；正式方法批准与独立科学把关仍缺。增量通过不追溯改草案正文的历史自查状态 |
+| P0-3 官方身份与数据缺口核准 | **完成逐字段草案与阻塞交接；未核准输入** | `docs/evidence/status-change-drafts/EPA-SOURCE-003.md` G01–G10：Tesla标签→试验组→报告试验车/config/CD事件有部分官方链；drive mode、3R024/3R124冲突及事件轮胎未解；BMW label efid与试验组不匹配 | ETW、Target/Set、AC/DC、逐文件许可仍开放；§5外部联系请求为DRAFT / UNSENT，须明确发送授权及官方回复 |
+| P0-4 可执行验证路径与预登记 | **完成预登记草案和循环复核记录；未获科学运行授权** | `docs/evidence/status-change-drafts/VALIDATION-PATH-003.md`：D0–D8封存表、13条NOT-RUNNABLE候选路径；`docs/evidence/status-change-drafts/CYCLE-A5-003.md`：独立精确分数复算一致，GIF/PNG像素复查零差 | A5仅公布显示精度一致；未舍入官方距离/舍入规则、可信构建来源及真实路径仍缺；车辆结论保持「未验证」 |
+| P1-5 数据接入与首轮对照（条件任务） | **条件未满足，未启动** | `docs/evidence/status-change-drafts/VALIDATION-PATH-003.md` §3/§5/§7：全部13条候选均NOT-RUNNABLE；本周期未填参、未标定、未运行车辆误差对照 | 对应身份、许可、方法批准、模型/driver及标定/验证分离证据齐备才恢复；停止在缺输入时推进实施 |
+| P1-6 内测候选包就绪检查 | **完成候选记录与O-007具体交接；干净机/许可阻塞** | `docs/evidence/status-change-drafts/BETA-PKG-001.md`：ZIP SHA-256核实，8次CLI/GUI记录重放exit 0；§6给出干净Windows命令、夹具哈希、GUI保护路径与应回传证据 | 本机无可用VM/Sandbox；开发机PATH限制不代表干净机器。ZIP属于较早构建 `7be8226`，不包含随后轮胎交付；许可证/notice未齐，不外发 |
+| P1-7 M0剩余门槛与后端工作包 | **完成有界设计交接；未经独立复核，下游未实现** | `docs/design/DES-009.md`：Chrono共享后端/SolverDiagnostics、CFD资源/失败契约与三级网格证据工作包；DES-008已被REQ-014轮胎模块占用，故改号 | 需新编号REQ与有限工程批准；Chrono应用实现仍以首张有效纵向卡及lead确认为触发；CFD需授权外流基准及完整研究，E90/cavity不代验收 |
+| P0-8 阶段复盘与再排期 | **完成本次执行收尾文档与阻塞账本** | `docs/NEXT_STEPS.md`本记录、`docs/OWNER_ACTIONS.md`：O-005改部分下载，O-007指向具体干净机交接；O-011原有已下载条目保持 | 下一轮按下表关闭证据触发，不承诺日历排期；本次自检不代替用户对流程文件的审核 |
 
-编号规则：历史计划中的“REQ-002 参数接入”目前没有对应文件；不要复用旧占位号。新需求按执行时的最大已用编号递增（本轮最高为 REQ-013），在新条目中注明取代哪个历史待办。DES/EVD 同样先检查现有编号与废弃记录。
+## 本轮执行记录 C：剩余阻塞、负责人和关闭证据
 
-### 派发与资源约束
-
-- 主协调器优先处理 P0 数据/方法依赖；工程队列优先收口现有交付与分发可靠性。实现者只在有批准的 REQ/DES 或明确修复任务时投入，不因等待数据而自行扩展物理范围。
-- 同一时间一个实现者；证据文件同一作者串行写入。参考研究者只读交付，证据负责人按 `AGENTS.md` 落盘；禁止把对话摘要当交接物。
-- 设计/实现后的把关 1、把关 2 必须由不同于设计者/实现者的模型家族承担；方法草案的作者也不审自己的科学结论。模型和 effort 使用当前入口核实的项目路由，不重复使用旧 W2 表里的模型名称。
-- 暂缓外观重做、新车型、EV 电化学深化、全量轮胎/悬架扩展、云平台与收费车型包。恢复条件是对应编号需求、可得数据和阶段门通过；不是日历到期。
-
-## 本期计划 D：验收证据与失败分支
-
-| 检查对象 | 成功证据 | 失败时的处理 |
+| 阻塞 / 适用任务 | 负责人（owner） | 关闭所需证据 / 交接落点 |
 |---|---|---|
-| 当前交付 | `gh pr view 11 --json state,headRefOid,statusCheckRollup`；`gh run view 38430894515 --log`；与最终 diff 对应的复核记录 | 头提交或内容变更则重新绑定证据；不沿用旧 run 给新代码背书 |
-| 后续 C++ 改动 | `tools/build.ps1` 的完整输出；适用的 CTest；`format-check` 退出 0；真实 Qt D1/D2、worker failure smoke 与 CLI `--replay` | 保存错误、最后接受/记录位置；修复后跑受影响检查；实质代码修改重新独立复核 |
-| 数据与方法 | 原始文件哈希、来源/身份/单位清单，版本化 REQ/DES/方法，独立审查及明确批准记录 | 缺身份/参照/授权或方法未冻结就不运行真实对照；不把 missing 换默认值；不调整先验追贴参照 |
-| 真实对照 | 同一冻结方法下的完整实验、输入/二进制身份、失败记录与 EVD；数据用途明确分离 | 已批准方法下误差不达标就报告未达标；前置不成立则未验证；不把两者混淆 |
-| 候选包 | REQ-009 包布局检查 + 干净 Windows 的实际 GUI/CLI 记录；中性外形与包哈希匹配 | SDK 依赖、启动/重放失败或许可不清则保留内部候选，不外发 |
+| Tesla最终身份、驱动冲突、3R024/3R124、事件轮胎；BMW efid→试验组连接（P0-3/P1-5） | reference-researcher取证，twin-validation-pm判门；用户/授权外部联系人负责需认证或发送的请求 | 官方MY2024定义、更正或crosswalk，带事件/config/子配置/轮胎键、原件日期/哈希/页行；逐项关闭 `EPA-SOURCE-003.md` G01–G03/G09。已有请求未发送，不重复搜索已失败路径 |
+| ETW/实际质量、Target/Set唯一场景角色、BEV CD/AC/DC参照与逐文件许可（P0-3/P1-5） | physics-architect负责物理适配；reference-researcher取官方原件，用户/数据授权负责人取得权限，twin-validation-pm核准 | `EPA-SOURCE-003.md` G04–G08/G10的事件设定、时序/phase/权重/SOC与墙端调整链、单文件权限账本；不由数值吻合选行或补参数 |
+| 正式方法批准、真实地图/起停/换挡/科学driver、参照/尺度与标定验证分离（P0-2/P0-4/P1-5） | twin-validation-pm提出预登记，用户批准方法，vehicle-lead留档；requirements-analyst→physics-architect→唯一cpp-implementer→build-runner；其他家族分别把关 | `VALIDATION-PATH-003.md` D0–D8及路线特有门全部有非空证据；批准version/hash/签名、真实构建与完整实验/失败/重放记录；独立证据卡后才另案处理状态 |
+| 循环公布精度之外的科学核对及构建身份（P0-4） | reference-researcher取得EPA未舍入参考/规则；build-runner负责可追溯隔离构建，cpp-implementer负责获批记录路径 | `VALIDATION-PATH-003.md` C01–C04、`CYCLE-A5-003.md` §7：官方原件、source→binary日志/hash、真实argv/CSV/manifest；保留EVD-004原日期限制，不把本次复算追溯升级为车辆验证 |
+| D3全量缺失与车型适用性（O-005）；DrivAerNet转换/核准（O-011） | 用户/数据持有人取得受访问限制的数据；reference-researcher核对，twin-validation-pm判身份/许可；REQ-008流程负责转换 | D3缺失On-Road/DC Fast/其余Extended的原件、用途分离与2020 Dual Motor LR身份；不填US2024 RWD。DrivAerNet需合规多轴契约与许可核准；`DATA_DOWNLOADS.md` §5/§7、`OWNER_ACTIONS.md` O-005/O-011。O-011不重新列为下载待办 |
+| 当前checkout的D3四TXT、DrivAerNet Areas CSV与SHA256SUMS字节散列不符 | reference-researcher核对下载原件/原散列；cpp-implementer在另案批准后处理原始字节保存规则，twin-validation-pm核准 | 重获可追溯原件或证明字节变化及保存策略，原件/工作副本分别hash并核准；收尾实测清单见下方自检审计 `capture.txt`。本任务只报告，不修复其他车道文件，不撤销已落地事实 |
+| 无SDK干净Windows验证与候选包许可证（P1-6/O-007） | 所有者提供独立Windows环境并执行；build-runner收证；用户/许可负责人核准权限 | `BETA-PKG-001.md` §6全部实际GUI/CLI输出、系统/显卡信息、CSV/manifest/截图及失败记录；§5逐依赖license/notice/再分发清单。若验证当前整合版本须另建并绑定新commit/hash，不沿用旧ZIP认证新HEAD |
+| Chrono共享应用、多体约束；CFD资源、外流三级网格与映射证据（P1-7） | requirements-analyst新REQ，physics-architect定稿，唯一cpp-implementer实现，build-runner测量；独立reviewer/PM把关，vehicle-lead确认触发 | `DES-009.md` §8 A1–A12实际原件；Chrono首卡依赖及新REQ批准，CFD授权基准/质量/资源/三级研究齐全；拟议F1/F2命令当前不存在，不记已运行 |
+| 参考机完整演练/录屏、机构反馈、战略商业审核（O-008～010） | 所有者；agent在具备环境/授权后提供执行协助 | `OWNER_ACTIONS.md`既有操作与落点：实际演练和录屏、至少一家结构化反馈、所有者审核记录；候选包和此次收尾均不关闭这些历史待办 |
 
-执行输出统一放入 `build/next-cycle-<日期>/<任务>/` 等不入库目录，记录命令、退出码、提交、二进制/输入哈希；可追溯摘要由相应角色写入 REQ/DES/EVD 或复核文件。现有 CLI `--replay` 与 Qt smoke 的准确参数分别沿 README 和 `DYNAMIC_FUEL_MODEL.md`，不复制第二套门槛。
+恢复顺序按证据依赖：先补来源/权限并核准方法与真实场景，再有编号REQ/DES及有限工程批准后接入，实际测量和两道独立把关后由证据卡支持状态处理。同一时间只有一个实现者；不以等待数据为由扩展车型或模型。
 
-## 本期计划 E：总裁每周看板与决策边界
+## 本轮执行记录 D：停机条件澄清与科学门
 
-| 管理指标 | 当前基线 | 本周期目标 |
-|---|---|---|
-| 最新工程交付进入 main | PR #11 未合并 | 完成可审核收口，获授权后合并；保留可定位的提交与检查 |
-| 科学阻塞是否有人负责 | EPA/方法/地图均有缺口，历史待办混杂 | 每个阻塞一名负责人、一个证据落点、一个关闭条件；D3 和 D5 形成决策 |
-| 方法冲突 | EVD-003 仍保留未批准口径 | 完成版本修订与独立复核；批准状态真实可见 |
-| 已完成真实整车对照卡 | 0 | 前置满足才执行；不给“本周必出通过卡”指标 |
-| 可分发包 | 干净 Windows 与许可检查未关闭 | 一份可核验的候选包记录，或准确的外部阻塞交接 |
-| 教学客户证据 | 无完成机构试用的记录 | 就绪后由所有者选择/联系 1–3 家；至少一家结构化反馈仍是阶段 C 门槛，不预填完成 |
+本轮用户明确澄清为 **“本轮计划完成后关机”**，且本轮计划完成**包括获准的条件未启动和阻塞交接结果**。此澄清取代下方历史记录中“完整M0科学验收后才关机”的当前执行效力；保留历史原文以说明当时授权。依据为本轮用户指令，不把其他车道“不授权停机”的科学草案当新的停机授权或否决。
 
-常规研究、需求拆解、技术排期沿已有授权推进。只能由所有者/外部主体完成的事项集中在真实数据权限或无法提供的环境、客户联系/协议、许可证与战略审核；不要再索取已在库的 EPA 原件，也不把所有待办转交用户。任何新支出、客户消息或外发须有对应明确授权。
+这是本轮执行停止条件的调整，**没有放宽任何科学门**。P1-5未启动、方法未冻结、车辆未验证、干净机与许可未完成等事实继续保留；PRD/ACCEPTANCE门槛和状态列不改。P0-8的范围是文档收尾与自检，本文件不声称已经关机，也不建立关机任务。
 
-**本次交付说明：** 只修改 `STRATEGY.md` 和本计划；完成文档引用/差异检查，跳过实现、构建和代码复核，没有重新测量或发布科学结论。按 AGENTS，战略/流程文件由用户审核，协调者自检不代替该审核。
+## 本轮执行记录 E：P0-8自检与交付限制
+
+本次逐份读取上述工件、核对Git提交/本地main reflog及GitHub PR/CI原始记录；直接重算候选ZIP与落地数据散列，保留不一致项。检查 `git diff --check`、重读实际diff、历史区逐字保留、O-011原行不变和其他已跟踪文件散列不变。审计根为 `C:/Users/94720/AppData/Local/Temp/vehicle-execute-20261014.e3bG9K/closeout/.omo/evidence/`，确切命令、二元观察、非空工件与清理回执见 `receipt.md`。
+
+`omo-agent-toolkit ulw-loop status --json`不可用，未取得currentAttemptDir，审计放在获授权scratch下的`.omo/evidence/`。仅两份收尾文档写入仓库；跳过新REQ/DES、代码实现、构建/CTest、Qt重演与最终独立科学把关（纯文档收尾且不产生科学结论）。独立Kimi结论只按既有范围记录；协调者自检不审批自己的流程文件。没有外发、填参、发布车辆精度、更改科学状态或编辑其他车道交付物。
 
 ---
 
