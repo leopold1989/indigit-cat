@@ -53,6 +53,25 @@ int main() {
         }
         if (!d::airflowSegments({0, 0, 0, 0, 1, false}).empty())
             throw std::runtime_error("zero flow draws moving glyphs");
+        for (bool internal : {false, true})
+            for (auto wind : {d::Point{-20, 0, 0}, d::Point{20, 0, 0}, d::Point{-12, 7, 0}, d::Point{0, -10, 0}})
+                for (int density = 1; density <= 3; ++density) {
+                    const d::FlowInput input{wind.x, wind.y, 12, 42, density, internal};
+                    const auto a = d::windTunnelParticles(input), b = d::windTunnelParticles(input);
+                    if (a != b || a.empty())
+                        throw std::runtime_error("tunnel particles not deterministic or empty");
+                    if (a.size() > static_cast<std::size_t>(density * 84 * 3))
+                        throw std::runtime_error("tunnel particle count exceeds seeded budget");
+                    for (const auto& q : a) {
+                        const double total = q.head.x + q.head.y + q.head.z + q.tail.x + q.tail.y + q.tail.z + q.size + q.opacity + q.warm;
+                        if (!std::isfinite(total) || q.opacity <= 0 || q.opacity > .85 + 1e-9 || q.size < 2 - 1e-9 || q.head.z < .09 - 1e-9)
+                            throw std::runtime_error("tunnel particle outside authored range");
+                        if (!d::segmentOutsideBody(q.head, q.head, internal))
+                            throw std::runtime_error("tunnel particle inside body envelope");
+                    }
+                }
+        if (!d::windTunnelParticles({0, 0, 0, 0, 1, false}).empty())
+            throw std::runtime_error("zero flow seeds tunnel particles");
         for (double x = -2.3; x <= 2.3; x += .01) {
             const auto p = d::sedanBodySurface(x, .1);
             if (d::sedanArchBottom(x) > p.z + .001)

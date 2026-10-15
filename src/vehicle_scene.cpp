@@ -1074,7 +1074,7 @@ void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
 }
 // Open sided measurement chamber: geometry is a display reference, not a CFD
 // mesh or fixed-car boundary constraint. Same accepted road snapshot throughout.
-void drawTunnel(double flowX, double flowY) {
+void drawTunnel(const vehicle::display::FlowInput& flow) {
     material({.20f, .24f, .29f}, 20);
     glBegin(GL_QUADS);
     quad({-7, -3.4, -.018}, {7, -3.4, -.018}, {7, 3.4, -.018}, {-7, 3.4, -.018});
@@ -1105,9 +1105,9 @@ void drawTunnel(double flowX, double flowY) {
         for (double y : {-3.4, 3.4})
             box({x, y, 1.6}, {.045, .045, 1.6}, {.32f, .38f, .44f});
     glDisable(GL_LIGHTING);
-    const double speed = std::hypot(flowX, flowY);
+    const double speed = std::hypot(flow.flowX, flow.flowY);
     if (speed > 1e-6) {
-        const Vec direction{flowX / speed, flowY / speed, 0}, side{-direction.y, direction.x, 0};
+        const Vec direction{flow.flowX / speed, flow.flowY / speed, 0}, side{-direction.y, direction.x, 0};
         for (double u : {-5.4, 5.4}) {
             const Vec tip = direction * u + Vec{0, 0, 2.8};
             const Vec tail = tip - direction * .7;
@@ -1125,6 +1125,40 @@ void drawTunnel(double flowX, double flowY) {
     }
     glLineWidth(1);
     glEnable(GL_LIGHTING);
+}
+void drawTunnelParticles(const vehicle::display::FlowInput& flow) {
+    const auto particles = vehicle::display::windTunnelParticles(flow);
+    if (!particles.empty()) {
+        const Color cool{.88f, .92f, .96f}, hot{.96f, .87f, .72f};
+        glDisable(GL_LIGHTING);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        for (const auto& p : particles) {
+            const double w = std::clamp(p.warm, 0., 1.);
+            color({static_cast<float>(cool.r + (hot.r - cool.r) * w), static_cast<float>(cool.g + (hot.g - cool.g) * w),
+                   static_cast<float>(cool.b + (hot.b - cool.b) * w), static_cast<float>(p.opacity)});
+            glLineWidth(static_cast<GLfloat>(1.2 + .8 * p.warm));
+            glBegin(GL_LINES);
+            vertex({p.tail.x, p.tail.y, p.tail.z});
+            vertex({p.head.x, p.head.y, p.head.z});
+            glEnd();
+        }
+        glLineWidth(1);
+        for (const auto& p : particles) {
+            const double w = std::clamp(p.warm, 0., 1.);
+            color({static_cast<float>(cool.r + (hot.r - cool.r) * w), static_cast<float>(cool.g + (hot.g - cool.g) * w),
+                   static_cast<float>(cool.b + (hot.b - cool.b) * w), static_cast<float>(p.opacity * .85)});
+            glPointSize(static_cast<GLfloat>(p.size));
+            glBegin(GL_POINTS);
+            vertex({p.head.x, p.head.y, p.head.z});
+            glEnd();
+        }
+        glPointSize(1);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+        glEnable(GL_LIGHTING);
+    }
 }
 void drawEngineThermal(double time, double k) {
     if (!validTemperature(k) || !std::isfinite(time))
@@ -1217,7 +1251,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
 #endif
     p.setFont(font);
     p.setPen(QColor("#9eb9ce"));
-    p.drawText(24, 56, tunnel ? QStringLiteral("参数化风洞展示 / 非 CFD / 未验证 · 同一已接受道路快照") : QStringLiteral("原创程序化车身 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
+    p.drawText(24, 56, tunnel ? QStringLiteral("参数化风洞展示 / 粒子烟流示意 / 非 CFD / 未验证 · 同一已接受道路快照") : QStringLiteral("原创程序化车身 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
     p.setPen(QColor("#f3c47b"));
     p.drawText(24, 74, s.roadGrade != 0 ? QStringLiteral("assumed / unvalidated · 恒坡 %1% · 前向域约束，不模拟倒溜；沿坡 t / 法向 n / 世界 Z").arg(s.roadGrade * 100, 0, 'f', 1) : ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
                                                                                                                                                                                         : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
@@ -1789,7 +1823,7 @@ void VehicleScene::paintGL() {
     glRotated(-angle * 180 / pi, 0, 1, 0);
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
     if (windTunnel)
-        drawTunnel(flow.flowX, flow.flowY);
+        drawTunnel(flow);
     else
         drawRoad(validMotion ? s.positionM : 0);
     glDisable(GL_FOG);
@@ -1849,6 +1883,8 @@ void VehicleScene::paintGL() {
             renderCache_->lastFlow = flow;
         }
         drawAirflow(renderCache_->flowSegments);
+        if (windTunnel)
+            drawTunnelParticles(flow);
     }
     // Force glyphs are intentional overlays: no hidden/false contact positions,
     // invented vectors, or ordinary arrows representing shaft torque.

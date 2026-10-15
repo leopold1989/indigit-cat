@@ -649,14 +649,14 @@ class MainWindow : public QMainWindow {
 #else
         viewModes->addWidget(new QLabel(QStringLiteral("车身：中性演示")));
 #endif
-        auto* sceneMode = new QComboBox;
-        sceneMode->addItems({QStringLiteral("道路视图"), QStringLiteral("参数化风洞 · 非 CFD")});
-        sceneMode->setToolTip(QStringLiteral("仅切换展示；车速与风速来自同一冻结实验和接受快照。来流变更使用环境页风速，再应用配置/重置。"));
-        viewModes->addWidget(sceneMode);
-        auto* flowDensity = new QComboBox;
-        flowDensity->addItems({QStringLiteral("气流：疏"), QStringLiteral("气流：中"), QStringLiteral("气流：密")});
-        flowDensity->setToolTip(QStringLiteral("仅显示密度，不改变动力学气动力或 CFD 网格"));
-        viewToggles->addWidget(flowDensity);
+        sceneMode_ = new QComboBox;
+        sceneMode_->addItems({QStringLiteral("道路视图"), QStringLiteral("参数化风洞 · 非 CFD")});
+        sceneMode_->setToolTip(QStringLiteral("仅切换展示；车速与风速来自同一冻结实验和接受快照。来流变更使用环境页风速，再应用配置/重置。"));
+        viewModes->addWidget(sceneMode_);
+        flowDensity_ = new QComboBox;
+        flowDensity_->addItems({QStringLiteral("气流：疏"), QStringLiteral("气流：中"), QStringLiteral("气流：密")});
+        flowDensity_->setToolTip(QStringLiteral("仅显示密度，不改变动力学气动力或 CFD 网格"));
+        viewToggles->addWidget(flowDensity_);
         auto* air = new QCheckBox(QStringLiteral("气流"));
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
@@ -703,8 +703,8 @@ class MainWindow : public QMainWindow {
         fuelPanel_->setObjectName("warning");
         right->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
-        connect(sceneMode, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;scene_->update(); });
-        connect(flowDensity, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });
+        connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;scene_->update(); });
+        connect(flowDensity_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->neutralBody = index == 0;
@@ -816,6 +816,11 @@ class MainWindow : public QMainWindow {
     void hotInitialCondition() {
         engineInitial_->setValue(125);
         tireInitial_->setValue(95);
+        resetSession();
+    }
+    void useTunnel() { sceneMode_->setCurrentIndex(1); }
+    void useWind(double value) {
+        wind_->setValue(std::clamp(value, -30., 30.));
         resetSession();
     }
     void dynamicSmoke(const QString& configPath, const QString& directory) {
@@ -1282,6 +1287,28 @@ class MainWindow : public QMainWindow {
             issue->start(5);
         });
         QTimer::singleShot(300000, this, [] { QApplication::exit(5); });
+    }
+    void shot(const QString& directory) {
+        if (!QDir().mkpath(directory))
+            throw std::runtime_error("Cannot create shot directory");
+        auto frames = std::make_shared<int>(0);
+        auto* timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, [this, directory, frames, timer] {
+            const auto image = scene_->grab().toImage();
+            if (image.isNull())
+                throw std::runtime_error("Scene grab returned a null image");
+            QSaveFile file(QDir(directory).filePath(QStringLiteral("scene-%1.png").arg(*frames)));
+            if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "PNG") || !file.commit())
+                throw std::runtime_error("Scene shot write failed");
+            if (++*frames >= 2) {
+                timer->stop();
+                QApplication::exit(0);
+            }
+        });
+        QTimer::singleShot(800, this, [this] { autostart(); });
+        timer->start(3500);
+        timer->setInterval(1000);
+        QTimer::singleShot(120000, this, [] { QApplication::exit(5); });
     }
 
     void bench(const QString& directory, int frames, int width, int height) {
@@ -1804,6 +1831,8 @@ class MainWindow : public QMainWindow {
     QComboBox *powertrain_, *scenario_, *model_, *road_;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     QComboBox* bodyStyle_;
+    QComboBox* sceneMode_;
+    QComboBox* flowDensity_;
 #endif
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_, *grade_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
@@ -1844,6 +1873,11 @@ int main(int argc, char** argv) {
             window.useElectric();
         if (arguments.contains("--hot-demo"))
             window.hotInitialCondition();
+        if (arguments.contains("--tunnel"))
+            window.useTunnel();
+        const int windArg = arguments.indexOf("--wind");
+        if (windArg >= 0 && windArg + 1 < arguments.size())
+            window.useWind(QString(arguments[windArg + 1]).toDouble());
         const int scenario = arguments.indexOf("--scenario");
         if (scenario >= 0 && scenario + 1 < arguments.size())
             window.useScenario(QString(arguments[scenario + 1]).toInt());
@@ -1903,7 +1937,17 @@ int main(int argc, char** argv) {
                 return 4;
             }
             window.bench(arguments[bench + 1], frames, width, height);
-        } else if (smoke >= 0) {
+        }
+        const int shot = arguments.indexOf("--shot");
+        if (shot >= 0) {
+            if (shot + 1 >= arguments.size()) {
+                qCritical("--shot requires a directory");
+                return 4;
+            }
+            window.shot(arguments[shot + 1]);
+            return app.exec();
+        }
+        if (smoke >= 0) {
             if (smoke + 1 >= arguments.size())
                 throw std::invalid_argument("--smoke-dir requires a directory");
             window.smoke(arguments[smoke + 1]);
