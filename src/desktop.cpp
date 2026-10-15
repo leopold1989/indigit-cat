@@ -4,6 +4,7 @@
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle_scene.hpp"
 #include "baseline_params.hpp"
+#include "desktop_theme.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -30,6 +31,8 @@
 #include <QSaveFile>
 #include <QScrollArea>
 #include <QSurfaceFormat>
+#include <QSplitter>
+#include <QTabWidget>
 #include <QTemporaryFile>
 #include <QTextEdit>
 #include <QFileInfo>
@@ -398,7 +401,7 @@ class SpeedPlot : public QWidget {
     std::deque<std::array<double, 4>> temperatures;
     bool engineAvailable = false;
     explicit SpeedPlot(QWidget* parent = nullptr)
-        : QWidget(parent) { setMinimumHeight(150); }
+        : QWidget(parent) { setMinimumHeight(180); }
     void append(const Snapshot& state, const std::optional<vehicle::ExtendedSnapshot>& extended = {}, bool ice = false) {
         if (!samples.empty() && state.timeS < samples.back().x()) {
             samples.clear();
@@ -423,22 +426,23 @@ class SpeedPlot : public QWidget {
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.fillRect(rect(), QColor("#101e2b"));
-        const QRectF area(52, 30, width() - 104, height() - 62);
+        painter.fillRect(rect(), QColor("#11191c"));
+        const QRectF area(52, 48, width() - 104, height() - 80);
         double maximum = 40;
         for (const auto& sample : samples)
             maximum = std::max(maximum, sample.y() * 1.1);
-        painter.setPen(QColor("#283d50"));
+        painter.setPen(QColor("#28373b"));
         for (int i = 0; i <= 4; ++i) {
             const double y = area.bottom() - area.height() * i / 4;
             painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
-            painter.setPen(QColor("#8199ae"));
+            painter.setPen(QColor("#93a6a4"));
             painter.drawText(QRectF(0, y - 9, 44, 18), Qt::AlignRight, QString::number(maximum * i / 4, 'f', 0));
-            painter.setPen(QColor("#283d50"));
+            painter.setPen(QColor("#28373b"));
         }
-        painter.setPen(QColor("#a8bfd1"));
-        painter.drawText(12, 20, temperatures.empty() ? QStringLiteral("车速 km/h · CSV 保存每个接受步") : engineAvailable ? QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙） · 引擎 °C（红）")
+        painter.setPen(QColor("#c4d4cf"));
+        painter.drawText(12, 18, temperatures.empty() ? QStringLiteral("车速 km/h · CSV 保存每个接受步") : engineAvailable ? QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙） · 引擎 °C（红）")
                                                                                                                            : QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙）；发动机热不支持"));
+        painter.drawText(12, 36, QStringLiteral("左轴 km/h · 右轴 °C（热状态可用时） · 横轴时间 s"));
         if (!samples.empty()) {
             const double left = std::max(0.0, samples.back().x() - 20);
             QPolygonF line;
@@ -446,7 +450,7 @@ class SpeedPlot : public QWidget {
                 if (sample.x() >= left)
                     line << QPointF(area.left() + (sample.x() - left) / 20 * area.width(),
                                     area.bottom() - sample.y() / maximum * area.height());
-            painter.setPen(QPen(QColor("#48d5c5"), 2));
+            painter.setPen(QPen(QColor("#73e0c3"), 2));
             painter.drawPolyline(line);
             if (!temperatures.empty()) {
                 const QColor colors[] = {QColor("#63abff"), QColor("#ffbe65"), QColor("#ff718b")};
@@ -465,7 +469,7 @@ class SpeedPlot : public QWidget {
                     painter.drawText(QRectF(area.right() + 5, area.bottom() - area.height() * i / 4 - 9, 42, 18),
                                      Qt::AlignLeft, QString::number(tempMinimum + (tempMaximum - tempMinimum) * i / 4, 'f', 0));
             }
-            painter.setPen(QColor("#8199ae"));
+            painter.setPen(QColor("#93a6a4"));
             painter.drawText(52, height() - 8, QStringLiteral("%1 – %2 s").arg(left, 0, 'f', 1).arg(left + 20, 0, 'f', 1));
         }
     }
@@ -474,14 +478,22 @@ class SpeedPlot : public QWidget {
 class MainWindow : public QMainWindow {
   public:
     MainWindow() {
-        setWindowTitle(QStringLiteral("数字汽车 · 多因素研究原型"));
+        setWindowTitle(QStringLiteral("数字汽车 / VEHICLE LAB · 未校准研究原型"));
         resize(1480, 960);
         auto* root = new QWidget;
         setCentralWidget(root);
         auto* layout = new QVBoxLayout(root);
-        auto* title = new QLabel(QStringLiteral("数字汽车  /  VEHICLE DYNAMICS LAB"));
-        title->setStyleSheet("font-size:24px;font-weight:700;color:#e3effa;padding:8px;");
-        layout->addWidget(title);
+        layout->setContentsMargins(18, 14, 18, 12);
+        layout->setSpacing(10);
+        auto* brand = new QHBoxLayout;
+        auto* title = new QLabel(QStringLiteral("数字汽车  /  VEHICLE LAB"));
+        title->setObjectName("brand");
+        brand->addWidget(title);
+        brand->addStretch();
+        auto* validation = new QLabel(QStringLiteral("研究原型 · 未验证 / UNVALIDATED"));
+        validation->setObjectName("validationBadge");
+        brand->addWidget(validation);
+        layout->addLayout(brand);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* warning = new QLabel(QStringLiteral("默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
 #else
@@ -490,22 +502,48 @@ class MainWindow : public QMainWindow {
         warning->setWordWrap(true);
         warning_ = warning;
         demoWarning_ = warning->text();
-        warning->setStyleSheet("background:#3b3020;color:#f6cd85;padding:12px;border-radius:6px;");
+        warning->setObjectName("warning");
+        warning->setTextInteractionFlags(Qt::TextSelectableByMouse);
         layout->addWidget(warning);
-        auto* validation = new QLabel(QStringLiteral("科学验证状态：未验证（unvalidated）"));
-        validation->setStyleSheet("color:#f6cd85;font-weight:700;padding:4px;");
-        layout->addWidget(validation);
-        auto* body = new QHBoxLayout;
-        layout->addLayout(body, 1);
+        frozen_ = new QLabel;
+        frozen_->setWordWrap(true);
+        frozen_->setObjectName("frozen");
+        layout->addWidget(frozen_);
+        notice_ = new QLabel;
+        notice_->setWordWrap(true);
+        notice_->setObjectName("notice");
+        notice_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        layout->addWidget(notice_);
+        auto* body = new QSplitter(Qt::Horizontal);
+        body->setChildrenCollapsible(false);
+        body->setHandleWidth(8);
+        layout->addWidget(body, 1);
         auto* leftPanel = new QWidget;
         auto* left = new QVBoxLayout(leftPanel);
+        left->setContentsMargins(0, 0, 8, 0);
+        left->setSpacing(12);
         auto* scroll = new QScrollArea;
+        scroll->setFrameShape(QFrame::NoFrame);
         scroll->setWidgetResizable(true);
         scroll->setWidget(leftPanel);
-        scroll->setMinimumWidth(335);
-        body->addWidget(scroll, 1);
+        scroll->setMinimumWidth(360);
+        body->addWidget(scroll);
         auto* group = new QGroupBox(QStringLiteral("新实验配置 · SI 单位"));
-        auto* form = new QFormLayout(group);
+        auto* groupLayout = new QVBoxLayout(group);
+        auto* parameterTabs = new QTabWidget;
+        groupLayout->addWidget(parameterTabs);
+        const auto parameterPage = [parameterTabs](const QString& name) {
+            auto* page = new QWidget;
+            auto* pageLayout = new QFormLayout(page);
+            pageLayout->setRowWrapPolicy(QFormLayout::WrapLongRows);
+            pageLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+            pageLayout->setVerticalSpacing(12);
+            parameterTabs->addTab(page, name);
+            return pageLayout;
+        };
+        auto* form = parameterPage(QStringLiteral("实验"));
+        auto* environment = parameterPage(QStringLiteral("环境"));
+        auto* thermalForm = parameterPage(QStringLiteral("热 / 载荷"));
         powertrain_ = new QComboBox;
         powertrain_->addItems({QStringLiteral("电动 · 假设恒扭矩/恒功率"), QStringLiteral("燃油 · 假设直六/增压响应")});
         powertrain_->setCurrentIndex(1);
@@ -536,18 +574,18 @@ class MainWindow : public QMainWindow {
         form->addRow(QStringLiteral("质量"), mass_);
         form->addRow(QStringLiteral("油门 [0,1]"), throttle_);
         form->addRow(QStringLiteral("制动 [0,1]"), brake_);
-        form->addRow(QStringLiteral("顺风 +X"), wind_);
+        environment->addRow(QStringLiteral("顺风 +X"), wind_);
         form->addRow(QStringLiteral("初速"), initial_);
         form->addRow(QStringLiteral("方向盘转角（前轮，左正）"), steer_);
-        form->addRow(QStringLiteral("侧风 +Y"), crosswind_);
-        form->addRow(QStringLiteral("路面附着"), road_);
-        form->addRow(QStringLiteral("载荷"), payload_);
-        form->addRow(QStringLiteral("环境 / 路温"), ambient_);
-        form->addRow(QStringLiteral("海拔"), altitude_);
-        form->addRow(QStringLiteral("胎压（固定）"), pressure_);
-        form->addRow(QStringLiteral("附件轴功率"), accessory_);
-        form->addRow(QStringLiteral("引擎初温"), engineInitial_);
-        form->addRow(QStringLiteral("轮胎初温"), tireInitial_);
+        environment->addRow(QStringLiteral("侧风 +Y"), crosswind_);
+        environment->addRow(QStringLiteral("路面附着"), road_);
+        thermalForm->addRow(QStringLiteral("载荷"), payload_);
+        environment->addRow(QStringLiteral("环境 / 路温"), ambient_);
+        environment->addRow(QStringLiteral("海拔"), altitude_);
+        environment->addRow(QStringLiteral("胎压（固定）"), pressure_);
+        thermalForm->addRow(QStringLiteral("附件轴功率"), accessory_);
+        thermalForm->addRow(QStringLiteral("引擎初温"), engineInitial_);
+        thermalForm->addRow(QStringLiteral("轮胎初温"), tireInitial_);
         bodyGroup_ = group;
         left->addWidget(group);
         auto* start = startButton_ = new QPushButton(QStringLiteral("运行 / 继续"));
@@ -555,19 +593,18 @@ class MainWindow : public QMainWindow {
         auto* step = stepButton_ = new QPushButton(QStringLiteral("单步 1 ms"));
         auto* reset = resetButton_ = new QPushButton(QStringLiteral("应用配置 / 重置"));
         auto* save = saveButton_ = new QPushButton(QStringLiteral("导出已接受步 CSV"));
-        for (auto* button : {start, pause, step, reset, save})
-            left->addWidget(button);
+        auto* actions = new QHBoxLayout;
+        actions->setSpacing(8);
+        start->setObjectName("primaryAction");
+        for (auto* button : {start, pause, step, reset, save}) {
+            button->setMinimumHeight(42);
+            actions->addWidget(button);
+        }
+        layout->addLayout(actions);
         auto* import = new QPushButton(QStringLiteral("打开合成动态 JSON…"));
         auto* demo = new QPushButton(QStringLiteral("显式返回演示（保留原控件配置）"));
         left->addWidget(import);
         left->addWidget(demo);
-        frozen_ = new QLabel;
-        frozen_->setWordWrap(true);
-        layout->insertWidget(3, frozen_);
-        notice_ = new QLabel;
-        notice_->setWordWrap(true);
-        notice_->setStyleSheet("color:#f6cd85;padding:6px;");
-        layout->insertWidget(4, notice_);
         connect(import, &QPushButton::clicked, this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("显式选择合成动态配置"),
                                                            {}, "JSON (*.json);;All files (*)");
@@ -613,24 +650,41 @@ class MainWindow : public QMainWindow {
             views->addWidget(checkbox);
         detail_ = new QLabel;
         detail_->setWordWrap(true);
-        detail_->setStyleSheet("color:#9bb3c7;padding:8px;");
+        detail_->setObjectName("detail");
         left->addWidget(detail_);
         left->addStretch();
-        auto* right = new QVBoxLayout;
-        body->addLayout(right, 3);
+        auto* rightPanel = new QWidget;
+        auto* right = new QVBoxLayout(rightPanel);
+        right->setContentsMargins(8, 0, 0, 0);
+        right->setSpacing(10);
+        auto* rightScroll = new QScrollArea;
+        rightScroll->setFrameShape(QFrame::NoFrame);
+        rightScroll->setWidgetResizable(true);
+        rightScroll->setMinimumWidth(480);
+        rightScroll->setMinimumHeight(180);
+        rightScroll->setWidget(rightPanel);
+        body->addWidget(rightScroll);
+        body->setStretchFactor(0, 0);
+        body->setStretchFactor(1, 1);
+        body->setSizes({380, 1040});
         auto* cards = new QHBoxLayout;
         speed_ = new QLabel;
         time_ = new QLabel;
         distance_ = new QLabel;
-        for (auto* card : {speed_, time_, distance_}) {
-            card->setStyleSheet("background:#15283a;color:#67decb;font-size:23px;font-weight:600;padding:14px;border-radius:6px;");
-            cards->addWidget(card);
+        const QStringList cardTitles{QStringLiteral("车速 / SPEED"), QStringLiteral("物理时间 / TIME"), QStringLiteral("纵向位置 / POSITION")};
+        int cardIndex = 0;
+        for (auto* value : {speed_, time_, distance_}) {
+            auto* card = new QGroupBox(cardTitles[cardIndex++]);
+            auto* cardLayout = new QVBoxLayout(card);
+            value->setObjectName("metricValue");
+            cardLayout->addWidget(value);
+            cards->addWidget(card, 1);
         }
         right->addLayout(cards);
         right->addLayout(views);
         fuelPanel_ = new QLabel;
         fuelPanel_->setWordWrap(true);
-        fuelPanel_->setStyleSheet("background:#15283a;color:#f6cd85;padding:8px;");
+        fuelPanel_->setObjectName("warning");
         right->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
@@ -639,18 +693,28 @@ class MainWindow : public QMainWindow {
             scene_->update();
         });
 #endif
-        right->addWidget(scene_, 1);
+        auto* stage = new QGroupBox(QStringLiteral("车辆观察 · 现有 OpenGL 车身 · 拖动旋转 / 滚轮缩放"));
+        auto* stageLayout = new QVBoxLayout(stage);
+        // Keep the existing scene minimum and rendering behavior. The enclosing
+        // scroll area keeps the entire scene reachable in smaller windows.
+        stageLayout->addWidget(scene_, 1);
+        right->addWidget(stage, 1);
         forces_ = new QLabel;
         forces_->setWordWrap(true);
-        forces_->setStyleSheet("background:#15283a;color:#bbcede;padding:10px;");
+        forces_->setObjectName("forceReadout");
         right->addWidget(forces_);
         auto* legend = structureLegend_ = new QLabel;
         legend->setWordWrap(true);
-        legend->setStyleSheet("color:#8ba5ba;font-size:11px;");
+        legend->setObjectName("detail");
         right->addWidget(legend);
         plot_ = new SpeedPlot;
-        right->addWidget(plot_);
+        auto* plotGroup = new QGroupBox(QStringLiteral("状态曲线 · 接受步快照 / 20 s 显示窗口"));
+        auto* plotLayout = new QVBoxLayout(plotGroup);
+        plotLayout->addWidget(plot_);
+        right->addWidget(plotGroup);
         status_ = new QLabel;
+        status_->setWordWrap(true);
+        status_->setObjectName("statusLine");
         layout->addWidget(status_);
         connect(start, &QPushButton::clicked, this, [this] {
             guarded([this] {
@@ -1721,14 +1785,7 @@ int main(int argc, char** argv) {
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc, argv);
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
-    app.setStyleSheet(
-        "QWidget{background:#0b1622;color:#c9dbea;}"
-        "QGroupBox{border:1px solid #294055;border-radius:6px;margin-top:12px;padding:14px 8px 8px;}"
-        "QGroupBox::title{subcontrol-origin:margin;left:10px;color:#71d7ca;}"
-        "QPushButton{background:#1c3b50;border:1px solid #335c73;border-radius:5px;padding:10px;}"
-        "QPushButton:hover{background:#28516a;}"
-        "QComboBox,QDoubleSpinBox{background:#162a3b;border:1px solid #355065;padding:5px;}"
-        "QWidget:disabled{color:#657a8a;}");
+    app.setStyleSheet(vehicle::desktop::theme());
     try {
         MainWindow window;
         window.show();
