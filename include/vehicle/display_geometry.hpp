@@ -76,7 +76,7 @@ inline Point sedanBodySurface(double x, double t) {
         return {x, sign * (shoulder - sculpt), bottom + (deck - .048 - bottom) * u};
     }
     const double a = (t - .25) * 2 * pi, y = -w * std::cos(a);
-    const double ridge = x > 1.02 ? .012 * std::exp(-std::pow((std::abs(y) - .40) / .09, 2)) * std::sin(pi * std::clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
+        const double ridge = x > 1.02 ? .016 * std::exp(-std::pow((std::abs(y) - .40) / .10, 2)) * std::sin(pi * std::clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
     return {x, y, deck - .048 + .105 * std::sin(a) + ridge};
 }
 struct Envelope {

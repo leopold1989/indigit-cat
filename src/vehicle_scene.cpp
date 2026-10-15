@@ -434,24 +434,38 @@ const Shell& neutralShellGeometry() {
 void drawNeutralTrim() {
     namespace d = vehicle::display;
     const Color satin{.34f, .40f, .45f}, lamp{.81f, .89f, .94f}, rearLamp{.56f, .055f, .045f};
-    // Rounded lower bumper volumes, separate grille cavity and restrained lip.
-    for (double end : {-1., 1.}) {
-        roundedHousing({end * 2.29, 0, .39}, {.105, .80, .12}, neutralPaint);
-        box({end * 2.365, 0, .29}, {.018, .79, .035}, dark);
-        box({end * 2.365, 0, .47}, {.022, .61, .095}, dark);
-        for (int rib = -8; rib <= 8; ++rib)
-            box({end * 2.390, rib * .065, .47}, {.009, .009, .073}, satin);
-        box({end * 2.38, 0, .64}, {.015, .28, .032}, neutralPaint);
-        for (double side : {-1., 1.}) {
-            // Independent dark lamp housing and slim lens, no brand signature.
-            box({end * 2.357, side * .61, .775}, {.026, .215, .050}, dark);
-            box({end * 2.387, side * .61, .791}, {.009, .191, .016}, end > 0 ? lamp : rearLamp, 88);
-            box({end * 2.387, side * .76, .751}, {.008, .042, .010}, end > 0 ? lamp : rearLamp, 88);
+    box({2.405, 0, .24}, {.018, .84, .024}, dark);
+    box({2.368, 0, .335}, {.030, .88, .092}, dark);
+    for (int bar = 0; bar < 3; ++bar)
+        box({2.375, 0, .315 + bar * .038}, {.008, .80, .010}, satin);
+    roundedHousing({2.36, 0, .555}, {.062, .50, .165}, dark);
+    box({2.388, 0, .555}, {.020, .44, .145}, {.08f, .10f, .12f});
+    for (int rib = -5; rib <= 5; ++rib)
+        box({2.392, rib * .070, .555}, {.009, .010, .125}, satin);
+    box({2.38, 0, .725}, {.014, .32, .030}, neutralPaint);
+    for (double side : {-1., 1.}) {
+        box({2.355, side * .575, .755}, {.028, .205, .052}, dark);
+        box({2.384, side * .575, .768}, {.008, .185, .030}, lamp, 84);
+        box({2.384, side * .745, .735}, {.007, .028, .105}, lamp, 82);
+        box({2.384, side * .605, .792}, {.007, .165, .020}, lamp, 82);
+    }
+    box({-2.34, 0, d::sedanDeck(-2.34) + .014}, {.030, .88, .018}, dark);
+    box({-2.355, 0, .52}, {.010, .36, .12}, dark);
+    for (double side : {-1., 1.}) {
+        box({-2.352, side * .58, .815}, {.022, .205, .055}, dark);
+        box({-2.374, side * .58, .826}, {.008, .185, .030}, rearLamp, 88);
+        box({-2.374, side * .755, .755}, {.008, .034, .095}, rearLamp, 88);
+        for (double dy : {.30, .62}) {
+            roundedHousing({-2.372, side * dy, .245}, {.048, .058, .058}, satin);
+            box({-2.378, side * dy, .245}, {.012, .034, .034}, {.07f, .07f, .07f});
         }
     }
+    box({-2.36, 0, .285}, {.028, .92, .050}, dark);
+    for (int fin = -3; fin <= 3; ++fin)
+        box({-2.378, fin * .12, .265}, {.022, .010, .072}, satin);
     for (double side : {-1., 1.}) {
-        // Side sills stop short of the actual wheel openings.
-        roundedHousing({0, side * .944, .275}, {.90, .034, .042}, dark);
+        roundedHousing({0, side * (d::sedanWidth(0) + .012), .268}, {.92, .030, .040}, dark);
+        box({0, side * (d::sedanWidth(0) + .020), .232}, {1.05, .010, .018}, dark);
         for (double x : {-1.4, 1.4}) {
             std::array<Vec, 49> arch;
             for (std::size_t i = 0; i < arch.size(); ++i) {
@@ -460,8 +474,25 @@ void drawNeutralTrim() {
                 arch[i] = {xx, side * (d::sedanWidth(xx) + .008), .35 + .465 * std::sin(angle)};
             }
             lineStrip(arch.data(), arch.size(), satin, 1.8f);
+            std::array<Vec, 49> flare;
+            for (std::size_t i = 0; i < flare.size(); ++i) {
+                const double angle = pi * i / (flare.size() - 1);
+                const double xx = x + .478 * std::cos(angle);
+                flare[i] = {xx, side * (d::sedanWidth(xx) + .020), .345 + .478 * std::sin(angle)};
+            }
+            lineStrip(flare.data(), flare.size(), satin, 1.0f);
         }
-        // Continuous shoulder seam and authentic part boundaries follow surfaces.
+        std::array<Vec, 81> character;
+        for (std::size_t i = 0; i < character.size(); ++i) {
+            const double x = 1.30 - 3.10 * i / (character.size() - 1);
+            const double rise = .12 * std::clamp((1.30 - x) / 2.8, 0., 1.);
+            const double bow = .012 * std::exp(-std::pow((x + 1.78) / .24, 2));
+            character[i] = {x, side * (d::sedanWidth(x) + .013 + bow), d::sedanArchBottom(x) + .28 + rise};
+        }
+        lineStrip(character.data(), character.size(), satin, 1.4f);
+        roundedHousing({1.63, side * (d::sedanWidth(1.63) + .024), .72}, {.105, .010, .052}, dark);
+        box({1.66, side * (d::sedanWidth(1.63) + .027), .72}, {.008, .006, .044}, satin);
+        box({1.58, side * (d::sedanWidth(1.63) + .027), .72}, {.008, .006, .044}, satin);
         std::array<Vec, 81> shoulder;
         for (std::size_t i = 0; i < shoulder.size(); ++i) {
             const double x = -2.22 + 4.44 * i / (shoulder.size() - 1);
@@ -475,15 +506,15 @@ void drawNeutralTrim() {
         }
         for (double x : {.05, -.76})
             roundedHousing({x, side * (d::sedanWidth(x) + .019), .876}, {.091, .014, .014}, satin);
-        // Body-colour mirror shell, black stalk and reflective inward lens.
-        cylinder({.73, side * .83, 1.02}, {.64, side * 1.04, 1.09}, .025, dark, 14);
-        roundedHousing({.62, side * 1.085, 1.105}, {.13, .112, .062}, neutralPaint);
-        box({.505, side * 1.085, 1.105}, {.009, .087, .040}, satin, 90);
-        // B-pillar and thin window surrounds are real independent surfaces.
+        cylinder({.72, side * .87, 1.03}, {.64, side * 1.05, 1.10}, .022, dark, 14);
+        roundedHousing({.61, side * 1.105, 1.115}, {.125, .100, .058}, neutralPaint);
+        box({.50, side * 1.105, 1.115}, {.009, .080, .038}, satin, 90);
         cylinder({-.255, side * .855, .995}, {-.255, side * .694, 1.445}, .023, dark, 12);
         const Vec upper[]{{-1.32, side * .831, 1.002}, {-.73, side * .696, 1.443}, {.42, side * .696, 1.443}, {1.02, side * .838, 1.010}};
         lineStrip(upper, 4, dark, 3.0f);
     }
+    box({-.18, 0, d::sedanRoof(-.18) + .010}, {1.62, .66, .012}, dark);
+    roundedHousing({-.62, 0, d::sedanRoof(-.62) + .028}, {.115, .026, .032}, dark);
 }
 void drawMesh(const MeshVertex* vertices, std::size_t count) {
     glEnableClientState(GL_VERTEX_ARRAY);
