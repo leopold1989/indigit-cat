@@ -1688,17 +1688,17 @@ class MainWindow : public QMainWindow {
             const QString engine = !e.engineThermalAndBoostSupported ? QStringLiteral("发动机热 / boost：不支持（固定地图温度不是热解）；挡位索引：不适用")
                                    : scene_->electric                ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
                                                                      : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
-                                                            .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
-                                                            .arg(e.gear)
-                                                            .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
-                                                            .arg(e.boostFraction * 100, 0, 'f', 0)
-                                                            .arg(e.engineTorqueFactor, 0, 'f', 2)
-                                                            .arg(e.engineHeatInputW, 0, 'f', 0);
+                                                                           .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
+                                                                           .arg(e.gear)
+                                                                           .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
+                                                                           .arg(e.boostFraction * 100, 0, 'f', 0)
+                                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
+                                                                           .arg(e.engineHeatInputW, 0, 'f', 0);
             const QString drivetrain = !e.gearIndexApplicable ? QStringLiteral("后驱 / 冻结固定挡标签；不是演示 1 挡")
                                        : scene_->electric     ? QStringLiteral("后驱 / 单速（EV）")
                                                               : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
-                                                                .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
-                                                                .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
+                                                                    .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
+                                                                    .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
             detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
                                  .arg(engine)
                                  .arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)
