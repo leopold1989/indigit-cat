@@ -76,7 +76,7 @@ inline Point sedanBodySurface(double x, double t) {
         return {x, sign * (shoulder - sculpt), bottom + (deck - .048 - bottom) * u};
     }
     const double a = (t - .25) * 2 * pi, y = -w * std::cos(a);
-        const double ridge = x > 1.02 ? .016 * std::exp(-std::pow((std::abs(y) - .40) / .10, 2)) * std::sin(pi * std::clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
+    const double ridge = x > 1.02 ? .016 * std::exp(-std::pow((std::abs(y) - .40) / .10, 2)) * std::sin(pi * std::clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
     return {x, y, deck - .048 + .105 * std::sin(a) + ridge};
 }
 struct Envelope {
@@ -263,7 +263,8 @@ inline std::vector<FlowParticle> windTunnelParticles(const FlowInput& f) {
                 continue;
             const double near = std::clamp(1. - std::abs(u) / (span + 4.2), 0., 1.);
             const double warm = std::clamp((u - halfU - .35) / (wake - .35), 0., 1.);
-            double opacity = (.30 + .30 * bump + .30 * near) * (.65 + .35 * speedK) * (level == 0 ? 1. : level == 1 ? .8 : .65);
+            double opacity = (.30 + .30 * bump + .30 * near) * (.65 + .35 * speedK) * (level == 0 ? 1. : level == 1 ? .8
+                                                                                                                    : .65);
             opacity *= 1. - .45 * std::clamp((u - (halfU + 1.4)) / (wake - 1.4), 0., 1.);
             const double size = 3.2 + 4.4 * (.65 + .35 * speedK) * (.45 + .55 * bump) * (level == 0 ? 1.12 : .85);
             const Point tail = head - (along + side * (.12 * warm)) * (.05 + .13 * speedK);

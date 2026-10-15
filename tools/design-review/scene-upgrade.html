@@ -9,7 +9,7 @@
 <nav><button data-view="front">前侧</button><button data-view="rear">后侧</button><button data-view="side">侧面</button><button data-view="high">俯视</button><label>恒坡 <input id="grade" type="range" min="-30" max="30" value="0"><output id="gradeValue">0%</output></label><label>场景 <select id="mode"><option value="road">道路</option><option value="tunnel">参数化风洞 / 非 CFD</option></select></label><label><input id="wire" type="checkbox">网格分区</label><label><input id="ghost" type="checkbox">透明结构观察</label></nav>
 <canvas id="view" width="1400" height="650"></canvas>
 <p class="legend"><span>拖动环绕 / 滚轮缩放</span><span>世界 Z 保持竖直；道路与车体共享 −atan(grade) 姿态</span><span>原创 assumed 外形；厂家工程几何与真实流场：缺失</span></p>
-<div class="meta">源文件组合 SHA256: 1393bbce42e765425b81636cbbd3f7c7de6f7c077c0eabe53f23d94266f1a2ee · 重导出：python tools/export_scene_preview.py</div>
+<div class="meta">源文件组合 SHA256: 40d0a3bee455046f1f799c329d72920e59b37e280f78087bcbbb0b63be59e1e8 · 重导出：python tools/export_scene_preview.py</div>
 <p id="diagnostic" class="note"></p>
 <script>
 'use strict';
@@ -53,7 +53,7 @@ function sedanBodySurface(x,t){
         return point(x, sign * (shoulder - sculpt), bottom + (deck - .048 - bottom) * u);
     }
     const a = (t - .25) * 2 * pi, y = -w * Math.cos(a);
-    const ridge = x > 1.02 ? .012 * Math.exp(-Math.pow((Math.abs(y) - .40) / .09, 2)) * Math.sin(pi * clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
+    const ridge = x > 1.02 ? .016 * Math.exp(-Math.pow((Math.abs(y) - .40) / .10, 2)) * Math.sin(pi * clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
     return point(x, y, deck - .048 + .105 * Math.sin(a) + ridge);
 }
 function sourceShell(){
