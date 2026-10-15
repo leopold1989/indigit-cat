@@ -1,11 +1,13 @@
-# OUTBOX-001：对外数据请求邮件（就绪待发）
+# OUTBOX-001：对外数据请求邮件（已发送）
 
 | 字段 | 内容 |
 |---|---|
 | 编号 / 日期 | OUTBOX-001 / 2026-10-15（Asia/Shanghai） |
 | 依据 | DATA-REQUEST-001.md；用户 2026-10-15 明确“发请求” |
-| 发送状态 | **自动发送不可用**：2026-10-15 已重试（send_email/create_draft/get_profile，多种 link_id），Gmail App 未完成连接/授权，返回 `Unknown tool` 或 `argument_binding`；无论新旧账号都无法由 agent 代发。以下为可直接粘贴的邮件，请用你的**新 Gmail 账号**登录后在新邮件窗口粘贴发出；在 ChatGPT 内重新授权 Gmail 后可由 agent 直接发送 |
+| 发送状态 | **SENT（2026-10-15）**：用户明确授权通过 Gmail 插件发送；发件账号 `lwu425744@gmail.com`。两次 `send_email` 均返回 `SENT`。EPA message/thread ID：`1a14024b4c983d96`；Argonne message/thread ID：`1a14024d57a0ce7b`。此前工具调用失败已被本次成功结果取代；发送成功不等于对方收到或答复 |
 | 收件地址核实 | EPA：`complianceinfo@epa.gov`（fuel economy testing & CAFE，来源 epa.gov 官方联系页）；Argonne D3：`d3info@anl.gov`（来源 anl.gov D3 页） |
+
+实际发送正文将下列历史模板中的“internal, non-commercial research project”改为车辆仿真开发项目（vehicle simulation development project），避免无依据声明非商业用途；许可问题改为询问开发、验证及随项目材料再分发摘录的适用条款、署名及限制。未发送附件。下列正文保留为发送前模板；准确发送内容以 Gmail 对应 message ID 为准。
 
 ---
 
