@@ -215,6 +215,9 @@ inline std::vector<FlowParticle> windTunnelParticles(const FlowInput& f) {
     const double halfV = envelopeHalfLength * std::abs(side.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(side.y);
     const double wake = 4.6, span = halfU + wake, period = 2 * (span + 4.2);
     const int lanes = std::clamp(f.density, 1, 3), perLevel = 84 * lanes;
+    const int columns = 9, rows = 3;
+    const double columnSpacing = 2. * (halfV + .55) / columns;
+    const double rowBase[3]{.10, .42, .74};
     const double speedK = std::clamp(speed / 22., .3, 1.);
     const double phase = wrap(std::abs(f.flowY) > 1e-6 ? f.timeS * 2.5 : -std::copysign(1., f.flowX) * f.relativeTravelM, period);
     particles.reserve(static_cast<std::size_t>(perLevel) * 3);
@@ -223,8 +226,9 @@ inline std::vector<FlowParticle> windTunnelParticles(const FlowInput& f) {
             const double h1 = wrap(i * .61803398875 + level * .38196601125 + lanes * .137, 1.);
             const double h2 = wrap(h1 * 1.61803398875 + level * .17082039325, 1.);
             const double u = -span - 4.2 + wrap(phase + (i + .5) * period / perLevel + level * period / 3. + h1 * .11 * period / perLevel, period);
-            const double v = (h1 - .5) * 2. * (halfV + .55);
-            double z = .09 + h2 * 1.80;
+            const double column = wrap(i * 1.61803398875 + level * .31, 1.) * columns;
+            const double v = (column - (columns - 1) * .5) * columnSpacing + .020 * std::sin(i * 2.4) + (level - 1) * .015;
+            double z = rowBase[level] + .05 * h2 + .012 * std::sin(i * 1.7 + level);
             const double bump = std::exp(-std::pow(u / (halfU + .70), 4));
             if (z > 1.12)
                 z += std::max(0., 1.79 - z) * bump;

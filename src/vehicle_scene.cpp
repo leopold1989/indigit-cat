@@ -1153,6 +1153,18 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
             vertex(tip - direction * .20 - side * .10);
             glEnd();
         }
+        const double halfV = vehicle::display::envelopeHalfLength * std::abs(side.x) + (vehicle::display::sweptWheelHalfWidth + vehicle::display::envelopeMargin) * std::abs(side.y);
+        const double columnSpacing = 2. * (halfV + .55) / 9.;
+        const Vec rake = direction * -5.4;
+        material({.32f, .38f, .44f}, 20);
+        for (int row = 0; row < 3; ++row) {
+            const double z = .10 + row * .32;
+            cylinder(rake + side * -(halfV + .55) + Vec{0, 0, z}, rake + side * (halfV + .55) + Vec{0, 0, z}, .012, {.32f, .38f, .44f}, 6);
+            for (int col = 0; col < 9; ++col) {
+                const double v = (col - 4) * columnSpacing;
+                roundedHousing(rake + side * v + Vec{0, 0, z}, {.035, .016, .016}, {.39f, .47f, .54f});
+            }
+        }
     }
     glLineWidth(1);
     glEnable(GL_LIGHTING);
