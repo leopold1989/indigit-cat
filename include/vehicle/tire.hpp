@@ -36,9 +36,9 @@ struct Parameters {
 
 struct TireModel {
     Parameters parameters;
-    std::string provenance; // official_spec|measured|calibrated|estimated|assumed
+    std::string provenance;                 // official_spec|measured|calibrated|estimated|assumed
     unsigned long long fileHashFnv1a64 = 0; // 64-bit byte identifier, not authentication
-    std::string sourceFrame; // original frame/side and explicit canonical conversion
+    std::string sourceFrame;                // original frame/side and explicit canonical conversion
     std::string sourceSchema;
 };
 
@@ -66,8 +66,8 @@ Forces evaluate(const TireModel& model, double Fz, double kappa, double alpha_pu
 double long_force_pure_slip(const TireModel& model, double Fz, double kappa);
 double lat_force_pure_slip(const TireModel& model, double Fz, double alpha_MF, double gamma);
 double long_force_combined_slip(const TireModel& model, double Fz, double kappa,
-                               double alpha_MF, double Fx0, double gamma);
+                                double alpha_MF, double Fx0, double gamma);
 double lat_force_combined_slip(const TireModel& model, double Fz, double kappa,
-                              double alpha_MF, double Fy0, double gamma);
+                               double alpha_MF, double Fy0, double gamma);
 
 } // namespace vehicle::tire

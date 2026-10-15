@@ -1,4 +1,5 @@
 #include "vehicle/simulation.hpp"
+#include "vehicle/road.hpp"
 
 #include <algorithm>
 #include <array>
@@ -41,6 +42,7 @@ double finite(double value, const char* subsystem, double time, const char* fiel
 }
 
 void validateConfig(const Config& c) {
+    (void)ConstantGradeRoad(c.roadGrade);
     const auto check = [](bool valid, const char* message) {
         if (!valid) {
             throw std::invalid_argument(diagnostic("config", 0.0, message));
@@ -114,6 +116,8 @@ struct Loads {
     double omega;
     double torque;
     double acceleration;
+    double gravityAlongRoad;
+    double reaction;
 };
 
 // Pure trial evaluation. No charge, fuel, energy, or lifecycle is changed here.
@@ -122,7 +126,9 @@ Loads evaluate(const Config& c, double speed, double time) {
         fail("model", time, "speedMps is outside the forward-motion domain");
     }
     Loads f{};
-    f.normal = finite(c.massKg * gravity, "road", time, "normalForceN");
+    const ConstantGradeRoad road(c.roadGrade);
+    f.normal = finite(c.massKg * gravity * road.cosAngle(), "road", time, "normalForceN");
+    f.gravityAlongRoad = finite(-c.massKg * gravity * road.sinAngle(), "road", time, "gravityAlongRoadForceN");
     const double traction = finite(c.frictionCoefficient * f.normal,
                                    "traction", time, "traction limit");
     const double brakeBudget = c.brake * traction;
@@ -146,14 +152,17 @@ Loads evaluate(const Config& c, double speed, double time) {
     f.rolling = -rollingBudget;
     bool heldAtRest = false;
     if (speed == 0.0) {
-        const double forward = std::max(0.0, finite(f.drive + f.aero,
+        const double forward = std::max(0.0, finite(f.drive + f.aero + f.gravityAlongRoad,
                                                     "road", time, "rest force"));
         f.brake = -std::min(brakeBudget, forward);
         const double afterBrake = std::max(0.0, forward + f.brake);
         f.rolling = -std::min(rollingBudget, afterBrake);
         heldAtRest = afterBrake <= rollingBudget;
     }
+    if (speed == 0.0)
+        f.reaction = std::max(0.0, -(f.drive + f.aero + f.gravityAlongRoad + f.brake + f.rolling));
     const double net = finite(finite(f.drive + f.aero, "model", time, "drive+aero") +
+                                  f.gravityAlongRoad + f.reaction +
                                   finite(f.brake + f.rolling, "model", time,
                                          "brake+rolling"),
                               "model", time, "net longitudinal force");
@@ -188,7 +197,16 @@ Snapshot makeSnapshot(const Config& c, double time, double position, double spee
     s.aeroForceN = f.aero;
     s.rollingForceN = f.rolling;
     s.normalForceN = f.normal;
-    s.gravityForceN = -f.normal;
+    s.gravityForceN = -c.massKg * gravity;
+    const ConstantGradeRoad road(c.roadGrade);
+    s.roadGrade = road.grade();
+    s.roadAngleRad = road.angleRad();
+    const auto world = road.point(position);
+    s.worldXPositionM = finite(world[0], "state", time, "worldXPositionM");
+    s.worldZPositionM = finite(world[2], "state", time, "worldZPositionM");
+    s.gravityAlongRoadForceN = f.gravityAlongRoad;
+    s.domainReactionN = f.reaction;
+    s.potentialEnergyJ = finite(c.massKg * gravity * world[2], "energy", time, "potentialEnergyJ");
     s.shaftSpeedRadS = f.omega;
     s.shaftTorqueNm = f.torque;
     s.wheelAngleRad = finite(position / c.wheelRadiusM, "state", time, "wheelAngleRad");
@@ -200,7 +218,7 @@ Snapshot makeSnapshot(const Config& c, double time, double position, double spee
     s.energyResidualJ = finite(
         finite(s.kineticEnergyJ - kineticEnergy(c, c.initialSpeedMps, 0.0),
                "energy", time, "kinetic energy change") -
-            work + dissipation,
+            work + dissipation + s.potentialEnergyJ,
         "energy", time, "energyResidualJ");
     s.status = status;
     return s;
@@ -266,7 +284,7 @@ Segment movingSegment(const Config& c, double v0, double dt, double time) {
         "integrator", time, "peak drive bound");
     const double driveBound = std::min(peakDrive, traction * (1.0 - c.brake));
     const double accelerationBound = finite(
-        finite(driveBound + std::max(0.0, rest.aero), "integrator", time,
+        finite(driveBound + std::max(0.0, rest.aero) + std::max(0.0, rest.gravityAlongRoad), "integrator", time,
                "forward force bound") /
             c.massKg,
         "integrator", time, "forward acceleration bound");
@@ -345,6 +363,8 @@ void requireUsable(const Snapshot& s) {
 Experiment::Experiment(Config config)
     : config_(config) {
     validateConfig(config_);
+    if (config_.roadGrade == 0)
+        config_.roadGrade = 0;
     try {
         current_ = makeSnapshot(config_, 0.0, 0.0, config_.initialSpeedMps,
                                 0.0, 0.0, RunStatus::Ready);

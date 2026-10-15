@@ -108,7 +108,7 @@ int run(int argc, Character** argv) {
             if (option == "--help") {
                 std::cout << "vehicle_cli --output file.csv [--powertrain electric|combustion] "
                              "[--model legacy|extended] [--duration seconds] [--throttle 0..1] [--brake 0..1] "
-                             "[--initial-speed m/s] [--wind m/s] [--ambient degC] [--payload kg] "
+                             "[--initial-speed m/s] [--wind m/s] [--road-grade rise/run (-0.30..0.30)] [--ambient degC] [--payload kg] "
                              "[--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice] "
                              "[--steer deg] [--crosswind m/s] (extended lateral layer, assumed) "
                              "[--aeromap path --aero-policy scientific|exploratory --ride-height-m m] (extended only) "

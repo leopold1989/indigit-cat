@@ -1,4 +1,6 @@
 #include "vehicle_scene.hpp"
+#include "vehicle/display_geometry.hpp"
+#include "vehicle/road.hpp"
 
 #include <QFont>
 #include <QMouseEvent>
@@ -60,10 +62,11 @@ bool validTemperature(double k) {
 struct Color {
     float r, g, b, a = 1;
 };
-constexpr Color blue{0.062f, 0.235f, 0.520f}; // metallic paint base
+constexpr Color blue{0.062f, 0.235f, 0.520f};   // metallic paint base
+constexpr Color neutralPaint{.20f, .29f, .36f}; // original metallic blue graphite
 constexpr Color dark{0.035f, 0.046f, 0.060f};
 constexpr Color metal{0.58f, 0.65f, 0.71f};
-constexpr Color glass{0.070f, 0.140f, 0.210f}; // dark tinted glazing
+constexpr Color glass{0.022f, 0.035f, 0.050f}; // dark tinted glazing
 void color(Color c) {
     glColor4f(c.r, c.g, c.b, c.a);
 }
@@ -267,14 +270,7 @@ double deckHeight(double x) {
 // x=0.44 z=1.42 -> gentle peak 1.44 near x=-0.38 -> tail x=-2.30 z=1.00.
 // Bold modern proportions, NOT a copy of any protected production shape.
 double fastbackZ(double x) {
-    if (x >= 0.44) {
-        const double u = std::clamp((x - 0.44) / 0.66, 0.0, 1.0);
-        return 1.42 - 0.375 * u;
-    }
-    const double u = std::clamp((0.44 - x) / 2.74, 0.0, 1.0);
-    if (u <= 0.30)
-        return 1.42 + 0.020 * std::sin(pi * u / 0.30);
-    return 1.44 - 0.44 * (u - 0.30) / 0.70;
+    return vehicle::display::internalFastbackZ(x);
 }
 Vec bodySurface(double x, double t) {
     const double w = bodyWidth(x), low = archBottom(x), top = deckHeight(x);
@@ -360,11 +356,8 @@ const Shell& shellGeometry() {
             return Vec{x,lateral*(.70+.14*u),
                 fastbackZ(x)-.01+(.048-.018*u)*(1-lateral*lateral)+.018*std::sin(pi*u)}; }, true);
         patch(result, 26, 30, [](double u, double v) {
-            const double lateral=2*v-1;
-            const double x=-2.30+1.24*u;
-            const double w=.70-.10*u;
-            return Vec{x,lateral*w,
-                fastbackZ(x)-.01+(.050-.045*u)*(1-lateral*lateral)}; }, true);
+            const auto p=vehicle::display::internalRearGlass(u,v);
+            return Vec{p.x,p.y,p.z}; }, true);
         for (double s : {-1., 1.}) {
             for (int door = 0; door < 2; ++door) {
                 patch(result, 30, 16, [=](double u, double v) {
@@ -388,65 +381,109 @@ const Shell& shellGeometry() {
     return shell;
 }
 #endif
-// REQ-010: independently authored three-box sedan, no production-car styling.
-// Display-only dimensions [m]; shared wheel anchors are not chassis parameters.
+// REQ-019: original modern sedan; roof/deck/shoulders are continuous authored
+// surfaces. The pure display helper also supplies the conservative flow envelope.
 const Shell& neutralShellGeometry() {
     static const Shell shell = [] {
+        namespace d = vehicle::display;
         Shell result;
-        auto body = [](double x, double t) {
-            const double end = std::clamp((std::abs(x) - 2.10) / .20, 0., 1.);
-            const double width = .78 + .16 * std::sqrt(std::max(0., 1 - end * end));
-            double bottom = .28;
-            for (double axle : {-wheelX, wheelX}) {
-                const double dx = x - axle;
-                if (std::abs(dx) < .43)
-                    bottom = std::max(bottom, wheelZ + std::sqrt(.43 * .43 - dx * dx));
+        result.reserve(12000);
+        constexpr std::array<double, 4> ends{-2.35, -1.35, 1.02, 2.35};
+        constexpr std::array<int, 3> counts{40, 96, 48};
+        for (int band = 0; band < 3; ++band)
+            for (int strip = 0; strip < 48; ++strip) {
+                // Real cabin opening: no opaque bonnet sheet through the windows.
+                if (band == 1 && strip >= 16 && strip < 32)
+                    continue;
+                patch(result, counts[band], 1, [=](double u, double v) {
+                    const auto p = d::sedanBodySurface(ends[band] + (ends[band + 1] - ends[band]) * u, (strip + v) / 48.);
+                    return Vec{p.x, p.y, p.z};
+                });
             }
-            if (t < .25 || t > .75) {
-                const double u = t < .25 ? 4 * t : 4 * (1 - t);
-                return Vec{x, (t < .25 ? -1 : 1) * width,
-                           bottom + (.89 - bottom) * u};
-            }
-            const double a = (t - .25) * 2 * pi;
-            return Vec{x, -width * std::cos(a), .89 + .10 * std::sin(a)};
-        };
-        for (int strip = 0; strip < 40; ++strip)
-            patch(result, 160, 1, [=](double u, double v) {
-                return body(-2.30 + 4.60 * u, (strip + v) / 40.);
-            });
-        for (double x : {-2.30, 2.30})
-            patch(result, 12, 40, [=](double u, double v) {
-                const Vec edge = body(x, v);
-                return Vec{x, edge.y, .28 + (edge.z - .28) * u}; }, false, x > 0);
-        // Separate upright greenhouse; both ends descend to the deck, leaving
-        // distinct bonnet and boot. No fastback, lamp bars, grilles or badges.
-        patch(result, 24, 24, [](double u, double v) {
-            const double y = 2 * v - 1;
-            return Vec{-.60 + 1.20 * u, .70 * y, 1.48 + .02 * (1 - y * y)};
+        patch(result, 44, 28, [](double u, double v) {
+            const double x = -.73 + 1.15 * u, lateral = 2 * v - 1;
+            return Vec{x, lateral * (.681 + .016 * std::sin(pi * u)), d::sedanRoof(x) + .026 * (1 - lateral * lateral)};
         });
-        for (double s : {-1., 1.}) {
-            patch(result, 16, 24, [=](double u, double v) { return Vec{s * (.60 + .30 * u), (2 * v - 1) * (.70 + .12 * u),
-                                                                       1.48 - .50 * u}; }, true, s < 0);
-            patch(result, 36, 16, [=](double u, double v) {
-                const double halfLength = .90 - .30 * v;
-                return Vec{(2 * u - 1) * halfLength, s * (.82 - .12 * v),
-                           .98 + .50 * v}; }, true, s > 0);
+        // Windshield and backlight meet the roof and shoulder without a box cap.
+        patch(result, 26, 28, [](double u, double v) {
+            const double x=.42+.60*u,lateral=2*v-1;
+            return Vec{x,lateral*(.69+.14*u), (1-u)*d::sedanRoof(.42)+u*(d::sedanDeck(1.02)+.005)+(.026-.004*u)*(1-lateral*lateral)}; }, true);
+        patch(result, 26, 28, [](double u, double v) {
+            const double x=-1.35+.62*u,lateral=2*v-1;
+            return Vec{x,lateral*(.82-.13*u),(1-u)*(d::sedanDeck(-1.35)+.005)+u*d::sedanRoof(-.73)+(.022+.004*u)*(1-lateral*lateral)}; }, true);
+        for (double side : {-1., 1.}) {
+            // Distinct front/rear panes leave an actual opaque B-pillar gap.
+            for (int door = 0; door < 2; ++door)
+                patch(result, 28, 18, [=](double u, double v) {
+                const double lowX=door==0 ? -.22+1.18*u : -1.29+1.00*u;
+                const double highX=door==0 ? -.22+.64*u : -.73+.45*u;
+                const double x=lowX*(1-v)+highX*v;
+                return Vec{x,side*((.847+.005*std::sin(pi*u))*(1-v)+.691*v),
+                           (d::sedanDeck(lowX)+.004)*(1-v)+(d::sedanRoof(highX)-.025)*v}; }, true, side > 0);
         }
+        for (double x : {-2.35, 2.35})
+            patch(result, 16, 48, [=](double u, double v) {
+            const auto p=d::sedanBodySurface(x,v);
+            const double edge=std::clamp(std::abs(p.y)/d::sedanWidth(x),0.,1.);
+            const double bow=std::copysign(.035,x)*std::sin(pi*u)*(1-edge*edge);
+            return Vec{x+bow,p.y,.25+(p.z-.25)*u}; }, false, x > 0);
         return result;
     }();
     return shell;
 }
 void drawNeutralTrim() {
-    for (double x : {-wheelX, wheelX})
+    namespace d = vehicle::display;
+    const Color satin{.34f, .40f, .45f}, lamp{.81f, .89f, .94f}, rearLamp{.56f, .055f, .045f};
+    // Rounded lower bumper volumes, separate grille cavity and restrained lip.
+    for (double end : {-1., 1.}) {
+        roundedHousing({end * 2.29, 0, .39}, {.105, .80, .12}, neutralPaint);
+        box({end * 2.365, 0, .29}, {.018, .79, .035}, dark);
+        box({end * 2.365, 0, .47}, {.022, .61, .095}, dark);
+        for (int rib = -8; rib <= 8; ++rib)
+            box({end * 2.390, rib * .065, .47}, {.009, .009, .073}, satin);
+        box({end * 2.38, 0, .64}, {.015, .28, .032}, neutralPaint);
         for (double side : {-1., 1.}) {
-            std::array<Vec, 33> arch;
+            // Independent dark lamp housing and slim lens, no brand signature.
+            box({end * 2.357, side * .61, .775}, {.026, .215, .050}, dark);
+            box({end * 2.387, side * .61, .791}, {.009, .191, .016}, end > 0 ? lamp : rearLamp, 88);
+            box({end * 2.387, side * .76, .751}, {.008, .042, .010}, end > 0 ? lamp : rearLamp, 88);
+        }
+    }
+    for (double side : {-1., 1.}) {
+        // Side sills stop short of the actual wheel openings.
+        roundedHousing({0, side * .944, .275}, {.90, .034, .042}, dark);
+        for (double x : {-1.4, 1.4}) {
+            std::array<Vec, 49> arch;
             for (std::size_t i = 0; i < arch.size(); ++i) {
                 const double angle = pi * i / (arch.size() - 1);
-                arch[i] = {x + .435 * std::cos(angle), side * .945,
-                           wheelZ + .435 * std::sin(angle)};
+                const double xx = x + .449 * std::cos(angle);
+                arch[i] = {xx, side * (d::sedanWidth(xx) + .008), .35 + .449 * std::sin(angle)};
             }
-            lineStrip(arch.data(), arch.size(), dark, 2);
+            lineStrip(arch.data(), arch.size(), satin, 1.8f);
         }
+        // Continuous shoulder seam and authentic part boundaries follow surfaces.
+        std::array<Vec, 81> shoulder;
+        for (std::size_t i = 0; i < shoulder.size(); ++i) {
+            const double x = -2.22 + 4.44 * i / (shoulder.size() - 1);
+            shoulder[i] = {x, side * (d::sedanWidth(x) + .006), d::sedanDeck(x) - .047};
+        }
+        lineStrip(shoulder.data(), shoulder.size(), satin, 1.2f);
+        for (double x : {-.29, .94, -1.00}) {
+            const double bottom = d::sedanArchBottom(x) + .045;
+            const Vec seam[]{{x, side * (d::sedanWidth(x) + .009), bottom}, {x, side * (d::sedanWidth(x) + .010), .89}, {x - .025, side * .855, .986}};
+            lineStrip(seam, 3, dark, 1.3f);
+        }
+        for (double x : {.05, -.76})
+            roundedHousing({x, side * (d::sedanWidth(x) + .019), .876}, {.091, .014, .014}, satin);
+        // Body-colour mirror shell, black stalk and reflective inward lens.
+        cylinder({.73, side * .83, 1.02}, {.64, side * 1.04, 1.09}, .025, dark, 14);
+        roundedHousing({.62, side * 1.085, 1.105}, {.13, .112, .062}, neutralPaint);
+        box({.505, side * 1.085, 1.105}, {.009, .087, .040}, satin, 90);
+        // B-pillar and thin window surrounds are real independent surfaces.
+        cylinder({-.255, side * .855, .995}, {-.255, side * .694, 1.445}, .023, dark, 12);
+        const Vec upper[]{{-1.32, side * .831, 1.002}, {-.73, side * .696, 1.443}, {.42, side * .696, 1.443}, {1.02, side * .838, 1.010}};
+        lineStrip(upper, 4, dark, 3.0f);
+    }
 }
 void drawMesh(const MeshVertex* vertices, std::size_t count) {
     glEnableClientState(GL_VERTEX_ARRAY);
@@ -567,7 +604,7 @@ void drawTrim(bool structure) {
 #endif
 
 void drawWheelGeometry() {
-    constexpr std::array<std::array<double, 2>, 9> profile{{{{.238, -.148}}, {{.302, -.150}}, {{.337, -.123}}, {{.350, -.080}}, {{.350, .080}}, {{.337, .123}}, {{.302, .150}}, {{.238, .148}}, {{.238, -.148}}}};
+    constexpr auto& profile = vehicle::display::wheelProfile;
     material({.035f, .041f, .047f}, 8);
     for (std::size_t j = 1; j < profile.size(); ++j) {
         const double dr = profile[j][0] - profile[j - 1][0];
@@ -947,7 +984,7 @@ void drawRoad(double position) {
         }
     }
 }
-void drawContactShadows() {
+void drawContactShadows(double halfTrack) {
     // Planar presentation occlusion, not a physics contact/pressure solution.
     // Tire footprints lie on the actual flat ground below the four wheels.
     glDisable(GL_LIGHTING);
@@ -957,7 +994,7 @@ void drawContactShadows() {
     for (int layer = 5; layer >= 0; --layer)
         ellipse({-.08, 0, .010}, 2.08 + .08 * layer, .82 + .045 * layer, {.02f, .035f, .05f, .035f});
     for (double x : {-wheelX, wheelX})
-        for (double y : {-wheelY, wheelY})
+        for (double y : {-halfTrack, halfTrack})
             ellipse({x, y, .011}, .20, .16, {.015f, .023f, .03f, .30f});
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
@@ -972,19 +1009,20 @@ struct ForceGlyph {
 };
 std::array<ForceGlyph, 6> forces(const vehicle::Snapshot& s,
                                  const std::optional<vehicle::ExtendedSnapshot>& extended) {
+    const Vec worldUpLocal{std::sin(s.roadAngleRad), 0, std::cos(s.roadAngleRad)};
     if (extended)
-        return {{{"Front tire +X", extended->axles[0].longitudinalForceN, {wheelX, -1.52, .16}, {1, 0, 0}, {.27f, .87f, .65f}},
-                 {"Rear tire +X", extended->axles[1].longitudinalForceN, {-wheelX, -1.91, .16}, {1, 0, 0}, {.97f, .65f, .32f}},
-                 {"Domain +X", extended->domainReactionN, {0, -2.30, .16}, {1, 0, 0}, {.90f, .72f, .48f}},
-                 {"Aero +X", s.aeroForceN, {.20, 1.53, 1.10}, {1, 0, 0}, {.30f, .74f, 1.f}},
-                 {"Weight +Z", s.gravityForceN, {-.30, 2.02, 1.40}, {0, 0, 1}, {1.f, .78f, .30f}},
-                 {"Support +Z", s.normalForceN, {-.30, 2.43, .08}, {0, 0, 1}, {.74f, .63f, .98f}}}};
-    return {{{"Drive +X", s.driveForceN, {0, -1.52, .16}, {1, 0, 0}, {.27f, .87f, .65f}},
-             {"Brake +X", s.brakeForceN, {0, -1.91, .16}, {1, 0, 0}, {.97f, .43f, .32f}},
-             {"Roll +X", s.rollingForceN, {0, -2.30, .16}, {1, 0, 0}, {.90f, .72f, .48f}},
-             {"Aero +X", s.aeroForceN, {.20, 1.53, 1.10}, {1, 0, 0}, {.30f, .74f, 1.f}},
-             {"Weight +Z", s.gravityForceN, {-.30, 2.02, 1.40}, {0, 0, 1}, {1.f, .78f, .30f}},
-             {"Support +Z", s.normalForceN, {-.30, 2.43, .08}, {0, 0, 1}, {.74f, .63f, .98f}}}};
+        return {{{"Front tire +t", extended->axles[0].longitudinalForceN, {wheelX, -1.52, .16}, {1, 0, 0}, {.27f, .87f, .65f}},
+                 {"Rear tire +t", extended->axles[1].longitudinalForceN, {-wheelX, -1.91, .16}, {1, 0, 0}, {.97f, .65f, .32f}},
+                 {"Domain +t", extended->domainReactionN, {0, -2.30, .16}, {1, 0, 0}, {.90f, .72f, .48f}},
+                 {"Aero +t", s.aeroForceN, {.20, 1.53, 1.10}, {1, 0, 0}, {.30f, .74f, 1.f}},
+                 {"Weight world Z", s.gravityForceN, {-.30, 2.02, 1.40}, worldUpLocal, {1.f, .78f, .30f}},
+                 {"Support +n", s.normalForceN, {-.30, 2.43, .08}, {0, 0, 1}, {.74f, .63f, .98f}}}};
+    return {{{"Drive +t", s.driveForceN, {0, -1.52, .16}, {1, 0, 0}, {.27f, .87f, .65f}},
+             {"Brake +t", s.brakeForceN, {0, -1.91, .16}, {1, 0, 0}, {.97f, .43f, .32f}},
+             {"Roll +t", s.rollingForceN, {0, -2.30, .16}, {1, 0, 0}, {.90f, .72f, .48f}},
+             {"Aero +t", s.aeroForceN, {.20, 1.53, 1.10}, {1, 0, 0}, {.30f, .74f, 1.f}},
+             {"Weight world Z", s.gravityForceN, {-.30, 2.02, 1.40}, worldUpLocal, {1.f, .78f, .30f}},
+             {"Support +n", s.normalForceN, {-.30, 2.43, .08}, {0, 0, 1}, {.74f, .63f, .98f}}}};
 }
 void drawForce(const ForceGlyph& f) {
     if (!std::isfinite(f.force) || std::abs(f.force) < 1)
@@ -1016,69 +1054,76 @@ void drawForce(const ForceGlyph& f) {
     glLineWidth(1);
 }
 
-void drawAirflow(double time, double relativeSpeed, double relativeTravel) {
-    if (!std::isfinite(time) || !std::isfinite(relativeTravel) ||
-        !std::isfinite(relativeSpeed) || std::abs(relativeSpeed) < 1e-6)
-        return;
-    // Analytic deflection around display geometry. NOT a CFD streamline,
-    // pressure, thermal field, boundary layer, or aerodynamic input.
-    // Frozen longitudinal wind: integral(v-air)dt = position - air*time.
-    // Infer that constant wind from the extended signed speed when available.
-    // This uses accepted displacement, NOT current speed*time, frame count,
-    // wall time, or a history accumulator. Replay/seek/pause are deterministic.
-    const double phase = wrap(-relativeTravel, 16);
-    const double direction = -std::copysign(1., relativeSpeed);
-    // Display intensity rises with relative air speed but keeps a visible floor so
-    // the field reads as continuous flow rather than scattered dots.
-    const double strength = std::clamp(std::abs(relativeSpeed) / 22., .35, 1.);
+void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
     glDisable(GL_LIGHTING);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
-    glLineWidth(1.4f);
-    // Smooth analytic streamlines: three height sheets, seven lateral lanes, two
-    // advected packets each. Trails taper from a faint tail to a brighter head
-    // and spread outward/upward over the body. This is still a display glyph,
-    // NOT a CFD streamline, pressure field, or boundary layer.
-    const int levels = 3;
-    const double levelZ[3] = {0.55, 1.02, 1.50};
-    const int lanes = 7;
-    const int trail = 26;
-    for (int level = 0; level < levels; ++level) {
-        const double z = levelZ[level];
-        for (int lane = 0; lane < lanes; ++lane) {
-            const double y = (lane - 3) * 0.62;
-            for (int packet = 0; packet < 2; ++packet) {
-                const double head = -8 + wrap(phase + packet * 8 + lane * 1.13 + level * 2.1, 16);
-                glBegin(GL_LINE_STRIP);
-                for (int s = 0; s <= trail; ++s) {
-                    const double f = static_cast<double>(s) / trail; // 0 tail .. 1 head
-                    const double x = head - direction * 4.6 * (1 - f);
-                    const double bump = std::exp(-std::pow(x / 2.7, 4.0));
-                    const double spread = 1.0 + 0.55 * bump * (1 - std::min(1.0, std::abs(y) / 2.6));
-                    const double zz = z + (level * 0.16 + 0.10) * bump * (1 - std::min(1.0, std::abs(y) / 3.0));
-                    const float a = static_cast<float>((0.05 + 0.50 * std::pow(f, 1.4)) * strength * (0.45 + 0.55 * level / 2.0));
-                    color({.38f, .80f, .98f, a});
-                    vertex({x, y * spread, zz});
-                }
-                glEnd();
-                // Subtle leading chevron; reverses with tailwind, absent at rest.
-                const double bumpH = std::exp(-std::pow(head / 2.7, 4.0));
-                const double spreadH = 1.0 + 0.55 * bumpH;
-                const Vec headPoint{head, y * spreadH, z + (level * 0.16 + 0.10) * bumpH};
-                color({.62f, .93f, 1.f, static_cast<float>(0.5 * strength)});
-                glBegin(GL_LINES);
-                vertex(headPoint);
-                vertex(headPoint + Vec{-direction * .16, .05, .02});
-                vertex(headPoint);
-                vertex(headPoint + Vec{-direction * .16, -.05, -.02});
-                glEnd();
-            }
-        }
+    glLineWidth(1.35f);
+    glBegin(GL_LINES);
+    for (const auto& line : lines) {
+        color({.52f, .76f, .87f, static_cast<float>(line.opacity)});
+        vertex({line.a.x, line.a.y, line.a.z});
+        vertex({line.b.x, line.b.y, line.b.z});
     }
-    glLineWidth(1.f);
+    glEnd();
+    glLineWidth(1);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
+    glEnable(GL_LIGHTING);
+}
+// Open sided measurement chamber: geometry is a display reference, not a CFD
+// mesh or fixed-car boundary constraint. Same accepted road snapshot throughout.
+void drawTunnel(double flowX, double flowY) {
+    material({.20f, .24f, .29f}, 20);
+    glBegin(GL_QUADS);
+    quad({-7, -3.4, -.018}, {7, -3.4, -.018}, {7, 3.4, -.018}, {-7, 3.4, -.018});
+    glEnd();
+    glDisable(GL_LIGHTING);
+    glLineWidth(1);
+    color({.39f, .47f, .54f});
+    glBegin(GL_LINES);
+    for (int i = -7; i <= 7; ++i) {
+        vertex({static_cast<double>(i), -3.4, .003});
+        vertex({static_cast<double>(i), 3.4, .003});
+    }
+    for (int i = -3; i <= 3; ++i) {
+        vertex({-7, static_cast<double>(i), .003});
+        vertex({7, static_cast<double>(i), .003});
+    }
+    for (double x : {-6., -3., 0., 3., 6.}) {
+        for (double y : {-3.4, 3.4}) {
+            vertex({x, y, 0});
+            vertex({x, y, 3.2});
+        }
+        vertex({x, -3.4, 3.2});
+        vertex({x, 3.4, 3.2});
+    }
+    glEnd();
+    glEnable(GL_LIGHTING);
+    for (double x : {-6., 6.})
+        for (double y : {-3.4, 3.4})
+            box({x, y, 1.6}, {.045, .045, 1.6}, {.32f, .38f, .44f});
+    glDisable(GL_LIGHTING);
+    const double speed = std::hypot(flowX, flowY);
+    if (speed > 1e-6) {
+        const Vec direction{flowX / speed, flowY / speed, 0}, side{-direction.y, direction.x, 0};
+        for (double u : {-5.4, 5.4}) {
+            const Vec tip = direction * u + Vec{0, 0, 2.8};
+            const Vec tail = tip - direction * .7;
+            color(u < 0 ? Color{.57f, .77f, .85f} : Color{.77f, .68f, .45f});
+            glLineWidth(2);
+            glBegin(GL_LINES);
+            vertex(tail);
+            vertex(tip);
+            vertex(tip);
+            vertex(tip - direction * .20 + side * .10);
+            vertex(tip);
+            vertex(tip - direction * .20 - side * .10);
+            glEnd();
+        }
+    }
+    glLineWidth(1);
     glEnable(GL_LIGHTING);
 }
 void drawEngineThermal(double time, double k) {
@@ -1153,7 +1198,7 @@ QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
 void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
              const std::optional<vehicle::ExtendedSnapshot>& ext, bool electric,
              bool thermal, bool airflow, bool structure, double relativeSpeed,
-             bool validMotion, bool neutralBody, const GLdouble* model, const GLdouble* projection) {
+             bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection) {
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
     font.setPointSizeF(9);
@@ -1172,9 +1217,10 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
 #endif
     p.setFont(font);
     p.setPen(QColor("#9eb9ce"));
-    p.drawText(24, 56, QStringLiteral("程序化示意 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
+    p.drawText(24, 56, tunnel ? QStringLiteral("参数化风洞展示 / 非 CFD / 未验证 · 同一已接受道路快照") : QStringLiteral("原创程序化车身 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
     p.setPen(QColor("#f3c47b"));
-    p.drawText(24, 74, ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上") : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
+    p.drawText(24, 74, s.roadGrade != 0 ? QStringLiteral("assumed / unvalidated · 恒坡 %1% · 前向域约束，不模拟倒溜；沿坡 t / 法向 n / 世界 Z").arg(s.roadGrade * 100, 0, 'f', 1) : ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
+                                                                                                                                                                                        : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
     p.setPen(s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
     p.drawText(QRectF(w - 230, 18, 205, 24), Qt::AlignRight,
                number(s.speedMps * 3.6) + QStringLiteral(" km/h   t=") + number(s.timeS, 2) + QStringLiteral(" s"));
@@ -1184,10 +1230,10 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
         p.drawText(24, 103, QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"));
     } else if (airflow) {
         p.setPen(QColor("#b5e4f1"));
-        const QString flow = !std::isfinite(relativeSpeed) ? QStringLiteral("INVALID / unavailable") : std::abs(relativeSpeed) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
-                                                                                                                                      : number(-relativeSpeed) + QStringLiteral(" m/s along X");
-        p.drawText(24, 103, QStringLiteral("AIR  ") + flow);
-        p.drawText(24, 119, QStringLiteral("解析路径示意 · 非 CFD / 压力或温度场"));
+        const QString flow = !std::isfinite(relativeSpeed) ? QStringLiteral("INVALID / unavailable") : std::hypot(relativeSpeed, flowY) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
+                                                                                                                                               : number(-relativeSpeed) + QStringLiteral(" m/s");
+        p.drawText(24, 103, (tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) + QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1));
+        p.drawText(24, 119, QStringLiteral("参数化气流展示 / 非 CFD / 未验证 · 外包络绕行；内部/底盘流场缺失"));
     }
     if (structure) {
         p.setPen(QColor("#f3c47b"));
@@ -1202,7 +1248,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     const int legendWidth = std::min(w - 24, 650);
     panel(p, {12, static_cast<double>(legendY), static_cast<double>(legendWidth), 101});
     p.setPen(QColor("#afc7d9"));
-    p.drawText(24, legendY + 19, QStringLiteral("聚合世界力 · 偏置锚点仅示意，不代表力臂 / 无扭矩箭头"));
+    p.drawText(24, legendY + 19, QStringLiteral("沿坡 t / 支承 n / 重力世界 Z，N · 锚点仅示意，无力臂"));
     const auto glyphs = forces(s, ext);
     const int column = (legendWidth - 24) / 2;
     for (std::size_t i = 0; i < glyphs.size(); ++i) {
@@ -1295,6 +1341,8 @@ struct VehicleScene::RenderCache {
                            Count };
     GLuint base = 0;
     std::vector<MeshVertex> neutralOpaque, sorted;
+    std::optional<vehicle::display::FlowInput> lastFlow;
+    std::vector<vehicle::display::FlowSegment> flowSegments;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     std::vector<MeshVertex> opaque;
 #endif
@@ -1363,7 +1411,7 @@ struct VehicleScene::RenderCache {
         compile(GhostTrim, [] { drawTrim(true); });
 #endif
         compile(NeutralBody, [&] {
-            material(blue, 48);
+            material(neutralPaint, 96);
             drawMesh(neutralOpaque.data(), neutralOpaque.size());
         });
         compile(NeutralTrim, [] { drawNeutralTrim(); });
@@ -1429,7 +1477,7 @@ struct VehicleScene::RenderCache {
         glDepthMask(GL_FALSE);
         if (!structure) {
             Color c = glass;
-            c.a = .36f;
+            c.a = neutral ? .78f : .36f;
             material(c, 108);
             drawMesh(sorted.data(), sorted.size());
         } else {
@@ -1583,7 +1631,7 @@ void VehicleScene::drawTrail() const {
     color({.98f, .72f, .18f});
     glBegin(GL_LINE_STRIP);
     for (const auto& p : trail_) {
-        const double dx = p[0] - x0, dy = p[1] - y0;
+        const double dx = (p[0] - x0) / std::cos(e.motion.roadAngleRad), dy = p[1] - y0;
         vertex({c * dx + sn * dy, -sn * dx + c * dy, .015});
     }
     vertex({0, 0, .015});
@@ -1634,12 +1682,18 @@ void VehicleScene::paintGL() {
     const vehicle::Snapshot s = ext ? ext->motion : state;
     const bool validMotion = std::isfinite(s.timeS) && s.timeS >= 0 &&
                              std::isfinite(s.positionM) && std::isfinite(s.speedMps) &&
+                             std::isfinite(s.roadAngleRad) && std::isfinite(s.roadGrade) &&
                              std::isfinite(s.wheelAngleRad) &&
                              (!ext || (std::isfinite(ext->axles[0].wheelAngleRad) &&
                                        std::isfinite(ext->axles[1].wheelAngleRad)));
-    const double relativeSpeed = ext ? ext->relativeAirSpeedMps : s.speedMps - windMps;
-    const double airSpeed = ext ? s.speedMps - relativeSpeed : windMps;
-    const double relativeTravel = s.positionM - airSpeed * s.timeS;
+    const double relativeSpeed = mappedFlow && ext ? ext->mappedAero.relativeX : ext ? ext->relativeAirSpeedMps
+                                                                                     : s.speedMps - windMps;
+    // Flat non-map layer treats longitudinal/lateral air as separate inputs.
+    // Crossflow is current-snapshot direction, not a reconstructed particle path.
+    const double flowY = mappedFlow && ext ? -ext->mappedAero.relativeY : ext ? crossWindMps - ext->lateralVelocityMps
+                                                                              : 0;
+    const double relativeTravel = s.positionM - windMps * s.timeS;
+    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody};
 
     // QOpenGLWidget already binds its own FBO and sets a physical-pixel viewport
     // for the device pixel ratio. Never bind framebuffer zero or set a logical
@@ -1726,26 +1780,42 @@ void VehicleScene::paintGL() {
     glFogf(GL_FOG_START, 85);
     glFogf(GL_FOG_END, 300);
     glEnable(GL_FOG);
-    drawRoad(validMotion ? s.positionM : 0);
+    // Camera/sky stay world level. Shared road/body frame rotates about +Y
+    // by -atan(grade), so uphill raises the nose and normal tilts backwards.
+    const double angle = validMotion ? s.roadAngleRad : 0;
+    const double ca = std::cos(angle), sa = std::sin(angle);
+    const auto toLocal = [&](Vec p) { return Vec{ca * p.x + sa * p.z, p.y, -sa * p.x + ca * p.z}; };
+    glPushMatrix();
+    glRotated(-angle * 180 / pi, 0, 1, 0);
+    glGetDoublev(GL_MODELVIEW_MATRIX, model);
+    if (windTunnel)
+        drawTunnel(flow.flowX, flow.flowY);
+    else
+        drawRoad(validMotion ? s.positionM : 0);
     glDisable(GL_FOG);
     updateTrail();
-    if (validMotion)
+    if (validMotion && !windTunnel)
         drawTrail();
-    drawContactShadows();
+    const double halfTrack = neutralBody ? vehicle::display::neutralWheelY : wheelY;
+    drawContactShadows(halfTrack);
     using Cache = RenderCache;
     if (showStructure) {
+        glPushMatrix();
+        if (neutralBody)
+            glScaled(1, halfTrack / wheelY, 1);
         renderCache_->call(electric ? Cache::EvStructure : ext && ext->gearIndexApplicable ? Cache::AwdStructure
                                                                                            : Cache::RwdStructure);
         if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK)) {
             material(temperatureColor(ext->engineTemperatureK, true), 52);
             renderCache_->call(Cache::Heat);
         }
+        glPopMatrix();
     }
     renderCache_->call(Cache::Cabin);
     for (std::size_t axle = 0; axle < 2; ++axle) {
         const double x = axle == 0 ? wheelX : -wheelX;
         const double angle = validMotion ? (ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad) : 0;
-        for (double y : {-wheelY, wheelY}) {
+        for (double y : {-halfTrack, halfTrack}) {
             glPushMatrix();
             glTranslated(x, y, wheelZ);
             // Front road-wheel steering visualization (B2); caliper rotates
@@ -1759,7 +1829,7 @@ void VehicleScene::paintGL() {
             glPopMatrix();
         }
     }
-    renderCache_->shell(showStructure, neutralBody, eye, forward);
+    renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward));
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     renderCache_->call(neutralBody ? Cache::NeutralTrim : showStructure ? Cache::GhostTrim
                                                                         : Cache::Trim);
@@ -1768,13 +1838,18 @@ void VehicleScene::paintGL() {
 #endif
     if (showThermal && ext) {
         for (std::size_t axle = 0; axle < 2; ++axle)
-            for (double y : {-wheelY, wheelY})
+            for (double y : {-halfTrack, halfTrack})
                 drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
         if (!electric && validMotion && ext->engineThermalAndBoostSupported)
             drawEngineThermal(s.timeS, ext->engineTemperatureK);
     }
-    if (showAirflow && validMotion)
-        drawAirflow(s.timeS, relativeSpeed, relativeTravel);
+    if (showAirflow && validMotion) {
+        if (!renderCache_->lastFlow || *renderCache_->lastFlow != flow) {
+            renderCache_->flowSegments = vehicle::display::airflowSegments(flow);
+            renderCache_->lastFlow = flow;
+        }
+        drawAirflow(renderCache_->flowSegments);
+    }
     // Force glyphs are intentional overlays: no hidden/false contact positions,
     // invented vectors, or ordinary arrows representing shaft torque.
     glDisable(GL_LIGHTING);
@@ -1782,6 +1857,7 @@ void VehicleScene::paintGL() {
     if (validMotion)
         for (const auto& f : forces(s, ext))
             drawForce(f);
+    glPopMatrix();
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_LIGHTING);
     glDisable(GL_FOG);
@@ -1792,9 +1868,9 @@ void VehicleScene::paintGL() {
     std::copy_n(projection, 16, projectionCopy.begin());
     auto* overlay = static_cast<HudOverlay*>(hud_);
     overlay->setGeometry(rect());
-    overlay->draw = [this, s, ext, relativeSpeed, validMotion, modelCopy, projectionCopy](QPainter& painter) {
+    overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
-                showStructure, relativeSpeed, validMotion, neutralBody, modelCopy.data(), projectionCopy.data());
+                showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data());
     };
     overlay->raise();
     overlay->show();

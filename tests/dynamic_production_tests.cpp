@@ -93,6 +93,11 @@ void required_fields() {
 }
 void strict_json() {
     const auto base = fixture();
+    for (double grade : {0., .1}) {
+        auto badGrade = base;
+        badGrade.object["chassis"].object["base"].object["roadGrade"] = J::number(grade);
+        rejects([&] { (void)io::decodeConfig(badGrade); });
+    }
     std::vector<std::vector<std::string>> paths;
     objectPaths(base, {}, paths);
     for (const auto& p : paths) {
@@ -394,6 +399,16 @@ void schema_ports() {
     const auto c = rawCsv(r.csv);
     near(c.number(0, "world_x_m"), 11, "world X");
     near(c.number(0, "world_y_m"), 23, "world Y");
+    auto worldConfig = fixture(false);
+    worldConfig.object["initial"].object["worldXM"] = J::number(11);
+    worldConfig.object["initial"].object["worldYM"] = J::number(23);
+    vehicle::ExtendedExperiment worldExperiment(io::decodeConfig(worldConfig));
+    near(worldExperiment.snapshot().motion.worldXPositionM, 11, "common initial world X");
+    near(worldExperiment.snapshot().motion.worldXPositionM, worldExperiment.snapshot().worldXPositionM, "initial common/extended world X agree");
+    worldExperiment.step();
+    near(worldExperiment.snapshot().motion.worldXPositionM, worldExperiment.snapshot().worldXPositionM, "accepted common/extended world X agree");
+    worldExperiment.reset();
+    near(worldExperiment.snapshot().motion.worldXPositionM, 11, "reset common initial world X");
 }
 std::string joinCsv(const std::vector<std::string>& row) {
     std::string text;

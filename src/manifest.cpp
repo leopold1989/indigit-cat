@@ -1,4 +1,5 @@
 #include "vehicle/manifest.hpp"
+#include "vehicle/road.hpp"
 #include "vehicle/dynamic_recording.hpp"
 #include "strict_json.hpp"
 
@@ -59,7 +60,7 @@ struct NumericOption {
 // Canonical SI fields shared by parsing and frozen serialization. Legacy
 // display-unit aliases remain accepted below for old CLI/manifests.
 constexpr NumericOption<Config> baseOptions[]{
-    {"--mass-kg", &Config::massKg}, {"--wheel-radius-m", &Config::wheelRadiusM}, {"--drag-area-m2", &Config::dragAreaM2}, {"--rolling-coefficient", &Config::rollingCoefficient}, {"--friction-coefficient", &Config::frictionCoefficient}, {"--air-density-kg-m3", &Config::airDensityKgM3}, {"--initial-speed", &Config::initialSpeedMps}, {"--duration", &Config::durationS}, {"--step-s", &Config::stepS}, {"--throttle", &Config::throttle}, {"--brake", &Config::brake}, {"--wind", &Config::windMps}};
+    {"--mass-kg", &Config::massKg}, {"--wheel-radius-m", &Config::wheelRadiusM}, {"--drag-area-m2", &Config::dragAreaM2}, {"--rolling-coefficient", &Config::rollingCoefficient}, {"--friction-coefficient", &Config::frictionCoefficient}, {"--air-density-kg-m3", &Config::airDensityKgM3}, {"--initial-speed", &Config::initialSpeedMps}, {"--duration", &Config::durationS}, {"--step-s", &Config::stepS}, {"--throttle", &Config::throttle}, {"--brake", &Config::brake}, {"--wind", &Config::windMps}, {"--road-grade", &Config::roadGrade}};
 constexpr NumericOption<ExtendedConfig> extendedOptions[]{
     {"--payload", &ExtendedConfig::payloadKg}, {"--ambient-k", &ExtendedConfig::ambientTemperatureK}, {"--road-temperature-k", &ExtendedConfig::roadTemperatureK}, {"--altitude", &ExtendedConfig::altitudeM}, {"--tire-pressure-pa", &ExtendedConfig::tirePressurePa}, {"--accessory", &ExtendedConfig::accessoryPowerW}, {"--roof-drag-area-m2", &ExtendedConfig::roofDragAreaM2}, {"--initial-engine-temperature-k", &ExtendedConfig::initialEngineTemperatureK}, {"--initial-tire-temperature-k", &ExtendedConfig::initialTireTemperatureK}, {"--tire-heat-capacity-j-k", &ExtendedConfig::tireHeatCapacityJPerK}, {"--engine-heat-capacity-j-k", &ExtendedConfig::engineHeatCapacityJPerK}, {"--tire-optimal-temperature-k", &ExtendedConfig::tireGripOptimalTemperatureK}, {"--engine-derate-temperature-k", &ExtendedConfig::engineDerateTemperatureK}, {"--wheel-inertia-kg-m2", &ExtendedConfig::wheelInertiaKgM2}, {"--tire-stiffness-n", &ExtendedConfig::tireStiffnessN}, {"--slip-regularization-m-s", &ExtendedConfig::slipRegularizationMps}, {"--turbo-rise-s", &ExtendedConfig::turboRiseTimeS}, {"--turbo-fall-s", &ExtendedConfig::turboFallTimeS}, {"--shift-duration-s", &ExtendedConfig::shiftDurationS}, {"--final-drive-ratio", &ExtendedConfig::finalDriveRatio}, {"--wheelbase-m", &ExtendedConfig::wheelbaseM}, {"--cg-height-m", &ExtendedConfig::cgHeightM}, {"--front-static-load-fraction", &ExtendedConfig::frontStaticLoadFraction}, {"--front-track-m", &ExtendedConfig::frontTrackM}, {"--rear-track-m", &ExtendedConfig::rearTrackM}, {"--front-roll-stiffness-fraction", &ExtendedConfig::frontRollStiffnessFraction}, {"--steer-rad", &ExtendedConfig::steerAngleRad}, {"--crosswind", &ExtendedConfig::crossWindMps}, {"--crosswind-drag-area-m2", &ExtendedConfig::crossWindDragAreaM2}, {"--front-drive-torque-fraction", &ExtendedConfig::frontDriveTorqueFraction}};
 constexpr NumericOption<lateral::Parameters> lateralOptions[]{
@@ -343,7 +344,13 @@ RunRequest parseOptions(const Options& options) {
     std::optional<std::string> mapPath, policy;
     std::optional<double> height;
     std::size_t models = 0;
+    bool gradeSeen = false;
     for (const auto& [option, value] : options) {
+        if (option == "--road-grade") {
+            if (gradeSeen)
+                throw std::invalid_argument("Duplicate --road-grade");
+            gradeSeen = true;
+        }
         if (option == "--aeromap" || option == "--aero-policy" || option == "--ride-height-m") {
             if (option == "--aeromap") {
                 if (mapPath || value.empty())
@@ -486,8 +493,11 @@ Options frozenOptions(const RunRequest& request) {
     const auto& config = request.extendedModel ? request.extended.base : request.config;
     Options options{{"--model", request.extendedModel ? "extended" : "legacy"},
                     {"--powertrain", config.powertrain == Powertrain::Electric ? "electric" : "combustion"}};
-    for (const auto& field : baseOptions)
+    for (const auto& field : baseOptions) {
+        if (field.member == &Config::roadGrade && config.roadGrade == 0)
+            continue;
         options.emplace_back(field.name, exact(config.*field.member));
+    }
     if (request.extendedModel) {
         constexpr const char* roads[]{"dry", "wet", "snow", "ice"};
         const auto road = static_cast<unsigned>(request.extended.road);
@@ -619,6 +629,13 @@ Manifest describe(const RunRequest& request, std::string entryPoint) {
         manifest.csvSchema = "longitudinal-demo-1";
         manifest.modelVersion = "assumed-1d-v0.1";
         manifest.integrator = "implicit-midpoint";
+    }
+    if (config.roadGrade != 0) {
+        (void)ConstantGradeRoad(config.roadGrade);
+        if (request.extended.mappedAero)
+            throw std::invalid_argument("nonzero roadGrade does not support mappedAero");
+        manifest.csvSchema = request.extendedModel ? extendedGradeCsvSchema : gradeCsvSchema;
+        manifest.modelVersion = request.extendedModel ? extendedGradeModelVersion : gradeModelVersion;
     }
     return manifest;
 }

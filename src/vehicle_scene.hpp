@@ -33,6 +33,10 @@ class VehicleScene : public QOpenGLWidget {
     std::vector<double> renderTimesMs; // paintGL CPU duration, ms
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
+    bool windTunnel = false; // display mode only; accepted solver state unchanged
+    int airflowDensity = 1;  // bounded display density, never a physical input
+    double crossWindMps = 0; // frozen body +Y air input (flat-road layer)
+    bool mappedFlow = false; // use signed mapped relativeX/Y, never its norm
     // Display selection only; never enters experiment configuration or snapshots.
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     bool neutralBody = true;
@@ -41,7 +45,7 @@ class VehicleScene : public QOpenGLWidget {
 #endif
 
     // Legacy snapshots do not carry air velocity. Parent should publish the
-    // frozen config's world +X wind here (m/s, positive = tailwind). Extended
+    // frozen config's road +t wind here (m/s, positive = tailwind). Extended
     // snapshots instead supply signed relativeAirSpeedMps = vehicle - air.
     double windMps = 0;
 

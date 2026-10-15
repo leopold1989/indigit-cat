@@ -1,30 +1,34 @@
 #pragma once
 
 #include "vehicle/extended.hpp"
+#include "vehicle/road.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <string_view>
 
 namespace vehicle::storage {
 
 class ExtendedCsvWriter {
   public:
     ExtendedCsvWriter(const std::filesystem::path& path, const ExtendedConfig& config)
-        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()) {
+        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
         stream_.exceptions(std::ios::failbit | std::ios::badbit);
         stream_.open(path, std::ios::out | std::ios::trunc);
         const auto& c = config.base;
         stream_ << std::setprecision(17)
-                << "# schema=" << (mapped_ ? mappedCsvSchema : "longitudinal-slip-thermal-4")
-                << "; model=" << (mapped_ ? mappedModelVersion : "assumed-fixed-split-slip-thermal-v0.4")
+                << "# schema=" << (grade_ ? extendedGradeCsvSchema : mapped_ ? mappedCsvSchema
+                                                                             : "longitudinal-slip-thermal-4")
+                << "; model=" << (grade_ ? extendedGradeModelVersion : mapped_ ? mappedModelVersion
+                                                                               : "assumed-fixed-split-slip-thermal-v0.4")
                 << "; validation=unvalidated\n"
                 << "# provenance=assumed; vehicle_identity=unfrozen; original_demo="
                 << (ice_ ? "G80-inspired combustion AWD/eight-speed; no manufacturer ratios\n" : "electric RWD/fixed-ratio; no manufacturer parameters\n")
-                << (mapped_ ? "# frame=world_position/body_velocity_force; body_X=forward,Y=left,Z=up; CG_moment=body_Nm;"
-                              " shaft=1D; tire_points=aggregate_front/rear_contact; spatial_contact_coordinates=unresolved;"
-                              " attitude=yaw_heading_rad_only_no_roll_pitch\n"
-                            : "# frame=world; X=forward,Y=left,Z=up; shaft=1D; tire_points=aggregate_front/rear_contact;"
-                              " spatial_contact_coordinates=unresolved; attitude=[1,0,0,0]\n")
+                << (grade_ ? "# frame=road_tangent_and_normal; gravity=world_Z_at_CG; attitude=rotation_about_Y_minus_atan_grade; contact=aggregate_unresolved\n" : mapped_ ? "# frame=world_position/body_velocity_force; body_X=forward,Y=left,Z=up; CG_moment=body_Nm;"
+                                                                                                                                                                              " shaft=1D; tire_points=aggregate_front/rear_contact; spatial_contact_coordinates=unresolved;"
+                                                                                                                                                                              " attitude=yaw_heading_rad_only_no_roll_pitch\n"
+                                                                                                                                                                            : "# frame=world; X=forward,Y=left,Z=up; shaft=1D; tire_points=aggregate_front/rear_contact;"
+                                                                                                                                                                              " spatial_contact_coordinates=unresolved; attitude=[1,0,0,0]\n")
                 << "# seed=none; solver_threads=1; public_step_s=" << c.stepS
                 << "; numerical_method=" << (mapped_ ? mappedIntegrator : "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events")
                 << "; thermal_source=explicit_assumed_external_heat\n"
@@ -78,19 +82,26 @@ class ExtendedCsvWriter {
                 stream_ << "# WARNING: explicit exploratory AeroMap; clamping flags are not valid-domain predictions;"
                            " import/replay is not CFD or vehicle validation.\n";
         }
-        stream_ << "time_s,position_x_m,speed_x_m_s,acceleration_x_m_s2,contact_x_N,aero_x_N,relative_air_m_s,density_kg_m3,"
-                   "normal_z_N,gravity_z_N,gear,shift_phase,boost_fraction,engine_K,engine_heat_W,engine_cooling_W,"
+        if (grade_)
+            stream_ << "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=" << c.roadGrade
+                    << "; wind=air_velocity_along_road_tangent; potential=mg_delta_height; forward_only_support_zero_work\n";
+        stream_ << (grade_ ? "time_s,road_distance_m,speed_t_m_s,acceleration_t_m_s2,contact_t_N,aero_t_N,relative_air_t_m_s,density_kg_m3,normal_n_N,gravity_world_z_N,"
+                           : "time_s,position_x_m,speed_x_m_s,acceleration_x_m_s2,contact_x_N,aero_x_N,relative_air_m_s,density_kg_m3,normal_z_N,gravity_z_N,")
+                << "gear,shift_phase,boost_fraction,engine_K,engine_heat_W,engine_cooling_W,"
                    "engine_torque_factor,shaft_rad_s,shaft_Nm,wheel_source_W,drive_torque_Nm,engine_brake_Nm,front_drive_torque_fraction";
         for (const char* axle : {"front", "rear"})
             for (const char* field : {"wheel_rad_s", "wheel_angle_rad", "force_x_N", "normal_z_N", "slip_ratio",
                                       "slip_velocity_m_s", "slip_W", "tire_K", "mu", "drive_Nm", "engine_brake_Nm",
                                       "brake_Nm", "rolling_Nm", "heat_W", "cooling_W"})
-                stream_ << ',' << axle << '_' << field;
+                stream_ << ',' << axle << '_' << (grade_ && std::string_view(field) == "normal_z_N" ? "normal_n_N" : grade_ && std::string_view(field) == "force_x_N" ? "force_t_N"
+                                                                                                                                                                      : field);
         stream_ << ",body_kinetic_J,wheel_kinetic_J,source_work_J,aero_work_J,slip_J,brake_J,rolling_J,"
                    "engine_brake_J,mechanical_residual_J,tire_heat_J,tire_cooling_J,engine_heat_J,engine_cooling_J,"
                    "thermal_residual_J,domain_reaction_N,internal_substeps,yaw_rate_rad_s,lateral_velocity_m_s,"
                    "lateral_accel_m_s2,path_radius_m,heading_rad,lateral_pos_m,steer_rad,world_x_m,"
-                   "front_left_normal_z_N,front_right_normal_z_N,rear_left_normal_z_N,rear_right_normal_z_N";
+                << (grade_ ? "front_left_normal_n_N,front_right_normal_n_N,rear_left_normal_n_N,rear_right_normal_n_N" : "front_left_normal_z_N,front_right_normal_z_N,rear_left_normal_z_N,rear_right_normal_z_N");
+        if (grade_)
+            stream_ << ",grade,road_angle_rad,world_z_m,gravity_t_N,potential_J";
         if (mapped_)
             stream_ << ",relative_air_x_m_s,relative_air_y_m_s,aero_beta_rad,aero_beta_defined,"
                        "aero_y_N,aero_mz_cg_Nm,aero_z_N,aero_mx_cg_Nm,aero_my_cg_Nm,"
@@ -134,6 +145,8 @@ class ExtendedCsvWriter {
                 << ',' << s.steerAngleRad << ',' << s.worldXPositionM
                 << ',' << s.axles[0].leftNormalForceN << ',' << s.axles[0].rightNormalForceN
                 << ',' << s.axles[1].leftNormalForceN << ',' << s.axles[1].rightNormalForceN;
+        if (grade_)
+            stream_ << ',' << m.roadGrade << ',' << m.roadAngleRad << ',' << m.worldZPositionM << ',' << m.gravityAlongRoadForceN << ',' << m.potentialEnergyJ;
         if (mapped_) {
             const auto& a = s.mappedAero;
             const auto& b = s.mappedAeroStep;
@@ -159,5 +172,6 @@ class ExtendedCsvWriter {
     std::ofstream stream_;
     bool ice_;
     bool mapped_;
+    bool grade_;
 };
 } // namespace vehicle::storage

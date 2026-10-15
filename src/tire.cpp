@@ -98,23 +98,26 @@ double lat_force_pure_slip(const TireModel& model, double Fz, double alpha_MF, d
     const double K_y = denominator(
         p.PKY1 * F_z_o_a * (1.0 - p.PKY3 * std::abs(gamma_s)) *
         std::sin(finite(p.PKY4 * std::atan(finite(Fz / denominator(
-            (p.PKY2 + p.PKY5 * std::pow(gamma_s, 2)) * F_z_o_a))))) * p.LKY);
+                                                           (p.PKY2 + p.PKY5 * std::pow(gamma_s, 2)) * F_z_o_a))))) *
+        p.LKY);
     const double S_H_y = finite((p.PHY1 + p.PHY2 * dfz) * p.LHY +
                                 finite(K_y_g_o * gamma_s - S_V_y_g) / K_y);
     const double C_y = finite(p.PCY1 * p.LCY);
     const double mu_y = finite(((p.PDY1 + p.PDY2 * dfz) *
-                                (1.0 - p.PDY3 * std::pow(gamma_s, 2))) * p.LMUY);
+                                (1.0 - p.PDY3 * std::pow(gamma_s, 2))) *
+                               p.LMUY);
     const double D_y = finite(mu_y * Fz);
     const double B_y = finite(K_y / denominator(C_y * D_y));
     const double alpha_y = finite(alpha_MF + S_H_y);
     const double E_y = finite((p.PEY1 + p.PEY2 * dfz) *
                               (1.0 + p.PEY5 * std::pow(gamma_s, 2) -
-                               (p.PEY3 + p.PEY4 * gamma_s) * std::copysign(1.0, alpha_y)) * p.LEY);
+                               (p.PEY3 + p.PEY4 * gamma_s) * std::copysign(1.0, alpha_y)) *
+                              p.LEY);
     return finite(D_y * std::sin(phase(B_y, C_y, E_y, alpha_y)) + S_V_y);
 }
 
 double long_force_combined_slip(const TireModel& model, double Fz, double kappa,
-                               double alpha_MF, double Fx0, double gamma) {
+                                double alpha_MF, double Fx0, double gamma) {
     finite(kappa);
     finite(alpha_MF);
     finite(Fx0);
@@ -133,7 +136,7 @@ double long_force_combined_slip(const TireModel& model, double Fz, double kappa,
 }
 
 double lat_force_combined_slip(const TireModel& model, double Fz, double kappa,
-                              double alpha_MF, double Fy0, double gamma) {
+                               double alpha_MF, double Fy0, double gamma) {
     finite(kappa);
     finite(alpha_MF);
     finite(Fy0);
@@ -142,7 +145,8 @@ double lat_force_combined_slip(const TireModel& model, double Fz, double kappa,
     const double dfz = loadDeviation(model, Fz);
     // Source asymmetry is intentional: pure multiplies, combined divides.
     const double mu_y = finite((finite(p.PDY1 + p.PDY2 * dfz) /
-                                denominator(1.0 + p.PDY3 * std::pow(gamma_s, 2))) * p.LMUY);
+                                denominator(1.0 + p.PDY3 * std::pow(gamma_s, 2))) *
+                               p.LMUY);
     const double D_V_y_k = finite(mu_y * Fz * (p.RVY1 + p.RVY2 * dfz + p.RVY3 * gamma_s) *
                                   std::cos(std::atan(finite(p.RVY4 * alpha_MF))));
     const double S_V_y_k = finite(D_V_y_k * std::sin(finite(p.RVY5 * std::atan(finite(p.RVY6 * kappa)))) * p.LVYKA);

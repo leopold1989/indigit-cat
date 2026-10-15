@@ -72,7 +72,9 @@ void golden() {
     // Independent DES-008 derivation: tools/tire_golden_derive.py.
     // Contact frame C, forces on vehicle at P [N]; assumed, not tire fidelity.
     constexpr double scale = 1; // N; same declared scale for every force comparison.
-    struct Case { double Fz, kappa, alpha_public, gamma, Fx0, Fy0, Fx, Fy, Gxa, Gyk, SVyk; };
+    struct Case {
+        double Fz, kappa, alpha_public, gamma, Fx0, Fy0, Fx, Fy, Gxa, Gyk, SVyk;
+    };
     const Case cases[] = {
         {4200, 0, 0.12, 0.21, 0, 3680.9357317326894, 0, 3680.9357317326894,
          0.33028439361397177, 1, 0},
@@ -155,22 +157,19 @@ void pac02Smoke() {
     auto m = synthetic();
     m.sourceFrame = "Pac02 LEFT/newton/radian; smoke only, canonical interpretation assumed";
     m.sourceSchema = "PAC2002 lateral overlay on explicit synthetic MF5.2; NOT fidelity";
-    struct Field { const char* key; double Parameters::*member; };
+    struct Field {
+        const char* key;
+        double Parameters::* member;
+    };
     const Field fields[] = {
-        {"FNOMIN", &Parameters::FNOMIN}, {"LFZO", &Parameters::LFZO},
-        {"LCY", &Parameters::LCY}, {"LMUY", &Parameters::LMUY}, {"LEY", &Parameters::LEY},
-        {"LKY", &Parameters::LKY}, {"LHY", &Parameters::LHY}, {"LVY", &Parameters::LVY},
-        {"PCY1", &Parameters::PCY1}, {"PDY1", &Parameters::PDY1}, {"PDY2", &Parameters::PDY2},
-        {"PDY3", &Parameters::PDY3}, {"PEY1", &Parameters::PEY1}, {"PEY2", &Parameters::PEY2},
-        {"PEY3", &Parameters::PEY3}, {"PEY4", &Parameters::PEY4}, {"PKY1", &Parameters::PKY1},
-        {"PKY2", &Parameters::PKY2}, {"PKY3", &Parameters::PKY3}, {"PHY1", &Parameters::PHY1},
-        {"PHY2", &Parameters::PHY2}, {"PHY3", &Parameters::PHY3}, {"PVY1", &Parameters::PVY1},
-        {"PVY2", &Parameters::PVY2}, {"PVY3", &Parameters::PVY3}, {"PVY4", &Parameters::PVY4},
-        {"PTY1", &Parameters::PTY1}, {"PTY2", &Parameters::PTY2}};
+        {"FNOMIN", &Parameters::FNOMIN}, {"LFZO", &Parameters::LFZO}, {"LCY", &Parameters::LCY}, {"LMUY", &Parameters::LMUY}, {"LEY", &Parameters::LEY}, {"LKY", &Parameters::LKY}, {"LHY", &Parameters::LHY}, {"LVY", &Parameters::LVY}, {"PCY1", &Parameters::PCY1}, {"PDY1", &Parameters::PDY1}, {"PDY2", &Parameters::PDY2}, {"PDY3", &Parameters::PDY3}, {"PEY1", &Parameters::PEY1}, {"PEY2", &Parameters::PEY2}, {"PEY3", &Parameters::PEY3}, {"PEY4", &Parameters::PEY4}, {"PKY1", &Parameters::PKY1}, {"PKY2", &Parameters::PKY2}, {"PKY3", &Parameters::PKY3}, {"PHY1", &Parameters::PHY1}, {"PHY2", &Parameters::PHY2}, {"PHY3", &Parameters::PHY3}, {"PVY1", &Parameters::PVY1}, {"PVY2", &Parameters::PVY2}, {"PVY3", &Parameters::PVY3}, {"PVY4", &Parameters::PVY4}, {"PTY1", &Parameters::PTY1}, {"PTY2", &Parameters::PTY2}};
     std::string path = "car-data/chrono/Sedan_Pac02Tire.tir";
     struct File {
         std::FILE* handle;
-        ~File() { if (handle) std::fclose(handle); }
+        ~File() {
+            if (handle)
+                std::fclose(handle);
+        }
     } file{std::fopen(path.c_str(), "r")};
     if (!file.handle) {
         const std::string source = __FILE__;
@@ -184,13 +183,16 @@ void pac02Smoke() {
     while (std::fgets(buffer, sizeof(buffer), file.handle)) {
         std::string line(buffer);
         const auto comment = line.find_first_of("$!");
-        if (comment != std::string::npos) line.erase(comment);
+        if (comment != std::string::npos)
+            line.erase(comment);
         const auto equals = line.find('=');
-        if (equals == std::string::npos) continue;
+        if (equals == std::string::npos)
+            continue;
         std::string key;
         std::istringstream(line.substr(0, equals)) >> key;
         for (const auto& field : fields) {
-            if (key != field.key) continue;
+            if (key != field.key)
+                continue;
             double value;
             std::istringstream input(line.substr(equals + 1));
             require(bool(input >> value) && std::isfinite(value), "invalid Pac02 numeric field: " + key);

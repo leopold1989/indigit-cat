@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原创车壳 · 离线设计预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#dce6ec;font:15px system-ui,"Microsoft Yahei",sans-serif}main{max-width:1450px;margin:auto;padding:28px}h1{font-size:26px;margin:0 0 8px}p{color:#a8bac8;line-height:1.7;margin:8px 0}.note{color:#f0cf8c}nav{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:20px 0}button,select{background:#263744;border:1px solid #526675;border-radius:7px;color:#e3ecf1;padding:9px 13px}button:hover{background:#354e60}label{display:flex;gap:8px;align-items:center}canvas{width:100%;height:650px;display:block;background:linear-gradient(#e3e9ed,#aabac5);border-radius:14px;touch-action:none;cursor:grab}.meta{font:12px monospace;overflow-wrap:anywhere;color:#829aaa;margin-top:16px}.legend{display:flex;gap:24px;flex-wrap:wrap}.legend span{color:#b9c9d3}
+</style><main>
+<h1>原创轿车 / 车壳与恒坡装配</h1>
+<p class="note">设计预览，非 Qt 运行截图。这里不运行求解器、CFD 或科学验收。</p>
+<p>车壳曲面和网格分区由当前 C++ 的 sedan helpers / neutralShellGeometry 自动转写。轮胎为装配参照；饰件为简化展示。实际 Qt 还包含座舱、传动结构、独立灯具、门缝、后视镜和受包络约束的参数化气流，需另行运行检查。</p>
+<nav><button data-view="front">前侧</button><button data-view="rear">后侧</button><button data-view="side">侧面</button><button data-view="high">俯视</button><label>恒坡 <input id="grade" type="range" min="-30" max="30" value="0"><output id="gradeValue">0%</output></label><label>场景 <select id="mode"><option value="road">道路</option><option value="tunnel">参数化风洞 / 非 CFD</option></select></label><label><input id="wire" type="checkbox">网格分区</label><label><input id="ghost" type="checkbox">透明结构观察</label></nav>
+<canvas id="view" width="1400" height="650"></canvas>
+<p class="legend"><span>拖动环绕 / 滚轮缩放</span><span>世界 Z 保持竖直；道路与车体共享 −atan(grade) 姿态</span><span>原创 assumed 外形；厂家工程几何与真实流场：缺失</span></p>
+<div class="meta">源文件组合 SHA256: SOURCE_SHA256 · 重导出：python tools/export_scene_preview.py</div>
+<p id="diagnostic" class="note"></p>
+<script>
+'use strict';
+/* SOURCE_GEOMETRY */
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+const sub=(a,b)=>point(a.x-b.x,a.y-b.y,a.z-b.z),cross=(a,b)=>point(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x),dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+function patch(out,rows,cols,surface,glass=false,reverse=false){
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+  const u=i/rows,v=j/cols,du=1/rows,dv=1/cols;
+  const p=[surface(u,v),surface(u+du,v),surface(u+du,v+dv),surface(u,v+dv)];
+  if(reverse)p.reverse();out.push({p,glass});
+ }
+}
+const mesh=sourceShell();
+const presets={front:[-.66,.33],rear:[-2.5,.28],side:[-pi/2,.06],high:[-.8,1.0]};
+const query=new URLSearchParams(location.search);
+let [az,el]=presets[query.get('view')]||presets.front,zoom=150,drag=null;
+const grade=document.getElementById('grade'),mode=document.getElementById('mode'),wire=document.getElementById('wire'),ghost=document.getElementById('ghost');
+grade.value=query.get('grade')||'0';mode.value=query.get('mode')||'road';
+function draw(){
+ const ratio=devicePixelRatio||1,W=canvas.clientWidth,H=canvas.clientHeight;
+ canvas.width=W*ratio;canvas.height=H*ratio;ctx.scale(ratio,ratio);ctx.clearRect(0,0,W,H);
+ const theta=Math.atan(Number(grade.value)/100),c=Math.cos(theta),s=Math.sin(theta);
+ document.getElementById('gradeValue').value=grade.value+'%';
+ const yaw=point(Math.cos(az),Math.sin(az),0),right=point(-Math.sin(az),Math.cos(az),0),up=point(-Math.sin(el)*yaw.x,-Math.sin(el)*yaw.y,Math.cos(el)),view=point(Math.cos(el)*yaw.x,Math.cos(el)*yaw.y,Math.sin(el));
+ const rotate=p=>point(c*p.x-s*p.z,p.y,s*p.x+c*p.z);
+ const project=p=>{const q=rotate(p);return {x:W*.50+dot(q,right)*zoom,y:H*.65-dot(q,up)*zoom,d:dot(q,view)}};
+ const path=(points,fill,stroke,width=1)=>{ctx.beginPath();for(let i=0;i<points.length;i++){const q=project(points[i]);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}};
+ const ground=mode.value==='tunnel'?'#71818c':'#576773';
+ path([point(-11,-4,0),point(11,-4,0),point(11,4,0),point(-11,4,0)],ground);
+ for(let x=-11;x<=11;x++)path([point(x,-4,.002),point(x,4,.002)],null,'#9aaab260',.7);
+ if(mode.value==='tunnel')for(let x=-6;x<=6;x+=3){path([point(x,-3.4,0),point(x,-3.4,3.2),point(x,3.4,3.2),point(x,3.4,0)],null,'#596c7b',1.2)}
+ else for(const y of [-3,3])path([point(-11,y,.005),point(11,y,.005)],null,'#d5dbd5',2);
+ let all=mesh.map(f=>({...f,tint:f.glass?'#172731':'#607987'}));
+ function box(center,half,tint){const p=[];for(let z of [-1,1])for(let y of [-1,1])for(let x of [-1,1])p.push(point(center.x+x*half.x,center.y+y*half.y,center.z+z*half.z));for(const ids of [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]])all.push({p:ids.map(i=>p[i]),tint,glass:false})}
+ // Wheel anchors match Qt; radial tire profile is a preview proxy.
+ for(const x of [-1.4,1.4])for(const y of [-neutralWheelY,neutralWheelY])for(let i=0;i<48;i++){
+  const a=i*2*pi/48,b=(i+1)*2*pi/48;
+  const p=[point(x+.35*Math.cos(a),y-.145,.35+.35*Math.sin(a)),point(x+.35*Math.cos(b),y-.145,.35+.35*Math.sin(b)),point(x+.35*Math.cos(b),y+.145,.35+.35*Math.sin(b)),point(x+.35*Math.cos(a),y+.145,.35+.35*Math.sin(a))];all.push({p,tint:'#20272b'});
+  for(const side of [-1,1]){const yy=y+side*.146;all.push({p:[point(x,yy,.35),point(x+.35*Math.cos(a),yy,.35+.35*Math.sin(a)),point(x+.35*Math.cos(b),yy,.35+.35*Math.sin(b))],tint:'#222a2e'});all.push({p:[point(x,yy+side*.001,.35),point(x+.255*Math.cos(a),yy+side*.001,.35+.255*Math.sin(a)),point(x+.255*Math.cos(b),yy+side*.001,.35+.255*Math.sin(b))],tint:i%8<2?'#adb7bc':'#424f58'});}
+ }
+ // Trim proxies use the same authored reference anchors; Qt has curved housings.
+ for(const end of [-1,1]){box(point(end*2.29,0,.39),point(.105,.80,.12),'#475e6a');box(point(end*2.37,0,.47),point(.022,.61,.095),'#18242b');box(point(end*2.37,0,.29),point(.018,.79,.035),'#19252c');for(const side of [-1,1]){box(point(end*2.39,side*.61,.79),point(.012,.19,.016),end>0?'#e0edf0':'#ad3830');box(point(.62,side*1.085,1.105),point(.13,.112,.062),'#536e7c')}}
+ for(const side of [-1,1])box(point(-.255,side*.76,1.22),point(.021,.035,.22),'#1b272e');
+ const sun=point(.2,-.5,.84);
+ all.sort((a,b)=>a.p.reduce((n,p)=>n+project(p).d,0)/a.p.length-b.p.reduce((n,p)=>n+project(p).d,0)/b.p.length);
+ for(const face of all){const n=cross(sub(face.p[1],face.p[0]),sub(face.p[2],face.p[0])),length=Math.sqrt(dot(n,n));if(length<1e-14)continue;const intensity=.53+.47*Math.abs(dot(n,sun)/length);const hex=face.tint||'#536d7c',rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const fill=`rgba(${rgb.map(v=>Math.min(255,v*intensity)).join(',')},${ghost.checked?.30:face.glass?.98:1})`;path(face.p,fill,wire.checked?'#d1e1eb55':fill,wire.checked?.5:.85)}
+ // Gravity is a world vector, not rotated with the road.
+ const start=project(point(0,-2,2.7));ctx.strokeStyle='#a76c34';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(start.x,start.y+60);ctx.lineTo(start.x-5,start.y+50);ctx.moveTo(start.x,start.y+60);ctx.lineTo(start.x+5,start.y+50);ctx.stroke();ctx.fillStyle='#263b49';ctx.font='13px system-ui';ctx.fillText('Gravity / world −Z',start.x+10,start.y+20);
+ document.getElementById('diagnostic').textContent=`${mesh.length.toLocaleString()} 个原始 Qt 车壳曲面单元 · 几何转写成功（不代表 Qt 渲染/性能/科学测试通过）`;
+}
+for(const e of [grade,mode,wire,ghost])e.addEventListener('input',draw);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{[az,el]=presets[b.dataset.view];draw()});
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointerup=()=>drag=null;canvas.onpointermove=e=>{if(!drag)return;az+=(e.clientX-drag[0])*.008;el=clamp(el+(e.clientY-drag[1])*.006,.03,1.35);drag=[e.clientX,e.clientY];draw()};canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),70,240);draw()};window.onresize=draw;
+try{draw()}catch(e){document.getElementById('diagnostic').textContent='预览失败：'+e.message;throw e}
+</script></main></html>

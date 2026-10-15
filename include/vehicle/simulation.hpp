@@ -29,15 +29,18 @@ struct Config {
     double stepS = 0.001;
     double throttle = 0.65;
     double brake = 0.0;
-    double windMps = 0.0; // Air velocity along world +X; positive is tailwind.
+    double windMps = 0.0;   // Air velocity along road +t; positive is tailwind.
+    double roadGrade = 0.0; // Assumed constant rise/run, [-0.30,+0.30], DES-011.
 };
 
 // Value snapshot: mutating a returned copy cannot change the solver.
-// SI, right-handed Z-up, fixed body/world +X forward and +Y left.
-// This flat-road 1DOF reduction has no attitude, suspension, load transfer,
+// SI, right-handed world Z-up, body X along road tangent t, Y left, Z normal n.
+// position/speed/acceleration are road arc length and tangent components;
+// at grade=0 these retain the original world +X meaning. DES-011 constant plane
+// supplies geometric pitch only. This legacy 1DOF reduction has no suspension,
 // tire slip, rotational inertia, or resolved contact application points.
-// Longitudinal forces are signed aggregate +X loads; normal/gravity are signed
-// +Z loads. Drive/brake act at the aggregate road contact, aero/weight at the
+// Longitudinal forces are signed aggregate +t loads; support is +n, gravity is
+// always world -Z. Drive/brake act at the aggregate road contact, aero/weight at the
 // lumped mass; all moment arms are suppressed by this reduction.
 struct Snapshot {
     double timeS = 0.0;
@@ -48,8 +51,8 @@ struct Snapshot {
     double brakeForceN = 0.0;   // <= 0, actual holding force at rest.
     double aeroForceN = 0.0;    // -rho*CdA*(v-w)*abs(v-w)/2; can be positive.
     double rollingForceN = 0.0; // <= 0, static hold limited at rest.
-    double normalForceN = 0.0;  // +m*g, aggregate road support.
-    double gravityForceN = 0.0; // -m*g; no separate longitudinal gravity.
+    double normalForceN = 0.0;  // +m*g*cos(theta), road +n, aggregate support.
+    double gravityForceN = 0.0; // World Z component -m*g, same gravity as Fg_t.
     double shaftSpeedRadS = 0.0;
     double shaftTorqueNm = 0.0;     // Delivered drive torque after traction cap.
     double wheelAngleRad = 0.0;     // position/radius, positive about +Y.
@@ -57,7 +60,14 @@ struct Snapshot {
     double kineticEnergyJ = 0.0;    // Translational only: m*v*v/2.
     double workJ = 0.0;             // Accepted drive work + positive aerodynamic work.
     double dissipatedEnergyJ = 0.0; // Brake + rolling + negative aero work.
-    double energyResidualJ = 0.0;   // K-K_initial-work+dissipation.
+    double energyResidualJ = 0.0;   // K-K_initial+U-work+dissipation.
+    double roadGrade = 0.0;
+    double roadAngleRad = 0.0;
+    double worldXPositionM = 0.0;
+    double worldZPositionM = 0.0;
+    double gravityAlongRoadForceN = 0.0; // At CG, +t, N; gravity applied once.
+    double potentialEnergyJ = 0.0;       // m*g*deltaHeight; initial CG reference.
+    double domainReactionN = 0.0;        // +t forward-only domain support, zero work.
     RunStatus status = RunStatus::Ready;
 };
 
@@ -74,10 +84,11 @@ struct Snapshot {
 // This is an assumed launch/idle simplification, not a simulated clutch.
 // No engine braking, gear changes, regeneration, efficiency, fuel, or SOC.
 //
-// Brake has priority: reserve brake*mu*m*g, cap drive to the remaining
+// Brake has priority: reserve brake*mu*N, cap drive to the remaining
 // traction budget. At rest brake/rolling only oppose available forward force.
-// A unilateral v>=0 constraint holds against negative headwind force at rest;
-// its longitudinal reaction is implicit, not an extra tire model or output.
+// A unilateral v>=0 constraint holds against negative net force at rest;
+// domainReactionN explicitly records its +t reaction with zero actual work.
+// This is a forward domain boundary, not rollback or a parking-brake model.
 //
 // Fixed time grid, shortened final step, scalar implicit midpoint with a
 // bracketed solve; stopping is split at the midpoint-defined zero-speed event.

@@ -3,6 +3,7 @@
 #include "vehicle/manifest.hpp"
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle_scene.hpp"
+#include "vehicle/road.hpp"
 #include "baseline_params.hpp"
 #include "desktop_theme.hpp"
 
@@ -558,6 +559,8 @@ class MainWindow : public QMainWindow {
         throttle_ = spin(0, 1, 0.65, 0.05, "");
         brake_ = spin(0, 1, 0, 0.05, "");
         wind_ = spin(-30, 30, 0, 1, " m/s");
+        grade_ = spin(-30, 30, 0, 1, " %");
+        grade_->setToolTip(QStringLiteral("assumed 恒坡 rise/run，正值上坡，支持 ±30%。非零坡只支持直线，无转向/侧风/AeroMap；dynamic 不支持。只在 Ready 编辑；暂停后先点重置回 Ready，再修改坡度并应用配置/运行。"));
         initial_ = spin(0, 60, 0, 1, " m/s");
         steer_ = spin(-45, 45, 0, 1, " °");
         crosswind_ = spin(-40, 40, 0, 1, " m/s");
@@ -574,7 +577,8 @@ class MainWindow : public QMainWindow {
         form->addRow(QStringLiteral("质量"), mass_);
         form->addRow(QStringLiteral("油门 [0,1]"), throttle_);
         form->addRow(QStringLiteral("制动 [0,1]"), brake_);
-        environment->addRow(QStringLiteral("顺风 +X"), wind_);
+        environment->addRow(QStringLiteral("顺风 +t（沿道路）"), wind_);
+        environment->addRow(QStringLiteral("恒坡（上坡为正）"), grade_);
         form->addRow(QStringLiteral("初速"), initial_);
         form->addRow(QStringLiteral("方向盘转角（前轮，左正）"), steer_);
         environment->addRow(QStringLiteral("侧风 +Y"), crosswind_);
@@ -631,23 +635,35 @@ class MainWindow : public QMainWindow {
             dialog.resize(850, 650);
             dialog.exec();
         });
-        auto* views = new QHBoxLayout;
+        auto* views = new QVBoxLayout;
+        auto* viewModes = new QHBoxLayout;
+        auto* viewToggles = new QHBoxLayout;
+        views->addLayout(viewModes);
+        views->addLayout(viewToggles);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* bodyLabel = new QLabel(QStringLiteral("车身："));
         bodyStyle_ = new QComboBox;
         bodyStyle_->addItems({QStringLiteral("中性演示（默认）"), QStringLiteral("内部原创外形（非商业）")});
-        views->addWidget(bodyLabel);
-        views->addWidget(bodyStyle_);
+        viewModes->addWidget(bodyLabel);
+        viewModes->addWidget(bodyStyle_);
 #else
-        views->addWidget(new QLabel(QStringLiteral("车身：中性演示")));
+        viewModes->addWidget(new QLabel(QStringLiteral("车身：中性演示")));
 #endif
+        auto* sceneMode = new QComboBox;
+        sceneMode->addItems({QStringLiteral("道路视图"), QStringLiteral("参数化风洞 · 非 CFD")});
+        sceneMode->setToolTip(QStringLiteral("仅切换展示；车速与风速来自同一冻结实验和接受快照。来流变更使用环境页风速，再应用配置/重置。"));
+        viewModes->addWidget(sceneMode);
+        auto* flowDensity = new QComboBox;
+        flowDensity->addItems({QStringLiteral("气流：疏"), QStringLiteral("气流：中"), QStringLiteral("气流：密")});
+        flowDensity->setToolTip(QStringLiteral("仅显示密度，不改变动力学气动力或 CFD 网格"));
+        viewToggles->addWidget(flowDensity);
         auto* air = new QCheckBox(QStringLiteral("气流"));
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
         air->setChecked(true);
         thermal->setChecked(true);
         for (auto* checkbox : {air, thermal, structure})
-            views->addWidget(checkbox);
+            viewToggles->addWidget(checkbox);
         detail_ = new QLabel;
         detail_->setWordWrap(true);
         detail_->setObjectName("detail");
@@ -687,6 +703,8 @@ class MainWindow : public QMainWindow {
         fuelPanel_->setObjectName("warning");
         right->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
+        connect(sceneMode, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;scene_->update(); });
+        connect(flowDensity, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->neutralBody = index == 0;
@@ -766,6 +784,8 @@ class MainWindow : public QMainWindow {
         try {
             if (!session_->stable())
                 throw std::runtime_error("Import rejected: running/queued/in-flight commands");
+            if (grade_->value() != 0)
+                throw std::invalid_argument("dynamic does not support nonzero roadGrade; set demo grade to 0 before importing strict flat-road JSON");
             auto prepared = vehicle::app::prepareDynamic(std::filesystem::path(path.toStdWString()));
             auto next = std::make_unique<SimulationSession>(std::move(prepared), capacity, hook);
             if (!session_->stable())
@@ -1379,6 +1399,7 @@ class MainWindow : public QMainWindow {
         config.throttle = throttle_->value();
         config.brake = brake_->value();
         config.windMps = wind_->value();
+        config.roadGrade = grade_->value() / 100.;
         config.initialSpeedMps = initial_->value();
         std::optional<vehicle::ExtendedConfig> extended;
         if (model_->currentIndex() == 0) {
@@ -1432,7 +1453,8 @@ class MainWindow : public QMainWindow {
         row(QStringLiteral("公共步长"), c.stepS, "s");
         row(QStringLiteral("油门"), c.throttle, "1");
         row(QStringLiteral("制动"), c.brake, "1");
-        row(QStringLiteral("顺风 +X"), c.windMps, "m/s");
+        row(QStringLiteral("顺风 +t（道路切向空气速度）"), c.windMps, "m/s");
+        row(QStringLiteral("恒坡 rise/run"), c.roadGrade, "1");
         if (extended) {
             const auto& e = *extended;
             row(QStringLiteral("载荷"), e.payloadKg, "kg");
@@ -1601,6 +1623,11 @@ class MainWindow : public QMainWindow {
         scene_->electric = !session_->isDynamic() && session_->config().powertrain == vehicle::Powertrain::Electric;
         scene_->windMps = session_->isDynamic() ? session_->dynamicConfig().chassis.base.windMps : session_->config().windMps;
         scene_->extendedState = frame.extended;
+        const auto frozenExtended = session_->extendedConfig();
+        scene_->crossWindMps = session_->isDynamic() ? session_->dynamicConfig().chassis.crossWindMps : frozenExtended ? frozenExtended->crossWindMps
+                                                                                                                       : 0;
+        scene_->mappedFlow = frozenExtended && frozenExtended->mappedAero.has_value();
+        grade_->setEnabled(!session_->isDynamic() && state.status == RunStatus::Ready);
         warning_->setText(session_->isDynamic()
                               ? QStringLiteral("显式合成动态后驱 / 固定挡；参数来源按原件逐组声明 assumed / estimated，端口为数值推导。unvalidated、固定质量、化学能不闭合；发动机热 / boost 不支持。中性车身非厂家 CAD，气流不是 CFD；不使用演示 AWD / 8 挡动力。")
                               : demoWarning_);
@@ -1615,8 +1642,10 @@ class MainWindow : public QMainWindow {
                                   (dynamicMechanical ? QStringLiteral("座舱、假设机械源 / 固定后驱示意；无发动机热 / boost。")
                                                      : QStringLiteral("座舱、直六与传动示意。")));
         frozen_->setText(session_->isDynamic()
-                             ? QStringLiteral("动态配置已冻结：控件不是求解输入；重置保留原配置与 raw/canonical 身份。换配置必须再次导入。")
-                             : QStringLiteral("演示配置：应用配置 / 重置建立新实验。"));
+                             ? QStringLiteral("动态配置已冻结：恒坡未支持，平路配置。控件不是求解输入；重置保留原配置与 raw/canonical 身份。换配置必须再次导入。")
+                             : QStringLiteral("冻结恒坡 %1% / 风速 +t %2 m/s。坡度只在 Ready 编辑；暂停后先重置回 Ready，再改配置并应用/运行。风洞和流线密度仅改变显示。")
+                                   .arg(state.roadGrade * 100, 0, 'f', 1)
+                                   .arg(scene_->windMps, 0, 'f', 1));
         stepButton_->setText(session_->isDynamic()
                                  ? QStringLiteral("单次公共步 %1 s").arg(session_->dynamicConfig().chassis.base.stepS, 0, 'g', 12)
                                  : QStringLiteral("单步 1 ms"));
@@ -1626,7 +1655,7 @@ class MainWindow : public QMainWindow {
         speed_->setText(QStringLiteral("%1 km/h").arg(state.speedMps * 3.6, 0, 'f', 1));
         time_->setText(QStringLiteral("%1 s").arg(state.timeS, 0, 'f', 3));
         distance_->setText(QStringLiteral("%1 m").arg(state.positionM, 0, 'f', 1));
-        forces_->setText(QStringLiteral("驱动 %1 N  |  气动 %2 N  |  制动 %3 N  |  滚阻 %4 N\n重力 Z %5 N  |  支承 Z %6 N  |  加速度 X %7 m/s²")
+        forces_->setText(QStringLiteral("驱动沿 t %1 N  |  气动沿 t %2 N  |  制动沿 t %3 N  |  滚阻沿 t %4 N\n重力世界 Z %5 N  |  支承沿 n %6 N  |  加速度沿 t %7 m/s²")
                              .arg(state.driveForceN, 0, 'f', 0)
                              .arg(state.aeroForceN, 0, 'f', 0)
                              .arg(state.brakeForceN, 0, 'f', 0)
@@ -1643,7 +1672,7 @@ class MainWindow : public QMainWindow {
         if (frame.extended) {
             const auto& e = *frame.extended;
             const QString radius = std::abs(e.pathRadiusM) > 1e-6 ? QStringLiteral("%1 m").arg(e.pathRadiusM, 0, 'f', 1) : QStringLiteral("直线");
-            forces_->setText(QStringLiteral("轮胎接触 X：前 %1 / 后 %2 N  |  气动 X %3 N  |  加速度 %4 m/s²\n滑移率：前 %5 / 后 %6  |  滑移耗散：%7 W  |  相对风：%8 m/s\n横摆率 %9 rad/s  |  横向加速度 %10 m/s²  |  转弯半径 %11  |  航向 %12°")
+            forces_->setText(QStringLiteral("轮胎接触 +t：前 %1 / 后 %2 N  |  气动 +t %3 N  |  加速度沿 t %4 m/s²\n滑移率：前 %5 / 后 %6  |  滑移耗散：%7 W  |  相对风：%8 m/s\n横摆率 %9 rad/s  |  横向加速度 %10 m/s²  |  转弯半径 %11  |  航向 %12°")
                                  .arg(e.axles[0].longitudinalForceN, 0, 'f', 0)
                                  .arg(e.axles[1].longitudinalForceN, 0, 'f', 0)
                                  .arg(state.aeroForceN, 0, 'f', 0)
@@ -1659,17 +1688,17 @@ class MainWindow : public QMainWindow {
             const QString engine = !e.engineThermalAndBoostSupported ? QStringLiteral("发动机热 / boost：不支持（固定地图温度不是热解）；挡位索引：不适用")
                                    : scene_->electric                ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
                                                                      : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
-                                                                           .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
-                                                                           .arg(e.gear)
-                                                                           .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
-                                                                           .arg(e.boostFraction * 100, 0, 'f', 0)
-                                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
-                                                                           .arg(e.engineHeatInputW, 0, 'f', 0);
+                                                            .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
+                                                            .arg(e.gear)
+                                                            .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
+                                                            .arg(e.boostFraction * 100, 0, 'f', 0)
+                                                            .arg(e.engineTorqueFactor, 0, 'f', 2)
+                                                            .arg(e.engineHeatInputW, 0, 'f', 0);
             const QString drivetrain = !e.gearIndexApplicable ? QStringLiteral("后驱 / 冻结固定挡标签；不是演示 1 挡")
                                        : scene_->electric     ? QStringLiteral("后驱 / 单速（EV）")
                                                               : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
-                                                                    .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
-                                                                    .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
+                                                                .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
+                                                                .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
             detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
                                  .arg(engine)
                                  .arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)
@@ -1741,6 +1770,25 @@ class MainWindow : public QMainWindow {
                     notice_->setText(QStringLiteral("重置失败 / 未确认新时间线：") + QString::fromStdString(reset.diagnostic));
             }
         }
+        if (state.roadGrade != 0) {
+            QString gradeDetail = detail_->text();
+            gradeDetail.replace(QStringLiteral("模型：assumed-1d-v0.1"), QStringLiteral("模型：") + QString::fromLatin1(vehicle::gradeModelVersion));
+            gradeDetail.replace(QStringLiteral("约束：平路"), QStringLiteral("约束：恒坡"));
+            gradeDetail.replace(QStringLiteral("扩展模型 assumed-v0.4"), QStringLiteral("扩展模型 ") + QString::fromLatin1(vehicle::extendedGradeModelVersion));
+            gradeDetail.replace(QStringLiteral("准静态纵/侧向载荷转移（仅诊断轮荷）"), QStringLiteral("准静态恒坡纵向载荷转移（假设）"));
+            gradeDetail.replace(QStringLiteral("线性二自由度横摆（假设）；无悬架、侧倾、联合滑移"), QStringLiteral("非零恒坡：直线降阶；拒绝转向/侧风/AeroMap；无悬架/侧倾/联合滑移"));
+            detail_->setText(gradeDetail);
+            forces_->setText(forces_->text() + QStringLiteral("\n坡度 %1% / θ %2 rad | 重力沿 t %3 N / 世界 Z %4 N | 支承 n %5 N | 前向域反力 %6 N\n世界 CG X %7 m / Z %8 m | 势能 ΔU %9 J；沿坡距离 s（非世界 X）。不模拟倒溜/真实驻车制动。")
+                                                   .arg(state.roadGrade * 100, 0, 'f', 1)
+                                                   .arg(state.roadAngleRad, 0, 'f', 4)
+                                                   .arg(state.gravityAlongRoadForceN, 0, 'f', 1)
+                                                   .arg(state.gravityForceN, 0, 'f', 1)
+                                                   .arg(state.normalForceN, 0, 'f', 1)
+                                                   .arg(state.domainReactionN, 0, 'f', 1)
+                                                   .arg(state.worldXPositionM, 0, 'f', 3)
+                                                   .arg(state.worldZPositionM, 0, 'f', 3)
+                                                   .arg(state.potentialEnergyJ, 0, 'f', 1));
+        }
         if (!error.empty() && error != lastError_) {
             lastError_ = error;
             if (dynamicFailureSmokeActive_)
@@ -1757,7 +1805,7 @@ class MainWindow : public QMainWindow {
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     QComboBox* bodyStyle_;
 #endif
-    QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_;
+    QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_, *grade_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
     QGroupBox* bodyGroup_;
     QLabel *speed_, *time_, *distance_, *detail_, *forces_, *status_, *fuelPanel_, *frozen_, *notice_, *warning_, *structureLegend_;

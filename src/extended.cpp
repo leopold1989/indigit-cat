@@ -1,4 +1,5 @@
 #include "vehicle/extended.hpp"
+#include "vehicle/road.hpp"
 
 #include <algorithm>
 #include <array>
@@ -45,6 +46,9 @@ void validate(const ExtendedConfig& c) {
         }
     };
     const auto& b = c.base;
+    (void)ConstantGradeRoad(b.roadGrade);
+    if (b.roadGrade != 0 && (c.steerAngleRad != 0 || c.crossWindMps != 0 || c.mappedAero))
+        throw std::invalid_argument("extended nonzero roadGrade requires steerAngleRad=0, crossWindMps=0 and no mappedAero (DES-011)");
     if (b.powertrain != Powertrain::Combustion && b.powertrain != Powertrain::Electric) {
         throw std::invalid_argument(diagnostic("config", 0, "invalid powertrain enum"));
     }
@@ -311,6 +315,14 @@ struct Evaluation {
 };
 
 template <class C>
+double modelGrade(const C& model) {
+    if constexpr (std::is_same_v<C, DynamicFuelConfig>)
+        return 0;
+    else
+        return model.base.roadGrade;
+}
+
+template <class C>
 Evaluation evaluate(const C& model, const Control& control,
                     const State& y, double time, bool supportAtRest,
                     const rwd::RwdFuelBridge* bridge = nullptr) {
@@ -404,8 +416,14 @@ Evaluation evaluate(const C& model, const Control& control,
     // the static split to obtain acceleration, then re-evaluated with the
     // transferred split; total vertical load is conserved exactly. Assumed
     // chassis geometry (wheelbase/CG height/static front share), NOT measured.
-    const double staticFront = mass * g * c.frontStaticLoadFraction;
-    const double staticRear = mass * g * (1.0 - c.frontStaticLoadFraction);
+    const ConstantGradeRoad road(modelGrade(model));
+    const double gravityT = -mass * g * road.sinAngle();
+    const double normal = mass * g * road.cosAngle();
+    const double gradeTransfer = mass * g * road.sinAngle() * c.cgHeightM / c.wheelbaseM;
+    const double staticFront = normal * c.frontStaticLoadFraction - gradeTransfer;
+    const double staticRear = normal * (1.0 - c.frontStaticLoadFraction) + gradeTransfer;
+    if (modelGrade(model) != 0 && !(std::isfinite(staticFront) && std::isfinite(staticRear) && staticFront > 0 && staticRear > 0))
+        fail("road_contact", time, "NonPositiveAxleLoad: static grade loads");
     const auto axleLongitudinalForce = [&](std::size_t a, double normalForceN) {
         const std::size_t wi = a == 0 ? WF : WR;
         const std::size_t ti = a == 0 ? TF : TR;
@@ -420,8 +438,10 @@ Evaluation evaluate(const C& model, const Control& control,
         return limit * std::tanh(c.tireStiffnessN * slipRatio / limit);
     };
     const double netStatic = axleLongitudinalForce(0, staticFront) +
-                             axleLongitudinalForce(1, staticRear) + e.aero;
+                             axleLongitudinalForce(1, staticRear) + e.aero + gravityT;
     const double transfer = mass * (netStatic / mass) * c.cgHeightM / c.wheelbaseM;
+    if (modelGrade(model) != 0 && !(std::isfinite(transfer) && staticFront - transfer > 0 && staticRear + transfer > 0))
+        fail("road_contact", time, "NonPositiveAxleLoad: transferred grade loads");
     const double frontLoad = std::max(0.0, staticFront - transfer);
     const double rearLoad = std::max(0.0, staticRear + transfer);
     if constexpr (std::is_same_v<C, DynamicFuelConfig>)
@@ -445,7 +465,7 @@ Evaluation evaluate(const C& model, const Control& control,
                                        std::exp(-temperatureOffset * temperatureOffset);
         s.effectiveFriction = b.frictionCoefficient * roadGrip(c) * grip;
         const double limit = s.effectiveFriction * s.normalForceN;
-        s.longitudinalForceN = limit * std::tanh(c.tireStiffnessN * s.slipRatio / limit);
+        s.longitudinalForceN = limit > 0 ? limit * std::tanh(c.tireStiffnessN * s.slipRatio / limit) : 0;
         s.slipPowerW = s.slipVelocityMps * s.longitudinalForceN;
         // Passive torques are signed resistance magnitudes, bounded and zero
         // at omega=0. They oppose BOTH signs without explicit Euler clamping.
@@ -474,7 +494,7 @@ Evaluation evaluate(const C& model, const Control& control,
         d[TIRECOOL] += s.tireCoolingW; // Signed: warm surroundings can add heat.
     }
     const double net = e.axles[0].longitudinalForceN +
-                       e.axles[1].longitudinalForceN + e.aero;
+                       e.axles[1].longitudinalForceN + e.aero + gravityT;
     // Trial continuation permits signed v to locate the stop event. Accepted
     // states are forward-only. Reaction at rest has exactly zero actual work.
     if (supportAtRest && y[V] <= 0 && net < 0)
@@ -659,8 +679,17 @@ ExtendedSnapshot makeSnapshot(const C& model, const State& y,
     m.rollingForceN = -(e.axles[0].rollingTorqueNm + e.axles[1].rollingTorqueNm) /
                       c.base.wheelRadiusM;
     m.aeroForceN = e.aero;
-    m.normalForceN = totalMass(c) * g;
-    m.gravityForceN = -m.normalForceN;
+    const ConstantGradeRoad road(modelGrade(model));
+    m.normalForceN = totalMass(c) * g * road.cosAngle();
+    m.gravityForceN = -totalMass(c) * g;
+    m.roadGrade = road.grade();
+    m.roadAngleRad = road.angleRad();
+    m.gravityAlongRoadForceN = -totalMass(c) * g * road.sinAngle();
+    m.domainReactionN = e.reaction;
+    const auto world = road.point(y[X], c.cgHeightM);
+    m.worldXPositionM = world[0];
+    m.worldZPositionM = world[2];
+    m.potentialEnergyJ = totalMass(c) * g * y[X] * road.sinAngle();
     m.shaftSpeedRadS = e.shaftOmega;
     if constexpr (std::is_same_v<C, DynamicFuelConfig>)
         m.shaftTorqueNm = dynamicPorts(model, *bridge, y, t).mechanical.shaftTorqueNm;
@@ -717,7 +746,7 @@ ExtendedSnapshot makeSnapshot(const C& model, const State& y,
                    c.wheelInertiaKgM2 * initialWheel * initialWheel;
     }
     s.mechanicalEnergyResidualJ = m.kineticEnergyJ + s.wheelKineticEnergyJ -
-                                  initialK - m.workJ + m.dissipatedEnergyJ;
+                                  initialK - m.workJ + m.dissipatedEnergyJ + m.potentialEnergyJ;
     m.energyResidualJ = s.mechanicalEnergyResidualJ; // Includes wheel K, unlike legacy.
     s.tireHeatInputJ = y[TIREHEAT];
     s.tireCoolingJ = y[TIRECOOL];
@@ -735,7 +764,7 @@ ExtendedSnapshot makeSnapshot(const C& model, const State& y,
     s.domainReactionN = e.reaction;
     s.internalSubsteps = substeps; // Cumulative accepted microsegments only.
     for (const double value : {m.driveForceN, m.kineticEnergyJ, m.workJ,
-                               m.dissipatedEnergyJ, s.wheelKineticEnergyJ, s.mechanicalEnergyResidualJ,
+                               m.dissipatedEnergyJ, m.worldXPositionM, m.worldZPositionM, m.roadAngleRad, m.potentialEnergyJ, m.gravityAlongRoadForceN, s.wheelKineticEnergyJ, s.mechanicalEnergyResidualJ,
                                s.thermalEnergyResidualJ}) {
         if (!std::isfinite(value))
             fail("snapshot", t, "non-finite output/budget");
@@ -852,6 +881,8 @@ ExtendedConfig assumedExtendedDemo(Powertrain powertrain) {
 
 ExtendedExperiment::ExtendedExperiment(ExtendedConfig config)
     : config_(config) {
+    if (config_->base.roadGrade == 0)
+        config_->base.roadGrade = 0; // DES-011 canonical negative-zero input.
     validate(*config_);
     reset();
 }
@@ -924,6 +955,10 @@ void ExtendedExperiment::resetPolicy(const C& model) {
         candidate.lateralPositionM = worldY;
         candidate.steerAngleRad = c.steerAngleRad;
     }
+    if (modelGrade(model) != 0) {
+        candidate.worldXPositionM = worldX = candidate.motion.worldXPositionM;
+    }
+    candidate.motion.worldXPositionM = candidate.worldXPositionM;
     static_assert(std::is_nothrow_move_assignable_v<ExtendedSnapshot>);
     current_ = std::move(candidate);
     acceptedSteps_ = 0;
@@ -1171,6 +1206,12 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         candidate.lateralAccelerationMps2 = lateralAcceleration;
         candidate.headingRad = headingNext;
         candidate.lateralPositionM = worldYNext;
+        if (modelGrade(model) != 0) {
+            worldXNext = candidate.motion.worldXPositionM;
+            candidate.lateralPositionM = worldYNext = 0;
+        } else {
+            candidate.motion.worldXPositionM = worldXNext;
+        }
         candidate.worldXPositionM = worldXNext;
         candidate.steerAngleRad = c.steerAngleRad;
         // Quasi-static lateral load split at the accepted endpoint (diagnostic;

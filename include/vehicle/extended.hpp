@@ -112,7 +112,7 @@ struct AxleSnapshot {
     double wheelAngleRad = 0;
     double longitudinalForceN = 0;
     double normalForceN = 0;
-    // Quasi-static left/right wheel loads (+Z, N); left + right == normalForceN.
+    // Quasi-static left/right wheel loads (+road normal n, N); sum is axle N.
     double leftNormalForceN = 0;
     double rightNormalForceN = 0;
     double slipRatio = 0;
