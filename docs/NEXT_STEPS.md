@@ -1,6 +1,6 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
-## 创业阶段数据缺失预备方案（2026-10-15，供 Opus 5.5 审核）
+## 创业阶段数据缺失预备方案（2026-10-15；原供 Opus 5.5 审核，2026-10-15 用户委派由 vehicle-lead 决定）
 
 **作者：vehicle-lead。方案版本：v0.1。依据：`main@b2421d2`。状态：待用户及其安排的 Opus 5.5 审核，未经独立复核。**
 
@@ -159,7 +159,7 @@ Chrono 官方也区分不同轮胎模型的适用范围与数据需求。因此�
 
 建议每个关键缺口只安排一次有界检索和一轮正式请求；无新线索时停止重复搜索。正式请求仅在另获明确发送授权后执行，未发送时继续记 `DRAFT / UNSENT`。到检查点仍不可取得，记录“截至本次评审不可取得，本周期采用某预备方案”。重新启动的依据应是新数据、合作承诺、获批测量预算或明确客户需求。
 
-这与 [ACC-REV-002](requirements/prd-revision-drafts/ACC-REV-002-graylist.md) 中的“永久缺失”措辞不同，属于待审修订建议；不追改历史请求日期、复查日期或状态，不自动生效。切换到受限替代路线仍须对应条目授权。
+2026-10-15 用户委派决定：止损措辞统一以 [ACC-REV-002](requirements/prd-revision-drafts/ACC-REV-002-graylist.md) 为准，本方案不再另立“永久缺失”变体；不追改历史请求日期、复查日期或状态，不自动生效。切换到受限替代路线仍须对应条目授权。
 
 ### 商业假设与近期验证方式
 
@@ -172,6 +172,8 @@ Chrono 官方也区分不同轮胎模型的适用范围与数据需求。因此�
 尚不能据此认定任何一条有收入潜力。采购主体、预算、交付成本和重复需求都需要真实客户证据。
 
 ### 交给 Opus 5.5 的重点审阅项
+
+> **2026-10-15 用户委派决定：** 以下六项由 vehicle-lead 代决并写入 `docs/STRATEGY.md` v0.4 §5（全部“接受”，第 2 项附带单独成文约束），配套教学试点交付定义见 `docs/requirements/prd-revision-drafts/PRD-REV-002-teaching-pilot-delivery.md`。原“Opus 5.5 审核”表述保留为历史；外部审阅意见仍可作为独立参考，不替代用户签批。
 
 1. **近期主交付：** 是否同意收敛为通用燃油教学任务与实验复现能力？两款基线车的科学门槛保持原值，具体车型研究单独安排资源。
 2. **教学试点交付定义：** 当前 PRD §7.2 的“未校准研究原型”例外并未豁免其他发布条件。若新试点范围更小，必须形成单独、明确的修订草案，不能只换名称就宣称可发布。
@@ -426,7 +428,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 | 11 | PASS | CFD 资源清单与外部任务失败契约需求完成文档自检；见 `docs/design/DES-009.md`、`docs/requirements/REQ-017.md`、`build/evidence-delivery-next-20261014/task-11-fix.txt`，未实现或执行 CFD 科学运行。 |
 | 12 | PASS | 证据卡模板已补齐“区间一致（未验证）”声明字段及 ≤5% 边界；见 `docs/evidence/TEMPLATE.md`、`build/evidence-delivery-next-20261014/task-12-check.txt`，G11 文本待签批。 |
 
-**T13＝本轮结算**：本状态表与 `docs/OWNER_ACTIONS.md` 的 O-013 构成本次阶段交接；自检工件为 `build/evidence-delivery-next-20261014/task-13-check.txt`。下一触发条件为用户逐项签批 **G2–G6 / G14**，以及 **G8 / G11 / G13 文本签批**；签批须按灰名单批准栏逐项留痕。PR #13 与本分支 PR 的合并均需用户明确同意，任务 PASS 不授权合并。
+**T13＝本轮结算**：本状态表与 `docs/OWNER_ACTIONS.md` 的 O-013 构成本次阶段交接；自检工件为 `build/evidence-delivery-next-20261014/task-13-check.txt`。下一触发条件为用户逐项签批 **G2–G6 / G14**，以及 **G8 / G11 / G13 文本签批**；签批须按灰名单批准栏逐项留痕。合并状态更新：2026-10-15 用户批准上传 main，PR #13 合并为 `ee1da6d`，本分支 PR #15 合并为 `b2421d2`，任务 PASS 不再作为合并前置。
 
 本次只做两文件文档结算，跳过需求设计、物理/数值设计、代码实现、构建测量及两道独立把关；文档自检不替代独立复核或科学验收，流程文件仍由用户审核。
 
@@ -434,7 +436,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 
 | 事项 | 本轮核对与交付 | 限制 / 下一触发 |
 |---|---|---|
-| PR #13 | `docs/reviews/REV-004.md` 记录独立工程复核 **APPROVE**、无 blockers；2026-10-15 直接查询 [PR #13](https://github.com/leopold1989/indigit-cat/pull/13) 仍为 OPEN、mergedAt=null | 未合并；APPROVE 是 REV-004 文档内的工程结论，不是 GitHub 正式审批或科学验收 |
+| PR #13 | `docs/reviews/REV-004.md` 记录独立工程复核 **APPROVE**、无 blockers；2026-10-15 用户批准上传 main，PR #13 已合并，合并提交 `ee1da6d` | 已合并；APPROVE 是 REV-004 文档内的工程结论，不是 GitHub 正式审批或科学验收 |
 | 5 个原始文件恢复 | D3 `62005011/12/19/21 Test Data.txt` 与 DrivAerNet `DrivAerNetPlusPlus_CarDesign_Areas.csv` 按 CRLF 恢复；本轮直接重算两目录 `SHA256SUMS.txt`，**11/11 匹配**。EPA UDDS/HWFET 与 2024 Test Car List 原件另与 `docs/DATA_DOWNLOADS.md` §2.1 SHA 逐项匹配 | 关闭原字节散列不符的当前阻塞，不追改历史观察；身份、参数转录、许可、方法与整车验证仍未核准 |
 | `data.*` 校验入口 | `CMakeLists.txt` 已注册 `data.checksums`、`data.tamper`、`data.missing`、`data.malformed`、`data.traversal`（1 正向 + 4 负向，共 5 用例），入口为 `vehicle_data_checksum` 与 `tests/data_checksum_test.cmake`；运行方式 `ctest --test-dir <对应构建目录> -R '^data\.' --output-on-failure` | 本轮只核对接线与原件散列，不声称重跑这五项 CTest，也不升级科学状态 |
 | ACC 修订草案 | `docs/requirements/prd-revision-drafts/ACC-REV-002-graylist.md`（当前 v0.1）列黑/灰/白名单与止损规则；`ACC-REV-001-near-acceptance-claim-class.md` **v0.2** 增补“区间一致（未验证）”声明档 | 均待用户文本签批；方向批准不等于文本生效，区间覆盖不等于 ≤5% 通过 |
