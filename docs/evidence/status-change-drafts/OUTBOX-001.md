@@ -4,7 +4,7 @@
 |---|---|
 | 编号 / 日期 | OUTBOX-001 / 2026-10-15（Asia/Shanghai） |
 | 依据 | DATA-REQUEST-001.md；用户 2026-10-15 明确“发请求” |
-| 发送状态 | **自动发送不可用**：本会话 Gmail MCP 返回 `Unknown tool (gmail.send_email)`，未能按下发送键；以下为可直接粘贴的邮件，需由用户用邮箱客户端发出 |
+| 发送状态 | **自动发送不可用**：本会话 Gmail MCP 返回 `Unknown tool (gmail.send_email)`，无论新旧账号都无法由 agent 代发；以下为可直接粘贴的邮件，请用你的**新 Gmail 账号**登录后在新邮件窗口粘贴发出 |
 | 收件地址核实 | EPA：`complianceinfo@epa.gov`（fuel economy testing & CAFE，来源 epa.gov 官方联系页）；Argonne D3：`d3info@anl.gov`（来源 anl.gov D3 页） |
 
 ---
