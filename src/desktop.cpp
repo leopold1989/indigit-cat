@@ -824,6 +824,7 @@ class MainWindow : public QMainWindow {
         wind_->setValue(std::clamp(value, -30., 30.));
         resetSession();
     }
+    void useDensity(int density) { flowDensity_->setCurrentIndex(std::clamp(density, 1, 3) - 1); }
     void dynamicSmoke(const QString& configPath, const QString& directory) {
         dynamicSmokeActive_ = true;
         if (!QDir().mkpath(directory))
@@ -1882,6 +1883,9 @@ int main(int argc, char** argv) {
         const int viewArg = arguments.indexOf("--view");
         if (viewArg >= 0 && viewArg + 1 < arguments.size())
             window.useView(QString(arguments[viewArg + 1]).toInt());
+        const int densityArg = arguments.indexOf("--density");
+        if (densityArg >= 0 && densityArg + 1 < arguments.size())
+            window.useDensity(QString(arguments[densityArg + 1]).toInt());
         const int scenario = arguments.indexOf("--scenario");
         if (scenario >= 0 && scenario + 1 < arguments.size())
             window.useScenario(QString(arguments[scenario + 1]).toInt());

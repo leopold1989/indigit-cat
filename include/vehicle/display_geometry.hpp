@@ -125,6 +125,24 @@ inline bool segmentOutsideBody(Point a, Point b, bool internal = false) {
         return true;
     // Slabs use conservative interval maxima, not endpoint-only clipping.
     constexpr int slabs = 64;
+    static const auto nonInternal = [] {
+        std::array<double, 2 * 64> e{};
+        for (int i = 0; i < slabs; ++i) {
+            const double x = -envelopeHalfLength + i * (2 * envelopeHalfLength) / slabs, end = x + (2 * envelopeHalfLength) / slabs;
+            const auto e0 = bodyEnvelope(x, false), e1 = bodyEnvelope(end, false);
+            e[2 * i] = std::max({e0.halfWidth, e1.halfWidth, sweptWheelHalfWidth}) + envelopeMargin;
+            e[2 * i + 1] = std::max(e0.top, e1.top) + envelopeMargin;
+        }
+        return e;
+    }();
+    if (!internal) {
+        for (int i = 0; i < slabs; ++i) {
+            const double x = -envelopeHalfLength + i * (2 * envelopeHalfLength) / slabs, end = x + (2 * envelopeHalfLength) / slabs;
+            if (intersectsBox(a, b, {x, -nonInternal[2 * i], .08}, {end, nonInternal[2 * i], nonInternal[2 * i + 1]}))
+                return false;
+        }
+        return true;
+    }
     for (int i = 0; i < slabs; ++i) {
         const double x = -envelopeHalfLength + i * (2 * envelopeHalfLength) / slabs, end = x + (2 * envelopeHalfLength) / slabs;
         const auto e0 = bodyEnvelope(x, internal), e1 = bodyEnvelope(end, internal);
@@ -214,7 +232,7 @@ inline std::vector<FlowParticle> windTunnelParticles(const FlowInput& f) {
     const double halfU = envelopeHalfLength * std::abs(along.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(along.y);
     const double halfV = envelopeHalfLength * std::abs(side.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(side.y);
     const double wake = 4.6, span = halfU + wake, period = 2 * (span + 4.2);
-    const int lanes = std::clamp(f.density, 1, 3), perLevel = 84 * lanes;
+    const int lanes = std::clamp(f.density, 1, 3), perLevel = 64 * lanes;
     const int columns = 9, rows = 3;
     const double columnSpacing = 2. * (halfV + .55) / columns;
     const double rowBase[3]{.10, .42, .74};
@@ -247,8 +265,9 @@ inline std::vector<FlowParticle> windTunnelParticles(const FlowInput& f) {
             const double warm = std::clamp((u - halfU - .35) / (wake - .35), 0., 1.);
             double opacity = (.30 + .30 * bump + .30 * near) * (.65 + .35 * speedK) * (level == 0 ? 1. : level == 1 ? .8 : .65);
             opacity *= 1. - .45 * std::clamp((u - (halfU + 1.4)) / (wake - 1.4), 0., 1.);
-            const double size = 3.2 + 4.4 * (.65 + .35 * speedK) * (.45 + .55 * bump) * (level == 0 ? 1. : .85);
-            particles.push_back({head, head - along * (.05 + .13 * speedK), size, std::clamp(opacity, 0., .85), warm});
+            const double size = 3.2 + 4.4 * (.65 + .35 * speedK) * (.45 + .55 * bump) * (level == 0 ? 1.12 : .85);
+            const Point tail = head - (along + side * (.12 * warm)) * (.05 + .13 * speedK);
+            particles.push_back({head, tail, size, std::clamp(opacity, 0., .85), warm});
         }
     return particles;
 }

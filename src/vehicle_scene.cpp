@@ -1162,7 +1162,7 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
             cylinder(rake + side * -(halfV + .55) + Vec{0, 0, z}, rake + side * (halfV + .55) + Vec{0, 0, z}, .012, {.32f, .38f, .44f}, 6);
             for (int col = 0; col < 9; ++col) {
                 const double v = (col - 4) * columnSpacing;
-                roundedHousing(rake + side * v + Vec{0, 0, z}, {.035, .016, .016}, {.39f, .47f, .54f});
+                box(rake + side * v + Vec{0, 0, z}, {.035, .015, .015}, {.39f, .47f, .54f});
             }
         }
     }
@@ -1173,28 +1173,35 @@ void drawTunnelParticles(const vehicle::display::FlowInput& flow) {
     const auto particles = vehicle::display::windTunnelParticles(flow);
     if (!particles.empty()) {
         const Color cool{.88f, .92f, .96f}, hot{.96f, .87f, .72f};
+        const auto mix = [&](double w, double alpha) {
+            return Color{static_cast<float>(cool.r + (hot.r - cool.r) * w),
+                         static_cast<float>(cool.g + (hot.g - cool.g) * w),
+                         static_cast<float>(cool.b + (hot.b - cool.b) * w),
+                         static_cast<float>(alpha)};
+        };
         glDisable(GL_LIGHTING);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
+        glLineWidth(1.5f);
+        glBegin(GL_LINES);
         for (const auto& p : particles) {
-            const double w = std::clamp(p.warm, 0., 1.);
-            color({static_cast<float>(cool.r + (hot.r - cool.r) * w), static_cast<float>(cool.g + (hot.g - cool.g) * w),
-                   static_cast<float>(cool.b + (hot.b - cool.b) * w), static_cast<float>(p.opacity)});
-            glLineWidth(static_cast<GLfloat>(1.2 + .8 * p.warm));
-            glBegin(GL_LINES);
+            color(mix(std::clamp(p.warm, 0., 1.), p.opacity));
             vertex({p.tail.x, p.tail.y, p.tail.z});
             vertex({p.head.x, p.head.y, p.head.z});
-            glEnd();
         }
+        glEnd();
         glLineWidth(1);
-        for (const auto& p : particles) {
-            const double w = std::clamp(p.warm, 0., 1.);
-            color({static_cast<float>(cool.r + (hot.r - cool.r) * w), static_cast<float>(cool.g + (hot.g - cool.g) * w),
-                   static_cast<float>(cool.b + (hot.b - cool.b) * w), static_cast<float>(p.opacity * .85)});
-            glPointSize(static_cast<GLfloat>(p.size));
+        for (int bucket = 0; bucket < 3; ++bucket) {
+            const double low = 3.2 + bucket * 1.5, high = bucket == 2 ? 9. : low + 1.5;
+            glPointSize(static_cast<GLfloat>(low + .7));
             glBegin(GL_POINTS);
-            vertex({p.head.x, p.head.y, p.head.z});
+            std::size_t index = 0;
+            for (const auto& p : particles)
+                if ((index++ & 1) == 0 && p.size >= low && p.size < high) {
+                    color(mix(std::clamp(p.warm, 0., 1.), p.opacity * .85));
+                    vertex({p.head.x, p.head.y, p.head.z});
+                }
             glEnd();
         }
         glPointSize(1);
