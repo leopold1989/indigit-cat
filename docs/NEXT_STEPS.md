@@ -428,7 +428,7 @@ M0 交付：技术原型、参考硬件、数据授权清单、验证案例、�
 | 11 | PASS | CFD 资源清单与外部任务失败契约需求完成文档自检；见 `docs/design/DES-009.md`、`docs/requirements/REQ-017.md`、`build/evidence-delivery-next-20261014/task-11-fix.txt`，未实现或执行 CFD 科学运行。 |
 | 12 | PASS | 证据卡模板已补齐“区间一致（未验证）”声明字段及 ≤5% 边界；见 `docs/evidence/TEMPLATE.md`、`build/evidence-delivery-next-20261014/task-12-check.txt`，G11 文本待签批。 |
 
-**T13＝本轮结算**：本状态表与 `docs/OWNER_ACTIONS.md` 的 O-013 构成本次阶段交接；自检工件为 `build/evidence-delivery-next-20261014/task-13-check.txt`。下一触发条件为用户逐项签批 **G2–G6 / G14**，以及 **G8 / G11 / G13 文本签批**；签批须按灰名单批准栏逐项留痕。合并状态更新：2026-10-15 用户批准上传 main，PR #13 合并为 `ee1da6d`，本分支 PR #15 合并为 `b2421d2`，任务 PASS 不再作为合并前置。
+**T13＝本轮结算**：本状态表与 `docs/OWNER_ACTIONS.md` 的 O-013 构成本次阶段交接；自检工件为 `build/evidence-delivery-next-20261014/task-13-check.txt`。签批状态更新：2026-10-15 用户对 **G1–G14 逐项、G8/G11/G13 文本、PRD-REV-002 试点定义全项签批（委派判断）**，ACC-REV-001 v0.2 已落盘 ACCEPTANCE §4 注释；任务 6（基线参数研究，G2–G6 前置）已解锁待排期。合并状态：PR #13=`ee1da6d`、PR #15=`b2421d2` 已合并 main。剩余触发：O-007 干净机环境提供、`DATA-REQUEST-001.md` 实际发送授权、需预算支出的测量/采购报价批准。
 
 本次只做两文件文档结算，跳过需求设计、物理/数值设计、代码实现、构建测量及两道独立把关；文档自检不替代独立复核或科学验收，流程文件仍由用户审核。
 

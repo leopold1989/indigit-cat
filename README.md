@@ -260,4 +260,10 @@ copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
 - **B4 AeroMap**：导入契约 + 纯 C++ 适配器（`adapters/aero`）、单位/坐标系/参考点/有效域/哈希校验，科研拒绝外插；**未接入物理步**，侧风侧向力仍为 assumed 常量。
 - **D5 性能入口**：桌面 `--latency-dir`、CLI `--perf-report`。
 - **D6 实验清单**：`manifest.json` + `vehicle_cli --replay`。
-- 复核：`simulation-reviewer`（kimi-k3）复核 D2/D3 与 D4–D6，处理记录见 PR 描述。
+
+## 状态（2026-10-15）
+
+- 灰名单与止损：ACC-REV-002 黑/灰/白名单及止损规则**已由用户全项签批（2026-10-15，委派判断）**；替代做法、声明上限与恢复条件生效，冻结数值门槛不变。
+- 声明档：ACC-REV-001 v0.2“区间一致（未验证）”已签批，已落盘 `docs/ACCEPTANCE_CONDITIONS.md` §4 表下注释。
+- 教学试点交付定义：PRD-REV-002 已签批；试点=免费、受控、中性车身、通用燃油教学实验 + 实验复现，**不称科研验证版**；阶段 C 门槛不变。
+- 合并状态：PR #11/#13/#15 均已在 main；整车验证仍“阻塞：需授权参考数据”。
