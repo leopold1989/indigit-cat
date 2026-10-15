@@ -172,7 +172,8 @@ inline std::vector<FlowSegment> airflowSegments(const FlowInput& f) {
         }
         return along * u + side * v + Point{0, 0, z};
     };
-    const auto emit = [&](Point a, Point b, double opacity) {
+    // Qt defines emit as a macro in Qt-built translation units, so this cannot keep that name.
+    const auto pushSegment = [&](Point a, Point b, double opacity) {
         if (segmentOutsideBody(a, b, f.internalBody))
             lines.push_back({a, b, opacity});
     };
@@ -186,12 +187,12 @@ inline std::vector<FlowSegment> airflowSegments(const FlowInput& f) {
                 for (int i = 1; i <= 56; ++i) {
                     const double progress = i / 56.;
                     const auto next = point(head - 4.6 * (1 - progress), v, z, lane);
-                    emit(previous, next, (.08 + .48 * progress) * std::clamp(speed / 22., .3, 1.));
+                    pushSegment(previous, next, (.08 + .48 * progress) * std::clamp(speed / 22., .3, 1.));
                     previous = next;
                 }
                 const auto tail = point(head - .18, v, z, lane), tip = point(head, v, z, lane);
-                emit(tip, tail + side * .055, .6);
-                emit(tip, tail - side * .055, .6);
+                pushSegment(tip, tail + side * .055, .6);
+                pushSegment(tip, tail - side * .055, .6);
             }
     return lines;
 }
