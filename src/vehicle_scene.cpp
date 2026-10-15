@@ -456,8 +456,8 @@ void drawNeutralTrim() {
             std::array<Vec, 49> arch;
             for (std::size_t i = 0; i < arch.size(); ++i) {
                 const double angle = pi * i / (arch.size() - 1);
-                const double xx = x + .449 * std::cos(angle);
-                arch[i] = {xx, side * (d::sedanWidth(xx) + .008), .35 + .449 * std::sin(angle)};
+                const double xx = x + .465 * std::cos(angle);
+                arch[i] = {xx, side * (d::sedanWidth(xx) + .008), .35 + .465 * std::sin(angle)};
             }
             lineStrip(arch.data(), arch.size(), satin, 1.8f);
         }
@@ -1581,6 +1581,21 @@ void VehicleScene::setInspectionView(int view) {
         azimuthDeg_ = -78;
         elevationDeg_ = 52;
         distanceM_ = 8.8;
+        break;
+    case 3:
+        azimuthDeg_ = 90;
+        elevationDeg_ = 7;
+        distanceM_ = 8.2;
+        break;
+    case 4:
+        azimuthDeg_ = 0;
+        elevationDeg_ = 6;
+        distanceM_ = 7.6;
+        break;
+    case 5:
+        azimuthDeg_ = -180;
+        elevationDeg_ = 9;
+        distanceM_ = 8.0;
         break;
     default:
         return;

@@ -9,7 +9,7 @@
 <nav><button data-view="front">前侧</button><button data-view="rear">后侧</button><button data-view="side">侧面</button><button data-view="high">俯视</button><label>恒坡 <input id="grade" type="range" min="-30" max="30" value="0"><output id="gradeValue">0%</output></label><label>场景 <select id="mode"><option value="road">道路</option><option value="tunnel">参数化风洞 / 非 CFD</option></select></label><label><input id="wire" type="checkbox">网格分区</label><label><input id="ghost" type="checkbox">透明结构观察</label></nav>
 <canvas id="view" width="1400" height="650"></canvas>
 <p class="legend"><span>拖动环绕 / 滚轮缩放</span><span>世界 Z 保持竖直；道路与车体共享 −atan(grade) 姿态</span><span>原创 assumed 外形；厂家工程几何与真实流场：缺失</span></p>
-<div class="meta">源文件组合 SHA256: e034f6836650378579dcfd18b96f7f018296ef61ec45dbfc0dd0d2c09b052830 · 重导出：python tools/export_scene_preview.py</div>
+<div class="meta">源文件组合 SHA256: 1393bbce42e765425b81636cbbd3f7c7de6f7c077c0eabe53f23d94266f1a2ee · 重导出：python tools/export_scene_preview.py</div>
 <p id="diagnostic" class="note"></p>
 <script>
 'use strict';
@@ -17,35 +17,39 @@ const pi=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copySign=(a,b)=>Math.a
 const neutralWheelY=.86;
 function sedanWidth(x){
     const taper = clamp((Math.abs(x) - 1.92) / .43, 0., 1.);
-    return .947 - .13 * taper * taper + .037 * Math.exp(-Math.pow((x - 1.4) / .52, 2)) + .043 * Math.exp(-Math.pow((x + 1.4) / .52, 2));
+    const frontArch = .050 * Math.exp(-Math.pow((x - 1.42) / .44, 2));
+    const rearArch = .068 * Math.exp(-Math.pow((x + 1.40) / .48, 2));
+    const rearHaunch = .026 * Math.exp(-Math.pow((x + 1.92) / .26, 2));
+    return .962 - .125 * taper * taper + frontArch + rearArch + rearHaunch;
 }
 function sedanDeck(x){
-    return x > 1.02 ? 1.005 - .16 * Math.pow(clamp((x - 1.02) / 1.33, 0., 1.), 1.4)
-                    : .99 - .065 * Math.pow(clamp((-x - 1.35) / 1., 0., 1.), 1.4);
+    const hood = .940 - .135 * Math.pow(clamp((x - 1.02) / 1.33, 0., 1.), 1.7);
+    const trunk = .940 + .065 * Math.pow(clamp((-x - 1.02) / 1.33, 0., 1.), 1.25) + .022 * Math.exp(-Math.pow((x + 2.22) / .13, 2));
+    return x > 1.02 ? hood : trunk;
 }
 function sedanArchBottom(x){
     let z = .25;
     for(const axle of [-1.4, 1.4]) {
         const dx = x - axle;
-        if (Math.abs(dx) < .445)
-            z = Math.max(z, .35 + Math.sqrt(.445 * .445 - dx * dx));
+        if (Math.abs(dx) < .465)
+            z = Math.max(z, .35 + Math.sqrt(.465 * .465 - dx * dx));
     }
     return z;
 }
 function sedanRoof(x){
-    return 1.435 + .035 * Math.cos((x + .20) * pi / 1.65);
+    return 1.405 + .048 * Math.cos((x + .45) * pi / 1.55);
 }
 function sedanBodySurface(x,t){
     const w = sedanWidth(x), bottom = sedanArchBottom(x), deck = sedanDeck(x);
     if (t < .25 || t > .75) {
         const u = t < .25 ? 4 * t : 4 * (1 - t), sign = t < .25 ? -1. : 1.;
-
-
-
+        
+        
+        
         const archBlend = clamp((bottom - .25) / .32, 0., 1.);
-        const lowerWidth = .885 + .105 * archBlend;
+        const lowerWidth = .868 + .132 * archBlend;
         const shoulder = w * (lowerWidth + (1 - lowerWidth) * Math.sin(pi * u / 2));
-        const sculpt = .027 * Math.sin(pi * u) * Math.exp(-Math.pow(x / .96, 4));
+        const sculpt = .036 * Math.sin(pi * u) * Math.exp(-Math.pow(x / .96, 4));
         return point(x, sign * (shoulder - sculpt), bottom + (deck - .048 - bottom) * u);
     }
     const a = (t - .25) * 2 * pi, y = -w * Math.cos(a);
@@ -53,14 +57,14 @@ function sedanBodySurface(x,t){
     return point(x, y, deck - .048 + .105 * Math.sin(a) + ridge);
 }
 function sourceShell(){
-
+        
         let result=[];
-
+        
         const ends=[-2.35, -1.35, 1.02, 2.35];
         const counts=[40, 96, 48];
         for (let band = 0; band < 3; ++band)
             for (let strip = 0; strip < 48; ++strip) {
-
+                
                 if (band == 1 && strip >= 16 && strip < 32)
                     continue;
                 patch(result, counts[band], 1, function(u,v) {
@@ -72,7 +76,7 @@ function sourceShell(){
             const x = -.73 + 1.15 * u, lateral = 2 * v - 1;
             return point(x, lateral * (.681 + .016 * Math.sin(pi * u)), sedanRoof(x) + .026 * (1 - lateral * lateral));
         });
-
+        
         patch(result, 26, 28, function(u,v) {
             const x=.42+.60*u,lateral=2*v-1;
             return point(x,lateral*(.69+.14*u), (1-u)*sedanRoof(.42)+u*(sedanDeck(1.02)+.005)+(.026-.004*u)*(1-lateral*lateral)); }, true);
@@ -80,7 +84,7 @@ function sourceShell(){
             const x=-1.35+.62*u,lateral=2*v-1;
             return point(x,lateral*(.82-.13*u),(1-u)*(sedanDeck(-1.35)+.005)+u*sedanRoof(-.73)+(.022+.004*u)*(1-lateral*lateral)); }, true);
         for(const side of [-1., 1.]) {
-
+            
             for (let door = 0; door < 2; ++door)
                 patch(result, 28, 18, function(u,v) {
                 const lowX=door==0 ? -.22+1.18*u : -1.29+1.00*u;

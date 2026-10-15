@@ -40,23 +40,27 @@ inline Point internalRearGlass(double u, double v) {
 }
 inline double sedanWidth(double x) {
     const double taper = std::clamp((std::abs(x) - 1.92) / .43, 0., 1.);
-    return .947 - .13 * taper * taper + .037 * std::exp(-std::pow((x - 1.4) / .52, 2)) + .043 * std::exp(-std::pow((x + 1.4) / .52, 2));
+    const double frontArch = .050 * std::exp(-std::pow((x - 1.42) / .44, 2));
+    const double rearArch = .068 * std::exp(-std::pow((x + 1.40) / .48, 2));
+    const double rearHaunch = .026 * std::exp(-std::pow((x + 1.92) / .26, 2));
+    return .962 - .125 * taper * taper + frontArch + rearArch + rearHaunch;
 }
 inline double sedanDeck(double x) {
-    return x > 1.02 ? 1.005 - .16 * std::pow(std::clamp((x - 1.02) / 1.33, 0., 1.), 1.4)
-                    : .99 - .065 * std::pow(std::clamp((-x - 1.35) / 1., 0., 1.), 1.4);
+    const double hood = .940 - .135 * std::pow(std::clamp((x - 1.02) / 1.33, 0., 1.), 1.7);
+    const double trunk = .940 + .065 * std::pow(std::clamp((-x - 1.02) / 1.33, 0., 1.), 1.25) + .022 * std::exp(-std::pow((x + 2.22) / .13, 2));
+    return x > 1.02 ? hood : trunk;
 }
 inline double sedanArchBottom(double x) {
     double z = .25;
     for (double axle : {-1.4, 1.4}) {
         const double dx = x - axle;
-        if (std::abs(dx) < .445)
-            z = std::max(z, .35 + std::sqrt(.445 * .445 - dx * dx));
+        if (std::abs(dx) < .465)
+            z = std::max(z, .35 + std::sqrt(.465 * .465 - dx * dx));
     }
     return z;
 }
 inline double sedanRoof(double x) {
-    return 1.435 + .035 * std::cos((x + .20) * pi / 1.65);
+    return 1.405 + .048 * std::cos((x + .45) * pi / 1.55);
 }
 inline Point sedanBodySurface(double x, double t) {
     const double w = sedanWidth(x), bottom = sedanArchBottom(x), deck = sedanDeck(x);
@@ -66,9 +70,9 @@ inline Point sedanBodySurface(double x, double t) {
         // arch the lower edge moves out to the fender lip instead of collapsing
         // inward through the tire opening. These are authored visual surfaces.
         const double archBlend = std::clamp((bottom - .25) / .32, 0., 1.);
-        const double lowerWidth = .885 + .105 * archBlend;
+        const double lowerWidth = .868 + .132 * archBlend;
         const double shoulder = w * (lowerWidth + (1 - lowerWidth) * std::sin(pi * u / 2));
-        const double sculpt = .027 * std::sin(pi * u) * std::exp(-std::pow(x / .96, 4));
+        const double sculpt = .036 * std::sin(pi * u) * std::exp(-std::pow(x / .96, 4));
         return {x, sign * (shoulder - sculpt), bottom + (deck - .048 - bottom) * u};
     }
     const double a = (t - .25) * 2 * pi, y = -w * std::cos(a);

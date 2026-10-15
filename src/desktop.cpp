@@ -819,6 +819,7 @@ class MainWindow : public QMainWindow {
         resetSession();
     }
     void useTunnel() { sceneMode_->setCurrentIndex(1); }
+    void useView(int view) { scene_->setInspectionView(view); }
     void useWind(double value) {
         wind_->setValue(std::clamp(value, -30., 30.));
         resetSession();
@@ -1878,6 +1879,9 @@ int main(int argc, char** argv) {
         const int windArg = arguments.indexOf("--wind");
         if (windArg >= 0 && windArg + 1 < arguments.size())
             window.useWind(QString(arguments[windArg + 1]).toDouble());
+        const int viewArg = arguments.indexOf("--view");
+        if (viewArg >= 0 && viewArg + 1 < arguments.size())
+            window.useView(QString(arguments[viewArg + 1]).toInt());
         const int scenario = arguments.indexOf("--scenario");
         if (scenario >= 0 && scenario + 1 < arguments.size())
             window.useScenario(QString(arguments[scenario + 1]).toInt());
