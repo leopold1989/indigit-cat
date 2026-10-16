@@ -1,6 +1,6 @@
 # Agent Skills — Numerical, Physics & Delivery
 
-C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵守开放 SKILL.md 约定；工程交付技能可用于其他仿真和科学可视化项目。
+C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵守开放 SKILL.md 约定；工程交付技能可用于其他仿真和科学可视化项目。末节另列非工程技能（人物/元技能），不参与项目验收与把关。
 
 ## 发现机制（Discovery）
 
@@ -32,6 +32,15 @@ C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵�
 | `tire-model-pacejka` | Magic Formula MF5.2/6.1 纯滑移+复合滑移 | 侧向模型、每个力一次施加 |
 | `vehicle-aero` | 阻力/升力、参考面积、Cd 来源 | 气动系数只许 official_spec/measured |
 
+## 非工程技能
+
+不属于工程数值/交付清单，不参与项目红线判定；来源与限制单独标注。
+
+| Skill | 用途 | 来源与限制 |
+|---|---|---|
+| [nuwa](nuwa/SKILL.md) | 女娲造人：人名/主题 → 深度调研 → 可运行的人物思维 Skill | 第三方技能逐字收录（MIT，花叔 Huashu），随附 LICENSE |
+| [bobby-axelrod-perspective](bobby-axelrod-perspective/SKILL.md) | Bobby "Axe" Axelrod（《亿万》）视角的决策/博弈顾问（角色扮演） | 由本仓以 nuwa 流程生成；仅短引语与派生统计入库，原始字幕语料在仓外（`D:/axe-corpus`），不入库 |
+
 ## 格式规则
 
 - 文件名为 `SKILL.md`，位于 `skills/<skill-name>/`，`name` 字段 == 目录名（小写连字符，≤64 字符）。
@@ -46,3 +55,5 @@ C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵�
 - `HeshamFS/materials-simulation-skills`（Apache-2.0）— 数值法+V&V skill 结构
 - `synthetic-sciences/openscience`（Apache-2.0）— 物理 skill 主题
 - `K-Dense-AI/scientific-agent-skills`（MIT）— 单位与不确定度 skill 主题
+
+工程清单之外另含第三方收录：`nuwa/` 为 alchaincyf/nuwa-skill（MIT，花叔 Huashu）的逐字收录，LICENSE 随目录保留；`bobby-axelrod-perspective/` 为经该技能流程生成的本仓内容，含《亿万》短引语与出处标注，原始转录语料不入库。
