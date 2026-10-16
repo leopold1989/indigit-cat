@@ -7,12 +7,14 @@ C++20 vehicle digital-twin 专用 agent skills。目标：扩展 GitHub Copilot 
 | 工具 | 仓内位置 | 用户级位置 |
 |---|---|---|
 | GitHub Copilot CLI | `.github/skills/<name>/SKILL.md`（本仓） | `~/.copilot/skills/` |
-| Codex（迁移时） | `.codex/skills/<name>/SKILL.md`（拷贝即可） | `~/.codex/skills/` |
+| Codex | `.agents/skills/<name>/SKILL.md`（本仓已用目录联接指向 `.github/skills`，随文件同步） | `~/.agents/skills/` |
 | Claude Code / opencode | `.claude/skills/`、`.opencode/skills/` | 同左 |
 
 本仓清单中的 10 个 skill 已随 Git 文件提供，无需另外下载或全局安装。Copilot CLI 自动发现项目技能；用 `copilot skill list` 检查实际加载及解析错误。新会话加载最新文件，已有会话可 `/restart` 重载。文末外部仓库仅为主题/结构参考，不是待安装依赖。
 
-**迁移到 Codex**：`cp -r .github/skills/* .codex/skills/`。frontmatter 只用标准 6 字段（`name`、`description` 必需；`license`、`compatibility`、`metadata`、`allowed-tools` 可选），不含任何工具专属字段，故文件可原样搬运。
+**迁移到 Codex**：仓库级发现路径是 `.agents/skills/`（本仓已建目录联接指向 `.github/skills`，无需拷贝，改动自动同步）；用户级是 `~/.agents/skills/`。`.codex/skills/` 属于 `$CODEX_HOME` 下的用户目录，不是仓库级位置。frontmatter 只用标准 6 字段（`name`、`description` 必需；`license`、`compatibility`、`metadata`、`allowed-tools` 可选），不含任何工具专属字段，故文件可原样搬运。
+
+在仓库根目录运行 `codex debug prompt-input` 可打印模型实际收到的 skill 列表（含每个 skill 的解析路径）；Codex 从会话启动目录向上扫描 `.agents/skills`，因此以本仓库为工作目录的会话能看到全部 10 个 skill。
 
 ## 清单
 

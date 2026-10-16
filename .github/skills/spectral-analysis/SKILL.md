@@ -1,6 +1,8 @@
 ---
 name: spectral-analysis
-description: Use when doing FFT, power spectral density (PSD), Welch averaging, windowing, or sampling-rate decisions on vehicle telemetry or dyno signals; when analyzing driveline orders, EPA-cycle speed traces, or driveline noise/vibration; when choosing a simulation output sampling rate or checking for aliasing and Nyquist limits; when converting between time-domain and frequency-domain energy (Parseval); when picking window functions or correcting amplitude for leakage. Covers power-of-two/radix FFT, Hann window 50% overlap, frequency resolution df = fs/N, and Eigen unsupported FFT / FFTW usage in C++.
+description: |-
+  Use when doing FFT, power spectral density (PSD), Welch averaging, windowing, or sampling-rate decisions on vehicle telemetry or dyno signals; when analyzing driveline orders, EPA-cycle speed traces, or driveline noise/vibration; when choosing a simulation output sampling rate or checking for aliasing and Nyquist limits; when converting between time-domain and frequency-domain energy (Parseval); when picking window functions or correcting amplitude for leakage. Covers power-of-two/radix FFT, Hann window 50% overlap, frequency resolution df = fs/N, and Eigen unsupported FFT / FFTW usage in C++.
+  中文：用于对车辆遥测或测功机信号做 FFT、功率谱密度 (PSD)、Welch 平均、加窗或采样率决策；分析传动系阶次、EPA 循环速度轨迹或传动系噪声/振动；选择仿真输出采样率或检查混叠与 Nyquist 限制；在时域与频域能量之间换算（Parseval）；选择窗函数或做泄漏幅度校正。涵盖 2 的幂/基频 FFT、Hann 窗 50% 重叠、频率分辨率 df = fs/N，以及 C++ 中 Eigen unsupported FFT / FFTW 用法。
 compatibility: requires C++20; FFTW or Eigen unsupported FFT module
 metadata:
   version: "1.0"

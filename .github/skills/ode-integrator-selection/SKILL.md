@@ -1,6 +1,8 @@
 ---
 name: ode-integrator-selection
-description: "Use when selecting or reviewing an ODE integrator for vehicle dynamics: choosing among explicit RK4, adaptive Dormand-Prince 5(4), implicit (BDF / backward Euler), and symplectic velocity-Verlet, estimating stiffness ratio, computing a step-doubling or embedded error estimate, or handling event detection. Triggers: integrator, ODE solver, time integration, time stepping, RK4, Runge-Kutta, Dormand-Prince, RK45, DP5, adaptive step, step size control, implicit, BDF, backward Euler, stiff, stiffness ratio, symplectic, velocity-Verlet, Verlet, energy drift, Hamiltonian, real-time, substepping, event detection, discontinuity, gear shift, torque cut, braking, zero-speed event."
+description: |-
+  Use when selecting or reviewing an ODE integrator for vehicle dynamics: choosing among explicit RK4, adaptive Dormand-Prince 5(4), implicit (BDF / backward Euler), and symplectic velocity-Verlet, estimating stiffness ratio, computing a step-doubling or embedded error estimate, or handling event detection. Triggers: integrator, ODE solver, time integration, time stepping, RK4, Runge-Kutta, Dormand-Prince, RK45, DP5, adaptive step, step size control, implicit, BDF, backward Euler, stiff, stiffness ratio, symplectic, velocity-Verlet, Verlet, energy drift, Hamiltonian, real-time, substepping, event detection, discontinuity, gear shift, torque cut, braking, zero-speed event.
+  中文：用于为车辆动力学选择或复核 ODE 积分器：在显式 RK4、自适应 Dormand-Prince 5(4)、隐式（BDF / 后向欧拉）和辛 velocity-Verlet 之间选择，估计刚性比，计算步长加倍或嵌入误差估计，或处理事件检测。触发词：积分器、ODE 求解器、时间积分、时间步进、RK4、Runge-Kutta、Dormand-Prince、RK45、DP5、自适应步长、步长控制、隐式、BDF、后向欧拉、刚性、刚性比、辛、velocity-Verlet、Verlet、能量漂移、哈密顿、实时、子步进、事件检测、不连续、换挡、扭矩切断、制动、零速事件。
 compatibility: "Copilot CLI, Codex; C++20 project"
 metadata:
   unit-system: SI

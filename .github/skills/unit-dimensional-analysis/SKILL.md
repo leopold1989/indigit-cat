@@ -1,6 +1,8 @@
 ---
 name: unit-dimensional-analysis
-description: Use when checking dimensional homogeneity of an equation, converting units to SI, applying the Buckingham Pi theorem, deriving or selecting dimensionless groups (Reynolds, Strouhal, Froude, Mach), or auditing magic numbers for missing unit provenance. Covers the SI-only internal rule, unit conversion traps (kWh/mi vs kWh/100mi, mph vs m/s, g vs kg, lb/hp-h vs g/kWh), and this repo's unit and provenance red lines in AGENTS.md and docs/PRD.md section 5.1.1.
+description: |-
+  Use when checking dimensional homogeneity of an equation, converting units to SI, applying the Buckingham Pi theorem, deriving or selecting dimensionless groups (Reynolds, Strouhal, Froude, Mach), or auditing magic numbers for missing unit provenance. Covers the SI-only internal rule, unit conversion traps (kWh/mi vs kWh/100mi, mph vs m/s, g vs kg, lb/hp-h vs g/kWh), and this repo's unit and provenance red lines in AGENTS.md and docs/PRD.md section 5.1.1.
+  中文：用于检查方程的量纲齐次性、把单位换算成 SI、应用 Buckingham Pi 定理、推导或选择无量纲数（Reynolds、Strouhal、Froude、Mach），或审计缺少单位来源的魔法数字。涵盖仅 SI 的内部规则、单位换算陷阱（kWh/mi vs kWh/100mi、mph vs m/s、g vs kg、lb/hp-h vs g/kWh），以及本仓库 AGENTS.md 与 docs/PRD.md 第 5.1.1 节的单位与来源红线。
 compatibility: anthropics/skills open standard; GitHub Copilot CLI, OpenAI Codex, Claude Code
 metadata:
   version: "1.0.0"

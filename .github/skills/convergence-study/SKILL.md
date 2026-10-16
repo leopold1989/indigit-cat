@@ -1,6 +1,8 @@
 ---
 name: convergence-study
-description: Use when verifying numerical convergence, choosing a time-step or grid resolution, computing observed order of accuracy, applying Richardson extrapolation or the grid convergence index (GCI), running manufactured-solution verification (MMS), or deciding a cost-vs-accuracy stopping point. Covers step refinement with ratio r>=1.3 (halving recommended), order estimation, extrapolated fine solutions, and this repo's frozen convergence gates in docs/ACCEPTANCE_CONDITIONS.md section 4.
+description: |-
+  Use when verifying numerical convergence, choosing a time-step or grid resolution, computing observed order of accuracy, applying Richardson extrapolation or the grid convergence index (GCI), running manufactured-solution verification (MMS), or deciding a cost-vs-accuracy stopping point. Covers step refinement with ratio r>=1.3 (halving recommended), order estimation, extrapolated fine solutions, and this repo's frozen convergence gates in docs/ACCEPTANCE_CONDITIONS.md section 4.
+  中文：用于验证数值收敛、选择时间步长或网格分辨率、计算实测精度阶、应用 Richardson 外推或网格收敛指数 (GCI)、运行制造解验证 (MMS)，或决定精度-代价的停止点。涵盖细化比 r>=1.3（推荐减半）的步长细化、阶数估计、外推细解，以及本仓库 docs/ACCEPTANCE_CONDITIONS.md 第 4 节的冻结收敛门槛。
 compatibility: anthropics/skills open standard; GitHub Copilot CLI, OpenAI Codex, Claude Code
 metadata:
   version: "1.0.0"

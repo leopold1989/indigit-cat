@@ -1,7 +1,8 @@
 ---
 name: vehicle-aero
-description: >-
+description: |-
   Use when implementing, importing, or reviewing aerodynamic force and moment models for the C++20 vehicle digital twin. Covers drag, lift, and side-force coefficient equations (F = 0.5*rho*v^2*C*A), frontal reference-area convention, air density (ISA 1.225 kg/m^3 vs altitude/temperature), relative wind velocity, yaw and sideslip-beta dependence of Cd, Reynolds-number sensitivity, EPA coastdown decomposition into aero (v^2) and rolling (v) terms, Cd provenance rules, and center-of-pressure to center-of-gravity moment transfer for the AeroMap six-component import. Triggers: aero, aerodynamic, drag coefficient, Cd, CdA, lift coefficient, downforce, side force, air density, wind, sideslip, yaw, coastdown, road load, frontal area, center of pressure, AeroMap, aerodynamic moment.
+  中文：用于为 C++20 车辆数字孪生实现、导入或复核气动力与力矩模型。涵盖阻力、升力和侧向力系数方程（F = 0.5*rho*v^2*C*A）、迎风参考面积约定、空气密度（ISA 1.225 kg/m^3 随海拔/温度）、相对风速、Cd 的偏航与侧偏角依赖、雷诺数敏感性、EPA 滑行分解为气动（v^2）与滚动（v）项、Cd 来源规则，以及 AeroMap 六分量导入中压心到质心的力矩传递。触发词：气动、空气动力、阻力系数、Cd、CdA、升力系数、下压力、侧向力、空气密度、风、侧偏、偏航、滑行、路面载荷、迎风面积、压心、AeroMap、气动力矩。
 compatibility: C++20
 metadata:
   reference-area: frontal area A (m^2)

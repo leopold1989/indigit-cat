@@ -1,6 +1,8 @@
 ---
 name: uncertainty-propagation
-description: "Use when propagating uncertainty, estimating error bars, combining standard uncertainties, or bounding a result under assumed parameter ranges in C++20 vehicle dynamics. Trigger on: uncertainty propagation, standard uncertainty, combined uncertainty, expanded uncertainty, coverage factor, GUM, Type A, Type B, interval arithmetic, Monte Carlo, JCGM 101, corner enumeration, vertex enumeration, sensitivity band, error budget, efficiency-chain interval. Covers RSS of partials u_c^2(y) = SUM_i (df/dx_i)^2 u^2(x_i), k=2 expanded uncertainty, interval arithmetic rules, Monte Carlo propagation, and corner/vertex enumeration for bounded monotone factors, grounded in docs/evidence/EVD-002-method-draft.md."
+description: |-
+  Use when propagating uncertainty, estimating error bars, combining standard uncertainties, or bounding a result under assumed parameter ranges in C++20 vehicle dynamics. Trigger on: uncertainty propagation, standard uncertainty, combined uncertainty, expanded uncertainty, coverage factor, GUM, Type A, Type B, interval arithmetic, Monte Carlo, JCGM 101, corner enumeration, vertex enumeration, sensitivity band, error budget, efficiency-chain interval. Covers RSS of partials u_c^2(y) = SUM_i (df/dx_i)^2 u^2(x_i), k=2 expanded uncertainty, interval arithmetic rules, Monte Carlo propagation, and corner/vertex enumeration for bounded monotone factors, grounded in docs/evidence/EVD-002-method-draft.md.
+  中文：用于在 C++20 车辆动力学中传播不确定度、估计误差棒、合成标准不确定度，或在假设的参数范围下界定结果。触发词：不确定度传播、标准不确定度、合成不确定度、扩展不确定度、覆盖因子、GUM、A 类、B 类、区间算术、蒙特卡洛、JCGM 101、角点枚举、顶点枚举、灵敏度带、误差预算、效率链区间。涵盖偏导数的 RSS u_c^2(y) = SUM_i (df/dx_i)^2 u^2(x_i)、k=2 扩展不确定度、区间算术规则、蒙特卡洛传播，以及有界单调因子的角点/顶点枚举，依据 docs/evidence/EVD-002-method-draft.md。
 compatibility: C++20, CMake, Windows MinGW / Linux GCC (VEHICLE_DESKTOP=OFF); no runtime dependency
 metadata:
   unit-system: SI

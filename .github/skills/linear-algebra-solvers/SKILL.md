@@ -1,6 +1,8 @@
 ---
 name: linear-algebra-solvers
-description: Use when solving linear systems, least-squares fits, matrix factorizations, pseudo-inverses, or condition-number checks in the vehicle digital-twin; when choosing a direct vs iterative solver; when a matrix is ill-conditioned, near-singular, or stiff; when scaling or preconditioning before a solve; when deciding between LU, Cholesky/LDLT, QR, SVD, CG, or GMRES in Eigen; when handling near-singular tire-slip Jacobians or calibration least-squares fits. Covers Eigen 3.4.1 usage, avoiding explicit matrix inverses, and the 1e-10 / 1e-6 / 1% acceptance tolerances.
+description: |-
+  Use when solving linear systems, least-squares fits, matrix factorizations, pseudo-inverses, or condition-number checks in the vehicle digital-twin; when choosing a direct vs iterative solver; when a matrix is ill-conditioned, near-singular, or stiff; when scaling or preconditioning before a solve; when deciding between LU, Cholesky/LDLT, QR, SVD, CG, or GMRES in Eigen; when handling near-singular tire-slip Jacobians or calibration least-squares fits. Covers Eigen 3.4.1 usage, avoiding explicit matrix inverses, and the 1e-10 / 1e-6 / 1% acceptance tolerances.
+  中文：用于在车辆数字孪生中求解线性方程组、最小二乘拟合、矩阵分解、伪逆或条件数检查；在直接法与迭代法之间选择；当矩阵病态、接近奇异或刚性时；在求解前做缩放或预处理；在 Eigen 的 LU、Cholesky/LDLT、QR、SVD、CG、GMRES 之间选择；处理接近奇异的轮胎滑移 Jacobian 或标定最小二乘拟合。涵盖 Eigen 3.4.1 用法、避免显式求逆，以及 1e-10 / 1e-6 / 1% 验收容差。
 compatibility: requires C++20 and Eigen 3.4.1
 metadata:
   version: "1.0"

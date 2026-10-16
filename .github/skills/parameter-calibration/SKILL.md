@@ -1,6 +1,8 @@
 ---
 name: parameter-calibration
-description: "Use when classifying a parameter's provenance, deciding whether a value is official_spec, measured, calibrated, estimated, or assumed, calibrating model parameters, separating calibration from validation data, or recording a missing value as 缺失. Trigger on: parameter calibration, provenance class, official_spec, measured, calibrated, estimated, assumed, calibration-validation split, train/validation, golden test, reproducibility, missing data, frozen gate, parameter governance. Covers the five PRD §5.1.1 provenance classes, the AGENTS.md red line that one dataset cannot both calibrate and validate, the train-fit-freeze-validate workflow, the 1e-6 same-binary reproducibility pattern, and the 缺失 rule."
+description: |-
+  Use when classifying a parameter's provenance, deciding whether a value is official_spec, measured, calibrated, estimated, or assumed, calibrating model parameters, separating calibration from validation data, or recording a missing value as 缺失. Trigger on: parameter calibration, provenance class, official_spec, measured, calibrated, estimated, assumed, calibration-validation split, train/validation, golden test, reproducibility, missing data, frozen gate, parameter governance. Covers the five PRD §5.1.1 provenance classes, the AGENTS.md red line that one dataset cannot both calibrate and validate, the train-fit-freeze-validate workflow, the 1e-6 same-binary reproducibility pattern, and the 缺失 rule.
+  中文：用于分类参数的来源等级、判定值是 official_spec、measured、calibrated、estimated 还是 assumed、标定模型参数、把标定数据与验证数据分开，或把缺失值记为 缺失。触发词：参数标定、来源等级、official_spec、measured、calibrated、estimated、assumed、标定-验证划分、训练/验证、黄金测试、可复现性、缺失数据、冻结门槛、参数治理。涵盖 PRD §5.1.1 的五类来源、AGENTS.md 中“同一份数据不能既标定又验证”的红线、训练-拟合-冻结-验证流程、1e-6 同二进制可复现模式，以及 缺失 规则。
 compatibility: C++20, CMake, Windows MinGW / Linux GCC (VEHICLE_DESKTOP=OFF); no runtime dependency
 metadata:
   unit-system: SI

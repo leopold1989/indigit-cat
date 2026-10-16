@@ -1,6 +1,8 @@
 ---
 name: numerical-stability
-description: "Use when diagnosing or preventing numerical instability, CFL violations, stiffness, ill-conditioned matrices, catastrophic cancellation, floating-point round-off, or NaN/Inf in the C++20 vehicle digital twin. Triggers: numerical stability, CFL condition, von Neumann, amplification factor, stability region, stiffness, stiffness ratio, condition number, conditioning, ill-conditioned, catastrophic cancellation, floating point, round-off, double precision, NaN, Inf, overflow, underflow, isfinite, Kahan summation, compensated summation, energy accounting, unstable, divergence, time step too small."
+description: |-
+  Use when diagnosing or preventing numerical instability, CFL violations, stiffness, ill-conditioned matrices, catastrophic cancellation, floating-point round-off, or NaN/Inf in the C++20 vehicle digital twin. Triggers: numerical stability, CFL condition, von Neumann, amplification factor, stability region, stiffness, stiffness ratio, condition number, conditioning, ill-conditioned, catastrophic cancellation, floating point, round-off, double precision, NaN, Inf, overflow, underflow, isfinite, Kahan summation, compensated summation, energy accounting, unstable, divergence, time step too small.
+  中文：用于诊断或预防 C++20 车辆数字孪生中的数值不稳定、CFL 违例、刚性、病态矩阵、灾难性抵消、浮点舍入或 NaN/Inf。触发词：数值稳定性、CFL 条件、von Neumann、放大因子、稳定域、刚性、刚性比、条件数、条件、病态、灾难性抵消、浮点、舍入、双精度、NaN、Inf、溢出、下溢、isfinite、Kahan 求和、补偿求和、能量记账、不稳定、发散、时间步长过小。
 compatibility: "Copilot CLI, Codex; C++20 project"
 metadata:
   unit-system: SI

@@ -1,7 +1,8 @@
 ---
 name: tire-model-pacejka
-description: >-
+description: |-
   Use when implementing, calibrating, fitting, or reviewing a Magic Formula Pacejka MF5.2/MF6.1 tire model for the C++20 vehicle digital twin. Covers pure longitudinal force Fx, pure lateral force Fy, self-aligning moment Mz, combined-slip weighting functions Gxa/Gyk, coefficient semantics (B stiffness, C shape, D peak, E curvature, Sh/Sv offsets, camber), fitting constraints (E <= 1, D proportional to Fz), ISO/SAE sign conventions, kN-to-SI unit conversion, and wiring tire forces into vehicle dynamics with explicit frame, application point, and provenance. Triggers: tire model, Pacejka, Magic Formula, MF5.2, MF6.1, slip angle, slip ratio, longitudinal slip, lateral slip, combined slip, cornering stiffness, self-aligning moment, pneumatic trail, tire force, tire fitting, tire coefficient, tire calibration.
+  中文：用于为 C++20 车辆数字孪生实现、标定、拟合或复核 Magic Formula Pacejka MF5.2/MF6.1 轮胎模型。涵盖纯纵向力 Fx、纯侧向力 Fy、回正力矩 Mz、联合滑移加权函数 Gxa/Gyk、系数语义（B 刚度、C 形状、D 峰值、E 曲率、Sh/Sv 偏移、外倾）、拟合约束（E<=1，D 与 Fz 成正比）、ISO/SAE 符号约定、kN 到 SI 单位换算，以及把轮胎力接入车辆动力学并写明坐标系、作用点和来源。触发词：轮胎模型、Pacejka、Magic Formula、MF5.2、MF6.1、侧偏角、滑移率、纵向滑移、侧向滑移、联合滑移、侧偏刚度、回正力矩、气胎拖距、轮胎力、轮胎拟合、轮胎系数、轮胎标定。
 compatibility: C++20
 metadata:
   formula: Magic Formula MF5.2 / MF6.1 (Pacejka 2002, 2006)
