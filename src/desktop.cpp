@@ -643,11 +643,11 @@ class MainWindow : public QMainWindow {
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* bodyLabel = new QLabel(QStringLiteral("车身："));
         bodyStyle_ = new QComboBox;
-        bodyStyle_->addItems({QStringLiteral("中性演示（默认）"), QStringLiteral("内部原创外形（非商业）")});
+        bodyStyle_->addItems({QStringLiteral("原创概念外壳（默认）"), QStringLiteral("内部原创外形（非商业）")});
         viewModes->addWidget(bodyLabel);
         viewModes->addWidget(bodyStyle_);
 #else
-        viewModes->addWidget(new QLabel(QStringLiteral("车身：中性演示")));
+        viewModes->addWidget(new QLabel(QStringLiteral("车身：原创概念外壳")));
 #endif
         sceneMode_ = new QComboBox;
         sceneMode_->addItems({QStringLiteral("道路视图"), QStringLiteral("参数化风洞 · 非 CFD")});
@@ -682,7 +682,7 @@ class MainWindow : public QMainWindow {
         body->addWidget(rightScroll);
         body->setStretchFactor(0, 0);
         body->setStretchFactor(1, 1);
-        body->setSizes({380, 1040});
+        body->setSizes({340, 1080});
         auto* cards = new QHBoxLayout;
         speed_ = new QLabel;
         time_ = new QLabel;
@@ -711,7 +711,7 @@ class MainWindow : public QMainWindow {
             scene_->update();
         });
 #endif
-        auto* stage = new QGroupBox(QStringLiteral("车辆观察 · 现有 OpenGL 车身 · 拖动旋转 / 滚轮缩放"));
+        auto* stage = new QGroupBox(QStringLiteral("AERO STUDIO · 原创概念外壳 · 拖动旋转 / 滚轮缩放"));
         auto* stageLayout = new QVBoxLayout(stage);
         // Keep the existing scene minimum and rendering behavior. The enclosing
         // scroll area keeps the entire scene reachable in smaller windows.
@@ -1717,17 +1717,17 @@ class MainWindow : public QMainWindow {
             const QString engine = !e.engineThermalAndBoostSupported ? QStringLiteral("发动机热 / boost：不支持（固定地图温度不是热解）；挡位索引：不适用")
                                    : scene_->electric                ? QStringLiteral("引擎温度 / 挡位 / 增压：不可用（EV）")
                                                                      : QStringLiteral("引擎 %1 °C  |  挡位 %2 %3\n增压响应 %4 %  |  热扭矩因子 %5\n假设引擎热源 %6 W（非油耗）")
-                                                                           .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
-                                                                           .arg(e.gear)
-                                                                           .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
-                                                                           .arg(e.boostFraction * 100, 0, 'f', 0)
-                                                                           .arg(e.engineTorqueFactor, 0, 'f', 2)
-                                                                           .arg(e.engineHeatInputW, 0, 'f', 0);
+                                                            .arg(e.engineTemperatureK - 273.15, 0, 'f', 1)
+                                                            .arg(e.gear)
+                                                            .arg(e.shiftPhase == vehicle::ShiftPhase::TorqueCut ? QStringLiteral("换挡断扭") : QStringLiteral("接合"))
+                                                            .arg(e.boostFraction * 100, 0, 'f', 0)
+                                                            .arg(e.engineTorqueFactor, 0, 'f', 2)
+                                                            .arg(e.engineHeatInputW, 0, 'f', 0);
             const QString drivetrain = !e.gearIndexApplicable ? QStringLiteral("后驱 / 冻结固定挡标签；不是演示 1 挡")
                                        : scene_->electric     ? QStringLiteral("后驱 / 单速（EV）")
                                                               : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
-                                                                    .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
-                                                                    .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
+                                                                .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
+                                                                .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
             detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
                                  .arg(engine)
                                  .arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)
@@ -1833,9 +1833,9 @@ class MainWindow : public QMainWindow {
     QComboBox *powertrain_, *scenario_, *model_, *road_;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     QComboBox* bodyStyle_;
+#endif
     QComboBox* sceneMode_;
     QComboBox* flowDensity_;
-#endif
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_, *grade_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
     QGroupBox* bodyGroup_;

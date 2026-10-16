@@ -6,7 +6,7 @@
 #include <numbers>
 #include <vector>
 
-// Original assumed DISPLAY geometry, version sedan-envelope-2 / flow-2.
+// Original assumed DISPLAY geometry, version concept-envelope-3 / flow-3.
 // Not engineering CAD, collision, displacement volume, CFD or a force model.
 namespace vehicle::display {
 inline constexpr double pi = std::numbers::pi_v<double>;
@@ -42,11 +42,11 @@ inline double sedanWidth(double x) {
     const double taper = std::clamp((std::abs(x) - 1.92) / .43, 0., 1.);
     const double frontArch = .050 * std::exp(-std::pow((x - 1.42) / .44, 2));
     const double rearArch = .068 * std::exp(-std::pow((x + 1.40) / .48, 2));
-    const double rearHaunch = .026 * std::exp(-std::pow((x + 1.92) / .26, 2));
+    const double rearHaunch = .042 * std::exp(-std::pow((x + 1.92) / .26, 2));
     return .962 - .125 * taper * taper + frontArch + rearArch + rearHaunch;
 }
 inline double sedanDeck(double x) {
-    const double hood = .940 - .135 * std::pow(std::clamp((x - 1.02) / 1.33, 0., 1.), 1.7);
+    const double hood = .940 - .160 * std::pow(std::clamp((x - 1.02) / 1.33, 0., 1.), 1.7);
     const double trunk = .940 + .065 * std::pow(std::clamp((-x - 1.02) / 1.33, 0., 1.), 1.25) + .022 * std::exp(-std::pow((x + 2.22) / .13, 2));
     return x > 1.02 ? hood : trunk;
 }
@@ -61,6 +61,11 @@ inline double sedanArchBottom(double x) {
 }
 inline double sedanRoof(double x) {
     return 1.405 + .048 * std::cos((x + .45) * pi / 1.55);
+}
+// Actual roof patch: parameters [0,1], coordinates m; stops at windscreens.
+inline Point sedanRoofPatch(double u, double v) {
+    const double x = -.73 + 1.15 * u, lateral = 2 * v - 1;
+    return {x, lateral * (.681 + .016 * std::sin(pi * u)), sedanRoof(x) + .026 * (1 - lateral * lateral)};
 }
 inline Point sedanBodySurface(double x, double t) {
     const double w = sedanWidth(x), bottom = sedanArchBottom(x), deck = sedanDeck(x);
@@ -118,7 +123,8 @@ inline bool intersectsBox(Point a, Point b, Point lo, Point hi) {
     return true;
 }
 inline bool segmentOutsideBody(Point a, Point b, bool internal = false) {
-    if (a.z < .08 || b.z < .08)
+    if (!std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.z) ||
+        !std::isfinite(b.x) || !std::isfinite(b.y) || !std::isfinite(b.z) || a.z < .08 || b.z < .08)
         return false;
     const double fullWidth = sweptWheelHalfWidth + envelopeMargin;
     if (!intersectsBox(a, b, {-envelopeHalfLength, -fullWidth, .08}, {envelopeHalfLength, fullWidth, 1.60}))
@@ -170,105 +176,111 @@ struct FlowParticle {
     bool operator==(const FlowParticle&) const = default;
 };
 inline double wrap(double x, double period) {
-    return x - period * std::floor(x / period);
+    const double result = std::fmod(x, period);
+    return result < 0 ? result + period : result;
+}
+// Shared by the actual rake, all line samples and both particle endpoints.
+struct FlowNozzle {
+    int column = 0, row = 0;
+    double lateralM = 0, heightM = 0;
+};
+inline bool validFlowInput(const FlowInput& f) {
+    const double speed = std::hypot(f.flowX, f.flowY);
+    return std::isfinite(speed) && speed >= 1e-6 && std::isfinite(f.timeS) && f.timeS >= 0 &&
+           std::isfinite(f.relativeTravelM) && std::isfinite(f.timeS * 2.5);
+}
+struct FlowFrame {
+    Point along, side;
+    double halfU, halfV;
+};
+inline FlowFrame flowFrame(const FlowInput& f) {
+    const double speed = std::hypot(f.flowX, f.flowY);
+    if (!validFlowInput(f))
+        return {};
+    const Point along{f.flowX / speed, f.flowY / speed, 0}, side{-along.y, along.x, 0};
+    return {along, side,
+            envelopeHalfLength * std::abs(along.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(along.y),
+            envelopeHalfLength * std::abs(side.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(side.y)};
+}
+inline std::array<FlowNozzle, 27> flowNozzles(const FlowInput& f) {
+    std::array<FlowNozzle, 27> nozzles{};
+    const auto frame = flowFrame(f);
+    constexpr std::array<double, 3> heights{.32, .92, 1.48};
+    for (int row = 0; row < 3; ++row)
+        for (int column = 0; column < 9; ++column)
+            nozzles[row * 9 + column] = {column, row, (column - 4) * (frame.halfV + .55) / 4, heights[row]};
+    return nozzles;
+}
+inline Point flowPathPoint(const FlowInput& f, const FlowNozzle& nozzle, double u) {
+    if (!validFlowInput(f) || !std::isfinite(u))
+        return {};
+    const auto frame = flowFrame(f);
+    double v = nozzle.lateralM, z = nozzle.heightM;
+    // Flat support across the conservative body projection, smooth ramps
+    // outside it. The old exponential bump dropped before reaching the nose.
+    const double ramp = std::clamp((frame.halfU + 1.8 - std::abs(u)) / 1.6, 0., 1.);
+    const double bump = ramp * ramp * (3 - 2 * ramp);
+    if (nozzle.row == 2)
+        z += std::max(0., 1.79 - z) * bump;
+    else
+        v += std::copysign(std::max(0., frame.halfV + .35 - std::abs(v)) * bump,
+                           v == 0 ? (nozzle.row % 2 ? 1. : -1.) : v);
+    if (u > frame.halfU + .35 && u < frame.halfU + 4.6) {
+        const double w = (u - frame.halfU - .35) / 4.25;
+        const double amplitude = .065 * std::sin(pi * w) * std::sin(pi * w);
+        const double lateralPhase = wrap(1.6 * f.timeS, 2 * pi), verticalPhase = wrap(1.4 * f.timeS, 2 * pi);
+        v += amplitude * std::sin(2.8 * u - lateralPhase + nozzle.column * .7);
+        z += .35 * amplitude * std::cos(2.1 * u - verticalPhase + nozzle.row);
+    }
+    return frame.along * u + frame.side * v + Point{0, 0, z};
+}
+inline double flowPhase(const FlowInput& f, double period) {
+    return wrap(std::abs(f.flowY) > 1e-6 ? f.timeS * 2.5 : -std::copysign(1., f.flowX) * f.relativeTravelM, period);
 }
 inline std::vector<FlowSegment> airflowSegments(const FlowInput& f) {
     std::vector<FlowSegment> lines;
-    const double speed = std::hypot(f.flowX, f.flowY);
-    if (!std::isfinite(speed) || !std::isfinite(f.timeS) || !std::isfinite(f.relativeTravelM) || speed < 1e-6)
+    if (!validFlowInput(f))
         return lines;
-    const Point along{f.flowX / speed, f.flowY / speed, 0}, side{-along.y, along.x, 0};
-    // Broad projected envelope means lateral/reversed flow has the same safety.
-    const double halfU = envelopeHalfLength * std::abs(along.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(along.y);
-    const double halfV = envelopeHalfLength * std::abs(side.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(side.y);
-    const int lanes = std::clamp(f.density, 1, 3) * 4 + 5;
-    const double phase = wrap(std::abs(f.flowY) > 1e-6 ? f.timeS * 2.5 : -std::copysign(1., f.flowX) * f.relativeTravelM, 18);
-    const auto point = [&](double u, double v, double z, int lane) {
-        const double bump = std::exp(-std::pow(u / (halfU + .70), 4));
-        // Low lanes divide to the sides; higher lanes rise over the greenhouse.
-        if (z > 1.12)
-            z += std::max(0., 1.79 - z) * bump;
-        else
-            v += std::copysign(std::max(0., halfV + .35 - std::abs(v)) * bump, v == 0 ? (lane % 2 ? 1. : -1.) : v);
-        // Bounded analytic wake, always downstream (u>halfU). No random noise.
-        if (u > halfU + .35 && u < halfU + 4.6) {
-            const double w = (u - halfU - .35) / 4.25;
-            const double amplitude = .07 * std::sin(pi * w) * std::sin(pi * w);
-            v += amplitude * std::sin(2.8 * u - 1.6 * f.timeS + lane * .7);
-            z += .35 * amplitude * std::cos(2.1 * u - 1.4 * f.timeS + lane);
-        }
-        return along * u + side * v + Point{0, 0, z};
-    };
-    // Qt defines emit as a macro in Qt-built translation units, so this cannot keep that name.
-    const auto pushSegment = [&](Point a, Point b, double opacity) {
-        if (segmentOutsideBody(a, b, f.internalBody))
-            lines.push_back({a, b, opacity});
-    };
-    lines.reserve(static_cast<std::size_t>(lanes) * 3 * 2 * 58);
-    for (int level = 0; level < 3; ++level)
-        for (int lane = 0; lane < lanes; ++lane)
-            for (int packet = 0; packet < 2; ++packet) {
-                const double v = (lane - (lanes - 1) * .5) * .48, z = .40 + level * .55;
-                const double head = -9 + wrap(phase + packet * 9 + lane * .73 + level * 1.9, 18);
-                Point previous = point(head - 4.6, v, z, lane);
-                for (int i = 1; i <= 56; ++i) {
-                    const double progress = i / 56.;
-                    const auto next = point(head - 4.6 * (1 - progress), v, z, lane);
-                    pushSegment(previous, next, (.08 + .48 * progress) * std::clamp(speed / 22., .3, 1.));
-                    previous = next;
-                }
-                const auto tail = point(head - .18, v, z, lane), tip = point(head, v, z, lane);
-                pushSegment(tip, tail + side * .055, .6);
-                pushSegment(tip, tail - side * .055, .6);
+    const auto frame = flowFrame(f);
+    const double end = frame.halfU + 4.6, period = end + 5.4, phase = flowPhase(f, period);
+    const double strength = std::clamp(std::hypot(f.flowX, f.flowY) / 22., .3, 1.);
+    const int density = std::clamp(f.density, 1, 3), samples = 16 + density * 12;
+    lines.reserve(27 * 2 * static_cast<std::size_t>(samples));
+    for (const auto& nozzle : flowNozzles(f))
+        for (int packet = 0; packet < 2; ++packet) {
+            const double head = -5.4 + wrap(phase + packet * period / 2 + nozzle.column * .19 + nozzle.row * .43, period);
+            const double start = std::max(-5.4, head - 4.6);
+            auto previous = flowPathPoint(f, nozzle, start);
+            for (int i = 1; i <= samples; ++i) {
+                const double progress = i / static_cast<double>(samples), u = start + (head - start) * progress;
+                const auto next = flowPathPoint(f, nozzle, u);
+                const double fade = std::clamp((u + 5.4) / .6, 0., 1.) * std::clamp((end - u) / 1.2, 0., 1.);
+                if (fade > 0 && segmentOutsideBody(previous, next, f.internalBody))
+                    lines.push_back({previous, next, (.045 + .22 * progress) * strength * fade});
+                previous = next;
             }
+        }
     return lines;
 }
 inline std::vector<FlowParticle> windTunnelParticles(const FlowInput& f) {
     std::vector<FlowParticle> particles;
-    const double speed = std::hypot(f.flowX, f.flowY);
-    if (!std::isfinite(speed) || !std::isfinite(f.timeS) || !std::isfinite(f.relativeTravelM) || speed < 1e-6)
+    if (!validFlowInput(f))
         return particles;
-    const Point along{f.flowX / speed, f.flowY / speed, 0}, side{-along.y, along.x, 0};
-    const double halfU = envelopeHalfLength * std::abs(along.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(along.y);
-    const double halfV = envelopeHalfLength * std::abs(side.x) + (sweptWheelHalfWidth + envelopeMargin) * std::abs(side.y);
-    const double wake = 4.6, span = halfU + wake, period = 2 * (span + 4.2);
-    const int lanes = std::clamp(f.density, 1, 3), perLevel = 64 * lanes;
-    const int columns = 9, rows = 3;
-    const double columnSpacing = 2. * (halfV + .55) / columns;
-    const double rowBase[3]{.10, .42, .74};
-    const double speedK = std::clamp(speed / 22., .3, 1.);
-    const double phase = wrap(std::abs(f.flowY) > 1e-6 ? f.timeS * 2.5 : -std::copysign(1., f.flowX) * f.relativeTravelM, period);
-    particles.reserve(static_cast<std::size_t>(perLevel) * 3);
-    for (int level = 0; level < 3; ++level)
-        for (int i = 0; i < perLevel; ++i) {
-            const double h1 = wrap(i * .61803398875 + level * .38196601125 + lanes * .137, 1.);
-            const double h2 = wrap(h1 * 1.61803398875 + level * .17082039325, 1.);
-            const double u = -span - 4.2 + wrap(phase + (i + .5) * period / perLevel + level * period / 3. + h1 * .11 * period / perLevel, period);
-            const double column = wrap(i * 1.61803398875 + level * .31, 1.) * columns;
-            const double v = (column - (columns - 1) * .5) * columnSpacing + .020 * std::sin(i * 2.4) + (level - 1) * .015;
-            double z = rowBase[level] + .05 * h2 + .012 * std::sin(i * 1.7 + level);
-            const double bump = std::exp(-std::pow(u / (halfU + .70), 4));
-            if (z > 1.12)
-                z += std::max(0., 1.79 - z) * bump;
-            else
-                z += std::copysign(std::max(0., halfV + .35 - std::abs(z)) * bump * .35, h1 - .5);
-            if (u > halfU + .35 && u < halfU + wake) {
-                const double w = (u - halfU - .35) / (wake - .35);
-                const double amplitude = .10 * std::sin(pi * w) * std::sin(pi * w) * speedK;
-                z += .35 * amplitude * std::cos(2.1 * u - 1.4 * f.timeS + i);
-            }
-            z = std::max(z, .09);
-            const Point head = along * u + side * v + Point{0, 0, z};
-            if (!segmentOutsideBody(head, head, f.internalBody))
+    const auto frame = flowFrame(f);
+    const double end = frame.halfU + 4.6, period = end + 5.4, phase = flowPhase(f, period);
+    const int perNozzle = 8 * std::clamp(f.density, 1, 3);
+    const double strength = std::clamp(std::hypot(f.flowX, f.flowY) / 22., .3, 1.);
+    particles.reserve(27 * static_cast<std::size_t>(perNozzle));
+    for (const auto& nozzle : flowNozzles(f))
+        for (int i = 0; i < perNozzle; ++i) {
+            const double u = -5.4 + wrap(phase + (i + .5) * period / perNozzle + nozzle.column * .19 + nozzle.row * .43, period);
+            const auto head = flowPathPoint(f, nozzle, u);
+            const auto tail = flowPathPoint(f, nozzle, std::max(-5.4, u - (.07 + .10 * strength)));
+            const double fade = std::clamp((u + 5.4) / .6, 0., 1.) * std::clamp((end - u) / 1.2, 0., 1.);
+            if (fade <= 0 || !segmentOutsideBody(tail, head, f.internalBody))
                 continue;
-            const double near = std::clamp(1. - std::abs(u) / (span + 4.2), 0., 1.);
-            const double warm = std::clamp((u - halfU - .35) / (wake - .35), 0., 1.);
-            double opacity = (.30 + .30 * bump + .30 * near) * (.65 + .35 * speedK) * (level == 0 ? 1. : level == 1 ? .8
-                                                                                                                    : .65);
-            opacity *= 1. - .45 * std::clamp((u - (halfU + 1.4)) / (wake - 1.4), 0., 1.);
-            const double size = 3.2 + 4.4 * (.65 + .35 * speedK) * (.45 + .55 * bump) * (level == 0 ? 1.12 : .85);
-            const Point tail = head - (along + side * (.12 * warm)) * (.05 + .13 * speedK);
-            particles.push_back({head, tail, size, std::clamp(opacity, 0., .85), warm});
+            const double wake = std::clamp((u - frame.halfU - .35) / 4.25, 0., 1.);
+            particles.push_back({head, tail, 2.2 + strength, (.18 + .20 * strength) * fade, wake});
         }
     return particles;
 }

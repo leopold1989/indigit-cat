@@ -51,7 +51,7 @@ def export():
     js = "const pi=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copySign=(a,b)=>Math.abs(a)*(b<0?-1:1),point=(x,y,z)=>({x,y,z});\n"
     track = re.search(r"neutralWheelY\s*=\s*([\d.]+)", header).group(1)
     js += f"const neutralWheelY={track};\n"
-    for name, args in (("sedanWidth", "x"), ("sedanDeck", "x"), ("sedanArchBottom", "x"), ("sedanRoof", "x"), ("sedanBodySurface", "x,t")):
+    for name, args in (("sedanWidth", "x"), ("sedanDeck", "x"), ("sedanArchBottom", "x"), ("sedanRoof", "x"), ("sedanRoofPatch", "u,v"), ("sedanBodySurface", "x,t")):
         start = header.index("{", header.index(name + "("))
         js += f"function {name}({args}){{{translate(balanced(header,start))}}}\n"
     begin = scene.index("static const Shell shell = [] {", scene.index("const Shell& neutralShellGeometry()"))
@@ -61,7 +61,7 @@ def export():
     digest = hashlib.sha256((header + scene).encode()).hexdigest()
     output = template.replace("/* SOURCE_GEOMETRY */", js).replace("SOURCE_SHA256", digest)
     target = ROOT / "tools/design-review/scene-upgrade.html"
-    target.write_text(output, encoding="utf-8")
+    target.write_text("\n".join(line.rstrip() for line in output.splitlines()) + "\n", encoding="utf-8")
     print(f"Wrote {target.relative_to(ROOT)}; C++ source SHA256 {digest}")
 
 

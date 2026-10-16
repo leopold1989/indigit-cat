@@ -1,5 +1,11 @@
 # 数字汽车设计与项目检查
 
+REQ-020 / DES-012 的新入口是 [Aero Studio 源几何离线预览](scene-upgrade.html?mode=tunnel)。[视觉目标概念图](aero-studio-concept.png) 为本次内置 ImageGen 生成后原样复制；[完整提示词](aero-studio-concept-prompt.txt) 一并保留。概念图不是 Qt 截图，也不表示现有固定管线已实现图中体积散射、反射或场数据；没有下载第三方资产。
+
+新版页面的车壳、真实曲面屋顶和网格分区由当前 C++ 几何转写；钛灰材质、灯具、车轮、风洞和静态烟丝为 Canvas 代理或示意。它没有运行 C++ 气流路径、Qt 渲染器、动力学或 CFD，没有实时快照；压力 / Cp 和分子碰撞明确缺失。原生 Qt 源码使用共享 27 通道和同一路径生成流线及粒子头尾，并按当前动力身份选择 EV 无尾管饰件或 ICE 饰件；实际装配、生命周期、性能和科学精度仍需后续运行及独立复核。
+
+可复用检查命令为 `python tools/export_scene_preview.py`、`node tools/check_scene_preview.cjs` 和 `git diff --check`。本次导出和 Node 只检查转写页面、13,536 个有限车壳单元，以及道路 / 风洞在 -30%、0、+30% 的脚本执行；不等同 Qt 检查。当前遵守不构建指示：C++ 回归源码已扩充，构建、CTest、Qt 运行、性能测量为 NOT-RUN；TDD red/green 没有执行。跨家族最终复核未完成。
+
 双击 [index.html](index.html) 即可在现代浏览器离线打开。将整个目录一起移动，保留 `styles.css`、`app.js` 与 `assets/` 的相对位置。文档入口使用 `../../docs/…`，因此查阅仓库原文时请保持当前目录位于仓库的 `tools/design-review/`。不需要服务器、安装依赖或联网。
 
 这是 REQ-018 的界面设计原型与文档快照。三个工作区分别提供实验台预览、T13 任务与证据检查、演示说明和 8 条创业备选草案摘要。事实快照为 2026-10-15、读取基线 `5e4078b`；不会自动同步工作树或 GitHub。

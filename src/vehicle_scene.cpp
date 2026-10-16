@@ -63,7 +63,7 @@ struct Color {
     float r, g, b, a = 1;
 };
 constexpr Color blue{0.062f, 0.235f, 0.520f};   // metallic paint base
-constexpr Color neutralPaint{.20f, .29f, .36f}; // original metallic blue graphite
+constexpr Color neutralPaint{.34f, .36f, .38f}; // assumed matte titanium grey
 constexpr Color dark{0.035f, 0.046f, 0.060f};
 constexpr Color metal{0.58f, 0.65f, 0.71f};
 constexpr Color glass{0.022f, 0.035f, 0.050f}; // dark tinted glazing
@@ -401,8 +401,8 @@ const Shell& neutralShellGeometry() {
                 });
             }
         patch(result, 44, 28, [](double u, double v) {
-            const double x = -.73 + 1.15 * u, lateral = 2 * v - 1;
-            return Vec{x, lateral * (.681 + .016 * std::sin(pi * u)), d::sedanRoof(x) + .026 * (1 - lateral * lateral)};
+            const auto p = d::sedanRoofPatch(u, v);
+            return Vec{p.x, p.y, p.z};
         });
         // Windshield and backlight meet the roof and shoulder without a box cap.
         patch(result, 26, 28, [](double u, double v) {
@@ -431,17 +431,24 @@ const Shell& neutralShellGeometry() {
     }();
     return shell;
 }
-void drawNeutralTrim() {
+void drawNeutralTrim(bool electric) {
     namespace d = vehicle::display;
     const Color satin{.34f, .40f, .45f}, lamp{.81f, .89f, .94f}, rearLamp{.56f, .055f, .045f};
     box({2.405, 0, .24}, {.018, .84, .024}, dark);
     box({2.368, 0, .335}, {.030, .88, .092}, dark);
     for (int bar = 0; bar < 3; ++bar)
         box({2.375, 0, .315 + bar * .038}, {.008, .80, .010}, satin);
-    roundedHousing({2.36, 0, .555}, {.062, .50, .165}, dark);
-    box({2.388, 0, .555}, {.020, .44, .145}, {.08f, .10f, .12f});
-    for (int rib = -5; rib <= 5; ++rib)
-        box({2.392, rib * .070, .555}, {.009, .010, .125}, satin);
+    if (electric) {
+        // Closed EV nose; a narrow cooling slot remains below the body shoulder.
+        roundedHousing({2.36, 0, .555}, {.046, .76, .165}, neutralPaint);
+        box({2.408, 0, .45}, {.008, .58, .023}, dark);
+        box({2.397, 0, .784}, {.009, .75, .010}, lamp, 64);
+    } else {
+        roundedHousing({2.36, 0, .555}, {.062, .50, .165}, dark);
+        box({2.388, 0, .555}, {.020, .44, .145}, {.08f, .10f, .12f});
+        for (int rib = -5; rib <= 5; ++rib)
+            box({2.392, rib * .070, .555}, {.009, .010, .125}, satin);
+    }
     box({2.38, 0, .725}, {.014, .32, .030}, neutralPaint);
     for (double side : {-1., 1.}) {
         box({2.355, side * .575, .755}, {.028, .205, .052}, dark);
@@ -455,10 +462,11 @@ void drawNeutralTrim() {
         box({-2.352, side * .58, .815}, {.022, .205, .055}, dark);
         box({-2.374, side * .58, .826}, {.008, .185, .030}, rearLamp, 88);
         box({-2.374, side * .755, .755}, {.008, .034, .095}, rearLamp, 88);
-        for (double dy : {.30, .62}) {
-            roundedHousing({-2.372, side * dy, .245}, {.048, .058, .058}, satin);
-            box({-2.378, side * dy, .245}, {.012, .034, .034}, {.07f, .07f, .07f});
-        }
+        if (!electric)
+            for (double dy : {.30, .62}) {
+                roundedHousing({-2.372, side * dy, .245}, {.048, .058, .058}, satin);
+                box({-2.378, side * dy, .245}, {.012, .034, .034}, {.07f, .07f, .07f});
+            }
     }
     box({-2.36, 0, .285}, {.028, .92, .050}, dark);
     for (int fin = -3; fin <= 3; ++fin)
@@ -505,7 +513,8 @@ void drawNeutralTrim() {
             lineStrip(seam, 3, dark, 1.3f);
         }
         for (double x : {.05, -.76})
-            roundedHousing({x, side * (d::sedanWidth(x) + .019), .876}, {.091, .014, .014}, satin);
+            if (!electric || x > 0)
+                roundedHousing({x, side * (d::sedanWidth(x) + .019), .876}, {.091, .014, .014}, satin);
         cylinder({.72, side * .87, 1.03}, {.64, side * 1.05, 1.10}, .022, dark, 14);
         roundedHousing({.61, side * 1.105, 1.115}, {.125, .100, .058}, neutralPaint);
         box({.50, side * 1.105, 1.115}, {.009, .080, .038}, satin, 90);
@@ -513,7 +522,9 @@ void drawNeutralTrim() {
         const Vec upper[]{{-1.32, side * .831, 1.002}, {-.73, side * .696, 1.443}, {.42, side * .696, 1.443}, {1.02, side * .838, 1.010}};
         lineStrip(upper, 4, dark, 3.0f);
     }
-    box({-.18, 0, d::sedanRoof(-.18) + .010}, {1.62, .66, .012}, dark);
+    // Roof is the actual curved shell patch, not a 3.24 m floating trim box.
+    if (electric)
+        box({-2.379, 0, .827}, {.008, .74, .009}, rearLamp, 64);
     roundedHousing({-.62, 0, d::sedanRoof(-.62) + .028}, {.115, .026, .032}, dark);
 }
 void drawMesh(const MeshVertex* vertices, std::size_t count) {
@@ -909,7 +920,7 @@ void drawEngineHeatSurface(Color c) {
     roundedHousing({1.11, 0, .898}, {.486, .175, .028}, c, .45, false);
 }
 
-void drawSky() {
+void drawSky(bool tunnel) {
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
     glMatrixMode(GL_PROJECTION);
@@ -919,16 +930,16 @@ void drawSky() {
     glLoadIdentity();
     glBegin(GL_QUADS);
     // Three-band gradient: pale ground haze, warm horizon, deep zenith.
-    glColor3f(.86f, .90f, .93f);
+    glColor3f(tunnel ? .055f : .86f, tunnel ? .073f : .90f, tunnel ? .095f : .93f);
     glVertex2d(-1, -1);
     glVertex2d(1, -1);
-    glColor3f(.80f, .83f, .86f);
+    glColor3f(tunnel ? .080f : .80f, tunnel ? .10f : .83f, tunnel ? .13f : .86f);
     glVertex2d(1, -.30);
     glVertex2d(-1, -.30);
-    glColor3f(.52f, .63f, .75f);
+    glColor3f(tunnel ? .065f : .52f, tunnel ? .085f : .63f, tunnel ? .11f : .75f);
     glVertex2d(1, -.28);
     glVertex2d(-1, -.28);
-    glColor3f(.16f, .31f, .49f);
+    glColor3f(tunnel ? .020f : .16f, tunnel ? .033f : .31f, tunnel ? .050f : .49f);
     glVertex2d(1, 1);
     glVertex2d(-1, 1);
     glEnd();
@@ -1090,10 +1101,10 @@ void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
-    glLineWidth(1.35f);
+    glLineWidth(1.05f);
     glBegin(GL_LINES);
     for (const auto& line : lines) {
-        color({.52f, .76f, .87f, static_cast<float>(line.opacity)});
+        color({.56f, .78f, .96f, static_cast<float>(line.opacity)});
         vertex({line.a.x, line.a.y, line.a.z});
         vertex({line.b.x, line.b.y, line.b.z});
     }
@@ -1106,13 +1117,13 @@ void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
 // Open sided measurement chamber: geometry is a display reference, not a CFD
 // mesh or fixed-car boundary constraint. Same accepted road snapshot throughout.
 void drawTunnel(const vehicle::display::FlowInput& flow) {
-    material({.20f, .24f, .29f}, 20);
+    material({.065f, .080f, .10f}, 18);
     glBegin(GL_QUADS);
     quad({-7, -3.4, -.018}, {7, -3.4, -.018}, {7, 3.4, -.018}, {-7, 3.4, -.018});
     glEnd();
     glDisable(GL_LIGHTING);
     glLineWidth(1);
-    color({.39f, .47f, .54f});
+    color({.20f, .28f, .35f});
     glBegin(GL_LINES);
     for (int i = -7; i <= 7; ++i) {
         vertex({static_cast<double>(i), -3.4, .003});
@@ -1137,7 +1148,7 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
             box({x, y, 1.6}, {.045, .045, 1.6}, {.32f, .38f, .44f});
     glDisable(GL_LIGHTING);
     const double speed = std::hypot(flow.flowX, flow.flowY);
-    if (speed > 1e-6) {
+    if (vehicle::display::validFlowInput(flow)) {
         const Vec direction{flow.flowX / speed, flow.flowY / speed, 0}, side{-direction.y, direction.x, 0};
         for (double u : {-5.4, 5.4}) {
             const Vec tip = direction * u + Vec{0, 0, 2.8};
@@ -1153,26 +1164,23 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
             vertex(tip - direction * .20 - side * .10);
             glEnd();
         }
-        const double halfV = vehicle::display::envelopeHalfLength * std::abs(side.x) + (vehicle::display::sweptWheelHalfWidth + vehicle::display::envelopeMargin) * std::abs(side.y);
-        const double columnSpacing = 2. * (halfV + .55) / 9.;
-        const Vec rake = direction * -5.4;
-        material({.32f, .38f, .44f}, 20);
+        const auto nozzles = vehicle::display::flowNozzles(flow);
         for (int row = 0; row < 3; ++row) {
-            const double z = .10 + row * .32;
-            cylinder(rake + side * -(halfV + .55) + Vec{0, 0, z}, rake + side * (halfV + .55) + Vec{0, 0, z}, .012, {.32f, .38f, .44f}, 6);
-            for (int col = 0; col < 9; ++col) {
-                const double v = (col - 4) * columnSpacing;
-                box(rake + side * v + Vec{0, 0, z}, {.035, .015, .015}, {.39f, .47f, .54f});
-            }
+            const auto a = vehicle::display::flowPathPoint(flow, nozzles[row * 9], -5.4);
+            const auto b = vehicle::display::flowPathPoint(flow, nozzles[row * 9 + 8], -5.4);
+            cylinder({a.x, a.y, a.z}, {b.x, b.y, b.z}, .012, {.24f, .32f, .39f}, 6);
+        }
+        for (const auto& nozzle : nozzles) {
+            const auto p = vehicle::display::flowPathPoint(flow, nozzle, -5.4);
+            box({p.x, p.y, p.z}, {.035, .015, .015}, {.58f, .78f, .94f});
         }
     }
     glLineWidth(1);
     glEnable(GL_LIGHTING);
 }
-void drawTunnelParticles(const vehicle::display::FlowInput& flow) {
-    const auto particles = vehicle::display::windTunnelParticles(flow);
+void drawTunnelParticles(const std::vector<vehicle::display::FlowParticle>& particles) {
     if (!particles.empty()) {
-        const Color cool{.88f, .92f, .96f}, hot{.96f, .87f, .72f};
+        const Color cool{.54f, .76f, .98f}, hot{.88f, .95f, 1.f}; // display-only wake blend
         const auto mix = [&](double w, double alpha) {
             return Color{static_cast<float>(cool.r + (hot.r - cool.r) * w),
                          static_cast<float>(cool.g + (hot.g - cool.g) * w),
@@ -1183,7 +1191,7 @@ void drawTunnelParticles(const vehicle::display::FlowInput& flow) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
-        glLineWidth(1.5f);
+        glLineWidth(1.1f);
         glBegin(GL_LINES);
         for (const auto& p : particles) {
             color(mix(std::clamp(p.warm, 0., 1.), p.opacity));
@@ -1192,18 +1200,15 @@ void drawTunnelParticles(const vehicle::display::FlowInput& flow) {
         }
         glEnd();
         glLineWidth(1);
-        for (int bucket = 0; bucket < 3; ++bucket) {
-            const double low = 3.2 + bucket * 1.5, high = bucket == 2 ? 9. : low + 1.5;
-            glPointSize(static_cast<GLfloat>(low + .7));
-            glBegin(GL_POINTS);
-            std::size_t index = 0;
-            for (const auto& p : particles)
-                if ((index++ & 1) == 0 && p.size >= low && p.size < high) {
-                    color(mix(std::clamp(p.warm, 0., 1.), p.opacity * .85));
-                    vertex({p.head.x, p.head.y, p.head.z});
-                }
-            glEnd();
+        // Sparse white tips; points are display pixels, never physical sizes.
+        glPointSize(2);
+        glBegin(GL_POINTS);
+        for (std::size_t i = 0; i < particles.size(); i += 4) {
+            const auto& p = particles[i];
+            color(mix(1., p.opacity * .65));
+            vertex({p.head.x, p.head.y, p.head.z});
         }
+        glEnd();
         glPointSize(1);
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
@@ -1262,7 +1267,7 @@ QString statusText(vehicle::RunStatus status) {
 }
 void panel(QPainter& p, QRectF rect) {
     p.setPen(QPen(QColor(145, 181, 205, 65), 1));
-    p.setBrush(QColor(10, 23, 36, 205));
+    p.setBrush(QColor(9, 17, 25, 215));
     p.drawRoundedRect(rect, 8, 8);
 }
 QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
@@ -1290,25 +1295,23 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     panel(p, {12, 12, static_cast<double>(w - 24), 73});
     p.setPen(QColor("#d9eaf5"));
     QFont title = font;
-    title.setPointSizeF(12);
+    title.setPointSizeF(11);
     title.setBold(true);
     p.setFont(title);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
-    p.drawText(24, 35, neutralBody ? QStringLiteral("中性演示车身 / GENERIC SEDAN") : QStringLiteral("内部原创外形（非商业）"));
+    p.drawText(QRectF(24, 18, w - 264, 24), Qt::AlignLeft, neutralBody ? (electric ? QStringLiteral("AERO STUDIO / EV CONCEPT") : QStringLiteral("AERO STUDIO / ICE CONCEPT")) : QStringLiteral("内部原创外形（非商业）"));
 #else
     (void)neutralBody;
-    p.drawText(24, 35, QStringLiteral("中性演示车身 / GENERIC SEDAN"));
+    p.drawText(QRectF(24, 18, w - 264, 24), Qt::AlignLeft, electric ? QStringLiteral("AERO STUDIO / EV CONCEPT") : QStringLiteral("AERO STUDIO / ICE CONCEPT"));
 #endif
     p.setFont(font);
     p.setPen(QColor("#9eb9ce"));
-    p.drawText(24, 56, tunnel ? QStringLiteral("参数化风洞展示 / 粒子烟流示意 / 非 CFD / 未验证 · 同一已接受道路快照") : QStringLiteral("原创程序化车身 · 非厂家 CAD / 规格 · 未验证（unvalidated）"));
+    p.drawText(24, 56, QStringLiteral("非 CFD / 未验证 · 压力 / Cp：缺失 · 分子碰撞：不可用"));
     p.setPen(QColor("#f3c47b"));
     p.drawText(24, 74, s.roadGrade != 0 ? QStringLiteral("assumed / unvalidated · 恒坡 %1% · 前向域约束，不模拟倒溜；沿坡 t / 法向 n / 世界 Z").arg(s.roadGrade * 100, 0, 'f', 1) : ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
                                                                                                                                                                                         : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
     p.setPen(s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
-    p.drawText(QRectF(w - 230, 18, 205, 24), Qt::AlignRight,
-               number(s.speedMps * 3.6) + QStringLiteral(" km/h   t=") + number(s.timeS, 2) + QStringLiteral(" s"));
-    p.drawText(QRectF(w - 238, 53, 213, 22), Qt::AlignRight, statusText(s.status));
+    p.drawText(QRectF(w - 238, 18, 213, 24), Qt::AlignRight, statusText(s.status));
     if (!validMotion) {
         p.setPen(QColor("#ff867a"));
         p.drawText(24, 103, QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"));
@@ -1317,15 +1320,16 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
         const QString flow = !std::isfinite(relativeSpeed) ? QStringLiteral("INVALID / unavailable") : std::hypot(relativeSpeed, flowY) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
                                                                                                                                                : number(-relativeSpeed) + QStringLiteral(" m/s");
         p.drawText(24, 103, (tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) + QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1));
-        p.drawText(24, 119, QStringLiteral("参数化气流展示 / 非 CFD / 未验证 · 外包络绕行；内部/底盘流场缺失"));
     }
+    p.setPen(QColor("#92abba"));
+    p.drawText(24, 119, QStringLiteral("烟丝路径为显示几何 · 无压力场"));
     if (structure) {
         p.setPen(QColor("#f3c47b"));
         const bool dynamicMechanical = ext && !ext->gearIndexApplicable &&
                                        !std::holds_alternative<vehicle::FuelNotSelected>(ext->fuel);
-        p.drawText(QRectF(24, airflow ? 133 : 94, 310, 82), Qt::TextWordWrap, dynamicMechanical ? QStringLiteral("假设机械源 / 固定后驱示意\n无发动机热 / boost；非直六或涡轮模型\n右舵座舱 / 悬架几何非工程数据") : electric                      ? QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据")
-                                                                                                                                                                                                                 : ext && ext->gearIndexApplicable ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数")
-                                                                                                                                                                                                                                                   : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
+        p.drawText(QRectF(24, 133, 280, 82), Qt::TextWordWrap, dynamicMechanical ? QStringLiteral("假设机械源 / 固定后驱示意\n无发动机热 / boost；非直六或涡轮模型\n右舵座舱 / 悬架几何非工程数据") : electric                      ? QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据")
+                                                                                                                                                                                                  : ext && ext->gearIndexApplicable ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数")
+                                                                                                                                                                                                                                    : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
     }
 
     const int legendY = h - 139;
@@ -1409,7 +1413,8 @@ class HudOverlay final : public QWidget {
 
 struct VehicleScene::RenderCache {
     enum List : unsigned { NeutralBody,
-                           NeutralTrim,
+                           NeutralIceTrim,
+                           NeutralEvTrim,
                            Cabin,
                            Wheel,
                            Caliper,
@@ -1427,6 +1432,7 @@ struct VehicleScene::RenderCache {
     std::vector<MeshVertex> neutralOpaque, sorted;
     std::optional<vehicle::display::FlowInput> lastFlow;
     std::vector<vehicle::display::FlowSegment> flowSegments;
+    std::vector<vehicle::display::FlowParticle> flowParticles;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     std::vector<MeshVertex> opaque;
 #endif
@@ -1495,10 +1501,11 @@ struct VehicleScene::RenderCache {
         compile(GhostTrim, [] { drawTrim(true); });
 #endif
         compile(NeutralBody, [&] {
-            material(neutralPaint, 96);
+            material(neutralPaint, 42);
             drawMesh(neutralOpaque.data(), neutralOpaque.size());
         });
-        compile(NeutralTrim, [] { drawNeutralTrim(); });
+        compile(NeutralIceTrim, [] { drawNeutralTrim(false); });
+        compile(NeutralEvTrim, [] { drawNeutralTrim(true); });
         compile(Cabin, [] { drawCabin(); });
         compile(Wheel, [] { drawWheelGeometry(); });
         compile(Caliper, [] {
@@ -1595,7 +1602,7 @@ VehicleScene::VehicleScene(QWidget* parent)
     setFormat(format);
     setMinimumSize(580, 420);
     setFocusPolicy(Qt::StrongFocus);
-    setToolTip(QStringLiteral("默认中性程序化车身；非厂家 CAD。外形与传动示意未验证。左键环绕、滚轮缩放。"));
+    setToolTip(QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
 VehicleScene::~VehicleScene() {
     if (context())
@@ -1792,7 +1799,7 @@ void VehicleScene::paintGL() {
     const double flowY = mappedFlow && ext ? -ext->mappedAero.relativeY : ext ? crossWindMps - ext->lateralVelocityMps
                                                                               : 0;
     const double relativeTravel = s.positionM - windMps * s.timeS;
-    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody};
+    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, std::clamp(airflowDensity, 1, 3), !neutralBody};
 
     // QOpenGLWidget already binds its own FBO and sets a physical-pixel viewport
     // for the device pixel ratio. Never bind framebuffer zero or set a logical
@@ -1830,7 +1837,7 @@ void VehicleScene::paintGL() {
     const GLfloat noEmission[]{0, 0, 0, 1};
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, noEmission);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    drawSky();
+    drawSky(windTunnel);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     const double aspect = static_cast<double>(std::max(1, width())) / std::max(1, height());
@@ -1859,11 +1866,11 @@ void VehicleScene::paintGL() {
     GLdouble model[16]{}, projection[16]{};
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
     glGetDoublev(GL_PROJECTION_MATRIX, projection);
-    const GLfloat ambient[]{.29f, .32f, .36f, 1};
-    const GLfloat sun[]{-.30f, -.55f, 1.f, 0};
+    const GLfloat ambient[]{.24f, .27f, .31f, 1};
+    const GLfloat sun[]{.20f, -.70f, 1.f, 0};
     const GLfloat sunColor[]{.87f, .90f, .93f, 1};
     const GLfloat fill[]{.50f, .75f, .35f, 0};
-    const GLfloat fillColor[]{.29f, .39f, .51f, 1};
+    const GLfloat fillColor[]{.28f, .41f, .56f, 1};
     glLightModelfv(GL_LIGHT_MODEL_AMBIENT, ambient);
     glLightfv(GL_LIGHT0, GL_POSITION, sun);
     glLightfv(GL_LIGHT0, GL_DIFFUSE, sunColor);
@@ -1878,7 +1885,8 @@ void VehicleScene::paintGL() {
     glFogfv(GL_FOG_COLOR, fog);
     glFogf(GL_FOG_START, 85);
     glFogf(GL_FOG_END, 300);
-    glEnable(GL_FOG);
+    if (!windTunnel)
+        glEnable(GL_FOG);
     // Camera/sky stay world level. Shared road/body frame rotates about +Y
     // by -atan(grade), so uphill raises the nose and normal tilts backwards.
     const double angle = validMotion ? s.roadAngleRad : 0;
@@ -1930,10 +1938,10 @@ void VehicleScene::paintGL() {
     }
     renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward));
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
-    renderCache_->call(neutralBody ? Cache::NeutralTrim : showStructure ? Cache::GhostTrim
-                                                                        : Cache::Trim);
+    renderCache_->call(neutralBody ? (electric ? Cache::NeutralEvTrim : Cache::NeutralIceTrim) : showStructure ? Cache::GhostTrim
+                                                                                                               : Cache::Trim);
 #else
-    renderCache_->call(Cache::NeutralTrim);
+    renderCache_->call(electric ? Cache::NeutralEvTrim : Cache::NeutralIceTrim);
 #endif
     if (showThermal && ext) {
         for (std::size_t axle = 0; axle < 2; ++axle)
@@ -1942,14 +1950,24 @@ void VehicleScene::paintGL() {
         if (!electric && validMotion && ext->engineThermalAndBoostSupported)
             drawEngineThermal(s.timeS, ext->engineTemperatureK);
     }
+    if (!validMotion) {
+        renderCache_->flowSegments.clear();
+        renderCache_->flowParticles.clear();
+        renderCache_->lastFlow.reset();
+    }
     if (showAirflow && validMotion) {
-        if (!renderCache_->lastFlow || *renderCache_->lastFlow != flow) {
+        if (!vehicle::display::validFlowInput(flow)) {
+            renderCache_->flowSegments.clear();
+            renderCache_->flowParticles.clear();
+            renderCache_->lastFlow.reset();
+        } else if (!renderCache_->lastFlow || *renderCache_->lastFlow != flow) {
             renderCache_->flowSegments = vehicle::display::airflowSegments(flow);
+            renderCache_->flowParticles = vehicle::display::windTunnelParticles(flow);
             renderCache_->lastFlow = flow;
         }
         drawAirflow(renderCache_->flowSegments);
         if (windTunnel)
-            drawTunnelParticles(flow);
+            drawTunnelParticles(renderCache_->flowParticles);
     }
     // Force glyphs are intentional overlays: no hidden/false contact positions,
     // invented vectors, or ordinary arrows representing shaft torque.
