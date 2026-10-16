@@ -22,6 +22,8 @@
 
 新环境需 Python 3.12、网络访问及空闲 `V:` 盘符：
 
+开发前阅读 [参考构建机器环境与工具清单](docs/ENVIRONMENT.md)。工程依赖必须能在该机器执行；确需新工具时先登记、安装验证并同步清单，不能依赖开发机或 agent 私有环境。
+
 ```powershell
 .\tools\setup.ps1
 .\tools\build.ps1
@@ -162,6 +164,8 @@ $p.ExitCode
 
 ## 科学工具链状态（2026-10-11 准备）
 
+下表保留 2026-10-11 的声明与历史验证记录；当前构建机器的实际版本、Eigen 身份差异、工具可用性和检查缺口以 [ENVIRONMENT](docs/ENVIRONMENT.md) 为准，不能把历史记录当作本轮重验。
+
 固定版本清单见 `tools\versions.json`；验证演示源码集中在 `tools\verify\`。状态口径：
 **已安装** → **已编译验证**（构建成功并运行最小验证）→ **已接入应用**（用到本项目）→ **尚未实现**。
 
@@ -175,7 +179,7 @@ $p.ExitCode
 | VTK | 9.7.1 | `tools\thirdparty\vtk-msvc-install` | MSVC | 已编译验证（Qt6 集成 demo 真实窗口+抓屏）；未接入应用 |
 | Project Chrono | 10.0.0（core+vehicle 模块） | `tools\thirdparty\chrono-msvc-install` | MSVC | 已编译验证（官方 demo_CH_coords / demo_CH_powertrain / demo_VEH_Test_Accel 通过）；未接入应用 |
 | OpenFOAM | v2606 (OpenCFD) | WSL2 Ubuntu 24.04.5，`D:\wsl\Ubuntu2404` | Linux GCC 13.3 | 已编译验证（icoFoam cavity 教程）；外部 CFD 执行通路未接任务管理器 |
-| clang-format/clang-tidy | LLVM 23.1.3 | `tools\llvm\bin` | MSVC 构建的独立工具 | 已安装（单文件验证；**无 .clang-format 配置，未做全项目格式化**） |
+| clang-format/clang-tidy | LLVM 23.1.3 | `tools\llvm\bin` | MSVC 构建的独立工具 | 已安装；.clang-format 已存在，当前检查缺口见 docs/ENVIRONMENT.md |
 | vcpkg | 2026.07.29（baseline `9e593bb1`） | `tools\vcpkg` + 根 `vcpkg.json` | x64-windows (MSVC) | 已编译验证（eigen3 manifest 安装） |
 
 新增入口（与现有 setup/build/run 并行，互不影响）：

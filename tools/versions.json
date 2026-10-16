@@ -1,6 +1,15 @@
 {
   "$comment": "科学工具链固定版本清单。安装/构建前先更新此文件；禁止使用未固定的 latest。状态口径：installed=已安装 / compiled-verified=已编译并运行最小验证 / integrated=已接入应用 / not-implemented=未实现。详见 docs/ARCHITECTURE.md 2.2 与 README.md。",
   "updated": "2026-10-11",
+  "reference_machine_audit": {
+    "date": "2026-10-16",
+    "source_revision": "7712c99",
+    "inventory": "docs/ENVIRONMENT.md",
+    "scope": "核对本机版本/安装元数据；未安装升级依赖、未重跑可选科学 SDK。保留冻结声明与实测差异，不覆盖历史验证。",
+    "eigen_identity_mismatch": "tools/thirdparty/src/eigen-3.4.1/Eigen/Version 为 5.0.1-dev+master，使用前核对固定包并重验。",
+    "msvc_observed_installation_version": "17.14.37710.0",
+    "vcpkg_observed_executable_version": "2026-07-27-98d7cb0cf1f4686a3e43aa5672b6230c1d56bce8"
+  },
   "toolchain_mingw": {
     "compiler": "GCC 13.1.0 (tools/qt/Tools/mingw1310_64)",
     "cmake": "3.31.6 (tools/.venv)",
@@ -72,7 +81,7 @@
       "license": "Apache-2.0 WITH LLVM-exception",
       "status": "installed",
       "verify": "clang-format 23.1.3 正常，--dry-run 单文件检测违规成功（未修改文件）；clang-tidy 在 tests/gtest_demo.cpp 运行输出 152 条诊断（只读）",
-      "note": "仓库尚无 .clang-format；未做全项目格式化"
+      "note": "2026-10-16：.clang-format 已存在，实际 format/tidy 为 23.1.3；format-check 有 src/desktop.cpp:1764-1774 既有缩进失败。见 docs/ENVIRONMENT.md 与 REV-015；不覆盖历史验证。"
     },
     "vcpkg": {
       "version": "2026.07.29",

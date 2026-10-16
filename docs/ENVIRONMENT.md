@@ -1,95 +1,136 @@
-# 环境依赖与全新机器搭建（ENVIRONMENT）
+# 参考构建机器：环境与工具清单
 
-面向"在一台全新 Windows 机器上用 agent 接手开发"的最小可用环境。
-本文件只列**实际需要**的依赖与命令；工具链固定版本见 `tools/versions.json`，状态口径见 README。
+本机是本工程的参考构建机器。其他开发机及所有 agent 开发前必须阅读本文件；源码、脚本、生成流程与验证命令必须能在本机执行。
 
-> 只做原型开发（默认构建 + 测试 + 桌面）只需要第 1–3 节。第 5 节的高保真/CFD 工具链
-> 只有做 M1/M2/M3 相关任务时才需要，缺失不影响 `build.ps1`。
+盘点日期：2026-10-16；源码基线：`7712c99`。本轮核对版本输出、安装元数据、现有安装脚本及构建记录，没有安装升级工具。固定声明见 `tools/versions.json`，Python 构建工具见 `tools/requirements.txt`。实测与声明不符时保留差异，不以目录名代替版本证据。
 
-## 1. 硬性前提
+## 1. 开发约定
 
-| 项 | 要求 | 说明 |
+- 使用本清单已核实且适用于当前任务的工具。开发机可自选编辑器，但不得让构建、生成、测试或交付依赖构建机器没有的工具、插件、库或个人运行时。
+- 已安装不等于已接入应用；可选组件不能自动成为默认依赖。MSVC/MinGW 产物不得混用。
+- 必须新增或升级依赖时，先登记用途、原因、固定版本、来源/安装命令、项目内路径、许可和受影响的构建/验证入口，初始标记“待安装/未验证”。在构建机器安装并核实版本、跑通相关检查后，更新清单及依赖文件，再让工程依赖它。
+- 无法在构建机器验证时保留“待安装/未验证”，不得报告为本机可构建；优先使用现有工具。安装方式须能由其他开发机复现，不能只写个人路径或 `latest`。
+- 同一次依赖变更同步本文件、版本/包清单、安装入口及受影响说明。不得依赖恰好全局安装的 Python/npm 包。
+- agent/编辑器自带运行时、连接器和浏览器自动化不是隐式工程依赖；如成为必需检查，先登记其环境和可复现安装方法。
+
+## 2. 本机系统快照
+
+| 项 | 2026-10-16 实测 | 说明 |
 |---|---|---|
-| 操作系统 | Windows 10 / 11 x64 | 脚本用 PowerShell 5.1 |
-| 磁盘 | ≥ 25 GB 空闲 | Qt + 三方库 + 构建目录都很大，且**不入库**（见 `.gitignore`） |
-| 盘符 | 一个空闲的 `V:` | 构建脚本用 `subst V:` 映射项目根，规避中文路径下 MinGW 链接问题；已有其他用途的 `V:` 会让脚本拒绝运行 |
-| 网络 | 首次安装需要 | `setup.ps1` 从 Qt/官方源下载 SDK |
-| Git | 任意较新版本 | 仓库 `https://github.com/leopold1989/indigit-cat.git` |
-| PowerShell | 5.1（系统自带） | 项目 `.ps1` 必须保持 **ASCII-only、无 BOM**；带中文的脚本在 GBK 控制台会误解析 |
+| OS | Windows 11 家庭中文版，x64，Build 26200 | 默认目标为 Windows x64 |
+| CPU / RAM | Ryzen 7 5800X，8 核；可见内存 63.9 GiB | 机器快照，非最低配置 |
+| GPU | NVIDIA GeForce RTX 3060 Ti；另有 Oray 虚拟显示驱动 | Qt/OpenGL 渲染需图形会话与驱动 |
+| Windows PowerShell | `5.1.26100.9549` | 项目脚本兼容入口；保持 ASCII、无 BOM |
+| 当前 agent PowerShell | `7.6.5`，宿主缓存提供 | 非项目依赖，不可硬编码宿主缓存路径 |
+| Git / Git Bash | `2.38.1.windows.1` / Bash `5.1.16` | 本机 `C:/Program Files/Git`；裸 `bash` 可能指向 WSL |
+| 仓库 / 构建路径 | `D:/数字汽车` / `V:/` | clone 路径可不同，必须保留空闲 `V:` |
 
-## 2. 一次性的最小搭建（原型）
+首次安装需要网络。历史搭建建议预留至少 25 GB 空间，非本轮测得最低值。桌面截图需图形桌面，性能测量还需记录分辨率、GPU/驱动。无桌面的 Windows CI 未验证。
 
-在项目根目录（`D:\数字汽车` 或 clone 出来的目录）执行：
+## 3. 默认 Qt 构建与质量工具
+
+路径相对仓库根目录；以下版本来自程序输出或安装元数据。
+
+| 工具 | 实测版本 | 路径 / 用途 |
+|---|---|---|
+| 系统 Python | `3.12.6` | 首次 setup 必须已有 `python`，本机系统 Python312 |
+| 项目 Python | `3.12.6` | `tools/.venv/Scripts/python.exe`，后续统一使用 |
+| aqtinstall | `3.3.0` | venv 内；下载 SDK |
+| CMake / CTest | `3.31.6` | `tools/.venv/Scripts/cmake.exe`、`ctest.exe` |
+| Ninja | pip 包 `1.11.1.3`；程序 `1.11.1.git.kitware.jobserver-1` | `tools/.venv/Scripts/ninja.exe` |
+| MinGW GCC | `13.1.0`，x86_64-posix-seh | `tools/qt/Tools/mingw1310_64/bin/g++.exe`，C++20 |
+| Qt MinGW | `6.8.3` | `tools/qt/6.8.3/mingw_64`，Core/Gui/Widgets/OpenGL/OpenGLWidgets |
+| Qt 部署 | 同一 SDK 的 windeployqt | `tools/qt/6.8.3/mingw_64/bin/windeployqt.exe` |
+| OpenGL / QPA | Windows 图形驱动 / `qwindows.dll` | 部署后平台插件位于 `build/platforms` |
+| clang-format / clang-tidy | LLVM `23.1.3` | `tools/llvm/bin`；质量检查工具，setup 不安装 |
+
+`setup.ps1` 不安装 Python 本体；它使用已有 Python 创建 venv。当前 venv 另有 aqtinstall 传递依赖和 `psutil 7.2.2` 等包；只有 `requirements.txt` 三个固定包属于默认搭建契约，不能把额外包当成隐式前提。
+
+默认桌面为 Qt + 自定义 OpenGL，不依赖 VTK、Chrono、HDF5、Eigen、OpenFOAM。
+
+## 4. 新开发机与日常入口
+
+先装 Git、Python 3.12（本机 3.12.6），确认 `python --version` 非 Store 占位程序。clone 后进入仓库，保留空闲 `V:`，用 Windows PowerShell 执行：
 
 ```powershell
-.\tools\setup.ps1     # 安装项目隔离的 Python venv、CMake/Ninja、Qt 6.8.3 + MinGW 13.1.0
-.\tools\build.ps1     # 建 V: 映射 -> 配置 -> 构建 -> 跑 CTest -> 部署 Qt DLL
-.\tools\run.ps1       # 打开桌面窗口
+.\tools\setup.ps1
+.\tools\build.ps1
+.\tools\run.ps1
 ```
 
-`setup.ps1` 的产物（均**不入库**）：
-
-- `tools\.venv`：Python 3.12 虚拟环境，内含 CMake 3.31.6、Ninja、pip 依赖。
-- `tools\qt\6.8.3\mingw_64`：Qt 6.8.3（MinGW 版）。
-- `tools\qt\Tools\mingw1310_64`：MinGW GCC 13.1.0。
-
-关键机制（不要绕开）：
-
-- **`V:` 映射**：`build.ps1` 用 `subst V: <项目根>`，并设置 `GCC_EXEC_PREFIX` 指向 ASCII 工具链路径。
-  直接 `g++` 编译（不经映射、缺 `GCC_EXEC_PREFIX`）会因 link 找不到 `crt` 文件而失败（0xC0000135）。
-  映射由 `CMakePresets.json` 的 `base-mingw` 预设注入。清理：`subst V: /D`（只删映射，不删文件）。
-- **不要混用 MSVC 与 MinGW 产物**：MinGW 构建在 `V:\build`，MSVC 构建在 `V:\build-msvc`，互不链接。
-
-### 已装好后的日常命令
+setup 安装固定 Python 包、Qt 6.8.3 qtbase 与 MinGW 13.1.0；不安装 LLVM、Node 或可选科学 SDK。build 核对/创建 V:、CMake --fresh、编译、CTest、Qt 部署；run 打开桌面程序。
 
 ```powershell
 Set-Location V:\
 .\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug
 .\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug --output-on-failure
-.\tools\build.ps1        # 全量：构建 + CTest（当前 37 项）
-.\tools\build-sci.ps1    # 科学扩展构建：原型测试 + GoogleTest（当前 36 项）
+.\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug --target format-check
+.\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^pressure.qt_import_transaction$' --output-on-failure
 ```
 
-## 3. Agent 开发所需的运行环境
+预设为子进程注入 Qt/MinGW PATH 与 GCC_EXEC_PREFIX；使用 V: ASCII 路径规避中文 SDK 链接查找问题。不要裸调全局 g++/cmake/ninja。默认产物 build、科学演示 build-sci、MSVC build-msvc，相互隔离。构建中不改变 V:；停止使用后 `subst V: /D` 仅删映射。
 
-- Python 3.12 由 `setup.ps1` 装进 `tools\.venv`，不要依赖系统 Python。
-- 代码搜索/编辑工具（opencode / Copilot CLI / VS Code）任意；仓库级约束在
-  `.github/copilot-instructions.md` 与 `docs/MODEL_ROUTING.md`。
-- 运行桌面 smoke（会真实开窗、渲染、抓屏）需要**图形桌面会话**；无显示的环境只能跑无界面 CLI 与 CTest。
-- 桌面基准需要 ≥1920×1080 的桌面分辨率。
+### 已验证结果及缺口
 
-## 4. 校验环境是否可用
+- 基线 `7712c99` 最近 `build.ps1` 退出 0，158/158 CTest 通过（78.14 秒），Qt 部署完成并已启动真实主窗口。测试数是快照，以当前 CTest 注册为准。
+- Windows 压力导入测试显式使用 windows 平台，非 Windows 保留 offscreen。本轮 build/platforms 仅 qwindows.dll；SDK 有 qoffscreen.dll 不等于已经部署。见 `docs/reviews/REV-015.md`。
+- `.clang-format` 已存在；其中 18.1.3 是历史格式化版本，实际安装是 23.1.3。当前 format-check 在 `src/desktop.cpp:1764-1774` 有既有缩进违规，退出 1，未修复。格式门仍要求退出 0，不得写成已通过。
+- 本轮不重跑全新机安装、科学 SDK、MSVC、Linux、WSL/CFD。工程测试不等于科学验收。
+
+## 5. 按需开发辅助工具
+
+| 工具 | 实测 | 边界 |
+|---|---|---|
+| Node.js / npm | `24.20.0` / `10.9.2` | 本机 `C:/Program Files/nodejs`，离线预览检查仅用标准模块 |
+| ripgrep | `15.2.0` | 本机由 Codex 提供；普通 shell 未必有，其他机器可装独立 rg |
+| GitHub CLI | `2.102.0` | GitHub 操作辅助，非编译依赖；不复制令牌 |
+| Python 标准库 | 项目 Python 3.12.6 | 预览导出、EPA 文件核查、轮胎公式推导等 |
 
 ```powershell
-.\tools\build.ps1                                   # 期望：100% tests passed, 0 failed out of 35
-Set-Location V:\
-.\build\vehicle_desktop.exe --smoke-dir V:\build\smoke-env   # 期望退出码 0，生成 5 张 png + json
+.\tools\.venv\Scripts\python.exe .\tools\export_scene_preview.py
+node .\tools\check_scene_preview.cjs
 ```
 
-若 `build.ps1` 失败，按顺序检查：`V:` 是否被占用；`GCC_EXEC_PREFIX` 是否生效；
-是否误把 `.ps1` 存成了 UTF-8 带 BOM 或含中文。
+导出会修改预览文件，只在外观任务中执行；离线预览不替代 Qt/物理验证。本机可发现 Codex、Copilot CLI；它们的路由归 `docs/MODEL_ROUTING.md` 管理，不要求每台开发机安装同一 agent、编辑器或付费连接器。
 
-## 5. 可选：高保真 / 科学工具链（M1–M3 才需要）
+## 6. 可选科学 SDK：安装不等于可直接依赖
 
-以下均为**可选**，缺失不影响原型构建；它们是独立验证过的组件，尚未接入应用。
+本轮只查安装元数据/路径；历史验证来自 `tools/versions.json`，没有重跑。setup 不提供这些组件的首次安装；任务需要时先补齐固定来源和安装步骤，在构建机重验。
 
-| 组件 | 版本 | 工具链 | 入口 / 状态 |
-|---|---|---|---|
-| MSVC Build Tools | VS 2022 17.14.41 | — | 服务 VTK / Chrono；装在本机固定路径 |
-| VTK | 9.7.1 | MSVC | `tools\build-msvc.ps1 -Component vtk`；帧预算基准 |
-| Project Chrono | 10.0.0 (core+vehicle) | MSVC | `tools\build-msvc.ps1 -Component chrono`；单车约束/轮胎适配器 |
-| HDF5 | 1.14.6 | MinGW 源码构建 | `tools\verify\hdf5`；写读一致 |
-| Eigen | 3.4.1 | header-only | `tools\thirdparty\src\eigen-3.4.1` |
-| GoogleTest | 1.18.0 | MinGW | `tools\build-sci.ps1` 的 `gtest.demo` |
-| LLVM clang-format / clang-tidy | 23.1.3 | 独立工具 | `tools\llvm\bin`；仓库暂无 `.clang-format` |
-| vcpkg | 2026.07.29 | x64-windows (MSVC) | 根 `vcpkg.json` manifest |
-| OpenFOAM | v2606 (OpenCFD) | WSL2 Ubuntu 24.04 | `tools\cfd\run-case.ps1`；外部 CFD 任务通路 |
+| 组件 | 本轮观察 | 状态 / 入口 |
+|---|---|---|
+| MSVC Build Tools | vswhere `17.14.37710.0`；VC 目录 `14.44.35207` | 本机 Program Files (x86)/Microsoft Visual Studio/2022/BuildTools；未运行 cl；历史 17.14.41 不是本次实测 |
+| Qt MSVC | 包元数据 `6.8.3` | `tools/qt/6.8.3/msvc2022_64`，与 MinGW 隔离 |
+| VTK | 包元数据 `9.7.1` | `tools/thirdparty/vtk-msvc-install`；历史 demo 验证未接主应用；build-msvc.ps1 -Component vtk |
+| Chrono | 包元数据 `10.0.0` | `tools/thirdparty/chrono-msvc-install`；历史独立适配器未接主应用；build-msvc.ps1 -Component chrono |
+| GoogleTest | 包元数据 `1.18.0` | `tools/thirdparty/gtest-install`；科学演示可选，tools/build-sci.ps1 |
+| HDF5 | 头文件 `1.14.6` | `tools/thirdparty/hdf5-install`；历史 MinGW demo，tools/verify/hdf5 |
+| Eigen | 目录 `tools/thirdparty/src/eigen-3.4.1`，Eigen/Version 为 **5.0.1-dev+master** | **身份不符，待核对**。冻结声明仍 3.4.1；使用前恢复固定包或走变更流程并重验，本轮不换包 |
+| vcpkg | 程序 `2026-07-27-98d7cb0cf1f4686a3e43aa5672b6230c1d56bce8`；仓库 HEAD `9e593bb18ea69cc5095e012465dcd675a822ed0d` | `tools/vcpkg`；程序版本、仓库 baseline、port 版本分开记录 |
+| WSL2 Ubuntu | 注册 Ubuntu-24.04、版本 2、停止状态 | 本轮未启动虚拟机 |
+| OpenFOAM | 历史 OpenCFD v2606，`/usr/lib/openfoam/openfoam2606` | **本轮未核实可执行性**；历史 cavity 通路见 tools/cfd/README.md，非默认前提 |
 
-WSL/OpenFOAM 注意：发行版在 `D:\wsl\Ubuntu2404`（仓库外）；`.wslconfig` 用 `networkingMode=mirrored`；
-非 ASCII 路径不能可靠传给 `wsl.exe`，CFD 用例会先把算例落到 ASCII 临时目录
-`%LOCALAPPDATA%\Temp\vehicle-cfd`。
+MSVC 脚本生成的批处理调用裸 cmake/ninja，本机全局 PATH 没有这两个命令。调用可选入口前在当前会话显式补项目工具路径：
 
-## 6. 许可与合规
+```powershell
+$env:PATH = "V:\tools\.venv\Scripts;$env:PATH"
+.\tools\build-msvc.ps1 -Component vtk -ConfigureOnly
+```
 
-依赖许可证见 `tools/versions.json` 各项 `license` 字段（Qt LGPL/GPL、VTK/Chrono BSD、OpenFOAM GPL-3.0、
-Eigen MPL-2.0 等）。正式发行前仍需单独完成依赖许可、部署与安全更新评估；不得下载或提交 BMW/厂家 CAD 资产。
+上述可选命令本轮未执行。Linux 核心命令见 AGENTS.md；普通 Windows 开发不得隐式启动 WSL/CFD 或另装 VM。
+
+## 7. 未具备或未核实的前提
+
+| 工具 | 本轮状态 | 处理 |
+|---|---|---|
+| Bun | PATH 未发现 | 优先用 Node/Python，确需则登记安装验证 |
+| clangd | PATH 未发现，tools/llvm 只发现 format/tidy | 不能把 LSP 当成已具备检查 |
+| OpenCode CLI | PATH 未发现 | opencode.json 不代表已安装程序 |
+| 全局 CMake/Ninja | PATH 未发现 | 使用项目 venv 路径 |
+| 浏览器自动化库、宿主额外 Python/Node 包 | 未作为项目依赖固定或盘点 | agent 可用不代表构建机器普通终端或其他开发机可用 |
+
+PATH 未发现不等于磁盘任何位置都没有；使用前必须提供实际路径、版本与验证。
+
+## 8. 新增依赖记录模板
+
+每次补：日期、任务/用途/原因、旧版、新固定版、来源及安装命令、项目路径、许可、状态（待安装/已安装/已验证/已集成）、版本输出、验证命令和退出码。保留当前失败和身份差异，不用历史成功覆盖。许可标签参考 tools/versions.json；发行再单独核对再分发权，不下载或提交厂家 CAD。
