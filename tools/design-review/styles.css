@@ -13,7 +13,11 @@
   font-synthesis:none;
   font-size:14px;
   line-height:1.6;
-  color-scheme:dark
+  color-scheme:dark;
+}
+/* CJK line-breaking fix (REQ-018 visual QA): keep atomic tokens on one line */
+.nb {
+  white-space:nowrap
 }
 * {
   box-sizing:border-box
