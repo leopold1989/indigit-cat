@@ -6,6 +6,53 @@
 int main() {
     namespace d = vehicle::display;
     try {
+        for (auto profile : {d::BodyProfile::Coupe, d::BodyProfile::Fastback, d::BodyProfile::Track}) {
+            const auto checkProfile = [profile](d::Point p) {
+                const auto e = d::bodyEnvelope(p.x, false, profile);
+                if (std::abs(p.y) > e.halfWidth || p.z > e.top || p.z < e.bottom)
+                    throw std::runtime_error("profile roof/glass/trim outside envelope");
+            };
+            for (int i = 0; i <= 60; ++i)
+                for (int j = 0; j <= 40; ++j) {
+                    const double u = i / 60., v = j / 40.;
+                    checkProfile(d::profileRoofPatch(u, v, profile));
+                    checkProfile(d::profilePoint(d::sedanWindshield(u, v), profile));
+                    checkProfile(d::profilePoint(d::sedanBacklight(u, v), profile));
+                    for (int door : {0, 1})
+                        for (double side : {-1., 1.})
+                            checkProfile(d::profilePoint(d::sedanSideWindow(u, v, door, side), profile));
+                }
+            if (profile == d::BodyProfile::Track)
+                for (const auto& box : d::trackTrimBoxes())
+                    for (double x : {-1., 1.})
+                        for (double y : {-1., 1.})
+                            for (double z : {-1., 1.})
+                                checkProfile(box.center + d::Point{box.halfSize.x * x, box.halfSize.y * y, box.halfSize.z * z});
+            for (int i = 0; i <= 120; ++i)
+                for (int j = 0; j <= 48; ++j) {
+                    const auto p = d::profileBodySurface(-2.35 + 4.7 * i / 120., j / 48., profile);
+                    const auto e = d::bodyEnvelope(p.x, false, profile);
+                    if (std::abs(p.y) > e.halfWidth || p.z > e.top)
+                        throw std::runtime_error("profile mesh outside envelope");
+                }
+            for (const auto wind : {d::Point{-20, 0, 0}, d::Point{20, 0, 0}, d::Point{0, 20, 0}, d::Point{0, -20, 0}, d::Point{-10, 15, 0}}) {
+                d::FlowInput input{wind.x, wind.y, 12, 42, 3, false, profile};
+                const auto lines = d::airflowSegments(input);
+                const auto particles = d::windTunnelParticles(input);
+                if (lines != d::airflowSegments(input) || particles != d::windTunnelParticles(input))
+                    throw std::runtime_error("profile flow not deterministic");
+                for (const auto& x : lines)
+                    if (!d::segmentOutsideBody(x.a, x.b, false, profile))
+                        throw std::runtime_error("profile line intersects shell");
+                for (const auto& x : particles)
+                    if (!d::segmentOutsideBody(x.tail, x.head, false, profile))
+                        throw std::runtime_error("profile particle tail intersects shell");
+                auto changed = input;
+                changed.profile = profile == d::BodyProfile::Coupe ? d::BodyProfile::Track : d::BodyProfile::Coupe;
+                if (input == changed || d::profileRoofPatch(.2, .5, input.profile) == d::profileRoofPatch(.2, .5, changed.profile))
+                    throw std::runtime_error("profile geometry/cache identity unchanged");
+            }
+        }
         const auto covered = [](d::Point p, bool internal) {
             const auto e = d::bodyEnvelope(p.x, internal);
             if (std::abs(p.y) > e.halfWidth + 1e-12 || p.z > e.top + 1e-12 || p.z < e.bottom - 1e-12)

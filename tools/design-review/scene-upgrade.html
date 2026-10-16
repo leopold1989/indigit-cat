@@ -10,7 +10,7 @@
 <aside class="info"><section><h2>ENGINEERING / SCOPE</h2><dl><dt>Solver</dt><dd>Not run</dd><dt>Accepted snapshot</dt><dd>None</dd><dt>Shell</dt><dd>C++ surfaces</dd><dt>Provenance</dt><dd>assumed</dd></dl><p>Qt reads accepted snapshots. This preview contains no sample speed, aero force or convergence curves.</p></section><section><h2>PRESSURE / Cp</h2><div class="unavailable">NO DATA</div><p>No CFD field, surface pressure or molecular collision statistics. Smoke is display geometry only.</p></section><section><h2>REVIEW / ARTIFACTS</h2><p>Matte titanium / dark glass<br>Thin LED cues / blue-white smoke</p><p><a href="aero-studio-concept-prompt.txt">Concept image prompt</a><br><a href="../../docs/requirements/REQ-020.md">REQ-020</a> / <a href="../../docs/design/DES-012.md">DES-012</a></p></section></aside></div>
 <footer><span>参数化气流展示 / 非 CFD / 未验证 · 压力 / Cp：缺失，无 CFD 场</span><span>Gravity: world -Z / body and road share -atan(grade)</span></footer>
 <p class="source">The shell and conforming roof are extracted from current C++ sedan helpers / neutralShellGeometry. EV light strips, wheels and trim are proxies. Native Qt glass sorting, interior, curved trim, lighting, dynamic smoke and live HUD require runtime checks. The ImageGen concept is a visual target, not evidence of code fidelity.</p>
-<div class="meta">Combined source SHA256: ffef5f89d17549f5bbac39475a37f5393c9f2480b3bc02a3c4f9554ffd093749 / Regenerate: python tools/export_scene_preview.py</div><p id="diagnostic" class="note"></p>
+<div class="meta">Combined source SHA256: a7d5777a218937826f2cb9daff82382532f01a221840c884fcaf385edd733041 / Regenerate: python tools/export_scene_preview.py</div><p id="diagnostic" class="note"></p>
 <script>
 'use strict';
 const pi=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copySign=(a,b)=>Math.abs(a)*(b<0?-1:1),point=(x,y,z)=>({x,y,z});
@@ -60,6 +60,20 @@ function sedanBodySurface(x,t){
     const ridge = x > 1.02 ? .016 * Math.exp(-Math.pow((Math.abs(y) - .40) / .10, 2)) * Math.sin(pi * clamp((x - 1.02) / 1.33, 0., 1.)) : 0;
     return point(x, y, deck - .048 + .105 * Math.sin(a) + ridge);
 }
+function sedanWindshield(u,v){
+    const x = .42 + .60 * u, lateral = 2 * v - 1;
+    return point(x, lateral * (.69 + .14 * u), (1 - u) * sedanRoof(.42) + u * (sedanDeck(1.02) + .005) + (.026 - .004 * u) * (1 - lateral * lateral));
+}
+function sedanBacklight(u,v){
+    const x = -1.35 + .62 * u, lateral = 2 * v - 1;
+    return point(x, lateral * (.82 - .13 * u), (1 - u) * (sedanDeck(-1.35) + .005) + u * sedanRoof(-.73) + (.022 + .004 * u) * (1 - lateral * lateral));
+}
+function sedanSideWindow(u,v,door,side){
+    const lowX = door == 0 ? -.22 + 1.18 * u : -1.29 + 1.00 * u;
+    const highX = door == 0 ? -.22 + .64 * u : -.73 + .45 * u;
+    const x = lowX * (1 - v) + highX * v;
+    return point(x, side * ((.847 + .005 * Math.sin(pi * u)) * (1 - v) + .691 * v), (sedanDeck(lowX) + .004) * (1 - v) + (sedanRoof(highX) - .025) * v);
+}
 function sourceShell(){
 
         let result=[];
@@ -82,20 +96,15 @@ function sourceShell(){
         });
 
         patch(result, 26, 28, function(u,v) {
-            const x=.42+.60*u,lateral=2*v-1;
-            return point(x,lateral*(.69+.14*u), (1-u)*sedanRoof(.42)+u*(sedanDeck(1.02)+.005)+(.026-.004*u)*(1-lateral*lateral)); }, true);
+            const p=sedanWindshield(u,v); return point(p.x,p.y,p.z); }, true);
         patch(result, 26, 28, function(u,v) {
-            const x=-1.35+.62*u,lateral=2*v-1;
-            return point(x,lateral*(.82-.13*u),(1-u)*(sedanDeck(-1.35)+.005)+u*sedanRoof(-.73)+(.022+.004*u)*(1-lateral*lateral)); }, true);
+            const p=sedanBacklight(u,v); return point(p.x,p.y,p.z); }, true);
         for(const side of [-1., 1.]) {
 
             for (let door = 0; door < 2; ++door)
                 patch(result, 28, 18, function(u,v) {
-                const lowX=door==0 ? -.22+1.18*u : -1.29+1.00*u;
-                const highX=door==0 ? -.22+.64*u : -.73+.45*u;
-                const x=lowX*(1-v)+highX*v;
-                return point(x,side*((.847+.005*Math.sin(pi*u))*(1-v)+.691*v),
-                           (sedanDeck(lowX)+.004)*(1-v)+(sedanRoof(highX)-.025)*v); }, true, side > 0);
+                    const p=sedanSideWindow(u,v,door,side);
+                    return point(p.x,p.y,p.z); }, true, side > 0);
         }
         for(const x of [-2.35, 2.35])
             patch(result, 16, 48, function(u,v) {

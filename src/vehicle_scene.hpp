@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vehicle/extended.hpp"
+#include "pressure_surface_import.hpp"
 
 #include <QOpenGLWidget>
 #include <QPointF>
@@ -33,6 +34,11 @@ class VehicleScene : public QOpenGLWidget {
     std::vector<double> renderTimesMs; // paintGL CPU duration, ms
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
+    bool showPowerInspector = false, showPressure = true;
+    vehicle::display::BodyProfile bodyProfile = vehicle::display::BodyProfile::Fastback;
+    void importPressure(const QString& path);
+    void clearPressure(const QString& reason = QStringLiteral("局部压力：缺失"));
+    QString pressureSummary();
     bool windTunnel = false; // display mode only; accepted solver state unchanged
     int airflowDensity = 1;  // bounded display density, never a physical input
     double crossWindMps = 0; // frozen body +Y air input (flat-road layer)
@@ -68,6 +74,16 @@ class VehicleScene : public QOpenGLWidget {
     void releaseGL();
     QWidget* hud_ = nullptr;
     bool glReady_ = false;
+    std::shared_ptr<const ImportedPressure> pressure_;
+    QString pressureStatus_ = QStringLiteral("局部压力：缺失");
+    struct PressureVertex {
+        float x, y, z, r, g, b;
+    };
+    std::vector<PressureVertex> pressureVertices_;
+    void checkPressureCompatibility();
+    void drawPressure() const;
+    void drawPowerInspector();
+    QRect powerInspectorRect() const;
     double azimuthDeg_ = -38;
     double elevationDeg_ = 22;
     double distanceM_ = 8.4;

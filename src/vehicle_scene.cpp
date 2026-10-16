@@ -404,22 +404,17 @@ const Shell& neutralShellGeometry() {
             const auto p = d::sedanRoofPatch(u, v);
             return Vec{p.x, p.y, p.z};
         });
-        // Windshield and backlight meet the roof and shoulder without a box cap.
+        // Shared pure callbacks are also sampled by the envelope regression.
         patch(result, 26, 28, [](double u, double v) {
-            const double x=.42+.60*u,lateral=2*v-1;
-            return Vec{x,lateral*(.69+.14*u), (1-u)*d::sedanRoof(.42)+u*(d::sedanDeck(1.02)+.005)+(.026-.004*u)*(1-lateral*lateral)}; }, true);
+            const auto p=d::sedanWindshield(u,v); return Vec{p.x,p.y,p.z}; }, true);
         patch(result, 26, 28, [](double u, double v) {
-            const double x=-1.35+.62*u,lateral=2*v-1;
-            return Vec{x,lateral*(.82-.13*u),(1-u)*(d::sedanDeck(-1.35)+.005)+u*d::sedanRoof(-.73)+(.022+.004*u)*(1-lateral*lateral)}; }, true);
+            const auto p=d::sedanBacklight(u,v); return Vec{p.x,p.y,p.z}; }, true);
         for (double side : {-1., 1.}) {
             // Distinct front/rear panes leave an actual opaque B-pillar gap.
             for (int door = 0; door < 2; ++door)
                 patch(result, 28, 18, [=](double u, double v) {
-                const double lowX=door==0 ? -.22+1.18*u : -1.29+1.00*u;
-                const double highX=door==0 ? -.22+.64*u : -.73+.45*u;
-                const double x=lowX*(1-v)+highX*v;
-                return Vec{x,side*((.847+.005*std::sin(pi*u))*(1-v)+.691*v),
-                           (d::sedanDeck(lowX)+.004)*(1-v)+(d::sedanRoof(highX)-.025)*v}; }, true, side > 0);
+                    const auto p=d::sedanSideWindow(u,v,door,side);
+                    return Vec{p.x,p.y,p.z}; }, true, side > 0);
         }
         for (double x : {-2.35, 2.35})
             patch(result, 16, 48, [=](double u, double v) {
@@ -431,8 +426,47 @@ const Shell& neutralShellGeometry() {
     }();
     return shell;
 }
-void drawNeutralTrim(bool electric) {
+const Shell& neutralShellGeometry(vehicle::display::BodyProfile profile) {
+    static const auto profiles = [] {
+        std::array<Shell, 3> result;
+        for (int i = 0; i < 3; ++i) {
+            auto& shell = result[i];
+            shell = neutralShellGeometry();
+            if (i == static_cast<int>(vehicle::display::BodyProfile::Fastback))
+                continue;
+            for (auto& face : shell) {
+                Vec center{};
+                for (auto& v : face.vertices) {
+                    const vehicle::display::Point original{v.position[0], v.position[1], v.position[2]};
+                    const auto transform = [i](vehicle::display::Point p) { return vehicle::display::profilePoint(p, static_cast<vehicle::display::BodyProfile>(i)); };
+                    const auto p = transform(original);
+                    // Cofactor transform preserves the authored smooth normals
+                    // and their orientation, including reversed glass patches.
+                    constexpr double epsilon = 1e-5;
+                    const auto dx = (transform(original + vehicle::display::Point{epsilon, 0, 0}) - transform(original - vehicle::display::Point{epsilon, 0, 0})) * (.5 / epsilon);
+                    const auto dy = (transform(original + vehicle::display::Point{0, epsilon, 0}) - transform(original - vehicle::display::Point{0, epsilon, 0})) * (.5 / epsilon);
+                    const auto dz = (transform(original + vehicle::display::Point{0, 0, epsilon}) - transform(original - vehicle::display::Point{0, 0, epsilon})) * (.5 / epsilon);
+                    const auto nv = vehicle::pressure::cross(dy, dz) * v.normal[0] + vehicle::pressure::cross(dz, dx) * v.normal[1] + vehicle::pressure::cross(dx, dy) * v.normal[2];
+                    const auto n = unit({nv.x, nv.y, nv.z});
+                    v.normal[0] = static_cast<float>(n.x);
+                    v.normal[1] = static_cast<float>(n.y);
+                    v.normal[2] = static_cast<float>(n.z);
+                    v.position[0] = static_cast<float>(p.x);
+                    v.position[1] = static_cast<float>(p.y);
+                    v.position[2] = static_cast<float>(p.z);
+                    center = center + Vec{p.x, p.y, p.z} * .25;
+                }
+                face.center = center;
+            }
+        }
+        return result;
+    }();
+    return profiles[std::clamp(static_cast<int>(profile), 0, 2)];
+}
+void drawNeutralTrim(bool electric, vehicle::display::BodyProfile profile = vehicle::display::BodyProfile::Fastback) {
     namespace d = vehicle::display;
+    const auto transform = [profile](Vec p) { const auto v=d::profilePoint({p.x,p.y,p.z},profile);return Vec{v.x,v.y,v.z}; };
+    const auto width = [profile](double x) { return d::profilePoint({x, d::sedanWidth(x), .9}, profile).y; };
     const Color satin{.34f, .40f, .45f}, lamp{.81f, .89f, .94f}, rearLamp{.56f, .055f, .045f};
     box({2.405, 0, .24}, {.018, .84, .024}, dark);
     box({2.368, 0, .335}, {.030, .88, .092}, dark);
@@ -472,21 +506,21 @@ void drawNeutralTrim(bool electric) {
     for (int fin = -3; fin <= 3; ++fin)
         box({-2.378, fin * .12, .265}, {.022, .010, .072}, satin);
     for (double side : {-1., 1.}) {
-        roundedHousing({0, side * (d::sedanWidth(0) + .012), .268}, {.92, .030, .040}, dark);
-        box({0, side * (d::sedanWidth(0) + .020), .232}, {1.05, .010, .018}, dark);
+        roundedHousing({0, side * (width(0) + .012), .268}, {.92, .030, .040}, dark);
+        box({0, side * (width(0) + .020), .232}, {1.05, .010, .018}, dark);
         for (double x : {-1.4, 1.4}) {
             std::array<Vec, 49> arch;
             for (std::size_t i = 0; i < arch.size(); ++i) {
                 const double angle = pi * i / (arch.size() - 1);
                 const double xx = x + .465 * std::cos(angle);
-                arch[i] = {xx, side * (d::sedanWidth(xx) + .008), .35 + .465 * std::sin(angle)};
+                arch[i] = {xx, side * (width(xx) + .008), .35 + .465 * std::sin(angle)};
             }
             lineStrip(arch.data(), arch.size(), satin, 1.8f);
             std::array<Vec, 49> flare;
             for (std::size_t i = 0; i < flare.size(); ++i) {
                 const double angle = pi * i / (flare.size() - 1);
                 const double xx = x + .478 * std::cos(angle);
-                flare[i] = {xx, side * (d::sedanWidth(xx) + .020), .345 + .478 * std::sin(angle)};
+                flare[i] = {xx, side * (width(xx) + .020), .345 + .478 * std::sin(angle)};
             }
             lineStrip(flare.data(), flare.size(), satin, 1.0f);
         }
@@ -495,37 +529,44 @@ void drawNeutralTrim(bool electric) {
             const double x = 1.30 - 3.10 * i / (character.size() - 1);
             const double rise = .12 * std::clamp((1.30 - x) / 2.8, 0., 1.);
             const double bow = .012 * std::exp(-std::pow((x + 1.78) / .24, 2));
-            character[i] = {x, side * (d::sedanWidth(x) + .013 + bow), d::sedanArchBottom(x) + .28 + rise};
+            character[i] = {x, side * (width(x) + .013 + bow), d::sedanArchBottom(x) + .28 + rise};
         }
         lineStrip(character.data(), character.size(), satin, 1.4f);
-        roundedHousing({1.63, side * (d::sedanWidth(1.63) + .024), .72}, {.105, .010, .052}, dark);
-        box({1.66, side * (d::sedanWidth(1.63) + .027), .72}, {.008, .006, .044}, satin);
-        box({1.58, side * (d::sedanWidth(1.63) + .027), .72}, {.008, .006, .044}, satin);
+        roundedHousing({1.63, side * (width(1.63) + .024), .72}, {.105, .010, .052}, dark);
+        box({1.66, side * (width(1.63) + .027), .72}, {.008, .006, .044}, satin);
+        box({1.58, side * (width(1.63) + .027), .72}, {.008, .006, .044}, satin);
         std::array<Vec, 81> shoulder;
         for (std::size_t i = 0; i < shoulder.size(); ++i) {
             const double x = -2.22 + 4.44 * i / (shoulder.size() - 1);
-            shoulder[i] = {x, side * (d::sedanWidth(x) + .006), d::sedanDeck(x) - .047};
+            shoulder[i] = {x, side * (width(x) + .006), d::sedanDeck(x) - .047};
         }
         lineStrip(shoulder.data(), shoulder.size(), satin, 1.2f);
         for (double x : {-.29, .94, -1.00}) {
             const double bottom = d::sedanArchBottom(x) + .045;
-            const Vec seam[]{{x, side * (d::sedanWidth(x) + .009), bottom}, {x, side * (d::sedanWidth(x) + .010), .89}, {x - .025, side * .855, .986}};
+            const Vec seam[]{{x, side * (width(x) + .009), bottom}, {x, side * (width(x) + .010), .89}, {x - .025, side * .855, .986}};
             lineStrip(seam, 3, dark, 1.3f);
         }
         for (double x : {.05, -.76})
             if (!electric || x > 0)
-                roundedHousing({x, side * (d::sedanWidth(x) + .019), .876}, {.091, .014, .014}, satin);
+                roundedHousing({x, side * (width(x) + .019), .876}, {.091, .014, .014}, satin);
         cylinder({.72, side * .87, 1.03}, {.64, side * 1.05, 1.10}, .022, dark, 14);
         roundedHousing({.61, side * 1.105, 1.115}, {.125, .100, .058}, neutralPaint);
         box({.50, side * 1.105, 1.115}, {.009, .080, .038}, satin, 90);
-        cylinder({-.255, side * .855, .995}, {-.255, side * .694, 1.445}, .023, dark, 12);
-        const Vec upper[]{{-1.32, side * .831, 1.002}, {-.73, side * .696, 1.443}, {.42, side * .696, 1.443}, {1.02, side * .838, 1.010}};
+        cylinder(transform({-.255, side * .855, .995}), transform({-.255, side * .694, 1.445}), .023, dark, 12);
+        const Vec upper[]{transform({-1.32, side * .831, 1.002}), transform({-.73, side * .696, 1.443}), transform({.42, side * .696, 1.443}), transform({1.02, side * .838, 1.010})};
         lineStrip(upper, 4, dark, 3.0f);
     }
     // Roof is the actual curved shell patch, not a 3.24 m floating trim box.
     if (electric)
         box({-2.379, 0, .827}, {.008, .74, .009}, rearLamp, 64);
-    roundedHousing({-.62, 0, d::sedanRoof(-.62) + .028}, {.115, .026, .032}, dark);
+    roundedHousing(transform({-.62, 0, d::sedanRoof(-.62) + .028}), {.115, .026, .032}, dark);
+    if (profile == d::BodyProfile::Track) {
+        const auto boxes = d::trackTrimBoxes();
+        for (std::size_t i = 0; i < boxes.size(); ++i) {
+            const auto& b = boxes[i];
+            box({b.center.x, b.center.y, b.center.z}, {b.halfSize.x, b.halfSize.y, b.halfSize.z}, i == 1 || i == 2 ? metal : dark);
+        }
+    }
 }
 void drawMesh(const MeshVertex* vertices, std::size_t count) {
     glEnableClientState(GL_VERTEX_ARRAY);
@@ -834,6 +875,20 @@ void drawStructure(bool electric, bool awd) {
     if (electric) {
         box({-.10, 0, .38}, {1.28, .56, .065}, {.20f, .39f, .45f});
         cylinder({-1.39, -.28, .43}, {-1.39, .28, .43}, .16, {.29f, .46f, .54f}, 24);
+        for (int module = 0; module < 8; ++module) {
+            const double x = -1.18 + module * .30;
+            box({x, 0, .452}, {.006, .54, .008}, dark);
+            for (double y : {-.50, .50})
+                cylinder({x, y, .458}, {x, y, .474}, .014, metal, 8);
+        }
+        roundedHousing({-1.10, .40, .62}, {.21, .17, .09}, metal);
+        for (int rib = 0; rib < 10; ++rib)
+            box({-1.28 + rib * .04, .40, .716}, {.009, .15, .012}, dark);
+        for (double side : {-1., 1.}) {
+            hose({{-.85, side * .47, .50}, {-1.05, side * .54, .58}, {-1.35, side * .31, .59}}, .018, {.95f, .31f, .035f});
+            roundedHousing({-1.05, side * .54, .58}, {.045, .030, .030}, dark);
+            hose({{-1.33, side * .30, .47}, {-1.50, side * .48, .48}, {.8, side * .57, .44}}, .013, {.10f, .42f, .54f});
+        }
     } else {
         // Longitudinal inline-six crankcase + cylinder bank and layered cover.
         roundedHousing({1.11, 0, .60}, {.54, .215, .135}, {.40f, .46f, .49f});
@@ -851,6 +906,22 @@ void drawStructure(bool electric, bool awd) {
         roundedHousing({1.11, 0, .892}, {.495, .183, .028}, {.29f, .35f, .40f});
         for (double y : {-.085, 0., .085})
             cylinder({.72, y, .924}, {1.48, y, .924}, .008, metal, 12);
+        // Cached original harness/coil connectors, rail clips and service bolts.
+        hose({{.55, .24, .86}, {.66, .26, .94}, {1.55, .26, .94}, {1.68, .43, .80}}, .012, {.14f, .18f, .21f});
+        for (int i = 0; i < 6; ++i) {
+            const double x = .66 + i * .18;
+            roundedHousing({x, .13, .938}, {.038, .032, .018}, dark);
+            hose({{x, .25, .94}, {x, .20, .955}, {x, .13, .955}}, .008, {.22f, .35f, .39f});
+            box({x, .26, .948}, {.009, .023, .009}, metal);
+            for (double y : {-.18, .18})
+                cylinder({x, y, .923}, {x, y, .940}, .012, metal, 6);
+        }
+        for (double side : {-1., 1.}) {
+            box({1.65, side * .57, .45}, {.11, .042, .024}, metal);
+            for (double x : {1.58, 1.72})
+                cylinder({x, side * .57, .47}, {x, side * .57, .485}, .015, dark, 6);
+            torus({1.73, side * .58, .81}, {1, 0, 0}, .043, .005, metal, 20, 6);
+        }
         cylinder({1.50, .11, .927}, {1.50, .11, .942}, .030, dark, 16);
         for (double x : {.86, 1.39}) {
             torus({x, -.435, .68}, {0, 1, 0}, .080, .036, {.51f, .47f, .42f}, 32, 12);
@@ -1287,7 +1358,7 @@ QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
 void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
              const std::optional<vehicle::ExtendedSnapshot>& ext, bool electric,
              bool thermal, bool airflow, bool structure, double relativeSpeed,
-             bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection) {
+             bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection, bool inspector, bool pressure) {
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
     font.setPointSizeF(9);
@@ -1306,7 +1377,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
 #endif
     p.setFont(font);
     p.setPen(QColor("#9eb9ce"));
-    p.drawText(24, 56, QStringLiteral("非 CFD / 未验证 · 压力 / Cp：缺失 · 分子碰撞：不可用"));
+    p.drawText(24, 56, QStringLiteral("参数化气流 / 非 CFD / 未验证 · 整车下压力 / Cp：缺失"));
     p.setPen(QColor("#f3c47b"));
     p.drawText(24, 74, s.roadGrade != 0 ? QStringLiteral("assumed / unvalidated · 恒坡 %1% · 前向域约束，不模拟倒溜；沿坡 t / 法向 n / 世界 Z").arg(s.roadGrade * 100, 0, 'f', 1) : ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
                                                                                                                                                                                         : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
@@ -1322,8 +1393,8 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
         p.drawText(24, 103, (tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) + QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1));
     }
     p.setPen(QColor("#92abba"));
-    p.drawText(24, 119, QStringLiteral("烟丝路径为显示几何 · 无压力场"));
-    if (structure) {
+    p.drawText(24, 119, QStringLiteral("烟丝为显示几何 · 局部压力输入见工况面板"));
+    if (structure && !inspector) {
         p.setPen(QColor("#f3c47b"));
         const bool dynamicMechanical = ext && !ext->gearIndexApplicable &&
                                        !std::holds_alternative<vehicle::FuelNotSelected>(ext->fuel);
@@ -1350,23 +1421,24 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
 
     if (thermal) {
         const int tw = 240;
-        const int ty = 114;
-        panel(p, {static_cast<double>(w - tw - 12), static_cast<double>(ty),
+        const int ty = inspector ? 148 : 114;
+        const int tx = inspector ? 24 : w - tw;
+        panel(p, {static_cast<double>(tx - 12), static_cast<double>(ty),
                   static_cast<double>(tw), 130});
         p.setPen(QColor("#d9eaf5"));
-        p.drawText(w - tw, ty + 19, QStringLiteral("THERMAL · 快照读数 / 教学色标"));
-        p.drawText(w - tw, ty + 40, QStringLiteral("前轴轮胎  ") + (ext ? temperatureText(ext->axles[0].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
-        p.drawText(w - tw, ty + 60, QStringLiteral("后轴轮胎  ") + (ext ? temperatureText(ext->axles[1].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
-        p.drawText(w - tw, ty + 80, QStringLiteral("发动机  ") + (ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("不支持 / 固定地图非热解") : electric ? QStringLiteral("不可用 / EV (无 ICE)")
-                                                                                                                                                        : ext        ? temperatureText(ext->engineTemperatureK)
-                                                                                                                                                                     : QStringLiteral("不可用 / no thermal model")));
+        p.drawText(tx, ty + 19, QStringLiteral("THERMAL · 快照读数 / 教学色标"));
+        p.drawText(tx, ty + 40, QStringLiteral("前轴轮胎  ") + (ext ? temperatureText(ext->axles[0].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
+        p.drawText(tx, ty + 60, QStringLiteral("后轴轮胎  ") + (ext ? temperatureText(ext->axles[1].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
+        p.drawText(tx, ty + 80, QStringLiteral("发动机  ") + (ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("不支持 / 固定地图非热解") : electric ? QStringLiteral("不可用 / EV (无 ICE)")
+                                                                                                                                                    : ext        ? temperatureText(ext->engineTemperatureK)
+                                                                                                                                                                 : QStringLiteral("不可用 / no thermal model")));
         for (int i = 0; i < 70; ++i) {
             const double k = 293.15 + 80. * i / 69;
-            p.fillRect(QRectF(w - tw + i * 3, ty + 90, 3, 5), qcolor(temperatureColor(k)));
+            p.fillRect(QRectF(tx + i * 3, ty + 90, 3, 5), qcolor(temperatureColor(k)));
         }
         p.setPen(QColor("#b7cddd"));
-        p.drawText(w - tw, ty + 110, ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("胎 20 / 60 / 100 °C · 无发动机热解") : QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C"));
-        p.drawText(w - tw, ty + 124, QStringLiteral("色环/等值线非发光、烟气或安全阈值"));
+        p.drawText(tx, ty + 110, ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("胎 20 / 60 / 100 °C · 无发动机热解") : QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C"));
+        p.drawText(tx, ty + 124, QStringLiteral("色环/等值线非发光、烟气或安全阈值"));
         if (validMotion && ext) {
             for (std::size_t axle = 0; axle < 2; ++axle) {
                 const double x = axle == 0 ? wheelX : -wheelX;
@@ -1385,10 +1457,12 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
             }
         }
     }
-    p.setPen(QColor("#d2e1eb"));
-    p.drawText(18, h - 20, QStringLiteral("左拖：环绕 / 高度 · 滚轮：缩放 · 动画只用仿真时间，暂停冻结"));
-    p.setPen(QColor("#9bb3c5"));
-    p.drawText(18, h - 5, QStringLiteral("展示尺寸与照明均为示意，不用于车辆参数、接触载荷或科研验收"));
+    if (!pressure) {
+        p.setPen(QColor("#d2e1eb"));
+        p.drawText(18, h - 20, QStringLiteral("左拖：环绕 / 高度 · 滚轮：缩放 · 动画只用仿真时间，暂停冻结"));
+        p.setPen(QColor("#9bb3c5"));
+        p.drawText(18, h - 5, QStringLiteral("展示尺寸与照明均为示意，不用于车辆参数、接触载荷或科研验收"));
+    }
 }
 
 class HudOverlay final : public QWidget {
@@ -1415,6 +1489,12 @@ struct VehicleScene::RenderCache {
     enum List : unsigned { NeutralBody,
                            NeutralIceTrim,
                            NeutralEvTrim,
+                           CoupeBody,
+                           CoupeIceTrim,
+                           CoupeEvTrim,
+                           TrackBody,
+                           TrackIceTrim,
+                           TrackEvTrim,
                            Cabin,
                            Wheel,
                            Caliper,
@@ -1429,7 +1509,8 @@ struct VehicleScene::RenderCache {
 #endif
                            Count };
     GLuint base = 0;
-    std::vector<MeshVertex> neutralOpaque, sorted;
+    std::array<std::vector<MeshVertex>, 3> profileOpaque;
+    std::vector<MeshVertex> sorted;
     std::optional<vehicle::display::FlowInput> lastFlow;
     std::vector<vehicle::display::FlowSegment> flowSegments;
     std::vector<vehicle::display::FlowParticle> flowParticles;
@@ -1438,11 +1519,15 @@ struct VehicleScene::RenderCache {
 #endif
     std::vector<std::size_t> order;
     bool transparentValid = false, lastStructure = false, lastNeutral = false;
+    vehicle::display::BodyProfile lastProfile = vehicle::display::BodyProfile::Fastback;
+    static List profileBody(vehicle::display::BodyProfile p) { return p == vehicle::display::BodyProfile::Coupe ? CoupeBody : p == vehicle::display::BodyProfile::Track ? TrackBody
+                                                                                                                                                                        : NeutralBody; }
+    static List profileTrim(vehicle::display::BodyProfile p, bool electric) { return static_cast<List>(profileBody(p) + (electric ? 2 : 1)); }
     Vec lastEye{}, lastForward{};
 
     bool initialize() {
         const auto& neutral = neutralShellGeometry();
-        const Shell* geometries[]{&neutral,
+        const Shell* geometries[]{&neutral, &neutralShellGeometry(vehicle::display::BodyProfile::Coupe), &neutralShellGeometry(vehicle::display::BodyProfile::Track),
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
                                   &shellGeometry()
 #endif
@@ -1480,9 +1565,10 @@ struct VehicleScene::RenderCache {
             if (!f.window)
                 opaque.insert(opaque.end(), f.vertices.begin(), f.vertices.end());
 #endif
-        for (const auto& f : neutral)
-            if (!f.window)
-                neutralOpaque.insert(neutralOpaque.end(), f.vertices.begin(), f.vertices.end());
+        for (int i = 0; i < 3; ++i)
+            for (const auto& f : neutralShellGeometry(static_cast<vehicle::display::BodyProfile>(i)))
+                if (!f.window)
+                    profileOpaque[i].insert(profileOpaque[i].end(), f.vertices.begin(), f.vertices.end());
         auto compile = [&](List id, auto draw) {
             glNewList(base + id, GL_COMPILE);
             draw();
@@ -1500,12 +1586,12 @@ struct VehicleScene::RenderCache {
         compile(Trim, [] { drawTrim(false); });
         compile(GhostTrim, [] { drawTrim(true); });
 #endif
-        compile(NeutralBody, [&] {
-            material(neutralPaint, 42);
-            drawMesh(neutralOpaque.data(), neutralOpaque.size());
-        });
-        compile(NeutralIceTrim, [] { drawNeutralTrim(false); });
-        compile(NeutralEvTrim, [] { drawNeutralTrim(true); });
+        for (int i = 0; i < 3; ++i) {
+            const auto p = static_cast<vehicle::display::BodyProfile>(i);
+            compile(profileBody(p), [&] { material(neutralPaint,42);drawMesh(profileOpaque[i].data(),profileOpaque[i].size()); });
+            compile(profileTrim(p, false), [p] { drawNeutralTrim(false, p); });
+            compile(profileTrim(p, true), [p] { drawNeutralTrim(true, p); });
+        }
         compile(Cabin, [] { drawCabin(); });
         compile(Wheel, [] { drawWheelGeometry(); });
         compile(Caliper, [] {
@@ -1521,20 +1607,20 @@ struct VehicleScene::RenderCache {
         return glGetError() == GL_NO_ERROR;
     }
     void call(List list) const { glCallList(base + list); }
-    void shell(bool structure, bool neutral, Vec eye, Vec forward) {
+    void shell(bool structure, bool neutral, Vec eye, Vec forward, vehicle::display::BodyProfile profile) {
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         if (!structure)
-            call(neutral ? NeutralBody : Body);
-        const auto& faces = neutral ? neutralShellGeometry() : shellGeometry();
+            call(neutral ? profileBody(profile) : Body);
+        const auto& faces = neutral ? neutralShellGeometry(profile) : shellGeometry();
 #else
         if (!structure)
-            call(NeutralBody);
-        const auto& faces = neutralShellGeometry();
+            call(profileBody(profile));
+        const auto& faces = neutralShellGeometry(profile);
 #endif
         // Mesh-sized retained buffers: no fixed768 overflow and no allocation
         // or normal/geometry recomputation during painting. Only camera/mode
         // changes re-sort; pause and ordinary snapshot updates reuse the order.
-        if (!transparentValid || lastStructure != structure || lastNeutral != neutral ||
+        if (!transparentValid || lastStructure != structure || lastNeutral != neutral || lastProfile != profile ||
             dot(eye - lastEye, eye - lastEye) > 1e-18 ||
             dot(forward - lastForward, forward - lastForward) > 1e-18) {
             std::size_t count = 0;
@@ -1561,6 +1647,7 @@ struct VehicleScene::RenderCache {
             lastForward = forward;
             lastStructure = structure;
             lastNeutral = neutral;
+            lastProfile = profile;
             transparentValid = true;
         }
         glEnable(GL_BLEND);
@@ -1586,6 +1673,153 @@ struct VehicleScene::RenderCache {
     }
     std::vector<Color> colors;
 };
+
+void VehicleScene::clearPressure(const QString& reason) {
+    pressure_.reset();
+    pressureVertices_.clear();
+    pressureStatus_ = reason;
+    update();
+}
+void VehicleScene::checkPressureCompatibility() {
+    if (!pressure_)
+        return;
+    const auto& s = extendedState ? extendedState->motion : state;
+    if (!vehicle::pressure::matches(pressure_->field, bodyProfile, !neutralBody))
+        clearPressure(QStringLiteral("局部压力已失效：外壳/几何声明不匹配，需重新导入"));
+    else if (!std::isfinite(s.roadGrade) || s.roadGrade != 0 || !std::isfinite(s.timeS) || s.timeS < 0 || !std::isfinite(s.speedMps) ||
+             !std::isfinite(s.positionM) || !std::isfinite(s.roadAngleRad) || !std::isfinite(s.wheelAngleRad) ||
+             (extendedState && (!std::isfinite(extendedState->axles[0].wheelAngleRad) || !std::isfinite(extendedState->axles[1].wheelAngleRad))))
+        clearPressure(QStringLiteral("局部压力已失效：坡度或快照无效，需重新导入"));
+}
+void VehicleScene::importPressure(const QString& path) {
+    clearPressure(QStringLiteral("局部压力：读取中"));
+    try {
+        const auto imported = importPressureSurface(path);
+        if (!vehicle::pressure::matches(imported->field, bodyProfile, !neutralBody))
+            throw std::invalid_argument("bodyId/geometryVersion does not match selected public body");
+        std::vector<PressureVertex> vertices;
+        vertices.reserve(imported->field.triangles.size() * 3);
+        for (const auto& t : imported->field.triangles) {
+            const double u = vehicle::pressure::colorFraction(t.pressurePa, imported->result);
+            const float r = static_cast<float>(std::clamp(2 * u - 1., 0., 1.)), g = static_cast<float>(1 - std::abs(2 * u - 1)), b = static_cast<float>(std::clamp(1 - 2 * u, 0., 1.));
+            for (const auto p : {t.a, t.b, t.c})
+                vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), r, g, b});
+        }
+        pressureVertices_ = std::move(vertices);
+        pressure_ = imported;
+        pressureStatus_ = QStringLiteral("局部压力已载入 · 声明匹配 / 未验证");
+        checkPressureCompatibility();
+    } catch (const std::exception& e) {
+        clearPressure(QStringLiteral("局部压力导入拒绝：") + QString::fromUtf8(e.what()));
+    }
+    update();
+}
+QString VehicleScene::pressureSummary() {
+    checkPressureCompatibility();
+    const QString missing = QStringLiteral("整车下压力：缺失 · 当前模型未提供垂向气动力 · 黏性载荷/分子碰撞：缺失");
+    if (!pressure_)
+        return pressureStatus_ + '\n' + missing;
+    const auto& f = pressure_->field;
+    const auto& r = pressure_->result;
+    return pressureStatus_ + QStringLiteral("\n导入静态工况 / 与当前求解工况独立：来流 (%1, %2) m/s · 记录 t=%3 s\n局部 Fbody=(%4, %5, %6) N · 导入局部压力向下分量 -Fz=%7 N\nM=(%8, %9, %10) N·m，关于显示基准点 (%11, %12, %13) m\n差压 %14 … %15 Pa · 参考绝对压 %16 Pa · %17 面元\n%18 / 未验证 · 几何声明，未经核验 · %19\n文件 %20 · SHA256 %21\n%22")
+                                 .arg(f.flowXMps, 0, 'g', 6)
+                                 .arg(f.flowYMps, 0, 'g', 6)
+                                 .arg(f.recordedTimeS, 0, 'g', 6)
+                                 .arg(r.forceN.x, 0, 'g', 6)
+                                 .arg(r.forceN.y, 0, 'g', 6)
+                                 .arg(r.forceN.z, 0, 'g', 6)
+                                 .arg(-r.forceN.z, 0, 'g', 6)
+                                 .arg(r.momentNm.x, 0, 'g', 6)
+                                 .arg(r.momentNm.y, 0, 'g', 6)
+                                 .arg(r.momentNm.z, 0, 'g', 6)
+                                 .arg(f.referencePointM.x, 0, 'g', 6)
+                                 .arg(f.referencePointM.y, 0, 'g', 6)
+                                 .arg(f.referencePointM.z, 0, 'g', 6)
+                                 .arg(r.minimumPa, 0, 'g', 6)
+                                 .arg(r.maximumPa, 0, 'g', 6)
+                                 .arg(f.gaugeReferencePa, 0, 'g', 6)
+                                 .arg(f.triangles.size())
+                                 .arg(QString::fromStdString(f.provenance), QString::fromStdString(f.sourceReference), pressure_->fileName, pressure_->sha256, missing);
+}
+void VehicleScene::drawPressure() const {
+    if (!showPressure || !pressure_)
+        return;
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glDisable(GL_LIGHTING);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(-1, -1);
+    glBegin(GL_TRIANGLES);
+    for (const auto& v : pressureVertices_) {
+        glColor3f(v.r, v.g, v.b);
+        glVertex3f(v.x, v.y, v.z);
+    }
+    glEnd();
+    glPopAttrib();
+}
+QRect VehicleScene::powerInspectorRect() const {
+    if (!showPowerInspector || width() < 760 || height() < 420)
+        return {};
+    const int h = std::min(static_cast<int>(height() * .42), height() - 254);
+    return QRect(width() - width() / 3 - 14, 94, width() / 3, h);
+}
+void VehicleScene::drawPowerInspector() {
+    const auto logical = powerInspectorRect();
+    if (logical.isEmpty())
+        return;
+    GLint viewport[4]{}, mode = GL_MODELVIEW;
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    glGetIntegerv(GL_MATRIX_MODE, &mode);
+    const double sx = static_cast<double>(viewport[2]) / width(), sy = static_cast<double>(viewport[3]) / height();
+    const int x = viewport[0] + static_cast<int>(std::lround(logical.x() * sx));
+    const int y = viewport[1] + viewport[3] - static_cast<int>(std::lround((logical.y() + logical.height()) * sy));
+    const int w = static_cast<int>(std::lround(logical.width() * sx)), h = static_cast<int>(std::lround(logical.height() * sy));
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glViewport(x, y, w, h);
+    glScissor(x, y, w, h);
+    glEnable(GL_SCISSOR_TEST);
+    glDepthMask(GL_TRUE);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(-1, 1, -1, 1, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
+    glDisable(GL_BLEND);
+    glColor3f(.035f, .055f, .07f);
+    glBegin(GL_QUADS);
+    glVertex2f(-1, -1);
+    glVertex2f(1, -1);
+    glVertex2f(1, 1);
+    glVertex2f(-1, 1);
+    glEnd();
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    const double aspect = static_cast<double>(w) / std::max(1, h);
+    glFrustum(-.08 * aspect, .08 * aspect, -.08, .08, .15, 30);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    lookAt({3.5, -3.1, 3.2}, {.15, 0, .52});
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_LIGHTING);
+    glEnable(GL_COLOR_MATERIAL);
+    glEnable(GL_NORMALIZE);
+    if (neutralBody)
+        glScaled(1, vehicle::display::neutralWheelY / wheelY, 1);
+    // The exact same cached list is used by the main cutaway above.
+    renderCache_->call(electric ? RenderCache::EvStructure : extendedState && extendedState->gearIndexApplicable ? RenderCache::AwdStructure
+                                                                                                                 : RenderCache::RwdStructure);
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+    glMatrixMode(mode);
+    glPopAttrib();
+}
 
 VehicleScene::VehicleScene(QWidget* parent)
     : QOpenGLWidget(parent),
@@ -1799,7 +2033,8 @@ void VehicleScene::paintGL() {
     const double flowY = mappedFlow && ext ? -ext->mappedAero.relativeY : ext ? crossWindMps - ext->lateralVelocityMps
                                                                               : 0;
     const double relativeTravel = s.positionM - windMps * s.timeS;
-    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, std::clamp(airflowDensity, 1, 3), !neutralBody};
+    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, std::clamp(airflowDensity, 1, 3), !neutralBody, bodyProfile};
+    checkPressureCompatibility();
 
     // QOpenGLWidget already binds its own FBO and sets a physical-pixel viewport
     // for the device pixel ratio. Never bind framebuffer zero or set a logical
@@ -1936,13 +2171,14 @@ void VehicleScene::paintGL() {
             glPopMatrix();
         }
     }
-    renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward));
+    renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
-    renderCache_->call(neutralBody ? (electric ? Cache::NeutralEvTrim : Cache::NeutralIceTrim) : showStructure ? Cache::GhostTrim
-                                                                                                               : Cache::Trim);
+    renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
+                                                                                               : Cache::Trim);
 #else
-    renderCache_->call(electric ? Cache::NeutralEvTrim : Cache::NeutralIceTrim);
+    renderCache_->call(Cache::profileTrim(bodyProfile, electric));
 #endif
+    drawPressure();
     if (showThermal && ext) {
         for (std::size_t axle = 0; axle < 2; ++axle)
             for (double y : {-halfTrack, halfTrack})
@@ -1982,6 +2218,7 @@ void VehicleScene::paintGL() {
     glDisable(GL_FOG);
     glDisable(GL_COLOR_MATERIAL);
     glDisable(GL_NORMALIZE);
+    drawPowerInspector();
     std::array<GLdouble, 16> modelCopy{}, projectionCopy{};
     std::copy_n(model, 16, modelCopy.begin());
     std::copy_n(projection, 16, projectionCopy.begin());
@@ -1989,7 +2226,31 @@ void VehicleScene::paintGL() {
     overlay->setGeometry(rect());
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
-                showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data());
+                showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure);
+        if (const QRect r = powerInspectorRect(); !r.isEmpty()) {
+            painter.save();
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QColor("#62dbe8"));
+            painter.drawRect(r);
+            painter.fillRect(r.adjusted(1, 1, -1, -r.height() + 24), QColor("#102029"));
+            painter.drawText(r.adjusted(8, 0, -4, -r.height() + 24), Qt::AlignVCenter, electric ? QStringLiteral("共享电驱组件 / assumed") : QStringLiteral("共享动力总成 / assumed"));
+            painter.restore();
+        }
+        if (pressure_ && showPressure) {
+            const QRect r(20, height() - 25, 190, 12);
+            QLinearGradient gradient(r.topLeft(), r.topRight());
+            if (pressure_->result.minimumPa == pressure_->result.maximumPa) {
+                gradient.setColorAt(0, QColor("#00ff00"));
+                gradient.setColorAt(1, QColor("#00ff00"));
+            } else {
+                gradient.setColorAt(0, Qt::blue);
+                gradient.setColorAt(.5, Qt::green);
+                gradient.setColorAt(1, Qt::red);
+            }
+            painter.fillRect(r, gradient);
+            painter.setPen(QColor("#e1ecf1"));
+            painter.drawText(QRect(220, height() - 29, width() - 240, 22), Qt::AlignLeft, QStringLiteral("局部差压 %1 … %2 Pa").arg(pressure_->result.minimumPa).arg(pressure_->result.maximumPa));
+        }
     };
     overlay->raise();
     overlay->show();

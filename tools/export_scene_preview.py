@@ -51,7 +51,7 @@ def export():
     js = "const pi=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copySign=(a,b)=>Math.abs(a)*(b<0?-1:1),point=(x,y,z)=>({x,y,z});\n"
     track = re.search(r"neutralWheelY\s*=\s*([\d.]+)", header).group(1)
     js += f"const neutralWheelY={track};\n"
-    for name, args in (("sedanWidth", "x"), ("sedanDeck", "x"), ("sedanArchBottom", "x"), ("sedanRoof", "x"), ("sedanRoofPatch", "u,v"), ("sedanBodySurface", "x,t")):
+    for name, args in (("sedanWidth", "x"), ("sedanDeck", "x"), ("sedanArchBottom", "x"), ("sedanRoof", "x"), ("sedanRoofPatch", "u,v"), ("sedanBodySurface", "x,t"), ("sedanWindshield", "u,v"), ("sedanBacklight", "u,v"), ("sedanSideWindow", "u,v,door,side")):
         start = header.index("{", header.index(name + "("))
         js += f"function {name}({args}){{{translate(balanced(header,start))}}}\n"
     begin = scene.index("static const Shell shell = [] {", scene.index("const Shell& neutralShellGeometry()"))

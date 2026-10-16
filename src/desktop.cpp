@@ -640,6 +640,11 @@ class MainWindow : public QMainWindow {
         auto* viewToggles = new QHBoxLayout;
         views->addLayout(viewModes);
         views->addLayout(viewToggles);
+        bodyProfile_ = new QComboBox;
+        bodyProfile_->addItems({QStringLiteral("COUPE · 独立后肩"), QStringLiteral("FASTBACK · 连续快背"), QStringLiteral("TRACK · 宽肩 / 分流片")});
+        bodyProfile_->setCurrentIndex(1);
+        bodyProfile_->setToolTip(QStringLiteral("原创 assumed 显示外壳；共用内部组件，不改变动力总成、质量、气动系数或冻结实验"));
+        viewModes->addWidget(bodyProfile_);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* bodyLabel = new QLabel(QStringLiteral("车身："));
         bodyStyle_ = new QComboBox;
@@ -660,6 +665,8 @@ class MainWindow : public QMainWindow {
         auto* air = new QCheckBox(QStringLiteral("气流"));
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
+        auto* inspector = new QCheckBox(QStringLiteral("内部观察窗"));
+        viewToggles->addWidget(inspector);
         air->setChecked(true);
         thermal->setChecked(true);
         for (auto* checkbox : {air, thermal, structure})
@@ -703,11 +710,19 @@ class MainWindow : public QMainWindow {
         fuelPanel_->setObjectName("warning");
         right->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
+        connect(bodyProfile_, &QComboBox::currentIndexChanged, this, [this](int index) {
+            scene_->bodyProfile = static_cast<vehicle::display::BodyProfile>(index);
+            scene_->clearPressure(QStringLiteral("局部压力：外壳已切换，需重新导入"));
+            pressureReadout_->setText(scene_->pressureSummary());
+        });
+        connect(inspector, &QCheckBox::toggled, this, [this](bool value) { scene_->showPowerInspector=value;scene_->update(); });
         connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;scene_->update(); });
         connect(flowDensity_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->neutralBody = index == 0;
+            scene_->clearPressure(QStringLiteral("局部压力：内部/公开外形已切换，需重新导入"));
+            pressureReadout_->setText(scene_->pressureSummary());
             scene_->update();
         });
 #endif
@@ -717,6 +732,35 @@ class MainWindow : public QMainWindow {
         // scroll area keeps the entire scene reachable in smaller windows.
         stageLayout->addWidget(scene_, 1);
         right->addWidget(stage, 1);
+        auto* pressureGroup = new QGroupBox(QStringLiteral("局部压力工况 · 只读导入 / 不参与求解"));
+        auto* pressureLayout = new QVBoxLayout(pressureGroup);
+        auto* pressureActions = new QHBoxLayout;
+        auto* importPressure = new QPushButton(QStringLiteral("导入压力 JSON…"));
+        auto* clearPressure = new QPushButton(QStringLiteral("清除"));
+        auto* pressureOverlay = new QCheckBox(QStringLiteral("显示输入面元 / Pa 色标"));
+        pressureOverlay->setChecked(true);
+        pressureActions->addWidget(importPressure);
+        pressureActions->addWidget(clearPressure);
+        pressureActions->addWidget(pressureOverlay);
+        pressureActions->addStretch();
+        pressureLayout->addLayout(pressureActions);
+        pressureReadout_ = new QLabel(scene_->pressureSummary());
+        pressureReadout_->setTextFormat(Qt::PlainText);
+        pressureReadout_->setWordWrap(true);
+        pressureReadout_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        pressureReadout_->setObjectName("forceReadout");
+        pressureReadout_->setToolTip(QStringLiteral("车体显示基准：轴距中点在路面的投影，X前/Y左/Z上，m；并非质心。法向由面元绕序声明向外，未经核验。面元可含任意偏差，不自动贴壳。"));
+        pressureLayout->addWidget(pressureReadout_);
+        right->addWidget(pressureGroup);
+        connect(importPressure, &QPushButton::clicked, this, [this] {
+            const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("导入局部差压面元（静态工况 / 未验证）"), {}, QStringLiteral("Pressure JSON (*.json)"));
+            if (path.isEmpty())
+                return;
+            scene_->importPressure(path);
+            pressureReadout_->setText(scene_->pressureSummary());
+        });
+        connect(clearPressure, &QPushButton::clicked, this, [this] { scene_->clearPressure();pressureReadout_->setText(scene_->pressureSummary()); });
+        connect(pressureOverlay, &QCheckBox::toggled, this, [this](bool checked) { scene_->showPressure=checked;scene_->update(); });
         forces_ = new QLabel;
         forces_->setWordWrap(true);
         forces_->setObjectName("forceReadout");
@@ -1652,6 +1696,7 @@ class MainWindow : public QMainWindow {
         scene_->electric = !session_->isDynamic() && session_->config().powertrain == vehicle::Powertrain::Electric;
         scene_->windMps = session_->isDynamic() ? session_->dynamicConfig().chassis.base.windMps : session_->config().windMps;
         scene_->extendedState = frame.extended;
+        pressureReadout_->setText(scene_->pressureSummary());
         const auto frozenExtended = session_->extendedConfig();
         scene_->crossWindMps = session_->isDynamic() ? session_->dynamicConfig().chassis.crossWindMps : frozenExtended ? frozenExtended->crossWindMps
                                                                                                                        : 0;
@@ -1835,6 +1880,8 @@ class MainWindow : public QMainWindow {
     QComboBox* bodyStyle_;
 #endif
     QComboBox* sceneMode_;
+    QComboBox* bodyProfile_;
+    QLabel* pressureReadout_;
     QComboBox* flowDensity_;
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_, *grade_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
