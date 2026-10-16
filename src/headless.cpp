@@ -1,6 +1,8 @@
 #include "cycle_import.hpp"
 #include "vehicle/manifest.hpp"
 #include "vehicle/dynamic_recording.hpp"
+#include "vehicle/experiment_report.hpp"
+#include "vehicle/paired_experiment.hpp"
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -8,6 +10,7 @@
 #include <iomanip>
 #include <iostream>
 #include <optional>
+#include <set>
 #include <string>
 
 double cycleNumber(std::string_view text, std::string_view option) {
@@ -47,6 +50,7 @@ std::string asciiArgument(const Character* argument) {
 
 template <class Character>
 int run(int argc, Character** argv) {
+    bool reportMode = false;
     try {
         // Scan the entire native argument sequence before help or any old
         // option parser can discard a conflicting new production intent.
@@ -56,11 +60,98 @@ int run(int argc, Character** argv) {
                 ++i;
             return i == token.size() && !value[i];
         };
-        bool dynamicIntent = false, replayIntent = false;
+        bool dynamicIntent = false, replayIntent = false, reportIntent = false, pairedIntent = false;
         for (int i = 1; i < argc; ++i) {
             dynamicIntent |= is(argv[i], "--dynamic-config") ||
                              (is(argv[i], "--model") && i + 1 < argc && is(argv[i + 1], "dynamic"));
             replayIntent |= is(argv[i], "--replay");
+            reportIntent |= is(argv[i], "--report-a") || is(argv[i], "--report-b") || is(argv[i], "--report-html");
+            pairedIntent |= is(argv[i], "--compare-dir") || is(argv[i], "--cda-a-m2") || is(argv[i], "--cda-b-m2") ||
+                            is(argv[i], "--body-a") || is(argv[i], "--body-b");
+        }
+        if (pairedIntent) {
+            vehicle::app::PairRequest request;
+            vehicle::app::Options common;
+            std::filesystem::path directory;
+            std::set<std::string> seen;
+            std::set<std::string> physicalFields;
+            for (int i = 1; i < argc; ++i) {
+                const auto key = asciiArgument(argv[i]);
+                if (!seen.insert(key).second)
+                    throw std::invalid_argument("Duplicate paired option " + key);
+                const auto canonical = key == "--steer" ? "--steer-rad" : key == "--tire-pressure" ? "--tire-pressure-pa"
+                                                                      : key == "--ambient"         ? "--ambient-k"
+                                                                                                   : key;
+                if (!physicalFields.insert(canonical).second ||
+                    (key == "--ambient" && !physicalFields.insert("--road-temperature-k").second))
+                    throw std::invalid_argument("Duplicate paired physical input or alias " + key);
+                if (key == "--output" || key == "--replay" || key.starts_with("--report-") || key == "--perf-report" ||
+                    key.starts_with("--cycle-") || key == "--road-load" || key == "--mass" || key == "--dynamic-config" ||
+                    key == "--stop-after-steps" || key == "--aeromap" || key == "--aero-policy" || key == "--ride-height-m" ||
+                    key == "--drag-area-m2" || key == "--help")
+                    throw std::invalid_argument("Paired mode forbids " + key);
+                if (++i >= argc || !*argv[i] || (argv[i][0] == static_cast<Character>('-') && argv[i][1] == static_cast<Character>('-')))
+                    throw std::invalid_argument("Missing paired value for " + key);
+                if (key == "--compare-dir")
+                    directory = std::filesystem::path(argv[i]);
+                else if (key == "--cda-a-m2")
+                    request.dragAreaAM2 = cycleNumber(asciiArgument(argv[i]), key);
+                else if (key == "--cda-b-m2")
+                    request.dragAreaBM2 = cycleNumber(asciiArgument(argv[i]), key);
+                else if (key == "--body-a")
+                    request.bodyA = asciiArgument(argv[i]);
+                else if (key == "--body-b")
+                    request.bodyB = asciiArgument(argv[i]);
+                else
+                    common.emplace_back(key, asciiArgument(argv[i]));
+            }
+            if (directory.empty() || !seen.contains("--model") || !seen.contains("--cda-a-m2") || !seen.contains("--cda-b-m2"))
+                throw std::invalid_argument("Paired run requires --compare-dir NEW_DIR --model legacy|extended --cda-a-m2 A --cda-b-m2 B");
+            request.common = vehicle::app::parseOptions(common);
+            vehicle::app::PairedExperiment pair(std::move(request));
+            pair.start();
+            while (pair.frame().status == vehicle::RunStatus::Running)
+                pair.advance();
+            if (pair.frame().status != vehicle::RunStatus::Completed)
+                throw std::runtime_error(pair.frame().diagnostic);
+            vehicle::app::exportPairBundle(pair, directory, "cli");
+            std::cout << "Completed paired accepted-journal bundle; scientific_validation=unvalidated; t=" << pair.frame().a.timeS << " s\n";
+            return 0;
+        }
+        if (reportIntent) {
+            reportMode = true;
+            vehicle::app::ExperimentReportRequest request;
+            bool haveA = false, haveB = false, haveOutput = false;
+            for (int i = 1; i < argc; ++i) {
+                const auto option = asciiArgument(argv[i]);
+                if (option != "--report-a" && option != "--report-b" && option != "--report-html")
+                    throw std::invalid_argument("Report mode forbids option " + option);
+                if (++i >= argc || !*argv[i] ||
+                    (argv[i][0] == static_cast<Character>('-') && argv[i][1] == static_cast<Character>('-')))
+                    throw std::invalid_argument("Missing report value for " + option + "; prefix dash-prefixed filenames with ./");
+                const std::filesystem::path path(argv[i]);
+                if (option == "--report-a") {
+                    if (haveA)
+                        throw std::invalid_argument("Duplicate --report-a");
+                    haveA = true;
+                    request.manifestA = path;
+                } else if (option == "--report-b") {
+                    if (haveB)
+                        throw std::invalid_argument("Duplicate --report-b");
+                    haveB = true;
+                    request.manifestB = path;
+                } else {
+                    if (haveOutput)
+                        throw std::invalid_argument("Duplicate --report-html");
+                    haveOutput = true;
+                    request.outputHtml = path;
+                }
+            }
+            if (!haveA || !haveOutput)
+                throw std::invalid_argument("Report requires --report-a manifest [--report-b manifest] --report-html new.html");
+            vehicle::app::writeExperimentReport(request);
+            std::cout << "Offline record report written; integrity/display only; no recomputation or scientific validation performed.\n";
+            return 0;
         }
         if (dynamicIntent) {
             std::filesystem::path config, output;
@@ -121,6 +212,9 @@ int run(int argc, Character** argv) {
                              "difference <= 1e-6)\n"
                              "vehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\n"
                              "vehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\n"
+                             "vehicle_cli --report-a A.csv.manifest.json [--report-b B.csv.manifest.json] --report-html new.html\n"
+                             "vehicle_cli --compare-dir NEW_DIR --model legacy|extended --cda-a-m2 A --cda-b-m2 B [--duration seconds] [--body-a coupe|fastback|track] [--body-b coupe|fastback|track]\n"
+                             "  offline record display only; no recomputation or scientific validation; manifest1/2 only\n"
                              "  wheel-end energy, SI coefficients; no efficiency/regeneration/5-cycle adjustment;\n"
                              "  scientific_validation=unvalidated; cannot combine with simulation/replay options\n";
                 return 0;
@@ -225,7 +319,7 @@ int run(int argc, Character** argv) {
         std::cerr << "Configuration error: " << error.what() << '\n';
         return 2;
     } catch (const std::exception& error) {
-        std::cerr << "Experiment failed; output may be incomplete: " << error.what() << '\n';
+        std::cerr << (reportMode ? "Offline report failed; no new complete report published: " : "Experiment failed; output may be incomplete: ") << error.what() << '\n';
         return 3;
     }
 }

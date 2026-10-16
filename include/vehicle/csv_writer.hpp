@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <locale>
 #include <string>
 
 namespace vehicle::storage {
@@ -12,6 +13,7 @@ namespace vehicle::storage {
 class CsvWriter {
   public:
     CsvWriter(const std::filesystem::path& path, const Config& config) : grade_(config.roadGrade != 0) {
+        stream_.imbue(std::locale::classic());
         stream_.exceptions(std::ios::failbit | std::ios::badbit);
         stream_.open(path, std::ios::out | std::ios::trunc);
         stream_ << std::setprecision(17);

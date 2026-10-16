@@ -1,25 +1,26 @@
-# Agent Skills — Numerical & Physics
+# Agent Skills — Numerical, Physics & Delivery
 
-C++20 vehicle digital-twin 专用 agent skills。目标：扩展 GitHub Copilot CLI，格式遵守 anthropics/skills 开放标准，保持工具无关以便未来迁移 Codex。
+C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵守开放 SKILL.md 约定；工程交付技能可用于其他仿真和科学可视化项目。
 
 ## 发现机制（Discovery）
 
 | 工具 | 仓内位置 | 用户级位置 |
 |---|---|---|
 | GitHub Copilot CLI | `.github/skills/<name>/SKILL.md`（本仓） | `~/.copilot/skills/` |
-| Codex | `.agents/skills/<name>/SKILL.md`（本仓已用目录联接指向 `.github/skills`，随文件同步） | `~/.agents/skills/` |
+| Codex | `.agents/skills/<name>/SKILL.md`（需核对本地发现配置；Git 中的实际文件位于 `.github/skills`） | `~/.agents/skills/` |
 | Claude Code / opencode | `.claude/skills/`、`.opencode/skills/` | 同左 |
 
-本仓清单中的 10 个 skill 已随 Git 文件提供，无需另外下载或全局安装。Copilot CLI 自动发现项目技能；用 `copilot skill list` 检查实际加载及解析错误。新会话加载最新文件，已有会话可 `/restart` 重载。文末外部仓库仅为主题/结构参考，不是待安装依赖。
+下表 skill 文件随 Git 提供，无需另外下载或全局安装；文件存在与工具实际发现是两件事。Copilot CLI 的实际加载及解析错误可用 `copilot skill list` 检查。文末外部仓库仅为主题/结构参考，不是待安装依赖。
 
-**迁移到 Codex**：仓库级发现路径是 `.agents/skills/`（本仓已建目录联接指向 `.github/skills`，无需拷贝，改动自动同步）；用户级是 `~/.agents/skills/`。`.codex/skills/` 属于 `$CODEX_HOME` 下的用户目录，不是仓库级位置。frontmatter 只用标准 6 字段（`name`、`description` 必需；`license`、`compatibility`、`metadata`、`allowed-tools` 可选），不含任何工具专属字段，故文件可原样搬运。
+**本地发现配置**：2026-10-16 核查当前 checkout，未发现 `.agents/skills`；`.gitignore` 忽略 `/.agents/`，历史工作区的目录联接不会随 clone 自动建立。本次不创建或修改工具配置；按实际可用工具的技能清单确认发现状态，也可显式读取下表链接。frontmatter 使用 `name`、`description` 必需字段及受支持的可选字段，技能内容不绑定单一 agent 工具。
 
-在仓库根目录运行 `codex debug prompt-input` 可打印模型实际收到的 skill 列表（含每个 skill 的解析路径）；Codex 从会话启动目录向上扫描 `.agents/skills`，因此以本仓库为工作目录的会话能看到全部 10 个 skill。
+工程现状与本次技能的检查记录见[项目总结](../../docs/PROJECT_SUMMARY.md)。不同工作区的发现配置须分别核实，不能仅凭仓库有文件宣称技能已加载。
 
 ## 清单
 
 | Skill | 用途 | 对应项目红线/门槛 |
 |---|---|---|
+| [simulation-project-delivery](simulation-project-delivery/SKILL.md) | 仿真工程复盘、数据缺失后备方案、版本证据与迭代收口 | 沿用目标工程契约；分开记录源码、运行、科学、交付与商业证据 |
 | `ode-integrator-selection` | 车辆动力学 ODE 积分器选型 | 能量漂移 ≤0.1%/10s、实时比 ≥1 @1ms |
 | `numerical-stability` | CFL/刚度/条件数/失效分诊 | 单位/数学误差 ≤1e-10、NaN/Inf 分诊 |
 | `convergence-study` | Richardson 外推、观测阶、GCI | 末两步收敛 ≤1% |
@@ -36,7 +37,7 @@ C++20 vehicle digital-twin 专用 agent skills。目标：扩展 GitHub Copilot 
 - 文件名为 `SKILL.md`，位于 `skills/<skill-name>/`，`name` 字段 == 目录名（小写连字符，≤64 字符）。
 - `description` 承载全部触发面（第三人称 "Use when..."，触发词前置，≤1024 字符）。
 - 描述含冒号加空格（如 `Triggers: ...`）时，使用 YAML 引号或 `description: >-` 缩进块，不能直接写成未加引号的单行值。
-- 正文：密集技术参考，ASCII 数学放代码块，C++20 片段，只引用本仓真实文件路径。
+- 正文：与任务相关的技术参考或交付方法；数值技能用 ASCII 数学和适用的 C++20 片段，仓库引用使用真实相对路径。
 - 禁止：emoji、营销语、编造引用、非 SI 单位、空泛建议。
 
 ## 版权

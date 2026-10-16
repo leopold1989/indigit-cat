@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <locale>
 #include <string_view>
 
 namespace vehicle::storage {
@@ -13,6 +14,7 @@ class ExtendedCsvWriter {
   public:
     ExtendedCsvWriter(const std::filesystem::path& path, const ExtendedConfig& config)
         : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
+        stream_.imbue(std::locale::classic());
         stream_.exceptions(std::ios::failbit | std::ios::badbit);
         stream_.open(path, std::ios::out | std::ios::trunc);
         const auto& c = config.base;

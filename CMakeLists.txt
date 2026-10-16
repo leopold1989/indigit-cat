@@ -19,7 +19,7 @@ add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
 target_link_libraries(vehicle_aero_import PUBLIC vehicle_core)
 target_include_directories(vehicle_aero_import PUBLIC adapters/aero)
 # Application assembly/recording depends on adapters, never the domain reverse.
-add_library(vehicle_application src/manifest.cpp src/dynamic_application.cpp src/dynamic_recording.cpp
+add_library(vehicle_application src/manifest.cpp src/experiment_report.cpp src/paired_experiment.cpp src/dynamic_application.cpp src/dynamic_recording.cpp
     adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp)
 target_include_directories(vehicle_application PUBLIC adapters/dynamic)
 target_link_libraries(vehicle_application PUBLIC vehicle_core vehicle_aero_import)
@@ -46,7 +46,7 @@ endif()
 if(VEHICLE_DESKTOP)
     find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets OpenGLWidgets)
     find_package(OpenGL REQUIRED)
-    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
+    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
     target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
     target_compile_definitions(vehicle_desktop PRIVATE
         VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>
@@ -112,6 +112,31 @@ endif()
 include(CPack)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(vehicle_paired_tests tests/paired_experiment_tests.cpp)
+    target_link_libraries(vehicle_paired_tests PRIVATE vehicle_application)
+    if(MSVC)
+        target_compile_options(vehicle_paired_tests PRIVATE /utf-8)
+    endif()
+    foreach(name equality swap invalid atomicity lifecycle limits bundle)
+        add_test(NAME paired.${name} COMMAND vehicle_paired_tests ${name})
+    endforeach()
+    add_test(NAME paired.cli COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/paired-cli"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/paired_cli_test.cmake")
+    add_executable(vehicle_experiment_report_tests tests/experiment_report_tests.cpp)
+    target_link_libraries(vehicle_experiment_report_tests PRIVATE vehicle_application)
+    target_compile_definitions(vehicle_experiment_report_tests PRIVATE
+        VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap")
+    if(MSVC)
+        target_compile_options(vehicle_experiment_report_tests PRIVATE /utf-8)
+    endif()
+    foreach(name single schemas comparison statuses degenerate extremes missing_metadata escaping identity malformed paths limits output)
+        add_test(NAME report.${name} COMMAND vehicle_experiment_report_tests ${name})
+    endforeach()
+    add_test(NAME report.cli COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:vehicle_cli>"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/experiment-report-cli"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/experiment_report_cli_test.cmake")
     add_test(NAME data.checksums COMMAND vehicle_data_checksum --root "${CMAKE_CURRENT_SOURCE_DIR}")
     foreach(mode tamper missing malformed)
         add_test(NAME data.${mode} COMMAND "${CMAKE_COMMAND}"
@@ -256,6 +281,15 @@ if(BUILD_TESTING)
     target_include_directories(vehicle_pressure_surface_tests PRIVATE include)
     add_test(NAME pressure.local_surface_integral COMMAND vehicle_pressure_surface_tests)
     if(VEHICLE_DESKTOP)
+        add_test(NAME paired.qt_native COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/paired-qt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/paired_qt_test.cmake")
+        set_tests_properties(paired.qt_native PROPERTIES LABELS "native-qt" TIMEOUT 50)
+        if(WIN32)
+            set_tests_properties(paired.qt_native PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(paired.qt_native PROPERTIES DISABLED TRUE)
+        endif()
         add_executable(vehicle_pressure_import_tests tests/pressure_import_tests.cpp src/pressure_surface_import.cpp src/vehicle_scene.cpp)
         target_include_directories(vehicle_pressure_import_tests PRIVATE src)
         target_link_libraries(vehicle_pressure_import_tests PRIVATE vehicle_application Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)

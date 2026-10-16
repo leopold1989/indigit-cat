@@ -138,6 +138,7 @@ class Sha256 {
             block_[used_++] = static_cast<unsigned char>(bits >> (8 * i));
         compress();
         std::ostringstream out;
+        out.imbue(std::locale::classic());
         for (const auto value : h_)
             out << std::hex << std::setw(8) << std::setfill('0') << value;
         return out.str();

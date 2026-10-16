@@ -1892,6 +1892,22 @@ void VehicleScene::setInspectionView(int view) {
         return;
     }
     update();
+    if (cameraChanged)
+        cameraChanged(cameraState());
+}
+VehicleScene::CameraState VehicleScene::cameraState() const {
+    return {azimuthDeg_, elevationDeg_, distanceM_};
+}
+void VehicleScene::setCameraState(CameraState camera, bool notify) {
+    if (!std::isfinite(camera.azimuthDeg) || !std::isfinite(camera.elevationDeg) || !std::isfinite(camera.distanceM))
+        throw std::invalid_argument("Camera requires finite values");
+    // Includes every existing inspection preset (rear -180, side elevation 6).
+    azimuthDeg_ = std::clamp(camera.azimuthDeg, -180., 180.);
+    elevationDeg_ = std::clamp(camera.elevationDeg, 6., 68.);
+    distanceM_ = std::clamp(camera.distanceM, 5.9, 24.);
+    update();
+    if (notify && cameraChanged)
+        cameraChanged(cameraState());
 }
 void VehicleScene::initializeGL() {
     glReady_ = false;
@@ -2272,6 +2288,8 @@ void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
         lastMouse_ = event->position();
         update();
         event->accept();
+        if (cameraChanged)
+            cameraChanged(cameraState());
     } else
         QOpenGLWidget::mouseMoveEvent(event);
 }
@@ -2282,4 +2300,6 @@ void VehicleScene::wheelEvent(QWheelEvent* event) {
     distanceM_ = std::clamp(distanceM_ * std::exp(-steps * .10), 5.9, 24.);
     update();
     event->accept();
+    if (cameraChanged)
+        cameraChanged(cameraState());
 }

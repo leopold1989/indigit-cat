@@ -4,7 +4,7 @@
 
 ## 运行
 
-本机已安装项目隔离的 Qt 6.8.3 / MinGW 13.1.0、CMake 3.31.6 和 Ninja。重新打开窗口：
+参考构建机已安装项目隔离的 Qt 6.8.3 / MinGW 13.1.0、CMake 3.31.6 和 Ninja（见环境清单）；其他 clone 不能据此假定工具已经安装。已有完整环境时重新打开窗口：
 
 ```powershell
 .\tools\run.ps1
@@ -48,7 +48,28 @@ GUI 和 CLI 共用 `vehicle::Experiment`（旧版）或 `ExtendedExperiment`（�
 
 CSV 注释记录固定配置、来源 `assumed`、模型版本、单位、坐标、积分器和未验证状态；每个接受步写入一行。仿真 CLI 必须指定输出文件，错误返回非零，失败的文件可能不完整；GUI 导出要求先暂停，并以临时文件原子提交。
 
-**最小实验清单（ARCHITECTURE §9 子集）**：CLI 与桌面导出都在 CSV 旁写 `<文件>.manifest.json`（共用 `include/vehicle/manifest.hpp` 应用层实现）：模型/CSV schema/版本、冻结的运行选项、步长/积分器/种子/线程、参数来源 `assumed`、CSV 字节数与 SHA-256、执行状态（与科学验证状态 `unvalidated` 分开记录）。`--replay` 先校验 CSV 哈希，再按清单重算并逐列比较（归一化差 = |重算−记录|/列最大绝对值，门槛 1e-6）；这只证明**同环境可复现**，不是科学验证。桌面清单标记 `replayable=false`（交互命令尚未记录为事件）。仍无 HDF5、事件日志、跨平台/跨编译器复现保证。
+**最小实验清单（ARCHITECTURE §9 子集）**：CLI 与桌面导出都在 CSV 旁写 `<文件>.manifest.json`（legacy/extended共用 `include/vehicle/manifest.hpp` 应用层实现）：模型/CSV schema/版本、冻结的运行选项、步长/积分器/种子/线程、参数来源 `assumed`、CSV 字节数与 SHA-256、执行状态（与科学验证状态 `unvalidated` 分开记录）。`--replay` 先校验 CSV 哈希，再按清单重算并逐列比较（归一化差 = |重算−记录|/列最大绝对值，门槛 1e-6）；这只证明**同环境可复现**，不是科学验证。当前桌面legacy/extended记录包含冻结配置、已接受步前缀及审计命令事件，可交给CLI重算；审计事件不是新的求解输入。dynamic使用独立manifest3完整记录契约。仍无完整HDF5实验包或跨平台/跨编译器复现保证。
+
+**离线实验报告（REQ-022，新增源码待参考机验收）**：Qt的“已导出实验 → 单实验 / A/B 报告…”入口读取已保存的A清单，可选B清单，再保存新的HTML文件。报告包括速度/加速度曲线、原始配置差异、来源、模型版本、记录摘要及各自执行/科学状态；不改变正在运行的实验。仅支持legacy/extended manifest1/2，dynamic manifest3明确不支持。报告查看不运行求解器，也不等同`--replay`重算或科学验证。
+
+参考机构建新版本后，可对前述已导出记录执行：
+
+```powershell
+.\build\vehicle_cli.exe --report-a build\electric.csv.manifest.json --report-html build\electric-report.html
+.\build\vehicle_cli.exe --report-a build\electric.csv.manifest.json --report-b build\combustion.csv.manifest.json --report-html build\comparison.html
+```
+
+CSV须与各自清单位于同一目录且内容校核匹配；输出必须是新文件，不覆盖已有报告或输入。报告内嵌CSS/SVG，可离线打开，不需要新增Python/npm包、CDN或PDF工具。输入限额与具体限制见 [REQ-022](docs/requirements/REQ-022.md)；本轮未构建/运行，使用方式不表示原生测试已经通过。
+
+**同动力双车对比（REQ-023，新增源码待参考机验收）**：从主界面“**双车对比 · 当前冻结配置…**”打开独立Qt窗口，复制当前单车会话已冻结的动力与车辆条件；两车使用相同模型、传动、质量、轮胎、初态和输入，只允许基础CdA不同。默认A/B取相同CdA作为对照，可在Ready分别编辑假设值；更换Coupe/Fastback/Track只改变原创显示外壳。两边同一公共接受步完成后才发布，界面显示并排3D视窗、实际时间轴速度曲线及A−B速度/距离差。相同动力配置不意味着运行中的转速、挡位或轮端功率始终相等。
+
+Qt新实验的共同对比时长默认`min(原冻结时长,20秒)`，可在Ready调整；原单车实验保持独立。CLI显式指定共同模型和A/B CdA，例如下面两边使用同一假设燃油动力，CdA仅为人工实验输入，非车型数据：
+
+```powershell
+.\build\vehicle_cli.exe --compare-dir build\body-comparison --model extended --powertrain combustion --cda-a-m2 0.588 --cda-b-m2 0.748 --duration 10
+```
+
+输出目录必须不存在。包内包含真实接受步的`A.csv`、`B.csv`、各自清单、`comparison.html`和最后完成标识`comparison.json`；可分别用既有`--replay`检查两份清单。报告和速度差不签发科学验证结论。支持普通legacy/extended受控直线，dynamic、mapped AeroMap、转向与横风明确拒绝。入口、操作与待运行检查见[双车源码交接](tools/design-review/dual-vehicle-handoff.md)；所选[概念图](tools/design-review/dual-vehicle-concept.png)仅为设计目标，不是Qt运行截图。
 
 ### 循环轮端能量（REQ-003）
 
@@ -236,6 +257,7 @@ copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
 
 | 文档 | 内容 |
 |---|---|
+| [项目推进总结](docs/PROJECT_SUMMARY.md) | 当前证据、推进问题、数据缺失后备方案与优先行动；含可复用交付 skill |
 | `docs/ENVIRONMENT.md` | 全新机器搭建与依赖（原型最小集 + 可选高保真/CFD 工具链） |
 | `docs/NEXT_STEPS.md` | 下一步开发计划（视觉美化、物理接入、CI 等，含负责人/证据/停止条件） |
 | `docs/PHYSICS_AERO_STATUS.md` | 物理与气动的真实性分级（哪些是真实实现、哪些是假设、哪些是纯显示） |

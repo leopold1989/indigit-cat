@@ -7,6 +7,7 @@
 #include <QPointF>
 #include <array>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -60,6 +61,13 @@ class VehicleScene : public QOpenGLWidget {
     // Bounded screenshot/orbit presets: 0 front, 1 rear, 2 high cabin view.
     // Changes presentation only; leaves snapshots and display toggles intact.
     void setInspectionView(int view);
+    struct CameraState {
+        double azimuthDeg, elevationDeg, distanceM;
+        bool operator==(const CameraState&) const = default;
+    };
+    CameraState cameraState() const;
+    void setCameraState(CameraState camera, bool notify = false);
+    std::function<void(CameraState)> cameraChanged;
 
   protected:
     void initializeGL() override;

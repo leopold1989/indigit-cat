@@ -1,8 +1,10 @@
 #include "vehicle/csv_writer.hpp"
 #include "vehicle/extended_csv.hpp"
 #include "vehicle/manifest.hpp"
+#include "vehicle/experiment_report.hpp"
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle_scene.hpp"
+#include "paired_window.hpp"
 #include "vehicle/road.hpp"
 #include "baseline_params.hpp"
 #include "desktop_theme.hpp"
@@ -605,6 +607,34 @@ class MainWindow : public QMainWindow {
             actions->addWidget(button);
         }
         layout->addLayout(actions);
+        auto* report = new QPushButton(QStringLiteral("已导出实验 → 单实验 / A/B 报告…"));
+        report->setToolTip(QStringLiteral("读取本地 legacy / extended 清单与 CSV；不执行重算或科学验证，不改变当前实验。"));
+        left->addWidget(report);
+        auto* compare = new QPushButton(QStringLiteral("双车对比 · 当前冻结配置…"));
+        compare->setObjectName("openPairedComparison");
+        compare->setToolTip(QStringLiteral("从已应用的冻结配置新建独立 A/B 实验；原实验继续保持。仅手动假设 CdA 可不同。"));
+        left->addWidget(compare);
+        connect(compare, &QPushButton::clicked, this, [this] { guarded([this] { openPaired(); }); });
+        connect(report, &QPushButton::clicked, this, [this] {
+            const auto a = QFileDialog::getOpenFileName(this, QStringLiteral("选择已导出的实验 A（必选；manifest 1/2）"), {}, QStringLiteral("Experiment manifest (*.manifest.json);;JSON (*.json)"));
+            if (a.isEmpty())
+                return;
+            const auto b = QFileDialog::getOpenFileName(this, QStringLiteral("选择实验 B（可选；取消则生成单实验报告）"), {}, QStringLiteral("Experiment manifest (*.manifest.json);;JSON (*.json)"));
+            const auto output = QFileDialog::getSaveFileName(this, QStringLiteral("保存新离线报告（已有文件不可覆盖）"), QStringLiteral("experiment-report.html"), QStringLiteral("HTML (*.html)"));
+            if (output.isEmpty())
+                return;
+            try {
+                vehicle::app::ExperimentReportRequest request;
+                request.manifestA = std::filesystem::path(a.toStdWString());
+                if (!b.isEmpty())
+                    request.manifestB = std::filesystem::path(b.toStdWString());
+                request.outputHtml = std::filesystem::path(output.toStdWString());
+                vehicle::app::writeExperimentReport(request);
+                QMessageBox::information(this, QStringLiteral("离线报告已保存"), QStringLiteral("已生成记录查看报告（仅支持 legacy / extended）。\n仅核查记录完整性与显示，未执行重算，未执行科学验证。\n当前实验保持原有运行状态。"));
+            } catch (const std::exception& error) {
+                QMessageBox::warning(this, QStringLiteral("离线报告失败"), QStringLiteral("未生成新的完整报告；已有文件保持原样。\n原因：%1").arg(QString::fromUtf8(error.what())));
+            }
+        });
         auto* import = new QPushButton(QStringLiteral("打开合成动态 JSON…"));
         auto* demo = new QPushButton(QStringLiteral("显式返回演示（保留原控件配置）"));
         left->addWidget(import);
@@ -845,6 +875,52 @@ class MainWindow : public QMainWindow {
         }
     }
     void autostart() { session_->command(SimulationSession::Command::Start); }
+    PairedWindow* openPaired() {
+        if (session_->isDynamic())
+            throw std::invalid_argument("双车对比目前只支持 legacy / extended 直线模型；dynamic 不支持。原会话保持原样。");
+        vehicle::app::RunRequest frozen;
+        frozen.config = session_->config();
+        if (const auto& extended = session_->extendedConfig()) {
+            frozen.extendedModel = true;
+            frozen.extended = *extended;
+        }
+        // Copy only immutable applied configuration. No form controls or
+        // commands cross the window boundary; original worker is unaffected.
+        auto* comparison = new PairedWindow(std::move(frozen), this);
+        comparison->setAttribute(Qt::WA_DeleteOnClose);
+        comparison->show();
+        return comparison;
+    }
+    void pairedSmoke(const QString& directory) {
+        const auto before = session_->snapshot();
+        // Deliberately leave unapplied edits. The child must still inherit
+        // the existing session configuration, and must never start its parent.
+        const double mass = session_->config().massKg;
+        mass_->setValue(mass + 123);
+        auto* child = openPaired();
+        auto* check = new QTimer(this);
+        connect(check, &QTimer::timeout, this, [this, before, mass, directory] {
+            const auto after = session_->snapshot();
+            if (after.timeS != before.timeS || after.speedMps != before.speedMps || after.status != before.status ||
+                session_->config().massKg != mass) {
+                qCritical("paired smoke changed original single-car experiment");
+                QApplication::exit(4);
+            }
+            const auto manifestPath = std::filesystem::path(directory.toStdWString()) / "A.csv.manifest.json";
+            if (std::filesystem::exists(std::filesystem::path(directory.toStdWString()) / "comparison.json")) {
+                try {
+                    const auto child = vehicle::app::parseOptions(vehicle::app::readManifest(manifestPath).options);
+                    if (child.config.massKg != mass)
+                        throw std::runtime_error("comparison inherited unapplied mass edit");
+                } catch (const std::exception& error) {
+                    qCritical("paired original-session smoke: %s", error.what());
+                    QApplication::exit(4);
+                }
+            }
+        });
+        check->start(10);
+        child->smoke(directory);
+    }
     void useLegacy() {
         model_->setCurrentIndex(1);
         resetSession();
@@ -1916,6 +1992,12 @@ int main(int argc, char** argv) {
         MainWindow window;
         window.show();
         const auto arguments = app.arguments();
+        const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");
+        if (pairedSmoke >= 0) {
+            if (pairedSmoke + 1 >= arguments.size())
+                throw std::invalid_argument("--paired-smoke-dir requires a new output directory");
+            window.pairedSmoke(arguments[pairedSmoke + 1]);
+        }
         if (arguments.contains("--legacy"))
             window.useLegacy();
         if (arguments.contains("--electric"))
