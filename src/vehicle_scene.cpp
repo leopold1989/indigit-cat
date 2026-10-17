@@ -1,7 +1,21 @@
+#include "vehicle/smoke_geometry.hpp"
 #include "vehicle_scene.hpp"
 #include "vehicle/display_geometry.hpp"
 #include "vehicle/road.hpp"
 
+#include <QApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QOpenGLFunctions_2_1>
+#include <QOpenGLExtraFunctions>
+#include <QOpenGLFramebufferObject>
+#include <QOpenGLVersionFunctionsFactory>
+#include <QPointer>
+#include <QSaveFile>
+#include <QTimer>
 #include <QFont>
 #include <QMouseEvent>
 #include <QOpenGLContext>
@@ -19,11 +33,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstddef>
 #include <numbers>
 #include <vector>
 
 namespace {
 constexpr double pi = std::numbers::pi_v<double>;
+constexpr double sceneNearPlane = .15, sceneFarPlane = 450;
 constexpr double wheelX = 1.40;
 constexpr double wheelY = 1.00;
 constexpr double wheelZ = 0.35;
@@ -1194,7 +1210,7 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
     glEnd();
     glDisable(GL_LIGHTING);
     glLineWidth(1);
-    color({.20f, .28f, .35f});
+    color({.13f, .19f, .26f});
     glBegin(GL_LINES);
     for (int i = -7; i <= 7; ++i) {
         vertex({static_cast<double>(i), -3.4, .003});
@@ -1607,13 +1623,22 @@ struct VehicleScene::RenderCache {
         return glGetError() == GL_NO_ERROR;
     }
     void call(List list) const { glCallList(base + list); }
-    void shell(bool structure, bool neutral, Vec eye, Vec forward, vehicle::display::BodyProfile profile) {
+    void opaqueShell(bool structure, bool neutral, vehicle::display::BodyProfile profile) const {
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         if (!structure)
             call(neutral ? profileBody(profile) : Body);
-        const auto& faces = neutral ? neutralShellGeometry(profile) : shellGeometry();
 #else
         if (!structure)
+            call(profileBody(profile));
+#endif
+    }
+    void shell(bool structure, bool neutral, Vec eye, Vec forward, vehicle::display::BodyProfile profile, bool opaquePass = true) {
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        if (opaquePass && !structure)
+            call(neutral ? profileBody(profile) : Body);
+        const auto& faces = neutral ? neutralShellGeometry(profile) : shellGeometry();
+#else
+        if (opaquePass && !structure)
             call(profileBody(profile));
         const auto& faces = neutralShellGeometry(profile);
 #endif
@@ -1821,6 +1846,557 @@ void VehicleScene::drawPowerInspector() {
     glPopAttrib();
 }
 
+namespace {
+// Compatibility stacks preserve fixed arrays, textures, materials and lighting;
+// bindings outside those stacks are restored explicitly at the same pass boundary.
+struct SmokeGLScope {
+    QOpenGLFunctions_2_1* f;
+    QOpenGLFunctions* basic;
+    GLint program{}, array{}, element{}, active{}, client{}, read{}, draw{};
+    bool blit = QOpenGLFramebufferObject::hasOpenGLFramebufferBlit();
+    explicit SmokeGLScope(QOpenGLFunctions_2_1* functions) : f(functions), basic(QOpenGLContext::currentContext()->functions()) {
+        glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+        glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &array);
+        glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &element);
+        glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
+        glGetIntegerv(GL_CLIENT_ACTIVE_TEXTURE, &client);
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &draw);
+        read = draw;
+        if (blit)
+            glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+    }
+    ~SmokeGLScope() {
+        if (blit) {
+            basic->glBindFramebuffer(GL_READ_FRAMEBUFFER, read);
+            basic->glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
+        } else
+            basic->glBindFramebuffer(GL_FRAMEBUFFER, draw);
+        glPopClientAttrib();
+        glPopAttrib();
+        basic->glUseProgram(program);
+        basic->glBindBuffer(GL_ARRAY_BUFFER, array);
+        basic->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, element);
+        basic->glActiveTexture(active);
+        f->glClientActiveTexture(client);
+    }
+};
+} // namespace
+
+struct VehicleScene::SmokeRenderResources {
+    struct Vertex {
+        float x, y, z, u, v, opacity, puff;
+    };
+    QPointer<QOpenGLContext> owner;
+    GLuint program = 0, vbo = 0;
+    GLuint depthTexture = 0, depthFbo = 0;
+    GLint viewport[4]{}, attachmentWidth = 0, attachmentHeight = 0, samples = 0;
+    bool depthValid = false, queueSorted = true;
+    unsigned depthGeneration = 0, batches = 0, materialTransitions = 0;
+    struct TransparentItem {
+        double distance;
+        std::uint64_t id;
+        const Face* face;
+        std::size_t offset;
+        int material;
+    };
+    std::vector<TransparentItem> queue;
+    std::vector<Vertex> upload;
+    std::size_t queueLimit = 0;
+    QString reason, shaderLog;
+    bool enhanced = false, fallback = false, stateRestored = true, diagnostic = false;
+    unsigned enhancedDraws = 0, legacyDraws = 0, glError = 0, creates = 0, deletes = 0;
+    std::vector<Vertex> vertices;
+    std::vector<std::uint64_t> quadIds;
+    vehicle::display::SmokeCache cache;
+    vehicle::display::SmokeObstacles obstacles;
+    std::optional<vehicle::display::SmokeSourceIdentity> source;
+
+    void releaseDepth() {
+        if (owner && QOpenGLContext::currentContext() == owner) {
+            auto* f = owner->functions();
+            if (depthFbo) {
+                f->glDeleteFramebuffers(1, &depthFbo);
+                ++deletes;
+            }
+            if (depthTexture) {
+                glDeleteTextures(1, &depthTexture);
+                ++deletes;
+            }
+        }
+        depthTexture = depthFbo = 0;
+        attachmentWidth = attachmentHeight = 0;
+        depthValid = false;
+    }
+    void release() {
+        releaseDepth();
+        if (owner && QOpenGLContext::currentContext() == owner) {
+            auto* f = owner->functions();
+            if (vbo) {
+                f->glDeleteBuffers(1, &vbo);
+                ++deletes;
+            }
+            if (program) {
+                f->glDeleteProgram(program);
+                ++deletes;
+            }
+        } else if (vbo || program) {
+            reason = QStringLiteral("Smoke context lost before cleanup");
+        }
+        vbo = program = 0;
+        vertices.clear();
+        quadIds.clear();
+        queue.clear();
+        upload.clear();
+        enhanced = false;
+    }
+
+    bool initialize(QOpenGLContext* context, bool badShader, bool badLink = false) {
+        owner = context;
+        auto* f = context->functions();
+        const char* vertexSource = R"(#version 120
+varying vec4 smokeData;
+varying float smokeDistance;
+void main() {
+    gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;
+    smokeData = gl_MultiTexCoord0;
+    smokeDistance = -(gl_ModelViewMatrix * gl_Vertex).z;
+}
+)";
+        const char* fragmentSource = R"(#version 120
+varying vec4 smokeData;
+varying float smokeDistance;
+uniform sampler2D opaqueDepth;
+uniform vec4 depthViewport;
+uniform vec2 depthPlanes;
+void main() {
+    float radius = mix(abs(smokeData.y), length(smokeData.xy), smokeData.w);
+    float mask = 1.0 - smoothstep(0.65, 1.0, radius);
+    vec2 uv = (gl_FragCoord.xy - depthViewport.xy) / depthViewport.zw;
+    float zNdc = 2.0 * texture2D(opaqueDepth, uv).r - 1.0;
+    float n = depthPlanes.x, f = depthPlanes.y;
+    float sceneDistance = 2.0 * n * f / (f + n - zNdc * (f - n));
+    float depthFade = clamp((sceneDistance - smokeDistance) / 0.10, 0.0, 1.0);
+    float a = smokeData.z * mask * depthFade;
+    gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * a, a);
+}
+)";
+        const GLuint vs = f->glCreateShader(GL_VERTEX_SHADER), fs = f->glCreateShader(GL_FRAGMENT_SHADER);
+        const auto compile = [&](GLuint shader, const char* text) {
+            if (!shader)
+                return false;
+            f->glShaderSource(shader, 1, &text, nullptr);
+            f->glCompileShader(shader);
+            GLint ok = 0, length = 0;
+            f->glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+            f->glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
+            if (length > 1) {
+                QByteArray log(length, '\0');
+                f->glGetShaderInfoLog(shader, length, nullptr, log.data());
+                shaderLog += QString::fromUtf8(log.constData());
+            }
+            return ok != 0;
+        };
+        const bool vertexOk = compile(vs, vertexSource);
+        const bool fragmentOk = compile(fs, badShader ? "#version 120\nintentional_invalid_shader\n" : badLink ? "#version 120\nvarying vec3 smokeDistance; void main(){gl_FragColor=vec4(smokeDistance,1.0);}"
+                                                                                                               : fragmentSource);
+        GLint linked = 0;
+        if (vertexOk && fragmentOk) {
+            program = f->glCreateProgram();
+            if (program) {
+                ++creates;
+                f->glAttachShader(program, vs);
+                f->glAttachShader(program, fs);
+                f->glLinkProgram(program);
+                GLint length = 0;
+                f->glGetProgramiv(program, GL_LINK_STATUS, &linked);
+                f->glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
+                if (length > 1) {
+                    QByteArray log(length, '\0');
+                    f->glGetProgramInfoLog(program, length, nullptr, log.data());
+                    shaderLog += QString::fromUtf8(log.constData());
+                }
+            }
+        }
+        if (vs)
+            f->glDeleteShader(vs);
+        if (fs)
+            f->glDeleteShader(fs);
+        if (!linked) {
+            reason = QStringLiteral("Smoke GLSL120 compile/link failed");
+            fallback = true;
+            release();
+            return false;
+        }
+        GLint previous = 0;
+        glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previous);
+        f->glGenBuffers(1, &vbo);
+        if (vbo) {
+            ++creates;
+            f->glBindBuffer(GL_ARRAY_BUFFER, vbo);
+            f->glBufferData(GL_ARRAY_BUFFER, 12960 * sizeof(Vertex), nullptr, GL_DYNAMIC_DRAW);
+        }
+        f->glBindBuffer(GL_ARRAY_BUFFER, previous);
+        const GLenum error = glGetError();
+        if (!vbo || error != GL_NO_ERROR) {
+            glError = error;
+            reason = QStringLiteral("Smoke VBO allocation failed: %1").arg(error);
+            fallback = true;
+            release();
+            return false;
+        }
+        vertices.reserve(12960);
+        upload.reserve(12960);
+        quadIds.reserve(2160);
+        return true;
+    }
+
+    bool captureDepth(int failure) {
+        depthValid = false;
+        auto* f = owner->functions();
+        glGetIntegerv(GL_VIEWPORT, viewport);
+        glGetIntegerv(GL_SAMPLES, &samples);
+        const bool resized = attachmentWidth != viewport[2] || attachmentHeight != viewport[3];
+        const auto fail = [&](const QString& message) {
+            reason = message;
+            fallback = true;
+            release();
+            return false;
+        };
+        if (resized) {
+            releaseDepth();
+            if (failure == 4)
+                return fail(QStringLiteral("Smoke depth resize failed (QA injection)"));
+        }
+        if (viewport[2] <= 0 || viewport[3] <= 0)
+            return fail(QStringLiteral("Smoke depth viewport is empty"));
+        f->glActiveTexture(GL_TEXTURE0);
+        if (!depthTexture) {
+            if (failure == 1)
+                return fail(QStringLiteral("Smoke depth texture creation failed (QA injection)"));
+            glGenTextures(1, &depthTexture);
+            if (!depthTexture)
+                return fail(QStringLiteral("Smoke depth texture creation failed"));
+            ++creates;
+            glBindTexture(GL_TEXTURE_2D, depthTexture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, viewport[2], viewport[3], 0,
+                         GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, nullptr);
+            GLint w = 0, h = 0, format = 0;
+            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
+            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
+            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &format);
+            if (glGetError() != GL_NO_ERROR || w != viewport[2] || h != viewport[3] || format != GL_DEPTH24_STENCIL8)
+                return fail(QStringLiteral("Smoke depth texture allocation/format failed"));
+            attachmentWidth = w;
+            attachmentHeight = h;
+            if (failure == 2)
+                return fail(QStringLiteral("Smoke depth FBO creation failed (QA injection)"));
+            f->glGenFramebuffers(1, &depthFbo);
+            if (!depthFbo)
+                return fail(QStringLiteral("Smoke depth FBO creation failed"));
+            ++creates;
+        }
+        GLint source = 0;
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &source);
+        f->glBindFramebuffer(GL_FRAMEBUFFER, depthFbo);
+        f->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, depthTexture, 0);
+        glDrawBuffer(GL_NONE);
+        glReadBuffer(GL_NONE);
+        const bool complete = f->glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+        f->glBindFramebuffer(GL_FRAMEBUFFER, source);
+        if (!complete)
+            return fail(QStringLiteral("Smoke depth FBO is incomplete"));
+        if (failure == 3)
+            return fail(QStringLiteral("Smoke depth resolve failed (QA injection)"));
+        glBindTexture(GL_TEXTURE_2D, depthTexture);
+        if (samples > 0) {
+            if (!QOpenGLFramebufferObject::hasOpenGLFramebufferBlit())
+                return fail(QStringLiteral("Smoke MSAA depth resolve is unavailable"));
+            f->glBindFramebuffer(GL_READ_FRAMEBUFFER, source);
+            f->glBindFramebuffer(GL_DRAW_FRAMEBUFFER, depthFbo);
+            owner->extraFunctions()->glBlitFramebuffer(viewport[0], viewport[1], viewport[0] + viewport[2], viewport[1] + viewport[3],
+                                                       0, 0, attachmentWidth, attachmentHeight, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+            f->glBindFramebuffer(GL_FRAMEBUFFER, source);
+        } else
+            glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, viewport[0], viewport[1], viewport[2], viewport[3]);
+        const auto error = glGetError();
+        if (error != GL_NO_ERROR) {
+            glError = error;
+            return fail(QStringLiteral("Smoke depth copy/resolve failed: %1").arg(error));
+        }
+        depthValid = true;
+        ++depthGeneration;
+        return true;
+    }
+
+    void prepareObstacles(vehicle::display::BodyProfile profile, bool internal, bool electric) {
+        namespace d = vehicle::display;
+        const d::SmokeSourceIdentity identity{profile, internal, electric, 1, 1, 1};
+        if (source == identity)
+            return;
+        source = identity;
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        const auto& shell = internal ? shellGeometry() : neutralShellGeometry(profile);
+#else
+        const auto& shell = neutralShellGeometry(profile);
+#endif
+        std::vector<d::SmokeTriangle> triangles;
+        triangles.reserve(shell.size() * 2);
+        for (const auto& face : shell) {
+            const auto point = [&](int i) {
+                const auto& p = face.vertices[i].position;
+                return d::Point{p[0], p[1], p[2]};
+            };
+            triangles.push_back({point(0), point(1), point(2)});
+            triangles.push_back({point(0), point(2), point(3)});
+        }
+        std::vector<d::SmokeBox> parts;
+        const auto box = [&](d::Point center, d::Point half) { parts.push_back({center - half, center + half}); };
+        const double track = internal ? wheelY : d::neutralWheelY;
+        double radius = .351, halfWidth = .17;
+        for (const auto& section : d::wheelProfile) {
+            radius = std::max(radius, section[0]);
+            halfWidth = std::max(halfWidth, std::abs(section[1]));
+        }
+        for (double x : {-wheelX, wheelX})
+            for (double side : {-1., 1.})
+                box({x, side * track, wheelZ}, x > 0 ? d::Point{std::hypot(radius, halfWidth), std::hypot(radius, halfWidth), radius}
+                                                     : d::Point{radius, halfWidth, radius});
+        for (double side : {-1., 1.}) {
+            box({.62, side * 1.115, 1.11}, internal ? d::Point{.15, .145, .07} : d::Point{.135, .11, .065});
+            box({.68, side * .975, 1.07}, {.065, .14, .055});
+        }
+        if (!internal && profile == d::BodyProfile::Track)
+            for (const auto& trim : d::trackTrimBoxes())
+                box(trim.center, trim.halfSize);
+        obstacles = d::buildSmokeObstacles(triangles, parts, identity);
+    }
+
+    void expand(const vehicle::display::SmokeGeometry& geometry) {
+        vertices.clear();
+        quadIds.clear();
+        GLdouble model[16];
+        glGetDoublev(GL_MODELVIEW_MATRIX, model);
+        const Vec right = unit({model[0], model[4], model[8]});
+        const Vec up = unit({model[1], model[5], model[9]});
+        const Vec view = unit({model[2], model[6], model[10]});
+        const auto point = [](const auto& s) { return Vec{s.center.x, s.center.y, s.center.z}; };
+        const auto append = [&](Vec p, float u, float v, double alpha, bool puff) {
+            vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), u, v,
+                                static_cast<float>(alpha), puff ? 1.f : 0.f});
+        };
+        const auto quad = [&](Vec a, Vec b, Vec c, Vec d, double alphaA, double alphaB, bool puff, std::uint64_t id) {
+            append(a, -1, -1, alphaA, puff);
+            append(b, -1, 1, alphaA, puff);
+            append(c, 1, 1, alphaB, puff);
+            append(a, -1, -1, alphaA, puff);
+            append(c, 1, 1, alphaB, puff);
+            append(d, 1, -1, alphaB, puff);
+            quadIds.push_back(id);
+        };
+        for (const auto& ribbon : geometry.ribbons) {
+            const auto spread = [&](std::size_t i) {
+                const auto first = ribbon.first, last = first + ribbon.count - 1;
+                const Vec tangent = unit(point(geometry.samples[std::min(i + 1, last)]) - point(geometry.samples[i == first ? i : i - 1]));
+                Vec side = cross(view, tangent);
+                if (dot(side, side) < 1e-12)
+                    side = up - tangent * dot(up, tangent);
+                if (dot(side, side) < 1e-12)
+                    side = right - tangent * dot(right, tangent);
+                return unit(side) * geometry.samples[i].halfWidthM;
+            };
+            for (std::size_t i = ribbon.first + 1; i < ribbon.first + ribbon.count; ++i) {
+                const auto& a = geometry.samples[i - 1];
+                const auto& b = geometry.samples[i];
+                const auto sa = spread(i - 1), sb = spread(i);
+                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb, a.opacity, b.opacity, false, a.stableId);
+            }
+        }
+        for (const auto& puff : geometry.puffs) {
+            const Vec center = point(puff), r = right * puff.halfWidthM, u = up * puff.halfWidthM;
+            quad(center - r - u, center - r + u, center + r + u, center + r - u,
+                 puff.opacity, puff.opacity, true, puff.stableId);
+        }
+    }
+};
+
+namespace {
+std::vector<GLint> smokeGLState(QOpenGLFunctions_2_1* f) {
+    std::vector<GLint> state;
+    for (GLenum name : {GL_CURRENT_PROGRAM, GL_ARRAY_BUFFER_BINDING, GL_ELEMENT_ARRAY_BUFFER_BINDING,
+                        GL_ACTIVE_TEXTURE, GL_CLIENT_ACTIVE_TEXTURE, GL_FRAMEBUFFER_BINDING, GL_TEXTURE_BINDING_2D,
+                        GL_BLEND_SRC_RGB, GL_BLEND_DST_RGB, GL_BLEND_SRC_ALPHA, GL_BLEND_DST_ALPHA,
+                        GL_BLEND_EQUATION_RGB, GL_BLEND_EQUATION_ALPHA, GL_DEPTH_FUNC, GL_DEPTH_WRITEMASK,
+                        GL_VERTEX_ARRAY_SIZE, GL_VERTEX_ARRAY_TYPE, GL_VERTEX_ARRAY_STRIDE, GL_VERTEX_ARRAY_BUFFER_BINDING,
+                        GL_TEXTURE_COORD_ARRAY_SIZE, GL_TEXTURE_COORD_ARRAY_TYPE, GL_TEXTURE_COORD_ARRAY_STRIDE,
+                        GL_TEXTURE_COORD_ARRAY_BUFFER_BINDING}) {
+        GLint value = 0;
+        glGetIntegerv(name, &value);
+        state.push_back(value);
+    }
+    for (GLenum name : {GL_BLEND, GL_DEPTH_TEST, GL_LIGHTING, GL_FOG, GL_CULL_FACE, GL_ALPHA_TEST, GL_SCISSOR_TEST,
+                        GL_TEXTURE_2D, GL_VERTEX_ARRAY, GL_NORMAL_ARRAY, GL_COLOR_ARRAY, GL_TEXTURE_COORD_ARRAY})
+        state.push_back(glIsEnabled(name));
+    for (GLenum name : {GL_VIEWPORT, GL_SCISSOR_BOX, GL_COLOR_WRITEMASK}) {
+        GLint value[4];
+        glGetIntegerv(name, value);
+        state.insert(state.end(), value, value + 4);
+    }
+    for (GLenum name : {GL_VERTEX_ARRAY_POINTER, GL_TEXTURE_COORD_ARRAY_POINTER}) {
+        void* pointer = nullptr;
+        f->glGetPointerv(name, &pointer);
+        const auto value = reinterpret_cast<std::uintptr_t>(pointer);
+        state.push_back(static_cast<GLint>(value));
+        state.push_back(static_cast<GLint>(value >> 32));
+    }
+    return state;
+}
+} // namespace
+
+bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
+    auto& r = *smoke_;
+    if (!r.program || !r.vbo) {
+        GLint viewport[4];
+        glGetIntegerv(GL_VIEWPORT, viewport);
+        if (qaBadShader_ || qaBadLink_ || qaDepthFailure_ ||
+            (viewport[2] == r.viewport[2] && viewport[3] == r.viewport[3]) || !r.initialize(context(), false))
+            return false;
+    }
+    r.prepareObstacles(bodyProfile, !neutralBody, electric);
+    const auto& geometry = r.cache.generate(flow, r.obstacles);
+    r.vertices.clear();
+    r.quadIds.clear();
+    if (geometry.status != vehicle::display::SmokeStatus::Ready) {
+        r.reason = QStringLiteral("Smoke geometry status=%1 reason=%2").arg(static_cast<int>(geometry.status)).arg(static_cast<int>(geometry.reason));
+        return false;
+    }
+    r.expand(geometry);
+    auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(context());
+    if (!f || r.vertices.size() > 12960) {
+        r.reason = QStringLiteral("Smoke compatibility functions or vertex budget unavailable");
+        r.fallback = true;
+        r.release();
+        return false;
+    }
+    const auto before = r.diagnostic ? smokeGLState(f) : std::vector<GLint>{};
+    bool captured = false;
+    GLenum error = GL_NO_ERROR;
+    {
+        SmokeGLScope scope(f);
+        captured = r.captureDepth(qaDepthFailure_);
+        if (captured) {
+            GLdouble model[16];
+            glGetDoublev(GL_MODELVIEW_MATRIX, model);
+            const auto distance = [&](Vec p) { return -(model[2] * p.x + model[6] * p.y + model[10] * p.z + model[14]); };
+            r.queue.clear();
+            r.upload.clear();
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+            const auto& faces = neutralBody ? neutralShellGeometry(bodyProfile) : shellGeometry();
+#else
+            const auto& faces = neutralShellGeometry(bodyProfile);
+#endif
+            for (std::size_t i = 0; i < faces.size(); ++i)
+                if (showStructure || faces[i].window)
+                    r.queue.push_back({distance(faces[i].center), i, &faces[i], 0, faces[i].window ? 1 : 2});
+            for (std::size_t i = 0; i < r.quadIds.size(); ++i) {
+                Vec center{};
+                for (int corner : {0, 1, 2, 5}) {
+                    const auto& v = r.vertices[6 * i + corner];
+                    center = center + Vec{v.x, v.y, v.z} * .25;
+                }
+                r.queue.push_back({distance(center), r.quadIds[i] | (std::uint64_t{1} << 63), nullptr, 6 * i, 0});
+            }
+            const auto farther = [](const auto& a, const auto& b) {
+                return a.distance == b.distance ? a.id < b.id : a.distance > b.distance;
+            };
+            std::sort(r.queue.begin(), r.queue.end(), farther);
+            r.queueSorted = r.queue.size() <= r.queueLimit && std::is_sorted(r.queue.begin(), r.queue.end(), farther);
+            for (auto& item : r.queue)
+                if (item.material == 0) {
+                    const auto offset = item.offset;
+                    item.offset = r.upload.size();
+                    r.upload.insert(r.upload.end(), r.vertices.begin() + offset, r.vertices.begin() + offset + 6);
+                }
+            f->glActiveTexture(GL_TEXTURE0);
+            f->glClientActiveTexture(GL_TEXTURE0);
+            glDisable(GL_TEXTURE_2D);
+            f->glBindBuffer(GL_ARRAY_BUFFER, r.vbo);
+            f->glBufferSubData(GL_ARRAY_BUFFER, 0, r.upload.size() * sizeof(SmokeRenderResources::Vertex), r.upload.data());
+            glDisable(GL_FOG);
+            glDisable(GL_CULL_FACE);
+            glDisable(GL_ALPHA_TEST);
+            glDisable(GL_SCISSOR_TEST);
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glEnable(GL_BLEND);
+            f->glBlendEquation(GL_FUNC_ADD);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(GL_FALSE);
+            glEnableClientState(GL_VERTEX_ARRAY);
+            glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+            glVertexPointer(3, GL_FLOAT, sizeof(SmokeRenderResources::Vertex), nullptr);
+            glTexCoordPointer(4, GL_FLOAT, sizeof(SmokeRenderResources::Vertex), reinterpret_cast<void*>(offsetof(SmokeRenderResources::Vertex, u)));
+            r.batches = r.materialTransitions = 0;
+            for (std::size_t first = 0; first < r.queue.size();) {
+                auto last = first + 1;
+                while (last < r.queue.size() && r.queue[last].material == r.queue[first].material)
+                    ++last;
+                ++r.batches;
+                if (first)
+                    ++r.materialTransitions;
+                if (r.queue[first].material == 0) {
+                    f->glUseProgram(r.program);
+                    glDisable(GL_LIGHTING);
+                    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+                    glBindTexture(GL_TEXTURE_2D, r.depthTexture);
+                    f->glUniform1i(f->glGetUniformLocation(r.program, "opaqueDepth"), 0);
+                    f->glUniform4f(f->glGetUniformLocation(r.program, "depthViewport"), r.viewport[0], r.viewport[1], r.viewport[2], r.viewport[3]);
+                    f->glUniform2f(f->glGetUniformLocation(r.program, "depthPlanes"), sceneNearPlane, sceneFarPlane);
+                    glDrawArrays(GL_TRIANGLES, static_cast<GLint>(r.queue[first].offset), static_cast<GLsizei>((last - first) * 6));
+                } else {
+                    f->glUseProgram(0);
+                    glEnable(GL_LIGHTING);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    Color c = r.queue[first].material == 1 ? glass : blue;
+                    c.a = showStructure ? (r.queue[first].material == 1 ? .045f : .085f) : (neutralBody ? .78f : .36f);
+                    material(c, showStructure ? 64 : 108);
+                    glBegin(GL_QUADS);
+                    for (auto i = first; i < last; ++i)
+                        for (const auto& v : r.queue[i].face->vertices) {
+                            glNormal3fv(v.normal);
+                            glVertex3fv(v.position);
+                        }
+                    glEnd();
+                }
+                first = last;
+            }
+            error = glGetError();
+        }
+    }
+    if (r.diagnostic)
+        r.stateRestored = r.stateRestored && before == smokeGLState(f);
+    if (!captured)
+        return false;
+    if (error != GL_NO_ERROR) {
+        r.glError = error;
+        r.reason = QStringLiteral("Smoke VBO draw failed: %1").arg(error);
+        r.fallback = true;
+        r.release();
+        return false;
+    }
+    r.enhanced = true;
+    r.enhancedDraws = 1;
+    r.fallback = false;
+    r.reason.clear();
+    return true;
+}
+
 VehicleScene::VehicleScene(QWidget* parent)
     : QOpenGLWidget(parent),
       renderCache_(std::make_unique<RenderCache>()) {
@@ -1838,18 +2414,741 @@ VehicleScene::VehicleScene(QWidget* parent)
     setFocusPolicy(Qt::StrongFocus);
     setToolTip(QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
+int VehicleScene::tunnelQa(const QStringList& arguments) {
+    const int dirArg = arguments.indexOf("--tunnel-qa-dir"), caseArg = arguments.indexOf("--tunnel-qa-case");
+    if (arguments.size() != 5 || arguments.count("--tunnel-qa-dir") != 1 || arguments.count("--tunnel-qa-case") != 1 ||
+        dirArg < 1 || caseArg < 1 || dirArg + 1 >= arguments.size() || caseArg + 1 >= arguments.size() ||
+        arguments[dirArg + 1].startsWith("--") ||
+        (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation" &&
+         arguments[caseArg + 1] != "matrix" && arguments[caseArg + 1] != "lifecycle" && arguments[caseArg + 1] != "paired" &&
+         arguments[caseArg + 1] != "fallback")) {
+        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback");
+        return 4;
+    }
+    const QDir directory(arguments[dirArg + 1]);
+    if (!QDir().mkpath(directory.absolutePath())) {
+        qCritical("Cannot create tunnel QA directory");
+        return 4;
+    }
+    QFile marker(directory.filePath(".tunnel-qa-owner"));
+    if (QFileInfo::exists(directory.filePath(arguments[caseArg + 1] + ".json")) || !directory.entryList({"*.png"}, QDir::Files).empty() ||
+        !marker.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        qCritical("Tunnel QA requires fresh output; stale or unwritable directory");
+        return 4;
+    }
+    marker.write(arguments.join('\n').toUtf8());
+    marker.close();
+    if (arguments[caseArg + 1] == "depth")
+        return tunnelDepthQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "presentation")
+        return tunnelPresentationQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "matrix")
+        return tunnelMatrixQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "lifecycle")
+        return tunnelLifecycleQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "paired")
+        return tunnelPairedQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "fallback")
+        return tunnelFallbackQa(directory.absolutePath());
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(1200, 850);
+    std::array<std::unique_ptr<VehicleScene>, 3> scenes;
+    vehicle::Experiment experiment(vehicle::Config{});
+    const auto snapshot = experiment.snapshot();
+    for (int i = 0; i < 3; ++i) {
+        scenes[i] = std::make_unique<VehicleScene>(&host);
+        auto& scene = *scenes[i];
+        scene.setProperty("tunnelQa", true);
+        scene.qaBadShader_ = i == 1;
+        scene.setGeometry(host.rect());
+        scene.state = snapshot;
+        scene.windTunnel = true;
+        scene.windMps = -20;
+        scene.airflowDensity = 3;
+        scene.setInspectionView(0);
+        scene.showThermal = false;
+        scene.show();
+    }
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            for (auto& scene : scenes) {
+                scene->raise();
+                require(!scene->grab().isNull() && scene->glReady_ && scene->smoke_, "native GL widget did not initialize");
+            }
+            require(scenes[0]->context()->shareGroup() == scenes[2]->context()->shareGroup(), "QA widgets did not exercise shared namespace");
+            require(scenes[0]->smoke_->program && scenes[2]->smoke_->program &&
+                        scenes[0]->smoke_->program != scenes[2]->smoke_->program && scenes[0]->smoke_->vbo != scenes[2]->smoke_->vbo,
+                    "widgets reused smoke resources");
+            for (int i = 0; i < 3; ++i) {
+                auto& scene = *scenes[i];
+                scene.raise();
+                const auto png = QStringLiteral("shader-%1.png").arg(i);
+                const auto image = scene.grab().toImage();
+                require(!image.isNull() && image.save(directory.filePath(png)), "native PNG write failed");
+                auto& r = *scene.smoke_;
+                require(i == 1 ? (!r.enhanced && r.fallback && !r.enhancedDraws && r.legacyDraws == 3 &&
+                                  r.vertices.empty() && !r.reason.isEmpty() && !r.shaderLog.isEmpty())
+                               : (r.enhanced && !r.fallback && r.enhancedDraws == 1 && !r.legacyDraws && !r.vertices.empty()),
+                        "shader mode/draw counts did not match the real scenario");
+                scene.makeCurrent();
+                auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+                require(f, "GL2.1 functions unavailable");
+                const auto glText = [](GLenum name) { return QString::fromLatin1(reinterpret_cast<const char*>(glGetString(name))); };
+                QJsonObject frame{{"png", png}, {"glVersion", glText(GL_VERSION)}, {"glVendor", glText(GL_VENDOR)}, {"glRenderer", glText(GL_RENDERER)}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glslVersion", glText(GL_SHADING_LANGUAGE_VERSION)}, {"shaderLog", r.shaderLog}, {"reason", r.reason}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"vertices", static_cast<int>(r.vertices.size())}, {"vertexCapacity", static_cast<int>(r.vertices.capacity())}, {"quadIds", static_cast<int>(r.quadIds.size())}, {"stateRestored", r.stateRestored}, {"widget", QString::number(reinterpret_cast<quintptr>(&scene), 16)}, {"context", QString::number(reinterpret_cast<quintptr>(scene.context()), 16)}, {"program", static_cast<int>(r.program)}, {"vbo", static_cast<int>(r.vbo)}, {"frameCount", static_cast<int>(scene.frameCount)}, {"width", image.width()}, {"height", image.height()}, {"dpr", scene.devicePixelRatioF()}, {"snapshotTimeS", snapshot.timeS}, {"snapshotPositionM", snapshot.positionM}, {"flowX", -20}, {"flowY", 0}, {"density", 3}, {"profile", "Fastback"}, {"electric", true}, {"cameraAzimuth", scene.azimuthDeg_}, {"cameraElevation", scene.elevationDeg_}, {"cameraDistanceM", scene.distanceM_}};
+                const GLenum priorError = glGetError();
+                const auto original = r.cache.current();
+                const auto vertices = r.vertices;
+                const auto ids = r.quadIds;
+                const vehicle::display::FlowInput input{-20, 0, snapshot.timeS, snapshot.positionM + 20 * snapshot.timeS, 3, false, scene.bodyProfile};
+                glPushAttrib(GL_ALL_ATTRIB_BITS);
+                glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+                f->glActiveTexture(GL_TEXTURE1);
+                f->glClientActiveTexture(GL_TEXTURE1);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA);
+                glDepthMask(GL_TRUE);
+                const auto dirty = smokeGLState(f);
+                scene.drawSmoke(input);
+                const bool dirtyRestored = dirty == smokeGLState(f);
+                glPopClientAttrib();
+                glPopAttrib();
+                f->glActiveTexture(GL_TEXTURE0);
+                f->glClientActiveTexture(GL_TEXTURE0);
+                frame["dirtyStateRestored"] = dirtyRestored;
+                require(dirtyRestored, "dirty GL state leaked from smoke pass");
+                if (i != 1) {
+                    require(r.cache.current() == original && r.quadIds == ids && r.vertices.size() == vertices.size() &&
+                                std::equal(vertices.begin(), vertices.end(), r.vertices.begin(), [](const auto& a, const auto& b) {
+                                    return a.x == b.x && a.y == b.y && a.z == b.z && a.u == b.u && a.v == b.v && a.opacity == b.opacity && a.puff == b.puff;
+                                }),
+                            "repeated expansion changed vertices or stable IDs");
+                    scene.setInspectionView(2);
+                    scene.grab();
+                    require(r.cache.current() == original, "camera changed pure smoke centers");
+                    scene.setInspectionView(0);
+                    require(scene.grab().toImage() == image, "camera restore or repeat changed native pixels");
+                    frame["repeatAndCameraStable"] = true;
+                }
+                scene.makeCurrent();
+                const auto error = glGetError();
+                frame["glErrorBefore"] = static_cast<int>(priorError);
+                frame["glError"] = static_cast<int>(error ? error : r.glError);
+                require(priorError == GL_NO_ERROR && error == GL_NO_ERROR && r.glError == GL_NO_ERROR, "native diagnostic GL error");
+                const auto program = r.program, vbo = r.vbo;
+                scene.hide();
+                scene.releaseGL();
+                scene.makeCurrent();
+                const bool released = !r.program && !r.vbo && (!program || !f->glIsProgram(program)) && (!vbo || !f->glIsBuffer(vbo));
+                scene.releaseGL();
+                frame["resourcesReleased"] = released && r.creates == r.deletes;
+                frame["resourceCreates"] = static_cast<int>(r.creates);
+                frame["resourceDeletes"] = static_cast<int>(r.deletes);
+                require(released && r.creates == r.deletes, "scoped resource cleanup failed");
+                if (i == 0) {
+                    scenes[2]->makeCurrent();
+                    require(f->glIsProgram(scenes[2]->smoke_->program) && f->glIsBuffer(scenes[2]->smoke_->vbo), "cleanup destroyed peer resources");
+                    scenes[2]->doneCurrent();
+                    frame["peerSurvivedCleanup"] = true;
+                }
+                frames.append(frame);
+            }
+            QSaveFile file(directory.filePath("shader.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "shader"}, {"completed", frames.size()}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "shader JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            qCritical("Tunnel QA failed: %s", error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(10000, &host, [] {
+        qCritical("Tunnel QA timed out");
+        QApplication::exit(5);
+    });
+    return QApplication::exec();
+}
+int VehicleScene::tunnelDepthQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            for (int i = 0; i < 10; ++i) {
+                VehicleScene scene(&host);
+                scene.setProperty("tunnelQa", true);
+                scene.qaDepthFailure_ = i >= 4 && i <= 6 ? i - 3 : 0;
+                scene.qaBadLink_ = i == 9;
+                if (i == 3) {
+                    auto format = scene.format();
+                    format.setSamples(4);
+                    scene.setFormat(format);
+                    scene.showStructure = true;
+                }
+                scene.resize(i == 1 ? 1920 : 1000, i == 1 ? 1080 : 700);
+                scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scene.state.timeS = 2;
+                scene.windTunnel = true;
+                scene.windMps = -20;
+                scene.airflowDensity = 3;
+                scene.showThermal = false;
+                scene.setInspectionView(i == 1 ? 1 : 0);
+                if (i == 2)
+                    scene.setCameraState({-65, 28, 5.9});
+                scene.show();
+                scene.raise();
+                QApplication::processEvents();
+                require(!scene.grab().isNull() && scene.glReady_ && scene.smoke_, "depth widget did not initialize");
+                if (i == 7 || i == 8) {
+                    require(scene.smoke_->depthValid, "resize did not start with valid depth");
+                    scene.qaDepthFailure_ = i == 7 ? 4 : 0;
+                    scene.resize(1920, 1080);
+                    QApplication::processEvents();
+                }
+                const auto png = QStringLiteral("depth-%1.png").arg(i);
+                const auto image = scene.grab().toImage();
+                require(!image.isNull() && image.save(directory.filePath(png)), "depth PNG write failed");
+                auto& r = *scene.smoke_;
+                const bool failure = (i >= 4 && i <= 7) || i == 9;
+                require(failure ? (!r.enhanced && r.fallback && !r.depthValid && !r.depthTexture && !r.depthFbo &&
+                                   !r.enhancedDraws && r.legacyDraws == 3 && !r.reason.isEmpty())
+                                : (r.enhanced && !r.fallback && r.depthValid && r.enhancedDraws == 1 && !r.legacyDraws),
+                        "depth mode/draw/resource state mismatch");
+                require(failure || (r.queueSorted && r.queue.size() <= r.queueLimit && r.materialTransitions > 1),
+                        "transparent queue was not bounded/sorted/interleaved");
+                require(i != 3 || r.samples > 0, "requested MSAA context was not exercised");
+                scene.makeCurrent();
+                auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+                require(f, "depth GL2.1 functions unavailable");
+                const auto glText = [](GLenum name) { return QString::fromLatin1(reinterpret_cast<const char*>(glGetString(name))); };
+                QJsonObject frame{{"case", "depth"}, {"png", png}, {"glVersion", glText(GL_VERSION)}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glText(GL_VENDOR)}, {"glRenderer", glText(GL_RENDERER)}, {"attachmentWidth", r.attachmentWidth}, {"attachmentHeight", r.attachmentHeight}, {"attachmentFormat", "GL_DEPTH24_STENCIL8"}, {"viewportWidth", r.viewport[2]}, {"viewportHeight", r.viewport[3]}, {"logicalWidth", scene.width()}, {"logicalHeight", scene.height()}, {"devicePixelRatio", scene.devicePixelRatioF()}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"shaderLog", r.shaderLog}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"depthGeneration", static_cast<int>(r.depthGeneration)}, {"samples", r.samples}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"queueSorted", r.queueSorted}, {"queueSize", static_cast<int>(r.queue.size())}, {"queueCapacity", static_cast<int>(r.queue.capacity())}, {"queueLimit", static_cast<int>(r.queueLimit)}, {"maxTransparentFaces", static_cast<int>(scene.renderCache_->order.size())}, {"materialTransitions", static_cast<int>(r.materialTransitions)}, {"batches", static_cast<int>(r.batches)}, {"nearPlaneM", sceneNearPlane}, {"farPlaneM", sceneFarPlane}, {"softnessM", .10}};
+                const auto prior = glGetError();
+                {
+                    SmokeGLScope outer(f);
+                    GLuint textures[2]{}, buffers[2]{};
+                    glGenTextures(2, textures);
+                    f->glGenBuffers(2, buffers);
+                    for (int unit = 0; unit < 2; ++unit) {
+                        f->glActiveTexture(GL_TEXTURE0 + unit);
+                        f->glClientActiveTexture(GL_TEXTURE0 + unit);
+                        glBindTexture(GL_TEXTURE_2D, textures[unit]);
+                        glEnable(GL_TEXTURE_2D);
+                        f->glBindBuffer(GL_ARRAY_BUFFER, buffers[unit]);
+                        f->glBufferData(GL_ARRAY_BUFFER, 256, nullptr, GL_STATIC_DRAW);
+                        glVertexPointer(3, GL_FLOAT, 16, reinterpret_cast<void*>(16));
+                        glTexCoordPointer(2, GL_FLOAT, 16, reinterpret_cast<void*>(32));
+                        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+                    }
+                    f->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers[0]);
+                    glEnable(GL_BLEND);
+                    f->glBlendEquationSeparate(GL_FUNC_REVERSE_SUBTRACT, GL_FUNC_SUBTRACT);
+                    f->glBlendFuncSeparate(GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA, GL_ONE);
+                    glDepthMask(GL_TRUE);
+                    glDepthFunc(GL_GREATER);
+                    glDisable(GL_LIGHTING);
+                    glEnable(GL_FOG);
+                    glEnable(GL_CULL_FACE);
+                    glEnable(GL_ALPHA_TEST);
+                    glEnable(GL_SCISSOR_TEST);
+                    glScissor(7, 9, 101, 103);
+                    const auto dirty = smokeGLState(f);
+                    const vehicle::display::FlowInput input{-20, 0, 2, 40, 3, false, scene.bodyProfile};
+                    scene.drawSmoke(input);
+                    frame["dirtyStateRestored"] = dirty == smokeGLState(f);
+                    require(dirty == smokeGLState(f), "depth pass leaked dirty state");
+                    glDeleteTextures(2, textures);
+                    f->glDeleteBuffers(2, buffers);
+                }
+                frame["stateRestored"] = r.stateRestored;
+                const auto error = glGetError();
+                frame["glErrorBefore"] = static_cast<int>(prior);
+                frame["glError"] = static_cast<int>(error ? error : r.glError);
+                require(!prior && !error && !r.glError && r.stateRestored, "depth pass GL error/state leak");
+                const auto texture = r.depthTexture, framebuffer = r.depthFbo, program = r.program, buffer = r.vbo;
+                scene.hide();
+                scene.releaseGL();
+                scene.makeCurrent();
+                const bool released = !r.depthTexture && !r.depthFbo && !r.program && !r.vbo &&
+                                      (!texture || !glIsTexture(texture)) && (!framebuffer || !scene.context()->functions()->glIsFramebuffer(framebuffer)) &&
+                                      (!program || !f->glIsProgram(program)) && (!buffer || !f->glIsBuffer(buffer));
+                scene.releaseGL();
+                frame["resourcesReleased"] = released && r.creates == r.deletes;
+                frame["resourceCreates"] = static_cast<int>(r.creates);
+                frame["resourceDeletes"] = static_cast<int>(r.deletes);
+                require(released && r.creates == r.deletes, "depth resources leaked");
+                frames.append(frame);
+            }
+            QSaveFile file(directory.filePath("depth.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "depth"}, {"completed", frames.size()}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "depth JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            qCritical("Tunnel depth QA failed: %s", error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(10000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+int VehicleScene::tunnelPresentationQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(1200, 850);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            VehicleScene scene(&host);
+            scene.setProperty("tunnelQa", true);
+            scene.resize(1200, 850);
+            scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+            scene.windTunnel = true;
+            scene.windMps = -20;
+            scene.airflowDensity = 3;
+            scene.showThermal = false;
+            scene.setInspectionView(0);
+            scene.show();
+            scene.raise();
+            QApplication::processEvents();
+            require(!scene.grab().isNull() && scene.glReady_ && scene.smoke_, "presentation widget did not initialize");
+
+            struct Shot {
+                int view;
+                double timeS;
+                const char* name;
+                bool nearBody;
+            };
+            const Shot shots[] = {
+                {0, 2, "front-oblique", false},
+                {1, 2, "rear-oblique", false},
+                {2, 2, "top", false},
+                {3, 2, "side", false},
+                {3, 4, "side-t4", false},
+                {3, 2, "near-body", true},
+                {3, 2, "side-repeat", false},
+            };
+            QImage sideAtTwo;
+            for (int i = 0; i < 7; ++i) {
+                const auto& shot = shots[i];
+                scene.state.timeS = shot.timeS;
+                if (shot.nearBody)
+                    scene.setCameraState({-58, 12, 4.4});
+                else
+                    scene.setInspectionView(shot.view);
+                QApplication::processEvents();
+                const auto image = scene.grab().toImage();
+                require(!image.isNull(), "presentation grab failed");
+                const auto png = QStringLiteral("presentation-%1-%2.png").arg(i).arg(shot.name);
+                require(image.save(directory.filePath(png)), "presentation PNG write failed");
+                scene.makeCurrent();
+                auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+                require(f, "presentation GL2.1 functions unavailable");
+                const auto glText = [](GLenum name) {
+                    return QString::fromLatin1(reinterpret_cast<const char*>(glGetString(name)));
+                };
+                const QString glVersion = glText(GL_VERSION), glVendor = glText(GL_VENDOR), glRenderer = glText(GL_RENDERER);
+                const auto error = glGetError();
+                scene.doneCurrent();
+                auto& r = *scene.smoke_;
+                require(r.enhanced && !r.fallback && r.depthValid && r.enhancedDraws == 1 && !r.legacyDraws && r.reason.isEmpty(),
+                        "presentation enhanced state mismatch");
+                require(r.stateRestored && error == GL_NO_ERROR && r.glError == GL_NO_ERROR, "presentation GL state/error");
+                if (i == 3)
+                    sideAtTwo = image;
+                const bool repeatEqual = i != 6 || image == sideAtTwo;
+                QJsonObject frame{{"case", "presentation"}, {"index", i}, {"name", shot.name}, {"view", shot.view}, {"timeS", shot.timeS}, {"nearBody", shot.nearBody}, {"png", png}, {"glVersion", glVersion}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glVendor}, {"glRenderer", glRenderer}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"stateRestored", r.stateRestored}, {"glError", static_cast<int>(error ? error : r.glError)}};
+                if (i == 6)
+                    frame["pauseRepeatEqual"] = repeatEqual;
+                require(repeatEqual, "pause/repeat changed native pixels");
+                frames.append(frame);
+            }
+            const auto texture = scene.smoke_->depthTexture, framebuffer = scene.smoke_->depthFbo;
+            const auto program = scene.smoke_->program, buffer = scene.smoke_->vbo;
+            scene.hide();
+            scene.releaseGL();
+            scene.makeCurrent();
+            auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+            require(f, "presentation GL2.1 unavailable after release");
+            const bool released = !scene.smoke_->depthTexture && !scene.smoke_->depthFbo && !scene.smoke_->program && !scene.smoke_->vbo &&
+                                  (!texture || !glIsTexture(texture)) && (!framebuffer || !scene.context()->functions()->glIsFramebuffer(framebuffer)) &&
+                                  (!program || !f->glIsProgram(program)) && (!buffer || !f->glIsBuffer(buffer));
+            scene.doneCurrent();
+            const auto creates = scene.smoke_->creates, deletes = scene.smoke_->deletes;
+            require(released && creates == deletes, "presentation resources leaked");
+            QSaveFile file(directory.filePath("presentation.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "presentation"}, {"completed", frames.size()}, {"resourceCreates", static_cast<int>(creates)}, {"resourceDeletes", static_cast<int>(deletes)}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "presentation JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            qCritical("Tunnel presentation QA failed: %s", error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelMatrixQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            VehicleScene scene(&host);
+            scene.resize(640, 480);
+            scene.setProperty("tunnelQa", true);
+            scene.neutralBody = true;
+            scene.electric = true;
+            scene.windTunnel = true;
+            scene.showThermal = false;
+            scene.showAirflow = true;
+            scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+            scene.state.timeS = 2;
+            vehicle::ExtendedSnapshot ext;
+            ext.motion = scene.state;
+            ext.motion.timeS = 2;
+            ext.relativeAirSpeedMps = 20;
+            ext.lateralVelocityMps = 0;
+            scene.extendedState = ext;
+            scene.show();
+            scene.raise();
+            QApplication::processEvents();
+            require(!scene.grab().isNull() && scene.glReady_ && scene.smoke_, "matrix widget did not initialize");
+            const double winds[5][2] = {{-20, 0}, {20, 0}, {0, -10}, {0, 10}, {-20, -10}};
+            const char* windNames[5] = {"-X", "+X", "-Y", "+Y", "diag"};
+            std::vector<QImage> tiles;
+            int index = 0;
+            for (int profile = 0; profile < 3; ++profile)
+                for (int w = 0; w < 5; ++w)
+                    for (int density : {1, 3})
+                        for (int view = 0; view < 4; ++view) {
+                            scene.bodyProfile = static_cast<vehicle::display::BodyProfile>(profile);
+                            scene.extendedState->relativeAirSpeedMps = -winds[w][0];
+                            scene.extendedState->lateralVelocityMps = 0;
+                            scene.crossWindMps = winds[w][1];
+                            scene.airflowDensity = density;
+                            scene.extendedState->motion.timeS = 2;
+                            scene.setInspectionView(view);
+                            QApplication::processEvents();
+                            const auto image = scene.grab().toImage();
+                            require(!image.isNull(), "matrix grab failed");
+                            const auto png = QStringLiteral("matrix-%1-%2-d%3-v%4.png").arg(profile).arg(windNames[w]).arg(density).arg(view);
+                            require(image.save(directory.filePath(png)), "matrix PNG write failed");
+                            auto& r = *scene.smoke_;
+                            if (!(r.enhanced && !r.fallback && r.depthValid && r.enhancedDraws == 1 && !r.legacyDraws &&
+                                  r.glError == 0)) {
+                                QFile detail(directory.filePath("error-detail.txt"));
+                                if (detail.open(QIODevice::WriteOnly))
+                                    detail.write(QStringLiteral("profile=%1 wind=%2 density=%3 view=%4 status=%5 reason=%6 fallback=%7")
+                                                     .arg(profile)
+                                                     .arg(windNames[w])
+                                                     .arg(density)
+                                                     .arg(view)
+                                                     .arg(static_cast<int>(r.cache.current().status))
+                                                     .arg(r.reason)
+                                                     .arg(r.fallback)
+                                                     .toUtf8());
+                                throw std::runtime_error("matrix enhanced state mismatch");
+                            }
+                            require(r.queue.size() <= r.queueLimit && r.queueSorted, "matrix queue unbounded/unsorted");
+                            QJsonObject frame{{"case", "matrix"}, {"index", index}, {"profile", profile}, {"wind", windNames[w]}, {"density", density}, {"view", view}, {"timeS", 2}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"glError", static_cast<int>(r.glError)}, {"queueSize", static_cast<int>(r.queue.size())}, {"queueLimit", static_cast<int>(r.queueLimit)}, {"depthSofteningActive", r.enhanced && r.depthValid}};
+                            frames.append(frame);
+                            tiles.push_back(image.scaled(160, 120, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+                            ++index;
+                        }
+            require(index == 120, "matrix did not run 120 combinations");
+            const int cols = 10, rows = 12, tw = 160, th = 120, label = 14;
+            QImage sheet(cols * tw, rows * (th + label), QImage::Format_RGB32);
+            sheet.fill(QColor("#0d151d"));
+            QPainter painter(&sheet);
+            painter.setPen(QColor("#cfe6f5"));
+            for (int i = 0; i < static_cast<int>(tiles.size()); ++i) {
+                const int x = (i % cols) * tw, y = (i / cols) * (th + label);
+                painter.drawImage(QRect(x, y, tw, th), tiles[static_cast<std::size_t>(i)]);
+                painter.drawText(QRect(x + 2, y + th, tw - 4, label), Qt::AlignLeft | Qt::AlignVCenter,
+                                 QString::number(i));
+            }
+            painter.end();
+            require(sheet.save(directory.filePath("matrix-contact.png")), "matrix contact sheet write failed");
+            QSaveFile file(directory.filePath("matrix.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "matrix"}, {"completed", frames.size()}, {"columns", cols}, {"rows", rows}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "matrix JSON write failed");
+            scene.hide();
+            scene.releaseGL();
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(600000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelLifecycleQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray cyclesJson;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            bool cameraStable = false, pauseEqual = false, stepChanged = false, resetEqual = false;
+            for (int cycle = 0; cycle < 20; ++cycle) {
+                auto scene = std::make_unique<VehicleScene>(&host);
+                scene->setProperty("tunnelQa", true);
+                scene->resize(640, 480);
+                scene->neutralBody = true;
+                scene->electric = true;
+                scene->windTunnel = true;
+                scene->windMps = -20;
+                scene->airflowDensity = 3;
+                scene->showThermal = false;
+                scene->state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scene->state.timeS = 2;
+                scene->setInspectionView(0);
+                scene->show();
+                scene->raise();
+                QApplication::processEvents();
+                require(!scene->grab().isNull() && scene->glReady_ && scene->smoke_, "lifecycle widget did not initialize");
+                auto& r = *scene->smoke_;
+                if (cycle == 0) {
+                    const auto before = r.cache.current();
+                    scene->setInspectionView(2);
+                    QApplication::processEvents();
+                    scene->grab();
+                    scene->setInspectionView(0);
+                    QApplication::processEvents();
+                    const auto paused = scene->grab().toImage();
+                    cameraStable = r.cache.current() == before;
+                    scene->grab();
+                    pauseEqual = scene->grab().toImage() == paused;
+                    scene->state.timeS = 2.25;
+                    QApplication::processEvents();
+                    stepChanged = scene->grab().toImage() != paused;
+                    scene->state.timeS = 2;
+                    QApplication::processEvents();
+                    resetEqual = scene->grab().toImage() == paused;
+                    require(cameraStable && pauseEqual && stepChanged && resetEqual,
+                            "lifecycle snapshot controls failed");
+                    require(paused.save(directory.filePath("lifecycle-cycle0.png")),
+                            "lifecycle PNG write failed");
+                }
+                if (cycle == 19)
+                    require(scene->grab().toImage().save(directory.filePath("lifecycle-cycle19.png")),
+                            "lifecycle PNG write failed");
+                const auto creates = r.creates;
+                const auto capacity = r.queue.capacity();
+                scene->hide();
+                scene->releaseGL();
+                require(r.creates == r.deletes, "lifecycle resources leaked");
+                cyclesJson.append(QJsonObject{{"cycle", cycle}, {"creates", static_cast<int>(creates)}, {"deletes", static_cast<int>(r.deletes)}, {"queueCapacity", static_cast<int>(capacity)}});
+                scene.reset();
+            }
+            QSaveFile file(directory.filePath("lifecycle.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "lifecycle"}, {"completed", cyclesJson.size()}, {"cycles", cyclesJson}, {"cameraCenterStable", cameraStable}, {"pauseEqual", pauseEqual}, {"stepChanged", stepChanged}, {"resetEqual", resetEqual}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "lifecycle JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(120000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelPairedQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(920, 560);
+    host.show();
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            std::array<std::unique_ptr<VehicleScene>, 2> scenes;
+            for (int i = 0; i < 2; ++i) {
+                scenes[i] = std::make_unique<VehicleScene>(&host);
+                scenes[i]->setProperty("tunnelQa", true);
+                scenes[i]->setGeometry(20 + i * 450, 20, 430, 500);
+                scenes[i]->neutralBody = true;
+                scenes[i]->electric = true;
+                scenes[i]->windTunnel = true;
+                scenes[i]->windMps = -20;
+                scenes[i]->airflowDensity = 3;
+                scenes[i]->showThermal = false;
+                scenes[i]->state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scenes[i]->state.timeS = 2;
+                scenes[i]->bodyProfile = static_cast<vehicle::display::BodyProfile>(i == 0 ? 0 : 2);
+                scenes[i]->setInspectionView(i);
+                scenes[i]->show();
+            }
+            QApplication::processEvents();
+            for (auto& scene : scenes)
+                require(!scene->grab().isNull() && scene->glReady_ && scene->smoke_, "paired widget did not initialize");
+            require(scenes[0]->context()->shareGroup() == scenes[1]->context()->shareGroup(),
+                    "paired widgets did not exercise a shared namespace");
+            auto& a = *scenes[0]->smoke_;
+            auto& b = *scenes[1]->smoke_;
+            const bool distinct = a.program && b.program && a.program != b.program && a.vbo && b.vbo &&
+                                  a.vbo != b.vbo && a.depthTexture && b.depthTexture && a.depthTexture != b.depthTexture &&
+                                  a.depthFbo && b.depthFbo && a.depthFbo != b.depthFbo;
+            require(distinct, "paired widgets reused smoke resources");
+            for (int i = 0; i < 2; ++i) {
+                scenes[i]->raise();
+                const auto image = scenes[i]->grab().toImage();
+                require(!image.isNull() && image.save(directory.filePath(QStringLiteral("paired-%1.png").arg(i))),
+                        "paired PNG write failed");
+            }
+            const auto peerProgram = b.program, peerVbo = b.vbo, peerTexture = b.depthTexture, peerFbo = b.depthFbo;
+            scenes[0]->hide();
+            scenes[0]->releaseGL();
+            scenes[0].reset();
+            scenes[1]->makeCurrent();
+            auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scenes[1]->context());
+            require(f, "paired GL2.1 functions unavailable");
+            const bool peerSurvived = f->glIsProgram(peerProgram) && f->glIsBuffer(peerVbo) && glIsTexture(peerTexture) &&
+                                      scenes[1]->context()->functions()->glIsFramebuffer(peerFbo);
+            scenes[1]->doneCurrent();
+            require(peerSurvived, "closing one paired widget destroyed the peer");
+            require(scenes[1]->grab().toImage().save(directory.filePath("paired-peer.png")),
+                    "paired peer PNG write failed");
+            scenes[1]->hide();
+            scenes[1]->releaseGL();
+            QSaveFile file(directory.filePath("paired.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "paired"}, {"completed", 2}, {"resourceDistinct", distinct}, {"peerSurvived", peerSurvived}, {"windTunnel", true}, {"density", 3}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "paired JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelFallbackQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            for (int i = 0; i < 2; ++i) {
+                auto scene = std::make_unique<VehicleScene>(&host);
+                scene->setProperty("tunnelQa", true);
+                scene->resize(640, 480);
+                scene->neutralBody = true;
+                scene->electric = true;
+                scene->windTunnel = true;
+                scene->windMps = -20;
+                scene->airflowDensity = 3;
+                scene->showThermal = false;
+                scene->qaBadShader_ = i == 0;
+                scene->qaDepthFailure_ = i == 0 ? 0 : 1;
+                scene->state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scene->state.timeS = 2;
+                scene->setInspectionView(0);
+                scene->show();
+                scene->raise();
+                QApplication::processEvents();
+                const auto image = scene->grab().toImage();
+                require(!image.isNull(), "fallback grab failed");
+                const auto png = QStringLiteral("fallback-%1.png").arg(i);
+                require(image.save(directory.filePath(png)), "fallback PNG write failed");
+                auto& r = *scene->smoke_;
+                require(!r.enhanced && r.fallback && r.legacyDraws == 3 && !r.reason.isEmpty() && r.glError == 0,
+                        "fallback state mismatch");
+                frames.append(QJsonObject{{"case", "fallback"}, {"index", i}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"reason", r.reason}, {"glError", static_cast<int>(r.glError)}});
+                scene->hide();
+                scene->releaseGL();
+            }
+            QSaveFile file(directory.filePath("fallback.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "fallback"}, {"completed", frames.size()}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "fallback JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
 VehicleScene::~VehicleScene() {
     if (context())
         disconnect(context(), nullptr, this, nullptr);
     releaseGL();
 }
 void VehicleScene::releaseGL() {
-    if (renderCache_ && renderCache_->base && context() && context()->isValid()) {
+    if (context() && context()->isValid()) {
         makeCurrent();
-        if (QOpenGLContext::currentContext() == context())
-            glDeleteLists(renderCache_->base, RenderCache::Count);
+        if (QOpenGLContext::currentContext() == context()) {
+            if (smoke_)
+                smoke_->release();
+            if (renderCache_ && renderCache_->base)
+                glDeleteLists(renderCache_->base, RenderCache::Count);
+        }
         doneCurrent();
     }
+    if (smoke_ && (smoke_->vbo || smoke_->program || smoke_->depthTexture || smoke_->depthFbo))
+        smoke_->release();
     if (renderCache_)
         renderCache_->base = 0;
     glReady_ = false;
@@ -1941,6 +3240,15 @@ void VehicleScene::initializeGL() {
         return;
     }
     glReady_ = true;
+    smoke_ = std::make_unique<SmokeRenderResources>();
+    smoke_->diagnostic = property("tunnelQa").toBool();
+    auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(context());
+    const auto before = smoke_->diagnostic && f ? smokeGLState(f) : std::vector<GLint>{};
+    smoke_->queueLimit = renderCache_->order.size() + 2160;
+    smoke_->queue.reserve(smoke_->queueLimit);
+    smoke_->initialize(context(), qaBadShader_, qaBadLink_);
+    if (smoke_->diagnostic && f)
+        smoke_->stateRestored = before == smokeGLState(f);
     connect(context(), &QOpenGLContext::aboutToBeDestroyed, this, [this] { releaseGL(); }, Qt::DirectConnection);
 }
 void VehicleScene::updateTrail() {
@@ -2049,7 +3357,15 @@ void VehicleScene::paintGL() {
     const double flowY = mappedFlow && ext ? -ext->mappedAero.relativeY : ext ? crossWindMps - ext->lateralVelocityMps
                                                                               : 0;
     const double relativeTravel = s.positionM - windMps * s.timeS;
-    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, std::clamp(airflowDensity, 1, 3), !neutralBody, bodyProfile};
+    const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody, bodyProfile};
+    if (smoke_) {
+        smoke_->enhanced = false;
+        smoke_->enhancedDraws = smoke_->legacyDraws = 0;
+        smoke_->vertices.clear();
+        smoke_->quadIds.clear();
+        if (!validMotion)
+            smoke_->cache.generate(flow, smoke_->obstacles);
+    }
     checkPressureCompatibility();
 
     // QOpenGLWidget already binds its own FBO and sets a physical-pixel viewport
@@ -2092,7 +3408,7 @@ void VehicleScene::paintGL() {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     const double aspect = static_cast<double>(std::max(1, width())) / std::max(1, height());
-    constexpr double nearPlane = .15;
+    constexpr double nearPlane = sceneNearPlane;
     const double halfHeight = nearPlane * std::tan(36 * pi / 360);
     // Small static lens shift reserves the upper/lower HUD bands without
     // changing physical coordinates or introducing a position-cycling camera.
@@ -2101,7 +3417,7 @@ void VehicleScene::paintGL() {
     const double halfWidth = halfHeight * aspect;
     const double shiftX = .06 * halfWidth, shiftY = -.25 * halfHeight;
     glFrustum(-halfWidth + shiftX, halfWidth + shiftX,
-              -halfHeight + shiftY, halfHeight + shiftY, nearPlane, 450);
+              -halfHeight + shiftY, halfHeight + shiftY, nearPlane, sceneFarPlane);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     const double headingDeg = (ext && std::isfinite(ext->headingRad)) ? std::remainder(ext->headingRad, 2 * pi) * 180 / pi : 0;
@@ -2187,7 +3503,7 @@ void VehicleScene::paintGL() {
             glPopMatrix();
         }
     }
-    renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile);
+    renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
                                                                                                : Cache::Trim);
@@ -2207,19 +3523,28 @@ void VehicleScene::paintGL() {
         renderCache_->flowParticles.clear();
         renderCache_->lastFlow.reset();
     }
+    const bool handled = windTunnel && showAirflow && validMotion && drawSmoke(flow);
+    if (!handled)
+        renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile, false);
     if (showAirflow && validMotion) {
-        if (!vehicle::display::validFlowInput(flow)) {
-            renderCache_->flowSegments.clear();
-            renderCache_->flowParticles.clear();
-            renderCache_->lastFlow.reset();
-        } else if (!renderCache_->lastFlow || *renderCache_->lastFlow != flow) {
-            renderCache_->flowSegments = vehicle::display::airflowSegments(flow);
-            renderCache_->flowParticles = vehicle::display::windTunnelParticles(flow);
-            renderCache_->lastFlow = flow;
+        auto legacyFlow = flow;
+        legacyFlow.density = std::clamp(airflowDensity, 1, 3);
+        if (!handled) {
+            if (!vehicle::display::validFlowInput(legacyFlow)) {
+                renderCache_->flowSegments.clear();
+                renderCache_->flowParticles.clear();
+                renderCache_->lastFlow.reset();
+            } else if (!renderCache_->lastFlow || *renderCache_->lastFlow != legacyFlow) {
+                renderCache_->flowSegments = vehicle::display::airflowSegments(legacyFlow);
+                renderCache_->flowParticles = vehicle::display::windTunnelParticles(legacyFlow);
+                renderCache_->lastFlow = legacyFlow;
+            }
+            drawAirflow(renderCache_->flowSegments);
+            if (windTunnel) {
+                drawTunnelParticles(renderCache_->flowParticles);
+                smoke_->legacyDraws = 1 + (!renderCache_->flowParticles.empty() ? 2 : 0);
+            }
         }
-        drawAirflow(renderCache_->flowSegments);
-        if (windTunnel)
-            drawTunnelParticles(renderCache_->flowParticles);
     }
     // Force glyphs are intentional overlays: no hidden/false contact positions,
     // invented vectors, or ordinary arrows representing shaft torque.
@@ -2243,6 +3568,12 @@ void VehicleScene::paintGL() {
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
                 showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure);
+        if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
+            painter.fillRect(QRect(18, 130, width() - 36, 60), QColor("#102029"));
+            painter.setPen(QColor("#ffd393"));
+            painter.drawText(QRect(26, 134, width() - 52, 52), Qt::TextWordWrap,
+                             (smoke_->fallback ? QStringLiteral("基础线条模式：烟雾增强不可用\n") : QStringLiteral("烟雾显示已清空\n")) + smoke_->reason);
+        }
         if (const QRect r = powerInspectorRect(); !r.isEmpty()) {
             painter.save();
             painter.setBrush(Qt::NoBrush);

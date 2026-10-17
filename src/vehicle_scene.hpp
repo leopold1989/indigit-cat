@@ -5,6 +5,7 @@
 
 #include <QOpenGLWidget>
 #include <QPointF>
+#include <QStringList>
 #include <array>
 #include <deque>
 #include <functional>
@@ -58,6 +59,8 @@ class VehicleScene : public QOpenGLWidget {
 
     explicit VehicleScene(QWidget* parent = nullptr);
     ~VehicleScene() override;
+    // Internal native acceptance entry; never changes a running solver.
+    static int tunnelQa(const QStringList& arguments);
     // Bounded screenshot/orbit presets: 0 front, 1 rear, 2 high cabin view.
     // Changes presentation only; leaves snapshots and display toggles intact.
     void setInspectionView(int view);
@@ -79,6 +82,18 @@ class VehicleScene : public QOpenGLWidget {
   private:
     struct RenderCache;
     std::unique_ptr<RenderCache> renderCache_;
+    struct SmokeRenderResources;
+    std::unique_ptr<SmokeRenderResources> smoke_;
+    bool qaBadShader_ = false;
+    int qaDepthFailure_ = 0;
+    bool qaBadLink_ = false;
+    static int tunnelDepthQa(const QString& directory);
+    static int tunnelPresentationQa(const QString& directory);
+    static int tunnelMatrixQa(const QString& directory);
+    static int tunnelLifecycleQa(const QString& directory);
+    static int tunnelPairedQa(const QString& directory);
+    static int tunnelFallbackQa(const QString& directory);
+    bool drawSmoke(const vehicle::display::FlowInput& flow);
     void releaseGL();
     QWidget* hud_ = nullptr;
     bool glReady_ = false;

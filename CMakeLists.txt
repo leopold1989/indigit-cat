@@ -277,10 +277,45 @@ if(BUILD_TESTING)
     add_executable(vehicle_scene_geometry_tests tests/scene_geometry_tests.cpp)
     target_include_directories(vehicle_scene_geometry_tests PRIVATE include)
     add_test(NAME scene.airflow_envelope_determinism COMMAND vehicle_scene_geometry_tests)
+    add_executable(smoke_geometry_tests tests/smoke_geometry_tests.cpp)
+    target_include_directories(smoke_geometry_tests PRIVATE include)
+    add_test(NAME scene.smoke_phase COMMAND smoke_geometry_tests phase)
+    add_test(NAME scene.smoke_bounds COMMAND smoke_geometry_tests bounds)
+    add_executable(smoke_generation_tests tests/smoke_generation_tests.cpp)
+    target_include_directories(smoke_generation_tests PRIVATE include)
+    add_test(NAME scene.smoke_geometry COMMAND smoke_generation_tests geometry)
+    add_test(NAME scene.smoke_cache COMMAND smoke_generation_tests cache)
     add_executable(vehicle_pressure_surface_tests tests/pressure_surface_tests.cpp)
     target_include_directories(vehicle_pressure_surface_tests PRIVATE include)
     add_test(NAME pressure.local_surface_integral COMMAND vehicle_pressure_surface_tests)
     if(VEHICLE_DESKTOP)
+        add_test(NAME scene.smoke_qt_shader COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
+        set_tests_properties(scene.smoke_qt_shader PROPERTIES LABELS "native-qt" TIMEOUT 25)
+        add_test(NAME scene.smoke_qt_depth COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_SOURCE_DIR}/.omo/evidence/task7/native"
+            -DMODE=depth -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
+        set_tests_properties(scene.smoke_qt_depth PROPERTIES LABELS "native-qt" TIMEOUT 150)
+        add_test(NAME scene.smoke_qt_presentation COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_SOURCE_DIR}/.omo/evidence/task8/native"
+            -DMODE=presentation -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
+        set_tests_properties(scene.smoke_qt_presentation PROPERTIES LABELS "native-qt" TIMEOUT 150)
+        foreach(pair "matrix;600" "lifecycle;240" "paired;120" "fallback;120")
+            list(GET pair 0 mode)
+            list(GET pair 1 limit)
+            add_test(NAME scene.smoke_qt_${mode} COMMAND "${CMAKE_COMMAND}"
+                "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_SOURCE_DIR}/.omo/evidence/task9/native"
+                "-DMODE=${mode}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
+            set_tests_properties(scene.smoke_qt_${mode} PROPERTIES LABELS "native-qt" TIMEOUT ${limit})
+        endforeach()
+        if(WIN32)
+            set_tests_properties(scene.smoke_qt_shader PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            set_tests_properties(scene.smoke_qt_depth PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            set_tests_properties(scene.smoke_qt_presentation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            set_tests_properties(scene.smoke_qt_matrix scene.smoke_qt_lifecycle scene.smoke_qt_paired
+                scene.smoke_qt_fallback PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        endif()
         add_test(NAME paired.qt_native COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/paired-qt"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/paired_qt_test.cmake")
