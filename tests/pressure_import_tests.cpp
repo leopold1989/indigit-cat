@@ -60,9 +60,43 @@ int main(int argc, char** argv) {
         write(source);
         scene.importPressure(file.fileName());
         check(scene.pressureSummary().contains("-50"));
+        // Exercise the real imported face-color cache and its legend scale.
+        auto scale = scene.pressureScale();
+        check(scale && scale->constant() && scale->minimum == 100);
+        check(scene.pressureFaceColor(0) == vehicle::display::scientific::map(100, *scale).color);
+        check(!scene.pressureFaceColor(1));
+        const auto originalSummary = scene.pressureSummary();
+        check(originalSummary.contains(good->sha256) && originalSummary.contains(good->fileName));
+        scene.setInspectionView(2);
+        scene.showPressure = false;
+        check(scene.pressureSummary() == originalSummary); // display cannot alter loads/source
+        scene.showPressure = true;
+        auto mixed = QJsonDocument::fromJson(source).object();
+        auto faces = mixed["triangles"].toArray();
+        auto negative = faces[0].toObject();
+        negative["pressurePa"] = -20;
+        faces.append(negative);
+        mixed["triangles"] = faces;
+        const auto mixedBytes = QJsonDocument(mixed).toJson();
+        write(mixedBytes);
+        const auto mixedImport = importPressureSurface(file.fileName());
+        scene.importPressure(file.fileName());
+        scale = scene.pressureScale();
+        check(scale && scale->minimum == -20 && scale->maximum == 100 && scale->midpoint == 0);
+        check(scene.pressureFaceColor(0) == vehicle::display::scientific::map(100, *scale).color);
+        check(scene.pressureFaceColor(1) == vehicle::display::scientific::map(-20, *scale).color);
+        check(scene.pressureSummary().contains(mixedImport->sha256));
+        check(scene.pressureSummary().contains("-40")); // same physical integral, not color feedback
+        for (double u : {0., .25, .5, .75, 1.}) {
+            const auto legendValue = vehicle::display::scientific::valueAt(*scale, u);
+            const auto mapped = vehicle::display::scientific::map(legendValue, *scale);
+            check(mapped.status == vehicle::display::scientific::Status::Valid);
+            check(std::abs(mapped.fraction - u) < 1e-12);
+        }
         write("{}");
         scene.importPressure(file.fileName());
         check(!scene.pressureSummary().contains("-50"));
+        check(!scene.pressureScale() && !scene.pressureFaceColor(0));
         write(source);
         scene.importPressure(file.fileName());
         scene.bodyProfile = vehicle::display::BodyProfile::Coupe;

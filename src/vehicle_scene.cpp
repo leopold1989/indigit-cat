@@ -1,5 +1,6 @@
 #include "vehicle/smoke_geometry.hpp"
 #include "vehicle_scene.hpp"
+#include "desktop_theme.hpp"
 #include "vehicle/display_geometry.hpp"
 #include "vehicle/road.hpp"
 
@@ -1379,6 +1380,20 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     QFont font = p.font();
     font.setPointSizeF(9);
     p.setFont(font);
+    if (pressure && (w < 650 || h < 580)) {
+        namespace ui = vehicle::desktop::tokens;
+        p.save();
+        p.setClipRect(QRect(12, 12, std::max(1, w - 24), std::max(1, std::min(92, h - 156))));
+        p.fillRect(QRect(12, 12, std::max(1, w - 24), 92), ui::hudBackground.color());
+        p.setPen(ui::hudText.color());
+        p.drawText(20, 32, statusText(s.status) + QStringLiteral(" | %1 km/h | t=%2 s").arg(s.speedMps * 3.6, 0, 'g', 5).arg(s.timeS, 0, 'g', 5));
+        p.setPen(ui::hudWarning.color());
+        p.drawText(20, 53, QStringLiteral("Local static pressure / UNVALIDATED | Cp missing"));
+        p.drawText(20, 74, QStringLiteral("Full source and F / M: pressure panel"));
+        p.drawText(20, 95, QStringLiteral("Left drag / wheel zoom | airflow is not CFD"));
+        p.restore();
+        return;
+    }
     panel(p, {12, 12, static_cast<double>(w - 24), 73});
     p.setPen(QColor("#d9eaf5"));
     QFont title = font;
@@ -1419,7 +1434,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
                                                                                                                                                                                                                                     : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
     }
 
-    const int legendY = h - 139;
+    const int legendY = h - (pressure ? 244 : 139);
     const int legendWidth = std::min(w - 24, 650);
     panel(p, {12, static_cast<double>(legendY), static_cast<double>(legendWidth), 101});
     p.setPen(QColor("#afc7d9"));
@@ -1702,6 +1717,7 @@ struct VehicleScene::RenderCache {
 void VehicleScene::clearPressure(const QString& reason) {
     pressure_.reset();
     pressureVertices_.clear();
+    pressureScale_ = {};
     pressureStatus_ = reason;
     update();
 }
@@ -1722,15 +1738,21 @@ void VehicleScene::importPressure(const QString& path) {
         const auto imported = importPressureSurface(path);
         if (!vehicle::pressure::matches(imported->field, bodyProfile, !neutralBody))
             throw std::invalid_argument("bodyId/geometryVersion does not match selected public body");
+        const auto scale = vehicle::display::scientific::makeScale(imported->result.minimumPa, imported->result.maximumPa);
+        if (!scale.valid())
+            throw std::invalid_argument("invalid pressure display range");
         std::vector<PressureVertex> vertices;
         vertices.reserve(imported->field.triangles.size() * 3);
         for (const auto& t : imported->field.triangles) {
-            const double u = vehicle::pressure::colorFraction(t.pressurePa, imported->result);
-            const float r = static_cast<float>(std::clamp(2 * u - 1., 0., 1.)), g = static_cast<float>(1 - std::abs(2 * u - 1)), b = static_cast<float>(std::clamp(1 - 2 * u, 0., 1.));
+            const auto mapped = vehicle::display::scientific::map(t.pressurePa, scale);
+            if (mapped.status != vehicle::display::scientific::Status::Valid)
+                throw std::invalid_argument("pressure face outside display range");
+            const auto color = mapped.color;
             for (const auto p : {t.a, t.b, t.c})
-                vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), r, g, b});
+                vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), color.red, color.green, color.blue});
         }
         pressureVertices_ = std::move(vertices);
+        pressureScale_ = scale;
         pressure_ = imported;
         pressureStatus_ = QStringLiteral("局部压力已载入 · 声明匹配 / 未验证");
         checkPressureCompatibility();
@@ -1741,7 +1763,7 @@ void VehicleScene::importPressure(const QString& path) {
 }
 QString VehicleScene::pressureSummary() {
     checkPressureCompatibility();
-    const QString missing = QStringLiteral("整车下压力：缺失 · 当前模型未提供垂向气动力 · 黏性载荷/分子碰撞：缺失");
+    const QString missing = QStringLiteral("整车下压力 / Cp：缺失 · 当前模型未提供垂向气动力 · 黏性载荷/分子碰撞：缺失");
     if (!pressure_)
         return pressureStatus_ + '\n' + missing;
     const auto& f = pressure_->field;
@@ -1766,12 +1788,91 @@ QString VehicleScene::pressureSummary() {
                                  .arg(f.triangles.size())
                                  .arg(QString::fromStdString(f.provenance), QString::fromStdString(f.sourceReference), pressure_->fileName, pressure_->sha256, missing);
 }
+std::optional<vehicle::display::scientific::Scale> VehicleScene::pressureScale() {
+    checkPressureCompatibility();
+    return pressure_ ? std::optional{pressureScale_} : std::nullopt;
+}
+std::optional<vehicle::display::scientific::Color> VehicleScene::pressureFaceColor(std::size_t face) {
+    checkPressureCompatibility();
+    if (!pressure_ || face >= pressureVertices_.size() / 3)
+        return {};
+    const auto& v = pressureVertices_[face * 3];
+    return vehicle::display::scientific::Color{v.r, v.g, v.b};
+}
+void VehicleScene::drawPressureLegend(QPainter& painter) const {
+    if (!showPressure || !pressure_)
+        return;
+    namespace scalar = vehicle::display::scientific;
+    namespace ui = vehicle::desktop::tokens;
+    painter.save();
+    const int margin = ui::hudMargin;
+    const QRect box(margin, height() - 132, std::max(1, width() - 2 * margin), 120);
+    painter.setClipRect(box);
+    painter.fillRect(box, ui::hudBackground.color());
+    painter.setPen(ui::hudText.color());
+    const QRect title = box.adjusted(8, 3, -8, -96);
+    painter.drawText(title, Qt::AlignVCenter, QStringLiteral("Local gauge pressure / Pa | static / unvalidated"));
+    painter.setPen(ui::hudWarning.color());
+    const QString range = pressureScale_.constant()     ? QStringLiteral("Constant %1 Pa | neutral / no variation").arg(pressureScale_.minimum, 0, 'g', 6)
+                          : pressureScale_.zeroCentered ? QStringLiteral("Auto (this viewport only) | center = 0 Pa")
+                                                        : QStringLiteral("Auto (this viewport only) | linear / midpoint");
+    painter.drawText(box.adjusted(8, 25, -8, -72), Qt::AlignVCenter, range);
+    const QRect bar(box.left() + 8, box.top() + 54, std::max(1, box.width() - 16), 10);
+    // Sample each logical pixel through the same scale/map used by faces.
+    // Constants call map(actualValue), producing a single neutral strip.
+    for (int x = 0; x < bar.width(); ++x) {
+        const double u = bar.width() == 1 ? .5 : static_cast<double>(x) / (bar.width() - 1);
+        const auto color = scalar::map(scalar::valueAt(pressureScale_, u), pressureScale_).color;
+        painter.fillRect(QRect(bar.left() + x, bar.top(), 1, bar.height()), QColor::fromRgbF(color.red, color.green, color.blue));
+    }
+    painter.setPen(ui::hudText.color());
+    for (int i = 0; i < 3; ++i) {
+        const int column = std::max(1, bar.width() / 3);
+        const QRect label(bar.left() + column * i, bar.bottom() + 3, column, 20);
+        const auto value = scalar::valueAt(pressureScale_, i / 2.);
+        painter.drawText(label, (i == 0 ? Qt::AlignLeft : i == 1 ? Qt::AlignHCenter
+                                                                 : Qt::AlignRight) |
+                                    Qt::AlignVCenter,
+                         QString::number(value, 'g', 6));
+    }
+    painter.setPen(ui::mutedText.color());
+    painter.drawText(box.adjusted(8, 90, -8, -3), Qt::AlignVCenter,
+                     QStringLiteral("Per-face constant / original assumed LUT | Cp missing"));
+    painter.restore();
+}
 void VehicleScene::drawPressure() const {
     if (!showPressure || !pressure_)
         return;
+    // Draw after glass/smoke so translucent layers cannot recolor the scalar.
+    // Preserve both server and client state, including current color/arrays.
+    auto* functions = context()->functions();
+    GLint program = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+    functions->glUseProgram(0);
     glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+    glDisableClientState(GL_COLOR_ARRAY);
     glDisable(GL_LIGHTING);
+    glDisable(GL_COLOR_MATERIAL);
+    glDisable(GL_BLEND);
+    glDisable(GL_FOG);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_COLOR_LOGIC_OP);
+    glDisable(GL_DITHER);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDisable(GL_POLYGON_STIPPLE);
+    GLint textureUnits = 1;
+    glGetIntegerv(GL_MAX_TEXTURE_UNITS, &textureUnits);
+    for (GLint unit = 0; unit < textureUnits; ++unit) {
+        functions->glActiveTexture(GL_TEXTURE0 + unit);
+        glDisable(GL_TEXTURE_1D);
+        glDisable(GL_TEXTURE_2D);
+        glDisable(GL_TEXTURE_3D);
+        glDisable(GL_TEXTURE_CUBE_MAP);
+    }
     glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glEnable(GL_POLYGON_OFFSET_FILL);
     glPolygonOffset(-1, -1);
     glBegin(GL_TRIANGLES);
@@ -1780,7 +1881,9 @@ void VehicleScene::drawPressure() const {
         glVertex3f(v.x, v.y, v.z);
     }
     glEnd();
+    glPopClientAttrib();
     glPopAttrib();
+    functions->glUseProgram(static_cast<GLuint>(program));
 }
 QRect VehicleScene::powerInspectorRect() const {
     if (!showPowerInspector || width() < 760 || height() < 420)
@@ -3510,7 +3613,6 @@ void VehicleScene::paintGL() {
 #else
     renderCache_->call(Cache::profileTrim(bodyProfile, electric));
 #endif
-    drawPressure();
     if (showThermal && ext) {
         for (std::size_t axle = 0; axle < 2; ++axle)
             for (double y : {-halfTrack, halfTrack})
@@ -3546,6 +3648,7 @@ void VehicleScene::paintGL() {
             }
         }
     }
+    drawPressure();
     // Force glyphs are intentional overlays: no hidden/false contact positions,
     // invented vectors, or ordinary arrows representing shaft torque.
     glDisable(GL_LIGHTING);
@@ -3568,7 +3671,7 @@ void VehicleScene::paintGL() {
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
                 showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure);
-        if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
+        if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty() && !(pressure_ && showPressure && (width() < 650 || height() < 580))) {
             painter.fillRect(QRect(18, 130, width() - 36, 60), QColor("#102029"));
             painter.setPen(QColor("#ffd393"));
             painter.drawText(QRect(26, 134, width() - 52, 52), Qt::TextWordWrap,
@@ -3583,21 +3686,7 @@ void VehicleScene::paintGL() {
             painter.drawText(r.adjusted(8, 0, -4, -r.height() + 24), Qt::AlignVCenter, electric ? QStringLiteral("共享电驱组件 / assumed") : QStringLiteral("共享动力总成 / assumed"));
             painter.restore();
         }
-        if (pressure_ && showPressure) {
-            const QRect r(20, height() - 25, 190, 12);
-            QLinearGradient gradient(r.topLeft(), r.topRight());
-            if (pressure_->result.minimumPa == pressure_->result.maximumPa) {
-                gradient.setColorAt(0, QColor("#00ff00"));
-                gradient.setColorAt(1, QColor("#00ff00"));
-            } else {
-                gradient.setColorAt(0, Qt::blue);
-                gradient.setColorAt(.5, Qt::green);
-                gradient.setColorAt(1, Qt::red);
-            }
-            painter.fillRect(r, gradient);
-            painter.setPen(QColor("#e1ecf1"));
-            painter.drawText(QRect(220, height() - 29, width() - 240, 22), Qt::AlignLeft, QStringLiteral("局部差压 %1 … %2 Pa").arg(pressure_->result.minimumPa).arg(pressure_->result.maximumPa));
-        }
+        drawPressureLegend(painter);
     };
     overlay->raise();
     overlay->show();

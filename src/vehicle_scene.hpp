@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vehicle/extended.hpp"
+#include "vehicle/scientific_colormap.hpp"
 #include "pressure_surface_import.hpp"
 
 #include <QOpenGLWidget>
@@ -13,6 +14,7 @@
 #include <optional>
 #include <vector>
 
+class QPainter;
 class QMouseEvent;
 class QWheelEvent;
 
@@ -41,6 +43,11 @@ class VehicleScene : public QOpenGLWidget {
     void importPressure(const QString& path);
     void clearPressure(const QString& reason = QStringLiteral("局部压力：缺失"));
     QString pressureSummary();
+    // Read-only display inspection, including the actual cached per-face color.
+    // Never exposes or changes solver state; compatibility is checked first.
+    std::optional<vehicle::display::scientific::Scale> pressureScale();
+    std::optional<vehicle::display::scientific::Color> pressureFaceColor(std::size_t face);
+
     bool windTunnel = false; // display mode only; accepted solver state unchanged
     int airflowDensity = 1;  // bounded display density, never a physical input
     double crossWindMps = 0; // frozen body +Y air input (flat-road layer)
@@ -104,7 +111,10 @@ class VehicleScene : public QOpenGLWidget {
     };
     std::vector<PressureVertex> pressureVertices_;
     void checkPressureCompatibility();
+    vehicle::display::scientific::Scale pressureScale_;
     void drawPressure() const;
+    void drawPressureLegend(QPainter& painter) const;
+
     void drawPowerInspector();
     QRect powerInspectorRect() const;
     double azimuthDeg_ = -38;
