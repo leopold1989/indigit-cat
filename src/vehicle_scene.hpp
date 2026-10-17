@@ -85,6 +85,9 @@ class VehicleScene : public QOpenGLWidget {
     struct SmokeRenderResources;
     std::unique_ptr<SmokeRenderResources> smoke_;
     bool qaBadShader_ = false;
+    int qaDepthFailure_ = 0;
+    bool qaBadLink_ = false;
+    static int tunnelDepthQa(const QString& directory);
     bool drawSmoke(const vehicle::display::FlowInput& flow);
     void releaseGL();
     QWidget* hud_ = nullptr;
