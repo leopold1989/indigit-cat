@@ -89,6 +89,10 @@ class VehicleScene : public QOpenGLWidget {
     bool qaBadLink_ = false;
     static int tunnelDepthQa(const QString& directory);
     static int tunnelPresentationQa(const QString& directory);
+    static int tunnelMatrixQa(const QString& directory);
+    static int tunnelLifecycleQa(const QString& directory);
+    static int tunnelPairedQa(const QString& directory);
+    static int tunnelFallbackQa(const QString& directory);
     bool drawSmoke(const vehicle::display::FlowInput& flow);
     void releaseGL();
     QWidget* hud_ = nullptr;

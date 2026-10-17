@@ -2419,8 +2419,10 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
     if (arguments.size() != 5 || arguments.count("--tunnel-qa-dir") != 1 || arguments.count("--tunnel-qa-case") != 1 ||
         dirArg < 1 || caseArg < 1 || dirArg + 1 >= arguments.size() || caseArg + 1 >= arguments.size() ||
         arguments[dirArg + 1].startsWith("--") ||
-        (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation")) {
-        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation");
+        (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation" &&
+         arguments[caseArg + 1] != "matrix" && arguments[caseArg + 1] != "lifecycle" && arguments[caseArg + 1] != "paired" &&
+         arguments[caseArg + 1] != "fallback")) {
+        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback");
         return 4;
     }
     const QDir directory(arguments[dirArg + 1]);
@@ -2440,6 +2442,14 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         return tunnelDepthQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "presentation")
         return tunnelPresentationQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "matrix")
+        return tunnelMatrixQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "lifecycle")
+        return tunnelLifecycleQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "paired")
+        return tunnelPairedQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "fallback")
+        return tunnelFallbackQa(directory.absolutePath());
     QApplication::setQuitOnLastWindowClosed(false);
     QWidget host;
     host.resize(1200, 850);
@@ -2799,6 +2809,328 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
     return QApplication::exec();
 }
 
+int VehicleScene::tunnelMatrixQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            VehicleScene scene(&host);
+            scene.resize(640, 480);
+            scene.setProperty("tunnelQa", true);
+            scene.neutralBody = true;
+            scene.electric = true;
+            scene.windTunnel = true;
+            scene.showThermal = false;
+            scene.showAirflow = true;
+            scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+            scene.state.timeS = 2;
+            vehicle::ExtendedSnapshot ext;
+            ext.motion = scene.state;
+            ext.motion.timeS = 2;
+            ext.relativeAirSpeedMps = 20;
+            ext.lateralVelocityMps = 0;
+            scene.extendedState = ext;
+            scene.show();
+            scene.raise();
+            QApplication::processEvents();
+            require(!scene.grab().isNull() && scene.glReady_ && scene.smoke_, "matrix widget did not initialize");
+            const double winds[5][2] = {{-20, 0}, {20, 0}, {0, -10}, {0, 10}, {-20, -10}};
+            const char* windNames[5] = {"-X", "+X", "-Y", "+Y", "diag"};
+            std::vector<QImage> tiles;
+            int index = 0;
+            for (int profile = 0; profile < 3; ++profile)
+                for (int w = 0; w < 5; ++w)
+                    for (int density : {1, 3})
+                        for (int view = 0; view < 4; ++view) {
+                            scene.bodyProfile = static_cast<vehicle::display::BodyProfile>(profile);
+                            scene.extendedState->relativeAirSpeedMps = -winds[w][0];
+                            scene.extendedState->lateralVelocityMps = 0;
+                            scene.crossWindMps = winds[w][1];
+                            scene.airflowDensity = density;
+                            scene.extendedState->motion.timeS = 2;
+                            scene.setInspectionView(view);
+                            QApplication::processEvents();
+                            const auto image = scene.grab().toImage();
+                            require(!image.isNull(), "matrix grab failed");
+                            const auto png = QStringLiteral("matrix-%1-%2-d%3-v%4.png").arg(profile).arg(windNames[w]).arg(density).arg(view);
+                            require(image.save(directory.filePath(png)), "matrix PNG write failed");
+                            auto& r = *scene.smoke_;
+                            if (!(r.enhanced && !r.fallback && r.depthValid && r.enhancedDraws == 1 && !r.legacyDraws &&
+                                  r.glError == 0)) {
+                                QFile detail(directory.filePath("error-detail.txt"));
+                                if (detail.open(QIODevice::WriteOnly))
+                                    detail.write(QStringLiteral("profile=%1 wind=%2 density=%3 view=%4 status=%5 reason=%6 fallback=%7")
+                                                     .arg(profile)
+                                                     .arg(windNames[w])
+                                                     .arg(density)
+                                                     .arg(view)
+                                                     .arg(static_cast<int>(r.cache.current().status))
+                                                     .arg(r.reason)
+                                                     .arg(r.fallback)
+                                                     .toUtf8());
+                                throw std::runtime_error("matrix enhanced state mismatch");
+                            }
+                            require(r.queue.size() <= r.queueLimit && r.queueSorted, "matrix queue unbounded/unsorted");
+                            QJsonObject frame{{"case", "matrix"}, {"index", index}, {"profile", profile}, {"wind", windNames[w]}, {"density", density}, {"view", view}, {"timeS", 2}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"glError", static_cast<int>(r.glError)}, {"queueSize", static_cast<int>(r.queue.size())}, {"queueLimit", static_cast<int>(r.queueLimit)}, {"depthSofteningActive", r.enhanced && r.depthValid}};
+                            frames.append(frame);
+                            tiles.push_back(image.scaled(160, 120, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+                            ++index;
+                        }
+            require(index == 120, "matrix did not run 120 combinations");
+            const int cols = 10, rows = 12, tw = 160, th = 120, label = 14;
+            QImage sheet(cols * tw, rows * (th + label), QImage::Format_RGB32);
+            sheet.fill(QColor("#0d151d"));
+            QPainter painter(&sheet);
+            painter.setPen(QColor("#cfe6f5"));
+            for (int i = 0; i < static_cast<int>(tiles.size()); ++i) {
+                const int x = (i % cols) * tw, y = (i / cols) * (th + label);
+                painter.drawImage(QRect(x, y, tw, th), tiles[static_cast<std::size_t>(i)]);
+                painter.drawText(QRect(x + 2, y + th, tw - 4, label), Qt::AlignLeft | Qt::AlignVCenter,
+                                 QString::number(i));
+            }
+            painter.end();
+            require(sheet.save(directory.filePath("matrix-contact.png")), "matrix contact sheet write failed");
+            QSaveFile file(directory.filePath("matrix.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "matrix"}, {"completed", frames.size()}, {"columns", cols}, {"rows", rows}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "matrix JSON write failed");
+            scene.hide();
+            scene.releaseGL();
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(600000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelLifecycleQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray cyclesJson;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            bool cameraStable = false, pauseEqual = false, stepChanged = false, resetEqual = false;
+            for (int cycle = 0; cycle < 20; ++cycle) {
+                auto scene = std::make_unique<VehicleScene>(&host);
+                scene->setProperty("tunnelQa", true);
+                scene->resize(640, 480);
+                scene->neutralBody = true;
+                scene->electric = true;
+                scene->windTunnel = true;
+                scene->windMps = -20;
+                scene->airflowDensity = 3;
+                scene->showThermal = false;
+                scene->state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scene->state.timeS = 2;
+                scene->setInspectionView(0);
+                scene->show();
+                scene->raise();
+                QApplication::processEvents();
+                require(!scene->grab().isNull() && scene->glReady_ && scene->smoke_, "lifecycle widget did not initialize");
+                auto& r = *scene->smoke_;
+                if (cycle == 0) {
+                    const auto before = r.cache.current();
+                    scene->setInspectionView(2);
+                    QApplication::processEvents();
+                    scene->grab();
+                    scene->setInspectionView(0);
+                    QApplication::processEvents();
+                    const auto paused = scene->grab().toImage();
+                    cameraStable = r.cache.current() == before;
+                    scene->grab();
+                    pauseEqual = scene->grab().toImage() == paused;
+                    scene->state.timeS = 2.25;
+                    QApplication::processEvents();
+                    stepChanged = scene->grab().toImage() != paused;
+                    scene->state.timeS = 2;
+                    QApplication::processEvents();
+                    resetEqual = scene->grab().toImage() == paused;
+                    require(cameraStable && pauseEqual && stepChanged && resetEqual,
+                            "lifecycle snapshot controls failed");
+                    require(paused.save(directory.filePath("lifecycle-cycle0.png")),
+                            "lifecycle PNG write failed");
+                }
+                if (cycle == 19)
+                    require(scene->grab().toImage().save(directory.filePath("lifecycle-cycle19.png")),
+                            "lifecycle PNG write failed");
+                const auto creates = r.creates;
+                const auto capacity = r.queue.capacity();
+                scene->hide();
+                scene->releaseGL();
+                require(r.creates == r.deletes, "lifecycle resources leaked");
+                cyclesJson.append(QJsonObject{{"cycle", cycle}, {"creates", static_cast<int>(creates)}, {"deletes", static_cast<int>(r.deletes)}, {"queueCapacity", static_cast<int>(capacity)}});
+                scene.reset();
+            }
+            QSaveFile file(directory.filePath("lifecycle.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "lifecycle"}, {"completed", cyclesJson.size()}, {"cycles", cyclesJson}, {"cameraCenterStable", cameraStable}, {"pauseEqual", pauseEqual}, {"stepChanged", stepChanged}, {"resetEqual", resetEqual}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "lifecycle JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(120000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelPairedQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(920, 560);
+    host.show();
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            std::array<std::unique_ptr<VehicleScene>, 2> scenes;
+            for (int i = 0; i < 2; ++i) {
+                scenes[i] = std::make_unique<VehicleScene>(&host);
+                scenes[i]->setProperty("tunnelQa", true);
+                scenes[i]->setGeometry(20 + i * 450, 20, 430, 500);
+                scenes[i]->neutralBody = true;
+                scenes[i]->electric = true;
+                scenes[i]->windTunnel = true;
+                scenes[i]->windMps = -20;
+                scenes[i]->airflowDensity = 3;
+                scenes[i]->showThermal = false;
+                scenes[i]->state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scenes[i]->state.timeS = 2;
+                scenes[i]->bodyProfile = static_cast<vehicle::display::BodyProfile>(i == 0 ? 0 : 2);
+                scenes[i]->setInspectionView(i);
+                scenes[i]->show();
+            }
+            QApplication::processEvents();
+            for (auto& scene : scenes)
+                require(!scene->grab().isNull() && scene->glReady_ && scene->smoke_, "paired widget did not initialize");
+            require(scenes[0]->context()->shareGroup() == scenes[1]->context()->shareGroup(),
+                    "paired widgets did not exercise a shared namespace");
+            auto& a = *scenes[0]->smoke_;
+            auto& b = *scenes[1]->smoke_;
+            const bool distinct = a.program && b.program && a.program != b.program && a.vbo && b.vbo &&
+                                  a.vbo != b.vbo && a.depthTexture && b.depthTexture && a.depthTexture != b.depthTexture &&
+                                  a.depthFbo && b.depthFbo && a.depthFbo != b.depthFbo;
+            require(distinct, "paired widgets reused smoke resources");
+            for (int i = 0; i < 2; ++i) {
+                scenes[i]->raise();
+                const auto image = scenes[i]->grab().toImage();
+                require(!image.isNull() && image.save(directory.filePath(QStringLiteral("paired-%1.png").arg(i))),
+                        "paired PNG write failed");
+            }
+            const auto peerProgram = b.program, peerVbo = b.vbo, peerTexture = b.depthTexture, peerFbo = b.depthFbo;
+            scenes[0]->hide();
+            scenes[0]->releaseGL();
+            scenes[0].reset();
+            scenes[1]->makeCurrent();
+            auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scenes[1]->context());
+            require(f, "paired GL2.1 functions unavailable");
+            const bool peerSurvived = f->glIsProgram(peerProgram) && f->glIsBuffer(peerVbo) && glIsTexture(peerTexture) &&
+                                      scenes[1]->context()->functions()->glIsFramebuffer(peerFbo);
+            scenes[1]->doneCurrent();
+            require(peerSurvived, "closing one paired widget destroyed the peer");
+            require(scenes[1]->grab().toImage().save(directory.filePath("paired-peer.png")),
+                    "paired peer PNG write failed");
+            scenes[1]->hide();
+            scenes[1]->releaseGL();
+            QSaveFile file(directory.filePath("paired.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "paired"}, {"completed", 2}, {"resourceDistinct", distinct}, {"peerSurvived", peerSurvived}, {"windTunnel", true}, {"density", 3}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "paired JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
+int VehicleScene::tunnelFallbackQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            for (int i = 0; i < 2; ++i) {
+                auto scene = std::make_unique<VehicleScene>(&host);
+                scene->setProperty("tunnelQa", true);
+                scene->resize(640, 480);
+                scene->neutralBody = true;
+                scene->electric = true;
+                scene->windTunnel = true;
+                scene->windMps = -20;
+                scene->airflowDensity = 3;
+                scene->showThermal = false;
+                scene->qaBadShader_ = i == 0;
+                scene->qaDepthFailure_ = i == 0 ? 0 : 1;
+                scene->state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                scene->state.timeS = 2;
+                scene->setInspectionView(0);
+                scene->show();
+                scene->raise();
+                QApplication::processEvents();
+                const auto image = scene->grab().toImage();
+                require(!image.isNull(), "fallback grab failed");
+                const auto png = QStringLiteral("fallback-%1.png").arg(i);
+                require(image.save(directory.filePath(png)), "fallback PNG write failed");
+                auto& r = *scene->smoke_;
+                require(!r.enhanced && r.fallback && r.legacyDraws == 3 && !r.reason.isEmpty() && r.glError == 0,
+                        "fallback state mismatch");
+                frames.append(QJsonObject{{"case", "fallback"}, {"index", i}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"reason", r.reason}, {"glError", static_cast<int>(r.glError)}});
+                scene->hide();
+                scene->releaseGL();
+            }
+            QSaveFile file(directory.filePath("fallback.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "fallback"}, {"completed", frames.size()}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                    "fallback JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
 VehicleScene::~VehicleScene() {
     if (context())
         disconnect(context(), nullptr, this, nullptr);
