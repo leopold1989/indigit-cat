@@ -2,7 +2,7 @@
 
 ## 风洞烟雾增强执行交接（2026-10-18；软件范围通过，独立复核待完成）
 
-用户要求执行 `.omo/plans/wind-tunnel-smoke-20261016.md`。本轮在 worktree `codex/wind-smoke-wave2` 完成计划 task 1–11，并交接 task 12；HEAD `9965686`，最终二进制 SHA256 `D4BCFB712F9759F4A0AE70190B9895644B15091FB746F292922A45E2E3BDB492`。
+用户要求执行 `.omo/plans/wind-tunnel-smoke-20261016.md`。本轮在 worktree `codex/wind-smoke-wave2` 完成计划 task 1–11，并交接 task 12；代码 HEAD `9965686`（最终二进制 SHA256 `D4BCFB712F9759F4A0AE70190B9895644B15091FB746F292922A45E2E3BDB492`），文档提交 `ebbb5ec`。
 
 - **实现**：纯显示模块增加确定性相位、有限宽度避车、连续条带/烟片、固定种子下游扰动；Qt 侧增加柔边 GLSL120、每 widget 资源、当前深度柔化、玻璃/烟流统一透明队列和明确回退。未改物理、求解器、冻结门槛或车壳网格。
 - **验证**：风洞范围 12/12 通过（5 个纯测试 + 7 个原生 GUI 测试）；120 组合矩阵、20 次重开、双视图资源独立、暂停/单步/重置、坏 shader/深度失败回退均有原件。原生截图与 10×12 联系表位于 `.omo/evidence/task6`–`task9`。
