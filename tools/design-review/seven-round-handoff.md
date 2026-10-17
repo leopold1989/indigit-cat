@@ -6,8 +6,8 @@ frozen acceptance gates, model domains and record identities stay unchanged.
 
 | Round | Source result and static root cause | Commit | Checks / execution |
 |---|---|---|---|
-| 1 | `paired.invalid` wrongly applied extended's CdA upper bound to legacy. `PairedExperiment::Impl` creates both real backends; `simulation.cpp` accepts finite nonnegative CdA while `extended.cpp` accepts [0,20]. Test A/B separately for negative/nonfinite inputs, 0/small positive/20, nextafter(20)/21. Production code unchanged. | This round's commit; hash recorded in next handoff update. | `git diff --check` exit 0; clang-format 21.1.8 changed-region check exit 0. C++ / CTest **NOT-RUN**. |
-| 2 | Pending assigned report regression repair. | Pending | **NOT-RUN** |
+| 1 | `paired.invalid` wrongly applied extended's CdA upper bound to legacy. `PairedExperiment::Impl` creates both real backends; `simulation.cpp` accepts finite nonnegative CdA while `extended.cpp` accepts [0,20]. Test A/B separately for negative/nonfinite inputs, 0/small positive/20, nextafter(20)/21. Production code unchanged. | `393aa702a02db8379d5ddc8c0c3ca5701035f022` | `git diff --check` exit 0; clang-format 21.1.8 changed-region check exit 0. C++ / CTest **NOT-RUN**. |
+| 2 | `report.degenerate` searched all HTML for `nan`, matching `parameter_provenance`. Existing `Axis` scales before subtraction and pads constant axes; no production defect established. Replace the prose search with strict finite numeric parsing of actual polyline points, circle cx/cy/r and text x/y. Require exactly two charts, one series per chart, all expected original samples, two visible endpoint markers matching the plotted endpoints, and nonempty axis labels. Keep plot bounds for data, metadata, empty-record rejection, single/zero/nonzero-constant fixtures and the opposite-sign extreme finite fixture. Production code unchanged. | This round's commit; obtain hash with `git log --oneline -- tests/experiment_report_tests.cpp`. | `git diff --check` exit 0; clang-format 21.1.8 changed-region check exit 0. C++ / CTest **NOT-RUN**. |
 | 3–7 | Not yet assigned to implementer. | Pending | **NOT-RUN** |
 
 Historical failing logs are absent here. Root causes are established by static
@@ -17,6 +17,9 @@ instruction. No configure, compiler, CTest, Qt, old executable, install or downl
 was run. Auxiliary clang-format 21.1.8 does not close the reference LLVM 23.1.3
 gate. Development review and final cross-family review remain separate; this
 handoff is **not independently reviewed**, with no scientific validation claim.
+Changed-region formatting avoids unrelated baseline formatting churn; it is
+not a whole-repository or reference-machine format gate. Rounds 1/2 are explicit
+existing-contract repairs, so no new physical/numerical design was introduced.
 
 After build execution is authorized on the reference machine, use the documented
 `V:` mapping and project tools:

@@ -1,6 +1,7 @@
 #include "vehicle/experiment_report.hpp"
 #include "vehicle/manifest.hpp"
 
+#include <charconv>
 #include <filesystem>
 #include <cmath>
 #include <fstream>
@@ -8,6 +9,8 @@
 #include <stdexcept>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 // REQ-022: real manifest/CSV records. These tests have not been run under the
@@ -33,6 +36,70 @@ void replace(std::string& text, const std::string& old, const std::string& value
     const auto at = text.find(old);
     require(at != std::string::npos, "test mutation target exists");
     text.replace(at, old.size(), value);
+}
+std::string_view attribute(std::string_view tag, std::string_view name) {
+    const auto key = " " + std::string(name) + "=\"";
+    const auto at = tag.find(key);
+    require(at != std::string_view::npos, "SVG numeric attribute exists: " + std::string(name));
+    const auto begin = at + key.size(), end = tag.find('"', begin);
+    require(end != std::string_view::npos && end > begin, "SVG numeric attribute is complete and nonempty");
+    return tag.substr(begin, end - begin);
+}
+double svgNumber(std::string_view token) {
+    double value = 0;
+    const auto parsed = std::from_chars(token.data(), token.data() + token.size(), value);
+    require(!token.empty() && parsed.ec == std::errc{} && parsed.ptr == token.data() + token.size() && std::isfinite(value),
+            "SVG numeric token is a complete finite number");
+    return value;
+}
+std::vector<std::string_view> tags(std::string_view svg, std::string_view name) {
+    std::vector<std::string_view> result;
+    const auto opening = "<" + std::string(name) + " ";
+    for (std::size_t at = 0; (at = svg.find(opening, at)) != std::string_view::npos;) {
+        const auto end = svg.find('>', at);
+        require(end != std::string_view::npos, "SVG opening tag is complete");
+        result.push_back(svg.substr(at, end - at + 1));
+        at = end + 1;
+    }
+    return result;
+}
+void finiteCharts(const std::string& html, std::size_t samplesPerChart) {
+    // Guard actual plotted data, not arbitrary prose such as parameter_provenance.
+    // Removing a chart/series/marker must fail before any coordinate loop.
+    const auto charts = tags(html, "svg");
+    require(charts.size() == 2, "both recorded speed and acceleration SVG charts exist");
+    std::size_t position = 0;
+    for (const auto opening : charts) {
+        const auto at = html.find(opening, position), end = html.find("</svg>", at);
+        require(end != std::string::npos, "SVG chart has a closing tag");
+        const std::string_view svg(html.data() + at, end + 6 - at);
+        position = end + 6;
+        const auto lines = tags(svg, "polyline"), markers = tags(svg, "circle"), labels = tags(svg, "text");
+        require(lines.size() == 1 && markers.size() == 2 && labels.size() >= 3,
+                "single-record charts retain their series, both endpoint markers and axis labels");
+        std::vector<std::pair<double, double>> points;
+        std::istringstream input{std::string(attribute(lines.front(), "points"))};
+        for (std::string token; input >> token;) {
+            const auto comma = token.find(',');
+            require(comma != std::string::npos && token.find(',', comma + 1) == std::string::npos,
+                    "each SVG point has exactly two coordinates");
+            const auto x = svgNumber(std::string_view(token).substr(0, comma));
+            const auto y = svgNumber(std::string_view(token).substr(comma + 1));
+            require(x >= 86 && x <= 880 && y >= 36 && y <= 276, "data coordinates stay inside the SVG plot area");
+            points.emplace_back(x, y);
+        }
+        require(points.size() == samplesPerChart, "each original sample is retained in each chart");
+        for (std::size_t i = 0; i < markers.size(); ++i) {
+            const auto x = svgNumber(attribute(markers[i], "cx")), y = svgNumber(attribute(markers[i], "cy"));
+            const auto endpoint = i == 0 ? points.front() : points.back();
+            require(x == endpoint.first && y == endpoint.second && svgNumber(attribute(markers[i], "r")) > 0,
+                    "visible endpoint markers coincide with actual finite data points");
+        }
+        for (const auto label : labels) {
+            (void)svgNumber(attribute(label, "x"));
+            (void)svgNumber(attribute(label, "y"));
+        }
+    }
 }
 struct Fixture {
     fs::path directory, csv, manifest, html;
@@ -150,15 +217,24 @@ void statuses() {
     }
 }
 void degenerate() {
+    {
+        Fixture f("degenerate-empty");
+        auto text = read(f.csv);
+        text.resize(text.find('\n', text.find("time_s,")) + 1);
+        write(f.csv, text);
+        f.seal();
+        f.reject("empty data cannot be replaced by a fabricated chart", "data records");
+    }
     for (const auto* stop : {"0", "2"}) {
         Fixture f(std::string("degenerate-") + stop, {{"--initial-speed", "0"}, {"--throttle", "0"}, {"--stop-after-steps", stop}});
         f.report();
         const auto html = read(f.html);
-        require(html.find("<circle") != std::string::npos && html.find("<polyline") != std::string::npos,
-                "single and constant series have visible markers");
-        require(html.find("nan") == std::string::npos && html.find("inf") == std::string::npos,
-                "finite SVG ranges");
+        require(html.find("parameter_provenance") != std::string::npos, "retain parameter source metadata");
+        finiteCharts(html, std::string_view(stop) == "0" ? 1 : 3);
     }
+    Fixture constant("degenerate-nonzero", {{"--initial-speed", "7"}, {"--throttle", "0"}, {"--rolling-coefficient", "0"}, {"--drag-area-m2", "0"}});
+    constant.report();
+    finiteCharts(read(constant.html), 4);
 }
 void extremes() {
     // Replacing normalized scaling with (max-min) makes opposite finite
@@ -173,22 +249,7 @@ void extremes() {
     write(f.csv, text);
     f.seal();
     f.report();
-    const auto html = read(f.html);
-    std::size_t position = 0, count = 0;
-    while ((position = html.find("points=\"", position)) != std::string::npos) {
-        position += 8;
-        const auto end = html.find('"', position);
-        std::istringstream input(html.substr(position, end - position));
-        for (std::string point; input >> point;) {
-            const auto x = std::stod(point.substr(0, point.find(',')));
-            const auto y = std::stod(point.substr(point.find(',') + 1));
-            require(std::isfinite(x) && std::isfinite(y) && x >= 86 && x <= 880 && y >= 36 && y <= 276,
-                    "all extreme-value plot coordinates are finite and within the SVG plot area");
-            ++count;
-        }
-        position = end;
-    }
-    require(count == 4, "both two-point extreme series are retained");
+    finiteCharts(read(f.html), 2);
 }
 void missingMetadata() {
     Fixture f("missing-metadata");
