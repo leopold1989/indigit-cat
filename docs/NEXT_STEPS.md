@@ -1,5 +1,54 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+## 七轮工程优化（2026-10-18；实施计划与交接台账）
+
+**Goal：** 先修复最新风洞交接暴露的两个回归问题，再落实 DES-018 中不依赖新求解器的显示与交互改进。
+
+**Architecture：** 保留 C++20 共享应用层与 Qt Widgets/custom OpenGL；显示配色、压力图例和相机操作不进入求解器。主题采用现有头文件中的类型化常量作为单一来源；压力映射采用无 Qt 的纯显示函数，视口与图例共用，不引入 JSON 主题加载器、外部 LUT、停靠库或新渲染引擎。
+
+**Tech Stack：** 现有 C++20、Qt 6.8.3、OpenGL 兼容管线、CMake 测试定义。**Spec：** [REQ-025](requirements/REQ-025.md)（本轮交接）、[DES-018](design/DES-018.md) A/B/C 的有界子集及既有 [REQ-022](requirements/REQ-022.md) / [REQ-023](requirements/REQ-023.md)。
+
+基线 `main@b8733b6`；独立工作区分支 `codex/seven-round-20261018`。用户委派全部工程决定，要求七轮优化，明确本轮不构建、完成后推送 main。C++/CTest/Qt、真实风洞 QA 与性能验证保持 NOT-RUN；不运行旧二进制冒充新源码，不安装依赖。纯 PowerShell 合成证据解析自检已实际运行，见下方检查记录。上轮 EVD-008 的 190/192、风洞专项 12/12 和格式通过属于其指定代码/机器，不能覆盖本轮。
+
+使用 writing-plans、systematic-debugging、test-driven-development（仅先写回归源码；本轮无红绿运行）及 simulation-project-delivery。按仓库角色边界交接，一个 C++ 实现者写代码；主代理仅维护计划/状态。当前入口只有 GPT 家族可派发、PATH 未发现 Copilot CLI，因此同家族审查只作开发复查，最终跨家族结论保持缺失。
+
+### 七轮范围、接口与验收
+
+| 轮次 | 文件与接口 | 具体结果与检查约定 | 进度 |
+|---|---|---|---|
+| 1：成对输入边界 | `tests/paired_experiment_tests.cpp`；现有 paired 配置创建/验证入口只读核对 | 按模型检查 A/B 两侧的零、最小正常正数、20、20 的下一可表示值、21、负值及非有限值；保留 legacy 大于20合法，生产代码不变 | 源码提交 `393aa70`；静态复查无阻断；运行 NOT-RUN |
+| 2：退化报告 | `tests/experiment_report_tests.cpp`；现有 `writeExperimentReport` 只读核对 | 改为完整解析真实 SVG 数值属性，检查图、折线、记录点与端点标记实际存在；保留空记录拒绝、单点/常值及极大有限值夹具，生产代码不变 | 源码提交 `1845f57`；静态复查无阻断；运行 NOT-RUN |
+| 3：共享主题 | `src/desktop_theme.hpp`、`src/desktop.cpp`；保留 `vehicle::desktop::theme()` 入口 | 类型化编译期 RGB palette；QSS 安装时替换命名色，主图表直接取共享 QColor，准备 A/B/HUD 颜色；39个颜色绑定展开后与旧 QSS 一致 | 源码提交 `3be6c24`；静态复查无阻断；运行 NOT-RUN |
+| 4：压力标量映射 | `include/vehicle/scientific_colormap.hpp`、`tests/scientific_colormap_tests.cpp`、CMake 注册 | 纯显示 `Scale/makeScale/map/valueAt/lookup`；正负跨零时中心为零，常值保留实际值/中性色；显式状态及极大有限值处理；4个 `pressure.colormap_*` 测试定义 | 源码提交 `bbc02f5`；静态复查无阻断；运行 NOT-RUN |
+| 5：压力视图与图例 | `src/vehicle_scene.hpp/.cpp`、`tests/pressure_import_tests.cpp`；沿用压力导入与 summary | 面元缓存与图例共用真实值映射；常值中性色、自动范围/零中心/Pa 标签，保留静态工况与元数据；定量层显式不透明/无光照并恢复 GL 状态 | `ebb1ca4`；复查发现的紧凑视图故障提示隐藏已在 `2e141b5` 修正；静态复查关闭，文字可见性仍待原生图像检查 |
+| 6：相机操作 | `src/vehicle_scene.hpp/.cpp`、Qt 回归及 CMake；沿用 `CameraState` / `setCameraState` / `cameraChanged` | 视口焦点内 R/Home 复位、1–6 预设、方向键旋转、加减或 PgUp/PgDn 缩放；有限校验和 notify 单向同步；新增 `scene.camera_keyboard` 定义 | `dfd551f`；复查发现的紧凑视图“非 CFD”标签丢失已在 `fb4a645` 修正；静态复查关闭；运行 NOT-RUN |
+| 7：比较与证据交接 | `src/paired_window.cpp`、既有 paired Qt 接口、`CMakeLists.txt`、`tests/tunnel_qt_test.cmake`、`tools/qa/run-wind-smoke.ps1` 及证据 helper/夹具 | A/B 共用主题，以实/虚线及圆/方标记区分；QA 输出迁往构建目录，每次完整归档，核对7项选定/实际测试、8个原生进程目录、全部158张预期PNG及日志/哈希；记录实际二进制和源码身份 | `7820393`；纯脚本夹具自检退出0；最终复查发现的独立 CMake 脚本策略依赖在 `50ceeb4` 修正；原生运行 NOT-RUN |
+
+每轮先阅读需求和现有失败路径，编写必要回归源码，再做最小生产改动；记录实际文件、提交与未执行项。未来参考机验证入口：`ctest --preset windows-mingw-debug -R '^paired\.'`、`'^report\.'`、新增纯显示用例及 `'^pressure\.'`、`'^scene\.smoke_'`；以本轮实际注册名称补齐。完整构建、原生 UI、高 DPI、截图、性能与参考 LLVM 格式门留给允许构建的阶段，不在此执行。
+
+### 重点复查与接口依赖
+
+| 依赖或风险 | 本轮决策 |
+|---|---|
+| 1/2 的拒绝路径与有效极值 | 根据生产契约判断是程序缺陷还是夹具错误；不可只为绿色测试改异常字符串或放宽校验 |
+| 3 → 5/7 主题复用 | Qt 色值在主题头文件，科学映射在独立纯头文件，界面主题不重染标量 |
+| 4 → 5 归一化/常值/溢出 | 图例与面元读取同一范围/映射，常值保留真实数值，不用伪造范围制造差异 |
+| 5/6 共用 VehicleScene | 串行修改并复查 GL 状态恢复、HUD 空间、焦点与导入事务 |
+| 6 → 7 双窗相机同步 | 复用已有单向 notify 控制；B 接收 A 状态时不再次通知 |
+| 4/5 的缺失字段 | 无合法值应显示缺失/无效，不映射为零或假造 Cp |
+| 7 的空曲线/单点/不同量纲 | 相同量共轴、A/B 明示；数据缺失时显式空态，不以占位曲线冒充记录 |
+| 7 的 QA 产物归属 | Qt QA 的 CMake 输出基目录可覆写，默认位于 binary tree；wrapper 每次生成独立根目录，收集完整本次 JSON/PNG 并保留失败证据；不存在产物或没有匹配测试时不得报告通过 |
+
+原始更新审查见 [REV-018](reviews/REV-018.md)，逐轮开发复查见 [REV-019](reviews/REV-019.md)，整合源码复查见 [REV-020](reviews/REV-020.md)，证据边界见 [EVD-009](evidence/EVD-009.md)。源码交接到 `50ceeb4`；文档汇总提交与源码版本分别记录，main 同步以实际 Git 历史为准。REQ-025 与复查记录由各自角色独占写入；旧证据卡不被回写成新版本通过。七轮是有界工程增量，不代表完成 DES-017/018 的 CFD、ROM 或现代渲染后端蓝图。
+
+实际检查：Windows PowerShell **5.1.22621.3672** 的合成 JSON/XML/PNG 文件头夹具自检输出 `Evidence fixture checks passed`、退出0；覆盖空/缺/禁用测试集合、未执行记录、遗漏矩阵最后一帧、进程失败、混合二进制及旧产物不能填补新运行。三份 PowerShell 脚本的 Parser、ASCII/无 BOM 检查及实际差异空白检查退出0。clang-format **21.1.8** 仅用于修改区域的辅助检查，不替代参考 LLVM **23.1.3** 格式门。合成 PNG 文件头不是真实截图，自检不证明 CMake 注册、原生启动、像素内容或真实 QA 归档已通过。
+
+后续参考机执行入口、键位、压力映射政策和 QA 用法见[七轮源码交接](../tools/design-review/seven-round-handoff.md)。按用户要求跳过本轮构建与原生测量；科学证据缺失及跨家族最终把关继续保留，不变更冻结状态列。当前优先验证两个历史失败、压力/相机/A-B 原生界面，以及两次相互隔离的完整风洞 QA 归档。
+
+最终同家族源码开发复查覆盖 `b8733b6..50ceeb4`：R5-1 紧凑告警隐藏、R6-1 非 CFD 标签丢失、R7-1 独立 CMake 脚本策略依赖均按实际修正差异关闭，未发现其他未处理的高置信静态阻断。这不是运行验收；告警文字、图例及曲线的实际可见性仍需原生检查。
+
+阶段记录：静态审查已定位旧 `paired.invalid` 将 extended 的 CdA≤20 约束错误套用到 legacy；旧 `report.degenerate` 的整页 `nan` 子串检查误中 `parameter_provenance`。仅为可复核的源码根因，未在本轮重现运行；按既有模型契约修测试，不改物理域。最新烟雾 QA 归档的路径/截断问题纳入第7轮。原始历史截图和日志不在本工作区，审查不重复签发 EVD-008 的运行结论。
+
 ## 风洞烟雾增强执行交接（2026-10-18；软件范围通过，独立复核待完成）
 
 用户要求执行 `.omo/plans/wind-tunnel-smoke-20261016.md`。本轮在 worktree `codex/wind-smoke-wave2` 完成计划 task 1–11，并交接 task 12；代码 HEAD `9965686`（最终二进制 SHA256 `D4BCFB712F9759F4A0AE70190B9895644B15091FB746F292922A45E2E3BDB492`），文档提交 `ebbb5ec`。
