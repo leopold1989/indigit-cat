@@ -339,17 +339,19 @@ inline SmokeObstacles buildSmokeObstacles(std::span<const SmokeTriangle> triangl
     return {SmokeStatus::Ready, std::move(value)};
 }
 
-inline bool smokeSegmentOutside(const SmokeObstacles& obstacles, Point a, Point b, double radiusM, std::size_t* collisionBox = nullptr) {
+namespace smoke_detail {
+// Caller owns validated boxes. Public guards below still validate mutable input.
+inline bool segmentOutside(std::span<const SmokeBox> boxes, Point a, Point b, double radiusM, std::size_t* collisionBox = nullptr) {
     if (collisionBox)
         *collisionBox = smokeBodySlabs + smokeMaxParts;
-    if (!smoke_detail::validObstacles(obstacles) || !smoke_detail::finite(a) || !smoke_detail::finite(b) ||
+    if (!smoke_detail::finite(a) || !smoke_detail::finite(b) ||
         !std::isfinite(radiusM) || radiusM < 0 || !std::isfinite(std::min(a.z, b.z) - radiusM) || std::min(a.z, b.z) - radiusM <= 0)
         return false;
     const Point delta = b - a;
     if (!smoke_detail::finite(delta))
         return false;
-    for (std::size_t index = 0; index < obstacles.value->boxes.size(); ++index) {
-        const auto box = smoke_detail::expandBox(obstacles.value->boxes[index], radiusM);
+    for (std::size_t index = 0; index < boxes.size(); ++index) {
+        const auto box = smoke_detail::expandBox(boxes[index], radiusM);
         if (!box)
             return false;
         double first = 0, last = 1;
@@ -389,6 +391,13 @@ inline bool smokeSegmentOutside(const SmokeObstacles& obstacles, Point a, Point 
         }
     }
     return true;
+}
+} // namespace smoke_detail
+
+inline bool smokeSegmentOutside(const SmokeObstacles& obstacles, Point a, Point b, double radiusM, std::size_t* collisionBox = nullptr) {
+    if (collisionBox)
+        *collisionBox = smokeBodySlabs + smokeMaxParts;
+    return smoke_detail::validObstacles(obstacles) && smoke_detail::segmentOutside(obstacles.value->boxes, a, b, radiusM, collisionBox);
 }
 
 struct SmokePathValue {
@@ -476,7 +485,8 @@ inline std::optional<Point> routePoint(const SmokePathValue& path, const FlowNoz
 }
 } // namespace smoke_detail
 
-inline SmokePoint smokePathPoint(const SmokePath& path, const FlowNozzle& nozzle, double uM, Point flowDisplacement = {}) {
+namespace smoke_detail {
+inline SmokePoint pathPoint(const SmokePath& path, const FlowNozzle& nozzle, double uM, Point flowDisplacement = {}) {
     if (path.status != SmokeStatus::Ready)
         return {path.status, std::nullopt};
     if (!path.value)
@@ -492,9 +502,16 @@ inline SmokePoint smokePathPoint(const SmokePath& path, const FlowNozzle& nozzle
     if (!point)
         return {SmokeStatus::GeometryRejected, std::nullopt};
     const auto center = *point + data.frame.side * flowDisplacement.y + Point{0, 0, flowDisplacement.z};
-    if (!smokeSegmentOutside(data.obstacles, center, center, smokeSupportRadiusM))
+    if (!segmentOutside(data.obstacles.value->boxes, center, center, smokeSupportRadiusM))
         return {SmokeStatus::GeometryRejected, std::nullopt};
     return {SmokeStatus::Ready, SmokePointValue{center, uM}};
+}
+} // namespace smoke_detail
+
+inline SmokePoint smokePathPoint(const SmokePath& path, const FlowNozzle& nozzle, double uM, Point flowDisplacement = {}) {
+    if (path.status == SmokeStatus::Ready && path.value && !smoke_detail::validObstacles(path.value->obstacles))
+        return {SmokeStatus::GeometryRejected, std::nullopt};
+    return smoke_detail::pathPoint(path, nozzle, uM, flowDisplacement);
 }
 
 inline SmokePath prepareSmokePath(const FlowInput& input, const SmokeObstacles& obstacles) {
@@ -557,8 +574,8 @@ inline SmokePath prepareSmokePath(const FlowInput& input, const SmokeObstacles& 
             for (int segment = 0; segment <= segments; ++segment) {
                 const double u = smokeInletM + smokePeriodM * segment / segments;
                 const auto point = smoke_detail::routePoint(data, data.nozzles[nozzle], u);
-                if (!point || !smokeSegmentOutside(obstacles, *point, *point, smokeSupportRadiusM, &collisionBox) ||
-                    (previous && !smokeSegmentOutside(obstacles, *previous, *point, .04, &collisionBox))) {
+                if (!point || !smoke_detail::segmentOutside(obstacles.value->boxes, *point, *point, smokeSupportRadiusM, &collisionBox) ||
+                    (previous && !smoke_detail::segmentOutside(obstacles.value->boxes, *previous, *point, .04, &collisionBox))) {
                     safe = false;
                     failure.rejectedNozzle = static_cast<int>(nozzle);
                     failure.rejectedSegment = segment;
@@ -576,4 +593,222 @@ inline SmokePath prepareSmokePath(const FlowInput& input, const SmokeObstacles& 
     }
     return failure;
 }
+
+// DES-015 section 4: all style values are assumed display choices, not physics.
+inline constexpr std::size_t smokeMaxRibbons = 27, smokeMaxSamples = 1539, smokeMaxPuffs = 648;
+inline constexpr std::uint32_t smokeAlgorithmVersion = 1;
+
+enum class SmokeReason { None,
+                         InvalidInput,
+                         NoFlow,
+                         InvalidObstacles,
+                         RouteRejected,
+                         UnsafeRibbon,
+                         UnsafePuff };
+
+struct SmokeSample {
+    Point center;
+    double uM = 0, age = 0, lifecycle = 0, halfWidthM = 0, opacity = 0;
+    std::uint64_t stableId = 0;
+    int nozzle = 0, slot = 0;
+    bool operator==(const SmokeSample&) const = default;
+};
+
+struct SmokeRibbon {
+    int nozzle = 0;
+    std::size_t first = 0, count = 0;
+    bool operator==(const SmokeRibbon&) const = default;
+};
+
+struct SmokeIdentity {
+    FlowInput input;
+    std::uint64_t obstacleIdentity = 0;
+    std::optional<SmokeSourceIdentity> source;
+    // The entire style is frozen in this algorithm version; no runtime settings.
+    std::uint32_t algorithmVersion = smokeAlgorithmVersion, seed = smokeSeed;
+    bool operator==(const SmokeIdentity&) const = default;
+};
+
+struct SmokeGeometry {
+    SmokeStatus status = SmokeStatus::InvalidInput;
+    SmokeReason reason = SmokeReason::InvalidInput;
+    std::optional<SmokeIdentity> identity;
+    std::optional<SmokePhaseValue> phase;
+    std::vector<SmokeRibbon> ribbons;
+    std::vector<SmokeSample> samples, puffs;
+    std::size_t ribbonQuads = 0, puffQuads = 0, triangles = 0, rejected = 0;
+    int rejectedNozzle = -1, rejectedSegment = -1, rejectedBox = -1;
+    bool operator==(const SmokeGeometry&) const = default;
+
+    void clear(SmokeStatus nextStatus, SmokeReason nextReason) {
+        status = nextStatus;
+        reason = nextReason;
+        identity.reset();
+        phase.reset();
+        ribbons.clear();
+        samples.clear();
+        puffs.clear();
+        ribbonQuads = puffQuads = triangles = rejected = 0;
+        rejectedNozzle = rejectedSegment = rejectedBox = -1;
+    }
+};
+
+namespace smoke_detail {
+inline SmokeReason reasonFor(SmokeStatus status) {
+    switch (status) {
+    case SmokeStatus::Ready:
+        return SmokeReason::None;
+    case SmokeStatus::EmptyNoFlow:
+        return SmokeReason::NoFlow;
+    case SmokeStatus::InvalidInput:
+        return SmokeReason::InvalidInput;
+    case SmokeStatus::InvalidObstacles:
+        return SmokeReason::InvalidObstacles;
+    case SmokeStatus::GeometryRejected:
+        return SmokeReason::RouteRejected;
+    }
+    return SmokeReason::InvalidInput;
+}
+
+inline void rejectGeometry(SmokeGeometry& out, SmokeReason reason, int nozzle, int segment, int box = -1) {
+    out.clear(SmokeStatus::GeometryRejected, reason);
+    out.rejected = 1;
+    out.rejectedNozzle = nozzle;
+    out.rejectedSegment = segment;
+    out.rejectedBox = box;
+}
+
+inline double rowAngle(const FlowInput& input, int row) {
+    const auto id = *smokeStableId(input.profile, input.internalBody, SmokeKind::Ribbon, row * 9, 0);
+    return 2 * pi * smokeSeedOffsetM(id) / smokePeriodM;
+}
+
+inline std::optional<SmokeSample> sample(const FlowInput& input, const SmokePath& path, const SmokePhaseValue& phase,
+                                         double exitUM, int nozzle, int slot, double uM, SmokeKind kind) {
+    const bool puff = kind == SmokeKind::Puff;
+    const double wake = smooth((uM - exitUM) / std::max(.1, smokeOutletM - exitUM));
+    const double angle = rowAngle(input, nozzle / 9);
+    const double amplitude = .03 * wake * smooth((smokeOutletM - uM) / 1.);
+    const double wave = 2 * pi * (uM / 3 - phase.wrappedM / smokePeriodM) + angle;
+    const Point displacement{0, amplitude * std::sin(wave), .35 * amplitude * std::cos(wave)};
+    const auto point = pathPoint(path, path.value->nozzles[nozzle], uM, displacement);
+    const auto life = smokeLifecycle(uM);
+    if (!point.value || !life)
+        return std::nullopt;
+    const double halfWidth = puff ? .04 + .06 * wake : .015 + .025 * wake;
+    const double opacity = puff ? .08 * *life : .16 * *life * (.85 + .15 * std::cos(2 * pi * (uM - phase.wrappedM) / smokePeriodM + angle));
+    if (!std::isfinite(halfWidth) || !std::isfinite(opacity) || !finite(displacement))
+        return std::nullopt;
+    return SmokeSample{point.value->center, uM, (uM - smokeInletM) / smokePeriodM, *life, halfWidth, opacity,
+                       *smokeStableId(input.profile, input.internalBody, kind, nozzle, slot), nozzle, slot};
+}
+
+// Only prepared, owned paths enter here; the public generation boundary validates
+// external input. Every displaced segment and puff support is still checked.
+inline void generateGeometry(const FlowInput& input, const SmokePath& path, const SmokePhaseValue& phase, SmokeGeometry& out) {
+    out.clear(path.status, reasonFor(path.status));
+    if (path.status != SmokeStatus::Ready || !path.value) {
+        if (path.status == SmokeStatus::GeometryRejected)
+            rejectGeometry(out, SmokeReason::RouteRejected, path.rejectedNozzle, path.rejectedSegment, path.rejectedBox);
+        return;
+    }
+    out.ribbons.reserve(smokeMaxRibbons);
+    out.samples.reserve(smokeMaxSamples);
+    out.puffs.reserve(smokeMaxPuffs);
+    double exitUM = smokeInletM;
+    for (const auto& box : path.value->flowBoxes)
+        exitUM = std::max(exitUM, box.hi.x + path.value->supportUM);
+    const int segments = 32 + 12 * (input.density - 1), slots = 8 * input.density;
+    const auto& obstacles = path.value->obstacles;
+    std::size_t collision = smokeBodySlabs + smokeMaxParts;
+    for (int nozzle = 0; nozzle < 27; ++nozzle) {
+        const std::size_t first = out.samples.size();
+        for (int i = 0; i <= segments; ++i) {
+            const double u = smokeInletM + smokePeriodM * i / segments;
+            const auto value = sample(input, path, phase, exitUM, nozzle, i, u, SmokeKind::Ribbon);
+            if (!value || (i && !segmentOutside(obstacles.value->boxes, out.samples.back().center, value->center,
+                                                std::max(out.samples.back().halfWidthM, value->halfWidthM), &collision))) {
+                rejectGeometry(out, SmokeReason::UnsafeRibbon, nozzle, i,
+                               collision < obstacles.value->boxes.size() ? static_cast<int>(collision) : -1);
+                return;
+            }
+            out.samples.push_back(*value);
+        }
+        out.ribbons.push_back({nozzle, first, static_cast<std::size_t>(segments + 1)});
+        for (int slot = 0; slot < slots; ++slot) {
+            const auto transport = smokeSlot(input, nozzle, slot);
+            const auto value = transport.value ? sample(input, path, phase, exitUM, nozzle, slot, transport.value->uM, SmokeKind::Puff) : std::nullopt;
+            if (!value || !segmentOutside(obstacles.value->boxes, value->center, value->center, std::sqrt(2.) * value->halfWidthM, &collision)) {
+                rejectGeometry(out, SmokeReason::UnsafePuff, nozzle, slot,
+                               collision < obstacles.value->boxes.size() ? static_cast<int>(collision) : -1);
+                return;
+            }
+            out.puffs.push_back(*value);
+        }
+    }
+    out.ribbonQuads = 27 * segments;
+    out.puffQuads = out.puffs.size();
+    out.triangles = 2 * (out.ribbonQuads + out.puffQuads);
+    out.identity = SmokeIdentity{input, obstacles.value->identity, obstacles.value->source};
+    out.phase = phase;
+    out.status = SmokeStatus::Ready;
+    out.reason = SmokeReason::None;
+}
+} // namespace smoke_detail
+
+inline void generateSmoke(const FlowInput& input, const SmokeObstacles& obstacles, SmokeGeometry& out) {
+    out.clear(SmokeStatus::InvalidInput, SmokeReason::InvalidInput);
+    const auto phase = smokePhase(input);
+    if (!phase.value) {
+        out.clear(phase.status, smoke_detail::reasonFor(phase.status));
+        return;
+    }
+    const auto path = prepareSmokePath(input, obstacles);
+    smoke_detail::generateGeometry(input, path, *phase.value, out);
+}
+
+class SmokeCache {
+  public:
+    const SmokeGeometry& current() const { return geometry_; }
+    std::size_t pathBuilds() const { return pathBuilds_; }
+    std::size_t generations() const { return generations_; }
+    std::size_t pathCapacity() const {
+        if (!path_.value)
+            return 0;
+        const auto& p = *path_.value;
+        return p.obstacles.value->boxes.capacity() + p.flowBoxes.capacity() + p.rampsM.capacity() + p.active.capacity();
+    }
+
+    const SmokeGeometry& generate(const FlowInput& input, const SmokeObstacles& obstacles) {
+        const auto phase = smokePhase(input);
+        if (!phase.value) {
+            geometry_.clear(phase.status, smoke_detail::reasonFor(phase.status));
+            path_.status = phase.status;
+            return geometry_;
+        }
+        // Equality includes box contents and source version, not a caller's hash
+        // alone. An exact match to our owned validated data needs no box rescan.
+        const bool sameObstacles = path_.status == SmokeStatus::Ready && path_.value && path_.value->obstacles == obstacles;
+        if (sameObstacles && geometry_.identity && geometry_.identity->input == input)
+            return geometry_;
+        const bool samePath = sameObstacles && path_.value->frame.along == phase.value->along &&
+                              path_.value->input.density == input.density && path_.value->input.profile == input.profile &&
+                              path_.value->input.internalBody == input.internalBody;
+        geometry_.clear(SmokeStatus::InvalidInput, SmokeReason::InvalidInput);
+        if (!samePath) {
+            path_ = prepareSmokePath(input, obstacles);
+            ++pathBuilds_;
+        }
+        ++generations_;
+        smoke_detail::generateGeometry(input, path_, *phase.value, geometry_);
+        if (geometry_.status != SmokeStatus::Ready)
+            path_.status = geometry_.status;
+        return geometry_;
+    }
+
+  private:
+    SmokeGeometry geometry_;
+    SmokePath path_;
+    std::size_t pathBuilds_ = 0, generations_ = 0;
+};
 } // namespace vehicle::display
