@@ -1389,7 +1389,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
         p.setPen(ui::hudText.color());
         p.drawText(20, 32, statusText(s.status) + QStringLiteral(" | %1 km/h | t=%2 s").arg(s.speedMps * 3.6, 0, 'g', 5).arg(s.timeS, 0, 'g', 5));
         p.setPen(ui::hudWarning.color());
-        p.drawText(20, 53, QStringLiteral("Local static pressure / UNVALIDATED | Cp missing"));
+        p.drawText(20, 53, QStringLiteral("Airflow schematic / NOT CFD | pressure unvalidated / Cp missing"));
         p.drawText(20, 74, QStringLiteral("Full source and F / M: pressure panel"));
         p.drawText(20, 95, QStringLiteral("Focus viewport: R reset / 1-6 views / arrows / +/-"));
         p.restore();
