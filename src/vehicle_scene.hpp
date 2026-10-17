@@ -88,6 +88,7 @@ class VehicleScene : public QOpenGLWidget {
     int qaDepthFailure_ = 0;
     bool qaBadLink_ = false;
     static int tunnelDepthQa(const QString& directory);
+    static int tunnelPresentationQa(const QString& directory);
     bool drawSmoke(const vehicle::display::FlowInput& flow);
     void releaseGL();
     QWidget* hud_ = nullptr;

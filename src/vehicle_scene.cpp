@@ -1210,7 +1210,7 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
     glEnd();
     glDisable(GL_LIGHTING);
     glLineWidth(1);
-    color({.20f, .28f, .35f});
+    color({.13f, .19f, .26f});
     glBegin(GL_LINES);
     for (int i = -7; i <= 7; ++i) {
         vertex({static_cast<double>(i), -3.4, .003});
@@ -2418,8 +2418,9 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
     const int dirArg = arguments.indexOf("--tunnel-qa-dir"), caseArg = arguments.indexOf("--tunnel-qa-case");
     if (arguments.size() != 5 || arguments.count("--tunnel-qa-dir") != 1 || arguments.count("--tunnel-qa-case") != 1 ||
         dirArg < 1 || caseArg < 1 || dirArg + 1 >= arguments.size() || caseArg + 1 >= arguments.size() ||
-        arguments[dirArg + 1].startsWith("--") || (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth")) {
-        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth");
+        arguments[dirArg + 1].startsWith("--") ||
+        (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation")) {
+        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation");
         return 4;
     }
     const QDir directory(arguments[dirArg + 1]);
@@ -2437,6 +2438,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
     marker.close();
     if (arguments[caseArg + 1] == "depth")
         return tunnelDepthQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "presentation")
+        return tunnelPresentationQa(directory.absolutePath());
     QApplication::setQuitOnLastWindowClosed(false);
     QWidget host;
     host.resize(1200, 850);
@@ -2690,6 +2693,112 @@ int VehicleScene::tunnelDepthQa(const QString& output) {
     QTimer::singleShot(10000, &host, [] { QApplication::exit(5); });
     return QApplication::exec();
 }
+int VehicleScene::tunnelPresentationQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(1200, 850);
+    host.show();
+    QJsonArray frames;
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            VehicleScene scene(&host);
+            scene.setProperty("tunnelQa", true);
+            scene.resize(1200, 850);
+            scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+            scene.windTunnel = true;
+            scene.windMps = -20;
+            scene.airflowDensity = 3;
+            scene.showThermal = false;
+            scene.setInspectionView(0);
+            scene.show();
+            scene.raise();
+            QApplication::processEvents();
+            require(!scene.grab().isNull() && scene.glReady_ && scene.smoke_, "presentation widget did not initialize");
+
+            struct Shot {
+                int view;
+                double timeS;
+                const char* name;
+                bool nearBody;
+            };
+            const Shot shots[] = {
+                {0, 2, "front-oblique", false},
+                {1, 2, "rear-oblique", false},
+                {2, 2, "top", false},
+                {3, 2, "side", false},
+                {3, 4, "side-t4", false},
+                {3, 2, "near-body", true},
+                {3, 2, "side-repeat", false},
+            };
+            QImage sideAtTwo;
+            for (int i = 0; i < 7; ++i) {
+                const auto& shot = shots[i];
+                scene.state.timeS = shot.timeS;
+                if (shot.nearBody)
+                    scene.setCameraState({-58, 12, 4.4});
+                else
+                    scene.setInspectionView(shot.view);
+                QApplication::processEvents();
+                const auto image = scene.grab().toImage();
+                require(!image.isNull(), "presentation grab failed");
+                const auto png = QStringLiteral("presentation-%1-%2.png").arg(i).arg(shot.name);
+                require(image.save(directory.filePath(png)), "presentation PNG write failed");
+                scene.makeCurrent();
+                auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+                require(f, "presentation GL2.1 functions unavailable");
+                const auto glText = [](GLenum name) {
+                    return QString::fromLatin1(reinterpret_cast<const char*>(glGetString(name)));
+                };
+                const QString glVersion = glText(GL_VERSION), glVendor = glText(GL_VENDOR), glRenderer = glText(GL_RENDERER);
+                const auto error = glGetError();
+                scene.doneCurrent();
+                auto& r = *scene.smoke_;
+                require(r.enhanced && !r.fallback && r.depthValid && r.enhancedDraws == 1 && !r.legacyDraws && r.reason.isEmpty(),
+                        "presentation enhanced state mismatch");
+                require(r.stateRestored && error == GL_NO_ERROR && r.glError == GL_NO_ERROR, "presentation GL state/error");
+                if (i == 3)
+                    sideAtTwo = image;
+                const bool repeatEqual = i != 6 || image == sideAtTwo;
+                QJsonObject frame{{"case", "presentation"}, {"index", i}, {"name", shot.name}, {"view", shot.view}, {"timeS", shot.timeS}, {"nearBody", shot.nearBody}, {"png", png}, {"glVersion", glVersion}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glVendor}, {"glRenderer", glRenderer}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"stateRestored", r.stateRestored}, {"glError", static_cast<int>(error ? error : r.glError)}};
+                if (i == 6)
+                    frame["pauseRepeatEqual"] = repeatEqual;
+                require(repeatEqual, "pause/repeat changed native pixels");
+                frames.append(frame);
+            }
+            const auto texture = scene.smoke_->depthTexture, framebuffer = scene.smoke_->depthFbo;
+            const auto program = scene.smoke_->program, buffer = scene.smoke_->vbo;
+            scene.hide();
+            scene.releaseGL();
+            scene.makeCurrent();
+            auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+            require(f, "presentation GL2.1 unavailable after release");
+            const bool released = !scene.smoke_->depthTexture && !scene.smoke_->depthFbo && !scene.smoke_->program && !scene.smoke_->vbo &&
+                                  (!texture || !glIsTexture(texture)) && (!framebuffer || !scene.context()->functions()->glIsFramebuffer(framebuffer)) &&
+                                  (!program || !f->glIsProgram(program)) && (!buffer || !f->glIsBuffer(buffer));
+            scene.doneCurrent();
+            const auto creates = scene.smoke_->creates, deletes = scene.smoke_->deletes;
+            require(released && creates == deletes, "presentation resources leaked");
+            QSaveFile file(directory.filePath("presentation.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"case", "presentation"}, {"completed", frames.size()}, {"resourceCreates", static_cast<int>(creates)}, {"resourceDeletes", static_cast<int>(deletes)}, {"frames", frames}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "presentation JSON write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            qCritical("Tunnel presentation QA failed: %s", error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
 VehicleScene::~VehicleScene() {
     if (context())
         disconnect(context(), nullptr, this, nullptr);
