@@ -429,20 +429,20 @@ class SpeedPlot : public QWidget {
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.fillRect(rect(), QColor("#11191c"));
+        painter.fillRect(rect(), vehicle::desktop::tokens::panelBackground.color());
         const QRectF area(52, 48, width() - 104, height() - 80);
         double maximum = 40;
         for (const auto& sample : samples)
             maximum = std::max(maximum, sample.y() * 1.1);
-        painter.setPen(QColor("#28373b"));
+        painter.setPen(vehicle::desktop::tokens::chartGrid.color());
         for (int i = 0; i <= 4; ++i) {
             const double y = area.bottom() - area.height() * i / 4;
             painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
-            painter.setPen(QColor("#93a6a4"));
+            painter.setPen(vehicle::desktop::tokens::mutedText.color());
             painter.drawText(QRectF(0, y - 9, 44, 18), Qt::AlignRight, QString::number(maximum * i / 4, 'f', 0));
-            painter.setPen(QColor("#28373b"));
+            painter.setPen(vehicle::desktop::tokens::chartGrid.color());
         }
-        painter.setPen(QColor("#c4d4cf"));
+        painter.setPen(vehicle::desktop::tokens::secondaryText.color());
         painter.drawText(12, 18, temperatures.empty() ? QStringLiteral("车速 km/h · CSV 保存每个接受步") : engineAvailable ? QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙） · 引擎 °C（红）")
                                                                                                                            : QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙）；发动机热不支持"));
         painter.drawText(12, 36, QStringLiteral("左轴 km/h · 右轴 °C（热状态可用时） · 横轴时间 s"));
@@ -453,10 +453,10 @@ class SpeedPlot : public QWidget {
                 if (sample.x() >= left)
                     line << QPointF(area.left() + (sample.x() - left) / 20 * area.width(),
                                     area.bottom() - sample.y() / maximum * area.height());
-            painter.setPen(QPen(QColor("#73e0c3"), 2));
+            painter.setPen(QPen(vehicle::desktop::tokens::chartSpeed.color(), 2));
             painter.drawPolyline(line);
             if (!temperatures.empty()) {
-                const QColor colors[] = {QColor("#63abff"), QColor("#ffbe65"), QColor("#ff718b")};
+                const QColor colors[] = {vehicle::desktop::tokens::chartFrontTemperature.color(), vehicle::desktop::tokens::chartRearTemperature.color(), vehicle::desktop::tokens::chartEngineTemperature.color()};
                 const double tempMinimum = -40, tempMaximum = 180;
                 for (int channel = 1; channel <= (engineAvailable ? 3 : 2); ++channel) {
                     QPolygonF thermal;
@@ -467,12 +467,12 @@ class SpeedPlot : public QWidget {
                     painter.setPen(QPen(colors[channel - 1], 1.5));
                     painter.drawPolyline(thermal);
                 }
-                painter.setPen(QColor("#c2a69f"));
+                painter.setPen(vehicle::desktop::tokens::chartSecondaryAxis.color());
                 for (int i = 0; i <= 4; ++i)
                     painter.drawText(QRectF(area.right() + 5, area.bottom() - area.height() * i / 4 - 9, 42, 18),
                                      Qt::AlignLeft, QString::number(tempMinimum + (tempMaximum - tempMinimum) * i / 4, 'f', 0));
             }
-            painter.setPen(QColor("#93a6a4"));
+            painter.setPen(vehicle::desktop::tokens::mutedText.color());
             painter.drawText(52, height() - 8, QStringLiteral("%1 – %2 s").arg(left, 0, 'f', 1).arg(left + 20, 0, 'f', 1));
         }
     }

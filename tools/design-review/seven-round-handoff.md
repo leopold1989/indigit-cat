@@ -34,3 +34,5 @@ After build execution is authorized on the reference machine, use the documented
 These commands are pending, not results. The build script includes full CTest;
 targeted commands are localization entries when needed. Preserve raw outputs
 and the selected/executed/disabled test list for the actual tested commit.
+
+Round 3: changes limited to `src/desktop_theme.hpp`, `src/desktop.cpp` and this ledger. Ruling: RGB triples are typed compile-time data; QColor conversion does not parse strings, while QSS string replacement occurs only in `theme()` at installation. Colors and sizes are assumed presentation choices, independent from scientific LUT. `git diff --check` and auxiliary clang-format 21.1.8 on theme header exit 0. Pending: reference-format gate and native control-state/main-chart inspection.
