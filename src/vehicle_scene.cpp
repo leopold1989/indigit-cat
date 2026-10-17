@@ -3192,10 +3192,14 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
                 if (!ok)
                     throw std::runtime_error(message);
             };
+            // Regress compact pressure + shader/depth fallback together.
+            QSaveFile pressureFile(directory.filePath("pressure-fixture.json"));
+            const QByteArray pressureBytes = R"({"schema":"vehicle.pressure-surface.v1","bodyId":"original-fastback","geometryVersion":"modular-body-1","coverage":"partial_surface","frame":"body_display_datum_x_forward_y_left_z_up","lengthUnit":"m","pressureUnit":"Pa","pressureDefinition":"gauge","gaugeReferencePa":101325,"normalConvention":"solid_outward_winding","provenance":"assumed","sourceReference":"synthetic QA patch, not vehicle data","case":{"flowXMps":-20,"flowYMps":0,"recordedTimeS":0,"roadGrade":0},"applicability":"fixed_imported_case_only","momentReferencePointM":[0,1,0],"triangles":[{"a":[0,0,1],"b":[1,0,1],"c":[0,1,1],"pressurePa":100}]})";
+            require(pressureFile.open(QIODevice::WriteOnly) && pressureFile.write(pressureBytes) == pressureBytes.size() && pressureFile.commit(), "pressure QA fixture write failed");
             for (int i = 0; i < 2; ++i) {
                 auto scene = std::make_unique<VehicleScene>(&host);
                 scene->setProperty("tunnelQa", true);
-                scene->resize(640, 480);
+                scene->resize(580, 420);
                 scene->neutralBody = true;
                 scene->electric = true;
                 scene->windTunnel = true;
@@ -3206,6 +3210,8 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
                 scene->qaDepthFailure_ = i == 0 ? 0 : 1;
                 scene->state = vehicle::Experiment(vehicle::Config{}).snapshot();
                 scene->state.timeS = 2;
+                scene->importPressure(directory.filePath("pressure-fixture.json"));
+                require(scene->pressureScale().has_value(), "compact fallback pressure fixture missing");
                 scene->setInspectionView(0);
                 scene->show();
                 scene->raise();
@@ -3217,7 +3223,7 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
                 auto& r = *scene->smoke_;
                 require(!r.enhanced && r.fallback && r.legacyDraws == 3 && !r.reason.isEmpty() && r.glError == 0,
                         "fallback state mismatch");
-                frames.append(QJsonObject{{"case", "fallback"}, {"index", i}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"reason", r.reason}, {"glError", static_cast<int>(r.glError)}});
+                frames.append(QJsonObject{{"case", "fallback"}, {"index", i}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"reason", r.reason}, {"pressureLoaded", scene->pressureScale().has_value()}, {"width", scene->width()}, {"height", scene->height()}, {"glError", static_cast<int>(r.glError)}});
                 scene->hide();
                 scene->releaseGL();
             }
@@ -3639,11 +3645,24 @@ void VehicleScene::paintGL() {
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
                 showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure);
-        if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty() && !(pressure_ && showPressure && (width() < 650 || height() < 580))) {
-            painter.fillRect(QRect(18, 130, width() - 36, 60), QColor("#102029"));
-            painter.setPen(QColor("#ffd393"));
-            painter.drawText(QRect(26, 134, width() - 52, 52), Qt::TextWordWrap,
-                             (smoke_->fallback ? QStringLiteral("基础线条模式：烟雾增强不可用\n") : QStringLiteral("烟雾显示已清空\n")) + smoke_->reason);
+        if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
+            if (pressure_ && showPressure && (width() < 650 || height() < 580)) {
+                // Keep failure identity and actual reason visible in the compact
+                // status band; the separate scalar legend starts at h-132.
+                namespace ui = vehicle::desktop::tokens;
+                const QRect notice(12, 64, width() - 24, 46);
+                painter.fillRect(notice, ui::hudBackground.color());
+                painter.setPen(ui::hudWarning.color());
+                painter.drawText(notice.adjusted(8, 0, -8, -23), Qt::AlignVCenter,
+                                 smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines") : QStringLiteral("Smoke unavailable / cleared"));
+                painter.drawText(notice.adjusted(8, 23, -8, 0), Qt::AlignVCenter,
+                                 painter.fontMetrics().elidedText(smoke_->reason.simplified(), Qt::ElideRight, notice.width() - 16));
+            } else {
+                painter.fillRect(QRect(18, 130, width() - 36, 60), vehicle::desktop::tokens::hudBackground.color());
+                painter.setPen(vehicle::desktop::tokens::hudWarning.color());
+                painter.drawText(QRect(26, 134, width() - 52, 52), Qt::TextWordWrap,
+                                 (smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines: ") : QStringLiteral("Smoke unavailable / cleared: ")) + smoke_->reason);
+            }
         }
         if (const QRect r = powerInspectorRect(); !r.isEmpty()) {
             painter.save();
