@@ -1,0 +1,33 @@
+# Seven-round source handoff (2026-10-18)
+
+Baseline: `b8733b6`; branch: `codex/seven-round-20261018`; requirement: REQ-025.
+Only the assigned cpp-implementer edits C++/tests/tools. All scientific claims,
+frozen acceptance gates, model domains and record identities stay unchanged.
+
+| Round | Source result and static root cause | Commit | Checks / execution |
+|---|---|---|---|
+| 1 | `paired.invalid` wrongly applied extended's CdA upper bound to legacy. `PairedExperiment::Impl` creates both real backends; `simulation.cpp` accepts finite nonnegative CdA while `extended.cpp` accepts [0,20]. Test A/B separately for negative/nonfinite inputs, 0/small positive/20, nextafter(20)/21. Production code unchanged. | This round's commit; hash recorded in next handoff update. | `git diff --check` exit 0; clang-format 21.1.8 changed-region check exit 0. C++ / CTest **NOT-RUN**. |
+| 2 | Pending assigned report regression repair. | Pending | **NOT-RUN** |
+| 3–7 | Not yet assigned to implementer. | Pending | **NOT-RUN** |
+
+Historical failing logs are absent here. Root causes are established by static
+source tracing, not by reproducing the historical test runs. Regression source
+is written first; no red/green execution is claimed under the user's no-build
+instruction. No configure, compiler, CTest, Qt, old executable, install or download
+was run. Auxiliary clang-format 21.1.8 does not close the reference LLVM 23.1.3
+gate. Development review and final cross-family review remain separate; this
+handoff is **not independently reviewed**, with no scientific validation claim.
+
+After build execution is authorized on the reference machine, use the documented
+`V:` mapping and project tools:
+
+```powershell
+.\tools\build.ps1
+.\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^paired\.' --output-on-failure
+.\tools\.venv\Scripts\ctest.exe --preset windows-mingw-debug -R '^report\.' --output-on-failure
+.\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug --target format-check
+```
+
+These commands are pending, not results. The build script includes full CTest;
+targeted commands are localization entries when needed. Preserve raw outputs
+and the selected/executed/disabled test list for the actual tested commit.

@@ -92,11 +92,40 @@ void swap() {
     }
 }
 void invalid() {
-    for (double bad : {-1., 21., std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
-        auto r = request();
-        r.dragAreaBM2 = bad;
-        rejects([&] { PairedExperiment p(r); });
-    }
+    // REQ-025: retain each backend's domain, independently on either side.
+    // A shared CdA <= 20 restriction would wrongly reject valid legacy inputs.
+    for (bool extended : {false, true})
+        for (bool sideA : {true, false}) {
+            for (double bad : {-1., std::nextafter(0., -1.),
+                               -std::numeric_limits<double>::infinity(),
+                               std::numeric_limits<double>::infinity(),
+                               std::numeric_limits<double>::quiet_NaN()}) {
+                auto r = request(extended);
+                (sideA ? r.dragAreaAM2 : r.dragAreaBM2) = bad;
+                rejects([&] { PairedExperiment p(r); });
+            }
+            for (double boundary : {0., std::numeric_limits<double>::min(), 20.}) {
+                auto r = request(extended);
+                (sideA ? r.dragAreaAM2 : r.dragAreaBM2) = boundary;
+                PairedExperiment p(r);
+                check(p.requestA().config.dragAreaM2 == r.dragAreaAM2 &&
+                          p.requestB().config.dragAreaM2 == r.dragAreaBM2 &&
+                          p.frame().status == RunStatus::Ready && p.journal().size() == 1,
+                      "legal CdA boundaries preserve both frozen inputs and the initial record");
+            }
+            for (double aboveExtended : {std::nextafter(20., 21.), 21.}) {
+                auto r = request(extended);
+                (sideA ? r.dragAreaAM2 : r.dragAreaBM2) = aboveExtended;
+                if (extended)
+                    rejects([&] { PairedExperiment p(r); });
+                else {
+                    PairedExperiment p(r);
+                    check(p.requestA().config.dragAreaM2 == r.dragAreaAM2 &&
+                              p.requestB().config.dragAreaM2 == r.dragAreaBM2,
+                          "legacy accepts finite CdA above the extended-only upper bound");
+                }
+            }
+        }
     auto r = request(true);
     r.common.extended.crossWindMps = 1;
     rejects([&] { PairedExperiment p(r); });
