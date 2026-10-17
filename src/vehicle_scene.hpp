@@ -15,6 +15,7 @@
 #include <vector>
 
 class QPainter;
+class QKeyEvent;
 class QMouseEvent;
 class QWheelEvent;
 
@@ -68,7 +69,7 @@ class VehicleScene : public QOpenGLWidget {
     ~VehicleScene() override;
     // Internal native acceptance entry; never changes a running solver.
     static int tunnelQa(const QStringList& arguments);
-    // Bounded screenshot/orbit presets: 0 front, 1 rear, 2 high cabin view.
+    // Deterministic inspection presets: 0 front, 1 rear, 2 high, 3-5 sides.
     // Changes presentation only; leaves snapshots and display toggles intact.
     void setInspectionView(int view);
     struct CameraState {
@@ -82,6 +83,7 @@ class VehicleScene : public QOpenGLWidget {
   protected:
     void initializeGL() override;
     void paintGL() override;
+    void keyPressEvent(QKeyEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;

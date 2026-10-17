@@ -18,6 +18,7 @@
 #include <QSaveFile>
 #include <QTimer>
 #include <QFont>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
@@ -1390,7 +1391,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
         p.setPen(ui::hudWarning.color());
         p.drawText(20, 53, QStringLiteral("Local static pressure / UNVALIDATED | Cp missing"));
         p.drawText(20, 74, QStringLiteral("Full source and F / M: pressure panel"));
-        p.drawText(20, 95, QStringLiteral("Left drag / wheel zoom | airflow is not CFD"));
+        p.drawText(20, 95, QStringLiteral("Focus viewport: R reset / 1-6 views / arrows / +/-"));
         p.restore();
         return;
     }
@@ -1490,7 +1491,7 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     }
     if (!pressure) {
         p.setPen(QColor("#d2e1eb"));
-        p.drawText(18, h - 20, QStringLiteral("左拖：环绕 / 高度 · 滚轮：缩放 · 动画只用仿真时间，暂停冻结"));
+        p.drawText(18, h - 20, QStringLiteral("Focus viewport: R/Home reset | 1-6 views | arrows orbit | +/- zoom"));
         p.setPen(QColor("#9bb3c5"));
         p.drawText(18, h - 5, QStringLiteral("展示尺寸与照明均为示意，不用于车辆参数、接触载荷或科研验收"));
     }
@@ -1837,7 +1838,7 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
     }
     painter.setPen(ui::mutedText.color());
     painter.drawText(box.adjusted(8, 90, -8, -3), Qt::AlignVCenter,
-                     QStringLiteral("Per-face constant / original assumed LUT | Cp missing"));
+                     QStringLiteral("R/Home reset | 1-6 views | arrows orbit | +/- zoom | assumed LUT"));
     painter.restore();
 }
 void VehicleScene::drawPressure() const {
@@ -2515,7 +2516,8 @@ VehicleScene::VehicleScene(QWidget* parent)
     setFormat(format);
     setMinimumSize(580, 420);
     setFocusPolicy(Qt::StrongFocus);
-    setToolTip(QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
+    setAccessibleDescription(QStringLiteral("Camera: focus viewport; R/Home reset; 1-6 presets; arrows orbit; +/- or PgUp/PgDn zoom. Left drag and wheel supported."));
+    setToolTip(accessibleDescription() + QStringLiteral("\n") + QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
 int VehicleScene::tunnelQa(const QStringList& arguments) {
     const int dirArg = arguments.indexOf("--tunnel-qa-dir"), caseArg = arguments.indexOf("--tunnel-qa-case");
@@ -3257,45 +3259,11 @@ void VehicleScene::releaseGL() {
     glReady_ = false;
 }
 void VehicleScene::setInspectionView(int view) {
-    switch (view) {
-    case 0:
-        azimuthDeg_ = -38;
-        elevationDeg_ = 22;
-        distanceM_ = 8.4;
-        break;
-    case 1:
-        azimuthDeg_ = -142;
-        elevationDeg_ = 23;
-        distanceM_ = 8.4;
-        break;
-    // Near-side overhead view keeps the long sedan predominantly horizontal
-    // in a wide smoke-test viewport rather than cropping both bumpers.
-    case 2:
-        azimuthDeg_ = -78;
-        elevationDeg_ = 52;
-        distanceM_ = 8.8;
-        break;
-    case 3:
-        azimuthDeg_ = 90;
-        elevationDeg_ = 7;
-        distanceM_ = 8.2;
-        break;
-    case 4:
-        azimuthDeg_ = 0;
-        elevationDeg_ = 6;
-        distanceM_ = 7.6;
-        break;
-    case 5:
-        azimuthDeg_ = -180;
-        elevationDeg_ = 9;
-        distanceM_ = 8.0;
-        break;
-    default:
+    // Preserve the six established native inspection positions exactly.
+    static constexpr std::array<CameraState, 6> presets{{{-38, 22, 8.4}, {-142, 23, 8.4}, {-78, 52, 8.8}, {90, 7, 8.2}, {0, 6, 7.6}, {-180, 9, 8.0}}};
+    if (view < 0 || static_cast<std::size_t>(view) >= presets.size())
         return;
-    }
-    update();
-    if (cameraChanged)
-        cameraChanged(cameraState());
+    setCameraState(presets[static_cast<std::size_t>(view)], true);
 }
 VehicleScene::CameraState VehicleScene::cameraState() const {
     return {azimuthDeg_, elevationDeg_, distanceM_};
@@ -3693,8 +3661,47 @@ void VehicleScene::paintGL() {
     overlay->update();
     ++frameCount; // Instrumentation only; NEVER an animation clock.
 }
+void VehicleScene::keyPressEvent(QKeyEvent* event) {
+    // Local widget focus only; never install application/window shortcuts.
+    if (!hasFocus() || (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))) {
+        QOpenGLWidget::keyPressEvent(event);
+        return;
+    }
+    const int key = event->key();
+    if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {
+        setInspectionView(key == Qt::Key_R || key == Qt::Key_Home ? 0 : key - Qt::Key_1);
+        event->accept();
+        return;
+    }
+    auto camera = cameraState();
+    switch (key) {
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+        camera.azimuthDeg = std::clamp(camera.azimuthDeg + (key == Qt::Key_Left ? -5. : 5.), -175., 175.);
+        break;
+    case Qt::Key_Up:
+    case Qt::Key_Down:
+        camera.elevationDeg = std::clamp(camera.elevationDeg + (key == Qt::Key_Up ? 5. : -5.), 9., 68.);
+        break;
+    case Qt::Key_Plus:
+    case Qt::Key_Equal:
+    case Qt::Key_PageUp:
+        camera.distanceM *= std::exp(-.10);
+        break;
+    case Qt::Key_Minus:
+    case Qt::Key_PageDown:
+        camera.distanceM *= std::exp(.10);
+        break;
+    default:
+        QOpenGLWidget::keyPressEvent(event);
+        return;
+    }
+    setCameraState(camera, true);
+    event->accept();
+}
 void VehicleScene::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
+        setFocus(Qt::MouseFocusReason);
         lastMouse_ = event->position();
         event->accept();
     } else
@@ -3703,13 +3710,11 @@ void VehicleScene::mousePressEvent(QMouseEvent* event) {
 void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
     if (event->buttons() & Qt::LeftButton) {
         const QPointF delta = event->position() - lastMouse_;
-        azimuthDeg_ = std::clamp(azimuthDeg_ + delta.x() * .35, -175., 175.);
-        elevationDeg_ = std::clamp(elevationDeg_ + delta.y() * .25, 9., 68.);
+        const CameraState camera{std::clamp(azimuthDeg_ + delta.x() * .35, -175., 175.),
+                                 std::clamp(elevationDeg_ + delta.y() * .25, 9., 68.), distanceM_};
         lastMouse_ = event->position();
-        update();
+        setCameraState(camera, true);
         event->accept();
-        if (cameraChanged)
-            cameraChanged(cameraState());
     } else
         QOpenGLWidget::mouseMoveEvent(event);
 }
@@ -3717,9 +3722,6 @@ void VehicleScene::wheelEvent(QWheelEvent* event) {
     double steps = event->angleDelta().y() / 120.;
     if (steps == 0)
         steps = event->pixelDelta().y() / 40.;
-    distanceM_ = std::clamp(distanceM_ * std::exp(-steps * .10), 5.9, 24.);
-    update();
+    setCameraState({azimuthDeg_, elevationDeg_, std::clamp(distanceM_ * std::exp(-steps * .10), 5.9, 24.)}, true);
     event->accept();
-    if (cameraChanged)
-        cameraChanged(cameraState());
 }
