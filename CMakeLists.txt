@@ -289,6 +289,13 @@ if(BUILD_TESTING)
     target_include_directories(vehicle_pressure_surface_tests PRIVATE include)
     add_test(NAME pressure.local_surface_integral COMMAND vehicle_pressure_surface_tests)
     if(VEHICLE_DESKTOP)
+        add_test(NAME scene.smoke_qt_shader COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
+        set_tests_properties(scene.smoke_qt_shader PROPERTIES LABELS "native-qt" TIMEOUT 25)
+        if(WIN32)
+            set_tests_properties(scene.smoke_qt_shader PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        endif()
         add_test(NAME paired.qt_native COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/paired-qt"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/paired_qt_test.cmake")

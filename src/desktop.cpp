@@ -1988,6 +1988,8 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
     app.setStyleSheet(vehicle::desktop::theme());
+    if (app.arguments().contains("--tunnel-qa-dir") || app.arguments().contains("--tunnel-qa-case"))
+        return VehicleScene::tunnelQa(app.arguments());
     try {
         MainWindow window;
         window.show();
