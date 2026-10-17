@@ -9,6 +9,7 @@
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -20,6 +21,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -204,12 +206,18 @@ QString statusName(RunStatus s) {
 class PairPlot : public QWidget {
   public:
     std::vector<std::shared_ptr<const PairFrame>> samples;
-    explicit PairPlot(QWidget* parent = nullptr) : QWidget(parent) { setMinimumHeight(200); }
+    explicit PairPlot(QWidget* parent = nullptr) : QWidget(parent) { setMinimumSize(340, 200); }
+    QRectF plotArea() const { return {64, 44, static_cast<qreal>(std::max(1, width() - 90)), static_cast<qreal>(std::max(1, height() - 84))}; }
+    static QPen seriesPen(bool a) {
+        namespace ui = vehicle::desktop::tokens;
+        return QPen((a ? ui::chartA : ui::chartB).color(), ui::chartLineWidth, a ? Qt::SolidLine : Qt::DashLine);
+    }
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(), QColor("#0f1923"));
-        const QRectF plot(64, 36, std::max(1, width() - 90), std::max(1, height() - 76));
+        namespace ui = vehicle::desktop::tokens;
+        p.fillRect(rect(), ui::panelBackground.color());
+        const QRectF plot = plotArea();
         double time = 0, low = 0, high = 0;
         for (const auto& f : samples) {
             time = std::max(time, f->a.timeS);
@@ -222,23 +230,41 @@ class PairPlot : public QWidget {
             high = low + 1;
         else
             high += (high - low) * .08;
-        p.setPen(QColor("#496175"));
+        p.setPen(ui::chartGrid.color());
         for (int i = 0; i <= 4; ++i) {
             const double y = plot.bottom() - plot.height() * i / 4.;
             p.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
+            p.setPen(ui::mutedText.color());
             p.drawText(QRectF(0, y - 10, 56, 20), Qt::AlignRight | Qt::AlignVCenter, QString::number(low + (high - low) * i / 4., 'f', 1));
+            p.setPen(ui::chartGrid.color());
         }
+        p.setPen(ui::mutedText.color());
         for (int i = 0; i <= 4; ++i) {
             const double x = plot.left() + plot.width() * i / 4.;
             p.drawText(QRectF(x - 30, plot.bottom() + 4, 60, 20), Qt::AlignCenter, QString::number(time * i / 4., 'g', 3));
         }
-        p.setPen(QColor("#c5d5e4"));
-        p.drawText(10, 20, QStringLiteral("车速 km/h · A 实线 / B 虚线"));
-        p.drawText(width() - 98, height() - 4, QStringLiteral("时间 s"));
+        p.setPen(ui::secondaryText.color());
+        p.drawText(10, 20, QStringLiteral("Speed km/h"));
+        p.drawText(width() - 98, height() - 4, QStringLiteral("Time s"));
         for (bool a : {true, false}) {
-            p.setPen(QPen(QColor(a ? "#5dd5ef" : "#ffc15b"), 2.2, a ? Qt::SolidLine : Qt::DashLine));
+            const int x = a ? 136 : 240;
+            p.setPen(seriesPen(a));
+            p.drawLine(x, 16, x + 30, 16);
+            p.setPen(ui::secondaryText.color());
+            p.drawText(x + 36, 21, a ? QStringLiteral("A solid") : QStringLiteral("B dashed"));
+        }
+        if (samples.empty()) {
+            p.setPen(ui::mutedText.color());
+            p.drawText(plot, Qt::AlignCenter, QStringLiteral("No paired records / missing"));
+            return;
+        }
+        p.save();
+        p.setClipRect(plot.adjusted(-5, -5, 5, 5));
+        for (bool a : {true, false}) {
+            p.setPen(seriesPen(a));
             QPainterPath curve;
             bool first = true;
+            std::vector<QPointF> points;
             for (const auto& f : samples) {
                 const auto& s = a ? f->a : f->b;
                 const QPointF at(plot.left() + s.timeS / time * plot.width(), plot.bottom() - (s.speedMps * 3.6 - low) / (high - low) * plot.height());
@@ -247,12 +273,58 @@ class PairPlot : public QWidget {
                     first = false;
                 } else
                     curve.lineTo(at);
-                p.drawEllipse(at, 1.5, 1.5);
+                points.push_back(at);
             }
             p.drawPath(curve);
+            // Filled circles A / hollow squares B preserve coincident samples.
+            p.setPen(QPen(seriesPen(a).color(), 1.4));
+            p.setBrush(a ? QBrush(seriesPen(a).color()) : QBrush(Qt::NoBrush));
+            for (const auto& at : points)
+                if (a)
+                    p.drawEllipse(at, 2.6, 2.6);
+                else
+                    p.drawRect(QRectF(at.x() - 4, at.y() - 4, 8, 8));
+        }
+        p.restore();
+        if (samples.size() == 1) {
+            p.setPen(ui::mutedText.color());
+            p.drawText(plot.adjusted(8, 5, -8, -5), Qt::AlignTop | Qt::AlignRight, QStringLiteral("Single recorded sample"));
         }
     }
 };
+void checkPairPlotRendering() {
+    PairPlot plot;
+    plot.resize(720, 220);
+    const auto colorsInPlot = [&] {
+        QImage image(plot.size(), QImage::Format_ARGB32);
+        image.fill(Qt::transparent);
+        plot.render(&image);
+        std::array<int, 2> counts{};
+        const auto area = plot.plotArea().toAlignedRect().intersected(image.rect());
+        for (int y = area.top(); y <= area.bottom(); ++y)
+            for (int x = area.left(); x <= area.right(); ++x)
+                for (int i = 0; i < 2; ++i)
+                    if (image.pixelColor(x, y) == PairPlot::seriesPen(i == 0).color())
+                        ++counts[i];
+        return counts;
+    };
+    const auto require = [](bool ok) { if (!ok) throw std::runtime_error("paired plot native regression"); };
+    require(colorsInPlot() == std::array<int, 2>{0, 0}); // no placeholder data
+    auto point = std::make_shared<PairFrame>();
+    point->a.timeS = point->b.timeS = 0;
+    point->a.speedMps = point->b.speedMps = 0;
+    plot.samples = {point};
+    auto counts = colorsInPlot();
+    require(counts[0] > 0 && counts[1] > 0); // coincident single samples remain identifiable
+    for (int i = 1; i <= 3; ++i) {
+        auto next = std::make_shared<PairFrame>(*point);
+        next->a.timeS = next->b.timeS = i;
+        plot.samples.push_back(next);
+    }
+    counts = colorsInPlot();
+    require(counts[0] > 0 && counts[1] > 0); // zero constant records remain visible
+    require(PairPlot::seriesPen(true).style() == Qt::SolidLine && PairPlot::seriesPen(false).style() == Qt::DashLine);
+}
 } // namespace
 
 struct PairedWindow::Impl {
@@ -549,6 +621,7 @@ void PairedWindow::smoke(const QString& directory) {
                 throw std::runtime_error("paired native smoke timeout");
             const auto check = [](bool b, const char* message) {if(!b)throw std::runtime_error(message); };
             if (*phase == -2) {
+                checkPairPlotRendering();
                 *issued = p.session->command(Command::Export, std::filesystem::temp_directory_path());
                 *phase = -1;
             } else if (*phase == -1 && v.stable && v.acknowledged >= *issued) {
