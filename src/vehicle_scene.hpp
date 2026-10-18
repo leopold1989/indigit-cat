@@ -42,6 +42,15 @@ class VehicleScene : public QOpenGLWidget {
     std::vector<double> renderStartMs; // steady_clock start of each paintGL, ms since epoch
     std::vector<double> renderTimesMs; // paintGL CPU duration, ms
     std::vector<std::optional<double>> gpuTimesMs;
+    struct FrameContent {
+        bool glValid, windTunnel, enhancedSmoke, fallback, inputCurrent;
+        int density;
+        std::size_t ribbons, samples, puffs, generations;
+        double sourceTimeS;
+    };
+    // Per-frame workload identity prevents an empty/fallback pass from being
+    // reported as a successful enhanced-smoke performance measurement.
+    std::vector<FrameContent> frameContents;
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
     bool showPowerInspector = false, showPressure = true;

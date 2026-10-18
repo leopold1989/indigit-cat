@@ -51,6 +51,14 @@ if(VEHICLE_DESKTOP)
     target_compile_definitions(vehicle_desktop PRIVATE
         VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>
         VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        # The registered MinGW Debug workflow is also the interactive demo.
+        # Optimize only presentation: keep -g and assertions, retain strict
+        # floating-point rules, and leave all solver compilation flags intact.
+        # This source property also applies to the native rendering tests.
+        set_property(SOURCE src/vehicle_scene.cpp APPEND PROPERTY
+            COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+    endif()
     if(MSVC)
         target_compile_options(vehicle_desktop PRIVATE /utf-8)
     endif()

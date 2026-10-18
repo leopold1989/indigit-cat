@@ -2023,7 +2023,7 @@ struct VehicleScene::SmokeRenderResources {
     std::vector<Vertex> upload;
     std::size_t queueLimit = 0;
     QString reason, shaderLog;
-    bool enhanced = false, fallback = false, stateRestored = true, diagnostic = false;
+    bool enhanced = false, fallback = false, inputCurrent = false, stateRestored = true, diagnostic = false;
     unsigned enhancedDraws = 0, legacyDraws = 0, glError = 0, creates = 0, deletes = 0;
     std::vector<Vertex> vertices;
     std::vector<std::uint64_t> quadIds;
@@ -2409,6 +2409,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
     }
     r.prepareObstacles(bodyProfile, !neutralBody, electric);
     const auto& geometry = r.cache.generate(flow, r.obstacles);
+    r.inputCurrent = geometry.identity && geometry.identity->input == flow;
     r.vertices.clear();
     r.quadIds.clear();
     if (geometry.status != vehicle::display::SmokeStatus::Ready) {
@@ -2556,6 +2557,7 @@ void VehicleScene::beginFrameTiming(std::size_t limit) {
     renderStartMs.clear();
     renderTimesMs.clear();
     gpuTimesMs.clear();
+    frameContents.clear();
     timingLimit_ = limit;
     recordFrameTiming_ = true;
 }
@@ -3432,7 +3434,7 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
                 } while (deadline.elapsed() < 2000);
             };
             const auto aligned = [](const VehicleScene& view, std::size_t count) {
-                return view.renderTimesMs.size() == count && view.renderStartMs.size() == count && view.gpuTimesMs.size() == count &&
+                return view.renderTimesMs.size() == count && view.renderStartMs.size() == count && view.gpuTimesMs.size() == count && view.frameContents.size() == count &&
                        std::all_of(view.renderTimesMs.begin(), view.renderTimesMs.end(), [](double ms) { return std::isfinite(ms) && ms >= 0; }) &&
                        std::all_of(view.gpuTimesMs.begin(), view.gpuTimesMs.end(), [](auto ms) { return !ms || (std::isfinite(*ms) && *ms >= 0); });
             };
@@ -3459,6 +3461,11 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
             drain(scene);
             const auto timing = scene.frameTimingInfo();
             require(aligned(scene, 16), "CPU/GPU frame alignment failed");
+            require(std::all_of(scene.frameContents.begin(), scene.frameContents.end(), [](const auto& frame) {
+                        return frame.glValid && frame.windTunnel && frame.enhancedSmoke && !frame.fallback && frame.inputCurrent &&
+                               frame.density == 3 && frame.ribbons == 27 && frame.samples == 1539 && frame.puffs == 648;
+                    }),
+                    "timing accepted missing or fallback smoke workload");
             if (timing["supported"].toBool())
                 require(timing["resolved"].toInt() == 16, "supported GPU query did not produce real samples");
             else
@@ -3469,7 +3476,7 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
             scene.beginFrameTiming(2);
             scene.grab();
             scene.beginFrameTiming(7); // Outstanding previous-generation queries must not overwrite this run.
-            require(scene.gpuTimesMs.empty() && scene.renderTimesMs.empty(), "restart retained prior samples");
+            require(scene.gpuTimesMs.empty() && scene.renderTimesMs.empty() && scene.frameContents.empty(), "restart retained prior samples");
             for (int i = 0; i < 10; ++i)
                 scene.grab();
             scene.stopFrameTiming();
@@ -3515,7 +3522,7 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
             drain(scene);
             require(aligned(scene, 4) && scene.frameTimingInfo()["supported"] == timing["supported"], "timer resource recreation failed");
             QSaveFile file(directory.filePath("timing.json"));
-            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"roadTunnelTransition", true}, {"samplesAligned", true}, {"restartIsolated", true}, {"unsupportedMissing", true}, {"resourcesReleased", true}, {"pixelsUnchanged", pixelsUnchanged}, {"native", timing}, {"injectedUnsupported", missing}, {"scope", "native correctness QA; grab/readback timings are not performance evidence"}}).toJson();
+            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"roadTunnelTransition", true}, {"workloadVerified", true}, {"samplesAligned", true}, {"restartIsolated", true}, {"unsupportedMissing", true}, {"resourcesReleased", true}, {"pixelsUnchanged", pixelsUnchanged}, {"native", timing}, {"injectedUnsupported", missing}, {"scope", "native correctness QA; grab/readback timings are not performance evidence"}}).toJson();
             require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "timing report write failed");
             QApplication::exit(0);
         } catch (const std::exception& error) {
@@ -3687,6 +3694,14 @@ void VehicleScene::paintGL() {
                 self->renderTimesMs.push_back(std::chrono::duration<double, std::milli>(
                                                   end - start)
                                                   .count());
+                const auto* smoke = self->smoke_.get();
+                const auto& s = self->extendedState ? self->extendedState->motion : self->state;
+                self->frameContents.push_back({self->glReady_, self->windTunnel, smoke && smoke->enhanced, smoke && smoke->fallback,
+                                               smoke && smoke->inputCurrent, self->airflowDensity,
+                                               smoke ? smoke->cache.current().ribbons.size() : 0,
+                                               smoke ? smoke->cache.current().samples.size() : 0,
+                                               smoke ? smoke->cache.current().puffs.size() : 0,
+                                               smoke ? smoke->cache.generations() : 0, s.timeS});
             }
         }
     } frameTimer{this, std::chrono::steady_clock::now(), recordFrameTiming_ && (!timingLimit_ || renderTimesMs.size() < timingLimit_)};
@@ -3732,6 +3747,7 @@ void VehicleScene::paintGL() {
     const bool isolateSmoke = windTunnel && smokeOnly;
     if (smoke_) {
         smoke_->enhanced = false;
+        smoke_->inputCurrent = false;
         smoke_->enhancedDraws = smoke_->legacyDraws = 0;
         smoke_->vertices.clear();
         smoke_->quadIds.clear();

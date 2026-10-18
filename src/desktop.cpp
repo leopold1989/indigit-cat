@@ -1763,7 +1763,7 @@ class MainWindow : public QMainWindow {
             try {
                 const auto times = scene_->renderTimesMs;
                 const auto starts = scene_->renderStartMs;
-                if (static_cast<int>(times.size()) != frames || starts.size() != times.size() || scene_->gpuTimesMs.size() != times.size())
+                if (static_cast<int>(times.size()) != frames || starts.size() != times.size() || scene_->gpuTimesMs.size() != times.size() || scene_->frameContents.size() != times.size())
                     throw std::runtime_error("Bench sample count mismatch");
                 QSaveFile csv(QDir(directory).filePath("frames.csv"));
                 if (!csv.open(QIODevice::WriteOnly))
@@ -1786,6 +1786,27 @@ class MainWindow : public QMainWindow {
                 const auto gpuBytes = gpuOut.toUtf8();
                 if (!gpuCsv.open(QIODevice::WriteOnly) || gpuCsv.write(gpuBytes) != gpuBytes.size() || !gpuCsv.commit())
                     throw std::runtime_error("GPU CSV write failed");
+                QString contentOut = QStringLiteral("frame,gl_valid,wind_tunnel,enhanced_smoke,fallback,input_current,density,ribbons,samples,puffs,generations,source_time_s\n");
+                for (int i = 0; i < frames; ++i) {
+                    const auto& c = scene_->frameContents[static_cast<std::size_t>(i)];
+                    contentOut += QStringLiteral("%1,%2,%3,%4,%5,%6,%7,%8,%9,%10,%11,%12\n")
+                                      .arg(i)
+                                      .arg(c.glValid)
+                                      .arg(c.windTunnel)
+                                      .arg(c.enhancedSmoke)
+                                      .arg(c.fallback)
+                                      .arg(c.inputCurrent)
+                                      .arg(c.density)
+                                      .arg(c.ribbons)
+                                      .arg(c.samples)
+                                      .arg(c.puffs)
+                                      .arg(c.generations)
+                                      .arg(c.sourceTimeS, 0, 'f', 9);
+                }
+                QSaveFile contentCsv(QDir(directory).filePath("frame-content.csv"));
+                const auto contentBytes = contentOut.toUtf8();
+                if (!contentCsv.open(QIODevice::WriteOnly) || contentCsv.write(contentBytes) != contentBytes.size() || !contentCsv.commit())
+                    throw std::runtime_error("Frame content CSV write failed");
                 QJsonObject report{{"frames", frames},
                                    {"scene_width", scene_->width()},
                                    {"scene_height", scene_->height()},

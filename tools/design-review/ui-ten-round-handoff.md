@@ -53,3 +53,9 @@ R10b / 性能阻断与道路修复：`e14e9e9` 首次最终测量保存在 `buil
 根因是基线 `drawRoad()` 道路虚线的 `glBegin(GL_QUADS)` 缺少配对 `glEnd()`，初始道路帧产生 GL_INVALID_OPERATION；主窗口显示后才应用 `--tunnel`，残留错误被下一帧纹理分配检查捕获，导致烟流降级。折叠侧栏引起尺寸改变，恰好触发资源重建，恢复完整烟流并暴露实际几何生成开销。临时分段诊断 `diagnostic-01` 至 `diagnostic-08` 和源码差异均保留；诊断代码已移除。修复只补齐道路图元结束，不清除或忽略错误。
 
 新增道路→风洞、不经过 resize 的原生回归，先失败（`r10-road-red-test.log` / `timing-16e8990b03f9/error.txt`），补齐后 timing / presentation / lifecycle / paired 4/4 通过（`r10-road-tests.log`）。完整烟流性能问题仍待下一有界改动与重测，不因这次功能回归通过而记作性能通过。
+
+R10c / 完整负载与渲染编译优化：每个计时帧增加只读 `frame-content.csv`，记录 GL 有效、增强烟流/降级、当前输入、27 条烟丝 / 1539 采样点 / 648 烟团及时间/代数推进。正式脚本拒绝空、降级或冻结的负载，主视口和折叠侧栏后的大视口均测三次 600 帧；反馈保持三次 1000 样本。CPU 原计时边界和 CSV 第 5 列不变。
+
+分段诊断将完整负载主要开销定位在未优化的显示几何循环。GNU Debug 仅 `src/vehicle_scene.cpp` 加 `-O2`，保留 `-g` 和断言，不使用 fast-math；求解器及其他源文件的编译参数、采样/避碰/相位/密度/像素不变。该源码属性同时用于原生渲染测试。代价是该文件逐行调试时局部变量/执行位置可能被优化；这不是完全未优化的 Debug 性能对照。参数依据 [GCC 13.1 官方优化选项](https://gcc.gnu.org/onlinedocs/gcc-13.1.0/gcc/Optimize-Options.html)，实际命令保存在 `r10-optimized-build.log`。
+
+同为有效完整烟流的 60 帧诊断：优化前大/普通视口 P95 43.408 / 42.236 ms，优化后 14.573 / 14.471 ms（`complete-workload-o0/`、`complete-workload-o2/`）；这些短测不代替冻结法。最终源候选全套 **202/202 CTest，138.35 s**（`final-ctest.log`），全树 format-check、diff-check、冻结文档未变检查通过；正式性能仍需后续记录。
