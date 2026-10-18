@@ -1,0 +1,150 @@
+{
+  "schema": "vehicle.ui-functional.benchmark.v1",
+  "source": "release binary after review fixes",
+  "conditions": {
+    "frames": 600,
+    "warmup_discarded": 10,
+    "requested_window": "1920x1080",
+    "wind_tunnel": true,
+    "density": 3,
+    "wind_mps": -20
+  },
+  "runs": [
+    {
+      "run": 1,
+      "group": 1,
+      "cpu_paint": {
+        "samples": 590,
+        "p50_ms": 11.688,
+        "p95_ms": 14.881,
+        "max_ms": 31.669
+      },
+      "gpu_timer": {
+        "samples": 590,
+        "p50_ms": 6.016,
+        "p95_ms": 6.908,
+        "max_ms": 18.791
+      },
+      "all_enhanced_smoke": true,
+      "fallback_frames": 0,
+      "scene_size": "1514x805",
+      "dpr": 1,
+      "gl_renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "passed_cpu_p95": true
+    },
+    {
+      "run": 2,
+      "group": 1,
+      "cpu_paint": {
+        "samples": 590,
+        "p50_ms": 16.257,
+        "p95_ms": 21.067,
+        "max_ms": 25.706
+      },
+      "gpu_timer": {
+        "samples": 590,
+        "p50_ms": 6.196,
+        "p95_ms": 10.588,
+        "max_ms": 13.266
+      },
+      "all_enhanced_smoke": true,
+      "fallback_frames": 0,
+      "scene_size": "1514x805",
+      "dpr": 1,
+      "gl_renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "passed_cpu_p95": false
+    },
+    {
+      "run": 3,
+      "group": 1,
+      "cpu_paint": {
+        "samples": 590,
+        "p50_ms": 15.455,
+        "p95_ms": 20.779,
+        "max_ms": 23.643
+      },
+      "gpu_timer": {
+        "samples": 590,
+        "p50_ms": 6.343,
+        "p95_ms": 10.772,
+        "max_ms": 14.185
+      },
+      "all_enhanced_smoke": true,
+      "fallback_frames": 0,
+      "scene_size": "1514x805",
+      "dpr": 1,
+      "gl_renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "passed_cpu_p95": false
+    },
+    {
+      "run": 4,
+      "group": 2,
+      "cpu_paint": {
+        "samples": 590,
+        "p50_ms": 13.445,
+        "p95_ms": 14.521,
+        "max_ms": 19.39
+      },
+      "gpu_timer": {
+        "samples": 590,
+        "p50_ms": 6.166,
+        "p95_ms": 6.921,
+        "max_ms": 7.558
+      },
+      "all_enhanced_smoke": true,
+      "fallback_frames": 0,
+      "scene_size": "1514x805",
+      "dpr": 1,
+      "gl_renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "passed_cpu_p95": true
+    },
+    {
+      "run": 5,
+      "group": 2,
+      "cpu_paint": {
+        "samples": 590,
+        "p50_ms": 15.528,
+        "p95_ms": 20.611,
+        "max_ms": 23.445
+      },
+      "gpu_timer": {
+        "samples": 590,
+        "p50_ms": 6.247,
+        "p95_ms": 10.916,
+        "max_ms": 13.254
+      },
+      "all_enhanced_smoke": true,
+      "fallback_frames": 0,
+      "scene_size": "1514x805",
+      "dpr": 1,
+      "gl_renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "passed_cpu_p95": false
+    },
+    {
+      "run": 6,
+      "group": 2,
+      "cpu_paint": {
+        "samples": 590,
+        "p50_ms": 15.75,
+        "p95_ms": 21.694,
+        "max_ms": 25.496
+      },
+      "gpu_timer": {
+        "samples": 590,
+        "p50_ms": 6.107,
+        "p95_ms": 10.719,
+        "max_ms": 14.037
+      },
+      "all_enhanced_smoke": true,
+      "fallback_frames": 0,
+      "scene_size": "1514x805",
+      "dpr": 1,
+      "gl_renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "passed_cpu_p95": false
+    }
+  ],
+  "threshold_cpu_p95_ms": 16.7,
+  "passed_all": false,
+  "observation": "Each group was three consecutive runs. The first run in each group passed; sustained runs 2/3 of each group exceeded the CPU P95 threshold. All frames retained enhanced smoke with zero fallback.",
+  "note": "CPU paintGL wall time; GPU timer is command interval, not end-to-end frame time."
+}

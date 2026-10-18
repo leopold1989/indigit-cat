@@ -5,10 +5,12 @@
 #include "pressure_surface_import.hpp"
 
 #include <QOpenGLWidget>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QPointF>
 #include <QStringList>
 #include <array>
+#include <chrono>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -19,6 +21,7 @@ class QPainter;
 class QKeyEvent;
 class QMouseEvent;
 class QWheelEvent;
+class QTimer;
 
 // Presentation adapter only. The parent publishes value snapshots on the GUI
 // thread and calls update(); this widget never advances or modifies a solver.
@@ -55,6 +58,17 @@ class VehicleScene : public QOpenGLWidget {
     bool showAirflow = true, showThermal = true, showStructure = false;
     bool showPowerInspector = false, showPressure = true;
     bool showForces = false, showCameraHelp = false; // display annotations only
+    bool explodedView = false;
+    double explodeFraction = 0.65;
+    bool sectionEnabled = false;
+    int sectionAxis = 0;
+    double sectionOffsetM = 0.0;
+    bool sectionRetainPositive = false;
+    bool showPartHotspots = false;
+    bool measureMode = false;
+    bool showPowerFlow = false;
+    bool showHud = true;
+    bool showOrientation = true;
     vehicle::display::BodyProfile bodyProfile = vehicle::display::BodyProfile::Fastback;
     void importPressure(const QString& path);
     void clearPressure(const QString& reason = QStringLiteral("局部压力：缺失"));
@@ -73,7 +87,7 @@ class VehicleScene : public QOpenGLWidget {
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
     bool neutralBody = true;
 #else
-    static constexpr bool neutralBody = true;
+    bool neutralBody = true;
 #endif
 
     // Legacy snapshots do not carry air velocity. Parent should publish the
@@ -95,6 +109,15 @@ class VehicleScene : public QOpenGLWidget {
     CameraState cameraState() const;
     void setCameraState(CameraState camera, bool notify = false);
     std::function<void(CameraState)> cameraChanged;
+    void setTurntable(bool enabled);
+    bool turntable() const { return turntable_; }
+    void clearMeasurements();
+    bool addMeasurementPointAt(const QPointF& position);
+    bool saveViewportImage(const QString& path, QString* error = nullptr);
+    QJsonArray partHotspots() const;
+    QJsonObject inspectionState() const;
+    std::function<void(bool)> turntableChanged;
+    std::function<void()> inspectionStateChanged;
 
   protected:
     void initializeGL() override;
@@ -130,6 +153,29 @@ class VehicleScene : public QOpenGLWidget {
     static int tunnelTimingQa(const QString& directory);
     bool drawSmoke(const vehicle::display::FlowInput& flow);
     void releaseGL();
+    struct Hotspot {
+        QString id, label, detail;
+        QPointF screen;
+        std::array<double, 3> anchor{};
+        bool visible = false;
+    };
+    std::array<Hotspot, 6> hotspots_{};
+    int selectedHotspot_ = -1;
+    void rebuildHotspots(const double* model, const double* projection);
+    void drawInspectionOverlay(QPainter& painter, int width, int height) const;
+    bool pickBodyPoint(const QPointF& position, std::array<double, 3>& point);
+    void refreshMeasurementState();
+    std::optional<std::array<double, 3>> measureA_, measureB_;
+    QString measureStatus_ = QStringLiteral("测量：关闭");
+    double measureDistanceM_ = -1;
+    QString pickDiagnostic_ = QStringLiteral("未尝试");
+    double powerFlowW_ = 0;
+    bool turntable_ = false;
+    QTimer* turntableTimer_ = nullptr;
+    std::chrono::steady_clock::time_point turntableLast_{};
+    std::array<double, 16> lastModel_{}, lastProjection_{};
+    int lastViewport_[4]{};
+    bool lastProjectionValid_ = false;
     QWidget* hud_ = nullptr;
     bool glReady_ = false;
     std::shared_ptr<const ImportedPressure> pressure_;

@@ -37,6 +37,8 @@
 #include <QSaveFile>
 #include <QResizeEvent>
 #include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSlider>
 #include <QSurfaceFormat>
 #include <QSplitter>
 #include <QTabWidget>
@@ -745,6 +747,7 @@ class MainWindow : public QMainWindow {
         viewToggles->addWidget(smokeOnly);
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
+        structureToggle_ = structure;
         auto* inspector = new QCheckBox(QStringLiteral("内部观察窗"));
         viewToggles->addWidget(inspector);
         air->setChecked(true);
@@ -782,6 +785,85 @@ class MainWindow : public QMainWindow {
         auto* displayGroup = new QGroupBox(QStringLiteral("显示 · 不改变求解"));
         displayGroup->setLayout(views);
         left->insertWidget(0, displayGroup);
+        auto* inspectionGroup = new QGroupBox(QStringLiteral("三维检查 · 显示专用"));
+        inspectionGroup->setToolTip(QStringLiteral("分解、剖切、热点、测距、功率流与环绕仅改变显示；不写入冻结配置、记录或物理状态。"));
+        auto* inspection = new QVBoxLayout(inspectionGroup);
+        auto* explodeRow = new QHBoxLayout;
+        explodedToggle_ = new QCheckBox(QStringLiteral("分解视图"));
+        explodedToggle_->setObjectName("explodedView");
+        explodedToggle_->setToolTip(QStringLiteral("把车身、座舱和车轮分开显示，并显示内部结构示意；不改变车辆几何或求解。"));
+        explodeSlider_ = new QSlider(Qt::Horizontal);
+        explodeSlider_->setObjectName("explodeSlider");
+        explodeSlider_->setRange(0, 100);
+        explodeSlider_->setValue(65);
+        explodeSlider_->setEnabled(false);
+        explodeSlider_->setAccessibleName(QStringLiteral("分解距离百分比"));
+        explodeRow->addWidget(explodedToggle_);
+        explodeRow->addWidget(explodeSlider_, 1);
+        inspection->addLayout(explodeRow);
+        auto* sectionRow = new QHBoxLayout;
+        sectionToggle_ = new QCheckBox(QStringLiteral("剖切面"));
+        sectionToggle_->setObjectName("sectionPlane");
+        sectionToggle_->setToolTip(QStringLiteral("沿车体 X/Y/Z 轴裁剪显示；开启时建议配合结构透视。"));
+        sectionAxisCombo_ = new QComboBox;
+        sectionAxisCombo_->setObjectName("sectionAxis");
+        sectionAxisCombo_->addItems({QStringLiteral("X 前后"), QStringLiteral("Y 左右"), QStringLiteral("Z 上下")});
+        sectionAxisCombo_->setEnabled(false);
+        sectionOffset_ = spin(-3, 3, .6, .1, " m");
+        sectionOffset_->setObjectName("sectionOffset");
+        sectionOffset_->setDecimals(2);
+        sectionOffset_->setEnabled(false);
+        sectionOffset_->setToolTip(QStringLiteral("保留坐标 ≤ 该值的半边；显示坐标，不改变碰撞或接触。"));
+        sectionFlipToggle_ = new QCheckBox(QStringLiteral("翻转"));
+        sectionFlipToggle_->setObjectName("sectionRetainPositive");
+        sectionFlipToggle_->setEnabled(false);
+        sectionFlipToggle_->setToolTip(QStringLiteral("翻转保留侧；只改变显示裁剪方向。"));
+        sectionRow->addWidget(sectionToggle_);
+        sectionRow->addWidget(sectionAxisCombo_, 1);
+        inspection->addLayout(sectionRow);
+        auto* sectionDetailRow = new QHBoxLayout;
+        sectionDetailRow->addWidget(sectionOffset_);
+        sectionDetailRow->addWidget(sectionFlipToggle_);
+        sectionDetailRow->addStretch();
+        inspection->addLayout(sectionDetailRow);
+        auto* inspectActions = new QHBoxLayout;
+        partHotspotsToggle_ = new QCheckBox(QStringLiteral("部件热点"));
+        partHotspotsToggle_->setObjectName("partHotspots");
+        partHotspotsToggle_->setToolTip(QStringLiteral("在车体上显示六个显示部件锚点；点击查看非物理说明。"));
+        measureToggle_ = new QCheckBox(QStringLiteral("两点测量"));
+        measureToggle_->setObjectName("measureMode");
+        measureToggle_->setToolTip(QStringLiteral("点击车体表面或热点取两点；显示局部坐标下距离，非工程测量。"));
+        clearMeasureButton_ = new QPushButton(QStringLiteral("清除测量"));
+        clearMeasureButton_->setObjectName("clearMeasurement");
+        inspectActions->addWidget(partHotspotsToggle_);
+        inspectActions->addWidget(measureToggle_);
+        inspectActions->addWidget(clearMeasureButton_);
+        inspection->addLayout(inspectActions);
+        auto* displayActions = new QHBoxLayout;
+        powerFlowToggle_ = new QCheckBox(QStringLiteral("功率流"));
+        powerFlowToggle_->setObjectName("powerFlow");
+        powerFlowToggle_->setToolTip(QStringLiteral("轮端功率流示意；不是电池功率、燃油功率或能量闭合。"));
+        turntableToggle_ = new QCheckBox(QStringLiteral("自动环绕"));
+        turntableToggle_->setObjectName("turntable");
+        turntableToggle_->setToolTip(QStringLiteral("相机约 9°/s 自动环绕；拖动、缩放或切换视角时自动停止。"));
+        orientationToggle_ = new QCheckBox(QStringLiteral("方向标"));
+        orientationToggle_->setObjectName("orientationGizmo");
+        orientationToggle_->setChecked(true);
+        displayActions->addWidget(powerFlowToggle_);
+        displayActions->addWidget(turntableToggle_);
+        displayActions->addWidget(orientationToggle_);
+        inspection->addLayout(displayActions);
+        auto* captureRow = new QHBoxLayout;
+        hideHudToggle_ = new QCheckBox(QStringLiteral("隐藏 HUD"));
+        hideHudToggle_->setObjectName("hideHud");
+        hideHudToggle_->setToolTip(QStringLiteral("隐藏读数叠层，保留检查热点、测量和方向标；适合导出干净截图。"));
+        saveViewportButton_ = new QPushButton(QStringLiteral("保存视口 PNG…"));
+        saveViewportButton_->setObjectName("saveViewport");
+        saveViewportButton_->setToolTip(QStringLiteral("保存当前视口 PNG 和未验证元数据 sidecar；不改变实验。"));
+        captureRow->addWidget(hideHudToggle_);
+        captureRow->addWidget(saveViewportButton_);
+        inspection->addLayout(captureRow);
+        left->insertWidget(1, inspectionGroup);
         fuelPanel_ = new QLabel;
         fuelPanel_->setWordWrap(true);
         fuelPanel_->setObjectName("warning");
@@ -789,6 +871,9 @@ class MainWindow : public QMainWindow {
         scene_ = new VehicleScene;
         scene_->setObjectName("mainViewport");
         scene_->setMinimumSize(280, 160);
+        scene_->explodeFraction = explodeSlider_->value() / 100.;
+        scene_->sectionAxis = sectionAxisCombo_->currentIndex();
+        scene_->sectionOffsetM = sectionOffset_->value();
         connect(forceAnnotations, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showForces=enabled;scene_->update(); });
         scene_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         connect(smokeOnly, &QCheckBox::toggled, this, [this, air](bool enabled) {
@@ -815,6 +900,122 @@ class MainWindow : public QMainWindow {
         connect(inspector, &QCheckBox::toggled, this, [this](bool value) { scene_->showPowerInspector=value;scene_->update(); });
         connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;scene_->update(); });
         connect(flowDensity_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });
+        connect(explodedToggle_, &QCheckBox::toggled, this, [this](bool enabled) {
+            scene_->explodedView = enabled;
+            explodeSlider_->setEnabled(enabled);
+            if (enabled) {
+                sectionToggle_->setChecked(false);
+                scene_->clearMeasurements();
+                powerFlowToggle_->setChecked(false);
+            }
+            scene_->update();
+        });
+        connect(explodeSlider_, &QSlider::valueChanged, this, [this](int value) {
+            scene_->explodeFraction = value / 100.;
+            scene_->update();
+        });
+        connect(sectionToggle_, &QCheckBox::toggled, this, [this, structure](bool enabled) {
+            scene_->sectionEnabled = enabled;
+            sectionAxisCombo_->setEnabled(enabled);
+            sectionOffset_->setEnabled(enabled);
+            sectionFlipToggle_->setEnabled(enabled);
+            if (enabled) {
+                explodedToggle_->setChecked(false);
+                structure->setChecked(true);
+            }
+            scene_->update();
+        });
+        connect(sectionAxisCombo_, &QComboBox::currentIndexChanged, this, [this](int index) {
+            scene_->sectionAxis = std::clamp(index, 0, 2);
+            scene_->update();
+        });
+        connect(sectionOffset_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+            scene_->sectionOffsetM = value;
+            scene_->update();
+        });
+        connect(sectionFlipToggle_, &QCheckBox::toggled, this, [this](bool enabled) {
+            scene_->sectionRetainPositive = enabled;
+            scene_->update();
+        });
+        connect(partHotspotsToggle_, &QCheckBox::toggled, this, [this](bool enabled) {
+            scene_->showPartHotspots = enabled;
+            scene_->update();
+        });
+        connect(measureToggle_, &QCheckBox::toggled, this, [this](bool enabled) {
+            scene_->measureMode = enabled;
+            if (enabled) {
+                if (explodedToggle_->isChecked())
+                    explodedToggle_->setChecked(false);
+                partHotspotsToggle_->setChecked(true);
+                scene_->clearMeasurements();
+                scene_->setCursor(Qt::CrossCursor);
+            } else
+                scene_->setCursor(Qt::ArrowCursor);
+            scene_->update();
+        });
+        connect(clearMeasureButton_, &QPushButton::clicked, this, [this] { scene_->clearMeasurements(); });
+        connect(powerFlowToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showPowerFlow=enabled;scene_->update(); });
+        connect(turntableToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->setTurntable(enabled); });
+        scene_->turntableChanged = [this](bool enabled) {
+            QSignalBlocker blocker(turntableToggle_);
+            turntableToggle_->setChecked(enabled);
+        };
+        scene_->inspectionStateChanged = [this] {
+            const auto check = [](QCheckBox* box, bool value) {
+                QSignalBlocker blocker(box);
+                box->setChecked(value);
+            };
+            check(explodedToggle_, scene_->explodedView);
+            check(sectionToggle_, scene_->sectionEnabled);
+            check(partHotspotsToggle_, scene_->showPartHotspots);
+            check(measureToggle_, scene_->measureMode);
+            check(powerFlowToggle_, scene_->showPowerFlow);
+            check(turntableToggle_, scene_->turntable());
+            check(orientationToggle_, scene_->showOrientation);
+            check(hideHudToggle_, !scene_->showHud);
+            check(structureToggle_, scene_->showStructure);
+            check(sectionFlipToggle_, scene_->sectionRetainPositive);
+            {
+                QSignalBlocker blocker(explodeSlider_);
+                explodeSlider_->setEnabled(scene_->explodedView);
+                explodeSlider_->setValue(qRound(scene_->explodeFraction * 100));
+            }
+            {
+                QSignalBlocker blocker(sectionAxisCombo_);
+                sectionAxisCombo_->setEnabled(scene_->sectionEnabled);
+                sectionAxisCombo_->setCurrentIndex(std::clamp(scene_->sectionAxis, 0, 2));
+            }
+            {
+                QSignalBlocker blocker(sectionOffset_);
+                sectionOffset_->setEnabled(scene_->sectionEnabled);
+                sectionOffset_->setValue(scene_->sectionOffsetM);
+            }
+            scene_->setCursor(scene_->measureMode ? Qt::CrossCursor : Qt::ArrowCursor);
+        };
+        connect(orientationToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showOrientation=enabled;scene_->update(); });
+        connect(hideHudToggle_, &QCheckBox::toggled, this, [this](bool hidden) { scene_->showHud=!hidden;scene_->update(); });
+        connect(saveViewportButton_, &QPushButton::clicked, this, [this] {
+            QString path = QFileDialog::getSaveFileName(this, QStringLiteral("保存视口截图"), QStringLiteral("viewport.png"), QStringLiteral("PNG (*.png)"));
+            if (path.isEmpty())
+                return;
+            if (!path.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive))
+                path += QStringLiteral(".png");
+            if (QFileInfo::exists(path) || QFileInfo::exists(path + QStringLiteral(".json"))) {
+                const auto answer = QMessageBox::question(this, QStringLiteral("覆盖现有视口证据"),
+                                                          QStringLiteral("目标 PNG 或元数据 sidecar 已存在。覆盖会替换这两个文件，是否继续？"),
+                                                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+                if (answer != QMessageBox::Yes)
+                    return;
+            }
+            QString error;
+            if (scene_->saveViewportImage(path, &error)) {
+                notice_->setText(QStringLiteral("视口截图已保存：PNG + 未验证元数据 sidecar。"));
+                notice_->show();
+            } else {
+                notice_->setText(QStringLiteral("视口截图失败：") + error);
+                notice_->show();
+            }
+        });
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         connect(bodyStyle_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->neutralBody = index == 0;
@@ -1672,6 +1873,207 @@ class MainWindow : public QMainWindow {
     // and records the CPU wall time of VehicleScene::paintGL per frame, then
     // writes frames.csv for tools/perf/analyze-frames.ps1. Presentation only;
     // does not advance a different model or change rendering behaviour.
+    void inspectionQa(const QString& directory) {
+        if (!QDir().mkpath(directory))
+            throw std::runtime_error("Cannot create inspection QA directory");
+        QTimer::singleShot(500, this, [this, directory] {
+            try {
+                const auto settle = [](int ms = 140) {
+                    QEventLoop loop;
+                    QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+                    loop.exec();
+                };
+                const auto require = [](bool condition, const char* message) {
+                    if (!condition)
+                        throw std::runtime_error(message);
+                };
+                resize(1480, 960);
+                settle(250);
+                startButton_->click();
+                settle(900);
+                pauseButton_->click();
+                settle(350);
+                const auto baseline = session_->snapshot();
+                require(baseline.status == RunStatus::Paused, "inspection QA requires a paused snapshot");
+                QJsonArray captures;
+                const auto capture = [&](const char* name) {
+                    scene_->repaint();
+                    settle(120);
+                    const auto image = grab().toImage();
+                    require(!image.isNull(), "inspection screenshot is empty");
+                    const auto path = QDir(directory).filePath(QString::fromLatin1(name));
+                    require(image.save(path), "inspection screenshot save failed");
+                    captures.append(path);
+                    return path;
+                };
+                capture("inspection-baseline.png");
+
+                explodedToggle_->setChecked(true);
+                explodeSlider_->setValue(75);
+                settle();
+                scene_->repaint();
+                require(scene_->inspectionState().value("exploded").toBool(), "exploded view not active");
+                require(explodeSlider_->isEnabled(), "explode slider did not enable");
+                capture("inspection-exploded.png");
+                explodedToggle_->setChecked(false);
+                settle();
+
+                sectionToggle_->setChecked(true);
+                sectionAxisCombo_->setCurrentIndex(0);
+                sectionOffset_->setValue(.8);
+                sectionFlipToggle_->setChecked(true);
+                settle();
+                scene_->repaint();
+                require(scene_->inspectionState().value("section").toBool(), "section plane not active");
+                require(std::abs(scene_->inspectionState().value("sectionOffsetM").toDouble() - .8) < 1e-9,
+                        "section offset did not reach the scene");
+                require(scene_->inspectionState().value("sectionRetainPositive").toBool(),
+                        "section side flip did not reach the scene");
+                capture("inspection-section.png");
+                sectionFlipToggle_->setChecked(false);
+                sectionToggle_->setChecked(false);
+                settle();
+
+                explodedToggle_->setChecked(true);
+                sectionToggle_->setChecked(true);
+                settle();
+                const auto conflict = scene_->inspectionState();
+                require(!conflict.value("exploded").toBool() && conflict.value("section").toBool(),
+                        "exploded and section modes overlapped");
+                sectionToggle_->setChecked(false);
+                explodedToggle_->setChecked(false);
+                settle();
+
+                partHotspotsToggle_->setChecked(true);
+                auto hotspots = scene_->partHotspots();
+                for (int attempt = 0; attempt < 8 && hotspots.size() < 5; ++attempt) {
+                    scene_->grab();
+                    settle(120);
+                    hotspots = scene_->partHotspots();
+                }
+                require(hotspots.size() >= 5, "component hotspots not visible");
+                const auto findHotspot = [&](const QJsonArray& list, const QString& id) -> QPointF {
+                    for (const auto& value : list) {
+                        const auto item = value.toObject();
+                        if (item.value("id").toString() == id)
+                            return QPointF(item.value("x").toDouble(), item.value("y").toDouble());
+                    }
+                    return {};
+                };
+                const auto clickAt = [&](QPointF point) {
+                    const QPointF global = scene_->mapToGlobal(point.toPoint());
+                    QMouseEvent press(QEvent::MouseButtonPress, point, global, Qt::LeftButton, Qt::LeftButton, {});
+                    QApplication::sendEvent(scene_, &press);
+                    settle(100);
+                };
+                const QPointF front = findHotspot(hotspots, QStringLiteral("front-axle"));
+                require(!front.isNull(), "front axle hotspot missing");
+                clickAt(front);
+                const auto selected = scene_->inspectionState().value("selectedPart").toString();
+                require(selected == QStringLiteral("front-axle"), "hotspot click did not select front axle");
+                capture("inspection-hotspots.png");
+
+                measureToggle_->setChecked(true);
+                settle();
+                require(scene_->inspectionState().value("measureStatus").toString().contains(QStringLiteral("点击")),
+                        "measurement status did not refresh");
+                hotspots = scene_->partHotspots();
+                for (int attempt = 0; attempt < 8 && hotspots.size() < 5; ++attempt) {
+                    scene_->grab();
+                    settle(120);
+                    hotspots = scene_->partHotspots();
+                }
+                const QPointF rear = findHotspot(hotspots, QStringLiteral("rear-axle"));
+                require(!rear.isNull(), "rear axle hotspot missing");
+                clickAt(front);
+                clickAt(rear);
+                const auto measured = scene_->inspectionState();
+                const double distanceM = measured.value("measureDistanceM").toDouble(-1);
+                require(std::abs(distanceM - 2.8) < .25, "two-point distance outside display tolerance");
+                capture("inspection-measure.png");
+                clearMeasureButton_->click();
+                const QPointF surfaceA(scene_->width() * .50, scene_->height() * .52);
+                const QPointF surfaceB(surfaceA.x() + 40, surfaceA.y());
+                require(scene_->addMeasurementPointAt(surfaceA), "surface depth pick A failed");
+                require(scene_->addMeasurementPointAt(surfaceB), "surface depth pick B failed");
+                const double surfaceDistanceM = scene_->inspectionState().value("measureDistanceM").toDouble(-1);
+                require(surfaceDistanceM > .05, "surface depth distance invalid");
+                capture("inspection-surface-measure.png");
+                measureToggle_->setChecked(false);
+                clearMeasureButton_->click();
+                partHotspotsToggle_->setChecked(false);
+                settle();
+
+                powerFlowToggle_->setChecked(true);
+                settle();
+                require(scene_->inspectionState().value("powerFlow").toBool(), "power flow not active");
+                require(std::isfinite(scene_->inspectionState().value("powerFlowW").toDouble()),
+                        "power flow value invalid");
+                capture("inspection-power-flow.png");
+                powerFlowToggle_->setChecked(false);
+                settle();
+
+                const auto cameraBefore = scene_->cameraState();
+                turntableToggle_->setChecked(true);
+                settle(450);
+                const auto cameraAfter = scene_->cameraState();
+                require(std::abs(cameraAfter.azimuthDeg - cameraBefore.azimuthDeg) > .2, "turntable did not move camera");
+                turntableToggle_->setChecked(false);
+                settle();
+
+                const auto exported = QDir(directory).filePath("viewport-export.png");
+                QString error;
+                require(scene_->saveViewportImage(exported, &error), error.toUtf8().constData());
+                require(QFileInfo::exists(exported), "viewport PNG missing");
+                require(QFileInfo::exists(exported + QStringLiteral(".json")), "viewport metadata sidecar missing");
+
+                hideHudToggle_->setChecked(true);
+                settle();
+                require(!scene_->inspectionState().value("hud").toBool(), "HUD toggle not active");
+                capture("inspection-no-hud.png");
+                hideHudToggle_->setChecked(false);
+                settle();
+
+                const auto finalState = session_->snapshot();
+                require(finalState.timeS == baseline.timeS && finalState.positionM == baseline.positionM &&
+                            finalState.speedMps == baseline.speedMps,
+                        "display inspection changed the solver snapshot");
+                QJsonObject report{{"passed", true},
+                                   {"baselineStatus", static_cast<int>(baseline.status)},
+                                   {"baselineTimeS", baseline.timeS},
+                                   {"finalTimeS", finalState.timeS},
+                                   {"hotspotCount", hotspots.size()},
+                                   {"selectedPart", selected},
+                                   {"measuredDistanceM", distanceM},
+                                   {"surfaceMeasuredDistanceM", surfaceDistanceM},
+                                   {"turntableAzimuthDeltaDeg", cameraAfter.azimuthDeg - cameraBefore.azimuthDeg},
+                                   {"viewportPng", exported},
+                                   {"viewportMetadata", exported + QStringLiteral(".json")},
+                                   {"captures", captures},
+                                   {"inspection", scene_->inspectionState()},
+                                   {"scientificStatus", "unvalidated"},
+                                   {"displayOnly", true}};
+                QSaveFile file(QDir(directory).filePath("inspection-qa.json"));
+                const auto bytes = QJsonDocument(report).toJson(QJsonDocument::Indented);
+                require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(),
+                        "inspection QA report write failed");
+                QApplication::exit(0);
+            } catch (const std::exception& error) {
+                QSaveFile failure(QDir(directory).filePath("inspection-failure.txt"));
+                const QByteArray message = QByteArray(error.what());
+                if (failure.open(QIODevice::WriteOnly))
+                    failure.write(message);
+                failure.commit();
+                QSaveFile detail(QDir(directory).filePath("inspection-failure.json"));
+                const auto state = QJsonDocument(scene_->inspectionState()).toJson(QJsonDocument::Indented);
+                if (detail.open(QIODevice::WriteOnly))
+                    detail.write(state);
+                detail.commit();
+                qCritical("Inspection QA failed: %s", error.what());
+                QApplication::exit(4);
+            }
+        });
+    }
     void latencyBench(const QString& directory, int samples) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create latency directory");
@@ -2344,6 +2746,14 @@ class MainWindow : public QMainWindow {
     QComboBox* bodyProfile_;
     QLabel* pressureReadout_;
     QComboBox* flowDensity_;
+    QCheckBox *explodedToggle_, *sectionToggle_, *partHotspotsToggle_, *measureToggle_;
+    QCheckBox *powerFlowToggle_, *turntableToggle_, *orientationToggle_, *hideHudToggle_;
+    QCheckBox* structureToggle_;
+    QSlider* explodeSlider_;
+    QComboBox* sectionAxisCombo_;
+    QDoubleSpinBox* sectionOffset_;
+    QCheckBox* sectionFlipToggle_;
+    QPushButton *clearMeasureButton_, *saveViewportButton_;
     QDoubleSpinBox *mass_, *throttle_, *brake_, *wind_, *initial_, *grade_;
     QDoubleSpinBox *payload_, *ambient_, *altitude_, *pressure_, *accessory_, *engineInitial_, *tireInitial_, *steer_, *crosswind_;
     QGroupBox* bodyGroup_;
@@ -2384,6 +2794,13 @@ int main(int argc, char** argv) {
             if (uiQa + 1 >= arguments.size())
                 throw std::invalid_argument("--ui-qa-dir requires a directory");
             window.uiQa(arguments[uiQa + 1]);
+            return app.exec();
+        }
+        const int inspectionQaArg = arguments.indexOf("--inspection-qa-dir");
+        if (inspectionQaArg >= 0) {
+            if (inspectionQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--inspection-qa-dir requires a directory");
+            window.inspectionQa(arguments[inspectionQaArg + 1]);
             return app.exec();
         }
         const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");

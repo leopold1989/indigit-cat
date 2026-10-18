@@ -362,6 +362,16 @@ if(BUILD_TESTING)
         else()
             set_tests_properties(desktop.ui_layout PROPERTIES DISABLED TRUE)
         endif()
+        add_test(NAME desktop.inspection_qa COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_inspection_test.cmake")
+        set_tests_properties(desktop.inspection_qa PROPERTIES LABELS "native-qt" TIMEOUT 70)
+        if(WIN32)
+            set_tests_properties(desktop.inspection_qa PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(desktop.inspection_qa PROPERTIES DISABLED TRUE)
+        endif()
         set_tests_properties(scene.camera_keyboard PROPERTIES LABELS "native-qt" TIMEOUT 30)
         foreach(dpi IN ITEMS 125 150)
             if(dpi EQUAL 125)

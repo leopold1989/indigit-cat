@@ -5,8 +5,12 @@
 #include "vehicle/road.hpp"
 
 #include <QApplication>
+#include <QBuffer>
+#include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,6 +26,7 @@
 #include <QTimer>
 #include <QFont>
 #include <QKeyEvent>
+#include <QMatrix4x4>
 #include <QMouseEvent>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
@@ -31,6 +36,7 @@
 #include <limits>
 #include <QSurfaceFormat>
 #include <QWheelEvent>
+#include <QVector4D>
 #include <GL/gl.h>
 
 #include <algorithm>
@@ -1189,6 +1195,103 @@ void drawForce(const ForceGlyph& f) {
     glLineWidth(1);
 }
 
+void applySectionClip(bool enabled, int axis, double offsetM, bool retainPositive) {
+    if (!enabled) {
+        glDisable(GL_CLIP_PLANE0);
+        return;
+    }
+    GLdouble plane[4]{0, 0, 0, 0};
+    plane[std::clamp(axis, 0, 2)] = retainPositive ? 1 : -1;
+    plane[3] = retainPositive ? -offsetM : offsetM;
+    glClipPlane(GL_CLIP_PLANE0, plane);
+    glEnable(GL_CLIP_PLANE0);
+}
+
+void drawSectionOutline(int axis, double offsetM) {
+    const double y0 = -1.28, y1 = 1.28, z0 = .04, z1 = 1.48;
+    const double x0 = -2.55, x1 = 2.55;
+    Vec corners[4];
+    switch (std::clamp(axis, 0, 2)) {
+    case 0:
+        corners[0] = {offsetM, y0, z0};
+        corners[1] = {offsetM, y1, z0};
+        corners[2] = {offsetM, y1, z1};
+        corners[3] = {offsetM, y0, z1};
+        break;
+    case 1:
+        corners[0] = {x0, offsetM, z0};
+        corners[1] = {x1, offsetM, z0};
+        corners[2] = {x1, offsetM, z1};
+        corners[3] = {x0, offsetM, z1};
+        break;
+    default:
+        corners[0] = {x0, y0, offsetM};
+        corners[1] = {x1, y0, offsetM};
+        corners[2] = {x1, y1, offsetM};
+        corners[3] = {x0, y1, offsetM};
+        break;
+    }
+    glPushAttrib(GL_ENABLE_BIT | GL_LINE_BIT);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(.30f, .82f, .95f, .62f);
+    glLineWidth(1.6f);
+    glBegin(GL_LINE_LOOP);
+    for (const auto& p : corners)
+        vertex(p);
+    glEnd();
+    glColor4f(.30f, .82f, .95f, .24f);
+    glBegin(GL_LINES);
+    for (int i = 0; i <= 4; ++i) {
+        const double u = i / 4.;
+        vertex(corners[0] + (corners[1] - corners[0]) * u);
+        vertex(corners[3] + (corners[2] - corners[3]) * u);
+        vertex(corners[0] + (corners[3] - corners[0]) * u);
+        vertex(corners[1] + (corners[2] - corners[1]) * u);
+    }
+    glEnd();
+    glPopAttrib();
+}
+
+void flowTube(Vec a, Vec b, Color c, double phase) {
+    cylinder(a, b, .018, c, 10);
+    for (int i = 0; i < 3; ++i) {
+        const double u = std::fmod(phase + i / 3., 1.);
+        const Vec p = a + (b - a) * u;
+        ellipsoid(p, {.027, .027, .027}, c, 8, 14);
+    }
+}
+
+void drawPowerFlow(const vehicle::Snapshot& s, const std::optional<vehicle::ExtendedSnapshot>& ext, bool electric) {
+    const double powerW = ext ? ext->sourcePowerW : s.mechanicalPowerW;
+    if (!std::isfinite(powerW))
+        return;
+    const bool regenerative = powerW < -1.;
+    const bool active = std::abs(powerW) > 1.;
+    const Color flow = regenerative ? Color{.20f, .74f, .96f} : active ? Color{.98f, .66f, .22f}
+                                                                       : Color{.50f, .58f, .64f};
+    const double phase = regenerative ? 1. - wrap(s.timeS * .75, 1.) : wrap(s.timeS * .75, 1.);
+    const auto tube = [&](Vec a, Vec b) { flowTube(a, b, flow, phase); };
+    if (electric) {
+        const Vec source{-.10, 0, .40}, drive{-1.00, 0, .54};
+        tube(source, drive);
+        tube(drive, {-wheelX, -.94, wheelZ});
+        tube(drive, {-wheelX, .94, wheelZ});
+        return;
+    }
+    const Vec engine{1.10, 0, .63}, gearbox{.22, 0, .54}, rearDrive{-1.02, 0, .48};
+    tube(engine, gearbox);
+    tube(gearbox, rearDrive);
+    tube(rearDrive, {-wheelX, -.94, wheelZ});
+    tube(rearDrive, {-wheelX, .94, wheelZ});
+    if (ext && ext->gearIndexApplicable) {
+        tube(gearbox, {wheelX, -.94, wheelZ});
+        tube(gearbox, {wheelX, .94, wheelZ});
+    }
+}
+
 void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
     glDisable(GL_LIGHTING);
     glEnable(GL_BLEND);
@@ -1855,6 +1958,137 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
                      QStringLiteral("assumed 色标 · 力 / 力矩 / 来源见数据"));
     painter.restore();
 }
+void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h) const {
+    namespace ui = vehicle::desktop::tokens;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    if (showPartHotspots) {
+        for (std::size_t i = 0; i < hotspots_.size(); ++i) {
+            const auto& hotspot = hotspots_[i];
+            if (!hotspot.visible)
+                continue;
+            const bool selected = selectedHotspot_ == static_cast<int>(i);
+            const QPointF point = hotspot.screen;
+            painter.setPen(QPen(selected ? QColor("#ffc15b") : QColor("#8fe4ff"), 2));
+            painter.setBrush(QColor(8, 20, 30, 225));
+            painter.drawEllipse(point, 9, 9);
+            painter.setPen(selected ? QColor("#ffd58a") : QColor("#d9eaf5"));
+            painter.drawText(QRectF(point.x() - 9, point.y() - 9, 18, 18), Qt::AlignCenter, QString::number(i + 1));
+            if (w >= 1000) {
+                const QRectF tag(point.x() + 13, point.y() - 12, 154, 24);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(8, 19, 28, 205));
+                painter.drawRoundedRect(tag, 4, 4);
+                painter.setPen(selected ? QColor("#ffd58a") : QColor("#c9deea"));
+                painter.drawText(tag.adjusted(7, 0, -4, 0), Qt::AlignVCenter, hotspot.label);
+            }
+        }
+    }
+    const auto projectLocal = [&](const std::array<double, 3>& p) {
+        return project({p[0], p[1], p[2]}, lastModel_.data(), lastProjection_.data(), w, h);
+    };
+    if (measureMode || measureA_ || measureB_) {
+        const bool haveA = measureA_.has_value();
+        const bool haveB = measureB_.has_value();
+        const QPointF a = haveA ? projectLocal(*measureA_) : QPointF{};
+        const QPointF b = haveB ? projectLocal(*measureB_) : QPointF{};
+        if (haveA) {
+            painter.setPen(QPen(QColor("#ffc15b"), 2));
+            painter.setBrush(QColor(10, 23, 36, 220));
+            painter.drawEllipse(a, 5, 5);
+        }
+        if (haveB) {
+            painter.setPen(QPen(QColor("#ffc15b"), 2));
+            painter.setBrush(QColor(10, 23, 36, 220));
+            painter.drawEllipse(b, 5, 5);
+            painter.setPen(QPen(QColor(255, 193, 91, 210), 2, Qt::DashLine));
+            painter.drawLine(a, b);
+            const QPointF midpoint((a.x() + b.x()) * .5, (a.y() + b.y()) * .5);
+            const QRectF box(midpoint.x() - 45, midpoint.y() - 22, 90, 22);
+            painter.fillRect(box, QColor(9, 19, 28, 225));
+            painter.setPen(QColor("#ffd58a"));
+            painter.drawText(box, Qt::AlignCenter, QStringLiteral("%1 m").arg(measureDistanceM_, 0, 'f', 3));
+        }
+    }
+    if (showPartHotspots && selectedHotspot_ >= 0) {
+        const auto& hotspot = hotspots_[static_cast<std::size_t>(selectedHotspot_)];
+        if (w >= 820 && h >= 620) {
+            const QRectF card(w - 374, h - 178, 350, 112);
+            painter.setPen(QPen(QColor(255, 193, 91, 170), 1));
+            painter.setBrush(QColor(9, 19, 28, 232));
+            painter.drawRoundedRect(card, 8, 8);
+            QFont title = painter.font();
+            title.setBold(true);
+            title.setPointSizeF(10.5);
+            painter.setFont(title);
+            painter.setPen(QColor("#ffd58a"));
+            painter.drawText(card.adjusted(12, 6, -12, -78), Qt::AlignVCenter, hotspot.label);
+            painter.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
+            painter.setPen(QColor("#c9deea"));
+            painter.drawText(card.adjusted(12, 34, -12, -8), Qt::TextWordWrap, hotspot.detail);
+            painter.setPen(QColor("#8fa9bb"));
+            painter.drawText(card.adjusted(12, 92, -12, -4), Qt::AlignRight, QStringLiteral("显示检查 · 非物理量"));
+        } else {
+            const QRectF line(12, 96, std::min(w - 24, 520), 30);
+            painter.fillRect(line, QColor(9, 19, 28, 225));
+            painter.setPen(QColor("#ffd58a"));
+            painter.drawText(line.adjusted(8, 0, -8, 0), Qt::AlignVCenter,
+                             painter.fontMetrics().elidedText(hotspot.label + QStringLiteral(" · ") + hotspot.detail,
+                                                              Qt::ElideRight, static_cast<int>(line.width()) - 16));
+        }
+    }
+    if (measureMode || measureA_ || measureB_) {
+        const QRectF status(12, h - 34, std::min(w - 24, 430), 24);
+        painter.fillRect(status, QColor(9, 19, 28, 218));
+        painter.setPen(QColor(measureDistanceM_ >= 0 ? "#ffd58a" : "#c9deea"));
+        painter.drawText(status.adjusted(7, 0, -7, 0), Qt::AlignVCenter, measureStatus_);
+    }
+    QStringList modes;
+    if (explodedView)
+        modes << QStringLiteral("分解 %1%").arg(explodeFraction * 100, 0, 'f', 0);
+    if (sectionEnabled && !explodedView)
+        modes << QStringLiteral("剖切 %1 %2 %3 m").arg(sectionAxis == 0 ? QStringLiteral("X") : sectionAxis == 1 ? QStringLiteral("Y")
+                                                                                                                 : QStringLiteral("Z"))
+                     .arg(sectionRetainPositive ? QStringLiteral("≥") : QStringLiteral("≤"))
+                     .arg(sectionOffsetM, 0, 'f', 2);
+    if (showPowerFlow) {
+        const QString direction = powerFlowW_ < -1. ? QStringLiteral("回收") : powerFlowW_ > 1. ? QStringLiteral("驱动")
+                                                                                                : QStringLiteral("零/静止");
+        modes << QStringLiteral("轮端功率流 %1 kW · %2").arg(powerFlowW_ / 1000., 0, 'f', 1).arg(direction);
+    }
+    if (turntable_)
+        modes << QStringLiteral("自动环绕");
+    if (!modes.isEmpty() && h >= 420) {
+        const QRectF badge(w - 18 - std::min(430, w - 36), 94, std::min(430, w - 36), 24);
+        painter.fillRect(badge, QColor(9, 19, 28, 220));
+        painter.setPen(QColor("#9fdff0"));
+        painter.drawText(badge.adjusted(8, 0, -8, 0), Qt::AlignVCenter | Qt::AlignRight, modes.join(QStringLiteral(" · ")));
+    }
+    if (showOrientation && w >= 620 && h >= 420) {
+        const QPointF center(w - 46, h - 42);
+        const double az = azimuthDeg_ * pi / 180., el = elevationDeg_ * pi / 180.;
+        const Vec eyeDirection{std::cos(el) * std::cos(az), std::cos(el) * std::sin(az), std::sin(el)};
+        const Vec forward = eyeDirection * -1.;
+        const Vec right = unit(cross(forward, {0, 0, 1}));
+        const Vec up = cross(right, forward);
+        painter.setPen(QPen(QColor(145, 181, 205, 90), 1));
+        painter.setBrush(QColor(9, 19, 28, 190));
+        painter.drawEllipse(center, 34, 34);
+        const auto drawAxis = [&](Vec axis, const QColor& color, const QString& label) {
+            const QPointF end(center.x() + dot(axis, right) * 28., center.y() - dot(axis, up) * 28.);
+            painter.setPen(QPen(color, 2));
+            painter.drawLine(center, end);
+            painter.drawText(QRectF(end.x() - 7, end.y() - 8, 14, 16), Qt::AlignCenter, label);
+        };
+        drawAxis({1, 0, 0}, QColor("#ff887a"), QStringLiteral("X"));
+        drawAxis({0, 1, 0}, QColor("#8fe4a8"), QStringLiteral("Y"));
+        drawAxis({0, 0, 1}, QColor("#8fc8ff"), QStringLiteral("Z"));
+        painter.setPen(QColor("#8fa9bb"));
+        painter.drawText(QRectF(w - 102, h - 8, 94, 14), Qt::AlignRight, QStringLiteral("X前 · Y左 · Z上"));
+    }
+    painter.restore();
+}
+
 void VehicleScene::drawPressure() const {
     if (!showPressure || !pressure_)
         return;
@@ -2674,7 +2908,7 @@ VehicleScene::VehicleScene(QWidget* parent)
     setMinimumSize(580, 420);
     setFocusPolicy(Qt::StrongFocus);
     setAccessibleName(QStringLiteral("三维车辆视口"));
-    setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位，F1 显示帮助。"));
+    setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位；E 分解，C 剖切，H 热点，M 测量，P 功率流，T 环绕，F2 隐藏 HUD，F1 显示帮助。"));
     setToolTip(accessibleDescription() + QStringLiteral("\n") + QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
 int VehicleScene::tunnelQa(const QStringList& arguments) {
@@ -3572,6 +3806,8 @@ VehicleScene::CameraState VehicleScene::cameraState() const {
 void VehicleScene::setCameraState(CameraState camera, bool notify) {
     if (!std::isfinite(camera.azimuthDeg) || !std::isfinite(camera.elevationDeg) || !std::isfinite(camera.distanceM))
         throw std::invalid_argument("Camera requires finite values");
+    if (notify && turntable_)
+        setTurntable(false);
     // Includes every existing inspection preset (rear -180, side elevation 6).
     azimuthDeg_ = std::clamp(camera.azimuthDeg, -180., 180.);
     elevationDeg_ = std::clamp(camera.elevationDeg, 6., 68.);
@@ -3580,6 +3816,295 @@ void VehicleScene::setCameraState(CameraState camera, bool notify) {
     if (notify && cameraChanged)
         cameraChanged(cameraState());
 }
+void VehicleScene::setTurntable(bool enabled) {
+    if (turntable_ == enabled) {
+        if (enabled && turntableTimer_ && !turntableTimer_->isActive()) {
+            turntableLast_ = std::chrono::steady_clock::now();
+            turntableTimer_->start();
+        }
+        return;
+    }
+    turntable_ = enabled;
+    if (enabled) {
+        turntableLast_ = std::chrono::steady_clock::now();
+        if (!turntableTimer_) {
+            turntableTimer_ = new QTimer(this);
+            turntableTimer_->setInterval(33);
+            turntableTimer_->setTimerType(Qt::PreciseTimer);
+            connect(turntableTimer_, &QTimer::timeout, this, [this] {
+                if (!turntable_)
+                    return;
+                const auto now = std::chrono::steady_clock::now();
+                const double seconds = std::clamp(std::chrono::duration<double>(now - turntableLast_).count(), 0., .2);
+                turntableLast_ = now;
+                azimuthDeg_ = std::remainder(azimuthDeg_ + seconds * 9., 360.);
+                update();
+            });
+        }
+        turntableTimer_->start();
+        setFocus(Qt::OtherFocusReason);
+    } else if (turntableTimer_) {
+        turntableTimer_->stop();
+    }
+    update();
+    if (turntableChanged)
+        turntableChanged(enabled);
+    if (inspectionStateChanged)
+        inspectionStateChanged();
+}
+
+void VehicleScene::refreshMeasurementState() {
+    if (measureA_ && measureB_) {
+        const auto& a = *measureA_;
+        const auto& b = *measureB_;
+        measureDistanceM_ = std::sqrt((a[0] - b[0]) * (a[0] - b[0]) +
+                                      (a[1] - b[1]) * (a[1] - b[1]) +
+                                      (a[2] - b[2]) * (a[2] - b[2]));
+        measureStatus_ = QStringLiteral("测量 / 显示坐标：%1 m").arg(measureDistanceM_, 0, 'f', 3);
+    } else if (measureA_) {
+        measureDistanceM_ = -1;
+        measureStatus_ = QStringLiteral("测量：已取第一点，点击第二点");
+    } else {
+        measureDistanceM_ = -1;
+        measureStatus_ = measureMode ? QStringLiteral("测量：点击车体表面或部件热点") : QStringLiteral("测量：关闭");
+    }
+}
+
+void VehicleScene::clearMeasurements() {
+    measureA_.reset();
+    measureB_.reset();
+    measureDistanceM_ = -1;
+    measureStatus_ = measureMode ? QStringLiteral("测量：点击车体表面或部件热点") : QStringLiteral("测量：关闭");
+    update();
+}
+
+bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>& point) {
+    if (!lastProjectionValid_) {
+        pickDiagnostic_ = QStringLiteral("projection unavailable");
+        return false;
+    }
+    const int w = std::max(1, width()), h = std::max(1, height());
+    const double nx = 2. * position.x() / w - 1.;
+    const double ny = 1. - 2. * position.y() / h;
+    QMatrix4x4 model, projection;
+    for (int row = 0; row < 4; ++row)
+        for (int column = 0; column < 4; ++column) {
+            model(row, column) = static_cast<float>(lastModel_[column * 4 + row]);
+            projection(row, column) = static_cast<float>(lastProjection_[column * 4 + row]);
+        }
+    bool invertible = false;
+    const QMatrix4x4 inverse = (projection * model).inverted(&invertible);
+    if (!invertible) {
+        pickDiagnostic_ = QStringLiteral("camera matrix singular");
+        return false;
+    }
+    const QVector4D nearClip = inverse * QVector4D(nx, ny, -1, 1);
+    const QVector4D farClip = inverse * QVector4D(nx, ny, 1, 1);
+    if (std::abs(nearClip.w()) < 1e-12 || std::abs(farClip.w()) < 1e-12)
+        return false;
+    const QVector4D nearPoint = nearClip / nearClip.w();
+    const QVector4D farPoint = farClip / farClip.w();
+    const Vec origin{nearPoint.x(), nearPoint.y(), nearPoint.z()};
+    const Vec direction = unit({farPoint.x() - origin.x, farPoint.y() - origin.y, farPoint.z() - origin.z});
+    const auto hitTriangle = [&](Vec a, Vec b, Vec c, double& distance) {
+        const Vec edge1 = b - a, edge2 = c - a;
+        const Vec pvec = cross(direction, edge2);
+        const double determinant = dot(edge1, pvec);
+        if (std::abs(determinant) < 1e-10)
+            return false;
+        const double inverseDeterminant = 1. / determinant;
+        const Vec tvec = origin - a;
+        const double u = dot(tvec, pvec) * inverseDeterminant;
+        if (u < 0. || u > 1.)
+            return false;
+        const Vec qvec = cross(tvec, edge1);
+        const double v = dot(direction, qvec) * inverseDeterminant;
+        if (v < 0. || u + v > 1.)
+            return false;
+        distance = dot(edge2, qvec) * inverseDeterminant;
+        return distance > 1e-5;
+    };
+    const auto visibleAt = [&](Vec p) {
+        if (!sectionEnabled)
+            return true;
+        const double coordinate = sectionAxis == 0 ? p.x : sectionAxis == 1 ? p.y
+                                                                            : p.z;
+        return sectionRetainPositive ? coordinate + 1e-9 >= sectionOffsetM : coordinate <= sectionOffsetM + 1e-9;
+    };
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    const Shell& shell = neutralBody ? neutralShellGeometry(bodyProfile) : shellGeometry();
+#else
+    const Shell& shell = neutralShellGeometry(bodyProfile);
+#endif
+    double nearest = std::numeric_limits<double>::infinity();
+    Vec hit{};
+    for (const auto& face : shell) {
+        const Vec v0{face.vertices[0].position[0], face.vertices[0].position[1], face.vertices[0].position[2]};
+        const Vec v1{face.vertices[1].position[0], face.vertices[1].position[1], face.vertices[1].position[2]};
+        const Vec v2{face.vertices[2].position[0], face.vertices[2].position[1], face.vertices[2].position[2]};
+        const Vec v3{face.vertices[3].position[0], face.vertices[3].position[1], face.vertices[3].position[2]};
+        double distance = 0;
+        const bool first = hitTriangle(v0, v1, v2, distance);
+        const bool second = !first && hitTriangle(v0, v2, v3, distance);
+        if ((first || second) && distance < nearest) {
+            const Vec candidate = origin + direction * distance;
+            if (visibleAt(candidate)) {
+                nearest = distance;
+                hit = candidate;
+            }
+        }
+    }
+    if (!std::isfinite(nearest)) {
+        pickDiagnostic_ = QStringLiteral("ray miss");
+        return false;
+    }
+    point = {hit.x, hit.y, hit.z};
+    pickDiagnostic_ = QStringLiteral("ray hit (%1,%2,%3) distance=%4").arg(hit.x, 0, 'f', 3).arg(hit.y, 0, 'f', 3).arg(hit.z, 0, 'f', 3).arg(nearest, 0, 'f', 3);
+    return true;
+}
+
+bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
+    if (lastProjectionValid_)
+        rebuildHotspots(lastModel_.data(), lastProjection_.data());
+    std::array<double, 3> picked{};
+    bool snapped = false;
+    double best = 18.;
+    for (const auto& hotspot : hotspots_) {
+        if (!hotspot.visible)
+            continue;
+        const double distance = std::hypot(hotspot.screen.x() - position.x(), hotspot.screen.y() - position.y());
+        if (distance < best) {
+            best = distance;
+            picked = hotspot.anchor;
+            snapped = true;
+        }
+    }
+    if (!snapped && explodedView) {
+        measureStatus_ = QStringLiteral("测量：分解视图下仅支持部件热点");
+        update();
+        return false;
+    }
+    if (!snapped && !pickBodyPoint(position, picked)) {
+        measureStatus_ = QStringLiteral("测量：此处未命中车体表面（%1）").arg(pickDiagnostic_);
+        update();
+        return false;
+    }
+    if (!measureA_ || measureB_) {
+        measureA_ = picked;
+        measureB_.reset();
+    } else
+        measureB_ = picked;
+    refreshMeasurementState();
+    update();
+    return true;
+}
+
+void VehicleScene::rebuildHotspots(const double* model, const double* projection) {
+    const double e = explodedView ? std::clamp(explodeFraction, 0., 1.) : 0.;
+    const double bodyLift = .55 * e;
+    const double cabinShift = 1.05 * e;
+    const double wheelOut = .42 * e;
+    const double axleOut = .10 * e;
+    auto& h = hotspots_;
+    h[0] = {QStringLiteral("body"), QStringLiteral("车身外壳"), QStringLiteral("原创参数化显示几何；非厂家 CAD，不推导 CdA 或结构强度。"), {}, {0, 0, 1.02 + bodyLift}, false};
+    h[1] = {QStringLiteral("cabin"), QStringLiteral("座舱"), QStringLiteral("右舵座舱与座椅为显示示意；不参与动力学或乘员约束计算。"), {}, {-.28 - .30 * e, 0, 1.10 + cabinShift}, false};
+    h[2] = {QStringLiteral("front-axle"), QStringLiteral("前轴 / 轮胎"), QStringLiteral("显示轮半径 0.35 m；轮胎力在模型中按轴聚合，接触点未解析。"), {}, {wheelX + axleOut, .98 + wheelOut, .40}, false};
+    h[3] = {QStringLiteral("rear-axle"), QStringLiteral("后轴 / 轮胎"), QStringLiteral("轮速、热状态来自接受快照；轮毂和悬架几何为示意。"), {}, {-wheelX - axleOut, .98 + wheelOut, .40}, false};
+    h[4] = {electric ? QStringLiteral("ev-drive") : QStringLiteral("engine"),
+            electric ? QStringLiteral("后电驱") : QStringLiteral("发动机 / 传动"),
+            electric ? QStringLiteral("假设后驱电驱结构；功率流显示不等于电池功率或 SOC。")
+                     : QStringLiteral("假设直六与固定扭矩分配；不是厂家控制器或热力学标定。"),
+            {},
+            {electric ? -1.00 : 1.10, 0, .57},
+            false};
+    h[5] = {QStringLiteral("aero"), QStringLiteral("尾部扩散器"), QStringLiteral("原创显示饰件；不自动生成气动力、下压力或 CFD 结果。"), {}, {-2.30, .74, .36 + bodyLift}, false};
+    for (auto& hotspot : h) {
+        hotspot.screen = project({hotspot.anchor[0], hotspot.anchor[1], hotspot.anchor[2]}, model, projection, width(), height());
+        hotspot.visible = hotspot.screen.x() >= 12 && hotspot.screen.x() <= width() - 12 &&
+                          hotspot.screen.y() >= 90 && hotspot.screen.y() <= height() - 12;
+    }
+    if (selectedHotspot_ >= static_cast<int>(h.size()))
+        selectedHotspot_ = -1;
+}
+
+QJsonArray VehicleScene::partHotspots() const {
+    QJsonArray result;
+    for (const auto& hotspot : hotspots_)
+        if (hotspot.visible)
+            result.append(QJsonObject{{"id", hotspot.id}, {"label", hotspot.label}, {"x", hotspot.screen.x()}, {"y", hotspot.screen.y()}});
+    return result;
+}
+
+QJsonObject VehicleScene::inspectionState() const {
+    QJsonArray points;
+    for (const auto* point : {measureA_ ? &*measureA_ : nullptr, measureB_ ? &*measureB_ : nullptr})
+        if (point)
+            points.append(QJsonArray{(*point)[0], (*point)[1], (*point)[2]});
+    const auto selected = selectedHotspot_ >= 0 ? hotspots_[static_cast<std::size_t>(selectedHotspot_)].id : QString{};
+    return QJsonObject{{"exploded", explodedView},
+                       {"explodeFraction", explodeFraction},
+                       {"section", sectionEnabled},
+                       {"sectionAxis", sectionAxis},
+                       {"sectionOffsetM", sectionOffsetM},
+                       {"sectionRetainPositive", sectionRetainPositive},
+                       {"partHotspots", showPartHotspots},
+                       {"selectedPart", selected},
+                       {"measureMode", measureMode},
+                       {"measurePoints", points},
+                       {"measureStatus", measureStatus_},
+                       {"measureDistanceM", measureDistanceM_},
+                       {"pickDiagnostic", pickDiagnostic_},
+                       {"powerFlow", showPowerFlow},
+                       {"powerFlowW", powerFlowW_},
+                       {"turntable", turntable_},
+                       {"hud", showHud},
+                       {"orientation", showOrientation}};
+}
+
+bool VehicleScene::saveViewportImage(const QString& path, QString* error) {
+    if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath())) {
+        if (error)
+            *error = QStringLiteral("无效的输出路径");
+        return false;
+    }
+    const QImage image = grab().toImage();
+    QByteArray png;
+    QBuffer buffer(&png);
+    if (image.isNull() || !buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG")) {
+        if (error)
+            *error = QStringLiteral("视口 PNG 编码失败");
+        return false;
+    }
+    buffer.close();
+    QSaveFile pngFile(path);
+    if (!pngFile.open(QIODevice::WriteOnly) || pngFile.write(png) != png.size() || !pngFile.commit()) {
+        if (error)
+            *error = QStringLiteral("视口 PNG 保存失败");
+        return false;
+    }
+    const auto s = extendedState ? extendedState->motion : state;
+    QJsonObject metadata{{"schema", "vehicle.viewport-capture.v1"},
+                         {"scientificStatus", "unvalidated"},
+                         {"displayOnly", true},
+                         {"note", "Viewport capture only; not CFD, validation, or a parameter source."},
+                         {"capturedAtUtc", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+                         {"geometry", bodyProfile == vehicle::display::BodyProfile::Coupe ? QStringLiteral("coupe") : bodyProfile == vehicle::display::BodyProfile::Track ? QStringLiteral("track")
+                                                                                                                                                                          : QStringLiteral("fastback")},
+                         {"stateTimeS", s.timeS},
+                         {"speedMps", s.speedMps},
+                         {"camera", QJsonObject{{"azimuthDeg", azimuthDeg_}, {"elevationDeg", elevationDeg_}, {"distanceM", distanceM_}}},
+                         {"inspection", inspectionState()}};
+    QSaveFile sidecar(path + QStringLiteral(".json"));
+    const auto bytes = QJsonDocument(metadata).toJson(QJsonDocument::Indented);
+    if (!sidecar.open(QIODevice::WriteOnly) || sidecar.write(bytes) != bytes.size() || !sidecar.commit()) {
+        QFile::remove(path);
+        if (error)
+            *error = QStringLiteral("元数据 sidecar 保存失败，PNG 已移除");
+        return false;
+    }
+    return true;
+}
+
 void VehicleScene::initializeGL() {
     glReady_ = false;
     if (!context() || !context()->isValid() || context()->isOpenGLES() ||
@@ -3859,6 +4384,13 @@ void VehicleScene::paintGL() {
     glPushMatrix();
     glRotated(-angle * 180 / pi, 0, 1, 0);
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
+    const double explode = explodedView ? std::clamp(explodeFraction, 0., 1.) : 0.;
+    const bool exploded = explode > 1e-6;
+    const bool sectionActive = sectionEnabled && !exploded;
+    const double bodyLift = .55 * explode;
+    const double cabinLift = 1.05 * explode;
+    const double wheelOut = .42 * explode;
+    const double axleOut = .10 * explode;
     if (windTunnel) {
         if (!isolateSmoke)
             drawTunnel(flow);
@@ -3872,7 +4404,8 @@ void VehicleScene::paintGL() {
     using Cache = RenderCache;
     if (!isolateSmoke) {
         drawContactShadows(halfTrack);
-        if (showStructure) {
+        applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
+        if (showStructure || exploded) {
             glPushMatrix();
             if (neutralBody)
                 glScaled(1, halfTrack / wheelY, 1);
@@ -3884,13 +4417,17 @@ void VehicleScene::paintGL() {
             }
             glPopMatrix();
         }
+        glPushMatrix();
+        if (exploded)
+            glTranslated(-.30 * explode, 0, cabinLift);
         renderCache_->call(Cache::Cabin);
+        glPopMatrix();
         for (std::size_t axle = 0; axle < 2; ++axle) {
             const double x = axle == 0 ? wheelX : -wheelX;
             const double angle = validMotion ? (ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad) : 0;
             for (double y : {-halfTrack, halfTrack}) {
                 glPushMatrix();
-                glTranslated(x, y, wheelZ);
+                glTranslated(x + (axle == 0 ? axleOut : -axleOut), y + std::copysign(wheelOut, y), wheelZ);
                 // Front road-wheel steering visualization (B2); caliper rotates
                 // with the knuckle but not with wheel spin.
                 if (axle == 0 && ext && std::isfinite(ext->steerAngleRad))
@@ -3902,6 +4439,9 @@ void VehicleScene::paintGL() {
                 glPopMatrix();
             }
         }
+        glPushMatrix();
+        if (exploded)
+            glTranslated(0, 0, bodyLift);
         renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
@@ -3909,7 +4449,8 @@ void VehicleScene::paintGL() {
 #else
         renderCache_->call(Cache::profileTrim(bodyProfile, electric));
 #endif
-        if (showThermal && ext) {
+        glPopMatrix();
+        if (!exploded && showThermal && ext) {
             for (std::size_t axle = 0; axle < 2; ++axle)
                 for (double y : {-halfTrack, halfTrack})
                     drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
@@ -3917,15 +4458,23 @@ void VehicleScene::paintGL() {
                 drawEngineThermal(s.timeS, ext->engineTemperatureK);
         }
     }
+    glDisable(GL_CLIP_PLANE0);
     if (!validMotion) {
         renderCache_->flowSegments.clear();
         renderCache_->flowParticles.clear();
         renderCache_->lastFlow.reset();
     }
-    const bool handled = windTunnel && showAirflow && validMotion && drawSmoke(flow);
-    if (!handled && !isolateSmoke)
+    const bool handled = windTunnel && showAirflow && validMotion && !exploded && drawSmoke(flow);
+    if (!handled && !isolateSmoke) {
+        applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
+        glPushMatrix();
+        if (exploded)
+            glTranslated(0, 0, bodyLift);
         renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile, false);
-    if (showAirflow && validMotion) {
+        glPopMatrix();
+        glDisable(GL_CLIP_PLANE0);
+    }
+    if (showAirflow && validMotion && !exploded) {
         auto legacyFlow = flow;
         legacyFlow.density = std::clamp(airflowDensity, 1, 3);
         if (!handled) {
@@ -3945,15 +4494,42 @@ void VehicleScene::paintGL() {
             }
         }
     }
-    if (!isolateSmoke)
+    applySectionClip(sectionActive && !isolateSmoke, sectionAxis, sectionOffsetM, sectionRetainPositive);
+    if (!isolateSmoke && !exploded)
         drawPressure();
-    // Force glyphs are intentional overlays: no hidden/false contact positions,
-    // invented vectors, or ordinary arrows representing shaft torque.
+    powerFlowW_ = ext ? ext->sourcePowerW : s.mechanicalPowerW;
+    if (showPowerFlow && !isolateSmoke && !exploded)
+        drawPowerFlow(s, ext, electric);
+    glDisable(GL_CLIP_PLANE0);
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
-    if (validMotion && showForces && !isolateSmoke && width() >= 650 && height() >= 460)
+    if (validMotion && showForces && !isolateSmoke && !exploded && width() >= 650 && height() >= 460)
         for (const auto& f : forces(s, ext))
             drawForce(f);
+    if (sectionActive && !isolateSmoke)
+        drawSectionOutline(sectionAxis, sectionOffsetM);
+    if (measureA_) {
+        glPointSize(7);
+        glColor4f(1.f, .76f, .36f, 1.f);
+        glBegin(GL_POINTS);
+        vertex({(*measureA_)[0], (*measureA_)[1], (*measureA_)[2]});
+        if (measureB_)
+            vertex({(*measureB_)[0], (*measureB_)[1], (*measureB_)[2]});
+        glEnd();
+        if (measureB_) {
+            glEnable(GL_LINE_STIPPLE);
+            glLineStipple(2, 0x00FF);
+            glLineWidth(2);
+            glColor4f(1.f, .76f, .36f, .95f);
+            glBegin(GL_LINES);
+            vertex({(*measureA_)[0], (*measureA_)[1], (*measureA_)[2]});
+            vertex({(*measureB_)[0], (*measureB_)[1], (*measureB_)[2]});
+            glEnd();
+            glDisable(GL_LINE_STIPPLE);
+            glLineWidth(1);
+        }
+        glPointSize(1);
+    }
     glPopMatrix();
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_LIGHTING);
@@ -3965,9 +4541,15 @@ void VehicleScene::paintGL() {
     std::array<GLdouble, 16> modelCopy{}, projectionCopy{};
     std::copy_n(model, 16, modelCopy.begin());
     std::copy_n(projection, 16, projectionCopy.begin());
+    std::copy_n(modelCopy.begin(), 16, lastModel_.begin());
+    std::copy_n(projectionCopy.begin(), 16, lastProjection_.begin());
+    glGetIntegerv(GL_VIEWPORT, lastViewport_);
+    lastProjectionValid_ = lastViewport_[2] > 0 && lastViewport_[3] > 0;
+    if (showPartHotspots || measureMode)
+        rebuildHotspots(lastModel_.data(), lastProjection_.data());
     auto* overlay = static_cast<HudOverlay*>(hud_);
     overlay->setGeometry(rect());
-    overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
+    overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy, exploded](QPainter& painter) {
         if (hasFocus()) {
             painter.save();
             painter.setPen(QPen(vehicle::desktop::tokens::focus.color(), 2));
@@ -3976,8 +4558,10 @@ void VehicleScene::paintGL() {
             painter.restore();
         }
         const bool isolated = windTunnel && smokeOnly;
-        drawHud(painter, width(), height(), s, ext, electric, showThermal && !isolated, showAirflow,
-                showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated, showForces && !isolated);
+        if (showHud)
+            drawHud(painter, width(), height(), s, ext, electric, showThermal && !isolated && !exploded, showAirflow && !exploded,
+                    showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated, showForces && !isolated && !exploded);
+        drawInspectionOverlay(painter, width(), height());
         if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
             if (pressure_ && showPressure && (width() < 650 || height() < 580)) {
                 // Keep failure identity and actual reason visible in the compact
@@ -4006,14 +4590,14 @@ void VehicleScene::paintGL() {
             painter.drawText(r.adjusted(8, 0, -4, -r.height() + 24), Qt::AlignVCenter, electric ? QStringLiteral("共享电驱组件 / assumed") : QStringLiteral("共享动力总成 / assumed"));
             painter.restore();
         }
-        if (!(windTunnel && smokeOnly))
+        if (!(windTunnel && smokeOnly) && !explodedView)
             drawPressureLegend(painter);
         if (showCameraHelp) {
             const QRect help(16, 100, std::max(1, std::min(490, width() - 32)), 142);
             painter.fillRect(help, vehicle::desktop::tokens::hudBackground.color());
             painter.setPen(vehicle::desktop::tokens::hudText.color());
             painter.drawText(help.adjusted(12, 8, -12, -8), Qt::TextWordWrap,
-                             QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nF1 / 帮助：收起此说明\n相机操作不改变实验；输入框内快捷键保持原用途。"));
+                             QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nE 分解 · C 剖切 · H 热点 · M 测量 · P 功率流\nT 自动环绕 · F2 隐藏 HUD · F1 / 帮助：收起此说明\n相机与检查操作不改变实验；输入框内快捷键保持原用途。"));
         }
     };
     overlay->raise();
@@ -4033,6 +4617,74 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
         update();
         event->accept();
         return;
+    }
+    if (!event->isAutoRepeat()) {
+        switch (key) {
+        case Qt::Key_E:
+            explodedView = !explodedView;
+            if (explodedView) {
+                sectionEnabled = false;
+                clearMeasurements();
+                showPowerFlow = false;
+            }
+            if (inspectionStateChanged)
+                inspectionStateChanged();
+            update();
+            event->accept();
+            return;
+        case Qt::Key_C:
+            sectionEnabled = !sectionEnabled;
+            if (sectionEnabled) {
+                explodedView = false;
+                showStructure = true;
+            }
+            if (inspectionStateChanged)
+                inspectionStateChanged();
+            update();
+            event->accept();
+            return;
+        case Qt::Key_H:
+            showPartHotspots = !showPartHotspots;
+            if (inspectionStateChanged)
+                inspectionStateChanged();
+            update();
+            event->accept();
+            return;
+        case Qt::Key_M:
+            measureMode = !measureMode;
+            if (measureMode) {
+                explodedView = false;
+                showPartHotspots = true;
+                clearMeasurements();
+                setCursor(Qt::CrossCursor);
+            } else
+                setCursor(Qt::ArrowCursor);
+            if (inspectionStateChanged)
+                inspectionStateChanged();
+            update();
+            event->accept();
+            return;
+        case Qt::Key_P:
+            showPowerFlow = !showPowerFlow;
+            if (inspectionStateChanged)
+                inspectionStateChanged();
+            update();
+            event->accept();
+            return;
+        case Qt::Key_T:
+            setTurntable(!turntable_);
+            event->accept();
+            return;
+        case Qt::Key_F2:
+            showHud = !showHud;
+            if (inspectionStateChanged)
+                inspectionStateChanged();
+            update();
+            event->accept();
+            return;
+        default:
+            break;
+        }
     }
     if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {
         setInspectionView(key == Qt::Key_R || key == Qt::Key_Home ? 0 : key - Qt::Key_1);
@@ -4068,13 +4720,31 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
 void VehicleScene::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         setFocus(Qt::MouseFocusReason);
+        if (measureMode) {
+            addMeasurementPointAt(event->position());
+            event->accept();
+            return;
+        }
+        if (showPartHotspots) {
+            for (std::size_t i = 0; i < hotspots_.size(); ++i) {
+                if (!hotspots_[i].visible)
+                    continue;
+                if (std::hypot(hotspots_[i].screen.x() - event->position().x(),
+                               hotspots_[i].screen.y() - event->position().y()) <= 14.) {
+                    selectedHotspot_ = static_cast<int>(i);
+                    update();
+                    event->accept();
+                    return;
+                }
+            }
+        }
         lastMouse_ = event->position();
         event->accept();
     } else
         QOpenGLWidget::mousePressEvent(event);
 }
 void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
-    if (event->buttons() & Qt::LeftButton) {
+    if ((event->buttons() & Qt::LeftButton) && !measureMode) {
         const QPointF delta = event->position() - lastMouse_;
         const CameraState camera{std::clamp(azimuthDeg_ + delta.x() * .35, -175., 175.),
                                  std::clamp(elevationDeg_ + delta.y() * .25, 9., 68.), distanceM_};
