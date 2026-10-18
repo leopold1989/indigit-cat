@@ -40,6 +40,7 @@ class VehicleScene : public QOpenGLWidget {
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
     bool showPowerInspector = false, showPressure = true;
+    bool showForces = false, showCameraHelp = false; // display annotations only
     vehicle::display::BodyProfile bodyProfile = vehicle::display::BodyProfile::Fastback;
     void importPressure(const QString& path);
     void clearPressure(const QString& reason = QStringLiteral("局部压力：缺失"));

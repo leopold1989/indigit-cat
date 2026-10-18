@@ -77,6 +77,7 @@ QLabel#warning { background: @warningBackground@; color: @warningText@; border: 
   border-radius: 5px; padding: 8px 10px; }
 QLabel#validationSummary { color: @warningText@; padding: 2px 4px; }
 QPushButton#validationDetails { padding: 4px 12px; }
+QPushButton[cameraControl="true"] { padding: 4px 6px; }
 QLabel#frozen { color: @secondaryText@; padding: 2px 4px; }
 QLabel#notice { color: @noticeText@; background: @noticeBackground@; border-radius: 4px; padding: 6px 10px; }
 QLabel#detail, QLabel#statusLine { color: @mutedText@; padding: 5px; }

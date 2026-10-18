@@ -1376,7 +1376,7 @@ QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
 void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
              const std::optional<vehicle::ExtendedSnapshot>& ext, bool electric,
              bool thermal, bool airflow, bool structure, double relativeSpeed,
-             bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection, bool inspector, bool pressure) {
+             bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection, bool inspector, bool pressure, bool annotations) {
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
     font.setPointSizeF(10);
@@ -1438,20 +1438,22 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     }
 
     const int legendY = h - (pressure ? 244 : 139);
-    const int legendWidth = std::min(w - 24, 650);
-    panel(p, {12, static_cast<double>(legendY), static_cast<double>(legendWidth), 101});
-    p.setPen(QColor("#afc7d9"));
-    p.drawText(24, legendY + 19, QStringLiteral("沿坡 t / 支承 n / 重力世界 Z，N · 锚点仅示意，无力臂"));
-    const auto glyphs = forces(s, ext);
-    const int column = (legendWidth - 24) / 2;
-    for (std::size_t i = 0; i < glyphs.size(); ++i) {
-        const auto& f = glyphs[i];
-        p.setPen(qcolor(f.tint));
-        p.drawText(24 + static_cast<int>(i % 2) * column, legendY + 39 + static_cast<int>(i / 2) * 18,
-                   QString::fromLatin1(f.name) + QStringLiteral("  ") + number(f.force, 0) + QStringLiteral(" N"));
+    if (annotations) {
+        const int legendWidth = std::min(w - 24, 650);
+        panel(p, {12, static_cast<double>(legendY), static_cast<double>(legendWidth), 101});
+        p.setPen(QColor("#afc7d9"));
+        p.drawText(24, legendY + 19, QStringLiteral("沿坡 t / 支承 n / 重力世界 Z，N · 锚点仅示意，无力臂"));
+        const auto glyphs = forces(s, ext);
+        const int column = (legendWidth - 24) / 2;
+        for (std::size_t i = 0; i < glyphs.size(); ++i) {
+            const auto& f = glyphs[i];
+            p.setPen(qcolor(f.tint));
+            p.drawText(24 + static_cast<int>(i % 2) * column, legendY + 39 + static_cast<int>(i / 2) * 18,
+                       QString::fromLatin1(f.name) + QStringLiteral("  ") + number(f.force, 0) + QStringLiteral(" N"));
+        }
+        p.setPen(QColor("#d0dce6"));
+        p.drawText(24, legendY + 94, QStringLiteral("1 m = 5 kN，±15 kN 截断；数值不截断。扭矩 ") + number(ext ? ext->driveTorqueNm : s.shaftTorqueNm, 0) + QStringLiteral(" N·m (标量)"));
     }
-    p.setPen(QColor("#d0dce6"));
-    p.drawText(24, legendY + 94, QStringLiteral("1 m = 5 kN，±15 kN 截断；数值不截断。扭矩 ") + number(ext ? ext->driveTorqueNm : s.shaftTorqueNm, 0) + QStringLiteral(" N·m (标量)"));
 
     if (thermal) {
         const int tw = 240;
@@ -3522,7 +3524,8 @@ void VehicleScene::paintGL() {
     // At 1000x450 the default body/tires fit above the force legend, with the
     // thermal panel to their right. Zoom/orbit remain explicit user actions.
     const double halfWidth = halfHeight * aspect;
-    const double shiftX = .06 * halfWidth, shiftY = -.25 * halfHeight;
+    const double shiftX = .06 * halfWidth;
+    const double shiftY = (height() < 460 ? .10 : -.25) * halfHeight;
     glFrustum(-halfWidth + shiftX, halfWidth + shiftX,
               -halfHeight + shiftY, halfHeight + shiftY, nearPlane, sceneFarPlane);
     glMatrixMode(GL_MODELVIEW);
@@ -3669,7 +3672,7 @@ void VehicleScene::paintGL() {
     // invented vectors, or ordinary arrows representing shaft torque.
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
-    if (validMotion && !isolateSmoke && width() >= 650 && height() >= 460)
+    if (validMotion && showForces && !isolateSmoke && width() >= 650 && height() >= 460)
         for (const auto& f : forces(s, ext))
             drawForce(f);
     glPopMatrix();
@@ -3688,7 +3691,7 @@ void VehicleScene::paintGL() {
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
         const bool isolated = windTunnel && smokeOnly;
         drawHud(painter, width(), height(), s, ext, electric, showThermal && !isolated, showAirflow,
-                showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated);
+                showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated, showForces && !isolated);
         if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
             if (pressure_ && showPressure && (width() < 650 || height() < 580)) {
                 // Keep failure identity and actual reason visible in the compact
@@ -3719,6 +3722,13 @@ void VehicleScene::paintGL() {
         }
         if (!(windTunnel && smokeOnly))
             drawPressureLegend(painter);
+        if (showCameraHelp) {
+            const QRect help(16, 100, std::max(1, std::min(490, width() - 32)), 142);
+            painter.fillRect(help, vehicle::desktop::tokens::hudBackground.color());
+            painter.setPen(vehicle::desktop::tokens::hudText.color());
+            painter.drawText(help.adjusted(12, 8, -12, -8), Qt::TextWordWrap,
+                             QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nF1 / 帮助：收起此说明\n相机操作不改变实验；输入框内快捷键保持原用途。"));
+        }
     };
     overlay->raise();
     overlay->show();
@@ -3732,6 +3742,12 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
         return;
     }
     const int key = event->key();
+    if (key == Qt::Key_F1) {
+        showCameraHelp = !showCameraHelp;
+        update();
+        event->accept();
+        return;
+    }
     if (key == Qt::Key_R || key == Qt::Key_Home || (key >= Qt::Key_1 && key <= Qt::Key_6)) {
         setInspectionView(key == Qt::Key_R || key == Qt::Key_Home ? 0 : key - Qt::Key_1);
         event->accept();

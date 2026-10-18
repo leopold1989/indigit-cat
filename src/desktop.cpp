@@ -730,10 +730,14 @@ class MainWindow : public QMainWindow {
         sceneMode_->setToolTip(QStringLiteral("仅切换展示；车速与风速来自同一冻结实验和接受快照。来流变更使用环境页风速，再应用配置/重置。"));
         viewModes->addWidget(sceneMode_);
         flowDensity_ = new QComboBox;
-        flowDensity_->addItems({QStringLiteral("气流：疏"), QStringLiteral("气流：中"), QStringLiteral("气流：密")});
+        flowDensity_->addItems({QStringLiteral("风洞气流：疏"), QStringLiteral("风洞气流：中"), QStringLiteral("风洞气流：密")});
         flowDensity_->setToolTip(QStringLiteral("仅显示密度，不改变动力学气动力或 CFD 网格"));
         viewToggles->addWidget(flowDensity_);
-        auto* air = new QCheckBox(QStringLiteral("气流"));
+        auto* air = new QCheckBox(QStringLiteral("风洞气流"));
+        air->setToolTip(QStringLiteral("显示确定性的风洞烟流 / 道路示意流线；非 CFD，不生成压力或下压力。"));
+        auto* forceAnnotations = new QCheckBox(QStringLiteral("受力标注"));
+        forceAnnotations->setToolTip(QStringLiteral("叠加接受快照的力箭头与数值。小视口自动收起标注，完整读数始终在数据侧栏。"));
+        viewToggles->addWidget(forceAnnotations);
         auto* smokeOnly = new QCheckBox(QStringLiteral("仅烟雾"));
         smokeOnly->setObjectName("smokeOnly");
         smokeOnly->setToolTip(QStringLiteral("切换到风洞，隐藏车体、网格、热图和压力覆盖；保留原避碰几何与压力数据。仅改变显示，不是 CFD。"));
@@ -784,6 +788,7 @@ class MainWindow : public QMainWindow {
         scene_ = new VehicleScene;
         scene_->setObjectName("mainViewport");
         scene_->setMinimumSize(280, 160);
+        connect(forceAnnotations, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showForces=enabled;scene_->update(); });
         scene_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         connect(smokeOnly, &QCheckBox::toggled, this, [this, air](bool enabled) {
             if (enabled) {
@@ -821,6 +826,27 @@ class MainWindow : public QMainWindow {
         stage->setToolTip(QStringLiteral("拖动旋转 / 滚轮缩放；研究原型，非 CFD。"));
         auto* stageLayout = new QVBoxLayout(stage);
         stageLayout->setContentsMargins(6, 8, 6, 6);
+        auto* cameraBar = new QHBoxLayout;
+        cameraBar->setSpacing(4);
+        const auto cameraButton = [&](const QString& label, const char* name, const QString& tip, auto action) {
+            auto* button = new QPushButton(label);
+            button->setObjectName(QString::fromLatin1(name));
+            button->setProperty("cameraControl", true);
+            button->setToolTip(tip);
+            button->setAccessibleName(tip);
+            cameraBar->addWidget(button);
+            connect(button, &QPushButton::clicked, this, [this, action] { action();scene_->setFocus(Qt::OtherFocusReason); });
+        };
+        cameraButton(QStringLiteral("前斜"), "cameraFront", QStringLiteral("前斜视角 · 视口快捷键 1"), [this] { scene_->setInspectionView(0); });
+        cameraButton(QStringLiteral("后斜"), "cameraRear", QStringLiteral("后斜视角 · 视口快捷键 2"), [this] { scene_->setInspectionView(1); });
+        cameraButton(QStringLiteral("俯视"), "cameraTop", QStringLiteral("高位俯视 · 视口快捷键 3"), [this] { scene_->setInspectionView(2); });
+        cameraButton(QStringLiteral("侧视"), "cameraSide", QStringLiteral("侧视 · 视口快捷键 4"), [this] { scene_->setInspectionView(3); });
+        cameraButton(QStringLiteral("近车"), "cameraNear", QStringLiteral("近车检查 · 仅改变相机距离"), [this] { auto c=scene_->cameraState();c.distanceM=5.9;scene_->setCameraState(c); });
+        cameraButton(QStringLiteral("全景"), "cameraOverview", QStringLiteral("全风洞与下游尾迹 · 仅改变相机"), [this] { scene_->setCameraState({-38, 22, 14.8}); });
+        cameraButton(QStringLiteral("复位"), "cameraReset", QStringLiteral("相机复位 · R / Home；不重置实验"), [this] { scene_->setInspectionView(0); });
+        cameraButton(QStringLiteral("帮助"), "cameraHelp", QStringLiteral("显示 / 隐藏视口快捷键帮助"), [this] { scene_->showCameraHelp=!scene_->showCameraHelp;scene_->update(); });
+        cameraBar->addStretch();
+        stageLayout->addLayout(cameraBar);
         // The scene owns the central stretch. Only side-panel contents scroll.
         stageLayout->addWidget(scene_, 1);
         right->addWidget(stage, 1);
@@ -1537,8 +1563,49 @@ class MainWindow : public QMainWindow {
                                               scene_->cameraState() == camera && scene_->pressureSummary() == pressure;
                 }
                 passed = passed && smokeOnlyPreservesState && detailsAccessible && noticeVisible;
+                bool cameraControls = true;
+                const auto cameraInput = session_->snapshot();
+                for (const QString& name : {QStringLiteral("cameraSide"), QStringLiteral("cameraTop"), QStringLiteral("cameraRear"), QStringLiteral("cameraNear"), QStringLiteral("cameraOverview"), QStringLiteral("cameraReset")}) {
+                    auto* button = findChild<QPushButton*>(name);
+                    cameraControls = cameraControls && button && button->isVisible();
+                    if (button) {
+                        button->click();
+                        settle();
+                        if (!grab().save(QDir(directory).filePath(name + ".png")))
+                            throw std::runtime_error("Camera control screenshot failed");
+                    }
+                }
+                cameraControls = cameraControls && scene_->cameraState() == VehicleScene::CameraState{-38, 22, 8.4} &&
+                                 session_->snapshot().timeS == cameraInput.timeS && session_->snapshot().positionM == cameraInput.positionM;
+                passed = passed && cameraControls;
+                auto* help = findChild<QPushButton*>(QStringLiteral("cameraHelp"));
+                if (help) {
+                    help->click();
+                    settle();
+                    passed = passed && scene_->showCameraHelp && grab().save(QDir(directory).filePath("camera-help.png"));
+                    help->click();
+                } else
+                    passed = false;
+                stepButton_->click();
+                for (int attempt = 0; attempt < 40 && !session_->stable(); ++attempt)
+                    settle();
+                refresh();
+                settle();
+                const auto paused = session_->snapshot();
+                passed = passed && paused.status == RunStatus::Paused && paused.timeS > 0 &&
+                         grab().save(QDir(directory).filePath("paused.png"));
+                settle();
+                passed = passed && session_->snapshot().timeS == paused.timeS;
+                resetButton_->click();
+                for (int attempt = 0; attempt < 40 && !session_->stable(); ++attempt)
+                    settle();
+                refresh();
+                settle();
+                const auto reset = session_->snapshot();
+                passed = passed && reset.status == RunStatus::Ready && reset.timeS == 0 &&
+                         grab().save(QDir(directory).filePath("reset.png"));
                 QSaveFile file(QDir(directory).filePath("ui-layout.json"));
-                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"validation", "unvalidated"}}).toJson();
+                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"validation", "unvalidated"}}).toJson();
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
                     throw std::runtime_error("UI QA JSON write failed");
                 QApplication::exit(passed ? 0 : 4);
