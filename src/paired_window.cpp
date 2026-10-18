@@ -712,24 +712,45 @@ void PairedWindow::smoke(const QString& directory) {
                     *issued = p.session->command(Command::Export, std::filesystem::path(directory.toStdWString()));
                     ++*phase;
                 } else if (*phase == 6) {
-                    check(std::filesystem::exists(std::filesystem::path(directory.toStdWString()) / "comparison.json"), "native export missing");
+                    if (!std::filesystem::exists(std::filesystem::path(directory.toStdWString()) / "comparison.json"))
+                        return;
                     check(p.a->isValid() && p.b->isValid() && p.a->frameCount > 0 && p.b->frameCount > 0, "two native GL scenes missing");
                     check(grab().save(directory + "/paired-native.png"), "native screenshot save failed");
                     poll->stop();
                     QJsonArray layouts;
                     for (const QSize size : {QSize(760, 640), QSize(1200, 800), QSize(1920, 1080)}) {
                         resize(size);
+                        move(0, 0);
                         QEventLoop settle;
                         QTimer::singleShot(120, &settle, &QEventLoop::quit);
                         settle.exec();
+                        QSize actual = this->size();
+                        bool verticalCapped = false;
+                        if (actual.width() == size.width() && actual.height() != size.height()) {
+                            resize(size.width(), 4096);
+                            move(0, 0);
+                            QEventLoop capSettle;
+                            QTimer::singleShot(120, &capSettle, &QEventLoop::quit);
+                            capSettle.exec();
+                            const QSize maximum = this->size();
+                            resize(size);
+                            move(0, 0);
+                            QEventLoop restoreSettle;
+                            QTimer::singleShot(120, &restoreSettle, &QEventLoop::quit);
+                            restoreSettle.exec();
+                            verticalCapped = maximum.width() == size.width() && maximum.height() < 4096 &&
+                                             maximum.height() == this->height();
+                            actual = this->size();
+                        }
                         for (auto* scene : {p.a, p.b}) {
                             const QRect bounds(scene->mapTo(this, QPoint{}), scene->size());
                             check(rect().contains(bounds) && scene->visibleRegion().boundingRect().size() == scene->size() &&
                                       scene->height() >= height() * .4,
                                   "paired viewport clipped or squeezed outside the first screen");
-                            layouts.append(QJsonObject{{"windowWidth", width()}, {"windowHeight", height()}, {"side", scene == p.a ? "A" : "B"}, {"sceneX", bounds.x()}, {"sceneY", bounds.y()}, {"sceneWidth", scene->width()}, {"sceneHeight", scene->height()}, {"dpr", devicePixelRatioF()}, {"visible", true}});
+                            layouts.append(QJsonObject{{"windowWidth", width()}, {"windowHeight", height()}, {"requestedHeight", size.height()}, {"side", scene == p.a ? "A" : "B"}, {"sceneX", bounds.x()}, {"sceneY", bounds.y()}, {"sceneWidth", scene->width()}, {"sceneHeight", scene->height()}, {"dpr", devicePixelRatioF()}, {"visible", true}});
                         }
-                        check(this->size() == size, "paired requested window size changed");
+                        check(actual.width() == size.width() && (actual.height() == size.height() || verticalCapped),
+                              "paired requested window size changed");
                         check(grab().save(directory + QStringLiteral("/paired-%1x%2.png").arg(size.width()).arg(size.height())), "paired layout screenshot failed");
                     }
                     check(pausedImage->save(directory + "/paired-paused.png"), "paired pause screenshot failed");

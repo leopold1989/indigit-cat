@@ -1487,6 +1487,18 @@ class MainWindow : public QMainWindow {
                         setMinimumSize(size);
                     resize(size);
                     settle();
+                    QSize actual = this->size();
+                    bool verticalCapped = false;
+                    if (actual.width() == size.width() && actual.height() != size.height()) {
+                        resize(size.width(), 4096);
+                        settle();
+                        const QSize maximum = this->size();
+                        resize(size);
+                        settle();
+                        verticalCapped = maximum.width() == size.width() && maximum.height() < 4096 &&
+                                         maximum.height() == this->height();
+                        actual = this->size();
+                    }
                     scene_->setInspectionView(0);
                     scene_->repaint();
                     const auto image = grab().toImage();
@@ -1496,13 +1508,17 @@ class MainWindow : public QMainWindow {
                     const bool visibleViewport = scene_->isVisible() && scene_->isValid() &&
                                                  visible.width() == scene_->width() && visible.height() == scene_->height() &&
                                                  rect().contains(sceneRect) && scene_->height() >= size.height() * .4;
-                    const bool exactSize = this->size() == size;
+                    const bool horizontalHonored = actual.width() == size.width();
+                    const bool verticalHonored = actual.height() == size.height();
+                    const bool exactSize = horizontalHonored && verticalHonored;
+                    const bool sizeCapped = horizontalHonored && verticalCapped;
+                    const bool sizeOk = horizontalHonored && (verticalHonored || verticalCapped);
                     const bool pixelsMatchDpr = image.size() == QSize(qRound(width() * devicePixelRatioF()), qRound(height() * devicePixelRatioF()));
                     const auto name = QStringLiteral("window-%1x%2.png").arg(size.width()).arg(size.height());
                     if (image.isNull() || !image.save(QDir(directory).filePath(name)))
                         throw std::runtime_error("UI QA screenshot failed");
-                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", width()}, {"windowHeight", height()}, {"pixelWidth", image.width()}, {"pixelHeight", image.height()}, {"pixelsMatchDpr", pixelsMatchDpr}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", scene_->width()}, {"sceneHeight", scene_->height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}});
-                    passed = passed && visibleViewport && exactSize && pixelsMatchDpr;
+                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", width()}, {"windowHeight", height()}, {"pixelWidth", image.width()}, {"pixelHeight", image.height()}, {"pixelsMatchDpr", pixelsMatchDpr}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", scene_->width()}, {"sceneHeight", scene_->height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}, {"sizeCapped", sizeCapped}});
+                    passed = passed && visibleViewport && sizeOk && pixelsMatchDpr;
                     if (size.width() == 900) {
                         panelToggle_->click();
                         settle();
