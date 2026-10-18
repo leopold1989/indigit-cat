@@ -1,0 +1,185 @@
+{
+    "validation":  "unvalidated / no-independent-review",
+    "cpu":  [
+                {
+                    "file":  "frames.csv",
+                    "frames":  600,
+                    "warmup":  10,
+                    "p50ms":  12.931,
+                    "p95ms":  15.318,
+                    "maxMs":  32.554,
+                    "meetsP95_16_7":  true
+                },
+                {
+                    "file":  "frames.csv",
+                    "frames":  600,
+                    "warmup":  10,
+                    "p50ms":  12.87,
+                    "p95ms":  15.138,
+                    "maxMs":  16.928,
+                    "meetsP95_16_7":  true
+                },
+                {
+                    "file":  "frames.csv",
+                    "frames":  600,
+                    "warmup":  10,
+                    "p50ms":  12.931,
+                    "p95ms":  15.371,
+                    "maxMs":  23.162,
+                    "meetsP95_16_7":  true
+                }
+            ],
+    "gpu":  [
+                {
+                    "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                    "run":  "cpu-1",
+                    "stats":  {
+                                  "max_ms":  17.582784,
+                                  "p50_ms":  16.034112,
+                                  "count":  590,
+                                  "p95_ms":  16.090816
+                              },
+                    "missing_after_warmup":  0,
+                    "warmup":  10
+                },
+                {
+                    "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                    "run":  "cpu-2",
+                    "stats":  {
+                                  "max_ms":  17.62464,
+                                  "p50_ms":  16.042112,
+                                  "count":  590,
+                                  "p95_ms":  16.116896
+                              },
+                    "missing_after_warmup":  0,
+                    "warmup":  10
+                },
+                {
+                    "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                    "run":  "cpu-3",
+                    "stats":  {
+                                  "max_ms":  17.625856,
+                                  "p50_ms":  16.046176,
+                                  "count":  590,
+                                  "p95_ms":  16.10416
+                              },
+                    "missing_after_warmup":  0,
+                    "warmup":  10
+                }
+            ],
+    "feedback":  [
+                     {
+                         "scope":  "GUI enqueue to worker publication; excludes OS dispatch and next visible frame",
+                         "run":  "feedback-1",
+                         "stats":  {
+                                       "max_ms":  0.2953,
+                                       "p50_ms":  0.0183,
+                                       "count":  1000,
+                                       "p95_ms":  0.0687
+                                   }
+                     },
+                     {
+                         "scope":  "GUI enqueue to worker publication; excludes OS dispatch and next visible frame",
+                         "run":  "feedback-2",
+                         "stats":  {
+                                       "max_ms":  0.1885,
+                                       "p50_ms":  0.0188,
+                                       "count":  1000,
+                                       "p95_ms":  0.0692
+                                   }
+                     },
+                     {
+                         "scope":  "GUI enqueue to worker publication; excludes OS dispatch and next visible frame",
+                         "run":  "feedback-3",
+                         "stats":  {
+                                       "max_ms":  0.3266,
+                                       "p50_ms":  0.0188,
+                                       "count":  1000,
+                                       "p95_ms":  0.0888
+                                   }
+                     }
+                 ],
+    "stress":  [
+                   {
+                       "run":  "full-viewport-1",
+                       "scene_height":  824,
+                       "gpu":  {
+                                   "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                                   "run":  "full-viewport-1",
+                                   "stats":  {
+                                                 "max_ms":  17.80432,
+                                                 "p50_ms":  16.317216,
+                                                 "count":  590,
+                                                 "p95_ms":  16.37008
+                                             },
+                                   "missing_after_warmup":  0,
+                                   "warmup":  10
+                               },
+                       "scene_width":  1862,
+                       "workload_verified":  true,
+                       "cpu":  {
+                                   "file":  "frames.csv",
+                                   "frames":  600,
+                                   "warmup":  10,
+                                   "p50ms":  13.291,
+                                   "p95ms":  15.686,
+                                   "maxMs":  18.274,
+                                   "meetsP95_16_7":  true
+                               }
+                   },
+                   {
+                       "run":  "full-viewport-2",
+                       "scene_height":  824,
+                       "gpu":  {
+                                   "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                                   "run":  "full-viewport-2",
+                                   "stats":  {
+                                                 "max_ms":  17.808512,
+                                                 "p50_ms":  16.333376,
+                                                 "count":  590,
+                                                 "p95_ms":  16.386272
+                                             },
+                                   "missing_after_warmup":  0,
+                                   "warmup":  10
+                               },
+                       "scene_width":  1862,
+                       "workload_verified":  true,
+                       "cpu":  {
+                                   "file":  "frames.csv",
+                                   "frames":  600,
+                                   "warmup":  10,
+                                   "p50ms":  13.649,
+                                   "p95ms":  16.303,
+                                   "maxMs":  19.714,
+                                   "meetsP95_16_7":  true
+                               }
+                   },
+                   {
+                       "run":  "full-viewport-3",
+                       "scene_height":  824,
+                       "gpu":  {
+                                   "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                                   "run":  "full-viewport-3",
+                                   "stats":  {
+                                                 "max_ms":  31.058016,
+                                                 "p50_ms":  16.33856,
+                                                 "count":  590,
+                                                 "p95_ms":  16.401632
+                                             },
+                                   "missing_after_warmup":  0,
+                                   "warmup":  10
+                               },
+                       "scene_width":  1862,
+                       "workload_verified":  true,
+                       "cpu":  {
+                                   "file":  "frames.csv",
+                                   "frames":  600,
+                                   "warmup":  10,
+                                   "p50ms":  13.137,
+                                   "p95ms":  15.711,
+                                   "maxMs":  28.312,
+                                   "meetsP95_16_7":  true
+                               }
+                   }
+               ]
+}

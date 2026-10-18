@@ -1,5 +1,11 @@
 # 数字汽车设计与项目检查
 
+2026-10-18 的当前入口：[Qt 十轮原生截图检查页](ui-optimization.html)、[工程证据与 78/100 自评](ui-optimization-evidence.md)、[逐轮交接](ui-ten-round-handoff.md)。本轮已构建并通过 202/202 CTest，完成两档视口各三次完整烟流性能和三次反馈测量；科学状态不变，未经独立复核。页面及素材使用相对路径，离线打开即可；原生图片、CSV/JSON 和必要日志位于 `ui-optimization-assets/`。图片保留原始字节；文本提供 UTF-8/LF 可读副本及 [ZIP 原件](ui-optimization-assets/original-evidence.zip)，[清单](ui-optimization-assets/manifest.json)分别记录原件与副本的 SHA-256。
+
+以下保留先前设计原型及其当时的验证记录；其中“本次未构建 / NOT-RUN”等描述属于历史范围，当前结果以上方证据为准。
+
+## 历史设计原型
+
 第二版 [多车身气动与共享引擎舱效果图](aero-studio-concept-v2.png) 根据用户补充的车型切换、压力云图、下压力和精细引擎舱剖视方向，由内置 ImageGen 生成；[完整提示词](aero-studio-concept-v2-prompt.txt) 同目录保存。原图实际为 **1672 × 941 px**，没有达到请求的原生 8K；保存时未缩放或修改。图中 320 / 480 / 800 N、Cp 云图及历史曲线均为标注的演示数据，同源引擎舱是设计意图；光追与 UE5 是视觉参考。本次只新增设计图及说明，不代表实现了多车型 CFD、真实压力计算、精确共享机械装配或 UE5 集成，也不改科学验收状态。
 
 REQ-020 / DES-012 的新入口是 [Aero Studio 源几何离线预览](scene-upgrade.html?mode=tunnel)。[视觉目标概念图](aero-studio-concept.png) 为本次内置 ImageGen 生成后原样复制；[完整提示词](aero-studio-concept-prompt.txt) 一并保留。概念图不是 Qt 截图，也不表示现有固定管线已实现图中体积散射、反射或场数据；没有下载第三方资产。

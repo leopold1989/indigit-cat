@@ -20,16 +20,16 @@
 
 | 轮次 | 有界改动 | 主要文件 | 验证 / 原生证据 | 状态 |
 |---|---|---|---|---|
-| 01 / P0-1 | 主视口布局、配置抽屉/标签、三档尺寸检查 | src/desktop.cpp、tests、CMakeLists.txt | 900×495、1200×800、1920×1080：视口可见非空；配置仍可操作 | 待执行 |
-| 02 / P0-2 | 烟流亮度层次、低干扰网格、“仅烟雾” | src/vehicle_scene.*、desktop.cpp、smoke_geometry.hpp | 同视角前后；几何/相位/bounds/cache 回归；开关无求解副作用 | 待执行 |
-| 03 / P0-3 | 警告摘要+详情、字体与信息层级 | desktop.cpp、desktop_theme.hpp、vehicle_scene.cpp | 展开/收起与动态会话说明；保留未验证/非 CFD/缺失 | 待执行 |
-| 04 / P1-1 | 主光/填充/轮廓光、钛灰车漆、玻璃轮胎 | vehicle_scene.cpp | 前后斜视/侧视/近车截图、GL 回归 | 待执行 |
-| 05 / P1-2 | 原创快背比例、肩线、轮拱、扩散器 | display_geometry.hpp、vehicle_scene.cpp | 几何 bounds/碰撞避让回归、多视角截图 | 待执行 |
-| 06 / P1-3 | 确定性下游扩散与衰减 | smoke_geometry.hpp、tests | 确定性/相位/cache/bounds；同视角尾迹截图 | 待执行 |
-| 07 / P1-4 | 相机预设/复位/快捷键帮助/tooltip | desktop.cpp、vehicle_scene.* | 原生点击与焦点内快捷键、暂停/重置截图 | 待执行 |
-| 08 / P1-5 | 双车全窗口视图、A/B 与同步状态 | paired_window.*、tests | 双视图原生截图与已有 paired 回归 | 待执行 |
-| 09 / P2-1/2 | 紧凑压力图例、125%/150% DPI、键盘焦点 | vehicle_scene.cpp、desktop_theme.hpp、tests | 有/无压力与烟流；两档 DPI；无数据色标含义变化 | 待执行 |
-| 10 / P2-3/4 | 非阻塞 GPU 查询、大视口测量与交付 | vehicle_scene.*、desktop.cpp、tools/perf、证据/复核记录 | 全 CTest、format-check、diff-check、冻结性能×3、实测 GPU 能力 | 待执行 |
+| 01 / P0-1 | 主视口布局、配置抽屉/标签、三档尺寸检查 | src/desktop.cpp、tests、CMakeLists.txt | 900×495、1200×800、1920×1080：视口可见非空；配置仍可操作 | 已实现 / 本机检查通过 |
+| 02 / P0-2 | 烟流亮度层次、低干扰网格、“仅烟雾” | src/vehicle_scene.*、desktop.cpp | 同视角前后；几何/相位/bounds/cache 回归；开关无求解副作用 | 已实现 / 本机检查通过 |
+| 03 / P0-3 | 警告摘要+详情、字体与信息层级 | desktop.cpp、desktop_theme.hpp、vehicle_scene.cpp | 展开/收起与动态会话说明；保留未验证/非 CFD/缺失 | 已实现 / 本机检查通过 |
+| 04 / P1-1 | 主光/填充/轮廓光、钛灰车漆、玻璃轮胎 | vehicle_scene.cpp | 前后斜视/侧视/近车截图、GL 回归 | 已实现 / 本机检查通过 |
+| 05 / P1-2 | 原创快背比例、肩线、轮拱、扩散器 | display_geometry.hpp、vehicle_scene.cpp | 几何 bounds/碰撞避让回归、多视角截图 | 已实现 / 本机检查通过 |
+| 06 / P1-3 | 确定性下游扩散与衰减 | src/vehicle_scene.cpp、现有回归 | 确定性/相位/cache/bounds；同视角尾迹截图 | 已实现 / 本机检查通过 |
+| 07 / P1-4 | 相机预设/复位/快捷键帮助/tooltip | desktop.cpp、vehicle_scene.* | 原生点击与焦点内快捷键、暂停/重置截图 | 已实现 / 本机检查通过 |
+| 08 / P1-5 | 双车全窗口视图、A/B 与同步状态 | paired_window.*、tests | 双视图原生截图与已有 paired 回归 | 已实现 / 本机检查通过 |
+| 09 / P2-1/2 | 紧凑压力图例、125%/150% DPI、键盘焦点 | vehicle_scene.cpp、desktop_theme.hpp、tests | 有/无压力与烟流；两档 DPI；无数据色标含义变化 | 已实现 / 本机检查通过 |
+| 10 / P2-3/4 | 非阻塞 GPU 查询、大视口测量与交付 | vehicle_scene.*、desktop.cpp、tools/perf、证据/复核记录 | 全 CTest、format-check、diff-check、冻结性能×3、实测 GPU 能力 | 已实现 / 本机检查通过 |
 
 每轮提交 footer：`Plan: .omo/ui-optimization-prompt.md`。行为变化先增加有意义的回归；低影响样式不新增镜像实现的测试。每轮保存构建/针对性回归与截图，最终再运行全套检查。不将旧截图或生成图当作原生程序证据。
 
@@ -53,3 +53,5 @@
 - R7：可见相机栏、帮助/快捷键、近车/全景、受力标注开关、暂停/重置截图完成，针对性回归通过。大视口单次 P95 1.804 ms。R5 纯压力版本断言补验 3/3 通过，保留原失败与原积分精度要求。
 - R8：双视图主布局、A/B 双重标识与同步状态完成；10 项双车/GL 回归通过，三档视口均完整可见且≥窗口高度40%。原生双窗耗时不是固定帧预算验收，最终测量另列。
 - R9：紧凑压力图例与 loaded-pressure 烟雾隔离回归通过；三档 DPI 布局、四档深度与相机焦点检查通过。150% 超屏窗口由原生 QA 明确尺寸采集，初次宿主尺寸限制失败保留；不把超屏抓取描述成实际显示器覆盖。独立复核仍待完成。
+
+- R10：GPU 查询与完整负载记录完成；发现并修复道路首帧缺 glEnd 引发的降级。仅渲染文件启用 GNU Debug -O2；无 fast-math，求解器参数不变。最终代码 fe83273 全套 202/202，普通/大视口各三次 CPU P95 最大 16.303 ms，三次反馈 P95 最大 0.0888 ms；旧失败与降级低值保留。原生截图、逐帧 CSV 与 78/100 自评见 tools/design-review/ui-optimization.html 和 ui-optimization-evidence.md。GPT 同家族辅助复核不能代替跨家族门；所有轮次仍未经独立复核。

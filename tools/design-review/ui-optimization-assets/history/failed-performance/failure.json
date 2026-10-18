@@ -1,0 +1,77 @@
+{
+    "error":  "CPU frame gate failed: full-viewport",
+    "summary":  {
+                    "validation":  "unvalidated / no-independent-review",
+                    "cpu":  [
+                                {
+                                    "file":  "frames.csv",
+                                    "frames":  600,
+                                    "warmup":  10,
+                                    "p50ms":  2.218,
+                                    "p95ms":  4.054,
+                                    "maxMs":  6.245,
+                                    "meetsP95_16_7":  true
+                                },
+                                {
+                                    "file":  "frames.csv",
+                                    "frames":  600,
+                                    "warmup":  10,
+                                    "p50ms":  2.171,
+                                    "p95ms":  4.01,
+                                    "maxMs":  5.177,
+                                    "meetsP95_16_7":  true
+                                },
+                                {
+                                    "file":  "frames.csv",
+                                    "frames":  600,
+                                    "warmup":  10,
+                                    "p50ms":  2.032,
+                                    "p95ms":  3.841,
+                                    "maxMs":  5.602,
+                                    "meetsP95_16_7":  true
+                                }
+                            ],
+                    "gpu":  [
+                                {
+                                    "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                                    "run":  "cpu-1",
+                                    "stats":  {
+                                                  "max_ms":  18.128768,
+                                                  "p50_ms":  15.049312,
+                                                  "count":  590,
+                                                  "p95_ms":  15.072608
+                                              },
+                                    "missing_after_warmup":  0,
+                                    "warmup":  10
+                                },
+                                {
+                                    "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                                    "run":  "cpu-2",
+                                    "stats":  {
+                                                  "max_ms":  18.374752,
+                                                  "p50_ms":  15.067328,
+                                                  "count":  590,
+                                                  "p95_ms":  15.093312
+                                              },
+                                    "missing_after_warmup":  0,
+                                    "warmup":  10
+                                },
+                                {
+                                    "scope":  "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+                                    "run":  "cpu-3",
+                                    "stats":  {
+                                                  "max_ms":  17.537536,
+                                                  "p50_ms":  15.072512,
+                                                  "count":  590,
+                                                  "p95_ms":  15.102752
+                                              },
+                                    "missing_after_warmup":  0,
+                                    "warmup":  10
+                                }
+                            ],
+                    "feedback":  [
+
+                                 ],
+                    "stress":  null
+                }
+}

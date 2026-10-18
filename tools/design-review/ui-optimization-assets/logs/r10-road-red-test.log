@@ -1,0 +1,26 @@
+Test project C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/build
+    Start 172: scene.smoke_qt_timing
+1/1 Test #172: scene.smoke_qt_timing ............***Failed    1.30 sec
+-- GPU timing artifacts: C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/build/tunnel-qt/timing-16e8990b03f9
+CMake Error at C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tests/tunnel_qt_test.cmake:49 (message):
+  Native timing regression failed: 4;
+  C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/build/tunnel-qt/timing-16e8990b03f9
+
+
+
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+native-qt    =   1.30 sec*proc (1 test)
+
+Total Test time (real) =   1.31 sec
+
+The following tests FAILED:
+	172 - scene.smoke_qt_timing (Failed)                    native-qt
+ctest.exe : Errors while running CTest
+所在位置 行:2 字符: 248
++ ... EXITCODE }; & .\tools\.venv\Scripts\ctest.exe --preset windows-mingw- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Errors while running CTest:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError

@@ -2,9 +2,11 @@
 
 任务：[REQ-026](../../docs/requirements/REQ-026.md)；计划：[十轮计划](../../.omo/ui-optimization-prompt.md)。起点 `6639a2e`。仅在 `codex/ui-ten-rounds-20261018` 本地提交，不推送/合并。科学状态不变；**未经独立复核**。
 
+最终检查入口：[原生截图 HTML](ui-optimization.html)、[工程证据与 78/100 自评](ui-optimization-evidence.md)。测量代码 `fe83273`，全套 202/202；普通/大视口各三次完整烟流 CPU P95 最大 16.303 ms，反馈三次 P95 最大 0.0888 ms。原失败及早期低值的负载限制见下文，不用历史低值替代最终结果。
+
 ## 原件与运行身份
 
-所有路径相对本任务 worktree。原始产物在 `build/ui-optimization/`（不提交二进制/大批日志）；本文件保存复查索引。当前机器不同于 ENVIRONMENT 参考机，不能用本次数字替代参考机验证。
+所有路径相对本任务 worktree。原始产物保留在 `build/`，其中逐轮材料在 `build/ui-optimization/`；可携带的原生截图、最终 CSV/JSON、必要日志及失败记录归档到 `ui-optimization-assets/`。截图保留原始字节；文本原件逐字节保存于 `original-evidence.zip`，另提供 UTF-8/LF 可读副本，去除行尾空白与末尾多余空行，清单分别记录原件与副本的 SHA-256。可读诊断 diff 不作为原字节补丁使用，复现时取 ZIP 原件。不提交程序二进制。当前机器不同于 ENVIRONMENT 参考机，不能用本次数字替代参考机验证。
 
 基线：`baseline/machine.json`、`baseline/tool-versions.txt`、`baseline/configure.log`、`baseline/build.log`、`baseline/deploy.log`、`baseline/ctest.log`。未修改布局的基线只增加原生布局采集入口，二进制 SHA256 为 `2a364f9bd5f0cddd8b3604f716d48ef06656d60b66dcc3722cd282cab3dcb948`；完整旧测试 198/198 通过，新布局回归失败（预期）。固定视角原件在 `baseline/presentation/`，三档旧布局在 `baseline/layout/`。
 
@@ -59,3 +61,5 @@ R10c / 完整负载与渲染编译优化：每个计时帧增加只读 `frame-co
 分段诊断将完整负载主要开销定位在未优化的显示几何循环。GNU Debug 仅 `src/vehicle_scene.cpp` 加 `-O2`，保留 `-g` 和断言，不使用 fast-math；求解器及其他源文件的编译参数、采样/避碰/相位/密度/像素不变。该源码属性同时用于原生渲染测试。代价是该文件逐行调试时局部变量/执行位置可能被优化；这不是完全未优化的 Debug 性能对照。参数依据 [GCC 13.1 官方优化选项](https://gcc.gnu.org/onlinedocs/gcc-13.1.0/gcc/Optimize-Options.html)，实际命令保存在 `r10-optimized-build.log`。
 
 同为有效完整烟流的 60 帧诊断：优化前大/普通视口 P95 43.408 / 42.236 ms，优化后 14.573 / 14.471 ms（`complete-workload-o0/`、`complete-workload-o2/`）；这些短测不代替冻结法。最终源候选全套 **202/202 CTest，138.35 s**（`final-ctest.log`），全树 format-check、diff-check、冻结文档未变检查通过；正式性能仍需后续记录。
+
+R10 最终测量：`verified-performance/` 脚本退出 0，六次原生帧采集和三次反馈均退出 0。普通 GL1514×824 的 CPU P95 为 15.318 / 15.138 / 15.371 ms，大视口 GL1862×824 为 15.686 / 16.303 / 15.711 ms；每次 600 帧去前 10，density3、1920×1080、DPR1。逐帧完整工作量检查通过，GPU 每次 600/600 有效、无缺失；GPU 区间 P95 最大16.402 ms，独立列为观察值。反馈1000样本×3的P95为0.0687 / 0.0692 / 0.0888 ms。原始CSV、物理像素、GL驱动、源身份和二进制hash均已打包。大视口余量有限，CPU max最高32.554 ms；不是每帧保证或稳定60FPS。跨家族复核、参考机和科学验证仍待完成。

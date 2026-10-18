@@ -1,0 +1,37 @@
+{
+    "injectedUnsupported": {
+        "gl_renderer": "GeForce GTX 745/PCIe/SSE2",
+        "gl_vendor": "NVIDIA Corporation",
+        "gl_version": "4.6.0 NVIDIA 456.71",
+        "missing": 3,
+        "pending": 0,
+        "reason": "缺失：QA 注入不支持 GPU 计时",
+        "resolved": 0,
+        "ring_capacity": 8,
+        "samples": 3,
+        "scope": "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+        "supported": false
+    },
+    "native": {
+        "gl_renderer": "GeForce GTX 745/PCIe/SSE2",
+        "gl_vendor": "NVIDIA Corporation",
+        "gl_version": "4.6.0 NVIDIA 456.71",
+        "missing": 0,
+        "pending": 0,
+        "reason": "",
+        "resolved": 16,
+        "ring_capacity": 8,
+        "samples": 16,
+        "scope": "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input",
+        "supported": true
+    },
+    "passed": true,
+    "pixelsUnchanged": true,
+    "resourcesReleased": true,
+    "restartIsolated": true,
+    "roadTunnelTransition": true,
+    "samplesAligned": true,
+    "scope": "native correctness QA; grab/readback timings are not performance evidence",
+    "unsupportedMissing": true,
+    "workloadVerified": true
+}
