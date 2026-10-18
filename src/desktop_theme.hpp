@@ -83,6 +83,10 @@ QLabel#notice { color: @noticeText@; background: @noticeBackground@; border-radi
 QLabel#detail, QLabel#statusLine { color: @mutedText@; padding: 5px; }
 QLabel#forceReadout { background: @inputBackground@; border: 1px solid @border@; border-radius: 5px; padding: 10px; }
 QLabel#metricValue { color: @accent@; font-size: 23px; font-weight: 600; padding: 4px; }
+QLabel#pairTitle { font-size: 18px; font-weight: 700; padding: 2px; }
+QLabel#pairMetric { color: @text@; font-size: 16px; font-weight: 600; padding: 2px; }
+QGroupBox[comparisonSide="A"] { border-color: #5dd5ef; margin-top: 8px; padding: 5px 4px 4px; }
+QGroupBox[comparisonSide="B"] { border-color: #ffc15b; margin-top: 8px; padding: 5px 4px 4px; }
 QGroupBox { background: @panelBackground@; border: 1px solid @border@; border-radius: 7px;
   margin-top: 13px; padding: 13px 10px 8px; }
 QGroupBox::title { subcontrol-origin: margin; left: 12px; color: @groupTitle@; padding: 0 5px; }

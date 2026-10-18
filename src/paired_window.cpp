@@ -10,6 +10,11 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
+#include <QEventLoop>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -18,6 +23,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSplitter>
+#include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -336,6 +342,7 @@ struct PairedWindow::Impl {
     QDoubleSpinBox *cdaA = nullptr, *cdaB = nullptr, *duration = nullptr;
     QComboBox *bodyA = nullptr, *bodyB = nullptr;
     QCheckBox* cameraSync = nullptr;
+    QLabel* cameraStatus = nullptr;
     QLabel *shared = nullptr, *status = nullptr, *metricA = nullptr, *metricB = nullptr, *areaA = nullptr, *areaB = nullptr, *delta = nullptr, *notice = nullptr;
     QPushButton *start = nullptr, *pause = nullptr, *step = nullptr, *reset = nullptr, *save = nullptr;
     PairPlot* plot = nullptr;
@@ -402,19 +409,33 @@ struct PairedWindow::Impl {
         window->setMinimumSize(700, 520);
         window->setStyleSheet(vehicle::desktop::theme());
         auto* outer = new QVBoxLayout(window);
-        auto* scroll = new QScrollArea;
-        scroll->setWidgetResizable(true);
-        outer->addWidget(scroll);
+        outer->setContentsMargins(12, 8, 12, 8);
+        outer->setSpacing(5);
         auto* content = new QWidget;
-        content->setMinimumWidth(650);
-        scroll->setWidget(content);
         auto* layout = new QVBoxLayout(content);
+        layout->setContentsMargins(4, 4, 4, 4);
+        layout->setSpacing(5);
         auto* title = new QLabel(QStringLiteral("双车对比  /  并排实验台"));
-        title->setObjectName("brand");
-        layout->addWidget(title);
-        auto* badge = new QLabel(QStringLiteral("假设参数 · 未校准 · 两次独立实验 · 科学验证未完成"));
+        title->setObjectName("pairTitle");
+        auto* heading = new QHBoxLayout;
+        heading->addWidget(title);
+        heading->addStretch();
+        auto* badge = new QLabel(QStringLiteral("假设 / 未校准 · 科学验证未完成"));
+        badge->setToolTip(QStringLiteral("假设参数 · 未校准 · 两次独立实验 · 科学验证未完成"));
         badge->setObjectName("validationBadge");
-        layout->addWidget(badge);
+        heading->addWidget(badge);
+        outer->addLayout(heading);
+        auto* tabs = new QTabWidget;
+        tabs->setObjectName("pairedTabs");
+        tabs->addTab(content, QStringLiteral("A / B 视口"));
+        auto* settingsScroll = new QScrollArea;
+        settingsScroll->setWidgetResizable(true);
+        settingsScroll->setFrameShape(QFrame::NoFrame);
+        auto* settings = new QWidget;
+        auto* settingsLayout = new QVBoxLayout(settings);
+        settingsScroll->setWidget(settings);
+        tabs->addTab(settingsScroll, QStringLiteral("配置 / 数据 / 曲线"));
+        outer->addWidget(tabs, 1);
         auto* conditions = new QGroupBox(QStringLiteral("共享动力与车辆条件 · 冻结配置副本"));
         auto* conditionsLayout = new QVBoxLayout(conditions);
         shared = new QLabel;
@@ -429,7 +450,7 @@ struct PairedWindow::Impl {
         save = new QPushButton(QStringLiteral("导出对比包…"));
         for (auto* button : {start, pause, step, reset, save})
             actions->addWidget(button);
-        conditionsLayout->addLayout(actions);
+        outer->addLayout(actions);
         auto* timeRow = new QHBoxLayout;
         timeRow->addWidget(new QLabel(QStringLiteral("共同对比时长")));
         duration = new QDoubleSpinBox;
@@ -441,16 +462,29 @@ struct PairedWindow::Impl {
         timeRow->addWidget(duration);
         cameraSync = new QCheckBox(QStringLiteral("同步相机 · 旋转 / 缩放 / 视角"));
         cameraSync->setChecked(true);
-        timeRow->addWidget(cameraSync);
+        cameraSync->setToolTip(QStringLiteral("开启时 A 与 B 共享相机；关闭后可分别观察。相机不改变两个实验的公共时间。"));
         timeRow->addStretch();
         conditionsLayout->addLayout(timeRow);
-        layout->addWidget(conditions);
+        settingsLayout->addWidget(conditions);
+        auto* cameraRow = new QHBoxLayout;
+        cameraRow->addWidget(cameraSync);
+        cameraStatus = new QLabel;
+        cameraStatus->setObjectName("pairCameraStatus");
+        cameraRow->addWidget(cameraStatus);
+        cameraRow->addStretch();
+        layout->addLayout(cameraRow);
         auto* viewportRow = new QSplitter(Qt::Horizontal);
         viewportRow->setChildrenCollapsible(false);
         layout->addWidget(viewportRow, 1);
         const auto card = [&](bool side) {
             auto* group = new QGroupBox(side ? QStringLiteral("A · 原创显示外壳") : QStringLiteral("B · 原创显示外壳"));
+            group->setProperty("comparisonSide", side ? "A" : "B");
             auto* v = new QVBoxLayout(group);
+            v->setContentsMargins(4, 6, 4, 4);
+            v->setSpacing(4);
+            auto* settingsGroup = new QGroupBox(side ? QStringLiteral("A · 假设阻力与显示外壳") : QStringLiteral("B · 假设阻力与显示外壳"));
+            auto* configuration = new QVBoxLayout(settingsGroup);
+            settingsLayout->addWidget(settingsGroup);
             auto* row = new QHBoxLayout;
             auto* body = new QComboBox;
             body->addItem("Coupe", "coupe");
@@ -467,26 +501,30 @@ struct PairedWindow::Impl {
             cda->setObjectName(side ? "pairCdaA" : "pairCdaB");
             row->addWidget(new QLabel("CdA"));
             row->addWidget(cda);
-            v->addLayout(row);
+            configuration->addLayout(row);
             auto* provenance = new QLabel;
             provenance->setWordWrap(true);
-            v->addWidget(provenance);
+            configuration->addWidget(provenance);
             auto* metric = new QLabel;
-            metric->setObjectName("metricValue");
+            metric->setObjectName("pairMetric");
+            metric->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
             v->addWidget(metric);
             auto* scene = new VehicleScene;
-            scene->setMinimumSize(280, 300);
+            scene->setMinimumSize(280, 160);
             scene->bodyProfile = side ? vehicle::display::BodyProfile::Coupe : vehicle::display::BodyProfile::Fastback;
             v->addWidget(scene, 1);
             auto* views = new QHBoxLayout;
             for (const auto& item : std::initializer_list<std::pair<QString, int>>{{QStringLiteral("前视"), 0}, {QStringLiteral("后视"), 1}, {QStringLiteral("高视"), 2}}) {
                 auto* button = new QPushButton(item.first);
+                button->setProperty("cameraControl", true);
                 QObject::connect(button, &QPushButton::clicked, window, [scene, index = item.second] { scene->setInspectionView(index); });
                 views->addWidget(button);
             }
             v->addLayout(views);
             viewportRow->addWidget(group);
             QObject::connect(body, &QComboBox::currentIndexChanged, window, [scene](int index) {scene->bodyProfile=static_cast<vehicle::display::BodyProfile>(index);scene->update(); });
+            QObject::connect(body, &QComboBox::currentTextChanged, window, [group, side](const QString& name) { group->setTitle((side ? QStringLiteral("A · ") : QStringLiteral("B · ")) + name); });
+            group->setTitle((side ? QStringLiteral("A · ") : QStringLiteral("B · ")) + body->currentText());
             if (side) {
                 a = scene;
                 bodyA = body;
@@ -510,20 +548,21 @@ struct PairedWindow::Impl {
         b->cameraChanged = [this](auto camera) {if(cameraSync->isChecked())a->setCameraState(camera); };
         QObject::connect(cameraSync, &QCheckBox::toggled, window, [this](bool on) {if(on)b->setCameraState(a->cameraState()); });
         delta = new QLabel;
-        delta->setObjectName("metricValue");
+        delta->setObjectName("pairMetric");
+        delta->setWordWrap(true);
         layout->addWidget(delta);
         plot = new PairPlot;
-        layout->addWidget(plot);
+        settingsLayout->addWidget(plot, 1);
         status = new QLabel;
         status->setWordWrap(true);
-        layout->addWidget(status);
+        outer->addWidget(status);
         auto* disclaimer = new QLabel(QStringLiteral("外壳只作显示，不推导阻力。气流为示意，非 CFD；不计算尾流、碰撞或车车作用。"));
         disclaimer->setWordWrap(true);
-        layout->addWidget(disclaimer);
+        outer->addWidget(disclaimer);
         notice = new QLabel;
         notice->setObjectName("notice");
         notice->setWordWrap(true);
-        layout->addWidget(notice);
+        outer->addWidget(notice);
         QObject::connect(start, &QPushButton::clicked, window, [this] { guard([&] {prepareReady();session->command(Command::Start); }); });
         QObject::connect(step, &QPushButton::clicked, window, [this] { guard([&] {prepareReady();session->command(Command::Step); }); });
         QObject::connect(pause, &QPushButton::clicked, window, [this] { guard([&] { session->command(Command::Pause); }); });
@@ -540,6 +579,7 @@ struct PairedWindow::Impl {
         refresh();
     }
     void refresh() {
+        cameraStatus->setText(cameraSync->isChecked() ? QStringLiteral("相机同步：开启") : QStringLiteral("相机同步：关闭 · 独立观察"));
         const auto v = session->view();
         const auto& f = *v.frame;
         const bool editable = v.stable && f.status == RunStatus::Ready && f.acceptedStep == 0;
@@ -584,6 +624,7 @@ struct PairedWindow::Impl {
             uiNotice.clear();
             notice->clear();
         }
+        notice->setVisible(!notice->text().isEmpty());
         start->setEnabled(v.stable && (f.status == RunStatus::Ready || f.status == RunStatus::Paused));
         pause->setEnabled(f.status == RunStatus::Running);
         step->setEnabled(v.stable && (f.status == RunStatus::Ready || f.status == RunStatus::Paused));
@@ -613,7 +654,8 @@ void PairedWindow::smoke(const QString& directory) {
     auto phase = std::make_shared<int>(-2);
     auto issued = std::make_shared<std::uint64_t>(0);
     auto clock = std::make_shared<Clock::time_point>(Clock::now());
-    QObject::connect(poll, &QTimer::timeout, this, [this, poll, phase, issued, clock, directory] {
+    auto pausedImage = std::make_shared<QImage>();
+    QObject::connect(poll, &QTimer::timeout, this, [this, poll, phase, issued, clock, directory, pausedImage] {
         try {
             auto& p = *impl_;
             const auto v = p.session->view();
@@ -640,6 +682,14 @@ void PairedWindow::smoke(const QString& directory) {
                 check(p.a->cameraState() == p.b->cameraState(), "camera preset did not synchronize");
                 p.a->setCameraState({-70, 30, 9}, true);
                 check(p.a->cameraState() == p.b->cameraState(), "camera orbit did not synchronize");
+                p.cameraSync->setChecked(false);
+                p.refresh();
+                const auto independentB = p.b->cameraState();
+                p.a->setInspectionView(3);
+                check(p.b->cameraState() == independentB && p.cameraStatus->text().contains(QStringLiteral("关闭")), "independent camera/status failed");
+                p.cameraSync->setChecked(true);
+                p.refresh();
+                check(p.a->cameraState() == p.b->cameraState() && p.cameraStatus->text().contains(QStringLiteral("开启")), "camera resync/status failed");
                 *issued = p.session->command(Command::Start);
                 ++*phase;
             } else if (*phase == 1 && v.frame->acceptedStep >= 5) {
@@ -648,6 +698,8 @@ void PairedWindow::smoke(const QString& directory) {
             } else if (v.stable && v.acknowledged >= *issued) {
                 if (*phase == 2) {
                     check(v.frame->status == RunStatus::Paused && v.frame->a.timeS == v.frame->b.timeS, "paired pause boundary");
+                    p.refresh();
+                    *pausedImage = grab().toImage();
                     *issued = v.frame->acceptedStep;
                     *phase = 3;
                     QTimer::singleShot(50, this, [this, issued, phase] {try{if(impl_->session->view().frame->acceptedStep!=*issued)throw std::runtime_error("pause advanced");*issued=impl_->session->command(Command::Step);*phase=4;}catch(const std::exception& e){qCritical("paired smoke: %s",e.what());QApplication::exit(4);} });
@@ -664,6 +716,30 @@ void PairedWindow::smoke(const QString& directory) {
                     check(p.a->isValid() && p.b->isValid() && p.a->frameCount > 0 && p.b->frameCount > 0, "two native GL scenes missing");
                     check(grab().save(directory + "/paired-native.png"), "native screenshot save failed");
                     poll->stop();
+                    QJsonArray layouts;
+                    for (const QSize size : {QSize(760, 640), QSize(1200, 800), QSize(1920, 1080)}) {
+                        resize(size);
+                        QEventLoop settle;
+                        QTimer::singleShot(120, &settle, &QEventLoop::quit);
+                        settle.exec();
+                        for (auto* scene : {p.a, p.b}) {
+                            const QRect bounds(scene->mapTo(this, QPoint{}), scene->size());
+                            check(rect().contains(bounds) && scene->visibleRegion().boundingRect().size() == scene->size() &&
+                                      scene->height() >= height() * .4,
+                                  "paired viewport clipped or squeezed outside the first screen");
+                            layouts.append(QJsonObject{{"windowWidth", width()}, {"windowHeight", height()}, {"side", scene == p.a ? "A" : "B"}, {"sceneX", bounds.x()}, {"sceneY", bounds.y()}, {"sceneWidth", scene->width()}, {"sceneHeight", scene->height()}, {"dpr", devicePixelRatioF()}, {"visible", true}});
+                        }
+                        check(this->size() == size, "paired requested window size changed");
+                        check(grab().save(directory + QStringLiteral("/paired-%1x%2.png").arg(size.width()).arg(size.height())), "paired layout screenshot failed");
+                    }
+                    check(pausedImage->save(directory + "/paired-paused.png"), "paired pause screenshot failed");
+                    auto* tabs = findChild<QTabWidget*>(QStringLiteral("pairedTabs"));
+                    check(tabs, "paired configuration tab missing");
+                    tabs->setCurrentIndex(1);
+                    check(grab().save(directory + "/paired-settings.png"), "paired settings screenshot failed");
+                    QSaveFile evidence(directory + "/paired-layout.json");
+                    const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"cameraSyncVerified", true}, {"layouts", layouts}, {"validation", "unvalidated"}}).toJson();
+                    check(evidence.open(QIODevice::WriteOnly) && evidence.write(bytes) == bytes.size() && evidence.commit(), "paired layout JSON failed");
                     p.stop();
                     check(p.session->view().workerStopped, "comparison worker not joined");
                     QApplication::exit(0);
