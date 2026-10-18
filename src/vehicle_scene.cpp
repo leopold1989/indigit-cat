@@ -2547,7 +2547,8 @@ VehicleScene::VehicleScene(QWidget* parent)
     setFormat(format);
     setMinimumSize(580, 420);
     setFocusPolicy(Qt::StrongFocus);
-    setAccessibleDescription(QStringLiteral("Camera: focus viewport; R/Home reset; 1-6 presets; arrows orbit; +/- or PgUp/PgDn zoom. Left drag and wheel supported."));
+    setAccessibleName(QStringLiteral("三维车辆视口"));
+    setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位，F1 显示帮助。"));
     setToolTip(accessibleDescription() + QStringLiteral("\n") + QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
 int VehicleScene::tunnelQa(const QStringList& arguments) {
@@ -3689,6 +3690,13 @@ void VehicleScene::paintGL() {
     auto* overlay = static_cast<HudOverlay*>(hud_);
     overlay->setGeometry(rect());
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
+        if (hasFocus()) {
+            painter.save();
+            painter.setPen(QPen(vehicle::desktop::tokens::focus.color(), 2));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRect(rect().adjusted(1, 1, -2, -2));
+            painter.restore();
+        }
         const bool isolated = windTunnel && smokeOnly;
         drawHud(painter, width(), height(), s, ext, electric, showThermal && !isolated, showAirflow,
                 showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated, showForces && !isolated);

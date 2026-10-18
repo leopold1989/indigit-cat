@@ -1476,6 +1476,14 @@ class MainWindow : public QMainWindow {
                 bool passed = true;
                 bool detailsAccessible = false, noticeVisible = false;
                 for (const QSize size : {QSize(900, 495), QSize(1200, 800), QSize(1920, 1080)}) {
+                    sidePanel_->setCurrentIndex(0);
+                    // The 150% 1920x1080 case exceeds this host's desktop.
+                    // An explicit native minimum bypasses Windows' tracking
+                    // size cap; no layout constraints or checks are relaxed.
+                    // grab() captures the whole window, including off-screen
+                    // pixels. This is layout evidence, not monitor coverage.
+                    if (devicePixelRatioF() > 1)
+                        setMinimumSize(size);
                     resize(size);
                     settle();
                     scene_->setInspectionView(0);
@@ -1488,11 +1496,12 @@ class MainWindow : public QMainWindow {
                                                  visible.width() == scene_->width() && visible.height() == scene_->height() &&
                                                  rect().contains(sceneRect) && scene_->height() >= size.height() * .4;
                     const bool exactSize = this->size() == size;
+                    const bool pixelsMatchDpr = image.size() == QSize(qRound(width() * devicePixelRatioF()), qRound(height() * devicePixelRatioF()));
                     const auto name = QStringLiteral("window-%1x%2.png").arg(size.width()).arg(size.height());
                     if (image.isNull() || !image.save(QDir(directory).filePath(name)))
                         throw std::runtime_error("UI QA screenshot failed");
-                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", width()}, {"windowHeight", height()}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", scene_->width()}, {"sceneHeight", scene_->height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}});
-                    passed = passed && visibleViewport && exactSize;
+                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", width()}, {"windowHeight", height()}, {"pixelWidth", image.width()}, {"pixelHeight", image.height()}, {"pixelsMatchDpr", pixelsMatchDpr}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", scene_->width()}, {"sceneHeight", scene_->height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}});
+                    passed = passed && visibleViewport && exactSize && pixelsMatchDpr;
                     if (size.width() == 900) {
                         panelToggle_->click();
                         settle();
@@ -1542,6 +1551,7 @@ class MainWindow : public QMainWindow {
                         refresh();
                     }
                 }
+                setMinimumSize(0, 0);
                 // A synthetic local patch exercises loaded-data preservation;
                 // it is explicitly not vehicle validation or a pressure solve.
                 QJsonObject pressureFixture{{"schema", "vehicle.pressure-surface.v1"}, {"bodyId", "original-fastback"}, {"geometryVersion", "modular-body-2"}, {"coverage", "partial_surface"}, {"frame", "body_display_datum_x_forward_y_left_z_up"}, {"lengthUnit", "m"}, {"pressureUnit", "Pa"}, {"pressureDefinition", "gauge"}, {"gaugeReferencePa", 101325}, {"normalConvention", "solid_outward_winding"}, {"provenance", "assumed"}, {"sourceReference", "synthetic native UI QA patch, not vehicle data"}, {"case", QJsonObject{{"flowXMps", -20}, {"flowYMps", 0}, {"recordedTimeS", 0}, {"roadGrade", 0}}}, {"applicability", "fixed_imported_case_only"}, {"momentReferencePointM", QJsonArray{0, 1, 0}}, {"triangles", QJsonArray{QJsonObject{{"a", QJsonArray{0, 0, 1}}, {"b", QJsonArray{1, 0, 1}}, {"c", QJsonArray{0, 1, 1}}, {"pressurePa", 100}}}}};
@@ -1596,6 +1606,13 @@ class MainWindow : public QMainWindow {
                 cameraControls = cameraControls && scene_->cameraState() == VehicleScene::CameraState{-38, 22, 8.4} &&
                                  session_->snapshot().timeS == cameraInput.timeS && session_->snapshot().positionM == cameraInput.positionM;
                 passed = passed && cameraControls;
+                activateWindow();
+                scene_->setFocus(Qt::TabFocusReason);
+                settle();
+                const bool viewportAccessible = scene_->hasFocus() && !scene_->accessibleName().isEmpty() &&
+                                                !scene_->accessibleDescription().isEmpty() &&
+                                                grab().save(QDir(directory).filePath("viewport-focus.png"));
+                passed = passed && viewportAccessible;
                 auto* help = findChild<QPushButton*>(QStringLiteral("cameraHelp"));
                 if (help) {
                     help->click();
@@ -1623,7 +1640,7 @@ class MainWindow : public QMainWindow {
                 passed = passed && reset.status == RunStatus::Ready && reset.timeS == 0 &&
                          grab().save(QDir(directory).filePath("reset.png"));
                 QSaveFile file(QDir(directory).filePath("ui-layout.json"));
-                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"validation", "unvalidated"}}).toJson();
+                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"viewportAccessible", viewportAccessible}, {"validation", "unvalidated"}}).toJson();
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
                     throw std::runtime_error("UI QA JSON write failed");
                 QApplication::exit(passed ? 0 : 4);
