@@ -824,7 +824,7 @@ class MainWindow : public QMainWindow {
         // The scene owns the central stretch. Only side-panel contents scroll.
         stageLayout->addWidget(scene_, 1);
         right->addWidget(stage, 1);
-        auto* pressureGroup = new QGroupBox(QStringLiteral("局部压力工况 · 只读导入 / 不参与求解"));
+        auto* pressureGroup = new QGroupBox(QStringLiteral("局部压力 · 只读 / 不参与求解"));
         auto* pressureLayout = new QVBoxLayout(pressureGroup);
         auto* pressureActions = new QHBoxLayout;
         auto* importPressure = new QPushButton(QStringLiteral("导入压力 JSON…"));
@@ -833,9 +833,9 @@ class MainWindow : public QMainWindow {
         pressureOverlay->setChecked(true);
         pressureActions->addWidget(importPressure);
         pressureActions->addWidget(clearPressure);
-        pressureActions->addWidget(pressureOverlay);
         pressureActions->addStretch();
         pressureLayout->addLayout(pressureActions);
+        pressureLayout->addWidget(pressureOverlay);
         pressureReadout_ = new QLabel(scene_->pressureSummary());
         pressureReadout_->setTextFormat(Qt::PlainText);
         pressureReadout_->setWordWrap(true);
@@ -862,10 +862,18 @@ class MainWindow : public QMainWindow {
         legend->setObjectName("detail");
         data->addWidget(legend);
         plot_ = new SpeedPlot;
-        auto* plotGroup = new QGroupBox(QStringLiteral("状态曲线 · 接受步快照 / 20 s 显示窗口"));
+        auto* plotGroup = new QGroupBox(QStringLiteral("状态曲线 · 20 s"));
+        plotGroup->setToolTip(QStringLiteral("接受步快照；仅显示最近 20 s，不改变完整实验记录。"));
         auto* plotLayout = new QVBoxLayout(plotGroup);
         plotLayout->addWidget(plot_);
         data->addWidget(plotGroup);
+        // Long hashes, units and warnings wrap inside the drawer rather than
+        // imposing a horizontal minimum width on the entire scroll content.
+        for (auto* label : {warning_, frozen_, fuelPanel_, pressureReadout_, forces_, structureLegend_}) {
+            auto policy = label->sizePolicy();
+            policy.setHorizontalPolicy(QSizePolicy::Ignored);
+            label->setSizePolicy(policy);
+        }
         status_ = new QLabel;
         status_->setWordWrap(false);
         status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -1048,6 +1056,7 @@ class MainWindow : public QMainWindow {
                     (*report)["engine_plot_available"] = plot_->engineAvailable;
                     (*report)["initial_panel"] = fuelPanel_->text();
                     (*report)["frozen_text"] = frozen_->text();
+                    check(status_->toolTip() == status_->text(), "Dynamic status tooltip is stale");
                     screenshot("initial.png");
                     check(fuelPanel_->grab().save(QDir(directory).filePath("fuelpanel.png")), "Fuel panel screenshot failed");
                     // Explicit, non-secret temporary bad JSON; same GUI load path.
@@ -1480,6 +1489,11 @@ class MainWindow : public QMainWindow {
                             detailsAccessible = sidePanel_->isVisible() && sidePanel_->currentIndex() == 1 &&
                                                 warning_->text() == demoWarning_ && !frozen_->text().isEmpty() &&
                                                 scene_->height() >= size.height() * .4;
+                            const auto* detailsScroll = qobject_cast<QScrollArea*>(sidePanel_->widget(1));
+                            const auto warningOrigin = warning_->mapTo(detailsScroll->viewport(), QPoint{});
+                            detailsAccessible = detailsAccessible && warningOrigin.x() >= 0 &&
+                                                warningOrigin.x() + warning_->width() <= detailsScroll->viewport()->width() &&
+                                                frozen_->width() <= detailsScroll->viewport()->width();
                             if (!grab().save(QDir(directory).filePath("warning-details.png")))
                                 throw std::runtime_error("Warning details screenshot failed");
                             panelToggle_->click();
@@ -2058,7 +2072,6 @@ class MainWindow : public QMainWindow {
                              .arg(names[static_cast<int>(state.status)])
                              .arg(frame.extended ? QStringLiteral("纵向滑移与热状态") : QStringLiteral("旧版直线"))
                              .arg(computeRatio_, 0, 'f', 2));
-        status_->setToolTip(status_->text());
         if (frame.dynamic) {
             const auto& d = *frame.dynamic;
             const auto& c = session_->dynamicConfig();
@@ -2113,6 +2126,8 @@ class MainWindow : public QMainWindow {
                     notice_->setText(QStringLiteral("重置失败 / 未确认新时间线：") + QString::fromStdString(reset.diagnostic));
             }
         }
+        status_->setToolTip(status_->text());
+        notice_->setVisible(!notice_->text().isEmpty());
         if (state.roadGrade != 0) {
             QString gradeDetail = detail_->text();
             gradeDetail.replace(QStringLiteral("模型：assumed-1d-v0.1"), QStringLiteral("模型：") + QString::fromLatin1(vehicle::gradeModelVersion));
