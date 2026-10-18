@@ -21,6 +21,7 @@ clang-format 初始来自固定 [23.1.3 Windows wheel](https://pypi.org/project/
 | R3 | 全局一行摘要、详情侧栏、10 pt HUD、小窗口紧凑信息与隐藏力箭头、通知恢复全局可见。`r03/layout/`、`r03/presentation/` | 新详情/通知回归先红后绿；4 项针对性回归通过，真实非法 JSON 导入断言加强后布局再通过。三档 GL 为 842×271、794×576、1514×856；`invalid-import-visible.png` 证明折叠侧栏时错误可见，旧会话保持。构建、全树格式、diff-check 退出 0。 |
 | R4 | 钛灰车漆与清漆式高光、暖主光/冷填充/后轮廓光、玻璃与轮胎层次。`r04/presentation/` | 同视角侧面与前后斜视可见改善；5 项 GL/深度/压力回归、构建、全树格式、diff-check 退出 0。原生 600 帧单次 CPU P50 1.414 ms、P95 1.848 ms、max 4.717 ms，进程退出 0。不是光学标定或光追。 |
 | R5 | 原创车壳降低车顶/后甲板、收紧轮拱、加强侧面收腰和扩散器；快背整体变形同步用于网格、玻璃、法线与边框。`r05/presentation/` | 13 项针对性回归 + `scene.airflow_envelope_determinism` 通过；未扩大保守包络/轮胎轮距/坐标或改动求解参数。几何身份升 `modular-body-2`；旧 v1 压力面元拒绝套用新车壳（先红后绿）。构建/格式/diff-check 退出 0；单次 CPU P95 1.934 ms。 |
+| R6 | 上游收束、下游展开/变淡、柔化烟团、按高度微调蓝白色。`r06/presentation/` | 7 项相位/几何/bounds/cache/shader/presentation/fallback 回归通过；构建/格式/diff-check 退出 0。最大宽度系数 1.0，中心与相位不变；不是新增湍流或流体解。单次 CPU P95 1.914 ms；形状仍为有界参数化示意。 |
 
 每轮的构建/针对性检查只证明该轮范围；最后全套回归、冻结性能三次及跨家族复核结果另列。未记录的轮次仍为待执行。
 

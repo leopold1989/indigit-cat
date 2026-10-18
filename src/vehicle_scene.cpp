@@ -2070,28 +2070,32 @@ struct VehicleScene::SmokeRenderResources {
         const char* vertexSource = R"(#version 120
 varying vec4 smokeData;
 varying float smokeDistance;
+varying float smokeHeight;
 void main() {
     gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;
     smokeData = gl_MultiTexCoord0;
     smokeDistance = -(gl_ModelViewMatrix * gl_Vertex).z;
+    smokeHeight = clamp((gl_Vertex.z - 0.35) / 1.5, 0.0, 1.0);
 }
 )";
         const char* fragmentSource = R"(#version 120
 varying vec4 smokeData;
 varying float smokeDistance;
+varying float smokeHeight;
 uniform sampler2D opaqueDepth;
 uniform vec4 depthViewport;
 uniform vec2 depthPlanes;
 void main() {
     float radius = mix(abs(smokeData.y), length(smokeData.xy), smokeData.w);
-    float mask = 1.0 - smoothstep(0.65, 1.0, radius);
+    float mask = 1.0 - smoothstep(mix(0.28, 0.05, smokeData.w), 1.0, radius);
     vec2 uv = (gl_FragCoord.xy - depthViewport.xy) / depthViewport.zw;
     float zNdc = 2.0 * texture2D(opaqueDepth, uv).r - 1.0;
     float n = depthPlanes.x, f = depthPlanes.y;
     float sceneDistance = 2.0 * n * f / (f + n - zNdc * (f - n));
     float depthFade = clamp((sceneDistance - smokeDistance) / 0.10, 0.0, 1.0);
     float a = min(0.85, smokeData.z * 2.15 * mask * depthFade);
-    gl_FragColor = vec4(vec3(0.82, 0.94, 1.0) * a, a);
+    vec3 tint = mix(vec3(0.73, 0.89, 1.0), vec3(0.92, 0.97, 1.0), smokeHeight);
+    gl_FragColor = vec4(tint * a, a);
 }
 )";
         const GLuint vs = f->glCreateShader(GL_VERTEX_SHADER), fs = f->glCreateShader(GL_FRAGMENT_SHADER);
@@ -2301,11 +2305,19 @@ void main() {
         const auto point = [](const auto& s) { return Vec{s.center.x, s.center.y, s.center.z}; };
         // Appearance stays within the already checked geometric support. No
         // center, phase, source identity, obstacle or cache contract changes.
-        const auto widthFactor = [](const auto& sample) {
-            return .76 + .08 * (sample.nozzle / 9) + .025 * (sample.nozzle % 3);
+        const auto wakeFraction = [](const auto& sample, bool puff) {
+            // The sampler already encodes its downstream spread in halfWidthM.
+            // Recover that display fraction without changing center/phase/path.
+            return std::clamp((sample.halfWidthM - (puff ? .04 : .015)) / (puff ? .06 : .025), 0., 1.);
         };
-        const auto opacity = [](const auto& sample) {
-            return sample.opacity * (.82 + .09 * (sample.nozzle / 9) + .035 * (sample.nozzle % 4));
+        const auto widthFactor = [&](const auto& sample, bool puff) {
+            // At most 1: never expand beyond the tested ribbon/puff support.
+            return (.52 + .48 * wakeFraction(sample, puff)) * (.94 + .03 * (sample.nozzle / 9));
+        };
+        const auto opacity = [&](const auto& sample, bool puff) {
+            const double wake = wakeFraction(sample, puff);
+            const double row = .90 + .07 * (sample.nozzle / 9) + .025 * (sample.nozzle % 4);
+            return sample.opacity * row * (puff ? .28 + .38 * wake : 1.12 - .42 * wake);
         };
         const auto append = [&](Vec p, float u, float v, double alpha, bool puff) {
             vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), u, v,
@@ -2329,20 +2341,20 @@ void main() {
                     side = up - tangent * dot(up, tangent);
                 if (dot(side, side) < 1e-12)
                     side = right - tangent * dot(right, tangent);
-                return unit(side) * (geometry.samples[i].halfWidthM * widthFactor(geometry.samples[i]));
+                return unit(side) * (geometry.samples[i].halfWidthM * widthFactor(geometry.samples[i], false));
             };
             for (std::size_t i = ribbon.first + 1; i < ribbon.first + ribbon.count; ++i) {
                 const auto& a = geometry.samples[i - 1];
                 const auto& b = geometry.samples[i];
                 const auto sa = spread(i - 1), sb = spread(i);
-                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb, opacity(a), opacity(b), false, a.stableId);
+                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb, opacity(a, false), opacity(b, false), false, a.stableId);
             }
         }
         for (const auto& puff : geometry.puffs) {
-            const double halfWidth = puff.halfWidthM * widthFactor(puff);
+            const double halfWidth = puff.halfWidthM * widthFactor(puff, true);
             const Vec center = point(puff), r = right * halfWidth, u = up * halfWidth;
             quad(center - r - u, center - r + u, center + r + u, center + r - u,
-                 opacity(puff), opacity(puff), true, puff.stableId);
+                 opacity(puff, true), opacity(puff, true), true, puff.stableId);
         }
     }
 };
