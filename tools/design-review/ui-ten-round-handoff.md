@@ -45,3 +45,5 @@ R3 辅助审查追加修正：压力动作改两行、长分组标题简化并�
 R5 辅助审查 F4：遗漏的纯压力测试仍把 v1 正向匹配当前壳，实际运行失败，原件 `r05/old-version-test.log`。保留全部 v1 积分/力矩/非法输入测试及原精度门槛，将版本适用性明确为 v1 拒绝 + 独立合成 v2 接受，并增加 v2 错车型/内部壳拒绝与积分不随身份变化检查。补跑纯积分、Qt 事务、外壳包络 3/3 通过（`r05/version-test.log`），构建/格式/diff-check 退出 0；未删除或禁用测试。
 
 R8 测量边界：`paired.qt_native` 原生双 GL/导出/关闭流程 2.86 s，不是帧时间验收。最终固定三次 paintGL 门槛仍针对主窗口；双视图尺寸与原生错误检查另列。原双车 CTest 包装器每次递归覆盖旧输出，现改为唯一目录并保留退出码/日志，没有删除旧失败文件。
+
+R10a：增加每视口独占的 8 槽 GPU 查询环，仅 opt-in 采样；仅在 `isResultAvailable()` 为真时取值，不调用 glFinish；CPU/GPU 以帧号对齐，换代采样拒绝旧结果，未支持/未就绪保留 null/“缺失”。GPU 范围是 paintGL 内 OpenGL 指令，排除子 HUD、窗口合成、呈现与 OS 输入。真实查询、注入不支持、重启、实际 GL 查询释放/重建、前后像素不变的原生回归通过（`build/tunnel-qt/timing-0eab27608f1d/timing.json`）。构建、全套 **202/202 CTest**（151.84 s）、全树格式与 diff-check 退出 0。新 `tools/perf/measure-display.ps1` 固定三次 600 帧/三次 1000 反馈，另跑一次全视口压力测量；本段尚不宣称这些性能采集已完成。Qt 查询行为依据 [官方 Qt 6.8 文档](https://doc.qt.io/qt-6.8/qopengltimerquery.html)。

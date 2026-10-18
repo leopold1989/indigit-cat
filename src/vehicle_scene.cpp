@@ -14,6 +14,9 @@
 #include <QOpenGLExtraFunctions>
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLVersionFunctionsFactory>
+#include <QOpenGLTimerQuery>
+#include <QEventLoop>
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QSaveFile>
 #include <QTimer>
@@ -2532,6 +2535,126 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
     return true;
 }
 
+struct VehicleScene::GpuTiming {
+    struct Slot {
+        std::unique_ptr<QOpenGLTimerQuery> query;
+        std::size_t frame = 0;
+        unsigned generation = 0;
+        bool pending = false;
+    };
+    std::array<Slot, 8> ring;
+    QPointer<QOpenGLContext> owner;
+    int active = -1;
+    bool supported = false;
+    QString reason = QStringLiteral("缺失：GPU 查询尚未初始化");
+    QString vendor, renderer, version;
+};
+
+void VehicleScene::beginFrameTiming(std::size_t limit) {
+    ++timingGeneration_;
+    renderStartMs.clear();
+    renderTimesMs.clear();
+    gpuTimesMs.clear();
+    timingLimit_ = limit;
+    recordFrameTiming_ = true;
+}
+void VehicleScene::stopFrameTiming() {
+    recordFrameTiming_ = false;
+}
+
+void VehicleScene::collectGpuTiming() {
+    if (!gpuTiming_ || gpuTiming_->owner != QOpenGLContext::currentContext())
+        return;
+    for (auto& slot : gpuTiming_->ring) {
+        if (!slot.pending || !slot.query->isResultAvailable())
+            continue;
+        // The availability test is mandatory: never wait for unfinished GPU work.
+        const double ms = static_cast<double>(slot.query->waitForResult()) / 1e6;
+        if (slot.generation == timingGeneration_ && slot.frame < gpuTimesMs.size() && std::isfinite(ms) && ms >= 0)
+            gpuTimesMs[slot.frame] = ms;
+        slot.pending = false;
+    }
+}
+void VehicleScene::pollGpuTiming() {
+    if (!context() || !context()->isValid() || !gpuTiming_)
+        return;
+    const bool wasCurrent = QOpenGLContext::currentContext() == context();
+    if (!wasCurrent)
+        makeCurrent();
+    collectGpuTiming();
+    if (!wasCurrent)
+        doneCurrent();
+}
+void VehicleScene::beginGpuFrame(std::size_t frame) {
+    if (!gpuTiming_) {
+        gpuTiming_ = std::make_unique<GpuTiming>();
+        auto& timing = *gpuTiming_;
+        timing.owner = context();
+        timing.vendor = QString::fromLatin1(reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
+        timing.renderer = QString::fromLatin1(reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+        timing.version = QString::fromLatin1(reinterpret_cast<const char*>(glGetString(GL_VERSION)));
+        const auto format = context()->format();
+        const bool capability = format.majorVersion() > 3 || (format.majorVersion() == 3 && format.minorVersion() >= 3) ||
+                                context()->hasExtension(QByteArrayLiteral("GL_ARB_timer_query"));
+        if (qaNoGpuTiming_ || !capability) {
+            timing.reason = qaNoGpuTiming_ ? QStringLiteral("缺失：QA 注入不支持 GPU 计时") : QStringLiteral("缺失：需要 OpenGL 3.3 或 ARB_timer_query");
+            return;
+        }
+        for (auto& slot : timing.ring) {
+            slot.query = std::make_unique<QOpenGLTimerQuery>();
+            if (!slot.query->create()) {
+                for (auto& created : timing.ring)
+                    created.query.reset(); // Same current context owns every query.
+                timing.reason = QStringLiteral("缺失：GPU 查询创建失败");
+                return;
+            }
+        }
+        timing.supported = true;
+        timing.reason.clear();
+    }
+    auto& timing = *gpuTiming_;
+    if (!timing.supported || timing.owner != QOpenGLContext::currentContext())
+        return;
+    collectGpuTiming();
+    for (std::size_t i = 0; i < timing.ring.size(); ++i) {
+        auto& slot = timing.ring[i];
+        if (slot.pending)
+            continue;
+        slot.frame = frame;
+        slot.generation = timingGeneration_;
+        slot.query->begin();
+        timing.active = static_cast<int>(i);
+        return;
+    }
+    // All eight slots are busy. Keep the CPU sample and a null GPU sample.
+}
+void VehicleScene::endGpuFrame() {
+    if (!gpuTiming_ || gpuTiming_->active < 0)
+        return;
+    auto& slot = gpuTiming_->ring[static_cast<std::size_t>(gpuTiming_->active)];
+    slot.query->end();
+    slot.pending = true;
+    gpuTiming_->active = -1;
+}
+QJsonObject VehicleScene::frameTimingInfo() const {
+    const auto resolved = std::count_if(gpuTimesMs.begin(), gpuTimesMs.end(), [](auto value) { return value.has_value(); });
+    int pending = 0;
+    if (gpuTiming_)
+        for (const auto& slot : gpuTiming_->ring)
+            pending += slot.pending && slot.generation == timingGeneration_;
+    return {{"supported", gpuTiming_ && gpuTiming_->supported},
+            {"reason", gpuTiming_ ? gpuTiming_->reason : QStringLiteral("缺失：未初始化或上下文已释放")},
+            {"samples", static_cast<int>(gpuTimesMs.size())},
+            {"resolved", static_cast<int>(resolved)},
+            {"missing", static_cast<int>(gpuTimesMs.size() - resolved)},
+            {"pending", pending},
+            {"ring_capacity", 8},
+            {"gl_vendor", gpuTiming_ ? gpuTiming_->vendor : QString{}},
+            {"gl_renderer", gpuTiming_ ? gpuTiming_->renderer : QString{}},
+            {"gl_version", gpuTiming_ ? gpuTiming_->version : QString{}},
+            {"scope", "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input"}};
+}
+
 VehicleScene::VehicleScene(QWidget* parent)
     : QOpenGLWidget(parent),
       renderCache_(std::make_unique<RenderCache>()) {
@@ -2558,8 +2681,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         arguments[dirArg + 1].startsWith("--") ||
         (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation" &&
          arguments[caseArg + 1] != "matrix" && arguments[caseArg + 1] != "lifecycle" && arguments[caseArg + 1] != "paired" &&
-         arguments[caseArg + 1] != "fallback")) {
-        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback");
+         arguments[caseArg + 1] != "fallback" && arguments[caseArg + 1] != "timing")) {
+        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback|timing");
         return 4;
     }
     const QDir directory(arguments[dirArg + 1]);
@@ -2587,6 +2710,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         return tunnelPairedQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "fallback")
         return tunnelFallbackQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "timing")
+        return tunnelTimingQa(directory.absolutePath());
     QApplication::setQuitOnLastWindowClosed(false);
     QWidget host;
     host.resize(1200, 850);
@@ -3274,6 +3399,123 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
     QTimer::singleShot(60000, &host, [] { QApplication::exit(5); });
     return QApplication::exec();
 }
+int VehicleScene::tunnelTimingQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(1000, 700);
+    VehicleScene scene(&host);
+    scene.setGeometry(host.rect());
+    scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+    scene.windTunnel = true;
+    scene.windMps = -20;
+    scene.airflowDensity = 3;
+    scene.showThermal = false;
+    host.show();
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            const auto drain = [](VehicleScene& view) {
+                QElapsedTimer deadline;
+                deadline.start();
+                do {
+                    view.pollGpuTiming();
+                    if (!view.frameTimingInfo()["pending"].toInt())
+                        return;
+                    QEventLoop loop;
+                    QTimer::singleShot(5, &loop, &QEventLoop::quit);
+                    loop.exec();
+                } while (deadline.elapsed() < 2000);
+            };
+            const auto aligned = [](const VehicleScene& view, std::size_t count) {
+                return view.renderTimesMs.size() == count && view.renderStartMs.size() == count && view.gpuTimesMs.size() == count &&
+                       std::all_of(view.renderTimesMs.begin(), view.renderTimesMs.end(), [](double ms) { return std::isfinite(ms) && ms >= 0; }) &&
+                       std::all_of(view.gpuTimesMs.begin(), view.gpuTimesMs.end(), [](auto ms) { return !ms || (std::isfinite(*ms) && *ms >= 0); });
+            };
+            const auto before = scene.grab().toImage();
+            require(!before.isNull() && scene.glReady_, "timing QA GL initialization failed");
+            const auto accepted = scene.state;
+            const auto camera = scene.cameraState();
+            scene.beginFrameTiming(16);
+            for (int i = 0; i < 20; ++i)
+                scene.grab(); // QA readback only; never used as a performance sample.
+            scene.stopFrameTiming();
+            drain(scene);
+            const auto timing = scene.frameTimingInfo();
+            require(aligned(scene, 16), "CPU/GPU frame alignment failed");
+            if (timing["supported"].toBool())
+                require(timing["resolved"].toInt() == 16, "supported GPU query did not produce real samples");
+            else
+                require(timing["resolved"].toInt() == 0 && !timing["reason"].toString().isEmpty(), "unsupported GPU masqueraded as data");
+            const bool pixelsUnchanged = scene.grab().toImage() == before && scene.state.timeS == accepted.timeS &&
+                                         scene.state.positionM == accepted.positionM && scene.cameraState() == camera;
+            require(pixelsUnchanged, "measurement changed pixels or accepted inputs");
+            scene.beginFrameTiming(2);
+            scene.grab();
+            scene.beginFrameTiming(7); // Outstanding previous-generation queries must not overwrite this run.
+            require(scene.gpuTimesMs.empty() && scene.renderTimesMs.empty(), "restart retained prior samples");
+            for (int i = 0; i < 10; ++i)
+                scene.grab();
+            scene.stopFrameTiming();
+            drain(scene);
+            require(aligned(scene, 7) && (!timing["supported"].toBool() || scene.frameTimingInfo()["resolved"].toInt() == 7), "restart mixed sample generations");
+
+            VehicleScene unsupported(&host);
+            unsupported.qaNoGpuTiming_ = true;
+            unsupported.setGeometry(host.rect());
+            unsupported.state = accepted;
+            unsupported.show();
+            unsupported.raise();
+            unsupported.grab();
+            unsupported.beginFrameTiming(3);
+            for (int i = 0; i < 4; ++i)
+                unsupported.grab();
+            unsupported.stopFrameTiming();
+            const auto missing = unsupported.frameTimingInfo();
+            require(aligned(unsupported, 3) && !missing["supported"].toBool() && missing["resolved"].toInt() == 0 &&
+                        missing["missing"].toInt() == 3 && missing["reason"].toString().contains(QStringLiteral("缺失")),
+                    "unsupported timing did not preserve CPU and null GPU samples");
+
+            scene.makeCurrent();
+            auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(scene.context());
+            require(f, "timing QA GL functions unavailable");
+            std::vector<GLuint> ids;
+            for (const auto& slot : scene.gpuTiming_->ring)
+                if (slot.query)
+                    ids.push_back(slot.query->objectId());
+            require(glGetError() == GL_NO_ERROR, "timer queries generated a GL error");
+            scene.releaseGL();
+            scene.makeCurrent();
+            for (const auto id : ids)
+                require(f->glIsQuery(id) == GL_FALSE, "timer query leaked in its owning context");
+            require(!scene.gpuTiming_, "timer context ownership was retained");
+            scene.initializeGL();
+            scene.doneCurrent();
+            scene.raise();
+            scene.beginFrameTiming(4);
+            for (int i = 0; i < 5; ++i)
+                scene.grab();
+            scene.stopFrameTiming();
+            drain(scene);
+            require(aligned(scene, 4) && scene.frameTimingInfo()["supported"] == timing["supported"], "timer resource recreation failed");
+            QSaveFile file(directory.filePath("timing.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"samplesAligned", true}, {"restartIsolated", true}, {"unsupportedMissing", true}, {"resourcesReleased", true}, {"pixelsUnchanged", pixelsUnchanged}, {"native", timing}, {"injectedUnsupported", missing}, {"scope", "native correctness QA; grab/readback timings are not performance evidence"}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "timing report write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(40000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
 VehicleScene::~VehicleScene() {
     if (context())
         disconnect(context(), nullptr, this, nullptr);
@@ -3283,6 +3525,7 @@ void VehicleScene::releaseGL() {
     if (context() && context()->isValid()) {
         makeCurrent();
         if (QOpenGLContext::currentContext() == context()) {
+            gpuTiming_.reset(); // Timer query objects belong to this exact context.
             if (smoke_)
                 smoke_->release();
             if (renderCache_ && renderCache_->base)
@@ -3420,8 +3663,10 @@ void VehicleScene::paintGL() {
     struct FrameTimer {
         VehicleScene* self;
         std::chrono::steady_clock::time_point start;
+        bool recording;
         ~FrameTimer() {
-            if (self->recordFrameTiming) {
+            if (recording) {
+                self->endGpuFrame();
                 const auto end = std::chrono::steady_clock::now();
                 self->renderStartMs.push_back(std::chrono::duration<double, std::milli>(
                                                   start.time_since_epoch())
@@ -3431,7 +3676,9 @@ void VehicleScene::paintGL() {
                                                   .count());
             }
         }
-    } frameTimer{this, std::chrono::steady_clock::now()};
+    } frameTimer{this, std::chrono::steady_clock::now(), recordFrameTiming_ && (!timingLimit_ || renderTimesMs.size() < timingLimit_)};
+    if (frameTimer.recording)
+        gpuTimesMs.emplace_back(std::nullopt);
     // Qt allocates the widget FBO after initializeGL(). Check its depth only
     // here, not against initializeGL's possibly depth-less offscreen surface.
     if (glReady_) {
@@ -3449,6 +3696,8 @@ void VehicleScene::paintGL() {
                    QStringLiteral("OpenGL 2.1 兼容上下文、深度缓冲或几何缓存不可用。\n3D 初始化失败，未用空白画面冒充成功。\n请检查桌面 OpenGL 驱动与上下文配置。"));
         return;
     }
+    if (frameTimer.recording)
+        beginGpuFrame(renderTimesMs.size());
     // Snapshot copies are consumed only on the GUI thread. No writes back to
     // state, extendedState, energy, temperatures, or any simulation object.
     const auto ext = extendedState;

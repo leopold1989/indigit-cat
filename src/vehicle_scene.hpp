@@ -5,6 +5,7 @@
 #include "pressure_surface_import.hpp"
 
 #include <QOpenGLWidget>
+#include <QJsonObject>
 #include <QPointF>
 #include <QStringList>
 #include <array>
@@ -31,12 +32,16 @@ class VehicleScene : public QOpenGLWidget {
     vehicle::Snapshot state;
     bool electric = true;
     unsigned frameCount = 0;
-    // Opt-in frame-budget instrumentation (presentation only). When
-    // recordFrameTiming is true, every paintGL call appends its CPU wall time
-    // in milliseconds. This NEVER feeds the solver or any animation clock.
-    bool recordFrameTiming = false;
+    // Opt-in instrumentation. CPU and optional GPU samples share frame indices.
+    // GPU scope excludes the child HUD, composition and presentation. Missing
+    // results stay null; no blocking wait or CPU substitution. Never a clock.
+    void beginFrameTiming(std::size_t limit = 0);
+    void stopFrameTiming();
+    void pollGpuTiming();
+    QJsonObject frameTimingInfo() const;
     std::vector<double> renderStartMs; // steady_clock start of each paintGL, ms since epoch
     std::vector<double> renderTimesMs; // paintGL CPU duration, ms
+    std::vector<std::optional<double>> gpuTimesMs;
     std::optional<vehicle::ExtendedSnapshot> extendedState;
     bool showAirflow = true, showThermal = true, showStructure = false;
     bool showPowerInspector = false, showPressure = true;
@@ -95,6 +100,15 @@ class VehicleScene : public QOpenGLWidget {
     std::unique_ptr<RenderCache> renderCache_;
     struct SmokeRenderResources;
     std::unique_ptr<SmokeRenderResources> smoke_;
+    struct GpuTiming;
+    std::unique_ptr<GpuTiming> gpuTiming_;
+    bool recordFrameTiming_ = false;
+    unsigned timingGeneration_ = 0;
+    std::size_t timingLimit_ = 0;
+    bool qaNoGpuTiming_ = false;
+    void beginGpuFrame(std::size_t frame);
+    void endGpuFrame();
+    void collectGpuTiming();
     bool qaBadShader_ = false;
     int qaDepthFailure_ = 0;
     bool qaBadLink_ = false;
@@ -104,6 +118,7 @@ class VehicleScene : public QOpenGLWidget {
     static int tunnelLifecycleQa(const QString& directory);
     static int tunnelPairedQa(const QString& directory);
     static int tunnelFallbackQa(const QString& directory);
+    static int tunnelTimingQa(const QString& directory);
     bool drawSmoke(const vehicle::display::FlowInput& flow);
     void releaseGL();
     QWidget* hud_ = nullptr;

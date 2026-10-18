@@ -31,6 +31,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
+#include <QWindow>
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
@@ -1660,6 +1661,7 @@ class MainWindow : public QMainWindow {
             throw std::runtime_error("Cannot create latency directory");
         if (samples <= 0)
             throw std::invalid_argument("--latency-samples must be positive");
+        resize(1920, 1080);
         QTimer::singleShot(600, this, [this] { autostart(); });
         auto* issue = new QTimer(this);
         auto issued = std::make_shared<int>(0);
@@ -1691,6 +1693,10 @@ class MainWindow : public QMainWindow {
                 const QByteArray bytes = out.toUtf8();
                 if (csv.write(bytes) != bytes.size() || !csv.commit())
                     throw std::runtime_error("Latency CSV write failed");
+                QSaveFile metadata(QDir(directory).filePath("latency.json"));
+                const auto data = QJsonDocument(QJsonObject{{"samples", samples}, {"window_width", width()}, {"window_height", height()}, {"scene_width", scene_->width()}, {"scene_height", scene_->height()}, {"dpr", devicePixelRatioF()}, {"density", scene_->airflowDensity}, {"window_exposed", windowHandle() && windowHandle()->isExposed()}, {"scope", "GUI enqueue to worker publication; excludes OS dispatch and next visible frame"}}).toJson();
+                if (!metadata.open(QIODevice::WriteOnly) || metadata.write(data) != data.size() || !metadata.commit())
+                    throw std::runtime_error("Latency metadata write failed");
                 QApplication::exit(0);
             } catch (const std::exception& error) {
                 qCritical("Latency bench failed: %s", error.what());
@@ -1726,30 +1732,38 @@ class MainWindow : public QMainWindow {
         QTimer::singleShot(120000, this, [] { QApplication::exit(5); });
     }
 
-    void bench(const QString& directory, int frames, int width, int height) {
+    void bench(const QString& directory, int frames, int width, int height, bool fullViewport) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create bench directory");
         if (frames <= 0)
             throw std::invalid_argument("--bench-frames must be positive");
         resize(width, height);
+        if (fullViewport) {
+            panelToggle_->setChecked(false);
+            sidePanel_->hide();
+        }
         QElapsedTimer clock;
         clock.start();
         QTimer::singleShot(600, this, [this] { autostart(); });
-        QTimer::singleShot(1000, this, [this] {
-            scene_->renderTimesMs.clear();
-            scene_->renderStartMs.clear();
-            scene_->recordFrameTiming = true;
+        QTimer::singleShot(1000, this, [this, frames] {
+            scene_->beginFrameTiming(static_cast<std::size_t>(frames));
         });
         auto* poll = new QTimer(this);
-        connect(poll, &QTimer::timeout, this, [this, directory, frames, width, height, poll, clock] {
+        auto drain = std::make_shared<QElapsedTimer>();
+        connect(poll, &QTimer::timeout, this, [this, directory, frames, width, height, fullViewport, poll, clock, drain] {
             if (static_cast<int>(scene_->renderTimesMs.size()) < frames)
                 return;
-            scene_->recordFrameTiming = false;
+            scene_->stopFrameTiming();
+            if (!drain->isValid())
+                drain->start();
+            scene_->pollGpuTiming();
+            if (scene_->frameTimingInfo()["pending"].toInt() && drain->elapsed() < 2000)
+                return; // Event-loop polling; never stall the render thread for a query.
             poll->stop();
             try {
                 const auto times = scene_->renderTimesMs;
                 const auto starts = scene_->renderStartMs;
-                if (static_cast<int>(times.size()) < frames || starts.size() != times.size())
+                if (static_cast<int>(times.size()) != frames || starts.size() != times.size() || scene_->gpuTimesMs.size() != times.size())
                     throw std::runtime_error("Bench sample count mismatch");
                 QSaveFile csv(QDir(directory).filePath("frames.csv"));
                 if (!csv.open(QIODevice::WriteOnly))
@@ -1763,6 +1777,15 @@ class MainWindow : public QMainWindow {
                 const QByteArray bytes = out.toUtf8();
                 if (csv.write(bytes) != bytes.size() || !csv.commit())
                     throw std::runtime_error("Bench CSV write failed");
+                QString gpuOut = QStringLiteral("frame,gpu_ms,status\n");
+                for (int i = 0; i < frames; ++i) {
+                    const auto value = scene_->gpuTimesMs[static_cast<std::size_t>(i)];
+                    gpuOut += QStringLiteral("%1,%2,%3\n").arg(i).arg(value ? QString::number(*value, 'f', 6) : QString{}).arg(value ? QStringLiteral("measured") : QStringLiteral("缺失"));
+                }
+                QSaveFile gpuCsv(QDir(directory).filePath("gpu-frames.csv"));
+                const auto gpuBytes = gpuOut.toUtf8();
+                if (!gpuCsv.open(QIODevice::WriteOnly) || gpuCsv.write(gpuBytes) != gpuBytes.size() || !gpuCsv.commit())
+                    throw std::runtime_error("GPU CSV write failed");
                 QJsonObject report{{"frames", frames},
                                    {"scene_width", scene_->width()},
                                    {"scene_height", scene_->height()},
@@ -1772,6 +1795,17 @@ class MainWindow : public QMainWindow {
                                    {"requested_height", height},
                                    {"elapsed_ms", static_cast<double>(clock.elapsed())},
                                    {"opengl_valid", scene_->isValid()},
+                                   {"device_pixel_ratio", scene_->devicePixelRatioF()},
+                                   {"scene_pixel_width", qRound(scene_->width() * scene_->devicePixelRatioF())},
+                                   {"scene_pixel_height", qRound(scene_->height() * scene_->devicePixelRatioF())},
+                                   {"window_exposed", windowHandle() && windowHandle()->isExposed()},
+                                   {"density", scene_->airflowDensity},
+                                   {"full_viewport", fullViewport},
+                                   {"wind_tunnel", scene_->windTunnel},
+                                   {"smoke_only", scene_->smokeOnly},
+                                   {"show_thermal", scene_->showThermal},
+                                   {"show_forces", scene_->showForces},
+                                   {"gpu", scene_->frameTimingInfo()},
                                    {"validation", "unvalidated-current-session"}};
                 QSaveFile file(QDir(directory).filePath("desktop-bench.json"));
                 if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(report).toJson()) < 0 || !file.commit())
@@ -2396,7 +2430,7 @@ int main(int argc, char** argv) {
                 qCritical("--bench-frames and --bench-size must be positive");
                 return 4;
             }
-            window.bench(arguments[bench + 1], frames, width, height);
+            window.bench(arguments[bench + 1], frames, width, height, arguments.contains("--bench-full-viewport"));
         }
         const int shot = arguments.indexOf("--shot");
         if (shot >= 0) {
