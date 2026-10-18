@@ -1083,6 +1083,7 @@ void drawRoad(double position) {
             quad({x, y - .065, .008}, {x + 4, y - .065, .008},
                  {x + 4, y + .065, .008}, {x, y + .065, .008});
         }
+    glEnd();
     // Sparse deterministic aggregate speckles, not a third-party texture.
     glPointSize(1);
     color({.25f, .27f, .28f});
@@ -3437,6 +3438,18 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
             };
             const auto before = scene.grab().toImage();
             require(!before.isNull() && scene.glReady_, "timing QA GL initialization failed");
+            // The desktop first paints the road, then applies --tunnel. A GL
+            // error in that first pass must not poison smoke allocation later.
+            scene.makeCurrent();
+            require(glGetError() == GL_NO_ERROR, "GL error before road transition QA");
+            scene.windTunnel = false;
+            scene.paintGL();
+            require(glGetError() == GL_NO_ERROR, "road pass generated a GL error before tunnel transition");
+            scene.windTunnel = true;
+            scene.paintGL();
+            require(glGetError() == GL_NO_ERROR && scene.smoke_->enhanced && !scene.smoke_->fallback && scene.smoke_->reason.isEmpty(),
+                    "road-to-tunnel transition degraded smoke without a resize");
+            scene.doneCurrent();
             const auto accepted = scene.state;
             const auto camera = scene.cameraState();
             scene.beginFrameTiming(16);
@@ -3502,7 +3515,7 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
             drain(scene);
             require(aligned(scene, 4) && scene.frameTimingInfo()["supported"] == timing["supported"], "timer resource recreation failed");
             QSaveFile file(directory.filePath("timing.json"));
-            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"samplesAligned", true}, {"restartIsolated", true}, {"unsupportedMissing", true}, {"resourcesReleased", true}, {"pixelsUnchanged", pixelsUnchanged}, {"native", timing}, {"injectedUnsupported", missing}, {"scope", "native correctness QA; grab/readback timings are not performance evidence"}}).toJson();
+            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"roadTunnelTransition", true}, {"samplesAligned", true}, {"restartIsolated", true}, {"unsupportedMissing", true}, {"resourcesReleased", true}, {"pixelsUnchanged", pixelsUnchanged}, {"native", timing}, {"injectedUnsupported", missing}, {"scope", "native correctness QA; grab/readback timings are not performance evidence"}}).toJson();
             require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "timing report write failed");
             QApplication::exit(0);
         } catch (const std::exception& error) {

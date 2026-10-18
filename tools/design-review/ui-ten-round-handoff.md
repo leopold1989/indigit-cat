@@ -47,3 +47,9 @@ R5 辅助审查 F4：遗漏的纯压力测试仍把 v1 正向匹配当前壳，�
 R8 测量边界：`paired.qt_native` 原生双 GL/导出/关闭流程 2.86 s，不是帧时间验收。最终固定三次 paintGL 门槛仍针对主窗口；双视图尺寸与原生错误检查另列。原双车 CTest 包装器每次递归覆盖旧输出，现改为唯一目录并保留退出码/日志，没有删除旧失败文件。
 
 R10a：增加每视口独占的 8 槽 GPU 查询环，仅 opt-in 采样；仅在 `isResultAvailable()` 为真时取值，不调用 glFinish；CPU/GPU 以帧号对齐，换代采样拒绝旧结果，未支持/未就绪保留 null/“缺失”。GPU 范围是 paintGL 内 OpenGL 指令，排除子 HUD、窗口合成、呈现与 OS 输入。真实查询、注入不支持、重启、实际 GL 查询释放/重建、前后像素不变的原生回归通过（`build/tunnel-qt/timing-0eab27608f1d/timing.json`）。构建、全套 **202/202 CTest**（151.84 s）、全树格式与 diff-check 退出 0。新 `tools/perf/measure-display.ps1` 固定三次 600 帧/三次 1000 反馈，另跑一次全视口压力测量；本段尚不宣称这些性能采集已完成。Qt 查询行为依据 [官方 Qt 6.8 文档](https://doc.qt.io/qt-6.8/qopengltimerquery.html)。
+
+R10b / 性能阻断与道路修复：`e14e9e9` 首次最终测量保存在 `build/ui-optimization/final-performance/`。普通视口 CPU P95 4.054 / 4.010 / 3.841 ms，折叠侧栏后的 1862×824 视口 P95 **44.053 ms（失败）**，脚本因此未执行反馈测量。后续诊断证实普通视口已经降级为备用线条，不能用上述低值宣布完整烟流达标。R1–R9 的单次数字也没有逐帧增强烟流证明，只保留为历史 CPU 诊断。
+
+根因是基线 `drawRoad()` 道路虚线的 `glBegin(GL_QUADS)` 缺少配对 `glEnd()`，初始道路帧产生 GL_INVALID_OPERATION；主窗口显示后才应用 `--tunnel`，残留错误被下一帧纹理分配检查捕获，导致烟流降级。折叠侧栏引起尺寸改变，恰好触发资源重建，恢复完整烟流并暴露实际几何生成开销。临时分段诊断 `diagnostic-01` 至 `diagnostic-08` 和源码差异均保留；诊断代码已移除。修复只补齐道路图元结束，不清除或忽略错误。
+
+新增道路→风洞、不经过 resize 的原生回归，先失败（`r10-road-red-test.log` / `timing-16e8990b03f9/error.txt`），补齐后 timing / presentation / lifecycle / paired 4/4 通过（`r10-road-tests.log`）。完整烟流性能问题仍待下一有界改动与重测，不因这次功能回归通过而记作性能通过。
