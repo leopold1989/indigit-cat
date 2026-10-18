@@ -25,7 +25,13 @@ int main() {
         check(p::integrate(f).forceN.z == -50);
         check(!p::matches(f, vehicle::display::BodyProfile::Coupe, false));
         check(!p::matches(f, vehicle::display::BodyProfile::Fastback, true));
-        check(p::matches(f, vehicle::display::BodyProfile::Fastback, false));
+        check(!p::matches(f, vehicle::display::BodyProfile::Fastback, false));
+        auto currentGeometry = f; // independent synthetic v2 fixture, not relabelled source data
+        currentGeometry.geometryVersion = "modular-body-2";
+        check(p::matches(currentGeometry, vehicle::display::BodyProfile::Fastback, false));
+        check(!p::matches(currentGeometry, vehicle::display::BodyProfile::Coupe, false));
+        check(!p::matches(currentGeometry, vehicle::display::BodyProfile::Fastback, true));
+        check(p::integrate(currentGeometry).forceN == p::integrate(f).forceN);
         const auto rejects = [&](auto edit) {
             auto bad = f;
             edit(bad);

@@ -36,3 +36,5 @@ R3 单次诊断：`r03/perf/` 完整 600 帧与完成 JSON，CPU P50 1.417 ms、
 R3 辅助审查追加修正：压力动作改两行、长分组标题简化并保留 tooltip、侧栏长文本按可见宽度换行，动态状态 tooltip 移到最终状态设置之后。新增“整段告警左右边界都在可见宽度内”回归先失败后通过，`r03-followup/layout/warning-details.png` 已人工查看确认完整可读；构建/布局回归/全树格式/diff-check 退出 0。动态 tooltip 另增加原有动态原生自检断言，尚待最终运行该入口。
 
 动态原生入口补验完成：`--dynamic-smoke-config tests/data/dynamic-d1.json --smoke-dir build/ui-optimization/r03-followup/dynamic` 退出 0，动态 tooltip 断言及导入、暂停、单步、重置、封存失败/完成路径均通过；原件/JSON 在该目录。R5 版本升级只更改显示面元适用身份，原始 v1 数据不可简单改标签冒充适配，需要数据来源重新提供匹配几何的面元。
+
+R5 辅助审查 F4：遗漏的纯压力测试仍把 v1 正向匹配当前壳，实际运行失败，原件 `r05/old-version-test.log`。保留全部 v1 积分/力矩/非法输入测试及原精度门槛，将版本适用性明确为 v1 拒绝 + 独立合成 v2 接受，并增加 v2 错车型/内部壳拒绝与积分不随身份变化检查。补跑纯积分、Qt 事务、外壳包络 3/3 通过（`r05/version-test.log`），构建/格式/diff-check 退出 0；未删除或禁用测试。
