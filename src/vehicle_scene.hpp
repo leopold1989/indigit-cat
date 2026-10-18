@@ -50,6 +50,7 @@ class VehicleScene : public QOpenGLWidget {
     std::optional<vehicle::display::scientific::Color> pressureFaceColor(std::size_t face);
 
     bool windTunnel = false; // display mode only; accepted solver state unchanged
+    bool smokeOnly = false;  // isolate smoke; retain its original obstacles and input data
     int airflowDensity = 1;  // bounded display density, never a physical input
     double crossWindMps = 0; // frozen body +Y air input (flat-road layer)
     bool mappedFlow = false; // use signed mapped relativeX/Y, never its norm

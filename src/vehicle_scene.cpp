@@ -1026,8 +1026,10 @@ void drawSky(bool tunnel) {
     glVertex2d(1, -.30);
     glVertex2d(-1, -.30);
     glColor3f(tunnel ? .065f : .52f, tunnel ? .085f : .63f, tunnel ? .11f : .75f);
-    glVertex2d(1, -.28);
-    glVertex2d(-1, -.28);
+    // Keep the upper quad wound around its perimeter. The old crossed
+    // vertices left a triangular hole showing the clear color through it.
+    glVertex2d(-1, -.30);
+    glVertex2d(1, -.30);
     glColor3f(tunnel ? .020f : .16f, tunnel ? .033f : .31f, tunnel ? .050f : .49f);
     glVertex2d(1, 1);
     glVertex2d(-1, 1);
@@ -1212,7 +1214,7 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
     glEnd();
     glDisable(GL_LIGHTING);
     glLineWidth(1);
-    color({.13f, .19f, .26f});
+    color({.072f, .097f, .125f});
     glBegin(GL_LINES);
     for (int i = -7; i <= 7; ++i) {
         vertex({static_cast<double>(i), -3.4, .003});
@@ -1887,7 +1889,7 @@ void VehicleScene::drawPressure() const {
     functions->glUseProgram(static_cast<GLuint>(program));
 }
 QRect VehicleScene::powerInspectorRect() const {
-    if (!showPowerInspector || width() < 760 || height() < 420)
+    if (!showPowerInspector || (windTunnel && smokeOnly) || width() < 760 || height() < 420)
         return {};
     const int h = std::min(static_cast<int>(height() * .42), height() - 254);
     return QRect(width() - width() / 3 - 14, 94, width() / 3, h);
@@ -2082,8 +2084,8 @@ void main() {
     float n = depthPlanes.x, f = depthPlanes.y;
     float sceneDistance = 2.0 * n * f / (f + n - zNdc * (f - n));
     float depthFade = clamp((sceneDistance - smokeDistance) / 0.10, 0.0, 1.0);
-    float a = smokeData.z * mask * depthFade;
-    gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * a, a);
+    float a = min(0.85, smokeData.z * 2.15 * mask * depthFade);
+    gl_FragColor = vec4(vec3(0.82, 0.94, 1.0) * a, a);
 }
 )";
         const GLuint vs = f->glCreateShader(GL_VERTEX_SHADER), fs = f->glCreateShader(GL_FRAGMENT_SHADER);
@@ -2291,6 +2293,14 @@ void main() {
         const Vec up = unit({model[1], model[5], model[9]});
         const Vec view = unit({model[2], model[6], model[10]});
         const auto point = [](const auto& s) { return Vec{s.center.x, s.center.y, s.center.z}; };
+        // Appearance stays within the already checked geometric support. No
+        // center, phase, source identity, obstacle or cache contract changes.
+        const auto widthFactor = [](const auto& sample) {
+            return .76 + .08 * (sample.nozzle / 9) + .025 * (sample.nozzle % 3);
+        };
+        const auto opacity = [](const auto& sample) {
+            return sample.opacity * (.82 + .09 * (sample.nozzle / 9) + .035 * (sample.nozzle % 4));
+        };
         const auto append = [&](Vec p, float u, float v, double alpha, bool puff) {
             vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), u, v,
                                 static_cast<float>(alpha), puff ? 1.f : 0.f});
@@ -2313,19 +2323,20 @@ void main() {
                     side = up - tangent * dot(up, tangent);
                 if (dot(side, side) < 1e-12)
                     side = right - tangent * dot(right, tangent);
-                return unit(side) * geometry.samples[i].halfWidthM;
+                return unit(side) * (geometry.samples[i].halfWidthM * widthFactor(geometry.samples[i]));
             };
             for (std::size_t i = ribbon.first + 1; i < ribbon.first + ribbon.count; ++i) {
                 const auto& a = geometry.samples[i - 1];
                 const auto& b = geometry.samples[i];
                 const auto sa = spread(i - 1), sb = spread(i);
-                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb, a.opacity, b.opacity, false, a.stableId);
+                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb, opacity(a), opacity(b), false, a.stableId);
             }
         }
         for (const auto& puff : geometry.puffs) {
-            const Vec center = point(puff), r = right * puff.halfWidthM, u = up * puff.halfWidthM;
+            const double halfWidth = puff.halfWidthM * widthFactor(puff);
+            const Vec center = point(puff), r = right * halfWidth, u = up * halfWidth;
             quad(center - r - u, center - r + u, center + r + u, center + r - u,
-                 puff.opacity, puff.opacity, true, puff.stableId);
+                 opacity(puff), opacity(puff), true, puff.stableId);
         }
     }
 };
@@ -2406,7 +2417,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
             const auto& faces = neutralShellGeometry(bodyProfile);
 #endif
             for (std::size_t i = 0; i < faces.size(); ++i)
-                if (showStructure || faces[i].window)
+                if (!smokeOnly && (showStructure || faces[i].window))
                     r.queue.push_back({distance(faces[i].center), i, &faces[i], 0, faces[i].window ? 1 : 2});
             for (std::size_t i = 0; i < r.quadIds.size(); ++i) {
                 Vec center{};
@@ -3435,6 +3446,7 @@ void VehicleScene::paintGL() {
                                                                               : 0;
     const double relativeTravel = s.positionM - windMps * s.timeS;
     const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody, bodyProfile};
+    const bool isolateSmoke = windTunnel && smokeOnly;
     if (smoke_) {
         smoke_->enhanced = false;
         smoke_->enhancedDraws = smoke_->legacyDraws = 0;
@@ -3539,60 +3551,63 @@ void VehicleScene::paintGL() {
     glPushMatrix();
     glRotated(-angle * 180 / pi, 0, 1, 0);
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
-    if (windTunnel)
-        drawTunnel(flow);
-    else
+    if (windTunnel) {
+        if (!isolateSmoke)
+            drawTunnel(flow);
+    } else
         drawRoad(validMotion ? s.positionM : 0);
     glDisable(GL_FOG);
     updateTrail();
     if (validMotion && !windTunnel)
         drawTrail();
     const double halfTrack = neutralBody ? vehicle::display::neutralWheelY : wheelY;
-    drawContactShadows(halfTrack);
     using Cache = RenderCache;
-    if (showStructure) {
-        glPushMatrix();
-        if (neutralBody)
-            glScaled(1, halfTrack / wheelY, 1);
-        renderCache_->call(electric ? Cache::EvStructure : ext && ext->gearIndexApplicable ? Cache::AwdStructure
-                                                                                           : Cache::RwdStructure);
-        if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK)) {
-            material(temperatureColor(ext->engineTemperatureK, true), 52);
-            renderCache_->call(Cache::Heat);
-        }
-        glPopMatrix();
-    }
-    renderCache_->call(Cache::Cabin);
-    for (std::size_t axle = 0; axle < 2; ++axle) {
-        const double x = axle == 0 ? wheelX : -wheelX;
-        const double angle = validMotion ? (ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad) : 0;
-        for (double y : {-halfTrack, halfTrack}) {
+    if (!isolateSmoke) {
+        drawContactShadows(halfTrack);
+        if (showStructure) {
             glPushMatrix();
-            glTranslated(x, y, wheelZ);
-            // Front road-wheel steering visualization (B2); caliper rotates
-            // with the knuckle but not with wheel spin.
-            if (axle == 0 && ext && std::isfinite(ext->steerAngleRad))
-                glRotated(ext->steerAngleRad * 180 / pi, 0, 0, 1);
-            renderCache_->call(Cache::Caliper);
-            if (std::isfinite(angle))
-                glRotated(std::remainder(angle, 2 * pi) * 180 / pi, 0, 1, 0);
-            renderCache_->call(Cache::Wheel);
+            if (neutralBody)
+                glScaled(1, halfTrack / wheelY, 1);
+            renderCache_->call(electric ? Cache::EvStructure : ext && ext->gearIndexApplicable ? Cache::AwdStructure
+                                                                                               : Cache::RwdStructure);
+            if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK)) {
+                material(temperatureColor(ext->engineTemperatureK, true), 52);
+                renderCache_->call(Cache::Heat);
+            }
             glPopMatrix();
         }
-    }
-    renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile);
+        renderCache_->call(Cache::Cabin);
+        for (std::size_t axle = 0; axle < 2; ++axle) {
+            const double x = axle == 0 ? wheelX : -wheelX;
+            const double angle = validMotion ? (ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad) : 0;
+            for (double y : {-halfTrack, halfTrack}) {
+                glPushMatrix();
+                glTranslated(x, y, wheelZ);
+                // Front road-wheel steering visualization (B2); caliper rotates
+                // with the knuckle but not with wheel spin.
+                if (axle == 0 && ext && std::isfinite(ext->steerAngleRad))
+                    glRotated(ext->steerAngleRad * 180 / pi, 0, 0, 1);
+                renderCache_->call(Cache::Caliper);
+                if (std::isfinite(angle))
+                    glRotated(std::remainder(angle, 2 * pi) * 180 / pi, 0, 1, 0);
+                renderCache_->call(Cache::Wheel);
+                glPopMatrix();
+            }
+        }
+        renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
-    renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
-                                                                                               : Cache::Trim);
+        renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
+                                                                                                   : Cache::Trim);
 #else
-    renderCache_->call(Cache::profileTrim(bodyProfile, electric));
+        renderCache_->call(Cache::profileTrim(bodyProfile, electric));
 #endif
-    if (showThermal && ext) {
-        for (std::size_t axle = 0; axle < 2; ++axle)
-            for (double y : {-halfTrack, halfTrack})
-                drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
-        if (!electric && validMotion && ext->engineThermalAndBoostSupported)
-            drawEngineThermal(s.timeS, ext->engineTemperatureK);
+        if (showThermal && ext) {
+            for (std::size_t axle = 0; axle < 2; ++axle)
+                for (double y : {-halfTrack, halfTrack})
+                    drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
+            if (!electric && validMotion && ext->engineThermalAndBoostSupported)
+                drawEngineThermal(s.timeS, ext->engineTemperatureK);
+        }
     }
     if (!validMotion) {
         renderCache_->flowSegments.clear();
@@ -3600,7 +3615,7 @@ void VehicleScene::paintGL() {
         renderCache_->lastFlow.reset();
     }
     const bool handled = windTunnel && showAirflow && validMotion && drawSmoke(flow);
-    if (!handled)
+    if (!handled && !isolateSmoke)
         renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile, false);
     if (showAirflow && validMotion) {
         auto legacyFlow = flow;
@@ -3622,12 +3637,13 @@ void VehicleScene::paintGL() {
             }
         }
     }
-    drawPressure();
+    if (!isolateSmoke)
+        drawPressure();
     // Force glyphs are intentional overlays: no hidden/false contact positions,
     // invented vectors, or ordinary arrows representing shaft torque.
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
-    if (validMotion)
+    if (validMotion && !isolateSmoke)
         for (const auto& f : forces(s, ext))
             drawForce(f);
     glPopMatrix();
@@ -3636,15 +3652,17 @@ void VehicleScene::paintGL() {
     glDisable(GL_FOG);
     glDisable(GL_COLOR_MATERIAL);
     glDisable(GL_NORMALIZE);
-    drawPowerInspector();
+    if (!isolateSmoke)
+        drawPowerInspector();
     std::array<GLdouble, 16> modelCopy{}, projectionCopy{};
     std::copy_n(model, 16, modelCopy.begin());
     std::copy_n(projection, 16, projectionCopy.begin());
     auto* overlay = static_cast<HudOverlay*>(hud_);
     overlay->setGeometry(rect());
     overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy](QPainter& painter) {
-        drawHud(painter, width(), height(), s, ext, electric, showThermal, showAirflow,
-                showStructure, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure);
+        const bool isolated = windTunnel && smokeOnly;
+        drawHud(painter, width(), height(), s, ext, electric, showThermal && !isolated, showAirflow,
+                showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated);
         if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
             if (pressure_ && showPressure && (width() < 650 || height() < 580)) {
                 // Keep failure identity and actual reason visible in the compact
@@ -3673,7 +3691,8 @@ void VehicleScene::paintGL() {
             painter.drawText(r.adjusted(8, 0, -4, -r.height() + 24), Qt::AlignVCenter, electric ? QStringLiteral("共享电驱组件 / assumed") : QStringLiteral("共享动力总成 / assumed"));
             painter.restore();
         }
-        drawPressureLegend(painter);
+        if (!(windTunnel && smokeOnly))
+            drawPressureLegend(painter);
     };
     overlay->raise();
     overlay->show();

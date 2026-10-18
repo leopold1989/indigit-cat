@@ -718,6 +718,10 @@ class MainWindow : public QMainWindow {
         flowDensity_->setToolTip(QStringLiteral("仅显示密度，不改变动力学气动力或 CFD 网格"));
         viewToggles->addWidget(flowDensity_);
         auto* air = new QCheckBox(QStringLiteral("气流"));
+        auto* smokeOnly = new QCheckBox(QStringLiteral("仅烟雾"));
+        smokeOnly->setObjectName("smokeOnly");
+        smokeOnly->setToolTip(QStringLiteral("切换到风洞，隐藏车体、网格、热图和压力覆盖；保留原避碰几何与压力数据。仅改变显示，不是 CFD。"));
+        viewToggles->addWidget(smokeOnly);
         auto* thermal = new QCheckBox(QStringLiteral("热图"));
         auto* structure = new QCheckBox(QStringLiteral("结构透视"));
         auto* inspector = new QCheckBox(QStringLiteral("内部观察窗"));
@@ -765,6 +769,22 @@ class MainWindow : public QMainWindow {
         scene_->setObjectName("mainViewport");
         scene_->setMinimumSize(280, 160);
         scene_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        connect(smokeOnly, &QCheckBox::toggled, this, [this, air](bool enabled) {
+            if (enabled) {
+                sceneMode_->setCurrentIndex(1);
+                air->setChecked(true);
+            }
+            scene_->smokeOnly = enabled;
+            scene_->update();
+        });
+        connect(sceneMode_, &QComboBox::currentIndexChanged, this, [smokeOnly](int mode) {
+            if (mode == 0)
+                smokeOnly->setChecked(false);
+        });
+        connect(air, &QCheckBox::toggled, this, [smokeOnly](bool enabled) {
+            if (!enabled)
+                smokeOnly->setChecked(false);
+        });
         connect(bodyProfile_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->bodyProfile = static_cast<vehicle::display::BodyProfile>(index);
             scene_->clearPressure(QStringLiteral("局部压力：外壳已切换，需重新导入"));
@@ -1439,6 +1459,27 @@ class MainWindow : public QMainWindow {
                         panelToggle_->click();
                     }
                 }
+                auto* smokeOnly = findChild<QCheckBox*>(QStringLiteral("smokeOnly"));
+                bool smokeOnlyPreservesState = false;
+                if (smokeOnly) {
+                    const auto accepted = session_->snapshot();
+                    const auto camera = scene_->cameraState();
+                    const auto pressure = scene_->pressureSummary();
+                    const auto before = scene_->grab().toImage();
+                    smokeOnly->click();
+                    settle();
+                    const auto isolated = scene_->grab().toImage();
+                    if (!isolated.save(QDir(directory).filePath("smoke-only.png")))
+                        throw std::runtime_error("Smoke-only screenshot failed");
+                    smokeOnly->click();
+                    settle();
+                    const auto restored = scene_->grab().toImage();
+                    smokeOnlyPreservesState = isolated != before && restored == before &&
+                                              session_->snapshot().timeS == accepted.timeS &&
+                                              session_->snapshot().positionM == accepted.positionM &&
+                                              scene_->cameraState() == camera && scene_->pressureSummary() == pressure;
+                }
+                passed = passed && smokeOnlyPreservesState;
                 QSaveFile file(QDir(directory).filePath("ui-layout.json"));
                 const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"validation", "unvalidated"}}).toJson();
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
