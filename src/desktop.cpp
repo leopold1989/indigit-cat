@@ -506,6 +506,15 @@ class MainWindow : public QMainWindow {
         validation->setObjectName("validationBadge");
         brand->addWidget(validation);
         layout->addLayout(brand);
+        auto* summaryRow = new QHBoxLayout;
+        auto* summary = new QLabel(QStringLiteral("未验证 / 非 CFD · 整车下压力 / Cp / 实车数据：缺失"));
+        summary->setObjectName("validationSummary");
+        summaryRow->addWidget(summary, 1);
+        auto* details = new QPushButton(QStringLiteral("详情"));
+        details->setObjectName("validationDetails");
+        details->setToolTip(QStringLiteral("展开完整模型假设、限制与当前冻结配置；不改变实验。"));
+        summaryRow->addWidget(details);
+        layout->addLayout(summaryRow);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* warning = new QLabel(QStringLiteral("默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
 #else
@@ -525,6 +534,8 @@ class MainWindow : public QMainWindow {
         notice_->setWordWrap(true);
         notice_->setObjectName("notice");
         notice_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        notice_->hide();
+        layout->addWidget(notice_);
 
         auto* body = new QSplitter(Qt::Horizontal);
         bodySplitter_ = body;
@@ -553,9 +564,14 @@ class MainWindow : public QMainWindow {
         sidePanel_->addTab(dataScroll, QStringLiteral("数据 / 压力"));
         body->addWidget(sidePanel_);
         connect(panelToggle_, &QPushButton::toggled, sidePanel_, &QWidget::setVisible);
+        connect(details, &QPushButton::clicked, this, [this, dataScroll] {
+            panelToggle_->setChecked(true);
+            sidePanel_->setCurrentIndex(1);
+            dataScroll->ensureWidgetVisible(warning_);
+            warning_->setFocus();
+        });
         data->addWidget(warning);
         data->addWidget(frozen_);
-        data->addWidget(notice_);
         auto* group = new QGroupBox(QStringLiteral("新实验配置 · SI 单位"));
         auto* groupLayout = new QVBoxLayout(group);
         auto* parameterTabs = new QTabWidget;
@@ -1423,6 +1439,7 @@ class MainWindow : public QMainWindow {
                 scene_->showThermal = false;
                 QJsonArray frames;
                 bool passed = true;
+                bool detailsAccessible = false, noticeVisible = false;
                 for (const QSize size : {QSize(900, 495), QSize(1200, 800), QSize(1920, 1080)}) {
                     resize(size);
                     settle();
@@ -1457,6 +1474,32 @@ class MainWindow : public QMainWindow {
                         passed = passed && controls && pressureReadout_->isVisible();
                         sidePanel_->setCurrentIndex(0);
                         panelToggle_->click();
+                        if (auto* details = findChild<QPushButton*>(QStringLiteral("validationDetails"))) {
+                            details->click();
+                            settle();
+                            detailsAccessible = sidePanel_->isVisible() && sidePanel_->currentIndex() == 1 &&
+                                                warning_->text() == demoWarning_ && !frozen_->text().isEmpty() &&
+                                                scene_->height() >= size.height() * .4;
+                            if (!grab().save(QDir(directory).filePath("warning-details.png")))
+                                throw std::runtime_error("Warning details screenshot failed");
+                            panelToggle_->click();
+                        }
+                        const auto rejectedPath = QDir(directory).filePath("invalid-import.json");
+                        QSaveFile rejected(rejectedPath);
+                        if (!rejected.open(QIODevice::WriteOnly) || rejected.write("{invalid") != 8 || !rejected.commit())
+                            throw std::runtime_error("Rejected import fixture write failed");
+                        const auto beforeImport = session_->snapshot();
+                        const bool rejectedImport = !loadDynamic(rejectedPath);
+                        refresh();
+                        settle();
+                        noticeVisible = rejectedImport && !sidePanel_->isVisible() && notice_->isVisible() &&
+                                        notice_->text().contains(QStringLiteral("导入失败 / 旧会话保持")) &&
+                                        session_->snapshot().timeS == beforeImport.timeS && session_->snapshot().positionM == beforeImport.positionM &&
+                                        rect().contains(QRect(notice_->mapTo(this, QPoint{}), notice_->size()));
+                        if (!grab().save(QDir(directory).filePath("invalid-import-visible.png")))
+                            throw std::runtime_error("Import notice screenshot failed");
+                        notice_->clear();
+                        refresh();
                     }
                 }
                 auto* smokeOnly = findChild<QCheckBox*>(QStringLiteral("smokeOnly"));
@@ -1479,9 +1522,9 @@ class MainWindow : public QMainWindow {
                                               session_->snapshot().positionM == accepted.positionM &&
                                               scene_->cameraState() == camera && scene_->pressureSummary() == pressure;
                 }
-                passed = passed && smokeOnlyPreservesState;
+                passed = passed && smokeOnlyPreservesState && detailsAccessible && noticeVisible;
                 QSaveFile file(QDir(directory).filePath("ui-layout.json"));
-                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"validation", "unvalidated"}}).toJson();
+                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"validation", "unvalidated"}}).toJson();
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
                     throw std::runtime_error("UI QA JSON write failed");
                 QApplication::exit(passed ? 0 : 4);
@@ -1929,6 +1972,7 @@ class MainWindow : public QMainWindow {
         warning_->setText(session_->isDynamic()
                               ? QStringLiteral("显式合成动态后驱 / 固定挡；参数来源按原件逐组声明 assumed / estimated，端口为数值推导。unvalidated、固定质量、化学能不闭合；发动机热 / boost 不支持。中性车身非厂家 CAD，气流不是 CFD；不使用演示 AWD / 8 挡动力。")
                               : demoWarning_);
+        notice_->setVisible(!notice_->text().isEmpty());
         scene_->update();
         plot_->append(state, frame.extended, !scene_->electric && frame.extended && frame.extended->engineThermalAndBoostSupported);
         bodyGroup_->setEnabled(!session_->isDynamic() && state.status == RunStatus::Ready);
@@ -2014,6 +2058,7 @@ class MainWindow : public QMainWindow {
                              .arg(names[static_cast<int>(state.status)])
                              .arg(frame.extended ? QStringLiteral("纵向滑移与热状态") : QStringLiteral("旧版直线"))
                              .arg(computeRatio_, 0, 'f', 2));
+        status_->setToolTip(status_->text());
         if (frame.dynamic) {
             const auto& d = *frame.dynamic;
             const auto& c = session_->dynamicConfig();

@@ -1381,19 +1381,21 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
              bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection, bool inspector, bool pressure) {
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
-    font.setPointSizeF(9);
+    font.setPointSizeF(10);
     p.setFont(font);
-    if (pressure && (w < 650 || h < 580)) {
+    if (w < 650 || h < 460 || (pressure && h < 580)) {
         namespace ui = vehicle::desktop::tokens;
         p.save();
-        p.setClipRect(QRect(12, 12, std::max(1, w - 24), std::max(1, std::min(92, h - 156))));
-        p.fillRect(QRect(12, 12, std::max(1, w - 24), 92), ui::hudBackground.color());
+        p.setClipRect(QRect(12, 12, std::max(1, w - 24), 78));
+        p.fillRect(QRect(12, 12, std::max(1, w - 24), 78), ui::hudBackground.color());
         p.setPen(ui::hudText.color());
         p.drawText(20, 32, statusText(s.status) + QStringLiteral(" | %1 km/h | t=%2 s").arg(s.speedMps * 3.6, 0, 'g', 5).arg(s.timeS, 0, 'g', 5));
         p.setPen(ui::hudWarning.color());
-        p.drawText(20, 53, QStringLiteral("Airflow schematic / NOT CFD | pressure unvalidated / Cp missing"));
-        p.drawText(20, 74, QStringLiteral("Full source and F / M: pressure panel"));
-        p.drawText(20, 95, QStringLiteral("Focus viewport: R reset / 1-6 views / arrows / +/-"));
+        p.drawText(20, 55, QStringLiteral("未验证 / 非 CFD · 下压力 / Cp：缺失"));
+        p.setPen(validMotion ? ui::hudText.color() : QColor("#ff867a"));
+        const auto detail = validMotion ? QStringLiteral("受力 / 热 / 压力 / 模型限制 → 数据侧栏")
+                                        : QStringLiteral("无效运动输入：气流与力箭头已隐藏");
+        p.drawText(20, 78, p.fontMetrics().elidedText(detail, Qt::ElideRight, w - 40));
         p.restore();
         return;
     }
@@ -3643,7 +3645,7 @@ void VehicleScene::paintGL() {
     // invented vectors, or ordinary arrows representing shaft torque.
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
-    if (validMotion && !isolateSmoke)
+    if (validMotion && !isolateSmoke && width() >= 650 && height() >= 460)
         for (const auto& f : forces(s, ext))
             drawForce(f);
     glPopMatrix();
