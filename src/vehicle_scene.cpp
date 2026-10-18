@@ -81,10 +81,10 @@ struct Color {
     float r, g, b, a = 1;
 };
 constexpr Color blue{0.062f, 0.235f, 0.520f};   // metallic paint base
-constexpr Color neutralPaint{.34f, .36f, .38f}; // assumed matte titanium grey
+constexpr Color neutralPaint{.40f, .43f, .46f}; // assumed satin titanium, display only
 constexpr Color dark{0.035f, 0.046f, 0.060f};
 constexpr Color metal{0.58f, 0.65f, 0.71f};
-constexpr Color glass{0.022f, 0.035f, 0.050f}; // dark tinted glazing
+constexpr Color glass{.085f, .135f, .18f}; // blue-grey glazing, no measured optical model
 void color(Color c) {
     glColor4f(c.r, c.g, c.b, c.a);
 }
@@ -706,7 +706,7 @@ void drawTrim(bool structure) {
 
 void drawWheelGeometry() {
     constexpr auto& profile = vehicle::display::wheelProfile;
-    material({.035f, .041f, .047f}, 8);
+    material({.065f, .073f, .082f}, 16);
     for (std::size_t j = 1; j < profile.size(); ++j) {
         const double dr = profile[j][0] - profile[j - 1][0];
         const double dy = profile[j][1] - profile[j - 1][1];
@@ -734,7 +734,7 @@ void drawWheelGeometry() {
     glEnd();
     glEnable(GL_LIGHTING);
     // Hollow barrel: no solid cylinder front face hiding discs/spoke voids.
-    material({.16f, .20f, .24f});
+    material({.23f, .27f, .31f}, 72);
     glBegin(GL_QUAD_STRIP);
     for (int i = 0; i <= 72; ++i) {
         const double a = 2 * pi * i / 72;
@@ -1624,7 +1624,13 @@ struct VehicleScene::RenderCache {
 #endif
         for (int i = 0; i < 3; ++i) {
             const auto p = static_cast<vehicle::display::BodyProfile>(i);
-            compile(profileBody(p), [&] { material(neutralPaint,42);drawMesh(profileOpaque[i].data(),profileOpaque[i].size()); });
+            compile(profileBody(p), [&] {
+                material(neutralPaint, 88);
+                // A clearcoat-like specular lobe, not a calibrated BRDF.
+                const GLfloat coat[]{.82f, .86f, .90f, 1.f};
+                glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, coat);
+                drawMesh(profileOpaque[i].data(), profileOpaque[i].size());
+            });
             compile(profileTrim(p, false), [p] { drawNeutralTrim(false, p); });
             compile(profileTrim(p, true), [p] { drawNeutralTrim(true, p); });
         }
@@ -3524,19 +3530,27 @@ void VehicleScene::paintGL() {
     GLdouble model[16]{}, projection[16]{};
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
     glGetDoublev(GL_PROJECTION_MATRIX, projection);
-    const GLfloat ambient[]{.24f, .27f, .31f, 1};
-    const GLfloat sun[]{.20f, -.70f, 1.f, 0};
-    const GLfloat sunColor[]{.87f, .90f, .93f, 1};
-    const GLfloat fill[]{.50f, .75f, .35f, 0};
-    const GLfloat fillColor[]{.28f, .41f, .56f, 1};
+    const GLfloat ambient[]{.30f, .32f, .35f, 1};
+    const GLfloat sun[]{.45f, -.65f, 1.f, 0};
+    const GLfloat sunColor[]{.84f, .82f, .79f, 1};
+    const GLfloat fill[]{.35f, .85f, .50f, 0};
+    const GLfloat fillColor[]{.48f, .57f, .68f, 1};
+    const GLfloat rim[]{-.8f, -.15f, .70f, 0};
+    const GLfloat rimColor[]{.38f, .48f, .60f, 1};
     glLightModelfv(GL_LIGHT_MODEL_AMBIENT, ambient);
+    glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_TRUE);
     glLightfv(GL_LIGHT0, GL_POSITION, sun);
     glLightfv(GL_LIGHT0, GL_DIFFUSE, sunColor);
     glLightfv(GL_LIGHT0, GL_SPECULAR, sunColor);
     glLightfv(GL_LIGHT1, GL_POSITION, fill);
     glLightfv(GL_LIGHT1, GL_DIFFUSE, fillColor);
+    glLightfv(GL_LIGHT1, GL_SPECULAR, fillColor);
+    glLightfv(GL_LIGHT2, GL_POSITION, rim);
+    glLightfv(GL_LIGHT2, GL_DIFFUSE, rimColor);
+    glLightfv(GL_LIGHT2, GL_SPECULAR, rimColor);
     glEnable(GL_LIGHT0);
     glEnable(GL_LIGHT1);
+    glEnable(GL_LIGHT2);
     glEnable(GL_LIGHTING);
     const GLfloat fog[]{.66f, .74f, .80f, 1};
     glFogi(GL_FOG_MODE, GL_LINEAR);
