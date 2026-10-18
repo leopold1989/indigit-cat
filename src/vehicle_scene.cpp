@@ -1817,16 +1817,16 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
     namespace ui = vehicle::desktop::tokens;
     painter.save();
     const int margin = ui::hudMargin;
-    const QRect box(margin, height() - 132, std::max(1, width() - 2 * margin), 120);
+    const QRect box(margin, height() - 132, std::max(1, std::min(560, width() - 2 * margin)), 120);
     painter.setClipRect(box);
     painter.fillRect(box, ui::hudBackground.color());
     painter.setPen(ui::hudText.color());
     const QRect title = box.adjusted(8, 3, -8, -96);
-    painter.drawText(title, Qt::AlignVCenter, QStringLiteral("Local gauge pressure / Pa | static / unvalidated"));
+    painter.drawText(title, Qt::AlignVCenter, QStringLiteral("局部差压 / Pa · 静态 / 未验证"));
     painter.setPen(ui::hudWarning.color());
-    const QString range = pressureScale_.constant()     ? QStringLiteral("Constant %1 Pa | neutral / no variation").arg(pressureScale_.minimum, 0, 'g', 6)
-                          : pressureScale_.zeroCentered ? QStringLiteral("Auto (this viewport only) | center = 0 Pa")
-                                                        : QStringLiteral("Auto (this viewport only) | linear / midpoint");
+    const QString range = pressureScale_.constant()     ? QStringLiteral("恒值 %1 Pa · 中性色 / 无变化").arg(pressureScale_.minimum, 0, 'g', 6)
+                          : pressureScale_.zeroCentered ? QStringLiteral("自动范围（仅此视口）· 0 Pa 居中")
+                                                        : QStringLiteral("自动范围（仅此视口）· 线性 / 中点");
     painter.drawText(box.adjusted(8, 25, -8, -72), Qt::AlignVCenter, range);
     const QRect bar(box.left() + 8, box.top() + 54, std::max(1, box.width() - 16), 10);
     // Sample each logical pixel through the same scale/map used by faces.
@@ -1848,7 +1848,7 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
     }
     painter.setPen(ui::mutedText.color());
     painter.drawText(box.adjusted(8, 90, -8, -3), Qt::AlignVCenter,
-                     QStringLiteral("R/Home reset | 1-6 views | arrows orbit | +/- zoom | assumed LUT"));
+                     QStringLiteral("assumed 色标 · 力 / 力矩 / 来源见数据"));
     painter.restore();
 }
 void VehicleScene::drawPressure() const {

@@ -1542,6 +1542,22 @@ class MainWindow : public QMainWindow {
                         refresh();
                     }
                 }
+                // A synthetic local patch exercises loaded-data preservation;
+                // it is explicitly not vehicle validation or a pressure solve.
+                QJsonObject pressureFixture{{"schema", "vehicle.pressure-surface.v1"}, {"bodyId", "original-fastback"}, {"geometryVersion", "modular-body-2"}, {"coverage", "partial_surface"}, {"frame", "body_display_datum_x_forward_y_left_z_up"}, {"lengthUnit", "m"}, {"pressureUnit", "Pa"}, {"pressureDefinition", "gauge"}, {"gaugeReferencePa", 101325}, {"normalConvention", "solid_outward_winding"}, {"provenance", "assumed"}, {"sourceReference", "synthetic native UI QA patch, not vehicle data"}, {"case", QJsonObject{{"flowXMps", -20}, {"flowYMps", 0}, {"recordedTimeS", 0}, {"roadGrade", 0}}}, {"applicability", "fixed_imported_case_only"}, {"momentReferencePointM", QJsonArray{0, 1, 0}}, {"triangles", QJsonArray{QJsonObject{{"a", QJsonArray{0, 0, 1}}, {"b", QJsonArray{1, 0, 1}}, {"c", QJsonArray{0, 1, 1}}, {"pressurePa", 100}}}}};
+                QSaveFile pressureFile(QDir(directory).filePath("pressure-fixture.json"));
+                const auto pressureBytes = QJsonDocument(pressureFixture).toJson();
+                if (!pressureFile.open(QIODevice::WriteOnly) || pressureFile.write(pressureBytes) != pressureBytes.size() || !pressureFile.commit())
+                    throw std::runtime_error("UI pressure fixture write failed");
+                scene_->importPressure(pressureFile.fileName());
+                settle();
+                const auto faceColor = scene_->pressureFaceColor(0);
+                passed = passed && faceColor.has_value() && grab().save(QDir(directory).filePath("pressure-with-smoke.png"));
+                scene_->showAirflow = false;
+                settle();
+                passed = passed && scene_->pressureFaceColor(0) == faceColor && grab().save(QDir(directory).filePath("pressure-without-smoke.png"));
+                scene_->showAirflow = true;
+                settle();
                 auto* smokeOnly = findChild<QCheckBox*>(QStringLiteral("smokeOnly"));
                 bool smokeOnlyPreservesState = false;
                 if (smokeOnly) {
@@ -1563,6 +1579,8 @@ class MainWindow : public QMainWindow {
                                               scene_->cameraState() == camera && scene_->pressureSummary() == pressure;
                 }
                 passed = passed && smokeOnlyPreservesState && detailsAccessible && noticeVisible;
+                scene_->clearPressure();
+                settle();
                 bool cameraControls = true;
                 const auto cameraInput = session_->snapshot();
                 for (const QString& name : {QStringLiteral("cameraSide"), QStringLiteral("cameraTop"), QStringLiteral("cameraRear"), QStringLiteral("cameraNear"), QStringLiteral("cameraOverview"), QStringLiteral("cameraReset")}) {
