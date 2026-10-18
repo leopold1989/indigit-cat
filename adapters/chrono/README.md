@@ -1,5 +1,7 @@
 # Chrono 多体后端适配器检查（M0 决策门证据）
 
+> 以下 compiled-verified 指 2026-10-11 的独立 MSVC 工程记录，并非当前应用或当前机器复跑。执行前先读 [ENVIRONMENT](../../docs/ENVIRONMENT.md) 的工具路径与 Eigen 身份限制；此目录未接入主应用。
+
 **状态：已编译验证（compiled-verified）；未接入应用（IDynamicsBackend 适配层待开发）。**
 
 目的：为 ARCHITECTURE §12 的 M0 决策门——"Chrono 单车约束/轮胎、Windows 构建"——提供
@@ -18,7 +20,7 @@
 
 ```powershell
 # 构建（MSVC；自动定位 vcvars64）
-.\tools\build-msvc.ps1
+.\tools\build-msvc.ps1 -Component chrono
 
 # 运行（需要 Chrono DLL 目录在 PATH，并设置数据目录）
 Set-Location V:\build-msvc\chrono

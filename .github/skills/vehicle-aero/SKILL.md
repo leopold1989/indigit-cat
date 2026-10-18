@@ -97,12 +97,15 @@ B * v          speed-proportional mechanical losses
 C * v^2        aerodynamic drag = 0.5 * rho * Cd * A * v^2
 ```
 
-Therefore `C = 0.5 * rho * Cd * A`, and `Cd * A = 2 * C / rho`. The aero term is
-the `v^2` coefficient `C`; the rolling term is the `v` coefficient `B`. The repo
-cycle-energy CLI accepts `--road-load A,B,C` in SI (N, N*s/m, N*s^2/m^2), see
-`README.md` and `adapters/cycle/README.md`. Coastdown road-load A/B/C for the
-baseline vehicles are still pending owner download (`docs/BASELINE_PARAMETERS.md`,
-owner action O-004), so no aero term is derived from them yet.
+Only under the explicitly assumed decomposition above is
+`C = 0.5 * rho * Cd * A` and `Cd * A = 2 * C / rho`. A fitted road-load polynomial
+alone does not identify each physical loss term; do not turn its coefficients
+into measured aerodynamic parameters without a justified separation method.
+The cycle-energy CLI consumes total road-load A/B/C in SI
+(N, N*s/m, N*s^2/m^2); see [cycle adapter](../../../adapters/cycle/README.md).
+The EPA test-car original is acquired (O-004); baseline row identity, units,
+coefficient interpretation and permitted use remain unresolved. See
+[baseline status](../../../docs/BASELINE_PARAMETERS.md).
 
 ## 6. Provenance rules
 
@@ -126,10 +129,13 @@ folded into a modified Cd.
 
 ## 8. Project integration
 
-- AeroMap contract is implemented and import-tested (`aero.*` CTest) but not yet
-  wired into a physics step (`docs/PHYSICS_AERO_STATUS.md` section 3). Wiring it
-  in must REPLACE the assumed crosswind side-force proxy
-  `crossWindDragAreaM2`, not add to it (`adapters/aero/README.md`).
+- The six-component importer and opt-in extended planar consumer are implemented.
+  REQ-004 replaces proxy Fx/Fy and applies CG Mz once; it rejects unsupported
+  Fz/Mx/My and attitude domains. Default no-map behavior remains unchanged.
+  Replace `crossWindDragAreaM2` when using the map; never add both force sources.
+  See [current capability limits](../../../docs/PHYSICS_AERO_STATUS.md) and
+  [adapter contract](../../../adapters/aero/README.md). Historical `aero.*` test
+  results do not establish current execution or real-map validation.
 - CFD runs offline to produce the map; it never runs inside a physics step
   (PRD `docs/PRD.md` 5.5, unidirectional coupling).
 - `bodyWrench` (`src/aero.cpp:121-131`) already implements

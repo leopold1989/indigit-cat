@@ -1,5 +1,7 @@
 # 让"另一个模型"自动复核（AGENT_AUTOREVIEW）
 
+> 文档类型：可复制的审查提示与自动化落地建议。仓库当前没有 `.github/prompts/review.prompt.md`；下文 `/review` 是配置该模板后的用法，不是已安装命令。本轮未新建自动化，角色和独立性以 [AGENTS](../AGENTS.md) 为准。
+
 目标：任务执行结束后，**自动/半自动**地用**不同模型家族**的 reviewer 复核改动，而不是让实现者自检。
 本仓库已具备跨模型角色（见 `docs/MODEL_ROUTING.md`）；缺的是"如何触发"。
 

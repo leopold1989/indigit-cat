@@ -1,5 +1,7 @@
 # 外部 CFD 任务通路（WSL2 + OpenFOAM）
 
+> 以下通路证据截至 2026-10-11；本轮未重跑。未接入部分是 CFD 结果 → AeroMap 的生成/质量门和应用任务管理器；已有通用文本导入与受限平面消费见 [adapters/aero](../../adapters/aero/README.md)，不能将两者混同。执行环境先读 [ENVIRONMENT](../../docs/ENVIRONMENT.md)。
+
 **状态：已编译验证（compiled-verified）——通路可执行；未接入应用（任务管理器/气动映射适配层待开发）。**
 
 M0 决策门证据：ARCHITECTURE §12.1 "WSL2/Linux CFD 任务通路"。本目录提供最小可复现通路：
@@ -43,5 +45,5 @@ M0 决策门证据：ARCHITECTURE §12.1 "WSL2/Linux CFD 任务通路"。本目�
 ## 限制
 
 - 质量门仅解析 `Mesh OK` 与单元数，**不是** PRD §7.1 的 CFD 验证（载荷统计/网格收敛未做）。
-- 未实现：任务并发限制、取消语义、场数据引用、气动映射（AeroMap）导入——属 M4 范围。
+- 未实现：任务并发限制、取消语义、场数据引用、CFD 结果到 AeroMap 的生成及质量门——属 M4 范围；通用文本导入器已另行实现。
 - deb 仓库当前为 `2606.0~rc2-1` 打包，`WM_PROJECT_VERSION=v2606`；如需最终 tgz 可后补。

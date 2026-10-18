@@ -1,6 +1,6 @@
 # 数据下载清单（DATA_DOWNLOADS）
 
-清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。初版URL于2026-10-12核实，新增EPA原件实际获取见§2.2。额外分支§4.1/§7的来源/HTTP/数值声明仅合并为候选记录，本次未重做外部核验；Dropbox仍未取得，不能把可访问或来源字符串当模型验证。EPA直链失效时从落点页重新提取。
+清单目的：登记各证据卡所需外部数据的**官方下载 URL**、**仓库存放位置**与**verify 脚本接线说明**。初版URL于2026-10-12核实，新增EPA原件实际获取见§2.2。额外分支§4.1/§7的来源/HTTP/数值声明仅合并为候选记录，本次未重做外部核验；DrivAerNet 的两份 Dropbox CSV 与四份 GitHub 文件已有归档记录（§7），不再列为全部未取得；访问、下载和散列匹配仍不等于身份、许可或模型验证。2026-10-18 只读重算 D3 / DrivAerNet 两份 SHA256SUMS 共 11 项，11/11 匹配，未重做外部核验。EPA直链失效时从落点页重新提取。
 
 存放约定（与 `docs/OWNER_ACTIONS.md` 各 O 项一致）：
 
@@ -125,8 +125,8 @@ Get-FileHash "car-data\epa\test-car-list\24-testcar-2025-05.xlsx" -Algorithm SHA
 .\tools\build.ps1
 ctest --test-dir build -R "physics|lateral|aero"   # 单测例见 .github/copilot-instructions.md
 
-# 4) xlsx → csv 中转（verify 脚本按 CSV 读；Export-Excel 需 ImportExcel 模块，或手工 XLSX→CSV 一次）
-Import-Module ImportExcel   # Install-Module ImportExcel -Scope CurrentUser（离线用可行手工另存 CSV）
+# 4) 转录/中转：按已核准的提取方法与 ENVIRONMENT 工具清单执行，保留原件和输出散列。
+# 旧 ImportExcel 安装示例未登记/验证，不是当前前置；原文保存在整理归档中。
 ```
 
 接线原则：原始文件只进 `car-data/epa/`，verify 脚本读原始件并校验 SHA-256；先核准数据集之间的身份连接及同一试验事件，再按事先批准的规则提取参数。`vehicles.csv` id 不视为 XLSX 的行键，不用参照能耗接近程度选择输入行。原始件和参数集分离，当前 `.params` 缺项保持 `missing`。

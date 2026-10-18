@@ -1,5 +1,7 @@
 # Agent Skills — Numerical, Physics & Delivery
 
+> 文档整理注（2026-10-18）：技能是辅助参考，当前源码/数据状态以 [文档导航](../../docs/README.md) 与项目契约为准。第三方 nuwa 的逐字收录正文保留；其中 COMMUNITY / CONTRIBUTING 链接指原上游社区文件，本仓未随附，不能视为本项目的现成入口。
+
 C++20 vehicle digital-twin 的数值、物理与工程交付 skills。格式遵守开放 SKILL.md 约定；工程交付技能可用于其他仿真和科学可视化项目。末节另列非工程技能（人物/元技能），不参与项目验收与把关。
 
 ## 发现机制（Discovery）

@@ -1,5 +1,7 @@
 # Argonne D3（Downloadable Dynamometer Database）存档说明
 
+> 当前归档范围（2026-10-18 整理）：除页面摘要外，`raw/` 已有 62005011/12/19/21 四个 Extended TXT 与 XLSX summary，见 [下载清单](../../docs/DATA_DOWNLOADS.md) §5；全量仍未齐。下述站点访问、车型覆盖与署名要求是原获取时期记录，本轮未联网重验。2020 Dual Motor 的数值不适用于 US 2024 RWD；署名不是完整用途/再分发批准。
+
 D3 是 Argonne 国家实验室 Advanced Mobility Technology Laboratory (AMTL) 发布的
 实车底盘测功机实测数据库，覆盖约 52 辆车（23 燃油 / 16 纯电 / 13 混动），
 包含时间分辨的测功机工况数据（车速、轮上功率/扭矩、电池功率等），
@@ -10,7 +12,7 @@ D3 是 Argonne 国家实验室 Advanced Mobility Technology Laboratory (AMTL) �
 - 纯电车清单：https://www.anl.gov/taps/electric-vehicle-testing
 - 混动车清单：https://www.anl.gov/taps/hybrid-electric-vehicle-testing
 
-## 为什么没有自动下载数据文件
+## 2026-10-11 自动下载失败记录（历史）
 
 1. `www.anl.gov` 部署了 Cloudflare 挑战页，命令行直接请求会被拦截（浏览器可正常访问）。
 2. 每个车型页面的 “Data and Reports” 区块是一个 **Box.com 嵌入文件夹**
@@ -53,3 +55,11 @@ D3 数据使用必须署名，原文要求：
 署名写入数据来源字段，并保留车型页面 URL 与获取日期。
 
 联系方式：d3info@anl.gov
+
+<!-- doc-organize-legacy-anchors -->
+<details>
+<summary>旧版章节入口（完整原文）</summary>
+
+- <a id="为什么没有自动下载数据文件"></a>[为什么没有自动下载数据文件](../../docs/archive/2026-10-18/original/car-data/argonne-d3/README.md#为什么没有自动下载数据文件)
+
+</details>

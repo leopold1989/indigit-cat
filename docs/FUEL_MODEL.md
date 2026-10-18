@@ -1,5 +1,7 @@
 # 独立燃油模块：REQ-005 / DES-002 S0
 
+> 范围：S0 燃油代数切片的交付记录；正文“未接 Qt/生产 CLI”等限定属于该切片。后续动态接线、记录与 Qt 会话见 [DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md)，不据后续接线改写历史测试结果。
+
 本实现仅为批准的 **S0 std-only 领域模块与合成测试**，不连接 extended、Qt、生产 CLI 或 manifest。所有现实车辆参数仍为 `missing`，不提供 330i 数字；现有默认行为不变。源码为 `include/vehicle/fuel.hpp`、`src/fuel.cpp`，针对性测试为 `tests/fuel_tests.cpp`。
 
 执行成功、来源策略许可和科学验证是三回事：本模块所有可用结果与账本快照均为 `ScientificValidation::Unvalidated`。通过 CTest 不代表整车验证，不关闭 REQ-005 A1–A12 整体，不解除授权数据、方法冻结或 ≤5% 科学门禁。

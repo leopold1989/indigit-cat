@@ -1,8 +1,10 @@
 # 汽车多因素仿真平台架构设计
 
+> 阅读范围（2026-10-18 整理）：本文包含目标架构、已有源码与有日期的独立原型记录。候选接口/依赖不表示已接入；当前能力与执行证据分别见 [文档索引](README.md#模型与工程实现) 和 [NEXT_STEPS](NEXT_STEPS.md)。本轮只核对源码与文档，未构建。
+
 ## 1. 状态与架构目标
 
-本文件描述目标架构及当前原型边界。已落地 C++20 直线降阶 M0 演示，完整科研架构尚未实现。已确认：C++ 开发、Windows 首发且预留 Linux、燃油与纯电车型均纳入首期、科研级多体动力学与离线 CFD、3D 展示技术需比较后推荐。产品范围和验收依据见 [PRD](PRD.md)。
+本文件描述目标架构及当前原型边界。已落地 C++20 纵向与可选线性侧向降阶演示，M0 整体仍待验收，完整科研架构尚未实现。已确认：C++ 开发、Windows 首发且预留 Linux、燃油与纯电车型均纳入首期、科研级多体动力学与离线 CFD、3D 展示技术需比较后推荐。产品范围和验收依据见 [PRD](PRD.md)。
 
 核心目标是让物理模型、求解器、实验数据与显示独立演进；同一实验可以无界面计算、交互显示或离线回放。科研有效性由数据、模型验证与误差分析建立，不能由渲染引擎或求解器品牌替代。
 
@@ -40,11 +42,11 @@
 
 这些目标依赖多数尚未接入；已构建原型使用的例外版本记录如下，其他版本号必须在技术验证后写入清单，而不是在蓝图中任意指定。Qt、VTK、Chrono、OpenFOAM、HDF5 及模型数据均需核查对应版本和使用/分发方式的许可证；进程隔离不自动免除许可义务。
 
-2026-10-11 科学工具链准备进度（固定版本与验证证据见 `tools\versions.json`、`README.md` 科学工具链状态表）：Eigen 3.4.1、GoogleTest 1.18.0、HDF5 1.14.6（MinGW 源码构建）已编译验证；MSVC Build Tools 17.14.41 + MSVC Qt 6.8.3 已安装；VTK 9.7.1 与 Chrono 10.0.0（core+vehicle）以 MSVC 构建并通过官方最小验证——但均未接入应用（MSVC 应用预设与 IDynamicsBackend 适配层待建立）；OpenFOAM v2606 (OpenCFD) 已在 WSL2 Ubuntu 24.04（`D:\wsl\Ubuntu2404`，mirrored 网络）安装并通过 icoFoam cavity 官方教程，任务管理器与路径转换适配器待实现；vcpkg 2026.07.29 固定 baseline（`9e593bb1`）manifest 就绪；LLVM 23.1.3 工具仅作单文件验证使用，仓库尚无 .clang-format 配置。仍然："候选表不应读成现有依赖"对**已接入应用**层面继续成立。
+2026-10-11 科学工具链准备进度（历史快照；原表见[历史 README](archive/2026-10-18/original/README.md)，后续工具身份与限制以 [ENVIRONMENT](ENVIRONMENT.md) 为准）：Eigen 3.4.1、GoogleTest 1.18.0、HDF5 1.14.6（MinGW 源码构建）已编译验证；MSVC Build Tools 17.14.41 + MSVC Qt 6.8.3 已安装；VTK 9.7.1 与 Chrono 10.0.0（core+vehicle）以 MSVC 构建并通过官方最小验证——但均未接入应用（MSVC 应用预设与 IDynamicsBackend 适配层待建立）；OpenFOAM v2606 (OpenCFD) 已在 WSL2 Ubuntu 24.04（`D:\wsl\Ubuntu2404`，mirrored 网络）安装并通过 icoFoam cavity 官方教程，任务管理器与路径转换适配器待实现；vcpkg 2026.07.29 固定 baseline（`9e593bb1`）manifest 就绪；LLVM 23.1.3 工具仅作单文件验证使用，当时尚无 .clang-format 配置；此后配置与条件性 format-check/lint 目标已加入，不能沿用此历史缺项。仍然："候选表不应读成现有依赖"对**已接入应用**层面继续成立。
 
-2026-10-11 M0 决策门进展（P0，证据见 `tools\versions.json` 的 `m0_gate_evidence`）：§12.1 的三条通路均已取得**独立验证原型**——① `adapters/chrono`（MSVC，`vehicle_chrono_check`：官方 BMW E90 + TMeasy + 刚性地形，加速/制动/转向三场景 exit=0，制动前后轴载荷转移 +4231/−4184 N）；② `tools/verify/vtk`（`vtkqt_snapshot_bench` 600 帧、1 kHz 快照：帧时间 P95 9.44 ms ≤ 16.7 ms 目标，干净目录 windeployqt 部署后启动 exit=0）；③ `tools/cfd/run-case.ps1`（显式步骤 + 每步退出码 + 日志回写 + JSON 清单 + 建议性网格门；cavity 三步 exit=0、mesh-ok 400 cells）。三者均**未接入应用**（IDynamicsBackend、显示适配、CFD 任务管理器/AeroMap 导入），故 M0 决策门只取得证据、尚未最终关闭；VTK 独立窗口（不经 Qt）在本机存在 GL 初始化遗留问题待排查。
+2026-10-11 M0 决策门进展（P0，证据见 `tools\versions.json` 的 `m0_gate_evidence`）：§12.1 的三条通路均已取得**独立验证原型**——① `adapters/chrono`（MSVC，`vehicle_chrono_check`：官方 BMW E90 + TMeasy + 刚性地形，加速/制动/转向三场景 exit=0，制动前后轴载荷转移 +4231/−4184 N）；② `tools/verify/vtk`（`vtkqt_snapshot_bench` 600 帧、1 kHz 快照：帧时间 P95 9.44 ms ≤ 16.7 ms 目标，干净目录 windeployqt 部署后启动 exit=0）；③ `tools/cfd/run-case.ps1`（显式步骤 + 每步退出码 + 日志回写 + JSON 清单 + 建议性网格门；cavity 三步 exit=0、mesh-ok 400 cells）。三者均**未接入应用**（IDynamicsBackend、显示适配、CFD 任务管理器/CFD 结果到 AeroMap 的生成与质量门；通用文本导入器已另行实现），故 M0 决策门只取得证据、尚未最终关闭；VTK 独立窗口（不经 Qt）在本机存在 GL 初始化遗留问题待排查。
 
-原型已安装并构建验证的例外为 Qt 6.8.3、MinGW 13.1.0、CMake 3.31.6、Ninja 1.11.1.3；使用固定版本 aqtinstall 3.3.0 获取官方 Qt/MinGW SDK，版本与安装入口见 `tools\requirements.txt`、`tools\setup.ps1`。尚无 vcpkg baseline，测试暂用标准库自包含测试运行器。Eigen、GoogleTest、VTK、Chrono、HDF5、OpenFOAM 尚未接入；上述候选表不应读成现有依赖。当前只作本地原型，不宣称正式分发许可证审查完成。
+原型已安装并构建验证的例外为 Qt 6.8.3、MinGW 13.1.0、CMake 3.31.6、Ninja 1.11.1.3；使用固定版本 aqtinstall 3.3.0 获取官方 Qt/MinGW SDK，版本与安装入口见 `tools\requirements.txt`、`tools\setup.ps1`。仓库 `vcpkg.json` 已固定 baseline；应用测试使用标准库自包含测试运行器，baseline 存在不等于候选依赖已接入。Eigen、GoogleTest、VTK、Chrono、HDF5、OpenFOAM 尚未接入；上述候选表不应读成现有依赖。当前只作本地原型，不宣称正式分发许可证审查完成。
 
 ## 3. 分层与依赖方向
 
@@ -92,7 +94,7 @@ CFD task -> validated aero map -> aerodynamic model -> dynamics backend
 
 当前最小实现使用 `vehicle::Config`、`Snapshot` 和 `Experiment`（`include\vehicle\simulation.hpp` / `src\simulation.cpp`），合并轻量值对象与实验生命周期，尚未引入上述候选接口。`src\headless.cpp` 和 `src\desktop.cpp` 装配同一 `Experiment`；CSV 适配器独立于内核。GUI 的 `SimulationSession` 在独立工作线程拥有唯一可变实验，主线程只提交启动/暂停/单步命令并读取值拷贝快照。配置在实验内冻结，重置重新创建实验；无科学模式或运行中调参事件。
 
-新增扩展通过 `ExtendedConfig` / `ExtendedSnapshot` / `ExtendedExperiment`（`include\vehicle\extended.hpp`、`src\extended.cpp`）隔离，原 `Experiment` 数值行为与默认 CLI 路径保留。GUI 可选择两种模型，默认展示扩展燃油示例；CLI 需显式 `--model extended`。快照中公共 `motion` 只共享运动/显示通道，扩展实际接触力由前后轴输出，轮端驱动功率不同于接触力×车速；禁止套用旧模型的功率恒等式。车身位置仍为前向一维，轮速/角度独立，静态支承，不声称有六自由度。
+新增扩展通过 `ExtendedConfig` / `ExtendedSnapshot` / `ExtendedExperiment`（`include\vehicle\extended.hpp`、`src\extended.cpp`）隔离，原 `Experiment` 数值行为与默认 CLI 路径保留。GUI 可选择两种模型，默认展示扩展燃油示例；CLI 需显式 `--model extended`。快照中公共 `motion` 只共享运动/显示通道，扩展实际接触力由前后轴输出，轮端驱动功率不同于接触力×车速；禁止套用旧模型的功率恒等式。纵向轮组子模型的轮速/角度独立、采用准静态支承；可选线性侧向层另推进横向速度、横摆率、航向与世界 XY 轨迹，见 [LATERAL_MODEL](LATERAL_MODEL.md)。无垂向、侧倾/俯仰或六自由度接触。
 
 扩展连续状态与能量积分使用带局部误差控制的 Dormand–Prince 5(4)、刚度估计内部微步上限与显式零速事件；内部试算不提交状态，外部接受步原子提交热、机械能和离散换挡状态。换挡控制仅在固定公共步边界执行，断扭时长按公共步量化，故换挡事件细化单独标为未验证。热容量为每个轴组两轮合计；`0.8 F_x(Rω−v)` 进入轮胎，剩余滑移耗散不进入该热节点。引擎单节点热源是显式假设输入，不从燃油热值或机械效率计算，机械/热预算分别检查。
 
@@ -288,13 +290,13 @@ Set-Location V:\
 .\build\vehicle_tests.exe convergence
 ```
 
-默认注册 13 个 `physics.*`、13 个 `extended.*`、5 个 `cli.*` 和 6 个 `lateral.*` 案例，共 37 个，测试名见 `CMakeLists.txt`。扩展覆盖滑移/暖机/冷却/增压换挡、环境、机械与热能量、确定性及制动/静止；CLI 额外检查扩展导出。GoogleTest 演示另为可选构建，不是默认依赖。上述不覆盖自由落体、六自由度约束、实测轮胎、CFD 或整车验证。分段/换挡处细化单独报告未验证，不能把 CTest 通过等同于科研验证。无格式检查或 clang-tidy 目标。
+早期原型曾注册 37 个案例（13 physics、13 extended、5 cli、6 lateral）；后续新增较多。当前注册取决于 CMake 配置，实际运行结果必须绑定对应源码和证据卡，不沿用历史数量。测试定义见 `CMakeLists.txt`。扩展覆盖滑移/暖机/冷却/增压换挡、环境、机械与热能量、确定性及制动/静止；CLI 额外检查扩展导出。GoogleTest 演示另为可选构建，不是默认依赖。上述不覆盖自由落体、六自由度约束、实测轮胎、CFD 或整车验证。分段/换挡处细化单独报告未验证，不能把 CTest 通过等同于科研验证。仓库已有条件性 `format-check` / `lint` 目标及 `.clang-format`；须使用 ENVIRONMENT 已核实工具，目标存在不表示检查通过。
 
-当前 CSV 仅为示例交换数据：含单位、冻结配置、假设来源、版本与全部接受步记录；不是第 9 节完整实验包。GUI 内存记录有界，容量不足显式失败，导出要求暂停并原子提交；CLI 流式写入，失败非零退出且文件可能不完整。HDF5、后台存储队列、回放、哈希和恢复仍待实现。
+当前 CSV 仅为示例交换数据：含单位、冻结配置、假设来源、版本与全部接受步记录；不是第 9 节完整实验包。GUI 内存记录有界，容量不足显式失败，导出要求暂停并原子提交；CLI 流式写入，失败非零退出且文件可能不完整。CSV + manifest 的哈希及 typed replay 已实现（schema1/2；动态燃油另为 schema3），见 [README](../README.md) 与 [DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md)。各路径保留自己的完整记录/失败恢复边界；完整 HDF5 实验包、后台存储队列及跨平台保证仍未实现。
 
 ### 11.2 后续工具契约
 
-下列是**未来 MSVC / GoogleTest / 代码质量工具的计划，当前不可执行**，不替代以上已经可执行的 MinGW 原型命令。
+下列是**未来应用 MSVC / GoogleTest 接入的计划，其中 MSVC 应用预设命令当前不可执行**，不替代以上已经可执行的 MinGW 原型命令。
 
 在 Windows 的 Visual Studio 开发者 PowerShell 中，从项目根目录运行：
 
@@ -312,7 +314,7 @@ ctest --preset windows-msvc-debug -R "^PhysicsFreeFall\.MatchesAnalyticSolution$
 
 `PhysicsFreeFall.MatchesAnalyticSolution` 是计划中的测试名，不是现有测试。未来测试发现需保证每个 GoogleTest 用例有独立 CTest 名称，单测试命令才能实际成立。
 
-计划定义 `format-check` 和 `lint` 构建目标，前者只检查格式，后者使用编译数据库执行 clang-tidy：
+根工程已条件性定义 `format-check` 和 `lint`；前者检查格式，后者使用编译数据库执行 clang-tidy。下列绑定未来 MSVC 应用预设的示例仍是计划；现有入口按 ENVIRONMENT / AGENTS 使用：
 
 ```powershell
 cmake --build --preset windows-msvc-debug --target format-check

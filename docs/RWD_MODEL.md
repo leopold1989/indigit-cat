@@ -1,5 +1,7 @@
 # DES-003 后驱定挡代数与 S0 纯工况桥接
 
+> 范围：S1 固定后驱代数切片的交付记录；本文不承担后续动态积分/生产 CLI 的完整说明。后续接线见 [DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md)，历史独立模块限制与测试按原范围读取。
+
 本模块实现已批准的 **独立 std-only 工程切片**，承接 REQ-005 / DES-002 S0。
 源码为 `include/vehicle/rwd.hpp`、`src/rwd.cpp`，测试为 `tests/rwd_tests.cpp`。
 所有结果仍为 `unvalidated`，合成夹具不是车型参数或实车验证；完整动态 S1 尚未完成。

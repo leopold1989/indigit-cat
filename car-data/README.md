@@ -1,5 +1,7 @@
 # car-data — 已下载数据清单
 
+> 存档范围：下表原清单与总量截至 2026-10-11，不是当前完整库存。后续 D3 raw 子集、EPA 原件与 DrivAerNet 文件已取得，见 [DATA_DOWNLOADS](../docs/DATA_DOWNLOADS.md)。2026-10-18 D3 / DrivAerNet 清单11项散列匹配仅为字节核对；2020 D3 双电机不能替代 US 2024 RWD 基线。下列许可标签为历史来源摘要，非逐文件发行批准；待办见 [来源门](../docs/evidence/status-change-drafts/EPA-SOURCE-003.md) 与 [许可台账](../docs/evidence/status-change-drafts/LICENSE-LEDGER-001.md)。
+
 本目录存放车辆动力学项目（数字汽车）所需的外部数据/参数样本。
 整理日期：2026-10-11。所有条目均记录来源与许可，供实验溯源使用。
 
@@ -27,13 +29,11 @@
 - **Open-Meteo**：CC-BY 4.0，需注明数据来源。
 - **TORCS / VDrift**：GPL（作为参数样本引用时注意派生作品许可）。
 - **ToyCar.glb**：CC0（可自由使用）。
-- **EPA / NHTSA**：美国联邦政府公开数据，无版权限制（仍建议注明来源）。
+- **EPA / NHTSA**：原登记为美国联邦政府公开数据；具体文件、第三方附件及用途仍按逐文件记录核准，不能据来源标签笼统认定无限制。
 
 ## 未完成 / 需人工的下载
 
-1. **Argonne D3 原始测功机数据**：`www.anl.gov` 有 Cloudflare 挑战、数据文件位于
-   需登录会话的 Box 嵌入文件夹，脚本无法自动下载。请在浏览器中按
-   `argonne-d3/README.md` 的步骤手动下载后放入该目录。
+1. **Argonne D3 全量原始测功机数据**：已归档四个 Extended TXT 与 XLSX summary 子集；其余仍缺。2026-10-11 的 Cloudflare/Box 失败是历史观察，不能推广为所有环境均无法下载。后续获取入口和范围见 [D3 说明](argonne-d3/README.md) 与 [下载清单](../docs/DATA_DOWNLOADS.md) §5。
 2. 如需更多高程覆盖：AWS Terrain Tiles 同规则
    `https://s3.amazonaws.com/elevation-tiles-prod/skadi/{N|S}{lat}/{tile}.hgt.gz`。
 3. 如需更多车辆参数样本：TORCS `data/cars/models/` 其余车型、VDrift 数据仓库
