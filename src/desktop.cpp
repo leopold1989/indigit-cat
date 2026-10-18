@@ -23,6 +23,8 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonDocument>
+#include <QJsonArray>
+#include <QEventLoop>
 #include <QJsonObject>
 #include <QLabel>
 #include <QMainWindow>
@@ -32,6 +34,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QResizeEvent>
 #include <QScrollArea>
 #include <QSurfaceFormat>
 #include <QSplitter>
@@ -486,13 +489,19 @@ class MainWindow : public QMainWindow {
         auto* root = new QWidget;
         setCentralWidget(root);
         auto* layout = new QVBoxLayout(root);
-        layout->setContentsMargins(18, 14, 18, 12);
-        layout->setSpacing(10);
+        layout->setContentsMargins(12, 8, 12, 8);
+        layout->setSpacing(6);
         auto* brand = new QHBoxLayout;
         auto* title = new QLabel(QStringLiteral("数字汽车  /  VEHICLE LAB"));
         title->setObjectName("brand");
         brand->addWidget(title);
         brand->addStretch();
+        panelToggle_ = new QPushButton(QStringLiteral("配置 / 数据"));
+        panelToggle_->setObjectName("toggleSidePanel");
+        panelToggle_->setCheckable(true);
+        panelToggle_->setChecked(true);
+        panelToggle_->setToolTip(QStringLiteral("展开配置与数据侧栏；窄窗口默认收起，所有参数和导入工具仍可访问。"));
+        brand->addWidget(panelToggle_);
         auto* validation = new QLabel(QStringLiteral("研究原型 · 未验证 / UNVALIDATED"));
         validation->setObjectName("validationBadge");
         brand->addWidget(validation);
@@ -507,30 +516,46 @@ class MainWindow : public QMainWindow {
         demoWarning_ = warning->text();
         warning->setObjectName("warning");
         warning->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        layout->addWidget(warning);
+
         frozen_ = new QLabel;
         frozen_->setWordWrap(true);
         frozen_->setObjectName("frozen");
-        layout->addWidget(frozen_);
+
         notice_ = new QLabel;
         notice_->setWordWrap(true);
         notice_->setObjectName("notice");
         notice_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        layout->addWidget(notice_);
+
         auto* body = new QSplitter(Qt::Horizontal);
+        bodySplitter_ = body;
         body->setChildrenCollapsible(false);
         body->setHandleWidth(8);
         layout->addWidget(body, 1);
         auto* leftPanel = new QWidget;
         auto* left = new QVBoxLayout(leftPanel);
-        left->setContentsMargins(0, 0, 8, 0);
+        left->setContentsMargins(4, 2, 8, 2);
         left->setSpacing(12);
         auto* scroll = new QScrollArea;
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setWidgetResizable(true);
         scroll->setWidget(leftPanel);
-        scroll->setMinimumWidth(360);
-        body->addWidget(scroll);
+        sidePanel_ = new QTabWidget;
+        sidePanel_->setMinimumWidth(300);
+        sidePanel_->setMaximumWidth(360);
+        sidePanel_->addTab(scroll, QStringLiteral("配置"));
+        auto* dataPanel = new QWidget;
+        auto* data = new QVBoxLayout(dataPanel);
+        data->setContentsMargins(4, 2, 8, 2);
+        auto* dataScroll = new QScrollArea;
+        dataScroll->setFrameShape(QFrame::NoFrame);
+        dataScroll->setWidgetResizable(true);
+        dataScroll->setWidget(dataPanel);
+        sidePanel_->addTab(dataScroll, QStringLiteral("数据 / 压力"));
+        body->addWidget(sidePanel_);
+        connect(panelToggle_, &QPushButton::toggled, sidePanel_, &QWidget::setVisible);
+        data->addWidget(warning);
+        data->addWidget(frozen_);
+        data->addWidget(notice_);
         auto* group = new QGroupBox(QStringLiteral("新实验配置 · SI 单位"));
         auto* groupLayout = new QVBoxLayout(group);
         auto* parameterTabs = new QTabWidget;
@@ -597,8 +622,8 @@ class MainWindow : public QMainWindow {
         auto* start = startButton_ = new QPushButton(QStringLiteral("运行 / 继续"));
         auto* pause = pauseButton_ = new QPushButton(QStringLiteral("暂停"));
         auto* step = stepButton_ = new QPushButton(QStringLiteral("单步 1 ms"));
-        auto* reset = resetButton_ = new QPushButton(QStringLiteral("应用配置 / 重置"));
-        auto* save = saveButton_ = new QPushButton(QStringLiteral("导出已接受步 CSV"));
+        auto* reset = resetButton_ = new QPushButton(QStringLiteral("应用 / 重置"));
+        auto* save = saveButton_ = new QPushButton(QStringLiteral("导出 CSV"));
         auto* actions = new QHBoxLayout;
         actions->setSpacing(8);
         start->setObjectName("primaryAction");
@@ -666,8 +691,8 @@ class MainWindow : public QMainWindow {
             dialog.exec();
         });
         auto* views = new QVBoxLayout;
-        auto* viewModes = new QHBoxLayout;
-        auto* viewToggles = new QHBoxLayout;
+        auto* viewModes = new QVBoxLayout;
+        auto* viewToggles = new QVBoxLayout;
         views->addLayout(viewModes);
         views->addLayout(viewToggles);
         bodyProfile_ = new QComboBox;
@@ -708,19 +733,14 @@ class MainWindow : public QMainWindow {
         left->addStretch();
         auto* rightPanel = new QWidget;
         auto* right = new QVBoxLayout(rightPanel);
-        right->setContentsMargins(8, 0, 0, 0);
-        right->setSpacing(10);
-        auto* rightScroll = new QScrollArea;
-        rightScroll->setFrameShape(QFrame::NoFrame);
-        rightScroll->setWidgetResizable(true);
-        rightScroll->setMinimumWidth(480);
-        rightScroll->setMinimumHeight(180);
-        rightScroll->setWidget(rightPanel);
-        body->addWidget(rightScroll);
+        right->setContentsMargins(0, 0, 0, 0);
+        right->setSpacing(6);
+        rightPanel->setMinimumWidth(320);
+        body->addWidget(rightPanel);
         body->setStretchFactor(0, 0);
         body->setStretchFactor(1, 1);
         body->setSizes({340, 1080});
-        auto* cards = new QHBoxLayout;
+        auto* cards = new QVBoxLayout;
         speed_ = new QLabel;
         time_ = new QLabel;
         distance_ = new QLabel;
@@ -733,13 +753,18 @@ class MainWindow : public QMainWindow {
             cardLayout->addWidget(value);
             cards->addWidget(card, 1);
         }
-        right->addLayout(cards);
-        right->addLayout(views);
+        data->addLayout(cards);
+        auto* displayGroup = new QGroupBox(QStringLiteral("显示 · 不改变求解"));
+        displayGroup->setLayout(views);
+        left->insertWidget(0, displayGroup);
         fuelPanel_ = new QLabel;
         fuelPanel_->setWordWrap(true);
         fuelPanel_->setObjectName("warning");
-        right->addWidget(fuelPanel_);
+        data->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
+        scene_->setObjectName("mainViewport");
+        scene_->setMinimumSize(280, 160);
+        scene_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         connect(bodyProfile_, &QComboBox::currentIndexChanged, this, [this](int index) {
             scene_->bodyProfile = static_cast<vehicle::display::BodyProfile>(index);
             scene_->clearPressure(QStringLiteral("局部压力：外壳已切换，需重新导入"));
@@ -756,10 +781,11 @@ class MainWindow : public QMainWindow {
             scene_->update();
         });
 #endif
-        auto* stage = new QGroupBox(QStringLiteral("AERO STUDIO · 原创概念外壳 · 拖动旋转 / 滚轮缩放"));
+        auto* stage = new QGroupBox(QStringLiteral("AERO STUDIO · 原创概念外壳"));
+        stage->setToolTip(QStringLiteral("拖动旋转 / 滚轮缩放；研究原型，非 CFD。"));
         auto* stageLayout = new QVBoxLayout(stage);
-        // Keep the existing scene minimum and rendering behavior. The enclosing
-        // scroll area keeps the entire scene reachable in smaller windows.
+        stageLayout->setContentsMargins(6, 8, 6, 6);
+        // The scene owns the central stretch. Only side-panel contents scroll.
         stageLayout->addWidget(scene_, 1);
         right->addWidget(stage, 1);
         auto* pressureGroup = new QGroupBox(QStringLiteral("局部压力工况 · 只读导入 / 不参与求解"));
@@ -781,7 +807,7 @@ class MainWindow : public QMainWindow {
         pressureReadout_->setObjectName("forceReadout");
         pressureReadout_->setToolTip(QStringLiteral("车体显示基准：轴距中点在路面的投影，X前/Y左/Z上，m；并非质心。法向由面元绕序声明向外，未经核验。面元可含任意偏差，不自动贴壳。"));
         pressureLayout->addWidget(pressureReadout_);
-        right->addWidget(pressureGroup);
+        data->addWidget(pressureGroup);
         connect(importPressure, &QPushButton::clicked, this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("导入局部差压面元（静态工况 / 未验证）"), {}, QStringLiteral("Pressure JSON (*.json)"));
             if (path.isEmpty())
@@ -794,18 +820,19 @@ class MainWindow : public QMainWindow {
         forces_ = new QLabel;
         forces_->setWordWrap(true);
         forces_->setObjectName("forceReadout");
-        right->addWidget(forces_);
+        data->addWidget(forces_);
         auto* legend = structureLegend_ = new QLabel;
         legend->setWordWrap(true);
         legend->setObjectName("detail");
-        right->addWidget(legend);
+        data->addWidget(legend);
         plot_ = new SpeedPlot;
         auto* plotGroup = new QGroupBox(QStringLiteral("状态曲线 · 接受步快照 / 20 s 显示窗口"));
         auto* plotLayout = new QVBoxLayout(plotGroup);
         plotLayout->addWidget(plot_);
-        right->addWidget(plotGroup);
+        data->addWidget(plotGroup);
         status_ = new QLabel;
-        status_->setWordWrap(true);
+        status_->setWordWrap(false);
+        status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         status_->setObjectName("statusLine");
         layout->addWidget(status_);
         connect(start, &QPushButton::clicked, this, [this] {
@@ -1358,6 +1385,72 @@ class MainWindow : public QMainWindow {
             }
         });
     }
+    // Native layout regression and screenshots. This changes only test inputs
+    // through the same controls as a user; captures are never scientific evidence.
+    void uiQa(const QString& directory) {
+        if (!QDir().mkpath(directory))
+            throw std::runtime_error("Cannot create UI QA directory");
+        QTimer::singleShot(400, this, [this, directory] {
+            try {
+                const auto settle = [] {
+                    QEventLoop loop;
+                    QTimer::singleShot(120, &loop, &QEventLoop::quit);
+                    loop.exec();
+                };
+                useTunnel();
+                useWind(-20);
+                useDensity(3);
+                scene_->showThermal = false;
+                QJsonArray frames;
+                bool passed = true;
+                for (const QSize size : {QSize(900, 495), QSize(1200, 800), QSize(1920, 1080)}) {
+                    resize(size);
+                    settle();
+                    scene_->setInspectionView(0);
+                    scene_->repaint();
+                    const auto image = grab().toImage();
+                    const QPoint origin = scene_->mapTo(this, QPoint{});
+                    const QRect sceneRect(origin, scene_->size());
+                    const QRect visible = scene_->visibleRegion().boundingRect();
+                    const bool visibleViewport = scene_->isVisible() && scene_->isValid() &&
+                                                 visible.width() == scene_->width() && visible.height() == scene_->height() &&
+                                                 rect().contains(sceneRect) && scene_->height() >= size.height() * .4;
+                    const bool exactSize = this->size() == size;
+                    const auto name = QStringLiteral("window-%1x%2.png").arg(size.width()).arg(size.height());
+                    if (image.isNull() || !image.save(QDir(directory).filePath(name)))
+                        throw std::runtime_error("UI QA screenshot failed");
+                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", width()}, {"windowHeight", height()}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", scene_->width()}, {"sceneHeight", scene_->height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}});
+                    passed = passed && visibleViewport && exactSize;
+                    if (size.width() == 900) {
+                        panelToggle_->click();
+                        settle();
+                        const double frozenMass = session_->config().massKg;
+                        const double editedMass = mass_->value();
+                        mass_->setValue(editedMass + 1);
+                        const bool controls = sidePanel_->isVisible() && bodyProfile_->isEnabled() &&
+                                              mass_->value() == editedMass + 1 && session_->config().massKg == frozenMass;
+                        mass_->setValue(editedMass);
+                        sidePanel_->setCurrentIndex(1);
+                        settle();
+                        if (!grab().save(QDir(directory).filePath("window-900x495-data-panel.png")))
+                            throw std::runtime_error("Expanded panel screenshot failed");
+                        passed = passed && controls && pressureReadout_->isVisible();
+                        sidePanel_->setCurrentIndex(0);
+                        panelToggle_->click();
+                    }
+                }
+                QSaveFile file(QDir(directory).filePath("ui-layout.json"));
+                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"validation", "unvalidated"}}).toJson();
+                if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                    throw std::runtime_error("UI QA JSON write failed");
+                QApplication::exit(passed ? 0 : 4);
+            } catch (const std::exception& error) {
+                qCritical("UI QA failed: %s", error.what());
+                QApplication::exit(4);
+            }
+        });
+        QTimer::singleShot(60000, this, [] { QApplication::exit(5); });
+    }
     // Application-scene frame budget (PRD 6.1 method). Renders the live scene
     // and records the CPU wall time of VehicleScene::paintGL per frame, then
     // writes frames.csv for tools/perf/analyze-frames.ps1. Presentation only;
@@ -1491,6 +1584,20 @@ class MainWindow : public QMainWindow {
         });
         poll->start(50);
         QTimer::singleShot(300000, this, [this] { QApplication::exit(5); });
+    }
+
+  protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QMainWindow::resizeEvent(event);
+        if (!sidePanel_)
+            return;
+        const bool compact = width() < 1080;
+        if (!layoutInitialized_ || compact != compactLayout_) {
+            layoutInitialized_ = true;
+            compactLayout_ = compact;
+            panelToggle_->setChecked(!compact);
+            sidePanel_->setVisible(!compact);
+        }
     }
 
   private:
@@ -1950,6 +2057,10 @@ class MainWindow : public QMainWindow {
                 QMessageBox::critical(this, QStringLiteral("求解停止"), QString::fromStdString(error));
         }
     }
+    QTabWidget* sidePanel_ = nullptr;
+    QPushButton* panelToggle_ = nullptr;
+    QSplitter* bodySplitter_ = nullptr;
+    bool compactLayout_ = false, layoutInitialized_ = false;
     std::unique_ptr<SimulationSession> session_;
     QComboBox *powertrain_, *scenario_, *model_, *road_;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
@@ -1994,6 +2105,13 @@ int main(int argc, char** argv) {
         MainWindow window;
         window.show();
         const auto arguments = app.arguments();
+        const int uiQa = arguments.indexOf("--ui-qa-dir");
+        if (uiQa >= 0) {
+            if (uiQa + 1 >= arguments.size())
+                throw std::invalid_argument("--ui-qa-dir requires a directory");
+            window.uiQa(arguments[uiQa + 1]);
+            return app.exec();
+        }
         const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");
         if (pairedSmoke >= 0) {
             if (pairedSmoke + 1 >= arguments.size())

@@ -1,0 +1,25 @@
+# Qt 十轮显示优化交接
+
+任务：[REQ-026](../../docs/requirements/REQ-026.md)；计划：[十轮计划](../../.omo/ui-optimization-prompt.md)。起点 `6639a2e`。仅在 `codex/ui-ten-rounds-20261018` 本地提交，不推送/合并。科学状态不变；**未经独立复核**。
+
+## 原件与运行身份
+
+所有路径相对本任务 worktree。原始产物在 `build/ui-optimization/`（不提交二进制/大批日志）；本文件保存复查索引。当前机器不同于 ENVIRONMENT 参考机，不能用本次数字替代参考机验证。
+
+基线：`baseline/machine.json`、`baseline/tool-versions.txt`、`baseline/configure.log`、`baseline/build.log`、`baseline/deploy.log`、`baseline/ctest.log`。未修改布局的基线只增加原生布局采集入口，二进制 SHA256 为 `2a364f9bd5f0cddd8b3604f716d48ef06656d60b66dcc3722cd282cab3dcb948`；完整旧测试 198/198 通过，新布局回归失败（预期）。固定视角原件在 `baseline/presentation/`，三档旧布局在 `baseline/layout/`。
+
+安装恢复：Python 3.12.6、aqtinstall 3.3.0、CMake/CTest 3.31.6、Ninja 包 1.11.1.3、Qt 6.8.3、MinGW 13.1.0、PowerShell 5.1.22621.3672 已通过实际版本命令核实。Qt 默认源重试超时，TUNA 包校验不符，USTC 返回 403；最终 aqt 使用 `https://mirrors.nju.edu.cn/qt` 及该历史 Qt 仓库发布的 `.sha1` 校验安装成功，没有关闭包校验。源清单 `Updates.xml` 没有可用旁置校验，aqt 保留警告；二进制包校验通过。配置仅在 `.omo/aqt-session.ini`，不更改工程依赖版本。
+
+clang-format 初始来自固定 [23.1.3 Windows wheel](https://pypi.org/project/clang-format/23.1.3/)，校验 SHA256 `6c2b74c3a3e942ec172d768e7b945f8e136db05a7b735d49ecfc69bda97643ad` 后仅提取独立 exe 到 `tools/llvm/bin`。随后已取得并核验 [官方 LLVM 23.1.3 x64 发行包](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.3)，归档 SHA256 `9ee6a2192fbb30c776415af529927f76ca6b5d1d55699bb1315f9878e610b5b8`，从中提取 format/tidy。当前实际版本为 LLVM 23.1.3，format exe SHA256 `63bca48b0c3076d5a7700d1e6f32a0ef89bf40abef6036f86670b4bc60ba2321`，已重新执行全树 `format-check` 退出 0（`r01/format-official.log`）。没有使用全局 21.1.8 关闭格式门。
+
+## 逐轮记录
+
+| 轮 | 改动与证据 | 实际结论 |
+|---|---|---|
+| R1 | 中央视口独立伸缩、配置/数据侧栏、小窗口默认收起。`r01/build.log`、`r01/ctest.log`、`r01/format.log`、`r01/layout/` | 构建、原生布局回归、全树 format-check、diff-check 退出 0。三档 GL 逻辑尺寸 842×303、794×608、1514×888；默认完整可见。900×495 可展开数据侧栏，参数编辑未改变冻结配置。旧 HUD 在矮视口仍拥挤，交 R3 处理。 |
+
+每轮的构建/针对性检查只证明该轮范围；最后全套回归、冻结性能三次及跨家族复核结果另列。未记录的轮次仍为待执行。
+
+R1 首次性能试运行 `r01/perf/` 受宿主启动时隐藏窗口影响，230 s 才采齐，期间实验可能已完成，不作为有效性能验收。已用 Win32 只读查询确认窗口不可见；后续原生测量显式正常显示被测 Qt 窗口并使用新目录，保留原始异常记录。
+
+R1 有效单次诊断：`r01/perf-exposed/`，600 帧去前 10，1920×1080 / density 3 / GL 1514×888，CPU P50 1.454 ms、P95 2.434 ms、max 3.561 ms，约 29.1 s 完成。单次不代替最终三次验收。

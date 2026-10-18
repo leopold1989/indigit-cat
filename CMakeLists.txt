@@ -344,6 +344,16 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME pressure.qt_import_transaction COMMAND vehicle_pressure_import_tests)
         add_test(NAME scene.camera_keyboard COMMAND vehicle_pressure_import_tests camera)
+        add_test(NAME desktop.ui_layout COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_ui_test.cmake")
+        set_tests_properties(desktop.ui_layout PROPERTIES LABELS "native-qt" TIMEOUT 70)
+        if(WIN32)
+            set_tests_properties(desktop.ui_layout PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(desktop.ui_layout PROPERTIES DISABLED TRUE)
+        endif()
         set_tests_properties(scene.camera_keyboard PROPERTIES LABELS "native-qt" TIMEOUT 30)
         if(WIN32)
             set_tests_properties(scene.camera_keyboard PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
