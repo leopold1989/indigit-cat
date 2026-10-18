@@ -19,9 +19,9 @@ struct BodyProfileSpec {
     double wakeAmplitudeM, wakeFrequency, wakeDecay;
 };
 inline const BodyProfileSpec& bodyProfileSpec(BodyProfile profile) {
-    static constexpr std::array<BodyProfileSpec, 3> specs{{{"original-coupe", "modular-body-1", .28, .018, .012, .025, .045, 3.2, 1.2},
-                                                           {"original-fastback", "modular-body-1", 0, 0, 0, 0, .065, 2.8, 1.0},
-                                                           {"original-track", "modular-body-1", .08, -.040, .065, .035, .100, 3.8, .7}}};
+    static constexpr std::array<BodyProfileSpec, 3> specs{{{"original-coupe", "modular-body-2", .28, .018, .012, .025, .045, 3.2, 1.2},
+                                                           {"original-fastback", "modular-body-2", -.10, -.025, 0, .008, .065, 2.8, 1.0},
+                                                           {"original-track", "modular-body-2", .08, -.040, .065, .035, .100, 3.8, .7}}};
     return specs[std::clamp(static_cast<int>(profile), 0, 2)];
 }
 inline constexpr double pi = std::numbers::pi_v<double>;
@@ -29,6 +29,7 @@ inline constexpr double neutralWheelY = .86;        // original sedan display tr
 inline constexpr double sweptWheelHalfWidth = 1.41; // covers internal track=2m, wheel yaw and rim depth
 inline constexpr double envelopeHalfLength = 2.56;
 inline constexpr double envelopeMargin = .04;
+inline constexpr double sedanArchRadius = .408; // assumed display clearance, not suspension travel
 inline constexpr std::array<std::array<double, 2>, 9> wheelProfile{{{{.238, -.148}}, {{.302, -.150}}, {{.337, -.123}}, {{.350, -.080}}, {{.350, .080}}, {{.337, .123}}, {{.302, .150}}, {{.238, .148}}, {{.238, -.148}}}};
 struct Point {
     double x = 0, y = 0, z = 0;
@@ -61,21 +62,21 @@ inline double sedanWidth(double x) {
     return .962 - .125 * taper * taper + frontArch + rearArch + rearHaunch;
 }
 inline double sedanDeck(double x) {
-    const double hood = .940 - .160 * std::pow(std::clamp((x - 1.02) / 1.33, 0., 1.), 1.7);
-    const double trunk = .940 + .065 * std::pow(std::clamp((-x - 1.02) / 1.33, 0., 1.), 1.25) + .022 * std::exp(-std::pow((x + 2.22) / .13, 2));
+    const double hood = .910 - .150 * std::pow(std::clamp((x - 1.02) / 1.33, 0., 1.), 1.6);
+    const double trunk = .910 + .012 * std::pow(std::clamp((-x - 1.02) / 1.33, 0., 1.), 1.25) + .018 * std::exp(-std::pow((x + 2.22) / .18, 2));
     return x > 1.02 ? hood : trunk;
 }
 inline double sedanArchBottom(double x) {
     double z = .25;
     for (double axle : {-1.4, 1.4}) {
         const double dx = x - axle;
-        if (std::abs(dx) < .465)
-            z = std::max(z, .35 + std::sqrt(.465 * .465 - dx * dx));
+        if (std::abs(dx) < sedanArchRadius)
+            z = std::max(z, .35 + std::sqrt(sedanArchRadius * sedanArchRadius - dx * dx));
     }
     return z;
 }
 inline double sedanRoof(double x) {
-    return 1.405 + .048 * std::cos((x + .45) * pi / 1.55);
+    return 1.370 + .048 * std::cos((x + .45) * pi / 1.55);
 }
 // Actual roof patch: parameters [0,1], coordinates m; stops at windscreens.
 inline Point sedanRoofPatch(double u, double v) {
@@ -90,9 +91,9 @@ inline Point sedanBodySurface(double x, double t) {
         // arch the lower edge moves out to the fender lip instead of collapsing
         // inward through the tire opening. These are authored visual surfaces.
         const double archBlend = std::clamp((bottom - .25) / .32, 0., 1.);
-        const double lowerWidth = .868 + .132 * archBlend;
+        const double lowerWidth = .850 + .150 * archBlend;
         const double shoulder = w * (lowerWidth + (1 - lowerWidth) * std::sin(pi * u / 2));
-        const double sculpt = .036 * std::sin(pi * u) * std::exp(-std::pow(x / .96, 4));
+        const double sculpt = .052 * std::sin(pi * u) * std::exp(-std::pow(x / .96, 4));
         return {x, sign * (shoulder - sculpt), bottom + (deck - .048 - bottom) * u};
     }
     const double a = (t - .25) * 2 * pi, y = -w * std::cos(a);

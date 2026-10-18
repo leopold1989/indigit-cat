@@ -450,8 +450,6 @@ const Shell& neutralShellGeometry(vehicle::display::BodyProfile profile) {
         for (int i = 0; i < 3; ++i) {
             auto& shell = result[i];
             shell = neutralShellGeometry();
-            if (i == static_cast<int>(vehicle::display::BodyProfile::Fastback))
-                continue;
             for (auto& face : shell) {
                 Vec center{};
                 for (auto& v : face.vertices) {
@@ -520,9 +518,9 @@ void drawNeutralTrim(bool electric, vehicle::display::BodyProfile profile = vehi
                 box({-2.378, side * dy, .245}, {.012, .034, .034}, {.07f, .07f, .07f});
             }
     }
-    box({-2.36, 0, .285}, {.028, .92, .050}, dark);
+    box({-2.29, 0, .285}, {.10, .92, .035}, dark);
     for (int fin = -3; fin <= 3; ++fin)
-        box({-2.378, fin * .12, .265}, {.022, .010, .072}, satin);
+        box({-2.25, fin * .19, .232}, {.15, .012, .057}, satin);
     for (double side : {-1., 1.}) {
         roundedHousing({0, side * (width(0) + .012), .268}, {.92, .030, .040}, dark);
         box({0, side * (width(0) + .020), .232}, {1.05, .010, .018}, dark);
@@ -530,15 +528,15 @@ void drawNeutralTrim(bool electric, vehicle::display::BodyProfile profile = vehi
             std::array<Vec, 49> arch;
             for (std::size_t i = 0; i < arch.size(); ++i) {
                 const double angle = pi * i / (arch.size() - 1);
-                const double xx = x + .465 * std::cos(angle);
-                arch[i] = {xx, side * (width(xx) + .008), .35 + .465 * std::sin(angle)};
+                const double xx = x + d::sedanArchRadius * std::cos(angle);
+                arch[i] = {xx, side * (width(xx) + .008), .35 + d::sedanArchRadius * std::sin(angle)};
             }
             lineStrip(arch.data(), arch.size(), satin, 1.8f);
             std::array<Vec, 49> flare;
             for (std::size_t i = 0; i < flare.size(); ++i) {
                 const double angle = pi * i / (flare.size() - 1);
-                const double xx = x + .478 * std::cos(angle);
-                flare[i] = {xx, side * (width(xx) + .020), .345 + .478 * std::sin(angle)};
+                const double xx = x + (d::sedanArchRadius + .013) * std::cos(angle);
+                flare[i] = {xx, side * (width(xx) + .020), .345 + (d::sedanArchRadius + .013) * std::sin(angle)};
             }
             lineStrip(flare.data(), flare.size(), satin, 1.0f);
         }
@@ -561,7 +559,7 @@ void drawNeutralTrim(bool electric, vehicle::display::BodyProfile profile = vehi
         lineStrip(shoulder.data(), shoulder.size(), satin, 1.2f);
         for (double x : {-.29, .94, -1.00}) {
             const double bottom = d::sedanArchBottom(x) + .045;
-            const Vec seam[]{{x, side * (width(x) + .009), bottom}, {x, side * (width(x) + .010), .89}, {x - .025, side * .855, .986}};
+            const Vec seam[]{{x, side * (width(x) + .009), bottom}, {x, side * (width(x) + .010), d::sedanDeck(x) - .065}, {x - .025, side * .855, d::sedanDeck(x) + .010}};
             lineStrip(seam, 3, dark, 1.3f);
         }
         for (double x : {.05, -.76})
@@ -570,9 +568,9 @@ void drawNeutralTrim(bool electric, vehicle::display::BodyProfile profile = vehi
         cylinder({.72, side * .87, 1.03}, {.64, side * 1.05, 1.10}, .022, dark, 14);
         roundedHousing({.61, side * 1.105, 1.115}, {.125, .100, .058}, neutralPaint);
         box({.50, side * 1.105, 1.115}, {.009, .080, .038}, satin, 90);
-        cylinder(transform({-.255, side * .855, .995}), transform({-.255, side * .694, 1.445}), .023, dark, 12);
-        const Vec upper[]{transform({-1.32, side * .831, 1.002}), transform({-.73, side * .696, 1.443}), transform({.42, side * .696, 1.443}), transform({1.02, side * .838, 1.010})};
-        lineStrip(upper, 4, dark, 3.0f);
+        cylinder(transform({-.255, side * .855, d::sedanDeck(-.255) + .004}), transform({-.255, side * .694, d::sedanRoof(-.255) - .025}), .020, dark, 12);
+        const Vec upper[]{transform({-1.32, side * .831, d::sedanDeck(-1.32) + .008}), transform({-.73, side * .696, d::sedanRoof(-.73)}), transform({.42, side * .696, d::sedanRoof(.42)}), transform({1.02, side * .838, d::sedanDeck(1.02) + .008})};
+        lineStrip(upper, 4, dark, 2.2f);
     }
     // Roof is the actual curved shell patch, not a 3.24 m floating trim box.
     if (electric)
@@ -3213,7 +3211,7 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
             };
             // Regress compact pressure + shader/depth fallback together.
             QSaveFile pressureFile(directory.filePath("pressure-fixture.json"));
-            const QByteArray pressureBytes = R"({"schema":"vehicle.pressure-surface.v1","bodyId":"original-fastback","geometryVersion":"modular-body-1","coverage":"partial_surface","frame":"body_display_datum_x_forward_y_left_z_up","lengthUnit":"m","pressureUnit":"Pa","pressureDefinition":"gauge","gaugeReferencePa":101325,"normalConvention":"solid_outward_winding","provenance":"assumed","sourceReference":"synthetic QA patch, not vehicle data","case":{"flowXMps":-20,"flowYMps":0,"recordedTimeS":0,"roadGrade":0},"applicability":"fixed_imported_case_only","momentReferencePointM":[0,1,0],"triangles":[{"a":[0,0,1],"b":[1,0,1],"c":[0,1,1],"pressurePa":100}]})";
+            const QByteArray pressureBytes = R"({"schema":"vehicle.pressure-surface.v1","bodyId":"original-fastback","geometryVersion":"modular-body-2","coverage":"partial_surface","frame":"body_display_datum_x_forward_y_left_z_up","lengthUnit":"m","pressureUnit":"Pa","pressureDefinition":"gauge","gaugeReferencePa":101325,"normalConvention":"solid_outward_winding","provenance":"assumed","sourceReference":"synthetic QA patch, not vehicle data","case":{"flowXMps":-20,"flowYMps":0,"recordedTimeS":0,"roadGrade":0},"applicability":"fixed_imported_case_only","momentReferencePointM":[0,1,0],"triangles":[{"a":[0,0,1],"b":[1,0,1],"c":[0,1,1],"pressurePa":100}]})";
             require(pressureFile.open(QIODevice::WriteOnly) && pressureFile.write(pressureBytes) == pressureBytes.size() && pressureFile.commit(), "pressure QA fixture write failed");
             for (int i = 0; i < 2; ++i) {
                 auto scene = std::make_unique<VehicleScene>(&host);

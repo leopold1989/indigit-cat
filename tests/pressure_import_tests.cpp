@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
         if (argc == 2 && QByteArray(argv[1]) == "camera")
             return cameraInputTests(app);
         const auto check = [](bool ok) { if(!ok) throw std::runtime_error("pressure import regression"); };
-        const QByteArray source = R"({"schema":"vehicle.pressure-surface.v1","bodyId":"original-fastback","geometryVersion":"modular-body-1","coverage":"partial_surface","frame":"body_display_datum_x_forward_y_left_z_up","lengthUnit":"m","pressureUnit":"Pa","pressureDefinition":"gauge","gaugeReferencePa":101325,"normalConvention":"solid_outward_winding","provenance":"assumed","sourceReference":"synthetic analytic patch, not vehicle data","case":{"flowXMps":-20,"flowYMps":0,"recordedTimeS":0,"roadGrade":0},"applicability":"fixed_imported_case_only","momentReferencePointM":[0,1,0],"triangles":[{"a":[0,0,1],"b":[1,0,1],"c":[0,1,1],"pressurePa":100}]})";
+        const QByteArray source = R"({"schema":"vehicle.pressure-surface.v1","bodyId":"original-fastback","geometryVersion":"modular-body-2","coverage":"partial_surface","frame":"body_display_datum_x_forward_y_left_z_up","lengthUnit":"m","pressureUnit":"Pa","pressureDefinition":"gauge","gaugeReferencePa":101325,"normalConvention":"solid_outward_winding","provenance":"assumed","sourceReference":"synthetic analytic patch, not vehicle data","case":{"flowXMps":-20,"flowYMps":0,"recordedTimeS":0,"roadGrade":0},"applicability":"fixed_imported_case_only","momentReferencePointM":[0,1,0],"triangles":[{"a":[0,0,1],"b":[1,0,1],"c":[0,1,1],"pressurePa":100}]})";
         QTemporaryFile file;
         check(file.open());
         const auto write = [&](const QByteArray& bytes) { check(file.resize(0));check(file.seek(0));check(file.write(bytes)==bytes.size());check(file.flush()); };
@@ -61,6 +61,11 @@ int main(int argc, char** argv) {
         rejects(QByteArray(16 * 1024 * 1024 + 1, ' '));
         // Exercise the actual GUI adapter transaction without showing/starting GL.
         VehicleScene scene;
+        auto previousGeometry = source;
+        previousGeometry.replace("modular-body-2", "modular-body-1");
+        write(previousGeometry);
+        scene.importPressure(file.fileName());
+        check(!scene.pressureScale()); // old surface must not silently fit a new shell
         write(source);
         scene.importPressure(file.fileName());
         check(scene.pressureSummary().contains("-50"));
