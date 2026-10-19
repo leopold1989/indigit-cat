@@ -788,6 +788,13 @@ class MainWindow : public QMainWindow {
         auto* inspectionGroup = new QGroupBox(QStringLiteral("三维检查 · 显示专用"));
         inspectionGroup->setToolTip(QStringLiteral("分解、剖切、热点、测距、功率流与环绕仅改变显示；不写入冻结配置、记录或物理状态。"));
         auto* inspection = new QVBoxLayout(inspectionGroup);
+        inspection->setSpacing(8);
+        const auto inspectionHeading = [inspection](const QString& title) {
+            auto* label = new QLabel(title);
+            label->setObjectName("inspectionHeading");
+            inspection->addWidget(label);
+        };
+        inspectionHeading(QStringLiteral("几何检查"));
         auto* explodeRow = new QHBoxLayout;
         explodedToggle_ = new QCheckBox(QStringLiteral("分解视图"));
         explodedToggle_->setObjectName("explodedView");
@@ -800,6 +807,13 @@ class MainWindow : public QMainWindow {
         explodeSlider_->setAccessibleName(QStringLiteral("分解距离百分比"));
         explodeRow->addWidget(explodedToggle_);
         explodeRow->addWidget(explodeSlider_, 1);
+        auto* explodeValue = new QLabel(QStringLiteral("65%"));
+        explodeValue->setObjectName("inspectionValue");
+        explodeValue->setMinimumWidth(explodeValue->fontMetrics().horizontalAdvance(QStringLiteral("100%")) + 8);
+        explodeValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        explodeRow->addWidget(explodeValue);
+        connect(explodeSlider_, &QSlider::valueChanged, explodeValue,
+                [explodeValue](int value) { explodeValue->setText(QString::number(value) + QStringLiteral("%")); });
         inspection->addLayout(explodeRow);
         auto* sectionRow = new QHBoxLayout;
         sectionToggle_ = new QCheckBox(QStringLiteral("剖切面"));
@@ -807,13 +821,15 @@ class MainWindow : public QMainWindow {
         sectionToggle_->setToolTip(QStringLiteral("沿车体 X/Y/Z 轴裁剪显示；开启时建议配合结构透视。"));
         sectionAxisCombo_ = new QComboBox;
         sectionAxisCombo_->setObjectName("sectionAxis");
+        sectionAxisCombo_->setAccessibleName(QStringLiteral("剖切轴，车体坐标"));
         sectionAxisCombo_->addItems({QStringLiteral("X 前后"), QStringLiteral("Y 左右"), QStringLiteral("Z 上下")});
         sectionAxisCombo_->setEnabled(false);
         sectionOffset_ = spin(-3, 3, .6, .1, " m");
         sectionOffset_->setObjectName("sectionOffset");
+        sectionOffset_->setAccessibleName(QStringLiteral("剖切位置，米"));
         sectionOffset_->setDecimals(2);
         sectionOffset_->setEnabled(false);
-        sectionOffset_->setToolTip(QStringLiteral("保留坐标 ≤ 该值的半边；显示坐标，不改变碰撞或接触。"));
+        sectionOffset_->setToolTip(QStringLiteral("剖切位置，单位 m；默认保留坐标 ≤ 该值的一侧，翻转后保留 ≥ 侧。仅影响显示。"));
         sectionFlipToggle_ = new QCheckBox(QStringLiteral("翻转"));
         sectionFlipToggle_->setObjectName("sectionRetainPositive");
         sectionFlipToggle_->setEnabled(false);
@@ -822,10 +838,14 @@ class MainWindow : public QMainWindow {
         sectionRow->addWidget(sectionAxisCombo_, 1);
         inspection->addLayout(sectionRow);
         auto* sectionDetailRow = new QHBoxLayout;
+        auto* sectionPositionLabel = new QLabel(QStringLiteral("位置"));
+        sectionPositionLabel->setBuddy(sectionOffset_);
+        sectionDetailRow->addWidget(sectionPositionLabel);
         sectionDetailRow->addWidget(sectionOffset_);
         sectionDetailRow->addWidget(sectionFlipToggle_);
         sectionDetailRow->addStretch();
         inspection->addLayout(sectionDetailRow);
+        inspectionHeading(QStringLiteral("部件与测量 · 显示坐标"));
         auto* inspectActions = new QHBoxLayout;
         partHotspotsToggle_ = new QCheckBox(QStringLiteral("部件热点"));
         partHotspotsToggle_->setObjectName("partHotspots");
@@ -837,8 +857,10 @@ class MainWindow : public QMainWindow {
         clearMeasureButton_->setObjectName("clearMeasurement");
         inspectActions->addWidget(partHotspotsToggle_);
         inspectActions->addWidget(measureToggle_);
-        inspectActions->addWidget(clearMeasureButton_);
+        inspectActions->addStretch();
         inspection->addLayout(inspectActions);
+        inspection->addWidget(clearMeasureButton_);
+        inspectionHeading(QStringLiteral("演示与截图"));
         auto* displayActions = new QHBoxLayout;
         powerFlowToggle_ = new QCheckBox(QStringLiteral("功率流"));
         powerFlowToggle_->setObjectName("powerFlow");
@@ -851,18 +873,18 @@ class MainWindow : public QMainWindow {
         orientationToggle_->setChecked(true);
         displayActions->addWidget(powerFlowToggle_);
         displayActions->addWidget(turntableToggle_);
-        displayActions->addWidget(orientationToggle_);
         inspection->addLayout(displayActions);
         auto* captureRow = new QHBoxLayout;
-        hideHudToggle_ = new QCheckBox(QStringLiteral("隐藏 HUD"));
+        hideHudToggle_ = new QCheckBox(QStringLiteral("精简 HUD"));
         hideHudToggle_->setObjectName("hideHud");
-        hideHudToggle_->setToolTip(QStringLiteral("隐藏读数叠层，保留检查热点、测量和方向标；适合导出干净截图。"));
+        hideHudToggle_->setToolTip(QStringLiteral("F2：收起详细读数，保留未验证 / 非 CFD / 缺失标识，以及检查热点、测量和方向标。"));
         saveViewportButton_ = new QPushButton(QStringLiteral("保存视口 PNG…"));
         saveViewportButton_->setObjectName("saveViewport");
         saveViewportButton_->setToolTip(QStringLiteral("保存当前视口 PNG 和未验证元数据 sidecar；不改变实验。"));
         captureRow->addWidget(hideHudToggle_);
-        captureRow->addWidget(saveViewportButton_);
+        captureRow->addWidget(orientationToggle_);
         inspection->addLayout(captureRow);
+        inspection->addWidget(saveViewportButton_);
         left->insertWidget(1, inspectionGroup);
         fuelPanel_ = new QLabel;
         fuelPanel_->setWordWrap(true);
@@ -960,7 +982,7 @@ class MainWindow : public QMainWindow {
             QSignalBlocker blocker(turntableToggle_);
             turntableToggle_->setChecked(enabled);
         };
-        scene_->inspectionStateChanged = [this] {
+        scene_->inspectionStateChanged = [this, explodeValue] {
             const auto check = [](QCheckBox* box, bool value) {
                 QSignalBlocker blocker(box);
                 box->setChecked(value);
@@ -979,6 +1001,7 @@ class MainWindow : public QMainWindow {
                 QSignalBlocker blocker(explodeSlider_);
                 explodeSlider_->setEnabled(scene_->explodedView);
                 explodeSlider_->setValue(qRound(scene_->explodeFraction * 100));
+                explodeValue->setText(QString::number(explodeSlider_->value()) + QStringLiteral("%"));
             }
             {
                 QSignalBlocker blocker(sectionAxisCombo_);
@@ -991,6 +1014,7 @@ class MainWindow : public QMainWindow {
                 sectionOffset_->setValue(scene_->sectionOffsetM);
             }
             scene_->setCursor(scene_->measureMode ? Qt::CrossCursor : Qt::ArrowCursor);
+            sectionFlipToggle_->setEnabled(scene_->sectionEnabled);
         };
         connect(orientationToggle_, &QCheckBox::toggled, this, [this](bool enabled) { scene_->showOrientation=enabled;scene_->update(); });
         connect(hideHudToggle_, &QCheckBox::toggled, this, [this](bool hidden) { scene_->showHud=!hidden;scene_->update(); });
@@ -1043,8 +1067,8 @@ class MainWindow : public QMainWindow {
         cameraButton(QStringLiteral("后斜"), "cameraRear", QStringLiteral("后斜视角 · 视口快捷键 2"), [this] { scene_->setInspectionView(1); });
         cameraButton(QStringLiteral("俯视"), "cameraTop", QStringLiteral("高位俯视 · 视口快捷键 3"), [this] { scene_->setInspectionView(2); });
         cameraButton(QStringLiteral("侧视"), "cameraSide", QStringLiteral("侧视 · 视口快捷键 4"), [this] { scene_->setInspectionView(3); });
-        cameraButton(QStringLiteral("近车"), "cameraNear", QStringLiteral("近车检查 · 仅改变相机距离"), [this] { auto c=scene_->cameraState();c.distanceM=5.9;scene_->setCameraState(c); });
-        cameraButton(QStringLiteral("全景"), "cameraOverview", QStringLiteral("全风洞与下游尾迹 · 仅改变相机"), [this] { scene_->setCameraState({-38, 22, 14.8}); });
+        cameraButton(QStringLiteral("近车"), "cameraNear", QStringLiteral("近车检查 · 停止自动环绕"), [this] { auto c=scene_->cameraState();c.distanceM=5.9;scene_->setCameraState(c, true); });
+        cameraButton(QStringLiteral("全景"), "cameraOverview", QStringLiteral("全风洞与下游尾迹 · 停止自动环绕"), [this] { scene_->setCameraState({-38, 22, 14.8}, true); });
         cameraButton(QStringLiteral("复位"), "cameraReset", QStringLiteral("相机复位 · R / Home；不重置实验"), [this] { scene_->setInspectionView(0); });
         cameraButton(QStringLiteral("帮助"), "cameraHelp", QStringLiteral("显示 / 隐藏视口快捷键帮助"), [this] { scene_->showCameraHelp=!scene_->showCameraHelp;scene_->update(); });
         cameraBar->addStretch();

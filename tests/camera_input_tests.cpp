@@ -147,6 +147,13 @@ int cameraInputTests(QApplication& app) {
     check(a.turntable());
     key(a, Qt::Key_T);
     check(!a.turntable());
+    // Explicit camera actions take ownership from the presentation timer and
+    // propagate to the linked view without changing the simulation snapshot.
+    a.setTurntable(true);
+    auto nearCamera = a.cameraState();
+    nearCamera.distanceM = 5.9;
+    a.setCameraState(nearCamera, true);
+    check(!a.turntable() && a.cameraState() == nearCamera && b.cameraState() == nearCamera);
     a.inspectionStateChanged = {};
     check(a.state.timeS == time && a.state.positionM == position && a.state.speedMps == speed);
     check(notificationsB == 0); // notify=false peer updates never feed back

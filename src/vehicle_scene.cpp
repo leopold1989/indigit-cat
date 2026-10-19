@@ -2086,6 +2086,21 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h) const 
         painter.setPen(QColor("#8fa9bb"));
         painter.drawText(QRectF(w - 102, h - 8, 94, 14), Qt::AlignRight, QStringLiteral("X前 · Y左 · Z上"));
     }
+    if (!showHud) {
+        painter.save();
+        QFont compactFont = painter.font();
+        compactFont.setPointSizeF(10);
+        painter.setFont(compactFont);
+        const QString caption = QStringLiteral("未验证 / 非 CFD\n整车下压力 / Cp：缺失");
+        const QRect textBounds = painter.fontMetrics().boundingRect(QRect(0, 0, std::max(1, w - 48), h), Qt::TextWordWrap, caption);
+        const QRectF badge(12, 12, std::min(w - 24, textBounds.width() + 24), textBounds.height() + 16);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(ui::hudBackground.color());
+        painter.drawRoundedRect(badge, 6, 6);
+        painter.setPen(ui::hudWarning.color());
+        painter.drawText(badge.adjusted(12, 8, -12, -8), Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, caption);
+        painter.restore();
+    }
     painter.restore();
 }
 
@@ -2908,7 +2923,7 @@ VehicleScene::VehicleScene(QWidget* parent)
     setMinimumSize(580, 420);
     setFocusPolicy(Qt::StrongFocus);
     setAccessibleName(QStringLiteral("三维车辆视口"));
-    setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位；E 分解，C 剖切，H 热点，M 测量，P 功率流，T 环绕，F2 隐藏 HUD，F1 显示帮助。"));
+    setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位；E 分解，C 剖切，H 热点，M 测量，P 功率流，T 环绕，F2 精简 HUD，F1 显示帮助。"));
     setToolTip(accessibleDescription() + QStringLiteral("\n") + QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
 int VehicleScene::tunnelQa(const QStringList& arguments) {
@@ -4597,7 +4612,7 @@ void VehicleScene::paintGL() {
             painter.fillRect(help, vehicle::desktop::tokens::hudBackground.color());
             painter.setPen(vehicle::desktop::tokens::hudText.color());
             painter.drawText(help.adjusted(12, 8, -12, -8), Qt::TextWordWrap,
-                             QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nE 分解 · C 剖切 · H 热点 · M 测量 · P 功率流\nT 自动环绕 · F2 隐藏 HUD · F1 / 帮助：收起此说明\n相机与检查操作不改变实验；输入框内快捷键保持原用途。"));
+                             QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nE 分解 · C 剖切 · H 热点 · M 测量 · P 功率流\nT 自动环绕 · F2 精简 HUD · F1 / 帮助：收起此说明\n相机与检查操作不改变实验；输入框内快捷键保持原用途。"));
         }
     };
     overlay->raise();

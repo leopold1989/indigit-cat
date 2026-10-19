@@ -119,7 +119,18 @@ QScrollBar::handle { background: @scrollHandle@; border-radius: 5px; min-height:
 QScrollBar::handle:hover { background: @scrollHover@; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
-QCheckBox { spacing: 7px; padding: 3px; }
+QCheckBox { background: transparent; spacing: 7px; padding: 3px; border: 1px solid transparent; }
+QCheckBox:disabled { color: @disabledInputText@; }
+QLabel#inspectionHeading { color: @mutedText@; font-weight: 600; padding: 4px 0 2px; }
+QLabel#inspectionValue { color: @accent@; }
+QSlider { background: transparent; min-height: 24px; }
+QSlider::groove:horizontal { height: 4px; background: @inputBorder@; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: @accent@; border-radius: 2px; }
+QSlider::handle:horizontal { background: @text@; border: 2px solid @accent@;
+  width: 12px; margin: -6px 0; border-radius: 7px; }
+QSlider::handle:horizontal:focus { border-color: @focus@; background: @accent@; }
+QSlider::sub-page:horizontal:disabled { background: @disabledInputBorder@; }
+QSlider::handle:horizontal:disabled { background: @disabledInputText@; border-color: @disabledInputBorder@; }
 QToolTip { background: @tooltipBackground@; color: @text@; border: 1px solid @accent@; padding: 7px; }
 QDialog, QMessageBox { background: @panelBackground@; }
 )qss");
