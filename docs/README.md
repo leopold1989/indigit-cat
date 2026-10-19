@@ -38,6 +38,7 @@
 | 离线报告 / 双车 | [报告交接](../tools/design-review/experiment-report-handoff.md)、[双车交接](../tools/design-review/dual-vehicle-handoff.md)、[REQ-025](requirements/REQ-025.md) | 同动力配置、手工 assumed CdA；不推断真实外形 CdA，也不保证瞬时输出功率相同 |
 | 候选视觉平台 | [DES-017](design/DES-017.md)、[DES-018](design/DES-018.md) | 设计快照；REQ-025 只承接有界子集，PBR/ROM/ThemeManager 等不能据此算已实现 |
 | 独立技术原型 | [Chrono](../adapters/chrono/README.md)、[VTK](../tools/verify/vtk/README.md)、[CFD](../tools/cfd/README.md) | 有日期的独立工程记录，未接入应用；执行前读 ENVIRONMENT |
+| 开源工程复用评估 | [DES-019](design/DES-019.md) | Chrono 离线候选、Open-Car-Dynamics 暂缓、OMEdit 工作流参考；含原型接入障碍，不代表已安装或已集成 |
 
 ## 数据与科学证据
 
