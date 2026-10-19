@@ -41,6 +41,8 @@
 
 ## 数据与科学证据
 
+[汽车三维重建资料清单](CAR_3D_DATA_SOURCES.md)：多视图/RGB-D、汽车视频与厂家媒体资料、气动基准和生成工具入口，含其他主机获取清单；登记不代表已下载或已接入。
+
 [BASELINE_PARAMETERS](BASELINE_PARAMETERS.md) 管真实基线身份与缺项；[DATA_DOWNLOADS](DATA_DOWNLOADS.md) 管获取入口与仓库存放；[car-data](../car-data/README.md) 管历史来源样本。[DOWNLOAD-MANIFEST-001](evidence/DOWNLOAD-MANIFEST-001.md) 是另行下载的元数据清单，不表示已下载或已使用。
 
 2020 Argonne D3 Dual Motor 与 US 2024 Model 3 RWD 是不同身份。原件已取得、仓内散列一致、身份核准、使用许可、方法冻结和验证通过必须分别记录；不能用一个“已完成”替代六件事。

@@ -164,5 +164,7 @@ ctest --test-dir build -R "physics|lateral|aero"   # 单测例见 .github/copilo
 
 ## 8. 维护注
 
+- 2026-10-19 新增 [汽车三维重建资料清单](CAR_3D_DATA_SOURCES.md)：3DRealCar、CO3D、厂家媒体库与生成工具候选。仅登记获取入口，未新增原件下载；DrivAerNet 已取得文件仍以本文 §7 为准。
+
 - URL 更新责任：`vehicle-lead`（本文件属数据获取运维文档）；等级/证据归属由 twin-validation-pm 证据卡记录。
 - 新增候选O-012 BMW标量核准见§4.1；O-011 DrivAerNet++见§7。O-007保留为干净Windows内测包验证，不复用编号。资料合并不批准PRD-REV-001或第六来源类别。
