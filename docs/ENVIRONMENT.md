@@ -121,6 +121,14 @@ $env:PATH = "V:\tools\.venv\Scripts;$env:PATH"
 
 上述可选命令本轮未执行。Linux 核心命令见 AGENTS.md；普通 Windows 开发不得隐式启动 WSL/CFD 或另装 VM。
 
+### 6.1 REQ-028 隔离恢复记录（2026-10-20，本工作树）
+
+为 REQ-028 前置条件，在本工作树恢复冻结 Eigen 3.4.1 并重建隔离 Chrono 10.0.0 MSVC SDK。共享 D:/数字汽车/tools 只读；不重映射 V:；不覆盖旧包；不写 adapters/chrono（另有唯一写入者）。
+
+- Eigen 3.4.1（恢复）：官方 tag 3.4.1 == 提交 d71c30c47858effcbd39967097a2d99ee48db464（MPL-2.0），树对象 SHA-1 154248d5fb4b2b68cde0ce8d7252641ec590823c（40 位 Git 树对象，非 SHA256）。官方归档 URL（SHA256 f1d28c2205d015490a685b1e5a171c434da87f757746724de3cb85e69621dec2，大小 2719400）在本机对 curl 与项目 Python urllib 均返回 Cloudflare 403 挑战，改用官方 git smart-HTTP 拉取精确 tag 并校验提交与版本宏 = 3.4.1（无 Eigen/Version 5.x 标记）。恢复路径：C:/Users/94720/.codex/worktrees/chrono-offline-contract/chrono-offline-sdk/src/eigen-3.4.1（仅头文件）。原 tools/thirdparty/src/eigen-3.4.1 仍为 5.0.1-dev+master，身份不符结论不变。
+- Chrono 10.0.0（隔离重建）：源码复制自固定不变 D:/数字汽车/tools/thirdparty/src/chrono-10.0.0 到 ASCII 任务根；现有 MSVC（vcvars64，BuildTools 17.14.37710.0）+ 项目 cmake 3.31.6 / ninja 1.11.1；core + vehicle + vehicle_models（CH_ENABLE_MODULE_VEHICLE=ON、CH_ENABLE_MODULE_VEHICLE_MODELS=ON；robot models 随 chrono_models 恒建）；BUILD_DEMOS=OFF、BUILD_TESTING=OFF、CH_USE_MSVC_STATIC_RUNTIME=OFF（/MD）、Release、共享库；-DEIGEN3_INCLUDE_DIR 指向上述恢复的 3.4.1。安装根：C:/Users/94720/.codex/worktrees/chrono-offline-contract/chrono-offline-sdk/install（data + include + lib + bin[DLL] + cmake）。旧 tools/thirdparty/chrono-msvc-install 的 DLL Eigen 构建身份未知，不得与新头文件混用。
+- 复现脚本：tools/recover-chrono-offline.ps1（幂等；冻结身份、源码复制、配置/构建/安装）。脚本为 Windows PowerShell 5.1 兼容的 ASCII 无 BOM；非 ASCII 仓库路径由 $PSScriptRoot 在运行时推导，不在源码硬编码；CMake 路径参数统一前向斜杠，确保安装出的 ChronoConfig.cmake 可解析。证据在 .omo/evidence/；构建日志与 CMakeCache 在任务根 chrono-offline-sdk/logs 与 chrono-offline-sdk/build。
+
 ## 7. 未具备或未核实的前提
 
 | 工具 | 本轮状态 | 处理 |

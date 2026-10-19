@@ -114,4 +114,32 @@
       "evidence": "external-cfd/manifests/, tools/cfd/README.md"
     }
   }
+,
+  "chrono_offline_recovery_req028": {
+    "date": "2026-10-20",
+    "task": "REQ-028 prerequisite: recover frozen Eigen 3.4.1 and rebuild isolated Chrono 10.0.0 MSVC SDK",
+    "eigen": {
+      "version": "3.4.1",
+      "tag": "3.4.1",
+      "commit": "d71c30c47858effcbd39967097a2d99ee48db464",
+      "tree_sha1": "154248d5fb4b2b68cde0ce8d7252641ec590823c",
+      "license": "MPL-2.0",
+      "archive_url": "https://gitlab.com/libeigen/eigen/-/archive/d71c30c47858effcbd39967097a2d99ee48db464/eigen-d71c30c47858effcbd39967097a2d99ee48db464.tar.gz",
+      "archive_sha256": "f1d28c2205d015490a685b1e5a171c434da87f757746724de3cb85e69621dec2",
+      "archive_size": 2719400,
+      "recovery": "archive web endpoint returned Cloudflare 403 (curl + urllib); recovered exact tag 3.4.1 via official git smart-HTTP, verified commit + version macros 3.4.1",
+      "recovered_path": "C:/Users/94720/.codex/worktrees/chrono-offline-contract/chrono-offline-sdk/src/eigen-3.4.1"
+    },
+    "chrono": {
+      "version": "10.0.0",
+      "source": "D:/数字汽车/tools/thirdparty/src/chrono-10.0.0 (copied unchanged to ASCII task root)",
+      "toolchain": "MSVC vcvars64 (BuildTools 17.14.37710.0), project cmake 3.31.6, ninja 1.11.1",
+      "modules": "core + vehicle + vehicle_models (robot models always built with chrono_models)",
+      "options": "Release, BUILD_SHARED_LIBS=ON, BUILD_DEMOS=OFF, BUILD_TESTING=OFF, CH_USE_MSVC_STATIC_RUNTIME=OFF (/MD), CH_ENABLE_MODULE_VEHICLE=ON, CH_ENABLE_MODULE_VEHICLE_MODELS=ON",
+      "build_dir": "C:/Users/94720/.codex/worktrees/chrono-offline-contract/chrono-offline-sdk/build",
+      "install_dir": "C:/Users/94720/.codex/worktrees/chrono-offline-contract/chrono-offline-sdk/install",
+      "status": "built (evidence under .omo/evidence)"
+    },
+    "recovery_script": "tools/recover-chrono-offline.ps1"
+  }
 }
