@@ -1,52 +1,74 @@
-# Chrono 多体后端适配器检查（M0 决策门证据）
+# Chrono 独立离线适配器
 
-> 以下 compiled-verified 指 2026-10-11 的独立 MSVC 工程记录，并非当前应用或当前机器复跑。执行前先读 [ENVIRONMENT](../../docs/ENVIRONMENT.md) 的工具路径与 Eigen 身份限制；此目录未接入主应用。
+实现范围为 [REQ-028](../../docs/requirements/REQ-028.md) / [DES-020](../../docs/design/DES-020.md)。这是独立 MSVC / C++20 工程，未接入默认 Qt/MinGW 应用。BMW E90 / TMeasy 是 `assumed` 示例，并非 US 2024 BMW 330i G20；真实参数、轮胎标定域和独立实验数据均缺失，状态始终 `uncalibrated/unvalidated`。软件检查不能关闭科学验收。
 
-**状态：已编译验证（compiled-verified）；未接入应用（IDynamicsBackend 适配层待开发）。**
+当前验证边界：SDK 无关契约测试（7/7）与真实 Chrono 集成测试（chrono.contract.frame_ref、chrono.cli.real，合计 9/9）均已在本工作树实际构建并通过。真实构建使用隔离 SDK（Chrono 10.0.0 + 精确 Eigen 3.4.1，身份见 `.omo/evidence/EVD-chrono-build.md`），不再使用 `D:/数字汽车/tools/thirdparty` 的旧 DLL/头文件。软件检查不能关闭科学验收；结果始终 `uncalibrated/unvalidated`，不构成科学验证。真实场景退出码、二进制/DLL 哈希与日志见交接 DoneClaim。
 
-目的：为 ARCHITECTURE §12 的 M0 决策门——"Chrono 单车约束/轮胎、Windows 构建"——提供
-可复现证据。本目录是**独立 MSVC 工程**，与 MinGW 原型构建完全隔离（禁止 MSVC/MinGW 混链）。
+## 输入、字段与生命周期
 
-## 内容
+- `--steer` 和 `steeringNormalized` 的单位为 `1`，合法域 `[-1,1]`，正左负右，直接传入 Chrono 驾驶通道。E90 齿条机构把请求映射到小齿轮角及位移，请求不等于轮角。本次实际轮角观测 `roadWheelAngleRad=缺失`。
+- O 固定为主底盘 REF 原点。位置为 `GetPos()`，世界速度为 `GetPointVelocity(0)`；`q_bw=[w,x,y,z]` 表示车体到世界，`RotateBack` 将同一点世界速度变为车体速度。输出包含世界/车体三分量、带符号 `vel_body_x_mps`、非负 `speed_norm_mps`、姿态和 yaw。底盘 COM 相对 REF 偏移另记元数据。
+- `du_body_dt_mps2` 是相邻接受步的车体纵向速度分量差分，非惯性加速度；首接受步为空且 `du_body_dt_available=0`，初始化不补造历史。差分用实际接受时间间隔。
+- 四轮顺序 FL/FR/RL/RR。支承为地面对轮的世界 +Z 力分量 N，报告参考点为轮心，力矩已包含接触斑平移；仅读取，不重复施力。有效零接触允许，缺失对象或非有限力/点/矩失败。轮心必须处于水平补片开区间 `(-200,200)×(-20,20)` m。
+- 保持 `Synchronize(t_n) → Advance(h) → ReportTireForce`。`force_kinematics_time_s=t_n`，`force_report_time_s=t_(n+1)`，`force_sampling=post_advance_cached_tmeasy`；不会额外同步或推进以伪造步末瞬时接触力。
+- Chrono 拥有各质量部件重力、悬架/约束，TMeasy/车轮链拥有接触力，E90 拥有驱动/制动；气动禁用。内部 SI，右手 Z 上、车体 X 前 Y 左。无燃油、电量或能量账本副作用。
+- 单一所有者串行调用 `initialize(config)`、`step()`、`cancel()`、`reset()`。Created / Ready / Cancelled / Failed 明确区分；只在全部必需通道校验后发布完整接受快照。失败保留最后接受时间/计数/快照并禁止继续推进，不承诺 Chrono 内部回滚。复位重建模型和地形，分配新 runId、清空历史；失败时旧快照仅保留在带旧身份的诊断里。初始化运动量单独可选返回，不是接受步。
+- Ctrl+C 仅置标志，所有者在公共步边界确认取消；步内请求允许当前步结束，下一步前停止。取消退出 130 并保留部分结果。
 
-- `vehicle_backend.hpp`：与呈现无关的最小快照契约（时间/位置/车速/加速度/横摆/四轮转速与
-  法向载荷），SI、世界系 Z 上、车体 X 前（与 ARCHITECTURE §4.2 一致）；未来映射到
-  `IDynamicsBackend`——本检查不依赖 Qt。
-- `vehicle_backend.cpp`：加载 Chrono 官方 **BMW E90** 模型 + **TMeasy** 轮胎 + 刚性地形；
-  轮速取 `ChSuspension::GetAxleSpeed`，轮荷取 `ChTire::ReportTireForce().force.z`。
-- `vehicle_backend_main.cpp`：无头 CLI，逐步写 CSV，打印摘要，失败非零退出。
+## 严格 CLI 与记录
 
-## 构建与运行
+| 选项 | 默认值 / 合法域 |
+|---|---|
+| `--duration` | 5 s；有限 `(0,60]` s |
+| `--step` | 0.001 s；有限 `(0,0.01]` s；最多 1,000,000 公共步 |
+| `--throttle` / `--brake` | 0.6 / 0.8；`[0,1]` |
+| `--throttle-at` | 1 s；`[0,T]` s；固定爬升长度 1 s |
+| `--brake-at` / `--steer-at` | 精确 `-1` 禁用，否则 `[0,T]` s |
+| `--steer` | 0；`[-1,1]`，单位 1，正左 |
+| `--output` | `chrono_check.csv`；非空新路径，目标及 `.partial` 都不得存在 |
+| `--help` | 只能单独使用，不创建模型或文件 |
+
+先完整验证所有输入和工作量，再创建模型和输出。数值完整消费十进制/科学计数法，拒绝空串、缺参、空白、十六进制、尾随垃圾、上下溢、NaN/Inf、未知或重复选项、位置参数、缩写和 `--key=value`。短工况必须显式传 `--throttle-at 0`，不会自动修正默认事件时间。
+
+计划 `N=floor(T/h)`，若舍入后 `N*h>T` 再减一；拒绝零步，不补尾步。摘要和元数据明确请求时长、计划步数、有效时长和截尾量。输入在公共步起点取样，事件不切步；制动不隐式取消油门。每步检查有限、严格前进的目标时间及后端实际时间兑现。
+
+CSV 小版本为 `chrono_offline_contract=2`，使用 classic locale 和 `max_digits10`。记录后端版本、源码提交/配置时脏状态、参数来源、求解设置、完整调度、REF/COM、数据身份和字段单位。每行仅在接受后流式写入，接受数与成功记录数分别统计。写入、flush、close 或 rename 失败退出 1；配置错误退出 2。`.partial` 以 `CreateFileW(CREATE_NEW)`（或 POSIX `O_CREAT|O_EXCL`）原子独占创建，写入走同一句柄，无“检查后截断打开”竞态；只有计划步全部接受/记录且成功关闭后，才以 `MoveFileExW` 非替换语义把 `<output>.partial` 改名为目标并打印完成摘要。失败/取消保留可辨部分结果和 stderr 诊断，目标目录不会自动创建。目标名是唯一持久完成标记；不承诺断电恢复。
+
+冻结隐式线性 Euler / BARZILAIBORWEIN，最多 150 次迭代，记录后端实际容差；轮胎步 0.001 s。步长上限只是软件边界，不证明刚性稳定、接触收敛或能量守恒。
+
+## 构建和本地测试
+
+先读 [ENVIRONMENT](../../docs/ENVIRONMENT.md)。在已有 vcvars64 环境中使用绝对 CMake/Ninja 路径，`$source` 为本工作树 `adapters/chrono`，`$build` 为任务独占 ASCII 目录。共享 `V:` 指向主目录时不得改映射，也不要直接运行主目录构建脚本。
 
 ```powershell
-# 构建（MSVC；自动定位 vcvars64）
-.\tools\build-msvc.ps1 -Component chrono
-
-# 运行（需要 Chrono DLL 目录在 PATH，并设置数据目录）
-Set-Location V:\build-msvc\chrono
-$env:CHRONO_DATA_DIR = 'V:\tools\thirdparty\chrono-msvc-install\data'
-$env:PATH = "V:\tools\thirdparty\chrono-msvc-install\bin;$env:PATH"
-.\vehicle_chrono_check.exe --duration 5 --output accel.csv
-.\vehicle_chrono_check.exe --duration 6 --brake-at 4.0 --brake 0.8 --output brake.csv
-.\vehicle_chrono_check.exe --duration 6 --steer-at 3.0 --steer 0.05 --output steer.csv
+$cmake = 'D:/数字汽车/tools/.venv/Scripts/cmake.exe'
+$ctest = 'D:/数字汽车/tools/.venv/Scripts/ctest.exe'
+$ninja = 'D:/数字汽车/tools/.venv/Scripts/ninja.exe'
+& $cmake -S $source -B $build -G Ninja "-DCMAKE_MAKE_PROGRAM=$ninja" -DCMAKE_BUILD_TYPE=Release -DCHRONO_ADAPTER_CONTRACT_ONLY=ON -DBUILD_TESTING=ON
+& $cmake --build $build
+& $ctest --test-dir $build --output-on-failure --no-tests=error
 ```
 
-## 验证证据（2026-10-11）
+此模式只有 `chrono_contract_tests`，没有 `vehicle_chrono_check`。七项 `sdk_free_fixture` 测试直接链接生产解析、状态发布和 CSV 代码，用局部合成模型注入故障；其 `SDK_FREE_FIXTURE` / `SYNTHETIC_CONTRACT_FIXTURE_NOT_CHRONO` 记录仅用于软件检查。它们不验证 SDK 驾驶通道、REF API、轮胎时序或实际轨迹。
 
-| 场景 | 结果（exit=0） |
+真实构建（已在本工作树验证）使用隔离 SDK 安装根 `C:/Users/94720/.codex/worktrees/chrono-offline-contract/chrono-offline-sdk/install`。该 SDK 的 `cmake/ChronoConfig.cmake` 曾因 `EIGEN3_INCLUDE_DIR` 的反斜杠路径而无法解析；Task7 恢复已修复安装包入口，现可正常导入。适配器仍保留历史规避方式：显式设置固定的 Eigen 导入目标、查找 OpenMP，并直接 `include` 隔离 SDK 的 `ChronoTargets.cmake`，维持现有固定目标导入方式。历史失败记录保留。在已有 vcvars64 环境中配置：
+
+```powershell
+& $cmake -S $source -B $build -G Ninja "-DCMAKE_MAKE_PROGRAM=$ninja" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DChrono_DIR=<install>/cmake -DEIGEN3_INCLUDE_DIR=<eigen-3.4.1>
+& $cmake --build $build
+& $ctest --test-dir $build --output-on-failure --no-tests=error
+```
+
+CMake 输出实际 Eigen include 并拒绝非 3.4.1，同时断言 `chrono/ChVersion.h` 的 `CHRONO_VERSION` 精确为 `10.0.0`（冻结）。真实测试 `chrono.contract.frame_ref`（真实 `GetPointVelocity(0)` / `GetFrameCOMToRef()` 路径，含非零线速度 + 非零角速度 + COM≠REF 换点断言：独立 ω×杠杆臂公式、COM 偏移符号、q/-q，再加静止平地直行四轮正支承）与 `chrono.cli.real`（加速/制动/正负转向/重复/静直/截尾/非法输入/输出失败）连同 7 项 SDK-free 共 9/9 通过；真实 CLI 工件保存于构建目录 `real-cli-*`。实测加速 5 s 末速 12.088 m/s，静直支承 FL/FR/RL/RR ≈ 5337/5347/4781/4788 N 全正，左转 yaw ≈ +0.262、右转 yaw ≈ -0.319，正左映射成立。计划 steer 0.5 工况在 400×40 m 补片内于 t≈5.6 s 越过 ±20 m 横向边界，适配器按域检查以退出 1 + 诊断 + 保留 `.partial` 正确拒绝（`real_cli.cmake` 的 `steer-half-domain` 显式覆盖该偏离，不以 0.05 静默替代）。这些均为软件运行事实，不是科学验证。
+
+## 历史记录（2026-10-11，非本次结果）
+
+`evidence/brake.csv` 和 `evidence/brake-downsampled.csv` 原样保留。以下是旧实现的历史记载，字段定义存在原型缺陷，不能作为修复后运行或科学结论。
+
+| 历史场景 | 原记录 |
 |---|---|
-| 直线加速 5 s（1 s 起 throttle 0.6） | 末速 12.088 m/s；末加速度 2.142 m/s²；四轮法向载荷合计 18748 N（≈1911 kg 当量） |
-| 加速后制动（4 s 起 brake 0.8） | 末速 ≈0（-0.14 m/s 残余爬行）；**前轴荷 7273→11504 N（+4231），后轴 11438→7254 N（−4184）**，总量近似守恒 |
-| 转向（3 s 起 0.05 rad） | 横摆角 0.262 rad，说明转向/轮胎横向力链路工作 |
+| 直线加速 5 s（1 s 起 throttle 0.6） | 末速 12.088 m/s；末差分 2.142 m/s²；四轮载荷和 18748 N |
+| 4 s 起 brake 0.8 | 末速约 -0.14 m/s；前轴 7273→11504 N，后轴 11438→7254 N |
+| 3 s 起转向请求 0.05 | 历史说明误写为“0.05 rad”，实际是无量纲驾驶请求；历史 yaw 0.262 rad 未重新测得 |
 
-下采样证据：`evidence/brake-downsampled.csv`（每 100 步 1 行）；
-**全分辨率证据：`evidence/brake.csv`**（制动场景全部接受步，上表载荷转移数字可直接复现：
-t=3.5 s 时前 7273/后 11438 N，t=4.8 s 时前 11504/后 7254 N）。
-
-## 已知限制（勿过度解读）
-
-- 使用 Chrono 官方 **BMW E90** 模型（借作基线参考），**不是** PRD 基线的 BMW 330i（G20）；
-  参数未冻结、未标定，未与任何实测数据比对。
-- 加速度为车速差分；横摆存在小幅数值漂移（直线工况末 yaw ≈ -0.02 rad）未单独核实。
-- 未接入应用（无状态回滚/能量提交/命令边界）；属于后续实现，见 ARCHITECTURE §4.1/§5。
-- 通过本检查**不等于**任何科学验收（PRD §7 门槛未触及）。
+旧速度取世界 X 的 COM 速度，却与 REF 位置混用；旧“加速度”包含伪造首样本差分。上述载荷和不能用来宣称守恒，历史轨迹不能证明修复后正左映射。当前工作尚未经跨模型家族独立复核。

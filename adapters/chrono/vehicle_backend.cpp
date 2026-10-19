@@ -1,148 +1,125 @@
-#include "vehicle_backend.hpp"
-
-#include <array>
-#include <cmath>
+#include "vehicle_backend_internal.hpp"
+#include <exception>
 #include <stdexcept>
-#include <string>
-
-#include "chrono/core/ChCoordsys.h"
-#include "chrono/core/ChQuaternion.h"
-#include "chrono/core/ChVector3.h"
-#include "chrono/assets/ChColor.h"
-#include "chrono/physics/ChContactMaterial.h"
-#include "chrono/physics/ChSystemSMC.h"
-#include "chrono_models/vehicle/bmw/BMW_E90.h"
-#include "chrono_vehicle/ChSubsysDefs.h"
-#include "chrono_vehicle/wheeled_vehicle/ChTire.h"
-#include "chrono_vehicle/terrain/RigidTerrain.h"
-
-using namespace chrono;
-using namespace chrono::vehicle;
 
 namespace vehicle_adapter {
-
 namespace {
-
-double wheelNormalLoad(ChWheeledVehicle& veh, int axle, VehicleSide side, ChTerrain& terrain) {
-    auto tire = veh.GetTire(axle, side);
-    if (!tire)
-        return 0.0;
-    const TerrainForce force = tire->ReportTireForce(&terrain);
-    return force.force.z();  // +Z support; gravity acts on the chassis
+std::string currentException() {
+    try {
+        throw;
+    } catch (const std::exception& error) {
+        return error.what();
+    } catch (...) {
+        return "non-standard backend exception";
+    }
 }
-
-}  // namespace
-
-struct ChronoVehicleBackend::Impl {
-    std::unique_ptr<chrono::vehicle::bmw::BMW_E90> model;
-    std::unique_ptr<RigidTerrain> terrain;
-    double lastSpeed = 0.0;
-    double lastAccel = 0.0;
-    std::size_t steps = 0;
-};
-
+} // namespace
 ChronoVehicleBackend::ChronoVehicleBackend() : impl_(std::make_unique<Impl>()) {}
-
 ChronoVehicleBackend::~ChronoVehicleBackend() = default;
 
-void ChronoVehicleBackend::initialize() {
-    auto& imp = *impl_;
-
-    imp.model = std::make_unique<chrono::vehicle::bmw::BMW_E90>();
-    imp.model->SetContactMethod(ChContactMethod::SMC);
-    imp.model->SetChassisCollisionType(CollisionType::NONE);
-    imp.model->SetChassisFixed(false);
-    imp.model->SetInitPosition(ChCoordsys<>(ChVector3d(0.0, 0.0, 0.6)));
-    imp.model->SetTireType(TireModelType::TMEASY);
-    imp.model->SetTireStepSize(1e-3);
-    imp.model->Initialize();
-
-    imp.model->SetChassisVisualizationType(VisualizationType::NONE);
-    imp.model->SetSuspensionVisualizationType(VisualizationType::NONE);
-    imp.model->SetSteeringVisualizationType(VisualizationType::NONE);
-    imp.model->SetWheelVisualizationType(VisualizationType::NONE);
-    imp.model->SetTireVisualizationType(VisualizationType::NONE);
-
-    imp.model->GetSystem()->SetCollisionSystemType(ChCollisionSystem::Type::BULLET);
-
-    imp.terrain = std::make_unique<RigidTerrain>(imp.model->GetSystem());
-    auto material = chrono_types::make_shared<ChContactMaterialSMC>();
-    material->SetFriction(0.9f);
-    material->SetRestitution(0.01f);
-    material->SetYoungModulus(2e7f);
-    material->SetPoissonRatio(0.3f);
-    auto patch = imp.terrain->AddPatch(material, ChCoordsys<>(ChVector3d(0, 0, 0), QUNIT), 400.0, 40.0);
-    patch->SetColor(ChColor(0.5f, 0.5f, 0.5f));
-    imp.terrain->Initialize();
-}
-
-Snapshot ChronoVehicleBackend::step(double stepS, const DriverSchedule& schedule) {
-    auto& imp = *impl_;
-    if (!imp.model)
-        throw std::runtime_error("ChronoVehicleBackend::step called before initialize()");
-
-    auto& model = *imp.model;
-    auto& veh = model.GetVehicle();
-    const double time = veh.GetSystem()->GetChTime();
-
-    // Scripted driver inputs (2-channel: throttle/brake, steering).
-    DriverInputs inputs;
-    inputs.m_throttle = 0.0;
-    inputs.m_braking = 0.0;
-    inputs.m_steering = 0.0;
-    if (time >= schedule.throttleRampStartS) {
-        const double ramp = schedule.throttleRampLengthS > 0.0
-                                ? (time - schedule.throttleRampStartS) / schedule.throttleRampLengthS
-                                : 1.0;
-        inputs.m_throttle = schedule.throttleFull * std::min(1.0, std::max(0.0, ramp));
+void ChronoVehicleBackend::Impl::rebuild(bool resetting) {
+    auto previous = accepted;
+    ++runId;
+    accepted.reset();
+    initial.reset();
+    diagnostic.reset();
+    state = BackendState::Failed;
+    try {
+        rebuildModel();
+        auto candidate = readKinematics();
+        detail::validateKinematics(candidate);
+        initial = candidate;
+        state = BackendState::Ready;
+    } catch (...) {
+        diagnostic = Diagnostic{resetting ? "reset" : "initialize", runId, 0, 0, 0,
+                                currentException(), resetting ? previous : std::nullopt};
+        throw;
     }
-    if (schedule.brakeStartS >= 0.0 && time >= schedule.brakeStartS)
-        inputs.m_braking = schedule.brakeFull;
-    if (schedule.steerStartS >= 0.0 && time >= schedule.steerStartS)
-        inputs.m_steering = schedule.steerFull;
-
-    imp.terrain->Synchronize(time);
-    model.Synchronize(time, inputs, *imp.terrain);
-    model.Advance(stepS);
-    ++imp.steps;
-
-    Snapshot snap;
-    snap.timeS = veh.GetSystem()->GetChTime();
-
-    const ChVector3d pos = veh.GetPos();
-    const ChVector3d vel = veh.GetChassisBody()->GetPosDt();
-
-    snap.positionXM = pos.x();
-    snap.positionYM = pos.y();
-    snap.speedMps = vel.x();
-    const ChQuaternion<>& rot = veh.GetRot();
-    const double q0 = rot.e0(), q1 = rot.e1(), q2 = rot.e2(), q3 = rot.e3();
-    snap.yawRad = std::atan2(2.0 * (q0 * q3 + q1 * q2), 1.0 - 2.0 * (q2 * q2 + q3 * q3));
-
-    const double dt = stepS > 0.0 ? stepS : 1e-3;
-    snap.accelerationMps2 = (snap.speedMps - imp.lastSpeed) / dt;
-    imp.lastSpeed = snap.speedMps;
-
-    snap.wheels.resize(4);
-    const std::array<std::pair<int, VehicleSide>, 4> wheels = {
-        std::make_pair(0, LEFT), std::make_pair(0, RIGHT),
-        std::make_pair(1, LEFT), std::make_pair(1, RIGHT)};
-    for (std::size_t i = 0; i < wheels.size(); ++i) {
-        const int axle = wheels[i].first;
-        const VehicleSide side = wheels[i].second;
-        snap.wheels[i].axleSpeedRadS = veh.GetSuspension(axle)->GetAxleSpeed(side);
-        snap.wheels[i].normalLoadN = wheelNormalLoad(veh, axle, side, *impl_->terrain);
-    }
-    (void)imp.lastAccel;
-    return snap;
 }
-
+void ChronoVehicleBackend::initialize(const RunConfig& config) {
+    auto& imp = *impl_;
+    if (imp.state != BackendState::Created)
+        throw std::logic_error("initialize requires Created");
+    auto plan = detail::validateConfig(config);
+    imp.config = config;
+    imp.plan = plan;
+    imp.rebuild(false);
+}
+Snapshot ChronoVehicleBackend::step() {
+    auto& imp = *impl_;
+    if (imp.state != BackendState::Ready)
+        throw std::logic_error("step requires Ready; reset after failure/cancel");
+    if (stepCount() >= imp.plan.steps)
+        throw std::logic_error("planned public step budget exhausted");
+    const double previousTime = timeS();
+    double target = previousTime;
+    std::string phase = "target_time";
+    try {
+        target = detail::checkedTargetTime(previousTime, imp.config->stepS);
+        const auto inputs = detail::evaluateInputs(imp.config->schedule, previousTime);
+        phase = "advance";
+        imp.advanceModel(inputs, previousTime, imp.config->stepS);
+        phase = "sample";
+        auto candidate = imp.readModelSnapshot();
+        candidate.runId = imp.runId;
+        candidate.acceptedStep = stepCount() + 1;
+        candidate.inputEvalTimeS = previousTime;
+        candidate.inputs = inputs;
+        candidate.forceKinematicsTimeS = previousTime;
+        candidate.forceReportTimeS = candidate.timeS;
+        phase = "validate_candidate";
+        detail::validateCandidate(candidate, previousTime, target);
+        if (imp.accepted) {
+            candidate.duBodyDtMps2 = (candidate.kinematics.velocityBodyMps[0] -
+                                      imp.accepted->kinematics.velocityBodyMps[0]) /
+                                     (candidate.timeS - previousTime);
+        } else {
+            candidate.duBodyDtMps2.reset();
+        }
+        detail::validateCandidate(candidate, previousTime, target);
+        imp.accepted = candidate;
+        return candidate;
+    } catch (...) {
+        imp.state = BackendState::Failed;
+        imp.diagnostic = Diagnostic{phase, imp.runId, stepCount() + 1, previousTime, target,
+                                    currentException(), std::nullopt};
+        throw;
+    }
+}
+void ChronoVehicleBackend::cancel() {
+    auto& imp = *impl_;
+    if (imp.state == BackendState::Failed || imp.state == BackendState::Cancelled)
+        return;
+    imp.diagnostic = Diagnostic{"cancel_boundary", imp.runId, stepCount(), timeS(), timeS(),
+                                "cancelled at serial public boundary", std::nullopt};
+    imp.state = BackendState::Cancelled;
+}
+void ChronoVehicleBackend::reset() {
+    if (!impl_->config)
+        throw std::logic_error("reset requires frozen configuration");
+    impl_->rebuild(true);
+}
+BackendState ChronoVehicleBackend::state() const {
+    return impl_->state;
+}
+std::optional<Kinematics> ChronoVehicleBackend::initialState() const {
+    return impl_->initial;
+}
+std::optional<Snapshot> ChronoVehicleBackend::lastAccepted() const {
+    return impl_->accepted;
+}
 double ChronoVehicleBackend::timeS() const {
-    return impl_->model ? impl_->model->GetSystem()->GetChTime() : 0.0;
+    return impl_->accepted ? impl_->accepted->timeS : 0;
 }
-
 std::size_t ChronoVehicleBackend::stepCount() const {
-    return impl_->steps;
+    return impl_->accepted ? impl_->accepted->acceptedStep : 0;
 }
-
-}  // namespace vehicle_adapter
+std::optional<Diagnostic> ChronoVehicleBackend::diagnostic() const {
+    return impl_->diagnostic;
+}
+ModelMetadata ChronoVehicleBackend::metadata() const {
+    if (!impl_->initial)
+        throw std::logic_error("model metadata unavailable");
+    return impl_->modelMetadata;
+}
+} // namespace vehicle_adapter
