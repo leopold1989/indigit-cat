@@ -1,4 +1,5 @@
 #include "vehicle_backend_internal.hpp"
+#include "wheel_observation.hpp"
 #include <cmath>
 #include <stdexcept>
 #include "chrono/ChVersion.h"
@@ -79,7 +80,7 @@ void ChronoVehicleBackend::Impl::rebuildModel() {
     material->SetRestitution(0.01f);
     material->SetYoungModulus(2e7f);
     material->SetPoissonRatio(0.3f);
-    candidate->terrain->AddPatch(material, ChCoordsys<>(ChVector3d(0, 0, 0), QUNIT), 400, 40);
+    candidate->terrain->AddPatch(material, ChCoordsys<>(ChVector3d(0, 0, 0), QUNIT), detail::flatPatchLengthM, detail::flatPatchWidthM);
     candidate->terrain->Initialize();
     checkWheels(assembly.GetVehicle());
     if (system->GetChTime() != 0)
@@ -128,8 +129,14 @@ Snapshot ChronoVehicleBackend::Impl::readModelSnapshot() const {
     for (std::size_t i = 0; i < wheelOrder.size(); ++i) {
         const auto [axle, side] = wheelOrder[i];
         const auto report = vehicle.GetTire(axle, side)->ReportTireForce(model->terrain.get());
-        candidate.wheels[i].supportWorldZN = detail::validateSupport(vector(report.force), vector(report.point), vector(report.moment));
+        const auto reportDiagnostic = detail::diagnoseTireReport(vector(report.force), vector(report.point), vector(report.moment), candidate.kinematics.positionWorldM);
+        candidate.wheels[i].supportWorldZN = reportDiagnostic.supportWorldZN;
+        candidate.wheels[i].tireMomentAboutRefWorldNm = reportDiagnostic.tireMomentAboutRefWorldNm;
         candidate.wheels[i].axleSpeedRadS = vehicle.GetSuspension(axle)->GetAxleSpeed(side);
+        if (i < candidate.frontWheelAngleBodyRad.size()) {
+            const auto wheelRotation = vehicle.GetAxles()[axle]->GetWheels()[side]->GetState().rot;
+            candidate.frontWheelAngleBodyRad[i] = detail::observeRoadWheelAngleBodyRad(vehicle.GetRot(), wheelRotation);
+        }
     }
     return candidate;
 }

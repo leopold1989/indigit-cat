@@ -18,8 +18,9 @@ struct Kinematics {
     double yawRad = 0;
 };
 struct WheelState {
-    double axleSpeedRadS = 0;  // Suspension axle API convention, rad/s.
-    double supportWorldZN = 0; // Ground on wheel, W +Z, N, reported at wheel center.
+    double axleSpeedRadS = 0;            // Suspension axle API convention, rad/s.
+    double supportWorldZN = 0;           // Ground on wheel, W +Z, N, reported at wheel center.
+    Vector3 tireMomentAboutRefWorldNm{}; // Diagnostic only, W, about chassis REF O at report time.
 };
 struct DriverSchedule {
     double throttleRampStartS = 1;
@@ -50,8 +51,9 @@ struct Snapshot {
     double inputEvalTimeS = 0;
     DriverRequest inputs;
     double forceKinematicsTimeS = 0;
-    double forceReportTimeS = 0;        // post_advance_cached_tmeasy, not re-synchronized.
-    std::array<WheelState, 4> wheels{}; // FL, FR, RL, RR.
+    double forceReportTimeS = 0;                    // post_advance_cached_tmeasy, not re-synchronized.
+    std::array<WheelState, 4> wheels{};             // FL, FR, RL, RR.
+    std::array<double, 2> frontWheelAngleBodyRad{}; // FL, FR; wheel plane in REF XY, modulo pi.
 };
 enum class BackendState { Created,
                           Ready,

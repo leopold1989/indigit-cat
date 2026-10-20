@@ -37,7 +37,7 @@ if(BUILD_TESTING)
     if(MSVC)
         target_compile_options(chrono_contract_tests PRIVATE /W4 /utf-8)
     endif()
-    foreach(case derivative inputs force_world bounds_parse accept_fail cancel_reset)
+    foreach(case derivative inputs force_world wheel_angles bounds_parse accept_fail cancel_reset)
         add_test(NAME chrono.contract.${case} COMMAND chrono_contract_tests ${case})
         set_tests_properties(chrono.contract.${case} PROPERTIES TIMEOUT 15 LABELS "sdk_free_fixture")
     endforeach()
@@ -127,7 +127,7 @@ if(BUILD_TESTING)
     set_tests_properties(chrono.contract.frame_ref PROPERTIES TIMEOUT 60 LABELS "real_chrono"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${chrono_bin_dir};CHRONO_DATA_DIR=set:${chrono_data_dir}")
     add_test(NAME chrono.cli.real COMMAND "${CMAKE_COMMAND}"
-        "-DCHECK=$<TARGET_FILE:vehicle_chrono_check>" "-DQA_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+        "-DCHECK=$<TARGET_FILE:vehicle_chrono_check>" "-DCONTRACT_CHECK=$<TARGET_FILE:chrono_contract_tests>" "-DQA_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
         "-DCHRONO_BIN=${chrono_bin_dir}" "-DCHRONO_DATA=${chrono_data_dir}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/real_cli.cmake")
     set_tests_properties(chrono.cli.real PROPERTIES TIMEOUT 900 LABELS "real_chrono")

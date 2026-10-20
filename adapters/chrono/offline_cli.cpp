@@ -30,16 +30,20 @@ void checkStream(const std::ostream& stream, const char* phase) {
 void writeMetadata(std::ostream& csv, const Options& options, const Plan& plan, const ModelMetadata& m) {
     const auto& c = options.config;
     const auto& s = c.schedule;
-    csv << "# chrono_offline_contract=2; backend=Chrono; version=" << m.backendVersion
+    csv << "# chrono_offline_contract=3; backend=Chrono; version=" << m.backendVersion
         << "; model=" << m.modelIdentity << "; status=uncalibrated/unvalidated; provenance=assumed\n"
         << "# source_commit=" << CHRONO_ADAPTER_SOURCE_COMMIT << "; source_dirty=" << CHRONO_ADAPTER_SOURCE_DIRTY << '\n'
         << "# units=SI; world=right_handed_Z_up; body=REF_X_forward_Y_left; reference=chassis_REF_O; q_bw=[w,x,y,z]\n"
         << "# chassis_com_offset_body_m=" << m.chassisComOffsetBodyM[0] << ',' << m.chassisComOffsetBodyM[1] << ',' << m.chassisComOffsetBodyM[2] << '\n'
-        << "# steering_unit=1; steering_range=[-1,1]; steering_positive=left; roadWheelAngleRad=缺失\n"
-        << "# terrain=rigid_flat_world_Z; patch_m=400x40; patch_open_xy_m=(-200,200)x(-20,20); initial_ref_m=(0,0,0.6)\n"
+        << "# steering_unit=1; steering_range=[-1,1]; steering_positive=left; roadWheelAngleRad=available; road_wheel_angle_unit=rad; road_wheel_angle_frame=chassis_REF_body_XY; road_wheel_angle_positive=left; road_wheel_angle_range=[-pi/2,pi/2); road_wheel_angle_source=wheel_state_rot_local_Y; road_wheel_angle_time=time_s; road_wheel_angle_contact_required=false\n"
+        << "# terrain=rigid_flat_world_Z; patch_m=" << flatPatchLengthM << 'x' << flatPatchWidthM
+        << "; patch_open_xy_m=(" << -flatPatchLengthM / 2 << ',' << flatPatchLengthM / 2
+        << ")x(" << -flatPatchWidthM / 2 << ',' << flatPatchWidthM / 2
+        << "); terrain_provenance=assumed; terrain_guard=wheel_center_projection_open_xy; initial_ref_m=(0,0,0.6)\n"
         << "# friction=0.9; restitution=0.01; young_modulus_Pa=20000000; poisson_ratio=0.3; provenance=assumed\n"
         << "# gravity_owner=Chrono_each_mass_COM; suspension_owner=Chrono_joints; tire_owner=TMeasy_contact_patch; drive_brake_owner=E90; aero=disabled\n"
-        << "# support=ground_on_wheel_world_Z_N; force_point=wheel_center; wheel_order=FL,FR,RL,RR; force_sampling=post_advance_cached_tmeasy\n"
+        << "# support=ground_on_wheel_world_Z_N; force_point=report_P_world; wheel_center_when_in_contact; zero_report_P_may_be_zero; wheel_order=FL,FR,RL,RR; force_sampling=post_advance_cached_tmeasy\n"
+        << "# tire_moment_frame=world; tire_moment_unit=Nm; tire_moment_reference=chassis_REF_O_at_force_report_time; tire_moment_positive=right_hand_world_axes; tire_moment_transfer=M_P_plus_(P_minus_O)_cross_F; tire_moment_role=diagnostic_only\n"
         << "# du_body_dt=accepted_body_longitudinal_component_difference; inertial_acceleration=unavailable\n"
         << "# timestepper=" << m.timestepper << "; solver=" << m.solver << "; solver_max_iterations=" << m.solverMaxIterations
         << "; solver_tolerance=" << m.solverTolerance << "; public_step_s=" << c.stepS << "; tire_step_s=0.001\n"
@@ -48,7 +52,11 @@ void writeMetadata(std::ostream& csv, const Options& options, const Plan& plan, 
         << "; brake=" << s.brakeFull << "; brake_at_s=" << s.brakeStartS << "; steering_normalized=" << s.steeringNormalized << "; steer_at_s=" << s.steerStartS << "; disabled_event_s=-1; input_sampling=public_step_start\n"
         << "# data_directory=" << m.dataDirectory << "; data_identity=" << m.dataIdentity << "; compiled_model_identity=Chrono_DLL_hashes_in_execution_ledger\n"
         << "# real_tire_calibration_domain=缺失; real_vehicle_validation=缺失\n";
-    csv << "run_id,accepted_step,time_s,pos_world_x_m,pos_world_y_m,pos_world_z_m,vel_world_x_mps,vel_world_y_mps,vel_world_z_mps,vel_body_x_mps,vel_body_y_mps,vel_body_z_mps,speed_norm_mps,yaw_rad,q_bw_w,q_bw_x,q_bw_y,q_bw_z,du_body_dt_mps2,du_body_dt_available,input_eval_time_s,throttle,brake,steering_normalized,force_kinematics_time_s,force_report_time_s,axle_speed_fl_radps,axle_speed_fr_radps,axle_speed_rl_radps,axle_speed_rr_radps,support_world_z_fl_N,support_world_z_fr_N,support_world_z_rl_N,support_world_z_rr_N\n";
+    csv << "run_id,accepted_step,time_s,pos_world_x_m,pos_world_y_m,pos_world_z_m,vel_world_x_mps,vel_world_y_mps,vel_world_z_mps,vel_body_x_mps,vel_body_y_mps,vel_body_z_mps,speed_norm_mps,yaw_rad,q_bw_w,q_bw_x,q_bw_y,q_bw_z,du_body_dt_mps2,du_body_dt_available,input_eval_time_s,throttle,brake,steering_normalized,force_kinematics_time_s,force_report_time_s,axle_speed_fl_radps,axle_speed_fr_radps,axle_speed_rl_radps,axle_speed_rr_radps,support_world_z_fl_N,support_world_z_fr_N,support_world_z_rl_N,support_world_z_rr_N,road_wheel_angle_fl_rad,road_wheel_angle_fr_rad";
+    for (const char* wheel : {"fl", "fr", "rl", "rr"})
+        for (const char* axis : {"x", "y", "z"})
+            csv << ",tire_moment_ref_world_" << axis << '_' << wheel << "_Nm";
+    csv << '\n';
 }
 void writeRow(std::ostream& csv, const Snapshot& value) {
     const auto& k = value.kinematics;
@@ -69,6 +77,11 @@ void writeRow(std::ostream& csv, const Snapshot& value) {
         csv << ',' << wheel.axleSpeedRadS;
     for (const auto& wheel : value.wheels)
         csv << ',' << wheel.supportWorldZN;
+    for (double angle : value.frontWheelAngleBodyRad)
+        csv << ',' << angle;
+    for (const auto& wheel : value.wheels)
+        for (double moment : wheel.tireMomentAboutRefWorldNm)
+            csv << ',' << moment;
     csv << '\n';
 }
 bool occupied(const std::filesystem::path& path) {

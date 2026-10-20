@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <set>
 #include <stdexcept>
 namespace vehicle_adapter::detail {
@@ -155,10 +156,7 @@ void validateKinematics(const Kinematics& k) {
     finite(k.velocityWorldMps);
     finite(k.velocityBodyMps);
     const auto& q = k.quaternionBw;
-    for (double component : q)
-        require(std::isfinite(component), "non-finite quaternion");
-    const double norm = std::hypot(std::hypot(q[0], q[1]), std::hypot(q[2], q[3]));
-    require(std::abs(norm - 1) <= 1e-10, "quaternion norm outside tolerance");
+    validateUnitQuaternion(q);
     const double headingX = 1 - 2 * (q[2] * q[2] + q[3] * q[3]);
     const double headingY = 2 * (q[0] * q[3] + q[1] * q[2]);
     require(std::hypot(headingX, headingY) > 1e-12, "yaw projection undefined");
@@ -166,22 +164,57 @@ void validateKinematics(const Kinematics& k) {
 }
 void validateWheelPoint(const Vector3& pointWorldM) {
     finite(pointWorldM);
-    require(pointWorldM[0] > -200 && pointWorldM[0] < 200 && pointWorldM[1] > -20 && pointWorldM[1] < 20,
-            "wheel center outside open flat patch (-200,200)x(-20,20) m");
+    require(pointWorldM[0] > -flatPatchLengthM / 2 && pointWorldM[0] < flatPatchLengthM / 2 &&
+                pointWorldM[1] > -flatPatchWidthM / 2 && pointWorldM[1] < flatPatchWidthM / 2,
+            "wheel center outside open flat patch (-200,200)x(-40,40) m");
 }
-double validateSupport(const Vector3& forceWorldN, const Vector3& pointWorldM, const Vector3& momentWorldNm) {
+void validateUnitQuaternion(const std::array<double, 4>& q) {
+    for (double component : q)
+        require(std::isfinite(component), "non-finite quaternion");
+    const double norm = std::hypot(std::hypot(q[0], q[1]), std::hypot(q[2], q[3]));
+    require(std::abs(norm - 1) <= 1e-10, "quaternion norm outside tolerance");
+}
+double roadWheelAngleBodyRad(const Vector3& axleBody) {
+    finite(axleBody);
+    const double projection = std::hypot(axleBody[0], axleBody[1]);
+    require(std::isfinite(projection) && projection > 1e-12, "road wheel angle projection undefined");
+    double angle = std::atan2(-axleBody[0], axleBody[1]);
+    if (angle >= std::numbers::pi / 2)
+        angle -= std::numbers::pi;
+    if (angle < -std::numbers::pi / 2)
+        angle += std::numbers::pi;
+    return angle;
+}
+TireReportDiagnostic diagnoseTireReport(const Vector3& forceWorldN, const Vector3& pointWorldM,
+                                        const Vector3& momentAtPointWorldNm, const Vector3& refWorldM) {
     finite(forceWorldN);
     finite(pointWorldM);
-    finite(momentWorldNm);
-    return forceWorldN[2]; // Already W; no absolute value or body rotation.
+    finite(momentAtPointWorldNm);
+    finite(refWorldM);
+    Vector3 leverM{};
+    for (std::size_t i = 0; i < 3; ++i)
+        leverM[i] = pointWorldM[i] - refWorldM[i];
+    finite(leverM);
+    // Already world F/P/M. Transfer the report once, solely for diagnostics.
+    Vector3 moment{
+        momentAtPointWorldNm[0] + (leverM[1] * forceWorldN[2] - leverM[2] * forceWorldN[1]),
+        momentAtPointWorldNm[1] + (leverM[2] * forceWorldN[0] - leverM[0] * forceWorldN[2]),
+        momentAtPointWorldNm[2] + (leverM[0] * forceWorldN[1] - leverM[1] * forceWorldN[0])};
+    finite(moment);
+    return {forceWorldN[2], moment};
 }
 void validateCandidate(const Snapshot& c, double previousTimeS, double targetTimeS) {
     require(std::isfinite(c.timeS) && c.timeS > previousTimeS, "backend time did not advance finitely");
     const double tolerance = 64 * std::numeric_limits<double>::epsilon() * std::max(1.0, std::abs(targetTimeS));
     require(std::abs(c.timeS - targetTimeS) <= tolerance, "backend time differs from target");
     validateKinematics(c.kinematics);
-    for (const auto& wheel : c.wheels)
+    for (double angle : c.frontWheelAngleBodyRad)
+        require(std::isfinite(angle) && angle >= -std::numbers::pi / 2 && angle < std::numbers::pi / 2,
+                "invalid front wheel angle");
+    for (const auto& wheel : c.wheels) {
         require(std::isfinite(wheel.axleSpeedRadS) && std::isfinite(wheel.supportWorldZN), "invalid wheel channel");
+        finite(wheel.tireMomentAboutRefWorldNm);
+    }
     if (c.duBodyDtMps2)
         require(std::isfinite(*c.duBodyDtMps2), "non-finite accepted velocity derivative");
 }

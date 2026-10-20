@@ -9,7 +9,22 @@ enum class Fault { None,
                    NonFinite,
                    Time,
                    Quaternion,
-                   MissingTire };
+                   MissingTire,
+                   FrontQuaternion,
+                   FrontProjection,
+                   ReportOverflow,
+                   CandidateAngle,
+                   CandidateMoment };
+struct RawReport {
+    Vector3 forceWorldN;
+    Vector3 pointWorldM;
+    Vector3 momentWorldNm;
+};
+inline std::array<RawReport, 4> reports;
+inline Vector3 refPositionWorldM;
+inline std::array<double, 4> bodyQuaternion;
+inline bool zeroVelocity = false;
+inline std::size_t faultAfterSteps = 0;
 inline Fault fault = Fault::None;
 inline bool rebuildFailure = false;
 inline std::size_t modelCreations = 0;

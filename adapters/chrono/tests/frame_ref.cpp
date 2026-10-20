@@ -1,4 +1,5 @@
 #include "contract.hpp"
+#include "wheel_observation.hpp"
 #include "chrono/core/ChCoordsys.h"
 #include "chrono/core/ChQuaternion.h"
 #include "chrono/core/ChVector3.h"
@@ -11,6 +12,7 @@
 #include "chrono_vehicle/terrain/RigidTerrain.h"
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <numbers>
 #include <stdexcept>
 
@@ -20,7 +22,7 @@ void require(bool condition, const char* message) {
         throw std::runtime_error(message);
 }
 void near(double actual, double expected) {
-    if (std::abs(actual - expected) / std::max(1.0, std::abs(expected)) > 1e-10)
+    if (!std::isfinite(actual) || std::abs(actual - expected) / std::max(1.0, std::abs(expected)) > 1e-10)
         throw std::runtime_error("frame arithmetic exceeds 1e-10, scale 1 SI");
 }
 } // namespace
@@ -110,6 +112,44 @@ int main() {
         near(rotatedQ.x(), rotatedNegQ.x());
         near(rotatedQ.y(), rotatedNegQ.y());
         near(rotatedQ.z(), rotatedNegQ.z());
+
+        for (const auto& bodyRotation : {QUNIT, QuatFromAngleZ(std::numbers::pi / 2),
+                                         QuatFromAngleZ(0.7) * QuatFromAngleY(-0.2) * QuatFromAngleX(0.1)}) {
+            chassis->SetFrameRefToAbs(ChFrame<>(refPosition, bodyRotation));
+            for (auto side : {LEFT, RIGHT}) {
+                const double deltaRad = side == LEFT ? 0.2 : -0.3;
+                auto wheel = vehicle.GetAxles()[0]->GetWheels()[side];
+                for (double spinRad : {0.0, 1.1, -2.4}) {
+                    const auto wheelRotation = bodyRotation * QuatFromAngleZ(deltaRad) * QuatFromAngleY(spinRad);
+                    for (double sign : {1.0, -1.0}) {
+                        wheel->GetSpindle()->SetRot(wheelRotation * sign);
+                        const auto observedWheel = wheel->GetState().rot;
+                        const auto observedBody = vehicle.GetRot();
+                        near(vehicle_adapter::detail::observeRoadWheelAngleBodyRad(observedBody, observedWheel), deltaRad);
+                        const ChQuaternion<> negatedBody(-observedBody.e0(), -observedBody.e1(), -observedBody.e2(), -observedBody.e3());
+                        near(vehicle_adapter::detail::observeRoadWheelAngleBodyRad(negatedBody, observedWheel), deltaRad);
+                    }
+                }
+            }
+        }
+        for (const auto& invalidRotation : {ChQuaternion<>(2, 0, 0, 0), ChQuaternion<>(std::numeric_limits<double>::quiet_NaN(), 0, 0, 0), ChQuaternion<>(std::numeric_limits<double>::infinity(), 0, 0, 0)}) {
+            bool rejected = false;
+            try {
+                vehicle_adapter::detail::observeRoadWheelAngleBodyRad(QUNIT, invalidRotation);
+            } catch (const std::exception&) {
+                rejected = true;
+            }
+            require(rejected, "invalid wheel quaternion must fail before rotation");
+        }
+        bool degenerateRejected = false;
+        try {
+            auto wheel = vehicle.GetAxles()[0]->GetWheels()[LEFT];
+            wheel->GetSpindle()->SetRot(QuatFromAngleX(std::numbers::pi / 2));
+            vehicle_adapter::detail::observeRoadWheelAngleBodyRad(QUNIT, wheel->GetState().rot);
+        } catch (const std::exception&) {
+            degenerateRejected = true;
+        }
+        require(degenerateRejected, "vertical real wheel axle must reject its XY projection");
 
         vehicle_adapter::ChronoVehicleBackend backend;
         vehicle_adapter::RunConfig config;
