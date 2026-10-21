@@ -1,0 +1,188 @@
+import os
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import pywintypes
+import win32api
+import win32con
+import win32event
+import win32file
+import win32job
+import win32process
+
+from .contracts import canonical
+from .errors import LabError
+from .files import seal
+from .json_types import JsonObject
+from .process_identity import process_identity
+from .store_types import uid
+from .windows_security import security_attributes
+from .windows_spawn import create_suspended
+from .model_stdin import open_stdin
+
+
+def wait_empty(job, seconds: float = 5) -> bool:
+    deadline = time.monotonic() + seconds
+    while win32job.QueryInformationJobObject(job, win32job.JobObjectBasicAccountingInformation)["ActiveProcesses"]:
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(.02)
+    return True
+
+
+def observe(job, identities: dict) -> None:
+    for pid in win32job.QueryInformationJobObject(job, win32job.JobObjectBasicProcessIdList):
+        if pid in identities:
+            handle, identity = identities[pid]
+            if identity['executable'] is None:
+                identities[pid] = (handle, process_identity(pid, int(handle), allow_unknown_image=True))
+            continue
+        try:
+            handle = win32api.OpenProcess(win32con.PROCESS_QUERY_LIMITED_INFORMATION | win32con.SYNCHRONIZE, False, pid)
+        except win32api.error as error:
+            if error.winerror == 87:
+                continue
+            raise
+        try:
+            if not win32job.IsProcessInJob(handle, job):
+                raise LabError('identity_mismatch', 'observed process is outside the owned Job')
+            identities[pid] = (handle, process_identity(pid, int(handle), allow_unknown_image=True))
+        except (OSError, LabError, win32api.error):
+            handle.Close()
+            raise
+
+
+def stored_bytes(root: Path) -> int:
+    total = 0
+    for path in root.rglob("*"):
+        try:
+            if path.is_file():
+                total += path.stat().st_size
+        except FileNotFoundError:
+            if path.name not in {"state.sqlite-wal", "state.sqlite-shm"}:
+                raise
+    return total
+
+
+def run_managed(argv: list[str], directory: Path, label: str, on_created: Callable[[JsonObject], None],
+                on_tick: Callable[[], None], *, wall_s: float = 120, memory_bytes: int = 2147483648,
+                log_bytes: int = 1048576, file_limit: int = 67108864, campaign_limit: int = 2147483648,
+                campaign_root: Path | None = None, stdin_path: Path | None = None,
+                stdin_sha256: str | None = None,
+                on_bound: Callable[[JsonObject, int], None] | None = None,
+                evidence_argv: list[str] | None = None,
+                environment: dict[str, str] | None = None) -> JsonObject:
+    nonce = uid()
+    job_name = "Local\\VehicleLabRun-" + nonce
+    job = win32job.CreateJobObject(security_attributes(), job_name)
+    handles = []
+    created_outputs = []
+    identities = {}
+    process = thread = None
+    recorded_argv = argv if evidence_argv is None else evidence_argv
+    receipt = {"argv": recorded_argv, "cwd": str(directory), "processNonce": nonce, "jobObjectName": job_name,
+               "createdSuspended": True, "assignedBeforeResume": False, "complete": False}
+    started = time.monotonic()
+    try:
+        limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+        limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | win32job.JOB_OBJECT_LIMIT_JOB_MEMORY
+        limits["JobMemoryLimit"] = memory_bytes
+        win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
+        observed_limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+        receipt['limits'] = {'jobMemoryBytes': observed_limits['JobMemoryLimit'],
+                             'flags': observed_limits['BasicLimitInformation']['LimitFlags']}
+        seal(directory / f"{label}.spawn-intent.json", canonical({"argv": recorded_argv, "jobObjectName": job_name, "processNonce": nonce,
+             "killOnJobClose": True, "atomicAssignment": "PROC_THREAD_ATTRIBUTE_JOB_LIST", "createdSuspended": True}))
+        inheritable = pywintypes.SECURITY_ATTRIBUTES()
+        inheritable.bInheritHandle = True
+        outputs = [directory / f"{label}.{suffix}" for suffix in ("stdout", "stderr")]
+        for path in outputs:
+            handle = win32file.CreateFile(str(path), win32con.GENERIC_WRITE,
+                win32con.FILE_SHARE_READ | win32con.FILE_SHARE_WRITE, inheritable, win32con.CREATE_NEW, 0, None)
+            handles.append(handle)
+            created_outputs.append(path)
+        stdin = (open_stdin(stdin_path, directory, stdin_sha256, inheritable) if stdin_path is not None else
+                 win32file.CreateFile("NUL", win32con.GENERIC_READ, win32con.FILE_SHARE_READ | win32con.FILE_SHARE_WRITE,
+                                      inheritable, win32con.OPEN_EXISTING, 0, None))
+        handles.append(stdin)
+        process, thread, pid = create_suspended(argv, str(directory), handles, job, environment=environment)
+        receipt["inheritedHandles"] = ["stdout", "stderr", "file-stdin" if stdin_path is not None else "NUL-stdin"]
+        if not win32job.IsProcessInJob(process, job):
+            raise LabError("job_object_unavailable", "CreateProcess JOB_LIST assignment was not observed")
+        receipt["atomicJobAssignment"] = True
+        receipt.update(process_identity(pid, int(process)))
+        receipt["assignedBeforeResume"] = True
+        on_created(receipt.copy())
+        if on_bound is not None:
+            on_bound(receipt.copy(), int(process))
+        observe(job, identities)
+        on_tick()
+        win32process.ResumeThread(thread)
+        while True:
+            observe(job, identities)
+            on_tick()
+            if time.monotonic() - started > wall_s:
+                raise LabError("deadline_exceeded", "managed process wall deadline exceeded")
+            log_sizes = [p.stat().st_size for p in outputs]
+            if any(size > log_bytes for size in log_sizes):
+                receipt["logTruncated"] = True
+                receipt["logPeakBytes"] = log_sizes
+                raise LabError("resource_exhausted", "managed stdout/stderr limit exceeded")
+            if any(p.stat().st_size > file_limit for p in directory.glob("*.csv")):
+                raise LabError("resource_exhausted", "scientific CSV exceeds limit; partial preserved")
+            root = campaign_root or directory
+            if stored_bytes(root) > campaign_limit:
+                raise LabError("resource_exhausted", "campaign storage limit exceeded")
+            if win32event.WaitForSingleObject(process, 100) == win32con.WAIT_OBJECT_0:
+                if any(path.stat().st_size > log_bytes for path in outputs):
+                    receipt["logTruncated"] = True
+                    raise LabError("resource_exhausted", "managed stdout/stderr limit exceeded at exit")
+                if any(p.stat().st_size > file_limit for p in directory.glob("*.csv")):
+                    raise LabError("resource_exhausted", "scientific CSV exceeds limit at exit; partial preserved")
+                if stored_bytes(root) > campaign_limit:
+                    raise LabError("resource_exhausted", "campaign storage limit exceeded at exit")
+                break
+        receipt["nativeExitCode"] = win32process.GetExitCodeProcess(process)
+        if not wait_empty(job):
+            raise LabError("process_exit_unconfirmed", "descendant tree remains after CLI exit")
+        return receipt
+    except win32api.error as error:
+        receipt["nativeError"] = str(error)
+        raise LabError("job_object_unavailable", str(error)) from error
+    except LabError as error:
+        receipt["error"] = {"code": error.code, "message": error.message}
+        raise
+    finally:
+        if process is not None and win32process.GetExitCodeProcess(process) == win32con.STILL_ACTIVE:
+            win32process.TerminateProcess(process, 1)
+        win32job.TerminateJobObject(job, 1)
+        wait_empty(job)
+        receipt["activeAfterCleanup"] = win32job.QueryInformationJobObject(job, win32job.JobObjectBasicAccountingInformation)["ActiveProcesses"]
+        receipt["wallS"] = time.monotonic() - started
+        receipt["rootExitConfirmed"] = process is None or win32event.WaitForSingleObject(process, 5000) == win32con.WAIT_OBJECT_0
+        receipt["controlledIdentities"] = [identity | {"exitConfirmed": win32event.WaitForSingleObject(handle, 5000) == win32con.WAIT_OBJECT_0,
+            "exitCode": win32process.GetExitCodeProcess(handle)} for handle, identity in identities.values()]
+        receipt['peakJobMemoryBytes'] = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)['PeakJobMemoryUsed']
+        cleanup_confirmed = (receipt['activeAfterCleanup'] == 0 and receipt['rootExitConfirmed']
+                             and all(item['exitConfirmed'] for item in receipt['controlledIdentities']))
+        if not cleanup_confirmed:
+            receipt['error'] = {'code': 'process_exit_unconfirmed', 'message': 'owned process cleanup not confirmed'}
+        receipt['complete'] = cleanup_confirmed and receipt.get('nativeExitCode') == 0 and 'error' not in receipt
+        for handle, _ in identities.values():
+            handle.Close()
+        for handle in (thread, process, *handles, job):
+            if handle is not None:
+                if isinstance(handle, int):
+                    win32api.CloseHandle(handle)
+                else:
+                    handle.Close()
+        for path in created_outputs:
+            if path.stat().st_size > log_bytes:
+                with path.open("r+b") as stream:
+                    stream.truncate(log_bytes)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+        seal(directory / f"{label}.process.json", canonical(receipt))
+        if not cleanup_confirmed:
+            raise LabError("process_exit_unconfirmed", "owned process cleanup not confirmed")

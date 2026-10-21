@@ -1,0 +1,5 @@
+{
+  "consoleHostSha256": "c86146188b78e484f32cc29e2331689659943b47689a85570342044f499938ac",
+  "source": "reference Windows 11 System32/conhost.exe; observed in the owned Job Object, not an installed dependency",
+  "rule": "exact system directory image and hash; every observed PID retains creation FILETIME, job membership and confirmed exit"
+}
