@@ -19,6 +19,8 @@ class LabError(Exception):
             return 5
         if self.code in {"billing_unknown", "paused", "resource_exhausted", "identity_unknown", "identity_mismatch", "isolation_failed"}:
             return 6
+        if self.code == "requires_host_action":
+            return 6
         if self.code in {"artifact_corrupt", "recording_failed", "solver_failed", "replay_mismatch"}:
             return 7
         if self.code == "cancelled":

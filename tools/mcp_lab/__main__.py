@@ -53,6 +53,8 @@ def main() -> int:
     register_batches(commands)
     from .host_cli import register as register_host
     register_host(commands)
+    from .schedule_cli import register as register_schedule
+    register_schedule(commands)
     args = parser.parse_args()
     try:
         if args.command == "doctor":
@@ -124,13 +126,19 @@ def main() -> int:
                 case 'run-batch' | 'resume' | 'report' | 'stop':
                     from .batch_cli import execute as execute_batch
                     result = execute_batch(args, store, data['campaignId'])
+                case 'schedule':
+                    from .schedule_cli import execute as execute_schedule
+                    result = execute_schedule(args, store, data['campaignId'])
                 case unexpected:
                     assert_never(unexpected)
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (LabError, OSError) as error:
-        print(json.dumps({"ok": False, "error": {"code": error.code if isinstance(error, LabError) else "recording_failed",
-                           "message": str(error)}}), file=sys.stderr)
+        body = {"ok": False, "error": {"code": error.code if isinstance(error, LabError) else "recording_failed",
+                           "message": str(error)}}
+        if isinstance(error, LabError) and error.diagnostic is not None:
+            body["error"]["diagnostic"] = error.diagnostic
+        print(json.dumps(body, ensure_ascii=True), file=sys.stderr)
         return error.exit_code if isinstance(error, LabError) else 7
 
 
