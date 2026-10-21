@@ -1,5 +1,5 @@
 from .errors import LabError
-from .guard_schema import EVENT_TYPES, MESSAGE, REASONING, RESPONSE, event_schema, validate
+from .guard_schema import EVENT_TYPES, MESSAGE, REASONING, RESPONSE, admit, event_schema, validate
 from .guard_wire import BODY_BYTES, digest
 from .guard_frames import boundary, frame
 from .guard_secret import SecretScan
@@ -66,7 +66,7 @@ class EarlyScan:
                 self.secrets.event(event)
                 kind = event.get('type')
                 try:
-                    validate(event, event_schema(kind))
+                    admit(event, kind)
                 except LabError as error:
                     self.observations.setdefault('firstRejectedEvent', {'eventOrdinal': self.ordinal,
                         'byteOffset': start, 'eventBytes': end - start, 'eventBlockSha256': digest(raw[start:end]),

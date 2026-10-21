@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from guard_support import sse
 from support import prepared
-from test_rejected_capture import rejected_event
+from test_rejected_capture import capturable_event
 from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.guard_scan import EarlyScan
 from tools.mcp_lab.guard_slot import GuardSlot
@@ -27,7 +27,7 @@ class RejectedSlotTests(unittest.TestCase):
         self.slot.consume('b' * 64)
         self.scanner = EarlyScan(rejected_directory=self.root)
         with self.assertRaises(LabError):
-            self.scanner.feed(sse([rejected_event()]))
+            self.scanner.feed(sse([capturable_event()]))
 
     def capture(self):
         self.scanner.capture(check=lambda: None, binding=lambda: {'untrusted': True}, eof_observed=False,

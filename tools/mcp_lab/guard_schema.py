@@ -19,6 +19,14 @@ EVENT_TYPES: Final = frozenset({'codex.rate_limits', 'codex.response.metadata',
     'response.content_part.added', 'response.content_part.done',
     'response.reasoning_summary_part.added', 'response.reasoning_summary_part.done',
     'response.reasoning_summary_text.delta', 'response.reasoning_summary_text.done', 'response.reasoning_text.delta'})
+CONTROL_KEYS: Final = frozenset({'recipient', 'recipient_name', 'arguments', 'input',
+                                 'call_id', 'name', 'tool_calls'})
+CONTROL_TYPES: Final = frozenset({'function', 'function_call', 'function_call_output',
+    'custom', 'custom_tool_call', 'custom_tool_call_output', 'local_shell_call', 'tool_search',
+    'tool_search_call', 'web_search', 'web_search_preview', 'file_search', 'file_search_call',
+    'code_interpreter', 'code_interpreter_call', 'computer', 'computer_call', 'computer_use_preview',
+    'image_generation', 'image_gen', 'image', 'mcp', 'mcp_call_tool', 'mcp_list_tools',
+    'agent_message', 'additional_tools', 'web', 'file', 'code'})
 INDEX: Final = {'type': 'integer', 'minimum': 0, 'maximum': 16383}
 TEXT: Final = obj({'type': {'const': 'output_text'}, 'text': STRING,
                   'annotations': {'const': []}, 'logprobs': {'const': []}}, ['type', 'text'])
@@ -149,3 +157,79 @@ def validate(value: Json, schema: JsonObject) -> None:
             'instanceValuesRecorded': False, 'errors': details, 'errorsTruncated': truncated,
             'errorCountLowerBound': len(details) + int(truncated), 'diagnosticVersion': 'guard-errors-2'}
         raise failure
+
+
+def control_free(value: Json) -> bool:
+    stack = [value]
+    while stack:
+        node = stack.pop()
+        match node:
+            case dict():
+                if node.keys() & CONTROL_KEYS:
+                    return False
+                kind = node.get('type')
+                if isinstance(kind, str) and kind in CONTROL_TYPES:
+                    return False
+                stack.extend(node.values())
+            case list():
+                stack.extend(node)
+    return True
+
+
+def _item_fields(item: dict) -> JsonObject | None:
+    match item.get('type'):
+        case 'message':
+            return MESSAGE['properties']
+        case 'reasoning':
+            return REASONING['properties']
+        case _:
+            return None
+
+
+def _check_extension(item: dict, fields: JsonObject) -> None:
+    extension = {key: value for key, value in item.items() if key not in fields}
+    if extension and not control_free(extension):
+        raise LabError('isolation_failed', 'response item extension contains control structure')
+
+
+def admit(event: JsonObject, kind: str) -> None:
+    if kind in {'response.output_item.added', 'response.output_item.done'}:
+        item = event.get('item')
+        if not isinstance(item, dict):
+            validate(event, event_schema(kind))
+            return
+        fields = _item_fields(item)
+        if fields is None:
+            validate(event, event_schema(kind))
+            return
+        known = {key: value for key, value in item.items() if key in fields}
+        validate(event | {'item': known}, event_schema(kind))
+        _check_extension(item, fields)
+        return
+    if kind in {'response.created', 'response.in_progress', 'response.completed'}:
+        response = event.get('response')
+        if not isinstance(response, dict):
+            validate(event, event_schema(kind))
+            return
+        output = response.get('output')
+        if not isinstance(output, list):
+            validate(event, event_schema(kind))
+            return
+        known_output = []
+        extensions = []
+        for item in output:
+            if not isinstance(item, dict):
+                validate(event, event_schema(kind))
+                return
+            fields = _item_fields(item)
+            if fields is None:
+                validate(event, event_schema(kind))
+                return
+            known_output.append({key: value for key, value in item.items() if key in fields})
+            extensions.append({key: value for key, value in item.items() if key not in fields})
+        validate(event | {'response': response | {'output': known_output}}, event_schema(kind))
+        for extension in extensions:
+            if extension and not control_free(extension):
+                raise LabError('isolation_failed', 'response item extension contains control structure')
+        return
+    validate(event, event_schema(kind))

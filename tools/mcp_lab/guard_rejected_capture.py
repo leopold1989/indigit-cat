@@ -5,14 +5,10 @@ from .contracts import canonical
 from .errors import LabError
 from .files import seal
 from .guard_frames import frames
-from .guard_schema import MESSAGE, REASONING, RESPONSE, event_schema, validate
+from .guard_schema import CONTROL_KEYS, RESPONSE, admit, event_schema, validate
 from .guard_secret import SecretScan
 from .guard_wire import digest
 from .json_types import JsonObject
-
-CONTROL_KEYS = frozenset({'recipient', 'recipient_name', 'arguments', 'input',
-                         'call_id', 'name', 'tool_calls'})
-
 
 def plain_prelude(value) -> bool:
     match value:
@@ -29,25 +25,8 @@ def eligible(event: JsonObject) -> bool:
     kind = event.get('type')
     if not isinstance(kind, str):
         return False
-    if kind in {'response.output_item.added', 'response.output_item.done'}:
-        item = event.get('item')
-        if not isinstance(item, dict) or item.keys() & CONTROL_KEYS:
-            return False
-        match item.get('type'):
-            case 'message':
-                fields = MESSAGE['properties']
-            case 'reasoning':
-                fields = REASONING['properties']
-            case _:
-                return False
-        known = {key: value for key, value in item.items() if key in fields}
-        try:
-            validate(event | {'item': known}, event_schema(kind))
-        except LabError:
-            return False
-        return True
     try:
-        validate(event, event_schema(kind))
+        admit(event, kind)
         return True
     except LabError:
         if kind in {'codex.rate_limits', 'codex.response.metadata'}:

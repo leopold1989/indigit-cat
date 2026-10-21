@@ -48,8 +48,11 @@ class RejectedBoundaryTests(unittest.TestCase):
                 inspect(raw, ())
 
     def test_remaining_decoded_surrogate_is_sanitized_failure(self):
+        benign = {'type': 'response.output_item.added', 'output_index': 0,
+                  'item': {'id': 'fixture-reasoning', 'type': 'reasoning', 'summary': [],
+                           'fixture_extension': {'note': 'SURROGATE_TARGET'}}}
         with self.assertRaises(LabError) as caught:
-            inspect(sse([rejected_event()]).replace(b'ordinary data; shell is only a word', b'\\ud800'), ())
+            inspect(sse([benign]).replace(b'SURROGATE_TARGET', b'\\ud800'), ())
         self.assertEqual(caught.exception.message, 'decoded string encoding denied')
 
     def test_known_protocol_controls_and_wrong_known_fields_never_qualify(self):
@@ -89,11 +92,11 @@ class RejectedBoundaryTests(unittest.TestCase):
                         'content_index': part, 'item_id': 'fixture', 'delta': text})
             self.assertEqual(caught.exception.message, 'secret_reflection')
 
-    def test_large_late_trigger_crlf_multiline_preserves_original_range(self):
+    def test_large_late_control_trigger_rejected_and_not_archived(self):
         root = workspace(self)
         before = b':fixture comment\r\n\r\n' + sse(events()[:1]) * 17
         value = copy.deepcopy(rejected_event())
-        value['item']['fixture_extension'] = 'x' * 40000
+        value['item']['fixture_extension'] = {'fixture_control': {'type': 'function_call', 'payload': 'x' * 40000}}
         encoded = json.dumps(value, indent=2).encode()
         block = b'event: response.output_item.added\r\n' + b'\r\n'.join(b'data: ' + line for line in encoded.splitlines()) + b'\r\n\r\n'
         scanner = EarlyScan(rejected_directory=root)
@@ -102,10 +105,11 @@ class RejectedBoundaryTests(unittest.TestCase):
             for start in range(0, len(raw), 137):
                 scanner.feed(raw[start:start + 137])
         scanner.capture(check=lambda: None, binding=fixture_binding, eof_observed=False)
-        self.assertEqual((root / 'provider-rejected-prefix.sse').read_bytes(), raw)
-        manifest = json.loads((root / 'rejected-capture.json').read_bytes())
-        self.assertEqual(manifest['trigger']['eventOrdinal'], 18)
-        self.assertEqual(manifest['trigger']['byteOffset'], len(before))
+        self.assertEqual(scanner.observations['rejectedCapture']['status'], 'suppressed')
+        self.assertFalse((root / 'provider-rejected-prefix.sse').exists())
+        trigger = scanner.observations['firstRejectedEvent']
+        self.assertEqual(trigger['eventOrdinal'], 18)
+        self.assertEqual(trigger['byteOffset'], len(before))
 
     def test_cancel_or_seal_failure_preserves_first_error_and_no_complete_manifest(self):
         root = workspace(self)

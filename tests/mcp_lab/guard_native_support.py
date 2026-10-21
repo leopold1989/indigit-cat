@@ -57,8 +57,8 @@ def native_call(spec, *, template=None):
                 item['parameters'].setdefault(name, None)
     response_body = sse(events(canonical(model_document).decode().strip()))
     if template is not None and spec['mode'] == 'e02-reject':
-        from test_rejected_capture import rejected_event
-        response_body = sse(events()[:1] + [rejected_event()])
+        from test_rejected_capture import capturable_event
+        response_body = sse(events()[:1] + [capturable_event()])
     if spec['mode'] in {'safe-official', 'safe-wire', 'safe-wire-metadata'}:
         from test_live_protocol import envelope
         response_body = sse(envelope(canonical(model_document).decode().strip(),

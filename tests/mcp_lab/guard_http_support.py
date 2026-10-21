@@ -66,11 +66,12 @@ def main():
                 'routingHintUnchanged': self.headers.get('X-Codex-Routing-Hint') == 'fake-routing-hint-c2'})
             response = sse(events())
             if mode.startswith('e02-'):
-                from test_rejected_capture import rejected_event
-                response = sse(events()[:1]) + sse([rejected_event()])
+                from test_rejected_capture import capturable_event
+                response = sse(events()[:1]) + sse([capturable_event()])
                 if mode == 'e02-secret-tail':
-                    event = rejected_event()
-                    event['item']['fixture_extension'] = secret.decode()
+                    event = {'type': 'response.output_item.added', 'output_index': 1,
+                             'item': {'id': 'fixture-secret', 'type': 'reasoning', 'summary': [],
+                                      'fixture_extension': secret.decode()}}
                     response += sse([event]).replace(b'-', b'\\u002d')
                 if mode == 'e02-incomplete-tail':
                     response += b'data: {"fixture_tail":"\\u'

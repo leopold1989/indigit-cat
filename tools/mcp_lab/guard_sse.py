@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from .contracts import canonical
 from .errors import LabError
-from .guard_schema import event_schema, validate
+from .guard_schema import admit, event_schema, validate
 from .guard_wire import BODY_BYTES, digest, strict
 from .guard_secret import SecretScan
 from .json_types import Json, JsonObject
@@ -110,7 +110,7 @@ class Transcript:
         kind = event.get('type')
         if not isinstance(kind, str):
             raise LabError('isolation_failed', 'SSE type missing')
-        validate(event, event_schema(kind))
+        admit(event, kind)
         sequence = event.get('sequence_number')
         if sequence is not None:
             if sequence <= self.sequence:
