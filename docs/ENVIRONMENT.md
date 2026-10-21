@@ -143,4 +143,75 @@ PATH 未发现不等于磁盘任何位置都没有；使用前必须提供实际
 
 ## 8. 新增依赖记录模板
 
+### REQ-029 / DES-022 可选实验室 runtime（2026-10-20）
+
+初始登记为待安装/未验证；下方保留本机实际安装验证结果。仅用于 `tools/mcp_lab`，不进入默认 C++/Qt 构建。
+解释器固定项目 Python 3.12.6；目标 Windows x64 cp312；隔离位置
+`experiments/mcp-lab-runtime/.venv`。直接候选：
+
+| 固定包 | 用途 | 固定来源 | 许可 |
+|---|---|---|---|
+| mcp==2.3.0 | 官方 SDK v2 / 现代 server/discover；HTTP 随 SDK 实际依赖 | https://pypi.org/project/mcp/2.3.0/ | MIT |
+| pywin32==312 | Windows Job Object 及进程身份检查 | https://pypi.org/project/pywin32/312/ | PSF-2.0（发行元数据另核） |
+| jsonschema==4.26.0 | JSON Schema 2020-12 严格契约 | https://pypi.org/project/jsonschema/4.26.0/ | MIT |
+
+安装入口拟为 `tools/mcp_lab/install.ps1`；解析入口
+`tools/mcp_lab/runtime_lock.py`，保留 pip report 原件，完整传递依赖版本、下载来源、
+SHA256 与许可写入本模块锁文件，安装使用 `pip install --require-hashes`，随后
+`pip check`、`python -m tools.mcp_lab doctor --offline --json` 和 unittest。
+首次解析与本机验证结果在本节后续追加，未核实前不称已接入或 live 通过。
+
+本机执行结果（原件 `experiments/mcp-lab-qa/foundation/20261020T042137859Z/`）：
+项目 Python 3.12.6 建独立 venv，pip 24.2；官方 PyPI 完整解析 29 个二进制包，
+锁为 `requirements-win-cp312.lock`（SHA256 `6feea4633bec30ba2f377824e17d9ea2c5a608d1e33433e6a8eb701c05e9725c`）。
+`pip install --require-hashes` 与 `pip check` 均退出0；未升级 pip，未静默改直接候选。
+HTTP 实际为 httpx2/httpcore2 2.15.1；全部发行 URL/hash/许可标签和许可文件哈希在
+`tools/mcp_lab/runtime-packages.json`。pywin32 发行元数据许可为 PSF。
+
+第三轮自动 QA：离线 doctor、39/39 unittest、真实基础 CLI/DB 和 git diff --check
+均退出0；后续补入固定 Codex CLI 身份/Host与Origin拒绝/并发领取专项后的 final 原件另存同根。
+doctor 的现代链为官方 SDK v2.3.0 + httpx2 ASGI 诊断，实际 `server/discover`，
+不是应用服务或宿主协议验收。现有 vehicle_cli 只运行 --help 并记录 hash，
+没有把既有二进制当成本 candidate 新构建。Codex 原生 exe 仅 --version/hash，
+身份固定于 `tools/mcp_lab/codex-cli.json`；宿主实际 legacy 接入/live/heartbeat 均 not_run。
+
+原始失败保留：首次 doctor 的空 Job Object 名 API 错；第二轮 Host 无端口 421；
+35项测试/13错误（lease INSERT占位符与冻结异常 traceback）；锁生成的 CRLF/hash 差异；
+两个逻辑 Python 命令因 venv redirector 实际成为四个 OS 进程。修正后按 Job Object
+实际活动进程数0确认清理，不按假定两个PID判成功。Host/Origin保护始终保留默认严格校验，
+诊断使用实际端口127.0.0.1:8765，不做泛域或关闭保护。独立实现复核/科学验收尚未执行。
+
+G003 无模型集成与 CLI 收尾实测（2026-10-20；不覆盖上述历史）：
+`experiments/mcp-lab-qa/integration/20261020T065524Z/final-full-v2/` 的当前全集
+76/76 unittest，329.317 秒；`doctor --offline --json`、`pip check` 及 13 条基础
+CLI/DB 检查均符合预期，整体 QA 退出0。定向真实 CLI/资源 7 项先通过；首次全集
+75项/1error（受控短命子进程映像查询 WinError5）及此前 D4 反例完整保留同根。
+QA 全集子进程超时显式扩大为600秒，普通 QA 命令仍180秒；生产120/300/1800秒限额不改。
+
+当前可选工具已接已实证新构建 C++ CLI（SHA256
+`d6c10daf971fbf299936e7c6b9b6b24de34c7fddb3ee99e22f7964957e2ac745`）、
+五路径（dynamic d1/d2分别执行）的 CSV/manifest/native replay、按模式 oracle 与实际三网格
+绑定/源码方法哈希/最多10次且计入配额的归约、管理员本地 source-approve 原件与许可审批
+哈希核准。假 catalog 只在隔离软件 fixture，不是 baseline/科学来源。
+共享 MCP 使用官方 SDK2.3.0 streamableHTTP/真实 TCP 双客户端；现代2026-07-28与
+官方SDK legacy2025-11-25（仅已核验mcp/0.1.0）分列，不能据此宣称 Codex host 兼容。
+独立 CLI 已实跑 create→不打印token的issue-token→serve --host 127.0.0.1→真实HTTP
+submit/get/replay；本地run-pending、status --job-id完整结果和replay有界等待/幂等均实测。
+全局mutex被占用时本地worker入口拒绝，不偷接另一campaign；服务内通过HTTP走同store。
+
+Windows JOB_LIST 原子入Job、挂起后绑定身份再Resume、KILL_ON_CLOSE、实际内存/日志/CSV/
+存储/取消/硬崩溃清理已测试。D4修复后receipt.complete仅在native退出0、根/全部受控句柄退出
+和Job active=0且无错误时成立；真实C++退出0但注入最终确认不可用的反例返回未确认且complete=false。
+观察子进程先对同一打开句柄确认Job归属并读创建FILETIME；映像查询拒绝时null+原因并重查，
+不填白名单哈希；根进程持久身份、恢复与共享doctor仍严格要求实际映像/哈希。
+当前CLI服务QA采用作业终态后受控Job终止，再本地对账；G004 stop/优雅停止未实现/未验收。
+
+该轮197个PID/创建身份无活动自有项、8个端口空、8个Store子进程join完毕，4个实际CLI库
+integrity=ok/runningAttempts=0/ownedLeases=0/modelCalls=0；清理原件resource-cleanup.json。
+父线程同C++源码/二进制的203/203和format0原件可复用：
+`experiments/mcp-lab-qa/integration/cpp-regression/20261020T062434Z/`，本轮未重复build。
+REV-035只覆盖固定parent snapshot；本轮CLI/回执增量交独立delta复核，科学状态仍unvalidated。
+LangGPT prompts、模型/live、宿主隔离与heartbeat仍未实现或not_run；后续heartbeat每30分钟
+一有限批次、第三模型disabled，不将内容草稿/入口假设计作运行证据。
+
 每次补：日期、任务/用途/原因、旧版、新固定版、来源及安装命令、项目路径、许可、状态（待安装/已安装/已验证/已集成）、版本输出、验证命令和退出码。保留当前失败和身份差异，不用历史成功覆盖。许可标签参考 tools/versions.json；发行再单独核对再分发权，不下载或提交厂家 CAD。

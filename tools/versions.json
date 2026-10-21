@@ -1,6 +1,41 @@
 {
   "$comment": "科学工具链固定版本清单。安装/构建前先更新此文件；禁止使用未固定的 latest。状态口径：installed=已安装 / compiled-verified=已编译并运行最小验证 / integrated=已接入应用 / not-implemented=未实现。详见 docs/ARCHITECTURE.md 2.2 与 README.md。",
   "updated": "2026-10-11",
+  "mcp_lab_req029": {
+    "date": "2026-10-20",
+    "status": "optional-no-model-integration-verified; host/live/heartbeat not_run; CLI/receipt delta awaits independent review",
+    "verification": "experiments/mcp-lab-qa/integration/20261020T065524Z/final-full-v2: 76/76 unittest in 329.317s; doctor/pip check/13 CLI-DB checks and QA exit 0; original foundation and subsequent failures retained",
+    "foundation_history": "experiments/mcp-lab-qa/foundation/20261020T042137859Z (initial failures retained; third QA exit 0, 39 unittest passed); parent-foundation 48 passed",
+    "integration_g003": {
+      "native_cli_sha256": "d6c10daf971fbf299936e7c6b9b6b24de34c7fddb3ee99e22f7964957e2ac745",
+      "cpp_regression_reference": "experiments/mcp-lab-qa/integration/cpp-regression/20261020T062434Z: 203/203, format 0; same native source/binary, not rerun here",
+      "scope": "strict contracts/store, native five paths including d1/d2, replay/oracles/record-bound convergence/bounded reduction, local approved source catalog, shared TCP official SDK, real CLI create/token/serve/status/run-pending/replay",
+      "modern_sdk_wire": "2026-07-28 server/discover",
+      "legacy_sdk_wire": "2025-11-25 initialize; verified mcp/0.1.0 only; no Codex host compatibility claim",
+      "cleanup": "resource-cleanup.json: 197 PID/creation identities, active owned 0; 8 ports empty; 8 store children joined; 4 CLI DB integrity ok/running0/ownedLeases0/modelCalls0",
+      "process_receipt": "complete only native exit 0 plus confirmed root/all controlled handles/Job active 0; controlled member unknown image remains null with reason, strict root/doctor unchanged",
+      "qa_suite_timeout_s": 600,
+      "production_limits_changed": false,
+      "shutdown_qa": "controlled Job termination after terminal jobs, then explicit local reconciliation; G004 graceful stop not_run",
+      "independent_review": "REV-035 fixed parent snapshot only; this CLI/receipt delta pending",
+      "not_run": ["model/live", "LangGPT prompts", "host", "heartbeat", "scheduler", "report"],
+      "scientific_status": "unvalidated"
+    },
+    "lock_sha256": "6feea4633bec30ba2f377824e17d9ea2c5a608d1e33433e6a8eb701c05e9725c",
+    "transitive_inventory": "tools/mcp_lab/runtime-packages.json (29 pinned wheels including httpx2/httpcore2 2.15.1; license labels/files/hashes)",
+    "pip_bootstrap": "24.2 (Python 3.12.6 venv bundled; no pip upgrade)",
+    "codex_cli_identity": "tools/mcp_lab/codex-cli.json; offline --version/hash only, no model invocation",
+    "python": "3.12.6",
+    "platform": "Windows x64 cp312",
+    "location": "experiments/mcp-lab-runtime/.venv",
+    "install": "tools/mcp_lab/install.ps1",
+    "lock": "tools/mcp_lab/requirements-win-cp312.lock",
+    "direct": {
+      "mcp": {"version": "2.3.0", "license": "MIT", "source": "https://pypi.org/project/mcp/2.3.0/", "purpose": "official SDK v2 modern discovery"},
+      "pywin32": {"version": "312", "license": "PSF-2.0; verify distribution metadata", "source": "https://pypi.org/project/pywin32/312/", "purpose": "Windows Job Object checks"},
+      "jsonschema": {"version": "4.26.0", "license": "MIT", "source": "https://pypi.org/project/jsonschema/4.26.0/", "purpose": "strict JSON Schema 2020-12 contracts"}
+    }
+  },
   "reference_machine_audit": {
     "date": "2026-10-16",
     "source_revision": "7712c99",

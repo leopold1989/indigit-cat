@@ -22,21 +22,21 @@
 | Agent ID | 声明模型 | effort |
 |---|---|---|
 | `vehicle-lead` | `gpt-6.1-sol` | medium |
-| `requirements-analyst` | `grok-4.7` | high |
+| `requirements-analyst` | `gpt-6.1-sol` | high |
 | `physics-architect` | `gpt-6.1-sol` | high |
 | `cpp-implementer` | `gpt-6.1-sol` | high |
-| `reference-researcher` | `gpt-6-luna` | medium |
-| `code-explorer` | `gpt-5.4-mini` | low |
-| `simulation-reviewer` | `kimi-k3` | high |
-| `build-runner` | `gpt-5-mini` | low |
-| `twin-validation-pm` | `grok-4.7` | high |
+| `reference-researcher` | `deepseek-v4-flash` | high |
+| `code-explorer` | `deepseek-v4-flash` | low |
+| `simulation-reviewer` | `deepseek-v4-pro` | high |
+| `build-runner` | `deepseek-v4-flash` | low |
+| `twin-validation-pm` | `deepseek-v4-pro` | high |
 
 `ux-designer` 仍为预留角色；启用条件见 AGENTS，届时选择支持图像输入且已核实的模型，原计划 effort 为 high。不能因存在角色提示词就派发。
 
 ## 3. 每次派发必须显式选择兼容 effort
 
 - 每次 task 都传 `reasoning_effort`，包括通用 agent 和带 `model` 覆盖的调用；不能依赖 profile 或父会话继承。
-- 定位/命令用 low，研究用 medium，需求/设计/实现/复核/证据用 high；委派只用目标模型支持的 low/medium/high，不传 xhigh/max。
+- 定位/命令用 low；当前 DeepSeek V4 Flash 资料研究用 high，需求/设计/实现/复核/证据用 high；委派只用目标模型支持的 low/medium/high，不传 xhigh/max。
 - 默认使用 profile 模型，不静默替换。模型不可用或 effort 被拒绝时，记录实际错误；有意换模须有当前入口的可用性/兼容性证据，显式传 `model` 和兼容 effort，并保持家族独立性。
 - 切换模型时同时核对 effort；旧日志支持列表不能保证当前入口兼容。显式兼容值仍被运行时覆盖时保留证据，不重复重试同一失败组合，也不省略 effort。
 - 核对代理发现、实际 selected/configured 模型、effort 和权限；仅查看 Markdown 或选择 persona 不足以证明派发生效。
@@ -45,7 +45,7 @@
 
 ## 4. 模型家族与最终把关
 
-现行设计/实现为 GPT 家族，把关 1 为 Kimi，把关 2 为 Grok；两道把关均须与设计者和实现者不同家族，两道把关之间也尽量不同家族。实际模型身份与输入证据决定独立性，角色名或 provider 前缀不能替代核查。
+现行设计/实现为 GPT 家族，把关 1 与把关 2 均为 DeepSeek 家族。两道把关均与设计者和实现者不同家族，但当前只具备 GPT/DeepSeek 两家族，两个把关之间无法做到跨家族；评审记录必须写明“两关同族”，不得宣称两关彼此独立。实际模型身份与输入证据决定独立性，角色名或 provider 前缀不能替代核查。
 
 若 Codex 等入口只能使用 GPT 家族，可完成开发，但两道最终结论须到能选择其他家族的环境重新执行并写入 PR；否则保持“未经独立复核”，不得报告为完成。模型共识、路由冒烟和 CTest 均不等于科学验收；对外精度表述仍须适用证据卡。
 
@@ -97,3 +97,9 @@ copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
 - <a id="94-本轮证据与限制"></a>[9.4 本轮证据与限制](archive/2026-10-18/original/docs/MODEL_ROUTING.md#94-本轮证据与限制)
 
 </details>
+
+## Codex 原生角色配置（2026-10-19）
+
+Codex 使用项目 `.codex/agents/*.toml` 和本机 `~/.codex/agents/*.toml`，Copilot CLI 使用 `.github/agents/*.agent.md`。两种格式分别维护；Markdown 角色卡不能直接当作 Codex TOML。
+
+当前 9 个 Codex 角色保留中文描述和指令，内部 `name` 与 `nickname_candidates` 使用 ASCII。此版本会拒绝中文昵称并忽略整张卡。配置文件不等于左侧常驻卡片；派发与验证记录见 [角色矩阵](agents/ROLE_MODEL_MATRIX.md)。

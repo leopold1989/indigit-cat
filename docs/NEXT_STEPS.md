@@ -1,5 +1,17 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+## 2026-10-21：REQ-029 双模型 MCP 实验室实施中
+
+用户已授权 GPT / DeepSeek、LangGPT 指令、Codex 原生 MCP 与定时运行，以及无限预算策略；第三运行模型审计保持预留。任务范围见 [REQ-029](requirements/REQ-029.md)、[DES-022](design/DES-022.md) 与 [DES-024](design/DES-024.md)。无限预算不取消单批资源限制、取消/停止、所有权和失败记账。
+
+固定 Codex 的实际项目配置、MCP 七工具、真实 C++ 求解与 replay 已通过，[REV-041](reviews/REV-041.md) 对固定宿主增量独立限定通过。当前继续实现被拒模型响应的安全取证，然后完成真实 A/B 预检和批次、本地调度与原生定时触发、最终软件证据；这些未完成项不得继承宿主小单元的通过状态。此处记录实际进度，不改变 ACCEPTANCE/PHYSICS 的状态列。
+
+真实参照与冻结方法提案分别见 [EVD-012](evidence/EVD-012.md)、[EVD-013](evidence/EVD-013.md)、[EVD-014](evidence/EVD-014.md) 和 [DES-023](design/DES-023.md)。同源认证表不能作为独立验证，所需实测时序和不确定度仍缺失；合成数据保持来源标记，科学状态 `unvalidated`，新数值门槛待用户审核。
+
+以下为 2026-10-18 的历史排期快照，保留原有版本和未运行结论，不代表 REQ-029 当前执行状态。
+
+## 2026-10-18 历史排期
+
 更新：2026-10-18。产品源码基线 `50ceeb4`，上次完整交接 `8752261`。本次仅整理文档，沿用既有任务优先级，不新增预算、外发或科学验收授权。
 
 [文档分类](README.md) · [工程总结](PROJECT_SUMMARY.md) · [七轮交接](../tools/design-review/seven-round-handoff.md) · [完整历史计划](archive/2026-10-18/original/docs/NEXT_STEPS.md)
