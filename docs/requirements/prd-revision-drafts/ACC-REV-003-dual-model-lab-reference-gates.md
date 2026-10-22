@@ -2,10 +2,10 @@
 
 | 字段 | 内容 |
 |---|---|
-| 编号 / 版本 / 日期 | ACC-REV-003 / v0.2 / 2026-10-20（Asia/Shanghai）；沿用既有编号 |
+| 编号 / 版本 / 日期 | ACC-REV-003 / v0.2 / 2026-10-20（Asia/Shanghai）；2026-10-23 任务 7 数学预期勘误，沿用既有编号 |
 | 状态 | **PROPOSED / UNFROZEN / pending user review；未经独立复核**；新门槛未获批、未启用，不改变冻结文件或状态 |
-| 作者 | requirements-analyst（GPT-6.1）；仅整理 [DES-023](../../design/DES-023.md) v0.1 C01–C08，不代物理或科学签批 |
-| 关联 / 目标条款 | [REQ-029](../REQ-029.md) F03/F06/F12/F13、V15、Q04/Q05；PRD §5.1.1、§7.1；ACCEPTANCE_CONDITIONS §4 |
+| 作者 | requirements-analyst（GPT-6.1）；整理 [DES-023](../../design/DES-023.md) v0.1 C01–C08；本次按 REQ-037-M01/M02 勘误数学预期，不代物理或科学签批 |
+| 关联 / 目标条款 | [REQ-029](../REQ-029.md) F03/F06/F12/F13、V15、Q04/Q05；[REQ-037](../REQ-037.md) M01/M02、A1、§2.1 任务 7；PRD §5.1.1、§7.1；ACCEPTANCE_CONDITIONS §4 |
 | 批准人 / 生效方法版本 / 日期 | 缺失；父线程接受 DES-023 为可审设计，不是科学批准；研究/实施及 unlimited 授权不等于批准科学数值 |
 | 当前结论 | 具名路线及公式已形成可审候选；同身份独立参照、protocol 实值、计量证据、holdout 和批准记录仍缺失，科学仍 unvalidated |
 
@@ -17,6 +17,7 @@
 |---|---|
 | v0.1（2026-10-20） | 登记 R01–R06 研究前置；新波形/事件/计量判据尚未具体化，不设新数值 |
 | v0.2（2026-10-20） | 承接 DES-023 §3–10 C01–C08（含 C04.3/C06.2 事件集合删失澄清），形成以下可审候选公式、限值及拒绝出口；替代“仅登记研究、待另版给新数值”的描述。保留 v0.1 的身份、原件、许可、尺度、测量与数据隔离缺口；不启用任何门槛 |
+| v0.2 数学预期勘误（2026-10-23） | 依计划任务 7、REQ-037-M01/M02 与历史 EVD-015 §4 的反例，明确固定网格手算、常量残差密度不变、线性残差求积收敛三类预期及两点/三点/连续值；保留梯形离散 RMS、候选数值与未冻结状态，不改历史证据。DES-023 的对应勘误由 physics-architect 单独负责 |
 
 拟优先路线为 **T24-RWD-NOREGEN-COAST-01**：US 2024 Tesla Model 3 RWD，非零初速、名义平路直线、无驱动且无再生的短时滑行。候选计算路径为现有 extended electric 纵向降阶模型，throttle=brake=steer=crosswind=grade=0，不使用 AeroMap。该路径无再生及电池功率/SOC，不代表默认假设参数已成为 Tesla 模型。比较速度损失 `Δv(t)=v(0)−v(t)`；原始 v(t) 仅作诊断，不能用较大的初速掩盖减速误差。
 
@@ -77,6 +78,8 @@ q 为距离、损失速度、事件持续时间时，尺度单位分别为 m、m
 `Q_RMS=sqrt(Σw_i d_i²/T)/V_drop≤0.05`；
 `Q_peak=max_i(|d_i|/max(|r_i|,s_v))≤0.05`，`s_v=a_v/0.05`。
 RMS 分母为事前任务激励 V_drop，不是 v0、模拟最大值或 holdout 振幅；peak 限制局部误差，近零由 a_v 控制。V_drop≤0、a_v缺失、无有效激励/测量不可分辨不得波形 pass；原始 v 的 NRMSE 仅 diagnostic。
+
+**RMS 求积语义（任务 7 勘误）：** 本式对评价节点上的 `d_i²` 作梯形加权；相邻样本线性插值不使 `d(t)²` 变为线性。一般线性残差的离散 RMS 会随网格改变，不能要求采样密度不变；固定网格手算、常量残差密度不变及线性残差求积收敛分别按 §2.9.1 验证。连续解析积分仅作诊断参照，不替换本式，也不改为分段线性残差平方的精确积分；不得结果后更换评价网格以改善判定。
 
 5% 是与既有标量目标同量级的项目候选预算，不是标准强制或实测支持已可达到。双指标及保护带限制终点/大初速掩盖，但 peak 对点数/噪声/触发敏感，RMS 可能稀释短失配，低激励可能产生大量 uncertain；须按固定采样、计量准入与独立验证评估，不推定假判概率。
 
@@ -189,9 +192,78 @@ DES-022 SHA-256 保持 `a2c2b16e7fe3d8d5c7c663d66d422fdaab733e0bb504ce53a03d7f48
 
 全部数值只是假设数学构造，不是 T/V_drop 的实际 protocol 值、仪器精度、概率、实车证据或启用记录。真实参考须传播 B_r；仅逐点标准差不足以全窗合格。例子缺距离/身份/域/审批等，不能作 run 整体通过，不用于标定或 baseline。
 
-后续获准方法验证按 DES-023 §12 M01–M07：解析权重/线性损失/交点与单位；改变共同 v0 不改主指标、中段误差/触发平移可见；封闭守恒与开放有符号预算分离；公共采样/内部积分收敛分离；共享零偏/时钟/分母/跨界及计量不足拒绝；原件/许可/再生/拓扑/缺口/滤波拒绝；独立角色从原始 holdout 重算所有 run。分别沿原数学/解析/收敛门，不转为整车精度。
+后续获准方法验证按 DES-023 §12 M01–M07；其中 M01 的 RMS 预期以本稿 §2.9.1 及 REQ-037-M01/M02 的勘误为准，DES-023 对应文字由架构师单独修订：固定网格手算、常量残差密度不变、线性残差求积收敛；线性损失的 peak、阈值交点与 SI 换算另检，不把其预期泛化为 RMS 密度不变；改变共同 v0 不改主指标、中段误差/触发平移可见；封闭守恒与开放有符号预算分离；公共采样/内部积分收敛分离；共享零偏/时钟/分母/跨界及计量不足拒绝；原件/许可/再生/拓扑/缺口/滤波拒绝；独立角色从原始 holdout 重算所有 run。分别沿原数学/解析/收敛门，不转为整车精度。
 
-重复 run 数、设备/精度、实际激励和概率均缺失。由试验设计者按独立预试验重复性/相关结构和最小需分辨差，事前制定采样/重复方案及精度/覆盖目标，审批后采 holdout，不能追加到“看起来通过”。独立复核需分析波形5%、相位5%、1/3对噪声/时基的假接受/假拒绝敏感性，给条件分析或实际频次及样本限制，不编概率。能力不足则新 ACC 再审、留旧结果、另取 holdout，不结果后调参。本次验证全部未运行。
+重复 run 数、设备/精度、实际激励和概率均缺失。由试验设计者按独立预试验重复性/相关结构和最小需分辨差，事前制定采样/重复方案及精度/覆盖目标，审批后采 holdout，不能追加到“看起来通过”。独立复核需分析波形5%、相位5%、1/3对噪声/时基的假接受/假拒绝敏感性，给条件分析或实际频次及样本限制，不编概率。能力不足则新 ACC 再审、留旧结果、另取 holdout，不结果后调参。上述真实试验、完整方法验证与独立复核本次未运行；本轮仅执行 §2.9.2 的数学复核及文档语义检查。
+
+#### 2.9.1 M01 的 RMS 数学预期勘误（REQ-037-M01/M02）
+
+本节沿用 C02 时间权和 C03 的 `Q_RMS=sqrt(Σw_i d_i²/T)/V_drop`，只纠正验证预期；不新增或启用波形、相位、计量或保护带门槛。勘误依据为计划任务 7、REQ-037 §1.7/§2.1，以及 [EVD-015](../../evidence/EVD-015.md) §4 已记录的数学反例；EVD-015 是历史记录，保持原文。
+
+| 检查对象 / 编号引用 | 可测量预期与范围 |
+|---|---|
+| 固定网格手算（REQ-037-M01；A1） | 对各规定网格独立手算 w、Σw=T 和 Σw d²，再与该网格的离散结果核对，沿冻结 ACC §4“数学/单位：双精度归一化误差 ≤1e-10”及事前尺度；不要求不同网格值相同 |
+| 常量残差密度不变（REQ-037-M01） | 同一完整窗及固定 V_drop>0，d(t)=c 时 Σw d²=c²T，任意合法时间网格均得 Q_RMS=abs(c)/V_drop。非零常量仅为通用 RMS 算子夹具，不声称满足本滑行损失 d(0)=0 或真实 run 的全部准入条件 |
+| 线性残差求积收敛（REQ-037-M01/M02） | 同一线性残差、固定窗/分母，细化采样检验 d² 的梯形求积误差趋零；非零斜率不要求粗细网格 RMS 相等。外部采样求积收敛与内部 ODE 积分/步长门分开，不以此证明积分器阶数或整车精度 |
+
+**assumed 反例：** 取 `d(t)=(1 m/s²)·t`、`T=1 s`、`V_drop=1 m/s`，按 SI 数值简写 d=t、T=V_drop=1。以下 Q_RMS 无量纲；权重单位 s，Σw d²/T 单位 (m/s)²。
+
+| 对象 | t（s） | w（s） | Q_RMS² | Q_RMS |
+|---|---|---|---|---|
+| 两点梯形 | (0,1) | (1/2,1/2) | 1/2 | sqrt(0.5)≈0.7071067811865476 |
+| 三点梯形 | (0,1/2,1) | (1/4,1/2,1/4) | 3/8 | sqrt(0.375)≈0.6123724356957945 |
+| 非均匀三点梯形手算 | (0,1/4,1) | (1/8,1/2,3/8) | 13/32 | sqrt(13/32) |
+| 连续解析诊断参照 | [0,1] | 连续积分，不使用离散权 | ∫₀¹t²dt=1/3 | 1/sqrt(3)≈0.5773502691896258 |
+
+两点、三点和连续值互不相同；不能把两离散值不相等判为公式实现错误。对本例 n 个均匀子区间（n+1 个节点），`Q_n²=1/3+1/(6n²)`，故平方求积误差随 n 加倍精确缩为四分之一；Q_n 从上方趋向 1/sqrt(3)，其误差为 O(n⁻²)。此阶数仅针对本例的外部梯形求积，不推广到事件、非光滑信号或自适应求解器。采样细化是数学验证夹具操作，不授权改变已预登记 run 的评价网格。所有值均为 assumed 数学构造，不是厂家参数、实车参考、计量证据、标定结果或科学合格记录。
+
+#### 2.9.2 任务 7 需求提案部分：数学复核与交接回执（2026-10-23）
+
+工作树：`C:/Users/94720/.codex/worktrees/component-dynamics-wave-a/数字汽车`；读取时 HEAD=`f9bd04014aa1928958174fb6129a1e72d8bf8f27`。唯一交付文件为本 PROPOSED 稿，沿用 TEMPLATE.md 的用户故事、验收引用、排除项、依赖与开放问题结构。DES-023 由另一位 physics-architect 单独修订；本回执不代表其写集已完成或任务 7 整体已验收。
+
+数学检查仅使用参考环境已有项目 Python（`/d/数字汽车/tools/.venv/Scripts/python.exe --version` → `Python 3.12.6`，退出 0）及标准库，不运行工程构建、CTest、求解器、拟合或真实试验。以下为实际 Git Bash 命令，退出 0；1e-15 仅核对计划指定的两个平方恒等式，公式核对沿 REQ-037-A1 / 冻结数学门 ≤1e-10，不新增科学门槛。
+
+```bash
+/d/数字汽车/tools/.venv/Scripts/python.exe - <<'PY'
+import math
+from fractions import Fraction as F
+def mean_square(t, d):
+    w = [(t[1]-t[0])/2] + [(t[i+1]-t[i-1])/2 for i in range(1,len(t)-1)] + [(t[-1]-t[-2])/2]
+    assert sum(w) == t[-1]-t[0]
+    return sum(a*b*b for a,b in zip(w,d))/(t[-1]-t[0])
+assert abs(math.sqrt(0.5)**2-0.5) < 1e-15
+assert abs(math.sqrt(0.375)**2-0.375) < 1e-15
+assert not math.isclose(math.sqrt(0.5), math.sqrt(0.375), rel_tol=1e-10)
+for t, expected in [([F(0),F(1)],F(1,2)), ([F(0),F(1,2),F(1)],F(3,8)), ([F(0),F(1,4),F(1)],F(13,32))]:
+    assert mean_square(t,t) == expected
+    assert mean_square(t,[F(-2)]*len(t)) == 4
+previous = None
+for n in (1,2,4,8,16):
+    t = [F(i,n) for i in range(n+1)]
+    q2 = mean_square(t,t)
+    error = q2-F(1,3)
+    assert error == F(1,6*n*n)
+    if previous is not None:
+        assert previous == 4*error
+    previous = error
+    print(f"n={n}: Q^2={q2}, Q={math.sqrt(q2):.16f}, squared_error={error}")
+assert math.sqrt(F(1,2)) > math.sqrt(F(3,8)) > 1/math.sqrt(3)
+print("PASS: fixed-grid oracle; constant residual invariance; linear quadrature convergence; density-invariance counterexample")
+PY
+```
+
+实际输出的 n=1/2/4/8/16 平方值分别为 1/2、3/8、11/32、43/128、171/512；平方求积误差为 1/6、1/24、1/96、1/384、1/1536，所有断言通过。此事实仅支持数学预期勘误；完整 M01（含单位/peak/交点）及 M02–M07、真实参照验证和独立两关仍未由本次执行。
+
+语义复核已确认：C01/C02、G1–G4 及冻结原值说明未变；C03 除求积语义勘误外逐字不变；C04–C08、方法来源、依赖与未决输入逐字不变；Markdown 围栏及本地链接有效。以下为收尾实际命令，均退出 0：
+
+```bash
+/d/数字汽车/tools/.venv/Scripts/python.exe -c 'from pathlib import Path; s=Path("docs/requirements/prd-revision-drafts/ACC-REV-003-dual-model-lab-reference-gates.md").read_text(encoding="utf-8"); assert all(x in s for x in ("PROPOSED / UNFROZEN / pending user review", "固定网格手算", "常量残差密度不变", "线性残差求积收敛", "sqrt(0.5)", "sqrt(0.375)", "1/sqrt(3)", "Q_RMS=sqrt(Σw_i d_i²/T)/V_drop≤0.05")); print("PASS: draft status and RMS expectations")'
+git diff --check -- docs/requirements/prd-revision-drafts/ACC-REV-003-dual-model-lab-reference-gates.md
+git diff --exit-code -- docs/ACCEPTANCE_CONDITIONS.md docs/PRD.md
+git diff HEAD --exit-code -- docs/ACCEPTANCE_CONDITIONS.md docs/PRD.md docs/evidence/EVD-015.md
+```
+
+冻结文件与历史证据编辑前后 SHA-256 相同：ACC=`e2835794c8982ea6a2057f208249f52bbc615a510301d96887f05f893f284eaf`；PRD=`035089608110079920ddfbaed03876cf7a4507fc22d3dca3a26bf828162c07bc`；EVD-015=`f73f6b6a0cabf1332648e8f5e5740bcfafdeedb37df62ddeb55f790a057049cc`。本稿保持 **PROPOSED / UNFROZEN**，不改变生效方法、candidate 身份、冻结门槛或科学状态。清理：Python 通过 stdin / -c 执行，无脚本落盘、无临时产物或后台进程；未创建/切换/归档工作树，未改 V:，未 stage/commit/push、未委派。既有计划改动及其他并行者的改动保留；历史 EVD-015 原样保留。
 
 ### 2.10 方法来源与实际访问边界
 
