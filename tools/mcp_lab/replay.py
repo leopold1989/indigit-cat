@@ -48,6 +48,7 @@ def submit_replay(store, source_id: str, key: str) -> JsonObject:
 def run_replay(runner, data: JsonObject, folder, attempt: str) -> str:
     payload = json.loads(data["inputJson"])
     source, original, source_folder = published(runner.store, payload["sourceJobId"])
+    source_folder = source_folder.resolve()
     if source["recordHash"] != payload["sourceRecordHash"]:
         raise LabError("artifact_corrupt", "replay source record changed")
     for artifact in original["artifacts"]:

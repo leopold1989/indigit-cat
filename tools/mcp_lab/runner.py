@@ -45,7 +45,7 @@ class Runner:
         if attempt is None:
             return None
         data = attempt_job(self.store, attempt)
-        folder = self.store.path.parent / "cases" / data["caseId"] / attempt
+        folder = (self.store.path.parent / "cases" / data["caseId"] / attempt).resolve()
         folder.mkdir(parents=True, exist_ok=False)
         started = utc()
         try:
