@@ -120,11 +120,15 @@ class ScheduleLocalTests(unittest.TestCase):
             'action': 'create', 'status': 'ACTIVE', 'name': prepared['desired']['name'],
             'promptHash': prepared['desired']['promptHash'], 'policyHash': prepared['desired']['policyHash'],
             'targetThreadId': 'fixture-thread', 'hostVersion': 'fixture', 'firstTrigger': time.time(),
+            'generationId': prepared['nativeApplication']['generationId'],
+            'operationId': prepared['nativeApplication']['operationId'],
             'fixture': True}))
         accepted = self.commands.run('schedule', 'accept-receipt', '--campaign', self.config,
             '--receipt', str(receipt), '--json')
-        self.assertTrue(accepted['registered'])
-        self.assertTrue(accepted['hostApplied'])
+        self.assertFalse(accepted['registered'])
+        self.assertFalse(accepted['hostApplied'])
+        self.assertEqual(accepted['basisType'], 'fixture_receipt')
+        self.assertFalse(accepted['verified'])
         with self.store.connect() as db:
             body = json.loads(db.execute("SELECT bodyJson FROM schedule_receipts").fetchone()[0])
         self.assertTrue(body['fixture'])

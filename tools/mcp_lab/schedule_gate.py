@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -84,7 +85,8 @@ def prepare(store, campaign_id: str, interval: int) -> JsonObject:
         raise LabError('isolation_failed', 'third model must remain disabled')
     campaign_path = store.path.parent / 'campaign.json'
     application = _application(campaign_id, interval, config, campaign_path)
-    desired = {'intervalMinutes': interval, 'timezone': config['schedule']['timezone'],
+    generation_id, operation_id = _uid(), _uid()
+    desired = {'generationId': generation_id, 'intervalMinutes': interval, 'timezone': config['schedule']['timezone'],
         'maxCases': config['schedule']['maxCases'], 'maxBatches': config['schedule']['maxBatches'],
         'promptHash': application['promptHash'], 'policyHash': application['policyHash'],
         'prompt': application['prompt'], 'cwd': application['cwd'], 'argv': application['argv'],
@@ -98,8 +100,10 @@ def prepare(store, campaign_id: str, interval: int) -> JsonObject:
         automation = _latest_in_db(db, campaign_id, 'schedule_gate')
         store._event(db, campaign_id, 'schedule_gate', {'enabled': True, 'requestedAction': 'prepare',
             'hostApplied': False, 'automationId': automation['automationId'] if automation else None,
+            'registered': False, 'generationId': generation_id, 'operationId': operation_id,
             'reason': 'desired registered; native registration pending'})
-    return {'desired': desired, 'nativeApplication': application, 'registered': False,
+    return {'desired': desired, 'nativeApplication': application | {
+        'generationId': generation_id, 'operationId': operation_id}, 'registered': False,
         'automationId': None, 'hostApplied': False, 'requiresHostAction': True, 'nativeAction': 'create'}
 
 
@@ -113,23 +117,27 @@ def query(store, campaign_id: str) -> JsonObject:
                               (campaign_id,)):
             slots.append(json.loads(row[0]))
         status = store._campaign(db, campaign_id)
+    latest_receipt = _latest(store, campaign_id, 'schedule_receipt')
+    imported = bool(gate.get('receiptId'))
+    basis = 'imported_host_receipt' if imported else 'fixture_receipt' if latest_receipt and latest_receipt['fixture'] else 'none'
     return {'campaignId': campaign_id, 'gate': gate, 'desired': desired, 'epoch': epoch, 'slots': slots,
-        'campaignStatus': status['status'], 'nativeEvidence': {'available': False,
-            'reason': 'blocked-heartbeat-host: native automation tool action not yet applied or queried'},
-        'hostApplied': bool(gate.get('hostApplied')), 'registered': bool(gate.get('automationId'))}
+        'campaignStatus': status['status'], 'nativeEvidence': {'available': imported,
+            'basisType': basis, 'verified': False, 'receiptId': gate.get('receiptId'),
+            'reason': 'local imported receipt only; native host state has not been independently queried'},
+        'hostApplied': bool(gate.get('hostApplied')), 'registered': bool(gate.get('registered'))}
 
 
 def _handoff(store, campaign_id: str, action: str, enabled: bool, *, extra: JsonObject | None = None) -> JsonObject:
-    gate = _gate(store, campaign_id)
-    if action == 'uninstall':
-        gate = {**gate, 'enabled': False, 'requestedAction': action, 'hostApplied': False,
-            'uninstalled': True, 'reason': 'local schedule gate uninstalled; native delete pending'}
-    else:
+    with store.connect(transaction=True) as db:
+        gate = _latest_in_db(db, campaign_id, 'schedule_gate') or {}
         gate = {**gate, 'enabled': enabled, 'requestedAction': action, 'hostApplied': False,
+            'operationId': _uid(), 'receiptAccepted': False,
             'reason': f'local schedule gate {action} requested; native action pending'}
-    if extra:
-        gate = {**gate, **extra}
-    _record_gate(store, campaign_id, gate)
+        if action == 'uninstall':
+            gate['uninstalled'] = True
+        if extra:
+            gate = {**gate, **extra}
+        store._event(db, campaign_id, 'schedule_gate', gate)
     return {'gate': gate, 'hostApplied': False, 'requiresHostAction': True, 'nativeAction': action}
 
 
@@ -154,49 +162,88 @@ def uninstall(store, campaign_id: str) -> JsonObject:
 
 def accept_receipt(store, campaign_id: str, receipt_path: Path) -> JsonObject:
     try:
-        receipt = json.loads(receipt_path.read_bytes())
-    except (UnicodeError, ValueError) as error:
+        from .contracts import decode
+        raw = receipt_path.read_bytes()
+        receipt = decode(raw)
+    except (OSError, UnicodeError, ValueError, LabError) as error:
         raise LabError('config_invalid', 'native schedule receipt is not valid JSON') from error
-    desired = _latest(store, campaign_id, 'schedule_desired')
-    if desired is None:
-        raise LabError('config_invalid', 'schedule desired missing; run prepare first')
+    if not isinstance(receipt, dict):
+        raise LabError('config_invalid', 'native schedule receipt must be an object')
     required = ('automationId', 'action', 'status')
-    if not all(isinstance(receipt.get(key), str) and receipt[key] for key in required):
+    if not all(isinstance(receipt.get(key), str) and receipt[key].strip() for key in required):
         raise LabError('config_invalid', 'native schedule receipt missing automationId/action/status')
-    if receipt.get('name') and receipt['name'] != desired['name']:
-        raise LabError('identity_mismatch', 'native receipt names a different schedule item')
-    for key in ('promptHash', 'policyHash'):
-        if receipt.get(key) and receipt[key] != desired[key]:
-            raise LabError('identity_mismatch', f'native receipt {key} differs from prepared desired')
     action = receipt['action']
     if action not in {'create', 'pause', 'resume', 'uninstall'}:
         raise LabError('config_invalid', 'native receipt action is not a schedule action')
     expected_status = 'ACTIVE' if action in {'create', 'resume'} else 'PAUSED' if action == 'pause' else 'INACTIVE'
     if receipt['status'] != expected_status:
         raise LabError('identity_mismatch', f'native receipt status should be {expected_status} for {action}')
-    body = {'automationId': receipt['automationId'], 'action': action, 'status': receipt['status'],
-        'name': receipt.get('name'), 'targetThreadId': receipt.get('targetThreadId'),
-        'hostVersion': receipt.get('hostVersion'), 'firstTrigger': receipt.get('firstTrigger'),
-        'fixture': receipt.get('fixture', False)}
+    fixture = receipt.get('fixture', False)
+    if type(fixture) is not bool:
+        raise LabError('config_invalid', 'fixture must be a boolean')
+    first_trigger = receipt.get('firstTrigger')
+    if first_trigger is not None and (type(first_trigger) not in {int, float} or not math.isfinite(first_trigger)):
+        raise LabError('config_invalid', 'firstTrigger must be a finite timestamp')
+    raw_hash = hashlib.sha256(raw).hexdigest()
     with store.connect(transaction=True) as db:
+        # Check before the pending action: byte-identical replay is a read-only
+        # lookup even after pause/uninstall or a new generation has been prepared.
+        prior = db.execute("SELECT bodyJson FROM events WHERE entityId=? AND type='schedule_receipt' AND json_extract(bodyJson,'$.rawSha256')=?",
+                           (campaign_id, raw_hash)).fetchone()
+        if prior:
+            return json.loads(prior[0])['result']
+        desired = _latest_in_db(db, campaign_id, 'schedule_desired')
+        gate = _latest_in_db(db, campaign_id, 'schedule_gate') or {}
+        if desired is None:
+            raise LabError('config_invalid', 'schedule desired missing; run prepare first')
+        for key in ('name', 'promptHash', 'policyHash'):
+            if receipt.get(key) is not None and receipt[key] != desired[key]:
+                raise LabError('identity_mismatch', f'native receipt {key} differs from prepared desired')
+        pending_action = 'create' if gate.get('requestedAction') == 'prepare' else gate.get('requestedAction')
+        if (action != pending_action or gate.get('receiptAccepted') or
+                not gate.get('generationId') or receipt.get('generationId') != gate['generationId'] or
+                not gate.get('operationId') or receipt.get('operationId') != gate['operationId']):
+            raise LabError('identity_mismatch', 'receipt differs from pending action/generation/operation')
+        if action != 'create' and receipt['automationId'] != gate.get('automationId'):
+            raise LabError('identity_mismatch', 'receipt differs from registered automation identity')
+        if not fixture:
+            if (any(receipt.get(key) != desired[key] for key in ('name', 'promptHash', 'policyHash')) or
+                    receipt.get('desired') != desired):
+                raise LabError('identity_mismatch', 'host receipt requires the complete prepared desired identity')
+            if not all(isinstance(receipt.get(key), str) and receipt[key].strip()
+                       for key in ('targetThreadId', 'hostVersion')):
+                raise LabError('identity_mismatch', 'host receipt requires target thread and host version')
+            expected_operation = {'id': gate['operationId'], 'action': action,
+                'automationId': receipt['automationId'], 'targetThreadId': receipt['targetThreadId']}
+            if receipt.get('hostOperation') != expected_operation:
+                raise LabError('identity_mismatch', 'host operation does not bind this receipt')
+            if action != 'create' and receipt['targetThreadId'] != gate.get('targetThreadId'):
+                raise LabError('identity_mismatch', 'host receipt target thread changed')
         receipt_id = _uid()
-        raw = canonical(body)
         db.execute('INSERT INTO schedule_receipts(receiptId,automationId,bodyHash,bodyJson) VALUES(?,?,?,?)',
-                   (receipt_id, receipt['automationId'], hashlib.sha256(raw).hexdigest(), raw))
-        store._event(db, campaign_id, 'schedule_receipt', body)
-        enabled = action in {'create', 'resume'}
-        store._event(db, campaign_id, 'schedule_gate', {'enabled': enabled,
-            'requestedAction': action, 'hostApplied': True, 'automationId': receipt['automationId'],
-            'uninstalled': action == 'uninstall', 'receiptId': receipt_id,
-            'reason': f'native {action} receipt accepted'})
-        if action == 'create':
-            basis = receipt.get('firstTrigger') if isinstance(receipt.get('firstTrigger'), (int, float)) else _now()
+                   (receipt_id, receipt['automationId'], raw_hash, raw))
+        result = {'receiptId': receipt_id, 'action': action, 'hostApplied': not fixture,
+            'registered': not fixture and action != 'uninstall', 'automationId': receipt['automationId'],
+            'basisType': 'fixture_receipt' if fixture else 'imported_host_receipt', 'verified': False}
+        if fixture:
+            store._event(db, campaign_id, 'schedule_fixture_gate', {'action': action,
+                'simulatedEnabled': action in {'create', 'resume'}, 'receiptId': receipt_id})
+        else:
+            store._event(db, campaign_id, 'schedule_gate', {**gate, 'enabled': action in {'create', 'resume'},
+                'requestedAction': action, 'hostApplied': True, 'registered': action != 'uninstall',
+                'automationId': receipt['automationId'], 'targetThreadId': receipt['targetThreadId'],
+                'uninstalled': action == 'uninstall', 'receiptId': receipt_id, 'receiptAccepted': True,
+                'reason': f'imported host {action} receipt accepted; native state unverified'})
+        if action == 'create' and not fixture:
+            basis = first_trigger if first_trigger is not None else _now()
             epoch = _latest_in_db(db, campaign_id, 'schedule_epoch') or {'intervalMinutes': desired['intervalMinutes']}
-            store._event(db, campaign_id, 'schedule_epoch', {'epochId': _uid(), 'basisUnix': float(basis),
+            result['epochId'] = _uid()
+            store._event(db, campaign_id, 'schedule_epoch', {'epochId': result['epochId'], 'basisUnix': float(basis),
                 'intervalMinutes': epoch['intervalMinutes'], 'periodHash': desired['policyHash'],
-                'reason': 'native registration'})
-    return {'receiptId': receipt_id, 'action': action, 'hostApplied': True,
-        'registered': action in {'create', 'resume'}, 'automationId': receipt['automationId']}
+                'reason': 'imported host registration; unverified'})
+        store._event(db, campaign_id, 'schedule_receipt', {'receiptId': receipt_id, 'rawSha256': raw_hash,
+            'fixture': fixture, 'generationId': gate['generationId'], 'operationId': gate['operationId'], 'result': result})
+    return result
 
 
 def _slot_key(epoch: JsonObject) -> str:
