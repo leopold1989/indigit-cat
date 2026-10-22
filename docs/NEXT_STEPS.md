@@ -22,7 +22,7 @@ vehicle-lead 根据本轮用户自主授权批准 [REQ-032](requirements/REQ-032
 
 ### 本轮最终交付（REQ-032）
 
-固定 DAT 适配器和离线二维平均场烟流查看器两个任务的软件交付已完成；最终代码候选 `ddc284877c346bd306c48d3763abdfd1e6e09dba` 已推送到上述分支。两个任务复查、整分支 GPT 同族开发复查、一次集中补修及一次定向复核完成；四项 Minor 均已处理，无新增修复项，结论见 [REV-044](reviews/REV-044.md)。**这不是跨家族独立验收，也不批准合并 main。**
+固定 DAT 适配器和离线二维平均场烟流查看器两个任务的软件交付已完成；最终代码候选 `ddc284877c346bd306c48d3763abdfd1e6e09dba` 已推送到上述分支。两个任务复查、整分支 GPT 同族开发复查、一次集中补修及一次定向复核完成；四项 Minor 均已处理，无新增修复项，结论见 [REV-045](reviews/REV-045.md)。**这不是跨家族独立验收，也不批准合并 main。**
 
 烟流现在可在本地打开：`C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat/external-cfd/verification-req032/smoke-fastback-delivery.html`，SHA256 `87b557966df78e595cc35bb1cbfe37e92cf424f23a57b08a2f5e3a9186511a0b`。它使用已下载实测平均速度驱动短烟丝，支持暂停、重置、慢放、缺测遮罩和来源显示；不是三维体积烟雾，**原 Qt 风洞未接入此数据**。源码/生成命令已推送，真实数据及派生 HTML、截图只保留本地，使用说明见 [mean-flow](../tools/cfd/mean-flow.md)。
 
@@ -177,3 +177,4 @@ S1 软件候选 `80c952f` 已实现：Python 3.12.6 的 51/51 定向套件通过
 - <a id="数据缺失止损表对应-acc-rev-002-g1g8"></a>[数据缺失止损表（对应 ACC-REV-002 G1–G8）](archive/2026-10-18/original/docs/NEXT_STEPS.md#数据缺失止损表对应-acc-rev-002-g1g8)
 
 </details>
+
