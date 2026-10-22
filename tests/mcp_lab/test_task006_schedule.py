@@ -49,11 +49,11 @@ class Task006ScheduleTests(unittest.TestCase):
         receipt = self.receipt()
         first = self.accept(receipt)
         before = self.snapshot()
-        self.assertEqual(first['epochId'], before[3]['epochId'])
         slot = gate._slot_key(before[3])
         self.assertEqual(self.accept(receipt), first)
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(gate._slot_key(self.snapshot()[3]), slot)
+        self.assertEqual(first['epochId'], before[3]['epochId'])
 
     def test_r1_old_create_replay_cannot_reopen_pause_or_uninstall(self):
         receipt = self.receipt()
