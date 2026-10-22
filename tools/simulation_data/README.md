@@ -16,7 +16,16 @@
 
 EDU 的 EPA 派生功率地图已经包含传动影响，效率不是附加乘数。降低15%损失为显式 assumed 改装场景；同扭矩下速度不变、DC能耗下降是模型定义的结果，不是新电机实测或整车节能承诺。原始/派生第三方地图不提交Git。
 
-## B / C
+## B：轮胎曲线与姿态
+
+```powershell
+& C:/Python312/python.exe -m tools.simulation_data ride --output external-cfd/req033/B-new
+& C:/Python312/python.exe -m tools.simulation_data verify external-cfd/req033/B-new
+```
+
+1848个假设轮胎扫描点；基础/刚度阻尼变体各含平衡、加速、侧向激励、单侧凸起4个场景，每个保留三步长。轮胎曲线和七自由度垂向模型是两类离线实验，尚未组合为闭环转向/驱动后端。载荷、位移、速度和能量是真实数值积分输出，不是姿态动画。
+
+## C：实现中
 
 实现进度与实际产物见 DES-028 实施计划、后续执行记录。不得根据接口或本README把未执行的工况称为完成。
 

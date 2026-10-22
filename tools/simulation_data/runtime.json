@@ -5,7 +5,8 @@
   "optional_cfd": {
     "status": "pending_install_verification",
     "platform": "WSL Ubuntu-22.04 amd64",
-    "packages": {"openfoam": "1912.200626-1", "libopenfoam": "1912.200626-1"},
+    "packages": {"openfoam": "1912.200626-1", "libopenfoam": "1912.200626-1", "libevent-core-2.1-7": "2.1.12-stable-1ubuntu0.2", "libevent-pthreads-2.1-7": "2.1.12-stable-1ubuntu0.2"},
+    "wsl_helper_python": "3.10.12 (pre-existing, stdlib only)",
     "license": "GPL-3.0; see installed copyright for dependency terms",
     "repository": "Ubuntu jammy/universe",
     "openfoam_deb_sha256": "8aef2ca77087a8390afec06d5704a6f25d361c0eb8df60cf2220f1ad22b76d1f",
