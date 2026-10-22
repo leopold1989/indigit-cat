@@ -1,3 +1,4 @@
+import hashlib
 import json
 import time
 from datetime import datetime
@@ -29,10 +30,28 @@ def bind_intent(store, db, job_id: str, key: str) -> None:
         origin = json.loads(origin_row[0])
         if origin['runId'] != scope or origin['inputHash'] != original['inputHash']:
             raise LabError('identity_mismatch', 'batch origin differs from input/intent')
-        for call_id in origin['modelCallIds']:
+        intent = db.execute("SELECT bodyJson FROM events WHERE entityId=? AND type='batch_intent' ORDER BY seq DESC LIMIT 1",
+                            (scope,)).fetchone()
+        backend = origin.get('backend')
+        terminal = {'live': 'settled', 'fixture': 'fixture_sealed'}.get(backend)
+        role = origin.get('role')
+        call_ids = origin.get('modelCallIds')
+        if (terminal is None or not intent or json.loads(intent[0]).get('backend') != backend or
+                role not in {'A', 'B'} or not isinstance(call_ids, list) or not call_ids or
+                any(not isinstance(item, str) for item in call_ids) or len(set(call_ids)) != len(call_ids)):
+            raise LabError('identity_mismatch', 'generation backend/role/calls differ from frozen batch intent')
+        for call_id in call_ids:
             call = db.execute('SELECT * FROM model_calls WHERE callId=?', (call_id,)).fetchone()
-            if not call or call['batchNo'] != batch['batchNo'] or call['role'] != origin['role'] or call['state'] != 'fixture_sealed':
+            if (not call or call['campaignId'] != batch['campaignId'] or call['batchNo'] != batch['batchNo'] or
+                    call['role'] != role or call['stage'] != ('propose' if role == 'A' else 'challenge') or
+                    call['state'] != terminal or not call['responseHash']):
                 raise LabError('identity_mismatch', 'generation call is unavailable or mismatched')
+            if backend == 'live':
+                settlement = db.execute("SELECT * FROM budget_ledger WHERE callId=? AND kind='settlement'",
+                                        (call_id,)).fetchone()
+                if (not settlement or settlement['receiptHash'] != call['responseHash'] or
+                        hashlib.sha256(settlement['unitsJson']).hexdigest() != call['usageHash']):
+                    raise LabError('identity_mismatch', 'live generation lacks its bound settlement receipt')
     else:
         active = db.execute("SELECT runId FROM batches WHERE state IN ('running','interrupted','paused')").fetchone()
         if active:
