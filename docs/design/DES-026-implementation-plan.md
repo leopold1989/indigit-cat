@@ -30,7 +30,7 @@
 
 ## 1. 冻结的候选输入/输出契约
 
-入口（未来文件，不是当前可执行命令）：
+入口已实现，最终软件候选 `80c952f`；下例路径占位符须替换，当前机器使用已核实的 `C:/Python312/python.exe`：
 
 ```powershell
 python tools/cfd/dataset_extract.py --dataset drivaerml --coefficients <local.csv> --reference <geo_ref.csv> --metadata <source.json> --output-dir <new-directory>
@@ -66,7 +66,7 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 | source_frame_description | 非空字符串或 null，原文/审核说明，不解释成旋转矩阵 |
 | source_frame_reference | 支持上述描述的 https URL 或 null；description/reference 同时有值或同时 null |
 
-文件大小上限：metadata 64 KiB，单 CSV 1 MiB，单记录物理行 16 KiB、行数 10,000、列数 64。均为待批准的工程防护预算，不是物理验收门。读取到上限+1即拒绝；不得先无限读取。UTF-8（接受 BOM），拒 NUL、空文件、重复 JSON key、非标准 JSON NaN/Infinity；原始 hash 在解码/去 BOM 前计算。CSV 表头 strip 空格后匹配精确字段名，拒重复/未知/缺列及不等宽行；禁止多行单元格。数字均需 finite；无空白数字转 0。
+文件大小上限：metadata 64 KiB，单 CSV 1 MiB，单记录物理行 16 KiB、行数 10,000、列数 64。均为 REQ-031 已批准的工程防护预算，不是物理验收门；物理行按完整原始字节计数，包含 BOM 和 CR/LF。读取到上限+1即拒绝；不得先无限读取。UTF-8（接受 BOM），拒 NUL、空文件、重复 JSON key、非标准 JSON NaN/Infinity；原始 hash 在解码/去 BOM 前计算。CSV 表头 strip 空格后匹配精确字段名，拒重复/未知/缺列及不等宽行；禁止多行单元格。数字均需 finite；无空白数字转 0。
 
 输出新目录：`sample.json`、`COMPLETE`。COMPLETE 内容为 `sample.json` 的 SHA256 + 换行，仅在 JSON 完成写入/关闭并读回核验后生成；这是**资料包封存标志，不是 scientific passed**。失败目录保留诊断，不出现 COMPLETE。调用方只认 COMPLETE 与 hash 一致的包。
 
@@ -93,12 +93,12 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 - `load_registry() -> tuple[dict[str, object], str]`：返回登记内容和同一原始字节的 SHA256；只读模块同目录受版本控制的 `dataset_registry.json`，上限 64 KiB、严格 schema `cfd-source-registry-1`/重复键检查，恰 7 个互不重复 identity 条目及原件 SHA256；无联网回落。
 - `verify_source_binding(metadata: dict[str, object], coefficients: bytes, reference: bytes | None, registry: dict[str, object]) -> None`：按 §1.1 核对实际 bytes hash 和全部身份；不匹配抛 ExtractionError。
 
-- [ ] 写 `test_metadata_rejects_wrong_provenance`：drivaerml+measured、ahmedml+official_spec 均拒；lboro+measured 可解析但无 validated 输出。
-- [ ] 写 `test_input_limits`、`test_duplicate_keys_headers`、`test_csv_invalid_numeric`、`test_multiline_cell_rejected`：恰上限/上限+1、重复 key/strip 后重复列、空值/NaN/Inf/NUL、嵌入换行均有断言。
-- [ ] 运行 `python -m unittest discover -s tools/cfd/tests -p test_dataset_extract.py -v`，确认因缺实现或目标断言失败，不能把未发现测试当 RED。
-- [ ] 实现上述函数和固定登记表；选定单一异常 `ExtractionError(ValueError)`，消息含字段/行号但不回显整份输入。测试登记表与附录 7 组身份逐项一致，未知条目拒绝。
-- [ ] 重跑同一命令，全部发现且通过；记录解释器版本和实际测试数。
-- [ ] 提交本任务精确三文件，附软件测试结果，不写科学通过。
+- [x] 写 `test_metadata_rejects_wrong_provenance`：drivaerml+measured、ahmedml+official_spec 均拒；lboro+measured 可解析但无 validated 输出。
+- [x] 写 `test_input_limits`、`test_duplicate_keys_headers`、`test_csv_invalid_numeric`、`test_multiline_cell_rejected`：恰上限/上限+1、重复 key/strip 后重复列、空值/NaN/Inf/NUL、嵌入换行均有断言。
+- [x] 运行 `python -m unittest discover -s tools/cfd/tests -p test_dataset_extract.py -v`，确认因缺实现或目标断言失败，不能把未发现测试当 RED。
+- [x] 实现上述函数和固定登记表；选定单一异常 `ExtractionError(ValueError)`，消息含字段/行号但不回显整份输入。测试登记表与附录 7 组身份逐项一致，未知条目拒绝。
+- [x] 重跑同一命令，全部发现且通过；记录解释器版本和实际测试数。
+- [x] 提交本任务精确三文件，附软件测试结果，不写科学通过。
 
 ## Task 2：三种真实格式与缺失语义
 
@@ -110,13 +110,13 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 - `extract(dataset: str, coefficients: Path, metadata: Path, reference: Path | None = None) -> dict[str, object]`：返回 §1 资料包，不写盘。
 - `parse_reference(raw: bytes) -> dict[str, object]`：DrivAerML 精确六列表头，一行；向量只允许 `(x y z)` 三个 finite 数，不用 eval。
 
-- [ ] 写 `test_ahmed_missing_components`：输入自写 cd/cl 一行，原值不变；侧力/三矩缺失；canonical=null/map_eligible=false。
-- [ ] 写 `test_drivaer_reference_pairing`：变参考与固定参考相同表头、不同已登记 hash；错误 hash 拒绝；正确 constref hash 配 variable-reference 也拒绝；跨 dataset/revision/case_id 拒绝；正确输入分别保存登记的 normalization，不执行转换。另测参考向量长度错误/非正 area,length。
-- [ ] 写 `test_lboro_preserves_measurement_identity`：精确 20 列、8 行的自写夹具，PIV Plane 为字符串，其余 finite；不同 case_id 不合包，20 列按名保存；不把记录当网格，六载荷保留、CG/方向转换仍阻塞。
-- [ ] 写 `test_no_provenance_escalation`：把一个正确源包改填“validated”未知字段、混数据集 hash 或缺 configuration_id 均不产生可用图；前两类拒绝，合法 null configuration_id 只允许 incomplete 资料包。
-- [ ] 运行上述 unittest 命令确认 RED；实现 extract/parse_reference 与稳定 missing/map_blockers；行数 ahmed/drivaer 必须恰一行，lboro 允许 1..10000 行（8 行是当前已取样本，不伪装全版本永恒约束）。
-- [ ] 重跑并记录 GREEN；离线人工运行可对照 DES-026-sources 的原件，但不把这些原件变成默认测试依赖或盲测集。
-- [ ] 提交本任务三文件；文档列明列名、单位保留、未支持转换及科学状态。
+- [x] 写 `test_ahmed_missing_components`：输入自写 cd/cl 一行，原值不变；侧力/三矩缺失；canonical=null/map_eligible=false。
+- [x] 写 `test_drivaer_reference_pairing`：变参考与固定参考相同表头、不同已登记 hash；错误 hash 拒绝；正确 constref hash 配 variable-reference 也拒绝；跨 dataset/revision/case_id 拒绝；正确输入分别保存登记的 normalization，不执行转换。另测参考向量长度错误/非正 area,length。
+- [x] 写 `test_lboro_preserves_measurement_identity`：精确 20 列、8 行的自写夹具，PIV Plane 为字符串，其余 finite；不同 case_id 不合包，20 列按名保存；不把记录当网格，六载荷保留、CG/方向转换仍阻塞。
+- [x] 写 `test_no_provenance_escalation`：把一个正确源包改填“validated”未知字段、混数据集 hash 或缺 configuration_id 均不产生可用图；前两类拒绝，合法 null configuration_id 只允许 incomplete 资料包。
+- [x] 运行上述 unittest 命令确认 RED；实现 extract/parse_reference 与稳定 missing/map_blockers；行数 ahmed/drivaer 必须恰一行，lboro 允许 1..10000 行（8 行是当前已取样本，不伪装全版本永恒约束）。
+- [x] 重跑并记录 GREEN；离线人工运行可对照 DES-026-sources 的原件，但不把这些原件变成默认测试依赖或盲测集。
+- [x] 提交本任务三文件；文档列明列名、单位保留、未支持转换及科学状态。
 
 ## Task 3：命令行、封存与失败反例
 
@@ -128,12 +128,13 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 - `write_package_exclusive(package: dict[str, object], output_dir: Path) -> None`：原子占用新目录，拒既有路径；先写临时 JSON/关闭、换为 sample.json，最后写 COMPLETE；失败不得伪成功。
 - `main(argv: list[str] | None = None) -> int`：成功封存 exit 0；输入/配置问题 exit 2；I/O/封存问题 exit 3；拒绝未知参数；无网络/solver 分支。
 
-- [ ] 写 `test_cli_no_overwrite`、`test_write_failure_no_complete`、`test_cli_missing_reference`：预存目录不变、写盘/关闭失败无 COMPLETE、DrivAerML 缺参考 exit 2。
-- [ ] 写 `test_hash_checked_on_consumed_bytes`：输入改一个字节后 hash 不符拒绝；不重新读取另一份文件作 hash；成功输出四项 input_hashes 与实际原件一致。另测 CLI 不接受 `--registry` 或通过环境变量替换登记表。
-- [ ] 写 `test_reproducible_output`：相同输入到两个新目录，sample.json 和 COMPLETE 完全相同；不存在科学 passed、猜测 CG、全六分量零补值。
-- [ ] 运行 unittest，确认 RED；实现参数装配、错误分类和输出目录所有权；不删除或覆盖用户旧输出。
-- [ ] 重跑 GREEN，人工 `--help` exit 0，非法参数 exit 2；一次显式本地小样本封存并验 hash（只验证工程通路）。
-- [ ] 提交精确文件；交 simulation-reviewer 看实际 diff/status；GPT 同族检查不能标独立复核通过。
+- [x] 写 `test_cli_no_overwrite`、`test_write_failure_no_complete`、`test_cli_missing_reference`：预存目录不变、写盘/关闭失败无 COMPLETE、DrivAerML 缺参考 exit 2。
+- [x] 写 `test_hash_checked_on_consumed_bytes`：输入改一个字节后 hash 不符拒绝；不重新读取另一份文件作 hash；成功输出四项 input_hashes 与实际原件一致。另测 CLI 不接受 `--registry` 或通过环境变量替换登记表。
+- [x] 写 `test_reproducible_output`：相同输入到两个新目录，sample.json 和 COMPLETE 完全相同；不存在科学 passed、猜测 CG、全六分量零补值。
+- [x] 运行 unittest，确认 RED；实现参数装配、错误分类和输出目录所有权；不删除或覆盖用户旧输出。
+- [x] 重跑 GREEN，人工 `--help` exit 0，非法参数 exit 2；一次显式本地小样本封存并验 hash（只验证工程通路）。
+- [x] 提交精确文件；GPT 同族开发复核已检查实际 diff/status，不标独立复核通过。
+- [ ] AGENTS 要求的跨家族 simulation-reviewer / twin-validation-pm 最终把关：本环境未完成，不随软件交付勾选。
 
 ## 自检与范围交接
 
@@ -143,4 +144,13 @@ S1 覆盖 DES-026 的离线样本保真与缺失语义，不覆盖 S2 runner、S
 
 2026-10-22 builder check 的唯一重要问题为“归一化身份不能仅由调用者 metadata/hash 自证”。已按 §1.1 收敛为固定 7 样本登记，显式区分 pinned identity 与未验证语义声明；未把该 GPT 家族检查当作跨家族把关。
 
-2026-10-22 后续 [Mean Results 全目录核查](DES-026-data-audit.md) 发现 CSV/DAT 发布精度不同及 PIV 无效掩码。S1 仍按原始 CSV 值保真，不重算或覆盖系数，不将 DAT 默默替换进既有 hash 登记；压力/PIV/DAT 扩展另立需求。收到完整数据不代表 S1 已实现或已取得实施批准。
+2026-10-22 后续 [Mean Results 全目录核查](DES-026-data-audit.md) 发现 CSV/DAT 发布精度不同及 PIV 无效掩码。S1 仍按原始 CSV 值保真，不重算或覆盖系数，不将 DAT 默默替换进既有 hash 登记；压力/PIV/DAT 扩展另立需求。收到完整数据本身不代表实施批准；后续批准及 S1 软件执行记录如下。
+
+## 2026-10-22 S1 软件执行记录
+
+- 授权：REQ-031 / NEXT_STEPS；实现提交 `c6c2752`、`e0c94fc`（BOM 行字节预算修正）、`467cec8`、`f11817b`、`80c952f`（合法 hash 大小写比较与署名文案修正）。工具入口及复跑说明见 [dataset-extraction](../../tools/cfd/dataset-extraction.md)。不包含原始数据提交。
+- 控制器在 `80c952f` 使用 Python 3.12.6 执行 `-m unittest discover -s tools/cfd/tests -v`，实际 51/51、exit 0；`git diff --check` exit 0。三任务及全分支同族开发复核已完成，两次有界修复后的增量复核无剩余问题。此记录不是跨家族最终结论。
+- 七份真实登记 CSV 各在新目录运行两次，14 次 CLI 均 exit 0；合计 28 条观测逐字段与原 CSV 对照一致；四项 input_hashes、COMPLETE 的精确 hash+LF、重复运行 JSON/标记字节均通过。Loughborough 直接读取用户 Mean Results/Force_Mean 原件。最终候选结果留在忽略的 `external-cfd/verification-req031-80c952f/`；旧候选结果仍保留，不改写为新结果。它们不是默认测试依赖或独立盲测。
+- 另对真实 DrivAerML 原件运行三种 metadata：大写/混合大小写的系数及参考 hash 都 exit 0，source 原串和 metadata 原字节 hash 保持；错误 hash exit 2 且无输出目录。合计本候选 17 次 CLI，其中一次预期拒绝。比较只规范化 hash 值，不放宽其余身份字段。
+- 实施裁决：登记表容器采用 `schema` + `sources`；PIV Plane 文本与两列 reference 向量由专用适配器解析；16 KiB 按原始物理行字节计数（含 BOM/CR/LF）。这些是工程契约解释，不改变科学门槛。
+- C++/Qt/CTest、参考 LLVM 格式门与渲染 NOT-RUN；未安装环境或启动 CFD。资料包始终 `scientificState=unvalidated`、`canonical_body_wrench=null`、`map_eligible=false`。下一项二维实测平均流场演示另立需求；本轮 UI/烟流未改变。
