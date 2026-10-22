@@ -25,7 +25,22 @@ EDU 的 EPA 派生功率地图已经包含传动影响，效率不是附加乘�
 
 1848个假设轮胎扫描点；基础/刚度阻尼变体各含平衡、加速、侧向激励、单侧凸起4个场景，每个保留三步长。轮胎曲线和七自由度垂向模型是两类离线实验，尚未组合为闭环转向/驱动后端。载荷、位移、速度和能量是真实数值积分输出，不是姿态动画。
 
-## C：实现中
+## C：三维离线CFD
+
+先按ENVIRONMENT的固定版本安装/核验可选环境；所有安装都是显式步骤，CLI不会自动安装。当前WSL发行版契约为Ubuntu-22.04，实际包版本固定在runtime.json。
+
+```powershell
+& C:/Python312/python.exe -m tools.simulation_data cfd-prepare --output external-cfd/req033/C-cases-new
+& C:/Python312/python.exe -m tools.simulation_data cfd-run --cases external-cfd/req033/C-cases-new
+& C:/Python312/python.exe -m tools.simulation_data cfd-collect --cases external-cfd/req033/C-cases-new --output external-cfd/req033/C-new
+& C:/Python312/python.exe -m tools.simulation_data verify external-cfd/req033/C-new
+```
+
+先单例验证可给`cfd-run`附加`--case H1.2-V20-B5-h0.15-m1`。再次run只核验并跳过已有成功回执，失败case不能覆盖，须新建案例目录。每例单核、最长1800s、日志上限64MiB；超时/中断终止该helper拥有的求解进程组。生成器不修改系统调度任务。
+
+准备16个工况和2个附加网格层。`cfd-collect`在完整18例、哈希匹配、网格先检查、求解/场导出成功之前不能产生完整包。收敛、实测精度与应用准入仍单列；1000次迭代不是1000秒瞬态。默认无轮矩形车身、固定地面、固定roll/pitch，不能代表真实整车。
+
+新格式完整wrench保留Z力及roll/pitch力矩，故不会为了适配现有平面消费者而删列或归零；主应用未接入。场文件/原始日志很大，只保留在本地忽略目录，提交生成器、哈希清单和小型摘要。
 
 实现进度与实际产物见 DES-028 实施计划、后续执行记录。不得根据接口或本README把未执行的工况称为完成。
 
