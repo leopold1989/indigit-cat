@@ -239,5 +239,223 @@ class ExtractionInputTests(unittest.TestCase):
             self.extract.verify_source_binding(dict(value, normalization="variable-reference"), coefficients, reference, registry)
 
 
+class DatasetAdapterTests(unittest.TestCase):
+    # Self-written assumed observations; never third-party source rows.
+    AHMED = b"\xef\xbb\xbfcd, cl\r\n0.5,-0.25\r\n"
+    DRIVAER = b"Cd,Cl,Clf,Clr,Cs\n0.4,0.2,0.1,0.1,-0.3\n"
+    CONSTREF = b"Cd,Cl,Clf,Clr,Cs\n0.8,0.4,0.2,0.2,-0.6\n"
+    REFERENCE = (b"lRef,aRef,forcesCoR,lRefRef,aRefRef,forcesCoRRef\n"
+                 b"2,3,(1 2 3),4,5,(-1 0 1)\n")
+    LBORO_HEADERS = (
+        "PIV Plane", "Freestream Velocity (m/s)", "Air Temperature (K)",
+        "Ambient Pressure (Pa)", "Air Density (kg/m^3)", "Yaw Angles (degrees)",
+        "Drag Force (N)", "Lift Force (N)", "Side Force (N)",
+        "Pitching Moment (Nm)", "Yawing Moment (Nm)", "Rolling Moment (Nm)",
+        "Frontal Area (m^2)", "Wheelbase Length (m)", "Drag Coefficient",
+        "Lift Coefficient", "Side Force Coefficient", "Pitch Coefficient",
+        "Yaw Coefficient", "Roll Coefficient",
+    )
+
+    def setUp(self):
+        self.module = importlib.import_module("tools.cfd.dataset_extract")
+
+    def synthetic_inputs(self, index, coefficients, reference=None):
+        registry = {"schema": "cfd-source-registry-1",
+                    "sources": [dict(zip(IDENTITY_FIELDS, entry)) for entry in PINNED]}
+        value = metadata(index)
+        value["coefficients_sha256"] = hashlib.sha256(coefficients).hexdigest()
+        if reference is not None:
+            value["reference_sha256"] = hashlib.sha256(reference).hexdigest()
+        registry["sources"][index] = {field: value[field] for field in IDENTITY_FIELDS}
+        return registry, value
+
+    def run_extract(self, index, coefficients, reference=None, changes=None, dataset=None):
+        self.assertTrue(callable(getattr(self.module, "extract", None)), "extract adapter is missing")
+        registry, value = self.synthetic_inputs(index, coefficients, reference)
+        value.update(changes or {})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            coefficient_path, metadata_path = root / "assumed.csv", root / "source.json"
+            coefficient_path.write_bytes(coefficients)
+            metadata_path.write_bytes(b"\xef\xbb\xbf" + encoded(value))
+            reference_path = None
+            if reference is not None:
+                reference_path = root / "assumed-reference.csv"
+                reference_path.write_bytes(reference)
+            # Only the pinned registry loader is replaced, in this process.
+            registry_digest = hashlib.sha256(encoded(registry)).hexdigest()
+            with mock.patch.object(self.module, "load_registry", return_value=(registry, registry_digest)):
+                result = self.module.extract(dataset or metadata(index)["dataset"], coefficient_path,
+                                             metadata_path, reference_path)
+            self.assertEqual(set(root.iterdir()), {coefficient_path, metadata_path} |
+                             ({reference_path} if reference_path is not None else set()))
+            return result
+
+    def assert_incomplete(self, result):
+        self.assertIsNone(result["canonical_body_wrench"])
+        self.assertIs(result["map_eligible"], False)
+        self.assertEqual(result["scientificState"], "unvalidated")
+        self.assertEqual(result["metadata_assurance"], {
+            "identity": "pinned_registry_match", "semantic_fields": "declared_unverified"})
+        self.assertIn("conversion_not_implemented", result["map_blockers"])
+        self.assertIn("not_a_same_geometry_condition_grid", result["map_blockers"])
+        fields = [item["field"] for item in result["missing"]]
+        self.assertEqual(fields, sorted(set(fields)))
+        self.assertTrue(all(isinstance(item["reason"], str) and item["reason"].strip()
+                            for item in result["missing"]))
+        for field in ("conditions.full_configuration", "center_of_gravity",
+                      "source_load_directions", "statistics.averaging_interval",
+                      "statistics.standard_error"):
+            self.assertIn(field, fields)
+        return fields
+
+    def test_ahmed_missing_components(self):
+        result = self.run_extract(0, self.AHMED)
+        self.assertEqual(result["schema"], "cfd-sample-1")
+        self.assertEqual(result["observations"], [{"row_id": 0, "values": {"cd": 0.5, "cl": -0.25}}])
+        self.assertEqual(result["source"]["normalization"], "constant-area")
+        self.assertEqual(result["source"]["provenance"], "estimated")
+        self.assertIsNone(result["reference_values"])
+        fields = self.assert_incomplete(result)
+        for field in ("source.configuration_id", "source.source_frame_description",
+                      "source.source_frame_reference", "direct_loads.side_force",
+                      "direct_loads.roll_moment", "direct_loads.pitch_moment",
+                      "direct_loads.yaw_moment", "reference_values"):
+            self.assertIn(field, fields)
+        variable = self.run_extract(1, b"cd,cl\n0.6,-0.3\n")
+        self.assertEqual(variable["source"]["normalization"], "variable-area")
+        self.assertEqual(variable["observations"][0]["values"], {"cd": 0.6, "cl": -0.3})
+
+    def test_drivaer_reference_pairing(self):
+        for index, raw, normalization in ((2, self.DRIVAER, "variable-reference"),
+                                          (3, self.CONSTREF, "constant-reference")):
+            with self.subTest(normalization=normalization):
+                result = self.run_extract(index, raw, self.REFERENCE)
+                self.assertEqual(result["source"]["normalization"], normalization)
+                self.assertEqual(result["reference_values"], {
+                    "lRef": 2.0, "aRef": 3.0, "forcesCoR": [1.0, 2.0, 3.0],
+                    "lRefRef": 4.0, "aRefRef": 5.0, "forcesCoRRef": [-1.0, 0.0, 1.0]})
+                self.assertEqual(result["observations"][0]["values"]["Cd"], 0.4 if index == 2 else 0.8)
+                fields = self.assert_incomplete(result)
+                for field in ("direct_loads.roll_moment", "direct_loads.pitch_moment", "direct_loads.yaw_moment"):
+                    self.assertIn(field, fields)
+                self.assertNotIn("direct_loads.side_force", fields)
+        for changes in ({"coefficients_sha256": "0" * 64}, {"reference_sha256": "0" * 64},
+                        {"normalization": "variable-reference"}, {"revision": "another-revision"},
+                        {"case_id": "run_2"}, {"dataset": "ahmedml"}):
+            with self.subTest(changes=changes), self.assertRaises(self.module.ExtractionError):
+                self.run_extract(3, self.CONSTREF, self.REFERENCE, changes)
+
+    def test_reference_vectors_are_exactly_three_finite_numbers(self):
+        self.assertTrue(callable(getattr(self.module, "parse_reference", None)), "parse_reference is missing")
+        for vector in (b"(1 2)", b"(1 2 3 4)", b"1 2 3", b"[1 2 3]", b'"(1,2,3)"',
+                       b"(NaN 2 3)", b"(1 inf 3)", b"(1 2 1e999)", b"(__import__('os') 2 3)"):
+            for field, original in (("forcesCoR", b"(1 2 3)"), ("forcesCoRRef", b"(-1 0 1)")):
+                with self.subTest(vector=vector, field=field), self.assertRaisesRegex(self.module.ExtractionError, field):
+                    self.module.parse_reference(self.REFERENCE.replace(original, vector))
+
+    def test_reference_lengths_and_areas_must_be_positive(self):
+        self.assertTrue(callable(getattr(self.module, "parse_reference", None)), "parse_reference is missing")
+        for field, original in (("lRef", b"\n2,"), ("aRef", b",3,"),
+                                ("lRefRef", b",4,"), ("aRefRef", b",5,")):
+            for number in (b"0", b"-1", b"NaN", b"Inf"):
+                replacement = original[:1] + number + b","
+                with self.subTest(field=field, number=number), self.assertRaisesRegex(self.module.ExtractionError, field):
+                    self.module.parse_reference(self.REFERENCE.replace(original, replacement))
+
+    def test_reference_requires_exact_header_and_one_row(self):
+        self.assertTrue(callable(getattr(self.module, "parse_reference", None)), "parse_reference is missing")
+        for raw in (self.REFERENCE.splitlines(keepends=True)[0],
+                    self.REFERENCE + self.REFERENCE.splitlines(keepends=True)[1],
+                    self.REFERENCE.replace(b"lRef,aRef,", b"aRef,lRef,"),
+                    self.REFERENCE.replace(b"forcesCoRRef", b"unknown")):
+            with self.subTest(raw=raw[:40]), self.assertRaises(self.module.ExtractionError):
+                self.module.parse_reference(raw)
+
+    def lboro_fixture(self, rows=8):
+        header = ",".join(self.LBORO_HEADERS) + "\n"
+        # N, Nm and degrees remain independently identifiable source fields.
+        row = " plane A ,30,290,101000,1.2,5,11,-12,13,14,-15,16,2,3,0.4,-0.5,0.6,0.7,-0.8,0.9\n"
+        return (header + row * rows).encode()
+
+    def test_lboro_preserves_measurement_identity(self):
+        result = self.run_extract(4, self.lboro_fixture())
+        self.assertEqual(result["source"]["case_id"], "ESTATEBACK")
+        self.assertEqual(result["source"]["provenance"], "measured")
+        self.assertEqual(result["source"]["license_id"], "CC-BY-NC-4.0")
+        self.assertEqual([row["row_id"] for row in result["observations"]], list(range(8)))
+        self.assertEqual(result["observations"][0]["values"], {
+            "PIV Plane": " plane A ", "Freestream Velocity (m/s)": 30.0,
+            "Air Temperature (K)": 290.0, "Ambient Pressure (Pa)": 101000.0,
+            "Air Density (kg/m^3)": 1.2, "Yaw Angles (degrees)": 5.0,
+            "Drag Force (N)": 11.0, "Lift Force (N)": -12.0, "Side Force (N)": 13.0,
+            "Pitching Moment (Nm)": 14.0, "Yawing Moment (Nm)": -15.0, "Rolling Moment (Nm)": 16.0,
+            "Frontal Area (m^2)": 2.0, "Wheelbase Length (m)": 3.0,
+            "Drag Coefficient": 0.4, "Lift Coefficient": -0.5, "Side Force Coefficient": 0.6,
+            "Pitch Coefficient": 0.7, "Yaw Coefficient": -0.8, "Roll Coefficient": 0.9})
+        fields = self.assert_incomplete(result)
+        self.assertFalse(any(field.startswith("direct_loads.") for field in fields))
+        self.assertIsNone(result["reference_values"])
+        for case in ("FASTBACK", "NOTCHBACK", "ESTATEBACK,FASTBACK"):
+            with self.subTest(case=case), self.assertRaises(self.module.ExtractionError):
+                self.run_extract(4, self.lboro_fixture(), changes={"case_id": case})
+
+    def test_lboro_is_not_frozen_to_eight_measurement_rows(self):
+        for count in (1, 9):
+            with self.subTest(count=count):
+                self.assertEqual(len(self.run_extract(4, self.lboro_fixture(count))["observations"]), count)
+
+    def test_lboro_rejects_empty_plane_and_nonfinite_numeric(self):
+        for raw in (self.lboro_fixture(1).replace(b" plane A ", b" "),
+                    self.lboro_fixture(1).replace(b",30,", b",NaN,"),
+                    self.lboro_fixture(1).replace(b",0.9\n", b",Inf\n"),
+                    self.lboro_fixture(1).replace(b"Roll Coefficient", b"Unknown")):
+            with self.subTest(raw=raw[-60:]), self.assertRaises(self.module.ExtractionError):
+                self.run_extract(4, raw)
+
+    def test_no_provenance_escalation(self):
+        for changes in ({"validated": "validated"}, {"scientificState": "validated"},
+                        {"provenance": "measured"}, {"coefficients_sha256": PINNED[4][4]}):
+            with self.subTest(changes=changes), self.assertRaises(self.module.ExtractionError):
+                self.run_extract(0, self.AHMED, changes=changes)
+        result = self.run_extract(0, self.AHMED)
+        self.assertIsNone(result["source"]["configuration_id"])
+        self.assertIn("source.configuration_id", self.assert_incomplete(result))
+        declared = self.run_extract(0, self.AHMED, changes={
+            "configuration_id": "assumed-declared-configuration", "source_frame_description": "body axes",
+            "source_frame_reference": "https://example.test/axes"})
+        fields = self.assert_incomplete(declared)
+        self.assertNotIn("source.configuration_id", fields)
+        self.assertIn("source.configuration_id_verified", fields)
+        self.assertIn("source_load_directions", fields)
+
+    def test_extract_requires_reference_only_for_drivaer(self):
+        with self.assertRaises(self.module.ExtractionError):
+            self.run_extract(2, self.DRIVAER)
+        for index, raw in ((0, self.AHMED), (4, self.lboro_fixture(1))):
+            with self.subTest(index=index), self.assertRaises(self.module.ExtractionError):
+                self.run_extract(index, raw, self.REFERENCE)
+
+    def test_coefficient_single_row_datasets_reject_extra_rows(self):
+        for index, raw, reference in ((0, self.AHMED + b"0.6,-0.3\n", None),
+                                      (2, self.DRIVAER + b"0.5,0.2,0.1,0.1,0\n", self.REFERENCE)):
+            with self.subTest(index=index), self.assertRaisesRegex(self.module.ExtractionError, "one data row"):
+                self.run_extract(index, raw, reference)
+
+    def test_extract_hashes_original_consumed_bytes_and_is_deterministic(self):
+        first = self.run_extract(0, self.AHMED)
+        second = self.run_extract(0, self.AHMED)
+        registry, value = self.synthetic_inputs(0, self.AHMED)
+        self.assertEqual(first["input_hashes"], {
+            "coefficients": hashlib.sha256(self.AHMED).hexdigest(), "reference": None,
+            "metadata": hashlib.sha256(b"\xef\xbb\xbf" + encoded(value)).hexdigest(),
+            "registry": hashlib.sha256(encoded(registry)).hexdigest()})
+        self.assertEqual(first, second)
+        self.assertEqual(set(first), {"schema", "source", "input_hashes", "metadata_assurance",
+                         "observations", "reference_values", "missing", "canonical_body_wrench",
+                         "map_eligible", "map_blockers", "scientificState"})
+        self.assertNotIn("assumed.csv", json.dumps(first))
+
+
 if __name__ == "__main__":
     unittest.main()

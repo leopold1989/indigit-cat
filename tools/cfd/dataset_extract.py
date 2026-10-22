@@ -35,6 +35,21 @@ DATASETS = {
 }
 # The corresponding adapters own the semantics of these three source fields.
 SEMANTIC_TEXT_COLUMNS = frozenset({"PIV Plane", "forcesCoR", "forcesCoRRef"})
+COEFFICIENT_HEADERS = {
+    "ahmedml": ("cd", "cl"),
+    "drivaerml": ("Cd", "Cl", "Clf", "Clr", "Cs"),
+    "lboro": (
+        "PIV Plane", "Freestream Velocity (m/s)", "Air Temperature (K)",
+        "Ambient Pressure (Pa)", "Air Density (kg/m^3)", "Yaw Angles (degrees)",
+        "Drag Force (N)", "Lift Force (N)", "Side Force (N)",
+        "Pitching Moment (Nm)", "Yawing Moment (Nm)", "Rolling Moment (Nm)",
+        "Frontal Area (m^2)", "Wheelbase Length (m)", "Drag Coefficient",
+        "Lift Coefficient", "Side Force Coefficient", "Pitch Coefficient",
+        "Yaw Coefficient", "Roll Coefficient",
+    ),
+}
+REFERENCE_HEADERS = ("lRef", "aRef", "forcesCoR", "lRefRef", "aRefRef", "forcesCoRRef")
+VECTOR_NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
 class ExtractionError(ValueError):
@@ -252,3 +267,116 @@ def verify_source_binding(metadata: dict[str, object], coefficients: bytes,
     identity = tuple(metadata[field] for field in IDENTITY_FIELDS)
     if not any(tuple(source[field] for field in IDENTITY_FIELDS) == identity for source in registry["sources"]):
         raise ExtractionError("source identity does not match pinned registry")
+
+
+def _one_row(raw: bytes, headers: tuple[str, ...], label: str) -> dict[str, str]:
+    rows = read_csv_rows(raw, headers)
+    if len(rows) != 1:
+        raise ExtractionError(f"{label} requires exactly one data row")
+    return rows[0]
+
+
+def _reference_vector(cell: str, field: str) -> list[float]:
+    text = cell.strip()
+    if not text.startswith("(") or not text.endswith(")"):
+        raise ExtractionError(f"reference row 1 field {field} requires (x y z)")
+    parts = text[1:-1].split()
+    if len(parts) != 3 or any(VECTOR_NUMBER.fullmatch(part) is None for part in parts):
+        raise ExtractionError(f"reference row 1 field {field} requires three numeric components")
+    vector = [float(part) for part in parts]
+    if not all(math.isfinite(value) for value in vector):
+        raise ExtractionError(f"reference row 1 field {field} requires finite components")
+    return vector
+
+
+def parse_reference(raw: bytes) -> dict[str, object]:
+    """Retain both DrivAerML reference groups without normalization or CG conversion."""
+    row = _one_row(raw, REFERENCE_HEADERS, "reference CSV")
+    result = {}
+    for field, cell in row.items():
+        if field in ("forcesCoR", "forcesCoRRef"):
+            result[field] = _reference_vector(cell, field)
+        else:
+            value = float(cell)  # read_csv_rows already rejected non-finite numbers.
+            if value <= 0:
+                raise ExtractionError(f"reference row 1 field {field} must be positive")
+            result[field] = value
+    return result
+
+
+def _missing_fields(dataset: str, source: dict[str, object]) -> list[dict[str, str]]:
+    """Stable semantic paths describe unavailable or unverified facts, never defaults."""
+    missing = {
+        "center_of_gravity": "Project CG in the source frame is missing; no moment translation is permitted.",
+        "conditions.full_configuration": "Complete, verified geometry and operating conditions are missing.",
+        "conditions.ride_height": "Verified ride height for a vehicle condition grid is missing.",
+        "conditions.pitch": "Verified pitch for a vehicle condition grid is missing.",
+        "conditions.roll": "Verified roll for a vehicle condition grid is missing.",
+        "source_load_directions": "Source load signs and axes have not been verified against the body convention.",
+        "source_reference_point.body_transform": "The source reference point to body/CG transform is unverified.",
+        "reference_quantities.verified_definition": "Reference quantities and normalization semantics remain unverified.",
+        "statistics.averaging_interval": "The consumed CSV does not provide a verified load averaging interval.",
+        "statistics.standard_error": "The consumed CSV does not provide load standard errors.",
+    }
+    for field in ("configuration_id", "source_frame_description", "source_frame_reference"):
+        if source[field] is None:
+            missing[f"source.{field}"] = "Missing source declaration; no value has been inferred."
+    if source["configuration_id"] is not None:
+        missing["source.configuration_id_verified"] = "The configuration identifier is a user declaration, not verified identity."
+    if dataset != "lboro":
+        for component in ("roll_moment", "pitch_moment", "yaw_moment"):
+            missing[f"direct_loads.{component}"] = "No direct moment column is present; lift coefficients cannot restore it."
+        for field in ("freestream_velocity", "air_density", "yaw"):
+            missing[f"conditions.{field}"] = "This coefficient CSV does not supply the complete operating condition."
+        missing["normalization.force_scale"] = "No verified dimensional force scale is available; coefficients remain unchanged."
+    if dataset == "ahmedml":
+        missing["direct_loads.side_force"] = "Neither a side-force coefficient nor a direct side force is present."
+        missing["reference_values"] = "No reference CSV is accepted for AhmedML; reference area/length are missing."
+    return [{"field": field, "reason": missing[field]} for field in sorted(missing)]
+
+
+def extract(dataset: str, coefficients: Path, metadata: Path,
+            reference: Path | None = None) -> dict[str, object]:
+    """Build an unvalidated sample in memory from the exact pinned input bytes.
+
+    Only explicit local paths are read. No output, network, normalization,
+    coordinate transform, moment reconstruction, or map construction occurs.
+    """
+    if not isinstance(dataset, str) or dataset not in DATASETS:
+        raise ExtractionError("dataset is unsupported")
+    if (dataset == "drivaerml") != (reference is not None):
+        raise ExtractionError("reference is required only for drivaerml and forbidden otherwise")
+    metadata_raw = read_bounded(metadata, METADATA_LIMIT)
+    source = load_source_metadata(metadata_raw, dataset)
+    coefficients_raw = read_bounded(coefficients, CSV_LIMIT)
+    reference_raw = read_bounded(reference, CSV_LIMIT) if reference is not None else None
+    registry, registry_hash = load_registry()
+    verify_source_binding(source, coefficients_raw, reference_raw, registry)
+    headers = COEFFICIENT_HEADERS[dataset]
+    if dataset == "lboro":
+        rows = read_csv_rows(coefficients_raw, headers)
+    else:
+        rows = [_one_row(coefficients_raw, headers, f"{dataset} coefficient CSV")]
+    observations = [
+        {"row_id": index, "values": {field: cell if field == "PIV Plane" else float(cell)
+                                     for field, cell in row.items()}}
+        for index, row in enumerate(rows)
+    ]
+    return {
+        "schema": "cfd-sample-1",
+        "source": source,
+        "input_hashes": {
+            "coefficients": hashlib.sha256(coefficients_raw).hexdigest(),
+            "reference": hashlib.sha256(reference_raw).hexdigest() if reference_raw is not None else None,
+            "metadata": hashlib.sha256(metadata_raw).hexdigest(),
+            "registry": registry_hash,
+        },
+        "metadata_assurance": {"identity": "pinned_registry_match", "semantic_fields": "declared_unverified"},
+        "observations": observations,
+        "reference_values": parse_reference(reference_raw) if reference_raw is not None else None,
+        "missing": _missing_fields(dataset, source),
+        "canonical_body_wrench": None,
+        "map_eligible": False,
+        "map_blockers": ["conversion_not_implemented", "not_a_same_geometry_condition_grid"],
+        "scientificState": "unvalidated",
+    }
