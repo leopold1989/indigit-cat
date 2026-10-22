@@ -1,15 +1,16 @@
 #pragma once
 
+#include "vehicle/model_identity.hpp"
 #include <array>
 #include <cmath>
 #include <stdexcept>
 
 namespace vehicle {
 inline constexpr double standardGravity = 9.80665;
-inline constexpr const char* gradeCsvSchema = "longitudinal-grade-demo-1";
-inline constexpr const char* gradeModelVersion = "assumed-1d-grade-v0.1";
-inline constexpr const char* extendedGradeCsvSchema = "longitudinal-grade-slip-thermal-1";
-inline constexpr const char* extendedGradeModelVersion = "assumed-fixed-split-grade-slip-thermal-v0.1";
+inline constexpr const char* gradeCsvSchema = identity::legacyGrade.csvSchema;
+inline constexpr const char* gradeModelVersion = identity::legacyGrade.version;
+inline constexpr const char* extendedGradeCsvSchema = identity::extendedGrade.csvSchema;
+inline constexpr const char* extendedGradeModelVersion = identity::extendedGrade.version;
 
 // Assumed constant plane, DES-011. Distances s are arc length along +t;
 // height is normal offset, not a second road attitude. No contact solver.

@@ -1,0 +1,21 @@
+{
+  "manifest_schema": "vehicle-experiment-manifest-1",
+  "entry_point": "cli",
+  "model": "legacy",
+  "csv_schema": "longitudinal-grade-demo-1",
+  "model_version": "assumed-1d-grade-v0.1",
+  "options": [["--model", "legacy"], ["--powertrain", "electric"], ["--mass-kg", "1600"], ["--wheel-radius-m", "0.32000000000000001"], ["--drag-area-m2", "0.65000000000000002"], ["--rolling-coefficient", "0.012"], ["--friction-coefficient", "0.90000000000000002"], ["--air-density-kg-m3", "1.2250000000000001"], ["--initial-speed", "0"], ["--duration", "0.0050000000000000001"], ["--step-s", "0.001"], ["--throttle", "0.65000000000000002"], ["--brake", "0"], ["--wind", "0"], ["--road-grade", "0.050000000000000003"]],
+  "events": [],
+  "step_s": 0.001,
+  "integrator": "implicit-midpoint",
+  "seed": "none",
+  "solver_threads": 1,
+  "parameter_provenance": "assumed",
+  "csv_file": "legacy-grade.csv",
+  "csv_bytes": 3896,
+  "csv_sha256": "ecc5078ac1cfb332656cd6042a2adfa7cd677a6bb14cd77b83c36669318516e8",
+  "execution_status": "completed",
+  "scientific_validation": "unvalidated",
+  "replayable": true,
+  "replay_note": "deterministic headless run from frozen options"
+}

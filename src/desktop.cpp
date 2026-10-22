@@ -3040,7 +3040,9 @@ class MainWindow : public QMainWindow {
                              .arg(state.gravityForceN, 0, 'f', 0)
                              .arg(state.normalForceN, 0, 'f', 0)
                              .arg(state.accelerationMps2, 0, 'f', 2));
-        detail_->setText(QStringLiteral("固定物理步长：1 ms\n实验长度：60 s\n模型：assumed-1d-v0.1\n轴端转速：%1 rad/s\n轴端扭矩：%2 N·m\n机械功率：%3 kW\n动能：%4 kJ\n能量残差：%5 J\n\n约束：平路 / 前向 1 自由度\n静态支承 / 无轮胎滑移\n燃油示例固定挡，无换挡\n油耗 / SOC / 回收：不可用\n配置改变需重置为新实验")
+        detail_->setText((QStringLiteral("固定物理步长：1 ms\n实验长度：60 s\n模型：") +
+                          QString::fromLatin1(state.roadGrade != 0 ? vehicle::identity::legacyGrade.version : vehicle::identity::legacy.version) +
+                          QStringLiteral("\n轴端转速：%1 rad/s\n轴端扭矩：%2 N·m\n机械功率：%3 kW\n动能：%4 kJ\n能量残差：%5 J\n\n约束：平路 / 前向 1 自由度\n静态支承 / 无轮胎滑移\n燃油示例固定挡，无换挡\n油耗 / SOC / 回收：不可用\n配置改变需重置为新实验"))
                              .arg(state.shaftSpeedRadS, 0, 'f', 1)
                              .arg(state.shaftTorqueNm, 0, 'f', 1)
                              .arg(state.mechanicalPowerW / 1000, 0, 'f', 1)
@@ -3076,7 +3078,11 @@ class MainWindow : public QMainWindow {
                                                               : QStringLiteral("假设四驱 / 8挡 / 固定前%1%后%2%\n非真实中央差速器或任何厂家控制器")
                                                                     .arg(e.frontDriveTorqueFraction * 100, 0, 'f', 0)
                                                                     .arg((1 - e.frontDriveTorqueFraction) * 100, 0, 'f', 0);
-            detail_->setText(QStringLiteral("扩展模型 assumed-v0.4 / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无")
+            const auto& modelIdentity = frozenExtended && frozenExtended->mappedAero ? vehicle::identity::mapped
+                                        : state.roadGrade != 0                       ? vehicle::identity::extendedGrade
+                                                                                     : vehicle::identity::extended;
+            detail_->setText((QStringLiteral("扩展模型 ") + QString::fromLatin1(modelIdentity.version) +
+                              QStringLiteral(" / 1 ms\n%1\n前胎 %2 °C / 后胎 %3 °C\n前 μ %4 / 后 μ %5\n空气密度 %6 kg/m³\n轮端驱动功率 %7 kW\n机械预算残差 %8 J\n热预算残差 %9 J\n\n准静态纵/侧向载荷转移（仅诊断轮荷）/ %10\n线性二自由度横摆（假设）；无悬架、侧倾、联合滑移\n换挡与增压为现象学简化\n油耗 / SOC / 再生 / CFD：无"))
                                  .arg(engine)
                                  .arg(e.axles[0].tireTemperatureK - 273.15, 0, 'f', 1)
                                  .arg(e.axles[1].tireTemperatureK - 273.15, 0, 'f', 1)
@@ -3151,9 +3157,7 @@ class MainWindow : public QMainWindow {
         notice_->setVisible(!notice_->text().isEmpty());
         if (state.roadGrade != 0) {
             QString gradeDetail = detail_->text();
-            gradeDetail.replace(QStringLiteral("模型：assumed-1d-v0.1"), QStringLiteral("模型：") + QString::fromLatin1(vehicle::gradeModelVersion));
             gradeDetail.replace(QStringLiteral("约束：平路"), QStringLiteral("约束：恒坡"));
-            gradeDetail.replace(QStringLiteral("扩展模型 assumed-v0.4"), QStringLiteral("扩展模型 ") + QString::fromLatin1(vehicle::extendedGradeModelVersion));
             gradeDetail.replace(QStringLiteral("准静态纵/侧向载荷转移（仅诊断轮荷）"), QStringLiteral("准静态恒坡纵向载荷转移（假设）"));
             gradeDetail.replace(QStringLiteral("线性二自由度横摆（假设）；无悬架、侧倾、联合滑移"), QStringLiteral("非零恒坡：直线降阶；拒绝转向/侧风/AeroMap；无悬架/侧倾/联合滑移"));
             detail_->setText(gradeDetail);

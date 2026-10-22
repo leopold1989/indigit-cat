@@ -23,7 +23,7 @@ class CsvWriter {
                     << "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG;"
                        " wind=air_velocity_along_road_tangent; potential=mg_delta_height; forward_only_domain_support_zero_work\n";
         } else
-            stream_ << "# schema=longitudinal-demo-1; model=assumed-1d-v0.1; validation=unvalidated\n";
+            stream_ << "# schema=" << identity::legacy.csvSchema << "; model=" << identity::legacy.version << "; validation=unvalidated\n";
         stream_
             << (grade_ ? "# frame=road_tangent_and_normal; world_Z=up; attitude=rotation_about_Y_minus_atan_grade; contact=aggregate_unresolved\n" : "# frame=world; X=forward,Y=left,Z=up; attitude=[1,0,0,0]; forces_at=CG\n")
             << "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data\n"
@@ -33,7 +33,7 @@ class CsvWriter {
             << "; friction_coefficient=" << config.frictionCoefficient << "; air_density_kg_m3=" << config.airDensityKgM3
             << "; wind_m_s=" << config.windMps << "; throttle=" << config.throttle << "; brake=" << config.brake
             << "; initial_speed_m_s=" << config.initialSpeedMps << "; duration_s=" << config.durationS
-            << "; step_s=" << config.stepS << "; integrator=implicit-midpoint; seed=none; solver_threads=1\n"
+            << "; step_s=" << config.stepS << "; integrator=" << identity::legacy.integrator << "; seed=none; solver_threads=1\n"
             << "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable\n"
             << (grade_ ? "time_s,road_distance_m,speed_t_m_s,acceleration_t_m_s2,drive_t_N,brake_t_N,aero_t_N,rolling_t_N,normal_n_N,gravity_world_z_N,"
                        : "time_s,position_x_m,speed_x_m_s,acceleration_x_m_s2,drive_x_N,brake_x_N,aero_x_N,rolling_x_N,normal_z_N,gravity_z_N,")

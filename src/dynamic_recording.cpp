@@ -312,11 +312,11 @@ void validateManifest(const J& j) {
                 require(pair.kind == J::Kind::Array && pair.array.size() == 2, "option pair required");
                 require(options.emplace(pair.array[0].str(), pair.array[1].str()).second, "duplicate option");
             }
-            require(options == std::map<std::string, std::string>{{"--model", "dynamic"}, {"--dynamic-config", j.at("dynamic_config_path").str()}}, "options/path contradiction");
+            require(options == std::map<std::string, std::string>{{"--model", "dynamic"}, {"--dynamic-config", j.at("dynamic_config_path").str()}}, "SourceIdentityMismatch: options/path contradiction");
         } else if (k == "step_s")
             require(v.real() > 0, "step must be positive");
         else if (k == "solver_threads")
-            require(v.uint64() == 1, "single-owner solver_threads must be 1");
+            require(v.uint64() == 1, "MixedIdentityContract: single-owner solver_threads must be 1");
         else if (k == "csv_bytes" || k == "csv_rows" || k == "dynamic_config_raw_bytes" || k == "dynamic_config_canonical_bytes")
             (void)v.uint64();
         else if (k == "replayable" || k == "fixed_vehicle_mass")
@@ -334,6 +334,12 @@ void validateManifest(const J& j) {
     require(!csv.empty() && !csv.has_parent_path() && csv != "." && csv != "..", "CSV must be bare file name");
     require(path(j.at("dynamic_config_path").str()).is_absolute(), "config path must be absolute");
     require(j.at("entry_point").str() == "cli" || j.at("entry_point").str() == "desktop", "unknown entry_point");
+    identity::validate(j.at("model").str(), j.at("model_version").str(), j.at("csv_schema").str(),
+                       j.at("manifest_schema").str(), j.at("integrator").str());
+    identity::match("model", j.at("model").str(), identity::dynamic.model);
+    identity::match("backend", j.at("backend").str(), dynamicBackend);
+    identity::match("backend_version", j.at("backend_version").str(), dynamicFuelModelVersion);
+    identity::match("integration_identity", j.at("integration_identity").str(), DynamicFuelAvailable::integrationIdentity);
 }
 bool samePath(const fs::path& a, const fs::path& b) {
     if (fs::weakly_canonical(a) == fs::weakly_canonical(b))
@@ -729,13 +735,15 @@ ReplayResult replayDynamic(const fs::path& manifestPath) {
         if (k == "options")
             continue; // validated complete pair set, order immaterial
         const bool equal = k == "step_s" ? m.at(k).real() == v.real() : io::compact(m.at(k)) == io::compact(v);
-        require(equal, "manifest/frozen backend mismatch: " + k);
+        const bool source = k.starts_with("dynamic_config_") || k == "configuration_id" ||
+                            k == "source_policy" || k == "applicable_identity";
+        require(equal, std::string(source ? "SourceIdentityMismatch: " : "MixedIdentityContract: ") + k);
     }
     const auto& canonical = prepared.identity().canonical;
     const auto& embedded = m.at("dynamic_config_canonical").str();
     require(embedded == canonical && sha256(embedded) == m.at("dynamic_config_canonical_sha256").str() &&
                 embedded.size() == m.at("dynamic_config_canonical_bytes").uint64(),
-            "canonical hash/bytes mismatch");
+            "SourceIdentityMismatch: canonical hash/bytes mismatch");
     require(io::compact(io::encodeConfig(io::decodeConfig(io::parse(embedded)))) + "\n" == embedded, "noncanonical snapshot");
     const auto original = table(csv);
     const auto& config = prepared.configuration().chassis.base;

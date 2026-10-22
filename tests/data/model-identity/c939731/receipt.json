@@ -1,0 +1,264 @@
+{
+  "utc": "2026-10-22T18:36:03.039521+00:00",
+  "source": "c93973194874c75383de6e8cbe70c06ddc73b646",
+  "binary": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+  "binarySha256": "87cc96e1fc8ac60b0e1665a95a27ffa073d97b09bb0157377c01736fb2a24363",
+  "sourceHashes": {
+    "src/extended.cpp": "0cf5bb544ffa9e35b9eebb41e0be8b6794ae2e8a9c7f6a410eb9c109be66a7e2",
+    "src/dynamic_fuel.cpp": "7c8a7f84658395cba5f67d957e358aa9fb92529480a0273c06442b857294872d",
+    "src/manifest.cpp": "ad536c88c783515456963f531d62e65b8fe28156865a5646fda7c34600901daf",
+    "src/dynamic_recording.cpp": "7a38e59c9bffabc7431c2224b8a6affb92244e9a8cf1f45c65290b985f14425e"
+  },
+  "runs": [
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--duration",
+        "0.005",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\legacy.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed legacy model (scientific validation: UNVALIDATED); t=0.005 s, speed=0.0142651 m/s; output=V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\legacy.csv (+ .manifest.json)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\legacy.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=6 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--duration",
+        "0.005",
+        "--road-grade",
+        "0.05",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\legacy-grade.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed legacy model (scientific validation: UNVALIDATED); t=0.005 s, speed=0.0118172 m/s; output=V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\legacy-grade.csv (+ .manifest.json)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\legacy-grade.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=6 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--model",
+        "extended",
+        "--duration",
+        "0.005",
+        "--initial-speed",
+        "20",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\extended.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed extended model (scientific validation: UNVALIDATED); t=0.005 s, speed=20.0019 m/s; output=V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\extended.csv (+ .manifest.json)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\extended.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=6 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--model",
+        "extended",
+        "--duration",
+        "0.005",
+        "--initial-speed",
+        "20",
+        "--road-grade",
+        "0.05",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\extended-grade.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed extended model (scientific validation: UNVALIDATED); t=0.005 s, speed=19.9995 m/s; output=V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\extended-grade.csv (+ .manifest.json)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\extended-grade.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=6 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--model",
+        "extended",
+        "--duration",
+        "0.005",
+        "--initial-speed",
+        "20",
+        "--aeromap",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\assumed-planar.aeromap",
+        "--aero-policy",
+        "exploratory",
+        "--ride-height-m",
+        "0.15",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\mapped.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed extended model (scientific validation: UNVALIDATED); t=0.005 s, speed=20.002 m/s; output=V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\mapped.csv (+ .manifest.json)\r\n",
+      "stderr": "WARNING: explicit exploratory AeroMap V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\assumed-planar.aeromap; provenance=assumed; clamping recorded, scientific_validation=unvalidated\r\n"
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\mapped.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=6 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--model",
+        "dynamic",
+        "--dynamic-config",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\dynamic-d1.json",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\dynamic.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed dynamic recording; scientific_validation=unvalidated; t=0.15\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\dynamic.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=151 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--model",
+        "dynamic",
+        "--dynamic-config",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\dynamic-d2.json",
+        "--output",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\dynamic-d2.csv"
+      ],
+      "exit": 0,
+      "stdout": "Completed dynamic recording; scientific_validation=unvalidated; t=0.15\r\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-a\\task-artifacts\\c939731\\run-01\\build-ascii\\vehicle_cli.exe",
+        "--replay",
+        "V:\\.omo\\evidence\\component-dynamics\\c939731\\run-01\\task-2\\prechange\\dynamic-d2.csv.manifest.json"
+      ],
+      "exit": 0,
+      "stdout": "Replay: hash_matches=1 structure_matches=1 rows=151 max_normalized_difference=0 tolerance=1e-06 -> REPRODUCED (reproducibility only; scientific validation: UNVALIDATED)\r\n",
+      "stderr": ""
+    }
+  ],
+  "files": {
+    "assumed-planar.aeromap": {
+      "bytes": 1283,
+      "sha256": "e5325a55348c814f74ea42ff3ff5dc2932595420e49004daf2d077f55d9d7ef5"
+    },
+    "dynamic-d1.json": {
+      "bytes": 8275,
+      "sha256": "e1b4ec4ff2463cd09829bcf2afb0202ae69a8b47c916affad325f09f481e1f06"
+    },
+    "dynamic-d2.csv": {
+      "bytes": 293648,
+      "sha256": "05bc47532fe0b601bc631422dda39ac2ed48da11e34a276883a6930b5253fa1e"
+    },
+    "dynamic-d2.csv.manifest.json": {
+      "bytes": 12005,
+      "sha256": "42edba740dca756a40e648c4c3a44c80eca164be420e98bd402ea105a242932c"
+    },
+    "dynamic-d2.json": {
+      "bytes": 9264,
+      "sha256": "7fd1356e366fbebf4d67ed49c349628a3805e9ac0deac5454a63e2ece8c6375a"
+    },
+    "dynamic.csv": {
+      "bytes": 298396,
+      "sha256": "0b053087d0093949c4333404ee763e80c1a70ca021f5b94412d5237ba00e8fd6"
+    },
+    "dynamic.csv.manifest.json": {
+      "bytes": 10976,
+      "sha256": "00131286af59950b7dae4a8838012fc6f10bd7cf3e68d131d8345f0393cf1658"
+    },
+    "extended-grade.csv": {
+      "bytes": 10878,
+      "sha256": "c7486b22e51b0e028e3a4ab1c213ca7582f471af1e29515844ea2de9324b3035"
+    },
+    "extended-grade.csv.manifest.json": {
+      "bytes": 2966,
+      "sha256": "afb2167a3c0c5d638ae4417b5c4b4e15f1ab87c5f6b4d9e6dd4ae85a83c41cb8"
+    },
+    "extended.csv": {
+      "bytes": 9981,
+      "sha256": "dcf67d2e09a9cea3f6efb956bd9a401599ce913ca6db3d48d74530d0b2546a34"
+    },
+    "extended.csv.manifest.json": {
+      "bytes": 2905,
+      "sha256": "45b518158054a3e412b62e3658793a8dea27a28c699996e6436cef89ec0c7229"
+    },
+    "legacy-grade.csv": {
+      "bytes": 3896,
+      "sha256": "ecc5078ac1cfb332656cd6042a2adfa7cd677a6bb14cd77b83c36669318516e8"
+    },
+    "legacy-grade.csv.manifest.json": {
+      "bytes": 1165,
+      "sha256": "328efdee2addb82a85fd4d145d304cda644db0fa656e44b855ee257daaf44c77"
+    },
+    "legacy.csv": {
+      "bytes": 2700,
+      "sha256": "c98327ba83e1c4c9d25e451551aac583e73307a086fe9f151edfff41afdac559"
+    },
+    "legacy.csv.manifest.json": {
+      "bytes": 1105,
+      "sha256": "c1d6ffd64c477b411319c4bd8fe3b2c03697cdfc2fc1552792b5473fb86ceb17"
+    },
+    "mapped.csv": {
+      "bytes": 13626,
+      "sha256": "f0c14068a1923d77e0473795a13871432d2d1da3076f18ac162e26bf4573fd95"
+    },
+    "mapped.csv.manifest.json": {
+      "bytes": 3536,
+      "sha256": "04d1a9ddf699e027bf07541b1ea2f6af28fba341ef8889783d4f50b863a0842a"
+    }
+  }
+}

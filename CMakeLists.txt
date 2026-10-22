@@ -473,6 +473,13 @@ if(BUILD_TESTING)
     foreach(name manifest_roundtrip replay_determinism write_failure_explicit)
         add_test(NAME cli.${name} COMMAND vehicle_manifest_tests cli.${name})
     endforeach()
+    add_executable(vehicle_model_identity_tests tests/model_identity_tests.cpp)
+    target_link_libraries(vehicle_model_identity_tests PRIVATE vehicle_application)
+    target_compile_definitions(vehicle_model_identity_tests PRIVATE
+        VEHICLE_IDENTITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/model-identity/c939731")
+    foreach(name unsupported_version mixed_contract unchanged_legacy)
+        add_test(NAME identity.${name} COMMAND vehicle_model_identity_tests ${name})
+    endforeach()
     add_executable(vehicle_partial_replay_tests tests/partial_replay_tests.cpp)
     target_link_libraries(vehicle_partial_replay_tests PRIVATE vehicle_application)
     target_compile_definitions(vehicle_partial_replay_tests PRIVATE

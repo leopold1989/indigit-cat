@@ -1,13 +1,13 @@
 #pragma once
 
 #include "vehicle/lateral.hpp"
+#include "vehicle/model_identity.hpp"
 #include "vehicle/rwd.hpp"
 #include <array>
 
 namespace vehicle {
 
-inline constexpr const char* dynamicFuelModelVersion =
-    "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.1";
+inline constexpr const char* dynamicFuelModelVersion = identity::dynamic.version;
 
 // No demo defaults. Groups are expanded in DYNAMIC_FUEL_MODEL.md; each group
 // source declares all its SI units and applies to every explicitly supplied field.
@@ -95,7 +95,7 @@ struct DynamicStageAudit {
 };
 struct DynamicFuelAvailable {
     static constexpr const char* modelVersion = dynamicFuelModelVersion;
-    static constexpr const char* integrationIdentity = "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit";
+    static constexpr const char* integrationIdentity = identity::dynamicIntegration;
     static constexpr bool fixedVehicleMass = true;
     static constexpr bool chemicalEnergyClosureSupported = false;
     static constexpr fuel::ScientificValidation scientificValidation = fuel::ScientificValidation::Unvalidated;

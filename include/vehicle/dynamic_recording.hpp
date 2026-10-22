@@ -5,11 +5,10 @@
 
 // Shared application/file boundary. Domain headers have no filesystem types.
 namespace vehicle::app {
-inline constexpr const char* dynamicCsvSchema = "dynamic-rwd-slip-fuel-1";
-inline constexpr const char* dynamicBackend = "cpp-shared-extended-dynamic";
-inline constexpr const char* dynamicIntegrator =
-    "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1";
-inline constexpr const char* dynamicManifestSchema = "vehicle-experiment-manifest-3";
+inline constexpr const char* dynamicCsvSchema = identity::dynamic.csvSchema;
+inline constexpr const char* dynamicBackend = identity::dynamicBackend;
+inline constexpr const char* dynamicIntegrator = identity::dynamic.integrator;
+inline constexpr const char* dynamicManifestSchema = identity::dynamic.manifestSchema;
 enum class DynamicEntryPoint { Cli,
                                Desktop };
 struct DynamicFrozenIdentity {

@@ -1,0 +1,64 @@
+{
+  "schema":"vehicle-dynamic-fuel-config-1","configurationId":"des004-dynamic-backdrive",
+  "applicableIdentity":"des004-synthetic-only","sourcePolicy":"Exploratory","mode":"Overrun",
+  "chassis":{
+    "base":{"massKg":1420,"wheelRadiusM":0.31,"dragAreaM2":0,"rollingCoefficient":0,"frictionCoefficient":0.82,"durationS":0.15,"stepS":0.001,"throttle":0.4,"brake":0,"windMps":0},
+    "lateralAssumed":{"massKg":1420,"yawInertiaKgM2":2300,"frontAxleToCgM":1.25,"rearAxleToCgM":1.45,"frontCorneringStiffnessNPerRad":57000,"rearCorneringStiffnessNPerRad":61000},
+    "ambientTemperatureK":321,"roadTemperatureK":321,"altitudeM":0,"tirePressurePa":250000,
+    "tireHeatCapacityJPerK":22000,"tireGripOptimalTemperatureK":321,"wheelInertiaKgM2":3.2,
+    "tireStiffnessN":18000,"slipRegularizationMps":0.8,"wheelbaseM":2.7,"cgHeightM":0,
+    "frontStaticLoadFraction":0.47,"frontTrackM":1.55,"rearTrackM":1.57,"frontRollStiffnessFraction":0.46,
+    "steerAngleRad":0,"crossWindMps":0,"crossWindDragAreaM2":0,
+    "source":{"provenance":"assumed","sourceReference":"DES-004 independent synthetic fixture; chassis group","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"kg;m;m^2;1;s;K;m;Pa;J/K;kg*m^2;N;m/s;rad;kg*m^2;N/rad","siUnits":"kg;m;m^2;1;s;K;m;Pa;J/K;kg*m^2;N;m/s;rad;kg*m^2;N/rad","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-chassis"}
+  },
+  "initial":{
+    "positionM":0,"speedMps":8,"frontOmegaRadS":24,"rearOmegaRadS":29,"frontAngleRad":0,"rearAngleRad":0,
+    "frontTemperatureK":321,"rearTemperatureK":321,"engineMapTemperatureK":347,"headingRad":0,"worldXM":0,"worldYM":0,
+    "lateral":{"lateralVelocityMps":0,"yawRateRadS":0},
+    "source":{"provenance":"assumed","sourceReference":"DES-004 independent synthetic fixture; initial group","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"m;m/s;rad/s;rad;K;rad;m;m/s;rad/s","siUnits":"m;m/s;rad/s;rad;K;rad;m;m/s;rad/s","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-initial"}
+  },
+  "transmission":{
+    "configurationId":"des004-fixed","applicableIdentity":"des004-synthetic-only","modelVersion":"des004-rwd","sourcePolicy":"Exploratory",
+    "gear":{"label":"fixed-positive","source":{"provenance":"assumed","sourceReference":"DES-004 synthetic fixed gear","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-gear"}},
+    "gearRatio":{"value":2,"source":{"provenance":"assumed","sourceReference":"DES-004 synthetic gear ratio","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-gear-ratio"}},
+    "finalDriveRatio":{"value":3,"source":{"provenance":"assumed","sourceReference":"DES-004 synthetic final drive","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-final-drive"}},
+    "driveEfficiency":{"value":0.8,"source":{"provenance":"assumed","sourceReference":"DES-004 synthetic drive efficiency","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-drive-efficiency"}},
+    "backdriveEfficiency":{"value":0.75,"source":{"provenance":"assumed","sourceReference":"DES-004 synthetic backdrive efficiency","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-backdrive-efficiency"}},
+    "wheelSpeed":{"capability":"ActualWithSlip","source":{"provenance":"assumed","sourceReference":"DES-004 explicit independent axle speeds","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-wheel-speed"}}
+  },
+  "mechanicalMap":{
+    "speedAxisRadS":[140,210],"controlAxis":[0,0.8],"torqueNm":[-40,-40,-40,-40],
+    "temperatureK":[330,365],"station":"EngineBrakeOutputBeforeExternalAccessories",
+    "source":{"provenance":"assumed","sourceReference":"DES-004 independent synthetic fixture; signed backdrive map","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"rad/s;1;N*m;K","siUnits":"rad/s;1;N*m;K","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-mechanical"}
+  },
+  "fuelModel":{
+    "configurationId":"des004-fuel","applicableIdentity":"des004-synthetic-only","sourcePolicy":"Exploratory",
+    "idleSpeedRadS":{"value":61,"source":{"provenance":"assumed","sourceReference":"DES-004 explicit idle threshold","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"rad/s","siUnits":"rad/s","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-idle-threshold"}},
+    "bsfc":{
+      "speedAxisRadS":[140,210],"torqueAxisNm":[40,100],"bsfcKgJ":[1.15544e-7,1.38944e-7,1.22824e-7,1.46224e-7],
+      "temperatureK":[330,365],"station":"EngineBrakeOutputBeforeExternalAccessories",
+      "source":{"provenance":"assumed","sourceReference":"DES-004 independent synthetic bilinear BSFC; unused but frozen","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"rad/s;N*m;K;kg/J","siUnits":"rad/s;N*m;K;kg/J","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-bsfc"}
+    },
+    "dfco":{
+      "speedRadS":[140,210],"enginePowerW":[-10000,0],"accessoryPowerW":[0,500],"temperatureK":[330,365],"requiredThrottleClosed":true,
+      "source":{"provenance":"assumed","sourceReference":"DES-004 explicit synthetic DFCO domain","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"rad/s;W;K;1","siUnits":"rad/s;W;K;1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-dfco"}
+    }
+  },
+  "dfcoControl":{
+    "throttleClosed":true,
+    "source":{"provenance":"assumed","sourceReference":"DES-004 explicit synthetic throttle-closed declaration","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"1","siUnits":"1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-dfco-control"}
+  },
+  "accessory":{
+    "powerW":348,"ownership":"ExternalCrankshaftMechanical",
+    "source":{"provenance":"assumed","sourceReference":"DES-004 explicit synthetic external crankshaft accessory","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"W","siUnits":"W","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-accessory"}
+  },
+  "inventory":{
+    "timeS":0,"fuelKg":0.017,
+    "source":{"provenance":"assumed","sourceReference":"DES-004 explicit synthetic initial inventory","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"kg","siUnits":"kg","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-inventory"}
+  },
+  "numerics":{
+    "speedMps":[6,12],"frontOmegaRadS":[20,35],"rearOmegaRadS":[20,35],"tireTemperatureK":[300,350],
+    "scales":[1,1,1,1,1],"maxInternalStepS":0.001,"fuelAtolKg":1e-13,"workAtolJ":1e-7,"relativeTolerance":1e-8,"captureStageAudit":true,
+    "source":{"provenance":"assumed","sourceReference":"DES-004 explicit compact numerical domain and tolerances","modelVersion":"des004-fixture-v1","applicableIdentity":"des004-synthetic-only","originalUnits":"m/s;rad/s;K;s;kg;J;1","siUnits":"m/s;rad/s;K;s;kg;J;1","extractionDate":"2026-10-13","licenseStatus":"original mathematical fixture","uncertainty":"uncalibrated; mathematical test only","dataIdentity":"d2-numerics"}
+  }
+}

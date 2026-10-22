@@ -61,7 +61,7 @@ struct AuditEvent {
 };
 
 struct Manifest {
-    std::string manifestSchema = "vehicle-experiment-manifest-1";
+    std::string manifestSchema = identity::manifest1;
     std::string entryPoint;         // "cli" or "desktop"
     std::string model;              // "legacy" or "extended"
     std::string csvSchema;          // e.g. longitudinal-demo-1

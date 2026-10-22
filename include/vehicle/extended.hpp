@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vehicle/lateral.hpp"
+#include "vehicle/model_identity.hpp"
 #include "vehicle/simulation.hpp"
 #include "vehicle/aero.hpp"
 #include "vehicle/dynamic_fuel.hpp"
@@ -17,10 +18,9 @@ enum class RoadCondition { Dry,
 enum class ShiftPhase { Engaged,
                         TorqueCut };
 
-inline constexpr const char* mappedCsvSchema = "longitudinal-slip-thermal-aeromap-1";
-inline constexpr const char* mappedModelVersion = "assumed-fixed-split-slip-thermal-aeromap-v0.1";
-inline constexpr const char* mappedIntegrator =
-    "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;lateral_RK4_endpoint_hold_split";
+inline constexpr const char* mappedCsvSchema = identity::mapped.csvSchema;
+inline constexpr const char* mappedModelVersion = identity::mapped.version;
+inline constexpr const char* mappedIntegrator = identity::mapped.integrator;
 
 // Domain owns its frozen map by value; no file paths or mutable external aliases.
 struct MappedAeroConfig {

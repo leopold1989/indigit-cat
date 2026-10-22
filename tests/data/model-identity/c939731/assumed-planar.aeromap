@@ -1,0 +1,32 @@
+# Handwritten integration fixture, NOT vehicle, CFD, wind-tunnel or manufacturer data.
+# Constant round numbers exercise planar force ownership and one reference transfer.
+schema=aeromap-1
+units=SI;speed=m/s;angle=rad;length=m;area=m2;coefficients=dimensionless
+frame=BODY_X_FORWARD_Y_LEFT_Z_UP
+origin=CG
+coefficient_definition=signed_force_on_vehicle
+reference_area_m2=2
+reference_length_m=3
+moment_reference_point_m=0.7,0.2,0
+speed_axis_m_s=0,100
+beta_axis_rad=-3.141592653589793,3.141592653589793
+ride_height_axis_m=0.1,0.2
+speed_valid_m_s=0,100
+beta_valid_rad=-3.141592653589793,3.141592653589793
+ride_height_valid_m=0.1,0.2
+pitch_valid_rad=0,0
+roll_valid_rad=0,0
+provenance=assumed
+source_reference=handwritten integration fixture, not vehicle data
+quality_evidence_reference=none
+hash_algorithm=fnv1a64
+[table]
+speed_m_s,beta_rad,ride_height_m,Cx,Cy,Cz,CMx,CMy,CMz
+0,-3.141592653589793,0.1,-0.3,0.12,0,0,0,0.015
+0,-3.141592653589793,0.2,-0.3,0.12,0,0,0,0.015
+0,3.141592653589793,0.1,-0.3,0.12,0,0,0,0.015
+0,3.141592653589793,0.2,-0.3,0.12,0,0,0,0.015
+100,-3.141592653589793,0.1,-0.3,0.12,0,0,0,0.015
+100,-3.141592653589793,0.2,-0.3,0.12,0,0,0,0.015
+100,3.141592653589793,0.1,-0.3,0.12,0,0,0,0.015
+100,3.141592653589793,0.2,-0.3,0.12,0,0,0,0.015

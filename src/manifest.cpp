@@ -308,7 +308,7 @@ RunRequest parseOptions(const Options& options) {
             else if (value == "legacy")
                 request.extendedModel = false;
             else
-                throw std::invalid_argument("Unknown model: " + value);
+                throw std::invalid_argument("UnsupportedModelVersion: model=" + value + "; supported=legacy,extended; component not implemented (dynamic requires its typed entry)");
             continue;
         }
         if (option == "--road") {
@@ -525,32 +525,25 @@ Manifest describe(const RunRequest& request, std::string entryPoint) {
     manifest.options = frozenOptions(request);
     if (request.stopAfterSteps && *request.stopAfterSteps < completionSteps(config))
         manifest.executionStatus = "partial (accepted-step boundary)";
-    if (request.extendedModel) {
-        manifest.model = "extended";
-        manifest.csvSchema = "longitudinal-slip-thermal-4";
-        manifest.modelVersion = "assumed-fixed-split-slip-thermal-v0.4";
-        manifest.integrator = "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events";
-        if (request.extended.mappedAero) {
-            if (!request.aeromap)
-                throw std::invalid_argument("Mapped manifest requires frozen application metadata");
-            manifest.manifestSchema = "vehicle-experiment-manifest-2";
-            manifest.csvSchema = mappedCsvSchema;
-            manifest.modelVersion = mappedModelVersion;
-            manifest.integrator = mappedIntegrator;
-            manifest.aeromap = request.aeromap;
-        }
-    } else {
-        manifest.model = "legacy";
-        manifest.csvSchema = "longitudinal-demo-1";
-        manifest.modelVersion = "assumed-1d-v0.1";
-        manifest.integrator = "implicit-midpoint";
-    }
     if (config.roadGrade != 0) {
         (void)ConstantGradeRoad(config.roadGrade);
         if (request.extended.mappedAero)
             throw std::invalid_argument("nonzero roadGrade does not support mappedAero");
-        manifest.csvSchema = request.extendedModel ? extendedGradeCsvSchema : gradeCsvSchema;
-        manifest.modelVersion = request.extendedModel ? extendedGradeModelVersion : gradeModelVersion;
+    }
+    const auto& contract = request.extendedModel
+                               ? (request.extended.mappedAero ? identity::mapped
+                                  : config.roadGrade != 0     ? identity::extendedGrade
+                                                              : identity::extended)
+                               : (config.roadGrade != 0 ? identity::legacyGrade : identity::legacy);
+    manifest.model = contract.model;
+    manifest.csvSchema = contract.csvSchema;
+    manifest.modelVersion = contract.version;
+    manifest.manifestSchema = contract.manifestSchema;
+    manifest.integrator = contract.integrator;
+    if (contract.mapped) {
+        if (!request.aeromap)
+            throw std::invalid_argument("Mapped manifest requires frozen application metadata");
+        manifest.aeromap = request.aeromap;
     }
     return manifest;
 }
@@ -752,11 +745,17 @@ Manifest readManifest(const std::filesystem::path& path) {
     json.expect('}');
     json.end();
     checkEvents(m.events);
-    if (m.manifestSchema != "vehicle-experiment-manifest-1" && m.manifestSchema != "vehicle-experiment-manifest-2")
-        throw std::runtime_error("Unsupported manifest schema: " + m.manifestSchema);
     for (const char* key : {"model", "csv_schema", "model_version", "options", "step_s", "csv_file", "csv_sha256"})
         if (std::find(seen.begin(), seen.end(), key) == seen.end())
             throw std::runtime_error(std::string("Manifest missing required key: ") + key);
+    // Missing optional solver metadata in schema 1/2 retains its old meaning,
+    // after model/version validation. Explicit metadata must match exactly.
+    const auto& contract = identity::modelVersion(m.model, m.modelVersion);
+    if (std::find(seen.begin(), seen.end(), "integrator") == seen.end())
+        m.integrator = contract.integrator;
+    identity::validate(m.model, m.modelVersion, m.csvSchema, m.manifestSchema, m.integrator);
+    if (std::string_view(contract.model) == "dynamic" || contract.mapped != m.aeromap.has_value())
+        throw std::runtime_error("MixedIdentityContract: manifest_schema/AeroMap fields");
     return m;
 }
 
@@ -770,7 +769,10 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
         // A failed hint parse leaves the established old reader in charge.
         try {
             const auto hint = dynamic_io::parse(bytes);
-            schema3 = hint.at("manifest_schema").str() == dynamicManifestSchema;
+            schema3 = hint.at("manifest_schema").str() == dynamicManifestSchema || hint.at("model").str() == "dynamic";
+            if (schema3)
+                identity::validate(hint.at("model").str(), hint.at("model_version").str(),
+                                   hint.at("csv_schema").str(), hint.at("manifest_schema").str(), hint.at("integrator").str());
         } catch (const std::invalid_argument&) {
         }
         if (schema3) {
@@ -815,7 +817,7 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
             if (key == "--aeromap") {
                 ++maps;
                 if (value != a.path)
-                    throw std::runtime_error("Manifest aeromap_path/options contradiction");
+                    throw std::runtime_error("SourceIdentityMismatch: aeromap_path/options contradiction");
             } else if (key == "--aero-policy") {
                 ++policies;
                 if (value != a.policy)
@@ -845,14 +847,15 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
         const auto& b = *request.aeromap;
         if (a.sha256 != b.sha256 || a.fnv1a64 != b.fnv1a64 || a.schema != b.schema ||
             a.provenance != b.provenance)
-            throw std::runtime_error(a.path + ": AeroMap SHA256/FNV/schema/provenance mismatch");
+            throw std::runtime_error("SourceIdentityMismatch: " + a.path + ": AeroMap SHA256/FNV/schema/provenance mismatch");
     }
     const auto expected = describe(request, manifest.entryPoint);
     if (expected.model != manifest.model || expected.csvSchema != manifest.csvSchema ||
         expected.modelVersion != manifest.modelVersion || expected.stepS != manifest.stepS ||
         expected.manifestSchema != manifest.manifestSchema ||
-        (mapped && expected.integrator != manifest.integrator))
-        throw std::runtime_error("Manifest model/schema/version/step does not match this build");
+        expected.integrator != manifest.integrator || expected.seed != manifest.seed ||
+        expected.solverThreads != manifest.solverThreads)
+        throw std::runtime_error("MixedIdentityContract: frozen options/model/schema/version/step_s/integrator/seed/solver_threads");
 
     const auto recorded = readCsv(recordedPath);
     const auto& config = request.extendedModel ? request.extended.base : request.config;

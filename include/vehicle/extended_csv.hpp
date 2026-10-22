@@ -20,9 +20,9 @@ class ExtendedCsvWriter {
         const auto& c = config.base;
         stream_ << std::setprecision(17)
                 << "# schema=" << (grade_ ? extendedGradeCsvSchema : mapped_ ? mappedCsvSchema
-                                                                             : "longitudinal-slip-thermal-4")
+                                                                             : identity::extended.csvSchema)
                 << "; model=" << (grade_ ? extendedGradeModelVersion : mapped_ ? mappedModelVersion
-                                                                               : "assumed-fixed-split-slip-thermal-v0.4")
+                                                                               : identity::extended.version)
                 << "; validation=unvalidated\n"
                 << "# provenance=assumed; vehicle_identity=unfrozen; original_demo="
                 << (ice_ ? "G80-inspired combustion AWD/eight-speed; no manufacturer ratios\n" : "electric RWD/fixed-ratio; no manufacturer parameters\n")
@@ -32,7 +32,7 @@ class ExtendedCsvWriter {
                                                                                                                                                                             : "# frame=world; X=forward,Y=left,Z=up; shaft=1D; tire_points=aggregate_front/rear_contact;"
                                                                                                                                                                               " spatial_contact_coordinates=unresolved; attitude=[1,0,0,0]\n")
                 << "# seed=none; solver_threads=1; public_step_s=" << c.stepS
-                << "; numerical_method=" << (mapped_ ? mappedIntegrator : "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events")
+                << "; numerical_method=" << (mapped_ ? mappedIntegrator : identity::extended.integrator)
                 << "; thermal_source=explicit_assumed_external_heat\n"
                 << "# powertrain=" << (ice_ ? "combustion" : "electric") << "; mass_kg=" << c.massKg
                 << "; payload_kg=" << config.payloadKg << "; wheel_radius_m=" << c.wheelRadiusM

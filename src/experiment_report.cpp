@@ -25,8 +25,6 @@ namespace fs = std::filesystem;
 using dynamic_io::Json;
 constexpr std::size_t manifestLimit = 1 << 20, csvLimit = 64 << 20;
 constexpr std::size_t lineLimit = 64 << 10, rowLimit = 200000;
-constexpr std::string_view extendedIntegrator =
-    "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events";
 
 [[noreturn]] void fail(std::string_view message) {
     throw std::runtime_error("Experiment report: " + std::string(message));
@@ -115,25 +113,12 @@ struct Contract {
     bool extended = false, grade = false, mapped = false;
 };
 Contract contract(const Json& root) {
-    const auto schema = root.at("csv_schema").str();
-    Contract c;
-    if (schema == "longitudinal-demo-1")
-        c = {schema, "legacy", "assumed-1d-v0.1", "implicit-midpoint"};
-    else if (schema == gradeCsvSchema)
-        c = {schema, "legacy", gradeModelVersion, "implicit-midpoint", false, true};
-    else if (schema == "longitudinal-slip-thermal-4")
-        c = {schema, "extended", "assumed-fixed-split-slip-thermal-v0.4", std::string(extendedIntegrator), true};
-    else if (schema == extendedGradeCsvSchema)
-        c = {schema, "extended", extendedGradeModelVersion, std::string(extendedIntegrator), true, true};
-    else if (schema == mappedCsvSchema)
-        c = {schema, "extended", mappedModelVersion, mappedIntegrator, true, false, true};
-    else
+    if (root.at("manifest_schema").str() == identity::manifest3 || root.at("model").str() == "dynamic")
         fail("unsupported CSV schema (dynamic manifest3 is not supported)");
-    if (root.at("model").str() != c.model || root.at("model_version").str() != c.version ||
-        root.at("integrator").str() != c.integrator ||
-        root.at("manifest_schema").str() != (c.mapped ? "vehicle-experiment-manifest-2" : "vehicle-experiment-manifest-1"))
-        fail("manifest schema, model, version or integrator combination is inconsistent");
-    return c;
+    const auto& c = identity::validate(root.at("model").str(), root.at("model_version").str(),
+                                       root.at("csv_schema").str(), root.at("manifest_schema").str(),
+                                       root.at("integrator").str());
+    return {c.csvSchema, c.model, c.version, c.integrator, c.extended, c.grade, c.mapped};
 }
 // Literal field/unit contracts from CsvWriter and ExtendedCsvWriter. Comparing
 // the whole ordered header also rejects duplicate, missing and extra columns.
@@ -212,8 +197,7 @@ Record load(const fs::path& path) {
     record.manifestDigest = sha256(manifestBytes);
     record.metadata = dynamic_io::parse(manifestBytes);
     const auto& root = record.metadata;
-    if (root.at("manifest_schema").str() != "vehicle-experiment-manifest-1" &&
-        root.at("manifest_schema").str() != "vehicle-experiment-manifest-2")
+    if (root.at("manifest_schema").str() == identity::manifest3)
         fail("unsupported manifest schema; dynamic manifest3 reports are not supported");
     metadataTypes(root);
     record.identity = contract(root);

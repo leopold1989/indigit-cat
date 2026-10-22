@@ -1,5 +1,5 @@
 {
-  "binarySha256": "d6c10daf971fbf299936e7c6b9b6b24de34c7fddb3ee99e22f7964957e2ac745",
+  "binarySha256": "9b868947161430cdae06cf1edcd777a413bc830bae3cb26f4771c2850e0f0845",
   "layouts": {
     "legacy": [
       "time_s",
@@ -231,5 +231,46 @@
       "exhaust_energy_J",
       "engine_thermal_energy_J"
     ]
-  }
+  },
+  "identities": {
+    "legacy": {
+      "model": "legacy",
+      "model_version": "assumed-1d-v0.1",
+      "csv_schema": "longitudinal-demo-1",
+      "manifest_schema": "vehicle-experiment-manifest-1",
+      "integrator": "implicit-midpoint"
+    },
+    "legacy-grade": {
+      "model": "legacy",
+      "model_version": "assumed-1d-grade-v0.1",
+      "csv_schema": "longitudinal-grade-demo-1",
+      "manifest_schema": "vehicle-experiment-manifest-1",
+      "integrator": "implicit-midpoint"
+    },
+    "extended": {
+      "model": "extended",
+      "model_version": "assumed-fixed-split-slip-thermal-v0.4",
+      "csv_schema": "longitudinal-slip-thermal-4",
+      "manifest_schema": "vehicle-experiment-manifest-1",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events"
+    },
+    "extended-grade": {
+      "model": "extended",
+      "model_version": "assumed-fixed-split-grade-slip-thermal-v0.1",
+      "csv_schema": "longitudinal-grade-slip-thermal-1",
+      "manifest_schema": "vehicle-experiment-manifest-1",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events"
+    },
+    "dynamic": {
+      "model": "dynamic",
+      "model_version": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.1",
+      "csv_schema": "dynamic-rwd-slip-fuel-1",
+      "manifest_schema": "vehicle-experiment-manifest-3",
+      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1",
+      "backend": "cpp-shared-extended-dynamic",
+      "backend_version": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.1",
+      "integration_identity": "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit"
+    }
+  },
+  "buildEvidence": ".omo/evidence/component-dynamics/c939731/run-01/task-2/"
 }
