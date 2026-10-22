@@ -1237,6 +1237,39 @@ class MainWindow : public QMainWindow {
         connect(air, &QCheckBox::toggled, this, [this](bool value) { scene_->showAirflow=value; scene_->update(); });
         connect(thermal, &QCheckBox::toggled, this, [this](bool value) { scene_->showThermal=value; scene_->update(); });
         connect(structure, &QCheckBox::toggled, this, [this](bool value) { scene_->showStructure=value; scene_->update(); });
+        auto* presets = new QGroupBox(QStringLiteral("检查入口 · 仅显示"));
+        auto* presetsLayout = new QVBoxLayout(presets);
+        const auto preset = [this, presetsLayout, smokeOnly, structure, thermal](const QString& title, const char* name, int mode) {
+            auto* button = new QPushButton(title);
+            button->setObjectName(QString::fromLatin1(name));
+            button->setToolTip(QStringLiteral("只调整显示图层；不更改外形身份、压力数据、参数或实验记录。"));
+            presetsLayout->addWidget(button);
+            connect(button, &QPushButton::clicked, this, [this, smokeOnly, structure, thermal, mode] {
+                smokeOnly->setChecked(false);
+                explodedToggle_->setChecked(false);
+                sectionToggle_->setChecked(false);
+                measureToggle_->setChecked(false);
+                structure->setChecked(mode != 0);
+                partHotspotsToggle_->setChecked(mode != 0);
+                powerFlowToggle_->setChecked(mode == 2);
+                thermal->setChecked(mode == 2);
+                turntableToggle_->setChecked(false);
+                scene_->setTurntable(false);
+                scene_->update();
+            });
+        };
+        preset(QStringLiteral("表面检查"), "viewPresetSurface", 0);
+        preset(QStringLiteral("结构与部件"), "viewPresetStructure", 1);
+        preset(QStringLiteral("动力流与温度"), "viewPresetPower", 2);
+        auto* stopMotion = new QPushButton(QStringLiteral("停止相机环绕"));
+        stopMotion->setObjectName("stopViewMotion");
+        stopMotion->setToolTip(QStringLiteral("只停止自动相机；不会暂停求解。暂停实验使用底部“暂停”。"));
+        presetsLayout->addWidget(stopMotion);
+        connect(stopMotion, &QPushButton::clicked, this, [this] {
+            turntableToggle_->setChecked(false);
+            scene_->setTurntable(false);
+        });
+        view->insertWidget(0, presets);
         connect(scenario_, &QComboBox::currentIndexChanged, this, [this](int index) {
             throttle_->setValue(index == 0 ? 0.65 : index == 4 ? 0.35
                                                                : 0);
@@ -1764,6 +1797,24 @@ class MainWindow : public QMainWindow {
     }
     // Native layout regression and screenshots. This changes only test inputs
     // through the same controls as a user; captures are never scientific evidence.
+    void checkWorkbenchViews() {
+        const auto before = session_->snapshot();
+        const auto pressure = scene_->pressureSummary();
+        const auto mass = session_->config().massKg;
+        const auto records = session_->records().size();
+        const char* names[] = {"viewPresetStructure", "viewPresetPower", "viewPresetSurface", "stopViewMotion"};
+        for (const auto* name : names) {
+            auto* button = findChild<QPushButton*>(QString::fromLatin1(name));
+            if (!button)
+                throw std::runtime_error("Workbench view preset missing");
+            button->click();
+            if (session_->snapshot().timeS != before.timeS || session_->config().massKg != mass ||
+                session_->records().size() != records || scene_->pressureSummary() != pressure)
+                throw std::runtime_error("View preset modified experiment/pressure identity");
+        }
+        if (scene_->showStructure || scene_->showPowerFlow || scene_->turntableEnabled())
+            throw std::runtime_error("Surface preset or stop motion did not apply");
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
