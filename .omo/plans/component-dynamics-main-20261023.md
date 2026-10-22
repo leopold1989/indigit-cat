@@ -244,7 +244,7 @@ function PY([string]$suite) {
   - QA happy: `& $python -c 'import math; assert abs(math.sqrt(0.5)**2-0.5)<1e-15; assert abs(math.sqrt(0.375)**2-0.375)<1e-15'`。QA failure: `& $python -c 'import math; assert not math.isclose(math.sqrt(0.5),math.sqrt(0.375),rel_tol=1e-10)'`；再运行 `git diff --exit-code -- docs/ACCEPTANCE_CONDITIONS.md docs/PRD.md`。Evidence: E/task-7/。
   - Commit: 是；`docs(numerics): correct proposed RMS sampling expectations`。
 
-- [ ] 8. 建立单一组件/底盘几何与来源合同
+- [x] 8. 建立单一组件/底盘几何与来源合同
   - Recommended task executor category: deep-high；physics-architect→cpp-implementer，高推理。
   - Closes: GAP-2。依赖：3–6。新增范围：include/vehicle/component_vehicle.hpp、src/component_vehicle.cpp、tests/component_vehicle_tests.cpp；配置适配器留在应用层。
   - References: include/vehicle/{extended,lateral,display_geometry,simulation}.hpp；docs/ARCHITECTURE.md；docs/BASELINE_PARAMETERS.md；CMakeLists.txt。
@@ -253,7 +253,7 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component\.(geometry|mass_partition|provenance|immutable_config)$'`。QA failure: `TC '^component\.(inconsistent_geometry|invalid_inertia|missing_parameter|unknown_source)$'`，缺值/NaN/非正惯量/不一致均拒绝。Evidence: E/task-8/。
   - Commit: 是；`feat(core): define versioned component vehicle contracts`。
 
-- [ ] 9. 接入四轮 MF52 适配器与低速合同
+- [x] 9. 接入四轮 MF52 适配器与低速合同
   - Recommended task executor category: deep-high；cpp-implementer，高推理；先获得对应 DES。
   - Closes: GAP-2。依赖：8。新增范围：include/vehicle/wheel_contact.hpp、src/wheel_contact.cpp、tests/wheel_contact_tests.cpp；复用现有 tire 模块。
   - References: include/vehicle/tire.hpp:54–73；src/tire.cpp；tests/tire_tests.cpp；docs/design/DES-008.md。
