@@ -485,6 +485,8 @@ class SpeedPlot : public QWidget {
 };
 
 class MainWindow : public QMainWindow {
+    static constexpr int configPage = 0, viewPage = 1, resultPage = 2, evidencePage = 3;
+
   public:
     MainWindow() {
         setWindowTitle(QStringLiteral("数字汽车 / VEHICLE LAB · 未校准研究原型"));
@@ -499,7 +501,7 @@ class MainWindow : public QMainWindow {
         title->setObjectName("brand");
         brand->addWidget(title);
         brand->addStretch();
-        panelToggle_ = new QPushButton(QStringLiteral("配置 / 数据"));
+        panelToggle_ = new QPushButton(QStringLiteral("工作区"));
         panelToggle_->setObjectName("toggleSidePanel");
         panelToggle_->setCheckable(true);
         panelToggle_->setChecked(true);
@@ -554,9 +556,24 @@ class MainWindow : public QMainWindow {
         scroll->setWidgetResizable(true);
         scroll->setWidget(leftPanel);
         sidePanel_ = new QTabWidget;
+        sidePanel_->setObjectName("workbenchPages");
         sidePanel_->setMinimumWidth(300);
-        sidePanel_->setMaximumWidth(360);
+        sidePanel_->setMaximumWidth(420);
         sidePanel_->addTab(scroll, QStringLiteral("配置"));
+        const auto workspacePage = [this](const QString& title) {
+            auto* page = new QWidget;
+            auto* contents = new QVBoxLayout(page);
+            contents->setContentsMargins(4, 2, 8, 2);
+            contents->setSpacing(12);
+            auto* area = new QScrollArea;
+            area->setFrameShape(QFrame::NoFrame);
+            area->setWidgetResizable(true);
+            area->setWidget(page);
+            sidePanel_->addTab(area, title);
+            return contents;
+        };
+        auto* view = workspacePage(QStringLiteral("视图"));
+        auto* results = workspacePage(QStringLiteral("结果"));
         auto* dataPanel = new QWidget;
         auto* data = new QVBoxLayout(dataPanel);
         data->setContentsMargins(4, 2, 8, 2);
@@ -564,12 +581,12 @@ class MainWindow : public QMainWindow {
         dataScroll->setFrameShape(QFrame::NoFrame);
         dataScroll->setWidgetResizable(true);
         dataScroll->setWidget(dataPanel);
-        sidePanel_->addTab(dataScroll, QStringLiteral("数据 / 压力"));
+        sidePanel_->addTab(dataScroll, QStringLiteral("证据"));
         body->addWidget(sidePanel_);
         connect(panelToggle_, &QPushButton::toggled, sidePanel_, &QWidget::setVisible);
         connect(details, &QPushButton::clicked, this, [this, dataScroll] {
             panelToggle_->setChecked(true);
-            sidePanel_->setCurrentIndex(1);
+            sidePanel_->setCurrentIndex(evidencePage);
             dataScroll->ensureWidgetVisible(warning_);
             warning_->setFocus();
         });
@@ -653,11 +670,11 @@ class MainWindow : public QMainWindow {
         layout->addLayout(actions);
         auto* report = new QPushButton(QStringLiteral("已导出实验 → 单实验 / A/B 报告…"));
         report->setToolTip(QStringLiteral("读取本地 legacy / extended 清单与 CSV；不执行重算或科学验证，不改变当前实验。"));
-        left->addWidget(report);
+        results->addWidget(report);
         auto* compare = new QPushButton(QStringLiteral("双车对比 · 当前冻结配置…"));
         compare->setObjectName("openPairedComparison");
         compare->setToolTip(QStringLiteral("从已应用的冻结配置新建独立 A/B 实验；原实验继续保持。仅手动假设 CdA 可不同。"));
-        left->addWidget(compare);
+        results->addWidget(compare);
         connect(compare, &QPushButton::clicked, this, [this] { guarded([this] { openPaired(); }); });
         connect(report, &QPushButton::clicked, this, [this] {
             const auto a = QFileDialog::getOpenFileName(this, QStringLiteral("选择已导出的实验 A（必选；manifest 1/2）"), {}, QStringLiteral("Experiment manifest (*.manifest.json);;JSON (*.json)"));
@@ -697,7 +714,7 @@ class MainWindow : public QMainWindow {
             });
         });
         auto* ledger = new QPushButton(QStringLiteral("数据来源账本"));
-        left->addWidget(ledger);
+        data->addWidget(ledger);
         connect(ledger, &QPushButton::clicked, this, [this] {
             QDialog dialog(this);
             dialog.setWindowTitle(QStringLiteral("数据来源账本 · 当前冻结配置 · unvalidated"));
@@ -757,7 +774,7 @@ class MainWindow : public QMainWindow {
         detail_ = new QLabel;
         detail_->setWordWrap(true);
         detail_->setObjectName("detail");
-        left->addWidget(detail_);
+        results->addWidget(detail_);
         left->addStretch();
         auto* rightPanel = new QWidget;
         auto* right = new QVBoxLayout(rightPanel);
@@ -781,10 +798,10 @@ class MainWindow : public QMainWindow {
             cardLayout->addWidget(value);
             cards->addWidget(card, 1);
         }
-        data->addLayout(cards);
+        results->insertLayout(0, cards);
         auto* displayGroup = new QGroupBox(QStringLiteral("显示 · 不改变求解"));
         displayGroup->setLayout(views);
-        left->insertWidget(0, displayGroup);
+        view->addWidget(displayGroup);
         auto* inspectionGroup = new QGroupBox(QStringLiteral("三维检查 · 显示专用"));
         inspectionGroup->setToolTip(QStringLiteral("分解、剖切、热点、测距、功率流与环绕仅改变显示；不写入冻结配置、记录或物理状态。"));
         auto* inspection = new QVBoxLayout(inspectionGroup);
@@ -885,11 +902,12 @@ class MainWindow : public QMainWindow {
         captureRow->addWidget(orientationToggle_);
         inspection->addLayout(captureRow);
         inspection->addWidget(saveViewportButton_);
-        left->insertWidget(1, inspectionGroup);
+        view->addWidget(inspectionGroup);
+        view->addStretch();
         fuelPanel_ = new QLabel;
         fuelPanel_->setWordWrap(true);
         fuelPanel_->setObjectName("warning");
-        data->addWidget(fuelPanel_);
+        results->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
         scene_->setObjectName("mainViewport");
         scene_->setMinimumSize(280, 160);
@@ -1108,7 +1126,7 @@ class MainWindow : public QMainWindow {
         forces_ = new QLabel;
         forces_->setWordWrap(true);
         forces_->setObjectName("forceReadout");
-        data->addWidget(forces_);
+        results->addWidget(forces_);
         auto* legend = structureLegend_ = new QLabel;
         legend->setWordWrap(true);
         legend->setObjectName("detail");
@@ -1118,7 +1136,9 @@ class MainWindow : public QMainWindow {
         plotGroup->setToolTip(QStringLiteral("接受步快照；仅显示最近 20 s，不改变完整实验记录。"));
         auto* plotLayout = new QVBoxLayout(plotGroup);
         plotLayout->addWidget(plot_);
-        data->addWidget(plotGroup);
+        results->addWidget(plotGroup);
+        results->addStretch();
+        data->addStretch();
         // Long hashes, units and warnings wrap inside the drawer rather than
         // imposing a horizontal minimum width on the entire scroll content.
         for (auto* label : {warning_, frozen_, fuelPanel_, pressureReadout_, forces_, structureLegend_}) {
@@ -1753,7 +1773,7 @@ class MainWindow : public QMainWindow {
                         const bool controls = sidePanel_->isVisible() && bodyProfile_->isEnabled() &&
                                               mass_->value() == editedMass + 1 && session_->config().massKg == frozenMass;
                         mass_->setValue(editedMass);
-                        sidePanel_->setCurrentIndex(1);
+                        sidePanel_->setCurrentIndex(evidencePage);
                         settle();
                         if (!grab().save(QDir(directory).filePath("window-900x495-data-panel.png")))
                             throw std::runtime_error("Expanded panel screenshot failed");
@@ -1763,10 +1783,10 @@ class MainWindow : public QMainWindow {
                         if (auto* details = findChild<QPushButton*>(QStringLiteral("validationDetails"))) {
                             details->click();
                             settle();
-                            detailsAccessible = sidePanel_->isVisible() && sidePanel_->currentIndex() == 1 &&
+                            detailsAccessible = sidePanel_->isVisible() && sidePanel_->count() == 4 && sidePanel_->currentIndex() == evidencePage &&
                                                 warning_->text() == demoWarning_ && !frozen_->text().isEmpty() &&
                                                 scene_->height() >= size.height() * .4;
-                            const auto* detailsScroll = qobject_cast<QScrollArea*>(sidePanel_->widget(1));
+                            const auto* detailsScroll = qobject_cast<QScrollArea*>(sidePanel_->widget(evidencePage));
                             const auto warningOrigin = warning_->mapTo(detailsScroll->viewport(), QPoint{});
                             detailsAccessible = detailsAccessible && warningOrigin.x() >= 0 &&
                                                 warningOrigin.x() + warning_->width() <= detailsScroll->viewport()->width() &&
