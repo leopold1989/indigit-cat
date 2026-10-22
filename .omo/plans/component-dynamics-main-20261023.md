@@ -271,7 +271,7 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_dynamics\.(straight_oracle|small_slip_limit|yaw_moment|closed_energy|refinement)$'`。QA failure: `TC '^component_dynamics\.(domain_exit|rejected_stage_atomicity|nonfinite_force)$'`。Evidence: E/task-10/。
   - Commit: 是；`feat(dynamics): integrate coupled planar and wheel states`。
 
-- [ ] 11. 冻结悬架/车身力与功的唯一所有权设计
+- [x] 11. 冻结悬架/车身力与功的唯一所有权设计
   - Recommended task executor category: writing；physics-architect 写新 DES，高推理；不写代码。
   - Closes: GAP-3。依赖：8。范围：docs/design/ 新编号设计，与任务 12 REQ 交接。
   - References: tools/simulation_data/ride.py:37–82；src/extended.cpp:420–449,854–861；docs/ARCHITECTURE.md；任务 8–10 合同。
