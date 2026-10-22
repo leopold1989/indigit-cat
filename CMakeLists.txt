@@ -402,6 +402,16 @@ if(BUILD_TESTING)
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_ui_test.cmake")
+        add_test(NAME desktop.workbench_native COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_workbench_test.cmake")
+        set_tests_properties(desktop.workbench_native PROPERTIES LABELS "native-qt" TIMEOUT 70)
+        if(WIN32)
+            set_tests_properties(desktop.workbench_native PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(desktop.workbench_native PROPERTIES DISABLED TRUE)
+        endif()
         set_tests_properties(desktop.ui_layout PROPERTIES LABELS "native-qt" TIMEOUT 70)
         if(WIN32)
             set_tests_properties(desktop.ui_layout PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")

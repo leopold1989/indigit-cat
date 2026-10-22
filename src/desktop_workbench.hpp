@@ -22,10 +22,17 @@ class ActionBar : public QWidget {
         : QWidget(parent), buttons_(buttons), layout_(new QGridLayout(this)) {
         layout_->setContentsMargins(0, 0, 0, 0);
         layout_->setSpacing(8);
+        layout_->setSizeConstraint(QLayout::SetNoConstraint);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         reflow();
     }
     int columns() const { return columns_; }
+    QSize minimumSizeHint() const override {
+        int width = 1;
+        for (auto* button : buttons_)
+            width = std::max(width, button->minimumSizeHint().width());
+        return {width, layout_->minimumSize().height()};
+    }
 
   protected:
     void resizeEvent(QResizeEvent* event) override {

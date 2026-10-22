@@ -1900,7 +1900,8 @@ class MainWindow : public QMainWindow {
         const auto before = session_->snapshot();
         const auto pressure = scene_->pressureSummary();
         const auto mass = session_->config().massKg;
-        const auto records = session_->records().size();
+        const auto recordCount = [this] { return session_->extendedConfig() ? session_->extendedRecords().size() : session_->records().size(); };
+        const auto records = recordCount();
         const char* names[] = {"viewPresetStructure", "viewPresetPower", "viewPresetSurface", "stopViewMotion"};
         for (const auto* name : names) {
             auto* button = findChild<QPushButton*>(QString::fromLatin1(name));
@@ -1908,7 +1909,7 @@ class MainWindow : public QMainWindow {
                 throw std::runtime_error("Workbench view preset missing");
             button->click();
             if (session_->snapshot().timeS != before.timeS || session_->config().massKg != mass ||
-                session_->records().size() != records || scene_->pressureSummary() != pressure)
+                recordCount() != records || scene_->pressureSummary() != pressure)
                 throw std::runtime_error("View preset modified experiment/pressure identity");
         }
         if (scene_->showStructure || scene_->showPowerFlow || scene_->turntable())
@@ -1964,6 +1965,88 @@ class MainWindow : public QMainWindow {
         clipboard->setMimeData(saved.release());
         if (!copied || session_->snapshot().timeS != before.timeS)
             throw std::runtime_error("Copy must use frozen source ledger without changing experiment");
+    }
+    void workbenchQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("Workbench QA requires a new output directory");
+        QTimer::singleShot(400, this, [this, directory] {
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}};
+            int exitCode = 0;
+            try {
+                const auto check = [](bool ok, const char* message) {
+                    if (!ok) throw std::runtime_error(message);
+                };
+                const auto waitFor = [](const auto& predicate) {
+                    QElapsedTimer elapsed;
+                    elapsed.start();
+                    while (!predicate()) {
+                        if (elapsed.elapsed() > 5000)
+                            throw std::runtime_error("Workbench QA stable-boundary timeout");
+                        QEventLoop loop;
+                        QTimer::singleShot(5, &loop, &QEventLoop::quit);
+                        loop.exec();
+                    }
+                };
+                check(scene_->isValid(), "OpenGL context unavailable");
+                check(sidePanel_->count() == 4, "Expected four workflow pages");
+                const double original = mass_->value();
+                mass_->setValue(original + 50);
+                check(draft_.changedCount() > 0 && session_->config().massKg == original, "Draft leaked into frozen config");
+                parameterSearch_->setText("kg");
+                check(!mass_->isHidden() && initial_->isHidden(), "Parameter filter not applied");
+                parameterSearch_->clear();
+                discardDraft_->click();
+                check(mass_->value() == original && draft_.changedCount() == 0, "Discard did not restore applied values");
+                report["draftRestored"] = true;
+                mass_->setValue(original + 50);
+                stepButton_->click();
+                waitFor([this] { return session_->stable() && session_->snapshot().timeS > 0; });
+                refresh();
+                check(session_->config().massKg == original + 50 && draft_.changedCount() == 0,
+                      "Ready Step did not apply current draft");
+                check(session_->extendedRecords().size() == 2, "Single step must preserve initialization and one accepted step");
+                report["readyStepApplied"] = true;
+                const double firstTime = session_->snapshot().timeS;
+                stepButton_->click();
+                waitFor([this, firstTime] { return session_->stable() && session_->snapshot().timeS > firstTime; });
+                refresh();
+                check(session_->extendedRecords().size() == 3 && session_->config().massKg == original + 50,
+                      "Paused Step reset the frozen experiment");
+                report["pausedStepPreserved"] = true;
+                exportCsv(QDir(directory).filePath("accepted.csv"));
+                checkWorkbenchViews();
+                report["viewIsolation"] = true;
+                checkWorkbenchPlot();
+                report["plotControls"] = true;
+                checkWorkbenchEvidence();
+                report["sourceCopy"] = true;
+                resetSession();
+                resize(1200, 800);
+                panelToggle_->setChecked(true);
+                QJsonArray frames;
+                for (int page = configPage; page <= evidencePage; ++page) {
+                    sidePanel_->setCurrentIndex(page);
+                    QEventLoop settle;
+                    QTimer::singleShot(80, &settle, &QEventLoop::quit);
+                    settle.exec();
+                    const auto name = QStringLiteral("workspace-%1.png").arg(page + 1);
+                    check(grab().save(QDir(directory).filePath(name)), "Workspace capture failed");
+                    frames.append(name);
+                }
+                report["frames"] = frames;
+                report["openGLValid"] = scene_->isValid();
+                report["passed"] = true;
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                qCritical("Workbench QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("workbench.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
     }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
@@ -3159,6 +3242,13 @@ int main(int argc, char** argv) {
         MainWindow window;
         window.show();
         const auto arguments = app.arguments();
+        const int workbenchQa = arguments.indexOf("--workbench-qa-dir");
+        if (workbenchQa >= 0) {
+            if (workbenchQa + 1 >= arguments.size())
+                throw std::invalid_argument("--workbench-qa-dir requires a NEW output directory");
+            window.workbenchQa(arguments[workbenchQa + 1]);
+            return app.exec();
+        }
         const int uiQa = arguments.indexOf("--ui-qa-dir");
         if (uiQa >= 0) {
             if (uiQa + 1 >= arguments.size())
