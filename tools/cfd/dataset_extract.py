@@ -4,6 +4,7 @@ Only the versioned registry beside this module supplies trusted identities.
 No data is executed, fetched, or converted into a vehicle load here.
 """
 
+import argparse
 import csv
 import hashlib
 import io
@@ -11,6 +12,7 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 from urllib.parse import urlsplit
 
 
@@ -380,3 +382,73 @@ def extract(dataset: str, coefficients: Path, metadata: Path,
         "map_blockers": ["conversion_not_implemented", "not_a_same_geometry_condition_grid"],
         "scientificState": "unvalidated",
     }
+
+
+def _write_exclusive(path: Path, raw: bytes) -> None:
+    with path.open("xb") as stream:
+        if stream.write(raw) != len(raw):
+            raise OSError(f"short write of {path.name}")
+
+
+def write_package_exclusive(package: dict[str, object], output_dir: Path) -> None:
+    """Seal only a newly owned directory; failed artifacts remain for diagnosis.
+
+    COMPLETE becomes visible only after both files have closed and their bytes
+    have been checked. This is a software seal, not scientific acceptance or a
+    power-loss durability guarantee.
+    """
+    try:
+        raw = (json.dumps(package, ensure_ascii=False, sort_keys=True, indent=2,
+                          allow_nan=False) + "\n").encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ExtractionError("source declarations must be encodable as UTF-8") from error
+    output_dir.mkdir()  # Atomic exclusive ownership; never touch a preexisting path.
+    try:
+        temporary = output_dir / "sample.json.tmp"
+        sample = output_dir / "sample.json"
+        _write_exclusive(temporary, raw)
+        temporary.rename(sample)
+        consumed = sample.read_bytes()
+        if consumed != raw:
+            raise OSError("sample.json readback does not match serialized bytes")
+        marker = hashlib.sha256(consumed).hexdigest().encode("ascii") + b"\n"
+        temporary_marker = output_dir / "COMPLETE.tmp"
+        _write_exclusive(temporary_marker, marker)
+        if temporary_marker.read_bytes() != marker:
+            raise OSError("COMPLETE readback does not match sample.json hash")
+        temporary_marker.rename(output_dir / "COMPLETE")
+    except OSError as error:
+        # Only our new directory is in scope. A diagnostic failure must not
+        # replace the original I/O error or create any completion marker.
+        try:
+            (output_dir / "FAILED.txt").write_text(str(error) + "\n", encoding="utf-8", newline="\n")
+        except OSError:
+            pass
+        raise
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Extract a pinned local CFD/wind-tunnel sample; no scientific validation.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("--dataset", required=True, choices=tuple(DATASETS))
+    parser.add_argument("--coefficients", required=True, type=Path)
+    parser.add_argument("--reference", type=Path, help="required only for drivaerml; forbidden otherwise")
+    parser.add_argument("--metadata", required=True, type=Path)
+    parser.add_argument("--output-dir", required=True, type=Path, help="new directory; existing paths are refused")
+    arguments = parser.parse_args(argv)
+    try:
+        package = extract(arguments.dataset, arguments.coefficients, arguments.metadata, arguments.reference)
+        write_package_exclusive(package, arguments.output_dir)
+    except ExtractionError as error:
+        print(f"input/configuration error: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"I/O/sealing error: {error}", file=sys.stderr)
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

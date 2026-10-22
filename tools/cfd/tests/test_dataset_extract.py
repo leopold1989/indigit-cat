@@ -4,10 +4,15 @@ Pinned identities are facts transcribed from DES-026-sources, not observations.
 """
 
 import copy
+import contextlib
 import hashlib
 import importlib
+import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -455,6 +460,272 @@ class DatasetAdapterTests(unittest.TestCase):
                          "observations", "reference_values", "missing", "canonical_body_wrench",
                          "map_eligible", "map_blockers", "scientificState"})
         self.assertNotIn("assumed.csv", json.dumps(first))
+
+
+class PackageCliTests(unittest.TestCase):
+    """Synthetic, assumed observations admitted only by an in-process mock."""
+
+    def setUp(self):
+        self.module = importlib.import_module("tools.cfd.dataset_extract")
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.coefficients = self.root / "assumed.csv"
+        self.metadata_path = self.root / "source.json"
+        self.raw = b"cd,cl\n0.5,-0.25\n"
+        self.coefficients.write_bytes(self.raw)
+        self.registry = {"schema": "cfd-source-registry-1",
+                         "sources": [dict(zip(IDENTITY_FIELDS, item)) for item in PINNED]}
+        self.source = metadata()
+        self.source["coefficients_sha256"] = hashlib.sha256(self.raw).hexdigest()
+        self.registry["sources"][0] = {key: self.source[key] for key in IDENTITY_FIELDS}
+        self.metadata_raw = b"\xef\xbb\xbf" + encoded(self.source)
+        self.metadata_path.write_bytes(self.metadata_raw)
+        self.registry_raw = encoded(self.registry)
+
+    def arguments(self, output="package"):
+        return ["--dataset", "ahmedml", "--coefficients", str(self.coefficients),
+                "--metadata", str(self.metadata_path), "--output-dir", str(self.root / output)]
+
+    def run_main(self, arguments=None):
+        self.assertTrue(callable(getattr(self.module, "main", None)), "CLI main is missing")
+        with mock.patch.object(self.module, "load_registry", return_value=(
+                self.registry, hashlib.sha256(self.registry_raw).hexdigest())), \
+                contextlib.redirect_stderr(io.StringIO()) as diagnostic:
+            status = self.module.main(self.arguments() if arguments is None else arguments)
+        return status, diagnostic.getvalue()
+
+    def run_process(self, arguments, env=None):
+        return subprocess.run([sys.executable, str(Path(self.module.__file__)), *arguments],
+                              capture_output=True, text=True, env=env, timeout=30)
+
+    def test_reproducible_output(self):
+        # A timestamp, host path, unsorted keys, CRLF or guessed load breaks this.
+        self.assertEqual(self.run_main()[0], 0)
+        self.assertEqual(self.run_main(self.arguments("second"))[0], 0)
+        first = self.root / "package"
+        for name in ("sample.json", "COMPLETE"):
+            self.assertEqual((first / name).read_bytes(), (self.root / "second" / name).read_bytes())
+        raw = (first / "sample.json").read_bytes()
+        value = json.loads(raw)
+        self.assertEqual(raw, (json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                         indent=2, allow_nan=False) + "\n").encode("utf-8"))
+        self.assertNotIn(b"\r", raw)
+        self.assertNotIn(str(self.root), raw.decode("utf-8"))
+        self.assertEqual((first / "COMPLETE").read_bytes(),
+                         hashlib.sha256(raw).hexdigest().encode("ascii") + b"\n")
+        self.assertEqual(set(path.name for path in first.iterdir()), {"sample.json", "COMPLETE"})
+        self.assertEqual(value["scientificState"], "unvalidated")
+        self.assertIsNone(value["canonical_body_wrench"])
+        self.assertIs(value["map_eligible"], False)
+        self.assertEqual(value["observations"], [{"row_id": 0, "values": {"cd": 0.5, "cl": -0.25}}])
+        self.assertIn("center_of_gravity", [item["field"] for item in value["missing"]])
+
+    def test_cli_no_overwrite(self):
+        output = self.root / "package"
+        output.mkdir()
+        (output / "sample.json").write_bytes(b"user sample")
+        (output / "COMPLETE").write_bytes(b"user marker")
+        self.assertEqual(self.run_main()[0], 3)
+        self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()},
+                         {"sample.json": b"user sample", "COMPLETE": b"user marker"})
+        existing_file = self.root / "existing-file"
+        existing_file.write_bytes(b"user file")
+        self.assertEqual(self.run_main(self.arguments("existing-file"))[0], 3)
+        self.assertEqual(existing_file.read_bytes(), b"user file")
+
+    def test_cli_missing_reference(self):
+        arguments = self.arguments()
+        arguments[1] = "drivaerml"
+        status, diagnostic = self.run_main(arguments)
+        self.assertEqual(status, 2)
+        self.assertIn("reference", diagnostic)
+        self.assertFalse((self.root / "package").exists())
+
+    def test_cli_forbidden_reference(self):
+        self.assertEqual(self.run_main(self.arguments() + ["--reference", str(self.coefficients)])[0], 2)
+        self.assertFalse((self.root / "package").exists())
+
+    def test_byte_modification_rejected(self):
+        self.coefficients.write_bytes(self.raw.replace(b"0.5", b"0.6"))
+        status, diagnostic = self.run_main()
+        self.assertEqual(status, 2)
+        self.assertIn("coefficients_sha256", diagnostic)
+        self.assertFalse((self.root / "package").exists())
+
+    def test_hash_checked_on_consumed_bytes(self):
+        # Change the pathname after its first read: parsing and hashing must use
+        # the original bytes, rather than reopening it for either operation.
+        original_read = self.module.read_bounded
+
+        def read_then_replace(path, limit):
+            raw = original_read(path, limit)
+            if path == self.coefficients:
+                self.coefficients.write_bytes(self.raw.replace(b"0.5", b"0.6"))
+            return raw
+
+        with mock.patch.object(self.module, "read_bounded", side_effect=read_then_replace):
+            self.assertEqual(self.run_main()[0], 0)
+        value = json.loads((self.root / "package" / "sample.json").read_bytes())
+        self.assertEqual(value["observations"][0]["values"]["cd"], 0.5)
+        self.assertEqual(value["input_hashes"], {
+            "coefficients": hashlib.sha256(self.raw).hexdigest(), "reference": None,
+            "metadata": hashlib.sha256(self.metadata_raw).hexdigest(),
+            "registry": hashlib.sha256(self.registry_raw).hexdigest()})
+
+    def test_cli_io_failure_is_three(self):
+        self.coefficients.unlink()
+        status, diagnostic = self.run_main()
+        self.assertEqual(status, 3)
+        self.assertTrue(diagnostic.strip())
+        self.assertFalse((self.root / "package").exists())
+
+    def test_cli_drivaer_records_all_four_input_hashes(self):
+        raw = b"Cd,Cl,Clf,Clr,Cs\n0.4,0.2,0.1,0.1,-0.3\n"
+        reference_raw = (b"lRef,aRef,forcesCoR,lRefRef,aRefRef,forcesCoRRef\n"
+                         b"2,3,(1 2 3),4,5,(-1 0 1)\n")
+        reference_path = self.root / "assumed-reference.csv"
+        self.coefficients.write_bytes(raw)
+        reference_path.write_bytes(reference_raw)
+        value = metadata(2)
+        value.update(coefficients_sha256=hashlib.sha256(raw).hexdigest(),
+                     reference_sha256=hashlib.sha256(reference_raw).hexdigest())
+        metadata_raw = encoded(value)
+        self.metadata_path.write_bytes(metadata_raw)
+        self.registry["sources"][2] = {key: value[key] for key in IDENTITY_FIELDS}
+        self.registry_raw = encoded(self.registry)
+        arguments = self.arguments() + ["--reference", str(reference_path)]
+        arguments[1] = "drivaerml"
+        self.assertEqual(self.run_main(arguments)[0], 0)
+        sample = json.loads((self.root / "package" / "sample.json").read_bytes())
+        self.assertEqual(sample["input_hashes"], {
+            "coefficients": hashlib.sha256(raw).hexdigest(),
+            "reference": hashlib.sha256(reference_raw).hexdigest(),
+            "metadata": hashlib.sha256(metadata_raw).hexdigest(),
+            "registry": hashlib.sha256(self.registry_raw).hexdigest()})
+
+    def test_cli_invalid_metadata_is_two(self):
+        self.metadata_path.write_bytes(b"not JSON")
+        self.assertEqual(self.run_main()[0], 2)
+        self.assertFalse((self.root / "package").exists())
+
+    def test_cli_unencodable_declaration_is_input_error(self):
+        value = dict(self.source, configuration_id="assumed-\ud800")
+        self.metadata_path.write_bytes(encoded(value))
+        self.assertEqual(self.run_main()[0], 2)
+        self.assertFalse((self.root / "package").exists())
+
+    def test_production_cli_rejects_synthetic_and_registry_overrides(self):
+        registry_path = self.root / "synthetic-registry.json"
+        registry_path.write_bytes(self.registry_raw)
+        environment = dict(os.environ, CFD_DATASET_REGISTRY=str(registry_path),
+                           CFD_REGISTRY=str(registry_path), DATASET_REGISTRY=str(registry_path))
+        for arguments, env in ((self.arguments(), None), (self.arguments(), environment),
+                               (self.arguments() + ["--registry", str(registry_path)], None)):
+            with self.subTest(arguments=arguments, overridden=env is not None):
+                process = self.run_process(arguments, env)
+                self.assertEqual(process.returncode, 2, process.stderr)
+                self.assertFalse((self.root / "package").exists())
+
+    def test_cli_help_unknown_and_missing_arguments(self):
+        self.assertEqual(self.run_process(["--help"]).returncode, 0)
+        for arguments in ([], self.arguments() + ["--not-an-option"],
+                          self.arguments() + ["--reg", "unexpected"]):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.run_process(arguments).returncode, 2)
+
+    def inject_output_failure(self, filename, failure):
+        """Keep real file creation/close; inject one filesystem fault below it."""
+        real_open = Path.open
+
+        class FaultyWriter:
+            def __init__(self, stream):
+                self.stream = stream
+
+            def __enter__(self):
+                self.stream.__enter__()
+                return self
+
+            def write(self, raw):
+                if failure == "write":
+                    self.stream.write(raw[:1])
+                    raise OSError("injected write failure")
+                if failure == "short":
+                    return self.stream.write(raw[:1])
+                return self.stream.write(raw)
+
+            def __exit__(self, *arguments):
+                result = self.stream.__exit__(*arguments)
+                if failure == "close":
+                    raise OSError("injected close failure")
+                return result
+
+        def open_with_fault(path, mode="r", *arguments, **keywords):
+            stream = real_open(path, mode, *arguments, **keywords)
+            if path.name == filename and ("w" in mode or "x" in mode):
+                return FaultyWriter(stream)
+            return stream
+
+        return mock.patch.object(Path, "open", open_with_fault)
+
+    def test_write_failure_no_complete(self):
+        for filename in ("sample.json.tmp", "COMPLETE.tmp"):
+            for failure in ("write", "close", "short"):
+                output = f"failure-{filename}-{failure}"
+                with self.subTest(filename=filename, failure=failure):
+                    with self.inject_output_failure(filename, failure):
+                        status, diagnostic = self.run_main(self.arguments(output))
+                    self.assertEqual(status, 3)
+                    directory = self.root / output
+                    self.assertTrue(directory.is_dir())
+                    self.assertTrue(list(directory.iterdir()), "failed artifacts must remain for diagnosis")
+                    self.assertFalse((directory / "COMPLETE").exists())
+                    self.assertTrue(diagnostic.strip())
+                    self.assertTrue((directory / "FAILED.txt").read_text(encoding="utf-8").strip())
+
+    def test_diagnostic_failure_preserves_original_io_error(self):
+        with self.inject_output_failure("sample.json.tmp", "write"):
+            faulty_open = Path.open
+
+            def fail_diagnostic(path, mode="r", *arguments, **keywords):
+                if path.name == "FAILED.txt":
+                    raise OSError("secondary diagnostic failure")
+                return faulty_open(path, mode, *arguments, **keywords)
+
+            with mock.patch.object(Path, "open", fail_diagnostic):
+                status, diagnostic = self.run_main()
+        self.assertEqual(status, 3)
+        self.assertIn("injected write failure", diagnostic)
+        self.assertNotIn("secondary diagnostic failure", diagnostic)
+        self.assertFalse((self.root / "package" / "COMPLETE").exists())
+
+    def test_rename_failure_no_complete(self):
+        real_rename = Path.rename
+        for destination in ("sample.json", "COMPLETE"):
+            def rename_with_fault(path, target):
+                if Path(target).name == destination:
+                    raise OSError("injected rename failure")
+                return real_rename(path, target)
+
+            output = "rename-" + destination
+            with self.subTest(destination=destination):
+                with mock.patch.object(Path, "rename", rename_with_fault):
+                    status, diagnostic = self.run_main(self.arguments(output))
+                self.assertEqual(status, 3)
+                self.assertFalse((self.root / output / "COMPLETE").exists())
+                self.assertTrue(diagnostic.strip())
+
+    def test_readback_mismatch_no_complete(self):
+        real_read = Path.read_bytes
+        for filename in ("sample.json", "COMPLETE.tmp"):
+            def damaged_read(path):
+                raw = real_read(path)
+                return raw + b"damage" if path.name == filename else raw
+
+            output = "readback-" + filename
+            with self.subTest(filename=filename), mock.patch.object(Path, "read_bytes", damaged_read):
+                self.assertEqual(self.run_main(self.arguments(output))[0], 3)
+            self.assertFalse((self.root / output / "COMPLETE").exists())
 
 
 if __name__ == "__main__":
