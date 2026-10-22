@@ -126,8 +126,8 @@ void a4() {
         require(!request.extended.mappedAero && !manifest.aeromap, "no implicit map");
         require(manifest.manifestSchema == "vehicle-experiment-manifest-1", "old manifest schema");
         if (model) {
-            require(manifest.csvSchema == "longitudinal-slip-thermal-4" &&
-                        manifest.modelVersion == "assumed-fixed-split-slip-thermal-v0.4",
+            require(manifest.csvSchema == "longitudinal-slip-thermal-5" &&
+                        manifest.modelVersion == "assumed-fixed-split-slip-thermal-v0.5",
                     "old version");
             auto c = request.extended;
             c.base.initialSpeedMps = 20;
@@ -178,13 +178,23 @@ void a5() {
     c.mappedAero->policy = aero::LookupPolicy::Scientific;
     c.mappedAero->map.validity.betaRad = {-0.01, 1e-8};
     atomicFailure<std::domain_error>(c);
-    // Wheel lift after RK4 and map publication must not commit any candidate.
+    // A pure force at CG cannot be used as the wheel-lift trigger: task 3
+    // removes that fictitious arm. Preserve this former failure as a positive.
     c = config();
     for (auto& n : c.mappedAero->map.coefficients) {
         n.cy = 1000;
         n.cmz = 0;
     }
     c.mappedAero->map.momentReferencePointBodyM = {0, 0, 0};
+    ExtendedExperiment cgSide(c);
+    cgSide.start();
+    cgSide.step();
+    require(cgSide.snapshot().motion.status == RunStatus::Running, "pure CG side force no fictitious lift");
+    // Actual contact tire forces now trigger lift after RK4/publication; the
+    // original complete snapshot/ledger atomicity oracle remains unchanged.
+    c = config();
+    c.steerAngleRad = .8;
+    c.frontTrackM = c.rearTrackM = .5;
     atomicFailure<std::runtime_error>(c);
     // By-value freeze: mutating the caller map cannot affect solver ownership.
     c = config();

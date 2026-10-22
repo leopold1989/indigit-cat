@@ -561,3 +561,33 @@ Grok 4.7/high 基于实际 diff/status、新增文件及真实 JSON/PNG 做最�
 快照发布资源耗尽的fatal停止guard仅经代码核对，未做实际资源耗尽注入。
 Qt工程交付独立复核完成；本节末尾的交付状态更新属于文档小项，跳过重复代码复核。
 这只是失败恢复/兼容性软件证据，科学状态不变，仍 unvalidated。
+
+
+## REQ-036-F01 / DES-030 任务 3 增量
+
+当前动态身份为 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.2`，CSV 为
+`dynamic-rwd-slip-fuel-2`。积分器和 integration identity 追加
+`;load=contact_root_v1`；manifest3 容器及输入 JSON 字段不变。
+历史段落/运行记录不代表本候选结果。c939731 真实旧动态/extended 原件明确拒绝，
+两条未变 legacy 保持兼容；集中合同为 `include/vehicle/model_identity.hpp`。
+
+共享阶段先解 `n-f*N+q*(Ff(n)+Fr(N-n))=0`。独立制造根和无根、零边界、
+非有限、二进制停滞反例见 `extended.contact_moment_balance/load_solver_reject`。
+严格正根是任务 3 求解必要条件；完整轮载初始化/阶段/发布守卫仍归任务 4。
+求根接受还要求 `abs(R)/(N*dmin)<=1e-13`（强于冻结 1e-10），动态按相对容差
+及 workAtol 的千分之一预算进一步收紧；不可表示时明确失败，不宣称积分阶数。
+
+紧域保留旧 `transferMax=q*(mu*N+Amax)` 正载保守预检，但气动不进入实际根式。
+令 `d0=1-2*q*mu`，固定载荷导数界为 Bi,j，则
+`Hi,j=q*(Bf,j+Br,j)/d0`，总胎力导数界为 `Bi,j+mu*Hi,j`。
+温度斜率用 `.55/45 K^-1`、轴载上界用 nstat+transferMax。
+五维速度/轮速/温度 Jacobian 行和的每个非负加乘除使用向外 1 ULP 包络，
+分母与最小载荷向下包络，非零项下溢/非有限明确 `NumericBoundUnrepresentable`。
+sqrt 候选以向外商不等式有界核验，不以默认 libm 舍入冒充证明。
+rho 与 RHS 使用相同冻结库计算值；不宣称机器形式化验证。
+`0.8/L` 只作速率微步启发式，不是 DP54 非线性稳定域证明。
+非动态微步同样包含配置下界 `1-2*q*mu_max` 的反馈放大。
+
+任务 3 只从原横向滚转诊断扣除本 RK4 区间实际 appliedY；不把发布时重采样的
+mapped 气动倒填。现存 ay 的平均斜率/端点混用留任务 5，旧 lateral 几何仍为
+2.7 m，纵向几何仍为 2.85 m。所有科学状态保持 unvalidated。

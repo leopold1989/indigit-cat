@@ -49,7 +49,7 @@ void manifestRoundtrip() {
     const Options options{{"--model", "extended"}, {"--duration", "0.2"}, {"--steer", "2"}, {"--road", "wet"}};
     const auto path = record(directory, options);
     const auto m = readManifest(path);
-    require(m.model == "extended" && m.csvSchema == "longitudinal-slip-thermal-4", "model/schema roundtrip");
+    require(m.model == "extended" && m.csvSchema == "longitudinal-slip-thermal-5", "model/schema roundtrip");
     require(m.options == options, "options roundtrip");
     require(m.stepS == 0.001 && m.seed == "none" && m.solverThreads == 1, "solver settings roundtrip");
     require(m.parameterProvenance == "assumed", "provenance roundtrip");

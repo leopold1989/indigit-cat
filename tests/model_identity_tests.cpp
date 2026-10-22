@@ -83,6 +83,26 @@ fs::path seal(const std::string& name, ScratchDirectory& scratch, const io::Json
     write(p, io::compact(m));
     return p;
 }
+io::Json fresh(const std::string& name, ScratchDirectory& scratch) {
+    const auto old = relocated(name, scratch);
+    const auto csv = scratch.file("current.csv");
+    if (name.starts_with("dynamic")) {
+        auto prepared = app::prepareDynamic(vehicle::common::utf8Path(old.at("dynamic_config_path").str()));
+        app::runDynamicToCsv(prepared, csv);
+    } else {
+        app::Options options;
+        for (const auto& pair : old.at("options").array)
+            options.emplace_back(pair.array[0].str(), pair.array[1].str());
+        const auto request = app::parseOptions(options);
+        app::runToCsv(request, csv);
+        auto manifest = app::describe(request, "cli");
+        manifest.options = options;
+        manifest.replayable = true;
+        app::attachCsv(manifest, csv);
+        app::writeManifest(manifest, app::manifestPathFor(csv));
+    }
+    return io::parse(read(app::manifestPathFor(csv)));
+}
 void rejectConsumers(const fs::path& p, ScratchDirectory& scratch, bool dynamic,
                      const std::string& code, const std::string& field) {
     rejects([&] { (void)app::replay(p); }, code, field);
@@ -96,10 +116,11 @@ void unsupported() {
     for (const std::string name : names) {
         ScratchDirectory scratch;
         auto m = relocated(name, scratch);
-        // Deliberate negative copies, NOT genuine historical exports. No
-        // supported baseline is relabelled or rejected merely for its age.
-        const auto old = name == "extended" ? "assumed-fixed-split-slip-thermal-v0.3" : "unsupported-old-version";
-        m.object["model_version"] = io::Json::string(old);
+        // Task 3 changes E/G/A/D. These are genuine pre-change bytes with
+        // their original identities. Only unchanged legacy needs a mutation.
+        if (name.starts_with("legacy"))
+            m.object["model_version"] = io::Json::string("unsupported-old-version");
+        const auto old = m.at("model_version").str();
         const auto p = seal(name, scratch, m);
         rejectConsumers(p, scratch, name.starts_with("dynamic"), "UnsupportedModelVersion", old);
     }
@@ -112,9 +133,9 @@ void mixed() {
         const bool dynamic = name.starts_with("dynamic");
         {
             ScratchDirectory scratch;
-            const auto p = seal(name, scratch, relocated(name, scratch));
+            const auto p = seal(name, scratch, fresh(name, scratch));
             const auto result = app::replay(p);
-            require(result.passed && result.maxNormalizedDifference == 0, "unchanged genuine baseline replays: " + name);
+            require(result.passed && result.maxNormalizedDifference == 0, "fresh current export replays: " + name);
             if (dynamic) {
                 const auto html = scratch.file("unsupported-dynamic.html");
                 rejects([&] { app::writeExperimentReport({p, {}, html}); }, "dynamic manifest3", "not supported");
@@ -125,7 +146,7 @@ void mixed() {
             if (!dynamic && (field == "backend" || field == "backend_version" || field == "integration_identity"))
                 continue;
             ScratchDirectory scratch;
-            auto m = relocated(name, scratch);
+            auto m = fresh(name, scratch);
             m.object[field] = io::Json::string("foreign-contract");
             const auto p = seal(name, scratch, m);
             // Schema 3 routing is selected by its container. Exercise a mixed
@@ -137,7 +158,7 @@ void mixed() {
         }
         for (const std::string field : {"step_s", "solver_threads", "seed"}) {
             ScratchDirectory scratch;
-            auto m = relocated(name, scratch);
+            auto m = fresh(name, scratch);
             m.object[field] = field == "step_s"           ? io::Json::number(.002)
                               : field == "solver_threads" ? io::Json::integer(2)
                                                           : io::Json::string("foreign-seed");
@@ -146,7 +167,7 @@ void mixed() {
         }
         if (dynamic || name == "mapped") {
             ScratchDirectory scratch;
-            auto m = relocated(name, scratch);
+            auto m = fresh(name, scratch);
             const auto field = dynamic ? "dynamic_config_raw_sha256" : "aeromap_sha256";
             m.object[field] = io::Json::string(std::string(64, '0'));
             const auto p = seal(name, scratch, m);

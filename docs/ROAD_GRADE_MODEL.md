@@ -18,7 +18,13 @@ Qt 坡度输入只在 Ready 可编辑；其他待应用控件不会改变当前�
 
 legacy 的牵引、制动和滚阻预算改为使用上述 N；下坡的隐式速度求解上界包含正切向重力。零速的剩余负合力由 `domainReactionN` 显式抵消，其实际功为 0。该前向域约束不模拟倒溜、驻车制动或真实坡道保持。
 
-extended 保留一次预测、一次重评估的准静态载荷模型。静态前轴为 `f*N-m*g*q*h/L`；加速度预测包含 Fg，再以 `m*a_predict*h/L` 转移。自由无阻力滑行时两项相消；匀速牵引抵消坡度时仍有静态坡度转移。非零坡静态或转移后任一轴载荷非正即以 `road_contact/NonPositiveAxleLoad` 失败，保留最后接受状态。轮组静止平滑被动扭矩为零，不能据此宣称真实驻车静摩擦。
+extended 依 REQ-036-F01 / DES-030，在每个固定阶段求严格正轴载根：
+`R(n)=n-f*N+(h/L)*(Ff(n)+Fr(N-n))=0`，`N=m*g*cos(theta)`。
+CG 气动、重力与前向域反力不进入接地俯仰矩；重力仍仅一次进入切向平动。
+保留旧非零坡静载正性预检作为额外保守域限制，不再把其坡度转移叠加到根式。
+唯一性下界 `1-(h/L)*(mu_f+mu_r)>0`，否则 `LoadUniquenessNotProven`；
+无内部正根为 `NoPositiveLoadRoot`。最多 80 次残差评价；停滞或达不到残差/前向误差门
+为 `LoadRootUnresolved`，不回退静载或截断。轮组静止平滑被动扭矩为零，不能宣称真实驻车静摩擦。
 
 legacy 残差是 `K-K0+U-work+dissipation`；extended 残差在平动能和轮组转动能、原功/损耗账本上增加 U。重力不再累计为 source work 或 aero work。势能从接受位移推导，不增设会在拒绝试步中累计的积分状态。
 
@@ -29,7 +35,7 @@ legacy 残差是 `K-K0+U-work+dissipation`；extended 残差在平动能和轮�
 | 模型 | CSV schema | modelVersion |
 |---|---|---|
 | legacy | `longitudinal-grade-demo-1` | `assumed-1d-grade-v0.1` |
-| extended | `longitudinal-grade-slip-thermal-1` | `assumed-fixed-split-grade-slip-thermal-v0.1` |
+| extended | `longitudinal-grade-slip-thermal-2` | `assumed-fixed-split-grade-slip-thermal-v0.2` |
 
 非零坡 CSV 明示沿坡距离/切向速度与力、法向支承、世界重力 Z，新增坡度、角度、世界坐标、切向重力和势能；legacy 新增域反力，extended 保留原显式域反力列。`--road-grade` 使用足精度数值冻结，重复输入拒绝。重算仍核对 CSV 哈希、模型身份、整表头/行和逐列差异；新坡身份漏坡度选项、旧平路身份带非零坡均因身份不一致拒绝。
 

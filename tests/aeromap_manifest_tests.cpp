@@ -348,7 +348,7 @@ void a11() {
             "accepted-step warnings recorded");
     const auto oldPath = record(dir, {{"--model", "extended"}, {"--duration", "0.001"}});
     const auto old = readManifest(oldPath);
-    require(!old.aeromap && old.csvSchema == "longitudinal-slip-thermal-4" &&
+    require(!old.aeromap && old.csvSchema == "longitudinal-slip-thermal-5" &&
                 read(dir / "run.csv").find("aero_beta_defined") == std::string::npos &&
                 read(oldPath).find("aeromap_sha256") == std::string::npos,
             "old CSV and manifest no empty new keys");

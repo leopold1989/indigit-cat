@@ -439,8 +439,29 @@ void memory_and_compatibility() {
 }
 void bound_and_refinement() {
     auto c = fixture();
+    c.chassis.cgHeightM = .8;
     const auto bound = validateDynamicFuel(c);
     require(std::isfinite(bound.LPerS) && bound.LPerS > 0 && bound.minimumAxleLoadN > 0, "finite conservative full compact domain bound");
+    // Independent long-double DES row-0 oracle, including temperature columns.
+    // Nonzero CG makes omission of the implicit denominator observable.
+    const long double mu = .82L, q = static_cast<long double>(c.chassis.cgHeightM) / c.chassis.wheelbaseM;
+    const long double N = 1420.L * static_cast<long double>(9.80665);
+    const long double transfer = q * mu * N, denom = 1 - 2 * q * mu;
+    const std::array<long double, 2> maxLoad{.47L * N + transfer, (1 - .47L) * N + transfer};
+    std::array<long double, 5> sums{};
+    for (int a = 0; a < 2; ++a) {
+        const long double slipMax = std::max(std::abs(.31L * 20 - 12), std::abs(.31L * 35 - 6));
+        sums[0] += 18000.L * (1.L / 6 + slipMax / 36);
+        sums[1 + a] += 18000.L * .31L / 6;
+        sums[3 + a] += mu * maxLoad[a] * .55L / 45;
+    }
+    long double row0 = 0;
+    for (auto b : sums)
+        row0 += (b + 2 * mu * q * b / denom) / 1420;
+    require(static_cast<long double>(bound.weightedRowSums[0]) >= row0,
+            "outward implicit row encloses independent long-double formula");
+    std::cout << std::setprecision(17) << "implicit row0=" << bound.weightedRowSums[0]
+              << " oracle=" << row0 << " d0=" << denom << '\n';
     auto derivative = [](const ExtendedSnapshot& s) {
         std::array<double, 5> d{s.motion.accelerationMps2, 0, 0, 0, 0};
         for (std::size_t a = 0; a < 2; ++a) {
@@ -476,6 +497,50 @@ void bound_and_refinement() {
     }
     for (std::size_t i = 0; i < 5; ++i)
         require(rows[i] <= bound.weightedRowSums[i], "finite-difference diagnostic below analytical bound");
+    auto scaled = c;
+    scaled.numerics.scales = {2, .5, 3, 10, 7};
+    const auto scaledBound = validateDynamicFuel(scaled);
+    unsigned points = 0;
+    for (double v : {6., 8., 12.})
+        for (double wf : {20., 35.})
+            for (double wr : {24., 34.}) // inside the map-covered compact domain
+                for (double temp : {300., 321., 350.}) {
+                    auto point = scaled;
+                    point.initial.speedMps = v;
+                    point.initial.frontOmegaRadS = wf;
+                    point.initial.rearOmegaRadS = wr;
+                    point.initial.frontTemperatureK = temp;
+                    point.initial.rearTemperatureK = 650 - temp;
+                    std::array<double, 5> weighted{};
+                    const std::array<f::Range, 5> domain{c.numerics.speedMps, c.numerics.frontOmegaRadS,
+                                                         c.numerics.rearOmegaRadS, c.numerics.tireTemperatureK, c.numerics.tireTemperatureK};
+                    for (std::size_t j = 0; j < 5; ++j) {
+                        auto lo = point, hi = point;
+                        const auto field = [j](DynamicFuelConfig& x) -> double& {
+                            switch (j) {
+                            case 0:
+                                return x.initial.speedMps;
+                            case 1:
+                                return x.initial.frontOmegaRadS;
+                            case 2:
+                                return x.initial.rearOmegaRadS;
+                            case 3:
+                                return x.initial.frontTemperatureK;
+                            default:
+                                return x.initial.rearTemperatureK;
+                            }
+                        };
+                        field(lo) = std::max(domain[j].lo, field(lo) - 1e-4);
+                        field(hi) = std::min(domain[j].hi, field(hi) + 1e-4);
+                        const auto dl = derivative(ExtendedExperiment(lo).snapshot()), dh = derivative(ExtendedExperiment(hi).snapshot());
+                        for (std::size_t i = 0; i < 5; ++i)
+                            weighted[i] += std::abs(dh[i] - dl[i]) / (field(hi) - field(lo)) * scaled.numerics.scales[j] / scaled.numerics.scales[i];
+                    }
+                    for (std::size_t i = 0; i < 5; ++i)
+                        require(weighted[i] <= scaledBound.weightedRowSums[i], "boundary/signed-slip unequal-scale derivative below global bound");
+                    ++points;
+                }
+    std::cout << "compact finite-difference diagnostic points=" << points << " (not a full-domain proof)\n";
     c.chassis.cgHeightM = 10;
     throws([&] { validateDynamicFuel(c); }, "CannotGuaranteePositiveAxle");
     c = fixture();

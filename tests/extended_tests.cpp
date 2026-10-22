@@ -1,5 +1,6 @@
 #include "vehicle/extended.hpp"
 #include "vehicle/extended_csv.hpp"
+#include "vehicle/detail/contact_load.hpp"
 
 #include <algorithm>
 #include <array>
@@ -331,7 +332,7 @@ void csvSplit() {
             row = line;
     }
     require(!input.bad(), "CSV fixture read succeeds");
-    require(metadata.find("schema=longitudinal-slip-thermal-4") != std::string::npos &&
+    require(metadata.find("schema=longitudinal-slip-thermal-5") != std::string::npos &&
                 metadata.find("validation=unvalidated") != std::string::npos &&
                 metadata.find("provenance=assumed") != std::string::npos &&
                 metadata.find("G80-inspired") != std::string::npos &&
@@ -930,6 +931,129 @@ void ev() {
             "EV ignores initial engine temperature in dynamics/thermal tire model");
 }
 
+void cgAeroLoads() {
+    auto c = assumedExtendedDemo(Powertrain::Electric);
+    c.base.initialSpeedMps = 20;
+    c.base.throttle = c.base.brake = c.base.rollingCoefficient = 0;
+    c.accessoryPowerW = c.roofDragAreaM2 = 0;
+    c.base.dragAreaM2 = 0;
+    const auto still = ExtendedExperiment(c).snapshot();
+    c.base.dragAreaM2 = .65;
+    const auto drag = ExtendedExperiment(c).snapshot();
+    require(drag.motion.aeroForceN < -100, "nontrivial CG drag");
+    for (std::size_t a = 0; a < 2; ++a)
+        near(drag.axles[a].normalForceN, still.axles[a].normalForceN, 1e-10,
+             drag.motion.normalForceN, "CG drag has zero pitch arm");
+    c.crossWindMps = 10;
+    c.crossWindDragAreaM2 = .65;
+    ExtendedExperiment e(c);
+    e.start();
+    e.step();
+    const auto s = e.snapshot();
+    const double mass = c.base.massKg + c.payloadKg;
+    const double appliedY = .5 * s.airDensityKgM3 * .65 * 100;
+    double moment = 0;
+    for (std::size_t a = 0; a < 2; ++a)
+        moment += (s.axles[a].rightNormalForceN - s.axles[a].leftNormalForceN) *
+                  (a == 0 ? c.frontTrackM : c.rearTrackM) * .5;
+    // Task 3 removes the CG arm from the existing ay diagnostic. Task 5
+    // separately changes that diagnostic's average/endpoint time semantics.
+    near(moment, c.cgHeightM * (mass * s.lateralAccelerationMps2 - appliedY),
+         1e-10, mass * g * c.cgHeightM, "deduct actual applied CG side force once");
+}
+
+void contactMomentBalance() {
+    // DES O2: manufacture the root using inverse tanh, not production solving.
+    const double n = 16000, nf = 7200, nr = 8800, mu = .9, k = 70000, q = .5 / 2.8;
+    const double ff = mu * nf / 4, fr = mu * nr / 2;
+    const double f = (nf + q * (ff + fr)) / n;
+    const detail::ContactLoadInput input{n, f, q, k, {mu * nf / k * std::atanh(.25), mu * nr / k * std::atanh(.5)}, {mu, mu}};
+    const auto root = detail::solveContactLoad(input);
+    near(root.frontN, nf, 1e-10, n, "manufactured independent positive root");
+    near(root.rearN, nr, 1e-10, n, "manufactured rear root");
+    require(root.evaluations <= 80, "bounded residual evaluations");
+    for (double grade : {0., .05, -.05}) {
+        auto c = assumedExtendedDemo(Powertrain::Electric);
+        c.base.initialSpeedMps = 20;
+        c.base.durationS = .02;
+        c.base.roadGrade = grade;
+        c.base.throttle = .8;
+        ExtendedExperiment e(c);
+        e.start();
+        for (int k = 0; k < 20; ++k) {
+            e.step();
+            const auto s = e.snapshot();
+            const double n = (c.base.massKg + c.payloadKg) * g / std::sqrt(1 + grade * grade);
+            const double contact = s.axles[0].longitudinalForceN + s.axles[1].longitudinalForceN;
+            // Independent pitch moment about CG: contact patches, body X/Z, N*m.
+            const double a = (1 - c.frontStaticLoadFraction) * c.wheelbaseM, b = c.frontStaticLoadFraction * c.wheelbaseM;
+            const double residual = b * s.axles[1].normalForceN - a * s.axles[0].normalForceN - c.cgHeightM * contact;
+            near(s.axles[0].normalForceN + s.axles[1].normalForceN, n, 1e-10, n, "independent support sum");
+            near(residual, 0, 1e-10, n * c.wheelbaseM, "accepted endpoint contact moment balance");
+        }
+    }
+}
+
+void loadSolverReject() {
+    const auto rejects = [](const detail::ContactLoadInput& p, const std::string& code, double tol = 1e-13) {
+        try {
+            (void)detail::solveContactLoad(p, tol);
+        } catch (const std::exception& e) {
+            require(std::string(e.what()).find(code) != std::string::npos, std::string("wrong root error: ") + e.what());
+            return;
+        }
+        throw std::runtime_error("expected root rejection " + code);
+    };
+    detail::ContactLoadInput p{16000, .05, .4, 18000, {0, .9 * 16000 / 18000 * std::atanh(.5)}, {.9, .9}};
+    rejects(p, "NoPositiveLoadRoot"); // R(0)=(-.05+.4*.45)N > 0.
+    rejects({1, .125, .25, 1, {0, std::atanh(.5)}, {1, 1}}, "NoPositiveLoadRoot");
+    rejects({std::numeric_limits<double>::denorm_min(), .5, 0, 1, {0, 0}, {1, 1}}, "LoadNonFinite");
+    rejects({1, .5, 0, std::numeric_limits<double>::denorm_min(), {.25, 0}, {1, 1}}, "LoadNonFinite");
+    rejects({1, .5, 0, 1, {0, 0}, {1, 1}}, "LoadRootUnresolved", 0);
+    p.heightOverWheelbase = 1;
+    rejects(p, "LoadUniquenessNotProven");
+    p.heightOverWheelbase = .2;
+    p.slip[0] = std::numeric_limits<double>::quiet_NaN();
+    rejects(p, "LoadNonFinite");
+    p.slip[0] = std::numeric_limits<double>::max();
+    p.frontFraction = .473; // Keep the first endpoint bracketed to reach overflow.
+    rejects(p, "LoadNonFinite");
+    p.slip = {.127, -.073};
+    p.frontFraction = .473;
+    rejects(p, "LoadRootUnresolved", std::numeric_limits<double>::denorm_min());
+    auto c = assumedExtendedDemo(Powertrain::Electric);
+    c.cgHeightM = 1.14;
+    c.wheelbaseM = 2.85;
+    c.frontStaticLoadFraction = .05;
+    c.base.throttle = 1;
+    c.base.durationS = 1;
+    ExtendedExperiment e(c);
+    e.start();
+    bool rejected = false;
+    for (int i = 0; i < 1000; ++i) {
+        const auto before = values(e.snapshot());
+        try {
+            e.step();
+        } catch (const std::exception& error) {
+            require(std::string(error.what()).find("NoPositiveLoadRoot") != std::string::npos, error.what());
+            require(e.snapshot().motion.status == RunStatus::Failed && before == values(e.snapshot()),
+                    "root rejection retains complete accepted snapshot and quadratures");
+            rejected = true;
+            break;
+        }
+    }
+    require(rejected, "driven no-root stage explicitly rejected");
+    c = assumedExtendedDemo(Powertrain::Electric);
+    c.cgHeightM = 1.2;
+    c.wheelbaseM = 2;
+    try {
+        ExtendedExperiment unsupported(c);
+        throw std::runtime_error("expected configuration uniqueness rejection");
+    } catch (const std::invalid_argument& error) {
+        require(std::string(error.what()).find("LoadUniquenessNotProven") != std::string::npos, error.what());
+    }
+}
+
 void loadTransfer() {
     const double gravity = 9.80665;
     {
@@ -1154,7 +1278,7 @@ void lateralLoadTransfer() {
     }
 }
 
-constexpr std::array<Case, 14> cases{{{"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
+constexpr std::array<Case, 17> cases{{{"extended.load_solver_reject", loadSolverReject}, {"extended.cg_aero_loads", cgAeroLoads}, {"extended.contact_moment_balance", contactMomentBalance}, {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
 } // namespace
 
 int main(int argc, char** argv) {

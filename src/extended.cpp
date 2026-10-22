@@ -1,5 +1,6 @@
 #include "vehicle/extended.hpp"
 #include "vehicle/road.hpp"
+#include "vehicle/detail/contact_load.hpp"
 
 #include <algorithm>
 #include <array>
@@ -35,6 +36,27 @@ std::string diagnostic(const char* subsystem, double t, const std::string& detai
 
 [[noreturn]] void fail(const char* subsystem, double t, const std::string& detail) {
     throw std::runtime_error(diagnostic(subsystem, t, detail));
+}
+
+double roadFactor(RoadCondition road);
+void checkStaticGradeLoads(double mass, double grade, double height, double wheelbase, double fraction, double time) {
+    if (grade == 0)
+        return;
+    const ConstantGradeRoad road(grade);
+    const double normal = mass * g * road.cosAngle();
+    const double transfer = mass * g * road.sinAngle() * height / wheelbase;
+    const double front = normal * fraction - transfer;
+    const double rear = normal * (1 - fraction) + transfer;
+    if (!(std::isfinite(front) && std::isfinite(rear) && front > 0 && rear > 0))
+        fail("road_contact", time, "NonPositiveAxleLoad: static grade loads");
+}
+double configurationLoadDerivativeLower(const ExtendedConfig& c) {
+    namespace ub = detail::bound;
+    const double feedback = ub::mul(2, ub::mul(ub::div(c.cgHeightM, c.wheelbaseM),
+                                               ub::mul(c.base.frictionCoefficient, roadFactor(c.road))));
+    if (!(feedback < 1))
+        throw std::invalid_argument(diagnostic("contact_load", 0, "LoadUniquenessNotProven: configuration bound"));
+    return ub::difference(1, feedback);
 }
 
 void validate(const ExtendedConfig& c) {
@@ -122,6 +144,10 @@ void validate(const ExtendedConfig& c) {
     if (std::ceil(b.durationS / b.stepS) > static_cast<double>(maximumPublicSteps)) {
         throw std::invalid_argument(diagnostic("config", 0, "accepted step count exceeds bound"));
     }
+    // Preserve the existing grade-domain diagnostic before the new sufficient
+    // uniqueness proof. Both reject before a configuration can be published.
+    checkStaticGradeLoads(b.massKg + c.payloadKg, b.roadGrade, c.cgHeightM, c.wheelbaseM, c.frontStaticLoadFraction, 0);
+    (void)configurationLoadDerivativeLower(c);
 }
 
 // Continuous coordinates AND every energy quadrature use the same DP5(4)
@@ -412,41 +438,36 @@ Evaluation evaluate(const C& model, const Control& control,
         }
     }
     e.driveTorque = torque; // Never reserve/cap a second friction budget.
-    // Quasi-static longitudinal load transfer. Axle force is first estimated with
-    // the static split to obtain acceleration, then re-evaluated with the
-    // transferred split; total vertical load is conserved exactly. Assumed
-    // chassis geometry (wheelbase/CG height/static front share), NOT measured.
+    // Body X/Z, N: contact forces act at the ground; aero and gravity act
+    // at CG. Their translation terms below have no pitch arm in this balance.
     const ConstantGradeRoad road(modelGrade(model));
     const double gravityT = -mass * g * road.sinAngle();
     const double normal = mass * g * road.cosAngle();
-    const double gradeTransfer = mass * g * road.sinAngle() * c.cgHeightM / c.wheelbaseM;
-    const double staticFront = normal * c.frontStaticLoadFraction - gradeTransfer;
-    const double staticRear = normal * (1.0 - c.frontStaticLoadFraction) + gradeTransfer;
-    if (modelGrade(model) != 0 && !(std::isfinite(staticFront) && std::isfinite(staticRear) && staticFront > 0 && staticRear > 0))
-        fail("road_contact", time, "NonPositiveAxleLoad: static grade loads");
-    const auto axleLongitudinalForce = [&](std::size_t a, double normalForceN) {
-        const std::size_t wi = a == 0 ? WF : WR;
-        const std::size_t ti = a == 0 ? TF : TR;
-        const double slipVelocity = r * y[wi] - y[V];
-        const double slipRatio = slipVelocity /
-                                 std::max(std::abs(y[V]), c.slipRegularizationMps);
-        const double temperatureOffset = (y[ti] - c.tireGripOptimalTemperatureK) / 45.0;
-        const double grip = 0.45 + 0.55 * std::exp(-temperatureOffset * temperatureOffset);
-        const double limit = b.frictionCoefficient * roadGrip(c) * grip * normalForceN;
-        if (limit <= 0)
-            return 0.0;
-        return limit * std::tanh(c.tireStiffnessN * slipRatio / limit);
-    };
-    const double netStatic = axleLongitudinalForce(0, staticFront) +
-                             axleLongitudinalForce(1, staticRear) + e.aero + gravityT;
-    const double transfer = mass * (netStatic / mass) * c.cgHeightM / c.wheelbaseM;
-    if (modelGrade(model) != 0 && !(std::isfinite(transfer) && staticFront - transfer > 0 && staticRear + transfer > 0))
-        fail("road_contact", time, "NonPositiveAxleLoad: transferred grade loads");
-    const double frontLoad = std::max(0.0, staticFront - transfer);
-    const double rearLoad = std::max(0.0, staticRear + transfer);
-    if constexpr (std::is_same_v<C, DynamicFuelConfig>)
-        if (!(staticFront - transfer > 0 && staticRear + transfer > 0))
-            fail("dynamic_contact", time, "NonPositiveAxleLoad");
+    checkStaticGradeLoads(mass, modelGrade(model), c.cgHeightM, c.wheelbaseM, c.frontStaticLoadFraction, time);
+    detail::ContactLoadInput input{normal, c.frontStaticLoadFraction, c.cgHeightM / c.wheelbaseM, c.tireStiffnessN, {}, {}};
+    for (std::size_t a = 0; a < 2; ++a) {
+        const double offset = (y[a == 0 ? TF : TR] - c.tireGripOptimalTemperatureK) / 45.0;
+        input.friction[a] = b.frictionCoefficient * roadGrip(c) * (.45 + .55 * std::exp(-offset * offset));
+        input.slip[a] = (r * y[a == 0 ? WF : WR] - y[V]) / std::max(std::abs(y[V]), c.slipRegularizationMps);
+    }
+    detail::ContactLoadRoot root{};
+    try {
+        double tolerance = 1e-13;
+        if constexpr (std::is_same_v<C, DynamicFuelConfig>) {
+            // Bound algebraic force error to a small part of each integration
+            // budget. Tight requests that binary64 cannot resolve fail below.
+            const double passive = b.brake * b.frictionCoefficient + b.rollingCoefficient * 240000 / c.tirePressurePa;
+            const double forceScale = normal * (input.friction[0] + input.friction[1] + 2 * passive);
+            const double transportSpeed = std::max({1.0, std::abs(y[V]), r * std::abs(y[WF]), r * std::abs(y[WR]),
+                                                    std::abs(r * y[WF] - y[V]), std::abs(r * y[WR] - y[V])});
+            tolerance = std::min({tolerance, model.numerics.relativeTolerance * .001,
+                                  model.numerics.workAtolJ * .001 / (forceScale * transportSpeed * b.stepS)});
+        }
+        root = detail::solveContactLoad(input, tolerance);
+    } catch (const std::exception& error) {
+        fail("contact_load", time, error.what());
+    }
+    const double frontLoad = root.frontN, rearLoad = root.rearN;
     for (std::size_t a = 0; a < 2; ++a) {
         const std::size_t wi = a == 0 ? WF : WR;
         const std::size_t ai = a == 0 ? AF : AR;
@@ -465,7 +486,9 @@ Evaluation evaluate(const C& model, const Control& control,
                                        std::exp(-temperatureOffset * temperatureOffset);
         s.effectiveFriction = b.frictionCoefficient * roadGrip(c) * grip;
         const double limit = s.effectiveFriction * s.normalForceN;
-        s.longitudinalForceN = limit > 0 ? limit * std::tanh(c.tireStiffnessN * s.slipRatio / limit) : 0;
+        if (!(std::isfinite(limit) && limit > 0))
+            fail("contact_load", time, "LoadNonFinite: force envelope");
+        s.longitudinalForceN = limit * std::tanh(c.tireStiffnessN * s.slipRatio / limit);
         s.slipPowerW = s.slipVelocityMps * s.longitudinalForceN;
         // Passive torques are signed resistance magnitudes, bounded and zero
         // at omega=0. They oppose BOTH signs without explicit Euler clamping.
@@ -625,7 +648,15 @@ double microstepCeiling(const ExtendedConfig& c) {
                         1 / std::min(c.turboRiseTimeS, c.turboFallTimeS) +
                         500 / std::min(c.tireHeatCapacityJPerK, c.engineHeatCapacityJPerK) +
                         (c.mappedAero ? 0.0 : density(c) * (c.base.dragAreaM2 + c.roofDragAreaM2) * 400 / totalMass(c));
-    return std::min(c.base.stepS, 0.8 / rate);
+    // DES-030 sufficient feedback amplification, a microstep heuristic rather
+    // than a proof that the nonlinear DP54 spectrum lies in its stability region.
+    namespace ub = detail::bound;
+    // Fewer than 64 nonnegative elementary operations form rate above. The
+    // gamma_64 roundoff envelope is smaller than 128*epsilon; rho is the same
+    // frozen library value as in the RHS. This does not bound mapped-aero slopes.
+    const double rateEnvelope = ub::mul(rate, 1 + 128 * std::numeric_limits<double>::epsilon());
+    const double amplifiedRate = ub::div(rateEnvelope, configurationLoadDerivativeLower(c));
+    return std::min(c.base.stepS, ub::lower(.8 / amplifiedRate));
 }
 
 void checkState(const State& y, double t) {
@@ -1146,6 +1177,7 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         double worldXNext = worldXPositionM_;
         double worldYNext = lateralPositionM_;
         MappedAeroStep aeroStep;
+        double appliedSideForceN = 0;
         if (mapped(c)) {
             aeroStep.intervalDefined = true;
             aeroStep.longitudinalHold = control.aeroHold;
@@ -1157,6 +1189,7 @@ void ExtendedExperiment::stepPolicy(const C& model) {
             params.massKg = totalMass(c);
             const double sideForce = mapped(c) ? aeroStep.holdEndpoint.wrench.forceN[1] : 0.5 * density(c) * c.crossWindDragAreaM2 * c.crossWindMps * std::abs(c.crossWindMps);
             const double yawMoment = mapped(c) ? aeroStep.holdEndpoint.wrench.momentAtCgNm[2] : 0;
+            appliedSideForceN = sideForce;
             lateralNext = lateral::advance(params, lateralState_, lateralSpeed,
                                            c.steerAngleRad, publicH, {sideForce, yawMoment});
             if (mapped(c)) {
@@ -1219,7 +1252,7 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         // explicit out-of-domain failure before any state is committed.
         const auto wheels = wheelLoads(
             c, {candidate.axles[0].normalForceN, candidate.axles[1].normalForceN},
-            lateralAcceleration);
+            lateralAcceleration - appliedSideForceN / totalMass(c));
         for (std::size_t a = 0; a < 2; ++a) {
             if (!(wheels[a].leftN >= 0) || !(wheels[a].rightN >= 0)) {
                 std::ostringstream detail;
