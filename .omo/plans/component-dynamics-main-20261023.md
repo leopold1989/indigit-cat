@@ -289,7 +289,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^suspension\.(static_equilibrium|accel_brake|left_right|single_bump|coupled_energy|refinement)$'`。QA failure: `TC '^suspension\.(lift_rejected|travel_limit|angle_domain|double_transfer_guard|atomic_failure)$'`，完整失败原子性。Evidence: E/task-12/。
   - Commit: 是；`feat(dynamics): couple suspension and body attitude to wheel forces`。
 
-- [ ] 13. 封存来源、原件可达性和标定/验证分组
+- [~] 13. 封存来源、原件可达性和标定/验证分组
+  - Gap：首次正式派发 2026-10-22T19:22:37Z，23:23:37Z 四小时界已过；QA 自有副本/脚本清理被 automatic approval `blocked by policy` 拒绝且三路径仍在。内容证据 EVD-019/REV-051 留在 WaveA 未入库；未完成 cleanup gate，不能记 PASS。依赖语义已按矩阵及各任务正文核对，25–28/最终复核的明确状态边保留；REV-064 内容审计自身也有待外部清理副本，未称 FullyDone、未入库。本轮不重新排队这些阻塞项，独立工程任务继续。
   - Recommended task executor category: unspecified-high；reference-researcher 只读交付，twin-validation-pm 写 docs/evidence/；物理/证据高推理。
   - Closes: GAP-4、GAP-5。依赖：2；可提前只读。范围：新 EVD、来源登记草案；提取器变更归 cpp-implementer。
   - References: tools/simulation_data/results/*/{sources,validation}.json；tools/cfd/dataset_registry.json；docs/design/DES-026-sources.md；docs/evidence/EVD-013.md、EVD-015.md、EVD-016.md；car-data/Mean Results/ 只读。
@@ -298,7 +299,8 @@ function PY([string]$suite) {
   - QA happy: `& $python -m tools.simulation_data verify tools/simulation_data/results/B-tires-ride`，并对实际 A/C 原件分别执行同一 verify 子命令。QA failure: `PY 'tools/simulation_data/tests'`、`PY 'tools/cfd/tests'` 的 hash/tamper/domain 负例；在新复制测试夹具中故意校验失败，不修改原件。Evidence: E/task-13/。
   - Commit: 是；`docs(data): freeze provenance and independent reference gaps`；第三方原件不入 Git。
 
-- [ ] 14. 提取 EPA 动力地图并统一端口定义
+- [~] 14. 提取 EPA 动力地图并统一端口定义
+  - Gap：blocked by 13；独立来源/端口设计预检已保存，不等于提取实现或真实地图准入完成。
   - Recommended task executor category: unspecified-high；reference-researcher 提供来源，cpp-implementer 实现 tools/simulation_data/ 与直接测试，高推理。
   - Closes: GAP-4。依赖：8、13。范围：复用 powertrain.py，新增 ICE 提取路径/测试及小型 assumed 夹具，原件留忽略目录。
   - References: tools/simulation_data/powertrain.py、README.md；src/fuel.cpp；docs/DYNAMIC_FUEL_MODEL.md；下方官方来源。
@@ -307,7 +309,8 @@ function PY([string]$suite) {
   - QA happy: `PY 'tools/simulation_data/tests'`，新增 ICE 节点/边界/单位 oracle；`& $python -m tools.simulation_data powertrain --source external-cfd/req033-sources/epa-generic-ipm-150kw.zip --output external-cfd/plan-powertrain-new`，输出必须不存在。QA failure: 新增坏单位/不完整 idle/乱序网格/域外/重复齿轮损失断言并运行同一 suite。Evidence: E/task-14/。
   - Commit: 是；`feat(data): import bounded ICE and EDU map contracts`。
 
-- [ ] 15. 将 ICE/EDU 地图接入组件驱动与累计端口
+- [~] 15. 将 ICE/EDU 地图接入组件驱动与累计端口
+  - Gap：blocked by 14（根阻塞 13）。
   - Recommended task executor category: deep-high；cpp-implementer，高推理。
   - Closes: GAP-4。依赖：10、14。范围：component_dynamics、现有 fuel/rwd 接口的显式适配、新 tests/component_powertrain_tests.cpp；不改旧模型身份下的行为。
   - References: src/dynamic_fuel.cpp；include/vehicle/dynamic_fuel.hpp；src/fuel.cpp；tests/rwd_tests.cpp；tests/dynamic_fuel_tests.cpp；任务 14 数据合同。
@@ -316,7 +319,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_powertrain\.(ice_nodes|edu_ports|gear_power|loss_variant|stage_integrals)$'`。QA failure: `TC '^component_powertrain\.(unsupported_regeneration|map_domain|rejection_atomicity|duplicate_loss)$'`，并跑 `TC '^(rwd\.|dynamic_fuel\.)'`。Evidence: E/task-15/。
   - Commit: 是；`feat(powertrain): couple map power ports to wheel dynamics`。
 
-- [ ] 16. 统一轮胎/传动热与机械能账本
+- [~] 16. 统一轮胎/传动热与机械能账本
+  - Gap：blocked by 15（根阻塞 13）。
   - Recommended task executor category: deep-high；cpp-implementer，高推理。
   - Closes: GAP-4。依赖：12、15。范围：新增 include/vehicle/component_energy.hpp、src/component_energy.cpp、tests/component_energy_tests.cpp，组件快照/阶段积分。
   - References: src/extended.cpp 的滑移耗散/热状态；tests/extended_tests.cpp:389,601,643；tools/simulation_data/powertrain.py；任务 11 能量设计。
@@ -325,7 +329,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_energy\.(mechanical_closed|road_work|wind_power|thermal_cooling|loss_partition)$'`。QA failure: `TC '^component_energy\.(negative_capacity|invalid_heat_flow|double_commit|incomplete_chemistry_label)$'`。Evidence: E/task-16/。
   - Commit: 是；`feat(energy): account for component work losses and heat`。
 
-- [ ] 17. 以有限离线计算建立 CFD 质量门和受限地图准入
+- [~] 17. 以有限离线计算建立 CFD 质量门和受限地图准入
+  - Gap：blocked by 13；此前独立派发的 DES-036 仅设计预检，不能代替本任务实现、运行或准入结论。
   - Recommended task executor category: deep-high；physics-architect 定判据，cpp-implementer 写工具/适配器，build-runner 跑固定命令，高推理设计、低推理执行。
   - Closes: GAP-5。依赖：13、8；车辆施力消费依赖 12。范围：tools/simulation_data/cfd*.py、tools/cfd/、adapters/aero/、相关测试与新 DES/EVD。
   - References: tools/simulation_data/runtime.json、README.md、results/C-aerodynamics/validation.json；docs/evidence/EVD-016.md；adapters/aero/README.md；NASA 官方来源。
@@ -336,7 +341,8 @@ function PY([string]$suite) {
   - QA failure: 新增 `TC '^aeromap_gate\.(unconverged|missing_wrench|wrong_frame|unsupported_attitude|outside_cell|single_application)$'`；截断日志/非有限结果/身份不匹配均禁止准入。Evidence: E/task-17/，含预算用量、失败恢复条件。
   - Commit: 是；`feat(cfd): gate aerodynamic maps on traceable numerical evidence`；大场文件不入 Git。
 
-- [ ] 18. 贯通姿态显示和既有烟流的证据标签
+- [~] 18. 贯通姿态显示和既有烟流的证据标签
+  - Gap：blocked by 17；本轮未交付任务 17 的准入器结论，既有“不准入”摘要不能冒充该交接已完成。
   - Recommended task executor category: visual-engineering；cpp-implementer 是唯一代码写入者，高推理；未启用 ux-designer 角色。
   - Closes: GAP-3、GAP-6。依赖：12、17 的准入状态。范围：现有 scene/desktop 渲染适配、tests/smoke_*、tests/scene_geometry_tests.cpp，不重做 10 轮 UI。
   - References: tools/cfd/mean-flow.md；tools/cfd/smoke_viewer.js；tests/smoke_generation_tests.cpp；tests/smoke_geometry_tests.cpp；docs/EXTERIOR_DESIGN_IP.md。
@@ -345,7 +351,8 @@ function PY([string]$suite) {
   - QA happy: `TC '^(scene\.smoke_|scene\.airflow_)'`；新增 `TC '^scene\.(component_pose|frame_rate_independence|flow_source_badge)$'`。QA failure: 新增 `TC '^scene\.(stale_flow_rejected|invalid_pose|missing_field_label)$'`；真实 Qt 窗口保存姿态/标签截图，不以 offscreen 代替原生渲染。Evidence: E/task-18/。
   - Commit: 是；`feat(view): render accepted component pose with honest flow provenance`。
 
-- [ ] 19. 建立可选 Chrono 离线比较桥，不混用编译器 ABI
+- [~] 19. 建立可选 Chrono 离线比较桥，不混用编译器 ABI
+  - Gap：blocked by 13。
   - Recommended task executor category: unspecified-high；cpp-implementer 写适配、build-runner 执行、twin-validation-pm 解释证据，高推理/低推理按角色。
   - Closes: GAP-5。依赖：8、12、13。范围：adapters/chrono/、独立比较夹具和文档；默认 core 不依赖 Chrono。
   - References: adapters/chrono/README.md、adapters/chrono/CMakeLists.txt、adapters/chrono/vehicle_backend.hpp；docs/design/DES-020.md；docs/ENVIRONMENT.md 的隔离 SDK 身份。
@@ -354,7 +361,8 @@ function PY([string]$suite) {
   - QA happy: 在 docs/ENVIRONMENT.md 已核实 vcvars64 与固定 SDK 上按 adapters/chrono/README.md 构建，`& $ctest --test-dir build-chrono-contract --no-tests=error --output-on-failure`；实际目录在任务 1 回执绑定。QA failure: SDK-free 新增身份/时间错位/组件不可映射用例；真实 SDK 不可用也必须执行 `Test-Path` 并记录路径缺失，不能输出真实轨迹。Evidence: E/task-19/。
   - Commit: 是；`feat(adapter): compare component runs through isolated Chrono contracts`；可选实际运行仍可标 BLOCKED。
 
-- [ ] 20. 建立组件会话、记录 schema 和公共应用入口
+- [~] 20. 建立组件会话、记录 schema 和公共应用入口
+  - Gap：blocked by 15、16、17（根阻塞 13）。
   - Recommended task executor category: deep-high；cpp-implementer，高推理。
   - Closes: GAP-6。依赖：6、12、15–17。新增范围：include/vehicle/component_session.hpp、src/component_session.cpp、include/vehicle/component_recording.hpp、src/component_recording.cpp、tests/component_session_tests.cpp、tests/component_recording_tests.cpp。
   - References: include/vehicle/dynamic_recording.hpp；src/dynamic_recording.cpp；src/desktop.cpp:77,294–301；tests/dynamic_session_tests.cpp；vehicle_common IO/hash 接口。
@@ -363,7 +371,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^(component_session\.(lifecycle|frozen_config|reset)|component_recording\.(schema|roundtrip|recompute))$'`。QA failure: `TC '^(component_session\.(capacity|late_failure)|component_recording\.(tamper|write_failure|existing_target|unknown_version))$'`。Evidence: E/task-20/。
   - Commit: 是；`feat(application): add component sessions and typed recordings`。
 
-- [ ] 21. 增加 CLI 配置、回放与可比较报告
+- [~] 21. 增加 CLI 配置、回放与可比较报告
+  - Gap：blocked by 20（根阻塞 13）。
   - Recommended task executor category: unspecified-high；cpp-implementer，高推理。
   - Closes: GAP-6。依赖：20。范围：src/headless.cpp、src/experiment_report.cpp、组件配置适配器/测试、tools/mcp_lab/csv-layouts.json。
   - References: src/headless.cpp:158–201；tests/dynamic_cli_test.cmake；tests/experiment_report_tests.cpp；docs/requirements/REQ-022.md、REQ-023.md。
@@ -372,7 +381,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_cli\.(run|unicode|replay|paired_report)$'`，由 CMake 脚本实际启动 vehicle_cli。QA failure: `TC '^component_cli\.(unknown_option|invalid_config|incompatible_report|failed_output|tampered_replay)$'`；继续跑 `TC '^(report\.|paired\.cli|dynamic_cli\.)'`。Evidence: E/task-21/。
   - Commit: 是；`feat(cli): run replay and report component experiments`。
 
-- [ ] 22. 在现有 Qt 工作台开放有边界的组件编辑
+- [~] 22. 在现有 Qt 工作台开放有边界的组件编辑
+  - Gap：blocked by 18、20（根阻塞 13）。
   - Recommended task executor category: visual-engineering；cpp-implementer，高推理，沿用 Qt 布局/设计规范。
   - Closes: GAP-3、GAP-6。依赖：18、20。范围：现有 desktop/workbench、组件配置编辑与直接 Qt 测试；不启用未授权新设计角色。
   - References: src/desktop.cpp:2704,2725,2883；tests/desktop_workbench_tests.cpp；tests/desktop_workbench_test.cmake；docs/requirements/REQ-034.md。
@@ -381,7 +391,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^desktop\.component_(edit|run|reset|export|cli_parity)$'`，并运行 `TC '^desktop\.(workbench|workbench_native|ui_layout.*)$'`；保存真实 Windows 窗口操作前后截图。QA failure: 新增 `TC '^desktop\.component_(missing_data|domain_failure|frozen_edit|late_reset)$'`；确认失败状态和旧 run 身份不会混合。Evidence: E/task-22/。
   - Commit: 是；`feat(ui): expose reproducible component tuning experiments`。
 
-- [ ] 23. 建立动力/姿态调参场景与敏感性比较
+- [~] 23. 建立动力/姿态调参场景与敏感性比较
+  - Gap：blocked by 16、21、22（根阻塞 13）。
   - Recommended task executor category: unspecified-high；physics-architect 冻结指标，cpp-implementer 写场景工具，twin-validation-pm 解释结果，高推理。
   - Closes: GAP-4、GAP-6。依赖：7、16、21、22。新增范围：tools/component_scenarios/、tests/component_scenarios_tests.cpp 或标准库工具测试；小型 assumed 配置，不提交第三方原图。
   - References: tools/simulation_data/ride.py、tools/simulation_data/powertrain.py；src/paired_experiment.cpp；docs/requirements/REQ-022.md；任务 7、12、15–16。
@@ -390,7 +401,8 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_scenarios\.(baseline_equal|one_factor|power_attitude|refinement|tradeoff_report)$'`，CLI 真实生成新输出并复算。QA failure: `TC '^component_scenarios\.(mixed_inputs|domain_exit|holdout_leak|false_improvement)$'`，故意混改共同输入/把标定数据放验证组必须拒绝。Evidence: E/task-23/。
   - Commit: 是；`feat(experiments): compare component effects with frozen metrics`。
 
-- [ ] 24. 检查长运行、资源所有权与输入边界
+- [~] 24. 检查长运行、资源所有权与输入边界
+  - Gap：blocked by 20–23（根阻塞 13）。
   - Recommended task executor category: deep-low；cpp-implementer 修复、build-runner 测量，高推理/低推理按角色。
   - Closes: GAP-6、GAP-7。依赖：20–23。范围：此次新增 core/application/adapter 路径与直接测试；复用 vehicle_common，不做无关全库重构。
   - References: include/vehicle/common/；src/common/；tests/common_tests.cpp；tests/engineering_hardening_tests.cpp；src/desktop.cpp 的 worker 生命周期。
