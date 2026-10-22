@@ -42,6 +42,7 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QSignalBlocker>
+#include <QShortcut>
 #include <QSlider>
 #include <QSurfaceFormat>
 #include <QSplitter>
@@ -741,14 +742,13 @@ class MainWindow : public QMainWindow {
         auto* step = stepButton_ = new QPushButton(QStringLiteral("单步 1 ms"));
         auto* reset = resetButton_ = new QPushButton(QStringLiteral("应用 / 重置"));
         auto* save = saveButton_ = new QPushButton(QStringLiteral("导出 CSV"));
-        auto* actions = new QHBoxLayout;
-        actions->setSpacing(8);
         start->setObjectName("primaryAction");
         for (auto* button : {start, pause, step, reset, save}) {
             button->setMinimumHeight(42);
-            actions->addWidget(button);
         }
-        layout->addLayout(actions);
+        auto* actions = new vehicle::desktop::ActionBar({start, pause, step, reset, save});
+        actions->setObjectName("experimentActions");
+        layout->addWidget(actions);
         auto* transfer = new QGroupBox(QStringLiteral("比较与报告"));
         auto* transferLayout = new QVBoxLayout(transfer);
         comparisonContext_ = new QLabel;
@@ -1349,6 +1349,38 @@ class MainWindow : public QMainWindow {
         });
         connect(model_, &QComboBox::currentIndexChanged, this, [this] { updateModelControls(); });
         connect(powertrain_, &QComboBox::currentIndexChanged, this, [this] { updateModelControls(); });
+        for (int page = configPage; page <= evidencePage; ++page) {
+            auto* shortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(page + 1)), this);
+            shortcut->setAutoRepeat(false);
+            connect(shortcut, &QShortcut::activated, this, [this, page] {
+                panelToggle_->setChecked(true);
+                sidePanel_->setCurrentIndex(page);
+                sidePanel_->setFocus(Qt::ShortcutFocusReason);
+            });
+        }
+        auto* searchShortcut = new QShortcut(QKeySequence::Find, this);
+        searchShortcut->setAutoRepeat(false);
+        connect(searchShortcut, &QShortcut::activated, this, [this] {
+            panelToggle_->setChecked(true);
+            sidePanel_->setCurrentIndex(configPage);
+            if (parameterSearch_->isEnabled()) {
+                parameterSearch_->setFocus(Qt::ShortcutFocusReason);
+                parameterSearch_->selectAll();
+            } else {
+                notice_->setText(QStringLiteral("当前参数被冻结或来自导入配置。演示参数需先暂停并重置；动态配置请查看证据页。"));
+                notice_->show();
+            }
+        });
+        auto* shortcutsHelp = new QPushButton(QStringLiteral("键盘"));
+        shortcutsHelp->setObjectName("workbenchKeyboardHelp");
+        summaryRow->insertWidget(1, shortcutsHelp);
+        connect(shortcutsHelp, &QPushButton::clicked, this, [this] {
+            QMessageBox::information(this, QStringLiteral("工作台键盘操作"),
+                QStringLiteral("Ctrl+1 配置 · Ctrl+2 视图 · Ctrl+3 结果 · Ctrl+4 证据\n"
+                               "Ctrl+F 搜索参数；Tab / Shift+Tab 移动焦点；Enter 确认数值草稿。\n"
+                               "仅视口获焦时：1–6 视角，方向键旋转，+/− 缩放，R/Home 相机复位，F1 视口帮助。\n"
+                               "没有全局运行/重置快捷键，避免编辑数值时误启动实验。相机复位不重置实验。"));
+        });
         updateModelControls();
         wall_.start();
         resetSession();

@@ -5,13 +5,60 @@
 #include <QDoubleSpinBox>
 #include <QComboBox>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QLabel>
+#include <QPushButton>
+#include <QResizeEvent>
 #include <QPointer>
 #include <QSignalBlocker>
 #include <QVariant>
 #include <vector>
+#include <algorithm>
 
 namespace vehicle::desktop {
+class ActionBar : public QWidget {
+  public:
+    explicit ActionBar(const std::vector<QPushButton*>& buttons, QWidget* parent = nullptr)
+        : QWidget(parent), buttons_(buttons), layout_(new QGridLayout(this)) {
+        layout_->setContentsMargins(0, 0, 0, 0);
+        layout_->setSpacing(8);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        reflow();
+    }
+    int columns() const { return columns_; }
+
+  protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QWidget::resizeEvent(event);
+        reflow();
+    }
+    bool event(QEvent* event) override {
+        if (event->type() == QEvent::LayoutRequest)
+            reflow();
+        return QWidget::event(event);
+    }
+
+  private:
+    void reflow() {
+        int buttonWidth = 1;
+        for (auto* button : buttons_)
+            buttonWidth = std::max(buttonWidth, button->sizeHint().width());
+        const int next = std::clamp((width() + 8) / (buttonWidth + 8), 1, std::max(1, static_cast<int>(buttons_.size())));
+        if (next == columns_)
+            return;
+        while (auto* item = layout_->takeAt(0))
+            delete item; // Layout items only; parented buttons keep identity/connections.
+        for (int column = 0; column < static_cast<int>(buttons_.size()); ++column)
+            layout_->setColumnStretch(column, column < next ? 1 : 0);
+        columns_ = next;
+        for (int i = 0; i < static_cast<int>(buttons_.size()); ++i)
+            layout_->addWidget(buttons_[i], i / columns_, i % columns_);
+    }
+    std::vector<QPushButton*> buttons_;
+    QGridLayout* layout_;
+    int columns_ = 0;
+};
+
 struct ActionAvailability {
     bool advance, pause, reset, save, edit;
 };

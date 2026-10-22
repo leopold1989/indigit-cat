@@ -70,6 +70,19 @@ int main(int argc, char** argv) {
         require(!vehicle::desktop::actionAvailability(RunStatus::Paused, true, true, false).save, "dynamic partial export blocked");
         require(!vehicle::desktop::actionAvailability(RunStatus::Completed, true, true, false).save, "dynamic incomplete recording blocked");
         require(vehicle::desktop::actionAvailability(RunStatus::Completed, true, true, true).save, "dynamic complete recording export");
+        std::vector<QPushButton*> buttons;
+        for (int i = 0; i < 5; ++i)
+            buttons.push_back(new QPushButton(QStringLiteral("Experiment action %1").arg(i)));
+        vehicle::desktop::ActionBar actions(buttons);
+        actions.resize(420, 180);
+        actions.show();
+        QApplication::processEvents();
+        require(actions.columns() < 5, "narrow action row must wrap");
+        const int narrowColumns = actions.columns();
+        actions.resize(1600, 180);
+        QApplication::processEvents();
+        require(actions.columns() == 5 && actions.columns() > narrowColumns, "wide action row uses all columns");
+        require(actions.findChildren<QPushButton*>().size() == 5, "reflow preserves buttons and ownership");
         std::cout << "workbench widget behavior passed\n";
         return 0;
     } catch (const std::exception& error) {
