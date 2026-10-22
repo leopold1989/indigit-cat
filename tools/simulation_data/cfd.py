@@ -7,6 +7,7 @@ import re
 import shutil
 import statistics
 import subprocess
+import tempfile
 
 from .common import Package, PLATFORM, digest, finite
 from .cfd_mesh import block_faces, make_case, mesh_description
@@ -153,9 +154,20 @@ def collect_case(root):
         raise ValueError("case output checksum mismatch")
     if any(actual.get(name) != value for name,value in receipt["input_sha256"].items()):
         raise ValueError("case inputs changed during solve")
+    # Bind the receipt to the frozen matrix, not just to its own claimed inputs.
+    # Regeneration checks every dictionary and initial field as well as case.json.
+    expected = next((row for row in cases() if row[0] == root.name), None)
+    if expected is None:
+        raise ValueError("unknown frozen case identifier")
+    with tempfile.TemporaryDirectory(prefix="req033-input-check-") as td:
+        frozen = Path(td)/root.name
+        config = make_case(frozen, *expected[1:])
+        expected_inputs = {p.relative_to(frozen).as_posix(): digest(p)
+                           for p in frozen.rglob("*") if p.is_file()}
+    if receipt["input_sha256"] != expected_inputs:
+        raise ValueError("receipt inputs do not match frozen case dictionaries")
     if "Mesh OK" not in (root/"log.checkMesh").read_text(encoding="utf-8"):
         raise ValueError("checkMesh failed")
-    config = json.loads((root/"case.json").read_text(encoding="utf-8"))
     force_root = root/"postProcessing/forces/0"
     if (force_root/"forces.dat").exists():
         loads = parse_forces(force_root/"forces.dat")

@@ -1,6 +1,7 @@
 """Topology, full-wrench parsing and fail-closed CFD collection tests."""
 from collections import Counter
 import importlib
+import json
 import math
 from pathlib import Path
 import tempfile
@@ -83,6 +84,39 @@ class CFDTests(unittest.TestCase):
         with patch.object(self.c.subprocess, "run", return_value=raw) as command:
             self.assertEqual(self.c.wsl_path(Path("case")), "/mnt/c/work/case")
         self.assertNotIn("encoding", command.call_args.kwargs)
+
+    def test_collection_rejects_self_consistent_but_wrong_frozen_inputs(self):
+        # A self-consistent receipt is not proof of the declared campaign identity.
+        target = self.c.cases()[0]
+        for change in ("renamed_coarse", "velocity", "solver_dictionary", "unknown_name"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as td:
+                root = Path(td)/("unknown" if change == "unknown_name" else target[0])
+                params = list(target[1:])
+                if change == "renamed_coarse":
+                    params[-1] = 1.
+                self.c.make_case(root, *params)
+                if change in ("velocity", "solver_dictionary"):
+                    path = root/("0/U" if change == "velocity" else "system/controlDict")
+                    path.write_text(path.read_text(encoding="ascii")+"\n// changed input\n", encoding="ascii")
+                inputs = {p.relative_to(root).as_posix(): self.c.digest(p)
+                          for p in root.rglob("*") if p.is_file()}
+                (root/"log.checkMesh").write_text("Mesh OK\n", encoding="ascii")
+                (root/"log.simpleFoam").write_text("\n".join(
+                    f"Solving for {name}, Initial residual = 0.01, Final residual = 0.001"
+                    for name in ("p", "Ux", "Uy", "Uz", "k", "omega")), encoding="ascii")
+                receipt = {"status": "complete", "openfoam_package": "1912.200626-1",
+                           "steps": [{"name": name, "exit": 0} for name in
+                                     ("blockMesh", "checkMesh", "simpleFoam", "postProcess")],
+                           "input_sha256": inputs, "wall_s": 1., "peak_child_rss_KiB": 1,
+                           "output_sha256": {p.relative_to(root).as_posix(): self.c.digest(p)
+                                             for p in root.rglob("*") if p.is_file()}}
+                (root/"receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+                history = [[float(i), 1., 1., 1.] for i in range(1, 1001)]
+                with patch.object(self.c, "component_history", return_value=history), \
+                     patch.object(self.c, "read_internal_field",
+                                  side_effect=lambda p, w, n: [(1., 1., 1.)] if w == 3 else [1.]):
+                    with self.assertRaisesRegex(ValueError, "frozen case"):
+                        self.c.collect_case(root)
 
 
 if __name__ == "__main__":

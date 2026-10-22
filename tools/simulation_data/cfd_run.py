@@ -34,11 +34,25 @@ def inventory(root):
 
 
 def run_case(root):
+    def cancel(signum, frame):
+        # Repeated soft cancellation must not interrupt owned-child cleanup.
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        raise InterruptedError("SIGTERM requested")
+
+    previous = signal.signal(signal.SIGTERM, cancel)
+    try:
+        return _run_case(root)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def _run_case(root):
     root = Path(root).resolve(strict=True)
     if (root/"receipt.json").exists() or (root/"log.blockMesh").exists():
         raise ValueError("case already executed; prepare a new directory")
     receipt = {"status": "failed", "steps": [], "cores": 1,
-               "helper_python": platform.python_version(), "input_sha256": inventory(root)}
+               "helper_python": platform.python_version(), "helper_sha256": sha(__file__),
+               "input_sha256": inventory(root)}
     env = dict(os.environ, WM_PROJECT_DIR="/usr/share/openfoam", FOAM_ETC="/usr/share/openfoam/etc",
                OMP_NUM_THREADS="1", WM_PROJECT_VERSION="v1912")
     started = time.monotonic()
@@ -81,6 +95,7 @@ def run_case(root):
                 raise ValueError("mesh quality gate failed")
         receipt["status"] = "complete"
     except BaseException as error:
+        receipt["status"] = "failed"
         receipt["error"] = str(error)
         raise
     finally:
