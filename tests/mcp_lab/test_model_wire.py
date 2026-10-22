@@ -113,7 +113,7 @@ class ModelWireTests(unittest.TestCase):
             source = encoded()['scenarios'][0]
             item = {name: source[name] for name in ('modelMode', 'powertrain', 'applicableIdentity',
                                                     'parameters', 'checks', 'parentCaseIds')}
-            item.update(challengeId=source['caseId'], rationale='bounded duplicate rejection')
+            item.update(challengeId=source['caseId'], rationale='bounded duplicate rejection', templateId=None)
             if key == 'sourceBasis':
                 item['parameters']['brake'][key] *= 2
             elif key == 'checks':

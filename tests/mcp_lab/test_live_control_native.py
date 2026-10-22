@@ -11,4 +11,4 @@ class ControlNativeTests(unittest.TestCase):
         self.assertEqual(value['nativeToolEvents'], [])
         self.assertEqual(value['transport']['encodedRawSha256'], value['transport']['releasedSha256'])
         self.assertEqual(value['transport']['firstHopDispatches'], 1)
-        self.assertEqual(value['wireConversion']['wireSchemaVersion'], 'model-wire-nullable-2')
+        self.assertEqual(value['wireConversion']['wireSchemaVersion'], 'model-wire-nullable-3')

@@ -53,6 +53,8 @@ def native_call(spec, *, template=None):
     if wire_mode:
         collection = 'scenarios' if stage == 'propose' else 'challenges'
         for item in model_document[collection]:
+            if stage == 'challenge':
+                item.setdefault('templateId', None)
             for name in PARAMETERS:
                 item['parameters'].setdefault(name, None)
     response_body = sse(events(canonical(model_document).decode().strip()))

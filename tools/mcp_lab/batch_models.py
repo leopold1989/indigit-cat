@@ -52,7 +52,7 @@ def fixture_output(context: Document) -> JsonObject:
                 item['seed'] = data['common']['seed']
                 if role == 'B':
                     item = {key: value for key, value in item.items() if key in {
-                        'modelMode', 'powertrain', 'applicableIdentity', 'parameters', 'checks', 'parentCaseIds', 'caseId'}}
+                        'modelMode', 'powertrain', 'applicableIdentity', 'parameters', 'checks', 'parentCaseIds', 'caseId', 'templateId'}}
                     item['challengeId'] = item.pop('caseId')
                     item['rationale'] = 'Offline fixture: independently exercise registered checks; unvalidated'
                 cases.append(item)

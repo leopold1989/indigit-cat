@@ -104,6 +104,9 @@ def schemas() -> dict[str, JsonObject]:
                     "extended-electric", "extended-combustion", "d1", "d2"]}})
     challenge_item = obj({k: v for k, v in context.items() if k not in {"campaignId", "seed", "purpose", "sourceBasis"}} | {
         "challengeId": UUID, "rationale": TEXT})
+    # Optional only for legacy/extended compatibility. Dynamic challenges must
+    # select d1/d2 explicitly; contracts.parse enforces the mode binding.
+    challenge_item['properties']['templateId'] = scenario['properties']['templateId']
     challenge = obj({"campaignId": UUID, "batchNo": COUNT, "role": {"const": "B"}, "seed": SEED,
                      "purpose": TEXT, "sourceBasis": array(ref("Source"), minItems=1),
                      "challenges": array(challenge_item, maxItems=20)})
