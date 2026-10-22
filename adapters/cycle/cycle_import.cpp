@@ -1,5 +1,6 @@
 #include "cycle_import.hpp"
-#include "vehicle/manifest.hpp"
+#include "vehicle/common/sha256.hpp"
+#include "vehicle/common/io.hpp"
 
 #include <array>
 #include <charconv>
@@ -139,16 +140,8 @@ SpeedTrace parseCycle(std::string_view text) {
 }
 
 ImportedCycle importCycle(const std::filesystem::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in)
-        throw std::runtime_error("cycle import: cannot open file");
-    std::string bytes;
-    std::array<char, 65536> buffer{};
-    while (in.read(buffer.data(), static_cast<std::streamsize>(buffer.size())) || in.gcount() > 0)
-        bytes.append(buffer.data(), static_cast<std::size_t>(in.gcount()));
-    if (in.bad() || !in.eof())
-        throw std::runtime_error("cycle import: read failure");
-    return {parseCycle(bytes), vehicle::app::sha256(bytes)};
+    const auto bytes = common::readFileBounded(path, common::tableByteLimit);
+    return {parseCycle(bytes), common::sha256(bytes)};
 }
 
 } // namespace vehicle::cycle

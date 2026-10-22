@@ -1,4 +1,6 @@
 #include "vehicle/dynamic_recording.hpp"
+#include "vehicle/common/io.hpp"
+#include "recording_limits.hpp"
 #include "dynamic_config.hpp"
 #include <algorithm>
 #include <chrono>
@@ -22,20 +24,14 @@ fs::path path(const std::string& s) {
     return fs::path(std::u8string(s.begin(), s.end()));
 }
 std::string read(const fs::path& p) {
-    std::ifstream f(p, std::ios::binary);
-    if (!f)
-        throw std::runtime_error("Cannot open " + utf8(p));
-    std::string s((std::istreambuf_iterator<char>(f)), {});
-    if (f.bad())
-        throw std::runtime_error("Read failed: " + utf8(p));
-    return s;
+    return common::readFileBounded(p, common::metadataByteLimit);
 }
-void write(const fs::path& p, const std::string& text, std::vector<fs::path>* owned = nullptr) {
+void write(const fs::path& p, const std::string& text, common::ScratchDirectory* owned = nullptr) {
     std::ofstream f;
     f.exceptions(std::ios::failbit | std::ios::badbit);
-    f.open(p, std::ios::binary | std::ios::trunc);
     if (owned)
-        owned->push_back(p);
+        (void)owned->file(utf8(p.filename()));
+    f.open(p, std::ios::binary | std::ios::trunc);
     f.write(text.data(), static_cast<std::streamsize>(text.size()));
     f.flush();
     f.close();
@@ -349,7 +345,7 @@ struct Table {
     std::vector<std::vector<std::string>> rows;
 };
 Table table(const fs::path& p) {
-    auto bytes = read(p);
+    auto bytes = common::readFileBounded(p, common::tableByteLimit, common::csvLineByteLimit);
     std::istringstream pre(bytes);
     Table t;
     require(bool(std::getline(pre, t.descriptor)) && bool(std::getline(pre, t.configuration)), "missing CSV preamble");
@@ -372,12 +368,14 @@ Table table(const fs::path& p) {
             } else
                 cell += c;
         } else if (c == ',' || c == '\n') {
+            require(row.size() < columns().size(), "CSV column limit exceeded");
             row.push_back(cell);
             cell.clear();
             start = true;
             closed = false;
             if (c == '\n') {
-                records.push_back(row);
+                require(records.size() <= common::replayRowLimit, "CSV replay row limit exceeded");
+                records.push_back(std::move(row));
                 row.clear();
             }
         } else if (start && c == '"') {
@@ -441,7 +439,7 @@ PreparedDynamicRun prepareDynamic(const fs::path& input) {
 }
 struct DynamicRecorder {
     static RunSummary run(PreparedDynamicRun& prepared, const fs::path& output, const testing::DynamicIoHook& hook, bool seal,
-                          std::vector<fs::path>* owned = nullptr, DynamicEntryPoint entry = DynamicEntryPoint::Cli,
+                          common::ScratchDirectory* owned = nullptr, DynamicEntryPoint entry = DynamicEntryPoint::Cli,
                           const std::vector<ExtendedSnapshot>* journal = nullptr) {
         require(bool(prepared.impl_) && (journal || !prepared.impl_->used), "preparation already consumed/moved");
         require(entry == DynamicEntryPoint::Cli || entry == DynamicEntryPoint::Desktop, "unknown entry point");
@@ -476,6 +474,16 @@ struct DynamicRecorder {
             require(!present(target), "refusing existing recording artifact: " + utf8(target));
         }
         bool acquired = false;
+        struct Unlock {
+            const fs::path& p;
+            const bool& acquired;
+            ~Unlock() {
+                if (acquired) {
+                    std::error_code ec;
+                    fs::remove(p, ec);
+                }
+            }
+        } unlock{lock, acquired}; // no allocating copy after ownership acquisition
         try {
             acquired = fs::create_directory(lock);
         } catch (const std::exception& original) {
@@ -499,13 +507,6 @@ struct DynamicRecorder {
             throw std::runtime_error("dynamic recording lock failed: " + std::string(original.what()));
         }
         require(acquired, "cannot acquire recording lock; another owner won the reservation");
-        struct Unlock {
-            fs::path p;
-            ~Unlock() {
-                std::error_code ec;
-                fs::remove(p, ec);
-            }
-        } unlock{lock};
         // Recheck after reservation: a previous owner may have finished or
         // failed between the optimistic preflight and create_directory.
         for (const auto& target : {csv, partial, manifest, manifestPartial, failure})
@@ -516,9 +517,9 @@ struct DynamicRecorder {
         auto invoke = [&](Phase phase) { if (hook) hook(phase,available(current()).generation); };
         try {
             stream.exceptions(std::ios::failbit | std::ios::badbit);
-            stream.open(partial, std::ios::binary | std::ios::trunc);
             if (owned)
-                owned->push_back(partial);
+                (void)owned->file(utf8(partial.filename()));
+            stream.open(partial, std::ios::binary | std::ios::trunc);
             stream << "# descriptor=" << io::compact(entry == DynamicEntryPoint::Cli ? p.description : descriptor(p.id, current(), entry)) << "\n# configuration=" << p.id.canonical.substr(0, p.id.canonical.size() - 1) << '\n';
             std::vector<std::string> header;
             for (const auto& c : columns())
@@ -564,9 +565,9 @@ struct DynamicRecorder {
                 write(manifestPartial, io::compact(m) + "\n");
             }
             require(!present(csv), "CSV appeared during recording");
-            fs::rename(partial, csv);
             if (owned)
-                *std::find(owned->begin(), owned->end(), partial) = csv;
+                (void)owned->file(utf8(csv.filename()));
+            fs::rename(partial, csv);
             if (seal) {
                 invoke(Phase::ManifestPublish);
                 require(!present(manifest), "manifest appeared during recording");
@@ -717,6 +718,7 @@ ReplayResult replayDynamic(const fs::path& manifestPath) {
     validateManifest(m);
     ReplayResult result;
     const auto csv = manifestPath.parent_path() / path(m.at("csv_file").str());
+    require(fs::file_size(csv) <= common::tableByteLimit, "CSV replay byte limit exceeded");
     result.hashMatches = fs::file_size(csv) == m.at("csv_bytes").uint64() && sha256File(csv) == m.at("csv_sha256").str();
     if (!result.hashMatches)
         return result;
@@ -735,30 +737,14 @@ ReplayResult replayDynamic(const fs::path& manifestPath) {
                 embedded.size() == m.at("dynamic_config_canonical_bytes").uint64(),
             "canonical hash/bytes mismatch");
     require(io::compact(io::encodeConfig(io::decodeConfig(io::parse(embedded)))) + "\n" == embedded, "noncanonical snapshot");
-    fs::path directory;
-    for (unsigned i = 0; i < 100; ++i) {
-        auto candidate = fs::temp_directory_path() / ("vehicle-dynamic-replay-" +
-                                                      std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" + std::to_string(i));
-        if (fs::create_directory(candidate)) {
-            directory = candidate;
-            break;
-        }
-    }
-    require(!directory.empty(), "cannot own replay scratch directory");
-    const auto temporary = directory / "recomputed.csv";
-    struct Cleanup {
-        fs::path dir;
-        std::vector<fs::path> files;
-        ~Cleanup() {
-            std::error_code ec;
-            for (const auto& p : files)
-                fs::remove(p, ec);
-            fs::remove(dir, ec); // no remove_all: foreign content is never deleted
-        }
-    } cleanup{directory, {}};
-    cleanup.files.reserve(3);
-    DynamicRecorder::run(prepared, temporary, {}, false, &cleanup.files, entry); // same writer, no completed manifest
-    const auto original = table(csv), recomputed = table(temporary);
+    const auto original = table(csv);
+    const auto& config = prepared.configuration().chassis.base;
+    checkReplayBudget(config.durationS, config.stepS, original.rows.size());
+    require(original.rows.size() == m.at("csv_rows").uint64(), "CSV manifest row count mismatch");
+    common::ScratchDirectory scratch;
+    const auto temporary = scratch.path() / "recomputed.csv";
+    DynamicRecorder::run(prepared, temporary, {}, false, &scratch, entry); // same writer, no completed manifest
+    const auto recomputed = table(temporary);
     result.rows = original.rows.size();
     result.structureMatches = original.descriptor == recomputed.descriptor && original.configuration == recomputed.configuration &&
                               original.rows.size() == recomputed.rows.size() && original.rows.size() == m.at("csv_rows").uint64();

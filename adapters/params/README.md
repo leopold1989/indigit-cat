@@ -1,7 +1,7 @@
 # 基线参数适配器
 
 `vehicle_baseline_params` 是仅用标准库的 C++20 文件适配器；直接链接 `vehicle_application`，传递依赖 `vehicle_core`，
-复用 `vehicle::app::sha256`，不要求 Qt。
+复用 `vehicle_common` 的 `vehicle::common::sha256`，不依赖 application 或 Qt。
 
 - 文件以 `schema=vehicle-baseline-params-1`、`vehicle`、`market`、`model_year`、
   `identity_source` 五个非空 `key=value` 头字段开始，空行后为 TSV：

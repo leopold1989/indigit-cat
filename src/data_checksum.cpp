@@ -1,4 +1,4 @@
-#include "vehicle/manifest.hpp"
+#include "vehicle/common/sha256.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -60,7 +60,7 @@ bool checkManifest(const fs::path& manifest, std::size_t& entries) {
             auto expected = line.substr(0, 64);
             std::transform(expected.begin(), expected.end(), expected.begin(),
                            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            if (vehicle::app::sha256File(file) != expected)
+            if (vehicle::common::sha256File(file) != expected)
                 throw std::runtime_error("SHA256 mismatch");
             std::cout << display(file) << ": OK\n";
         } catch (const std::exception& error) {

@@ -1,5 +1,5 @@
 #include "../adapters/params/baseline_params.hpp"
-#include "vehicle/manifest.hpp"
+#include "vehicle/common/sha256.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -100,8 +100,8 @@ void baselineFilesValid() {
     require(tesla.entries.front().name == "drive" && tesla.entries.back().name == "motor_peak_torque" &&
                 bmw.entries.back().name == "torque_curve",
             "file order preserved");
-    require(tesla.fileSha256 == vehicle::app::sha256File(teslaPath) &&
-                bmw.fileSha256 == vehicle::app::sha256File(bmwPath),
+    require(tesla.fileSha256 == vehicle::common::sha256File(teslaPath) &&
+                bmw.fileSha256 == vehicle::common::sha256File(bmwPath),
             "hash includes original file bytes");
     for (const auto* params : {&tesla, &bmw}) {
         const auto id = params == &tesla ? "47909" : "46656";
@@ -138,14 +138,14 @@ void baselineFilesValid() {
         near(parsed, label, 25);
     }
     require(parsed.provenanceSummary().at("missing") == 0, "no artificial missing entries");
-    require(parsed.fileSha256 == vehicle::app::sha256(text), "parser hashes input");
+    require(parsed.fileSha256 == vehicle::common::sha256(text), "parser hashes input");
     const auto commented = parseBaselineParams("# header comment\n" + text + "# trailing comment\n");
     require(commented.entries.size() == parsed.entries.size() && commented.fileSha256 != parsed.fileSha256,
             "comments ignored as rows but included in hash");
     std::string crlf;
     for (const char c : text)
         crlf += c == '\n' ? "\r\n" : std::string(1, c);
-    require(parseBaselineParams(crlf).fileSha256 == vehicle::app::sha256(crlf), "CRLF hash uses original bytes");
+    require(parseBaselineParams(crlf).fileSha256 == vehicle::common::sha256(crlf), "CRLF hash uses original bytes");
 }
 
 void rejectMissingProvenance() {

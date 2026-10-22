@@ -1,5 +1,6 @@
 #include "baseline_params.hpp"
-#include "vehicle/manifest.hpp"
+#include "vehicle/common/sha256.hpp"
+#include "vehicle/common/io.hpp"
 
 #include <algorithm>
 #include <array>
@@ -196,21 +197,12 @@ BaselineParams parseBaselineParams(std::string_view text) {
     result.vehicle = headers.at("vehicle");
     result.market = headers.at("market");
     result.identitySource = headers.at("identity_source");
-    result.fileSha256 = vehicle::app::sha256(text);
+    result.fileSha256 = common::sha256(text);
     return result;
 }
 
 BaselineParams loadBaselineParams(const std::filesystem::path& path) {
-    std::ifstream input(path, std::ios::binary);
-    if (!input)
-        throw std::runtime_error("cannot open baseline parameters: " + path.string());
-    std::string bytes;
-    std::array<char, 8192> buffer{};
-    while (input.read(buffer.data(), buffer.size()) || input.gcount() > 0)
-        bytes.append(buffer.data(), static_cast<std::size_t>(input.gcount()));
-    if (!input.eof() || input.bad())
-        throw std::runtime_error("cannot read baseline parameters: " + path.string());
-    return parseBaselineParams(bytes);
+    return parseBaselineParams(common::readFileBounded(path, common::metadataByteLimit));
 }
 
 } // namespace vehicle::params

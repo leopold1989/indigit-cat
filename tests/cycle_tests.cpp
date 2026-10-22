@@ -1,5 +1,5 @@
 #include "../adapters/cycle/cycle_import.hpp"
-#include "vehicle/manifest.hpp"
+#include "vehicle/common/sha256.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -195,8 +195,8 @@ void importRejects() {
     const auto imported = importCycle(VEHICLE_CYCLE_SAMPLE);
     std::ifstream in(VEHICLE_CYCLE_SAMPLE, std::ios::binary);
     const std::string bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    require(imported.fileSha256 == vehicle::app::sha256(bytes), "hash covers original fixture bytes");
-    require(imported.fileSha256 != vehicle::app::sha256(bytes + "\r\n"), "hash retains line endings");
+    require(imported.fileSha256 == vehicle::common::sha256(bytes), "hash covers original fixture bytes");
+    require(imported.fileSha256 != vehicle::common::sha256(bytes + "\r\n"), "hash retains line endings");
     near(imported.trace.speedMps[0], 4.4704, "file import converts speed");
     throws<std::runtime_error>(
         [] { importCycle(std::filesystem::path(VEHICLE_CYCLE_SAMPLE) / "missing-cycle.txt"); },

@@ -1,4 +1,5 @@
 #include "aero_import.hpp"
+#include "vehicle/common/io.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -142,6 +143,11 @@ AeroMap parseAeroMap(std::string_view text) {
     const std::size_t ns = m.speedAxisMps.size(), nb = m.betaAxisRad.size(), nh = m.rideHeightAxisM.size();
     if (ns < 2 || nb < 2 || nh < 2)
         reject("each axis needs at least two nodes");
+    // Validate against the rows actually supplied before multiplying dimensions
+    // or allocating. A tiny incomplete file must not request a huge dense grid.
+    const auto supplied = rows.size() - 1;
+    if (ns > supplied / nb || ns * nb > supplied / nh || ns * nb * nh != supplied)
+        reject("incomplete table grid or excess rows");
     const auto index = [](const std::vector<double>& axis, double x, const char* name) {
         for (std::size_t i = 0; i < axis.size(); ++i)
             if (axis[i] == x)
@@ -202,12 +208,7 @@ AeroMap importAeroMap(const std::filesystem::path& path) {
 AeroMap importAeroMap(const std::filesystem::path& path, std::string& rawBytes) {
     const auto utf8 = path.u8string();
     const std::string name(utf8.begin(), utf8.end());
-    std::ifstream in(path, std::ios::binary);
-    if (!in)
-        throw std::runtime_error("aeromap import: cannot open file " + name);
-    const std::string bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    if (in.bad())
-        throw std::runtime_error("aeromap import: read failure " + name);
+    const auto bytes = common::readFileBounded(path, common::tableByteLimit);
     AeroMap map;
     try {
         map = parseAeroMap(bytes);

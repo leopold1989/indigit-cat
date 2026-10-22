@@ -1,4 +1,7 @@
 #include "vehicle/manifest.hpp"
+#include "vehicle/common/io.hpp"
+#include "vehicle/common/sha256.hpp"
+#include "recording_limits.hpp"
 #include "vehicle/road.hpp"
 #include "vehicle/dynamic_recording.hpp"
 #include "strict_json.hpp"
@@ -22,14 +25,8 @@
 namespace vehicle::app {
 namespace {
 
-std::string pathUtf8(const std::filesystem::path& path) {
-    const auto text = path.u8string();
-    return std::string(text.begin(), text.end());
-}
-
-std::filesystem::path utf8Path(const std::string& text) {
-    return std::filesystem::path(std::u8string(text.begin(), text.end()));
-}
+using common::pathUtf8;
+using common::utf8Path;
 
 double number(const std::string& option, const std::string& value) {
     std::size_t consumed = 0;
@@ -103,82 +100,6 @@ void checkEvents(const std::vector<AuditEvent>& events) {
         lastStep = event.acceptedStep;
     }
 }
-
-// --- SHA-256 (FIPS 180-4) ---
-constexpr std::array<std::uint32_t, 64> k{
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
-
-class Sha256 {
-  public:
-    void update(const unsigned char* data, std::size_t size) {
-        for (std::size_t i = 0; i < size; ++i) {
-            block_[used_++] = data[i];
-            if (used_ == 64) {
-                compress();
-                used_ = 0;
-            }
-        }
-        bits_ += static_cast<std::uint64_t>(size) * 8;
-    }
-    std::string hex() {
-        const std::uint64_t bits = bits_;
-        const unsigned char pad = 0x80;
-        update(&pad, 1);
-        const unsigned char zero = 0;
-        while (used_ != 56)
-            update(&zero, 1);
-        for (int i = 7; i >= 0; --i)
-            block_[used_++] = static_cast<unsigned char>(bits >> (8 * i));
-        compress();
-        std::ostringstream out;
-        out.imbue(std::locale::classic());
-        for (const auto value : h_)
-            out << std::hex << std::setw(8) << std::setfill('0') << value;
-        return out.str();
-    }
-
-  private:
-    static std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
-    void compress() {
-        std::array<std::uint32_t, 64> w{};
-        for (int i = 0; i < 16; ++i)
-            w[i] = (std::uint32_t(block_[4 * i]) << 24) | (std::uint32_t(block_[4 * i + 1]) << 16) |
-                   (std::uint32_t(block_[4 * i + 2]) << 8) | std::uint32_t(block_[4 * i + 3]);
-        for (int i = 16; i < 64; ++i) {
-            const auto s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-            const auto s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-        }
-        auto [a, b, c, d, e, f, g, h] = h_;
-        for (int i = 0; i < 64; ++i) {
-            const auto t1 = h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i];
-            const auto t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
-            h = g;
-            g = f;
-            f = e;
-            e = d + t1;
-            d = c;
-            c = b;
-            b = a;
-            a = t1 + t2;
-        }
-        const std::array<std::uint32_t, 8> add{a, b, c, d, e, f, g, h};
-        for (int i = 0; i < 8; ++i)
-            h_[i] += add[i];
-    }
-    std::array<std::uint32_t, 8> h_{0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-                                    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-    std::array<unsigned char, 64> block_{};
-    std::size_t used_ = 0;
-    std::uint64_t bits_ = 0;
-};
 
 // --- Minimal JSON for the manifest's own flat format ---
 std::string quote(const std::string& text) {
@@ -286,9 +207,7 @@ struct CsvTable {
 };
 
 CsvTable readCsv(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    if (!stream)
-        throw std::runtime_error("Cannot open CSV " + pathUtf8(path));
+    std::istringstream stream(common::readFileBounded(path, common::tableByteLimit, common::csvLineByteLimit));
     CsvTable table;
     std::string line;
     bool haveColumns = false;
@@ -303,11 +222,17 @@ CsvTable readCsv(const std::filesystem::path& path) {
         }
         std::vector<std::string> cells;
         std::stringstream fields(line);
-        for (std::string cell; std::getline(fields, cell, ',');)
+        for (std::string cell; std::getline(fields, cell, ',');) {
+            if (cells.size() == common::replayColumnLimit)
+                throw std::runtime_error("CSV column limit exceeded");
             cells.push_back(cell);
+        }
         // getline does not emit the empty field after a final delimiter.
-        if (!line.empty() && line.back() == ',')
+        if (!line.empty() && line.back() == ',') {
+            if (cells.size() == common::replayColumnLimit)
+                throw std::runtime_error("CSV column limit exceeded");
             cells.emplace_back();
+        }
         if (!haveColumns) {
             table.columns = cells;
             haveColumns = true;
@@ -325,10 +250,12 @@ CsvTable readCsv(const std::filesystem::path& path) {
             }
             char* endPointer = nullptr;
             const double value = std::strtod(cell.c_str(), &endPointer);
-            if (*endPointer != '\0' || std::isnan(value))
+            if (endPointer != cell.data() + cell.size() || std::isnan(value))
                 throw std::runtime_error("Non-numeric CSV cell in " + pathUtf8(path));
             row.push_back(value);
         }
+        if (table.rows.size() == common::replayRowLimit)
+            throw std::runtime_error("CSV replay row limit exceeded");
         table.rows.push_back(std::move(row));
     }
     if (stream.bad() || !haveColumns)
@@ -582,24 +509,11 @@ RunSummary runToCsv(const RunRequest& request, const std::filesystem::path& csv)
 }
 
 std::string sha256(std::string_view bytes) {
-    Sha256 hash;
-    hash.update(reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size());
-    return hash.hex();
+    return common::sha256(bytes);
 }
 
 std::string sha256File(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    if (!stream)
-        throw std::runtime_error("Cannot open for hashing: " + pathUtf8(path));
-    Sha256 hash;
-    std::array<char, 65536> buffer{};
-    while (stream) {
-        stream.read(buffer.data(), buffer.size());
-        hash.update(reinterpret_cast<const unsigned char*>(buffer.data()), static_cast<std::size_t>(stream.gcount()));
-    }
-    if (stream.bad())
-        throw std::runtime_error("Read failed while hashing: " + pathUtf8(path));
-    return hash.hex();
+    return common::sha256File(path);
 }
 
 Manifest describe(const RunRequest& request, std::string entryPoint) {
@@ -716,12 +630,7 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
 }
 
 Manifest readManifest(const std::filesystem::path& path) {
-    std::ifstream stream(path, std::ios::binary);
-    if (!stream)
-        throw std::runtime_error("Cannot open manifest " + pathUtf8(path));
-    std::stringstream buffer;
-    buffer << stream.rdbuf();
-    JsonReader json(buffer.str());
+    JsonReader json(common::readFileBounded(path, common::metadataByteLimit));
     Manifest m;
     std::vector<std::string> seen;
     json.expect('{');
@@ -779,10 +688,13 @@ Manifest readManifest(const std::filesystem::path& path) {
             if (!m.aeromap)
                 m.aeromap.emplace();
             m.aeromap->rideHeightM = number(key, json.scalar());
-        } else if (key == "solver_threads")
-            m.solverThreads = static_cast<int>(number(key, json.scalar()));
-        else if (key == "csv_bytes")
-            m.csvBytes = static_cast<std::uint64_t>(number(key, json.scalar()));
+        } else if (key == "solver_threads") {
+            const auto count = stepCount(key, json.scalar());
+            if (count == 0 || count > static_cast<std::uint64_t>(std::numeric_limits<int>::max()))
+                json.fail("solver_threads out of range");
+            m.solverThreads = static_cast<int>(count);
+        } else if (key == "csv_bytes")
+            m.csvBytes = stepCount(key, json.scalar());
         else if (key == "replayable") {
             const auto value = json.scalar();
             if (value != "true" && value != "false")
@@ -852,12 +764,7 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
     // Schema 3 uses its strict typed adapter; do not change schema 1/2 parsing.
     // The token is an identification hint only, never trusted as validation.
     {
-        std::ifstream input(manifestPath, std::ios::binary);
-        if (!input)
-            throw std::runtime_error("Cannot open manifest " + pathUtf8(manifestPath));
-        std::string bytes((std::istreambuf_iterator<char>(input)), {});
-        if (input.bad())
-            throw std::runtime_error("Manifest read failed");
+        const auto bytes = common::readFileBounded(manifestPath, common::metadataByteLimit);
         bool schema3 = false;
         // Standard Unicode escapes are legal in the new schema string.
         // A failed hint parse leaves the established old reader in charge.
@@ -882,6 +789,8 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
     const auto directory = manifestPath.parent_path();
     const auto recordedPath = directory / utf8Path(manifest.csvFile);
     ReplayResult result;
+    if (std::filesystem::file_size(recordedPath) > common::tableByteLimit)
+        throw std::runtime_error("CSV replay byte limit exceeded");
     result.hashMatches = std::filesystem::file_size(recordedPath) == manifest.csvBytes &&
                          sha256File(recordedPath) == manifest.csvSha256;
     if (!result.hashMatches)
@@ -945,18 +854,13 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
         (mapped && expected.integrator != manifest.integrator))
         throw std::runtime_error("Manifest model/schema/version/step does not match this build");
 
-    auto replayPath = recordedPath;
-    replayPath += ".replay.tmp";
-    struct Cleanup {
-        std::filesystem::path path;
-        ~Cleanup() {
-            std::error_code ignored;
-            std::filesystem::remove(path, ignored);
-        }
-    } cleanup{replayPath};
+    const auto recorded = readCsv(recordedPath);
+    const auto& config = request.extendedModel ? request.extended.base : request.config;
+    checkReplayBudget(config.durationS, config.stepS, recorded.rows.size(), request.stopAfterSteps);
+    common::ScratchDirectory scratch;
+    const auto replayPath = scratch.file("recomputed.csv");
     runToCsv(request, replayPath);
 
-    const auto recorded = readCsv(recordedPath);
     const auto recomputed = readCsv(replayPath);
     result.rows = recorded.rows.size();
     result.structureMatches = recorded.headerLines == recomputed.headerLines && recorded.columns == recomputed.columns &&

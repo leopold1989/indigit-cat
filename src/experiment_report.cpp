@@ -1,4 +1,5 @@
 #include "vehicle/experiment_report.hpp"
+#include "vehicle/common/io.hpp"
 #include "vehicle/manifest.hpp"
 #include "vehicle/road.hpp"
 #include "strict_json.hpp"
@@ -90,31 +91,11 @@ double finiteNumber(std::string_view cell) {
     return number;
 }
 std::string boundedRead(const fs::path& path, std::size_t maximum, bool csv) {
-    if (!fs::is_regular_file(path) || fs::file_size(path) > maximum)
-        fail(csv ? "CSV is not a regular file or exceeds 64 MiB" : "manifest is not a regular file or exceeds 1 MiB");
-    std::ifstream input(path, std::ios::binary);
-    if (!input)
-        fail("cannot open input record");
-    std::string result;
-    std::array<char, 8192> buffer{};
-    std::size_t lineBytes = 0;
-    while (input) {
-        input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-        const auto count = static_cast<std::size_t>(input.gcount());
-        if (count > maximum - result.size())
-            fail(csv ? "CSV exceeds 64 MiB while reading" : "manifest exceeds 1 MiB while reading");
-        if (csv)
-            for (std::size_t i = 0; i < count; ++i) {
-                if (buffer[i] == '\n')
-                    lineBytes = 0;
-                else if (++lineBytes > lineLimit)
-                    fail("CSV line exceeds 64 KiB");
-            }
-        result.append(buffer.data(), count);
+    try {
+        return common::readFileBounded(path, maximum, csv ? lineLimit : 0);
+    } catch (const std::runtime_error& error) {
+        fail(std::string(csv ? "CSV (64 MiB, line 64 KiB): " : "manifest (1 MiB): ") + error.what());
     }
-    if (!input.eof() || input.bad())
-        fail("input read failed");
-    return result;
 }
 std::vector<std::string_view> split(std::string_view line) {
     std::vector<std::string_view> cells;
@@ -563,14 +544,6 @@ void render(std::ostream& out, const Record& a, const std::optional<Record>& b) 
         details(out, *b, 'B');
     out << "<footer class=muted>字段、参数来源及科学状态以各输入记录为准。CSV 与清单仍需一同保留；本 HTML 不是重算结果或科学证据卡。</footer></main></html>";
 }
-struct Staging {
-    fs::path directory, file;
-    ~Staging() {
-        std::error_code ignored;
-        fs::remove(file, ignored);
-        fs::remove(directory, ignored);
-    }
-};
 } // namespace
 
 void writeExperimentReport(const ExperimentReportRequest& request) {
@@ -586,26 +559,16 @@ void writeExperimentReport(const ExperimentReportRequest& request) {
     const auto parent = fs::canonical(output.parent_path());
     if (!fs::is_directory(parent))
         fail("HTML output parent is not a directory");
-    static std::atomic<unsigned long long> sequence{0};
-    Staging staging;
-    for (int attempt = 0; attempt < 100; ++attempt) {
-        const auto candidate = parent / (".vehicle-report-stage-" + std::to_string(sequence.fetch_add(1)));
-        if (fs::create_directory(candidate)) {
-            staging.directory = candidate;
-            staging.file = candidate / "report.html";
-            break;
-        }
-    }
-    if (staging.directory.empty())
-        fail("cannot reserve a private report staging directory");
+    common::ScratchDirectory staging(parent);
+    const auto stagingFile = staging.file("report.html");
     std::ofstream stream;
     stream.exceptions(std::ios::badbit | std::ios::failbit);
-    stream.open(staging.file, std::ios::binary | std::ios::out | std::ios::trunc);
+    stream.open(stagingFile, std::ios::binary | std::ios::out | std::ios::trunc);
     render(stream, a, b);
     stream.flush();
     stream.close();
     std::error_code error;
-    fs::create_hard_link(staging.file, parent / output.filename(), error);
+    fs::create_hard_link(stagingFile, parent / output.filename(), error);
     if (error)
         fail("cannot publish new HTML (destination exists, storage error, or filesystem lacks hard-link support)");
 }
