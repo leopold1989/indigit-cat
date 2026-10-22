@@ -63,7 +63,7 @@ K 的量纲与典型量级（约 1e-3）决定了尺度，修正后门槛不变�
 - 耦合：在接受步终点用同一端点接地胎力计算，CG 侧向外力没有额外滚转力臂；无外侧向力时退化为 `m·ay_endpoint·h`。**只作诊断与域检查**，不改变聚合轴附着预算或轮胎力，
   因此无代数环、无重复施力；左右和恒等于轴荷。侧向状态、航向、世界位置与轮荷在快照成功生成后一并原子提交。
 - 域：线性区、无侧倾/侧翻；任一轮 `F_z<=0` 或非有限显式失败（`lateral_load_transfer`），保留上一接受步。
-- CSV：最初 schema4 新增 `world_x_m` 与四个 `*_left/right_normal_z_N` 列；任务5当前 schema 为 `longitudinal-slip-thermal-7`，表头记录端点 ay、t0 无区间约定及轮距/重心/侧倾刚度分配。
+- CSV：最初 schema4 新增 `world_x_m` 与四个 `*_left/right_normal_z_N` 列；当前 schema 为 `longitudinal-slip-thermal-8`，表头记录端点 ay、t0 无区间约定及轮距/重心/侧倾刚度分配。
 - 测试 `extended.lateral_load_transfer`：解析力矩平衡与轴荷守恒（归一化 ≤1e-10，尺度 1 N，两个转向符号）；
   积分转弯每个接受步满足同一恒等式；h=4/2/1 ms 细化末两级差 ≤1%（本地实测约 3.8e-6，单调）；轮荷为负时显式失败且接受字段不变。
 - 局限：无载荷敏感性、无联合滑移、无动态侧倾、无气动下压力；不是整车验证。
@@ -93,10 +93,14 @@ mapped 的 DP54 hold、RK4 hold-endpoint 恒定输入、最终发布重采样仍
 t0 没有已完成区间，仍发布 ay=0/左右各半；vx<0.5 m/s 时未施加横向输入，vy/r/ay
 及 applied 字段保持 0，不从重采样侧风产生轮载。DynamicInitial 非零状态不伪造历史区间。
 
-当前 E/G/A/D 为 7/4/4/4，CSV 和 backend version 同步，受影响 integrator 与 dynamic
+任务5里程碑 E/G/A/D 为 7/4/4/4，CSV 和 backend version 同步，受影响 integrator 与 dynamic
 integration identity 在既有标签后追加 `;ay=force_endpoint_v1`，legacy 不变。
 修改前 ec7aae8 的真实七组原件封存在
 `.omo/evidence/component-dynamics/ec7aae8/run-01/task-5/prechange/`，不可重标。
+
+任务6当前 E/G/A/D 为 8/5/5/5，再追加 `;terminal=representable_v1`。
+可表示极短终段实际积分；RK4 仍使用该完整公共区间的输入和端点，未改变侧向方程。
+时间与燃油库存表示性分别检查，失败保留最后接受快照；详见 DYNAMIC_FUEL_MODEL 的任务6合同。
 
 直接测试为 `extended.endpoint_ay/endpoint_ay_symmetry/endpoint_ay_refinement` 和
 `aeromap_integration.applied_vs_sampled`，沿 DES O4/O5 的独立 2×2 仿射 RK4 矩阵多项式，

@@ -126,6 +126,26 @@ void clippedTerminal() {
         require(terminal.simulatedTimeS == 0.0025, "third step is clipped, original duration retained");
     }
 }
+void tinyTerminalReplay() {
+    for (const auto& duration : {"0.0010000000005", "5e-13"}) {
+        const auto request = parseOptions({{"--model", "extended"}, {"--powertrain", "electric"}, {"--initial-speed", "20"}, {"--throttle", "0"}, {"--rolling-coefficient", "0"}, {"--drag-area-m2", "0"}, {"--accessory", "0"}, {"--duration", duration}, {"--step-s", ".001"}});
+        const std::uint64_t steps = request.config.durationS > .001 ? 2 : 1;
+        const auto summary = prefix(request, steps, std::string("tiny-") + duration);
+        require(summary.simulatedTimeS == request.config.durationS, "tiny replay exact request endpoint");
+        const auto csv = fs::temp_directory_path() / (std::string("vehicle-partial-tiny-") + duration) / "run.csv";
+        double previous = -1;
+        std::size_t count = 0;
+        for (const auto& line : lines(csv)) {
+            if (line.empty() || line[0] == '#' || line.starts_with("time_s"))
+                continue;
+            const double time = std::stod(line.substr(0, line.find(',')));
+            require(time > previous, "record times strictly increase including tiny last interval");
+            previous = time;
+            ++count;
+        }
+        require(count == steps + 1 && previous == request.config.durationS, "one row per public commit");
+    }
+}
 void oldManifest() {
     const auto directory = scratch("old");
     const Options oldOptions{{"--model", "extended"}, {"--duration", "0.005"}, {"--ambient", "21"}, {"--steer", "2"}};
@@ -372,6 +392,8 @@ int main(int argc, char** argv) {
             lateralCrosswind();
         else if (name == "clipped_terminal_replay")
             clippedTerminal();
+        else if (name == "tiny_terminal_replay")
+            tinyTerminalReplay();
         else if (name == "old_manifest_replay")
             oldManifest();
         else if (name == "mapped_partial_replay")

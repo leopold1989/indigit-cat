@@ -1068,7 +1068,7 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         const double end = std::min(c.base.durationS,
                                     static_cast<double>(acceptedSteps_ + 1) * c.base.stepS);
         if (!(end > begin))
-            fail("integrator", begin, "public time grid cannot progress");
+            fail("integrator", begin, "TimeCannotProgress: public time grid cannot progress");
         const double publicH = end - begin;
         Control control{current_.gear, current_.shiftPhase, {current_.lateralVelocityMps, current_.headingRad}};
         double remaining = shiftRemainingS_;
@@ -1118,9 +1118,9 @@ void ExtendedExperiment::stepPolicy(const C& model) {
                 bool accepted = false;
                 bool stop = false;
                 for (int retry = 0; retry < 40; ++retry) {
-                    if (h <= 1e-12 || t + h == t)
+                    if (!(std::isfinite(h) && h > 0 && t + h > t && t + h <= boundary))
                         fail("integrator", t,
-                             "embedded error/domain event exhausted minimum microstep");
+                             "StepExhaustion: microstep cannot advance within its boundary");
                     candidate = trial(model, control, y, h, t, y[V] == 0, bridge);
                     if constexpr (std::is_same_v<C, DynamicFuelConfig>) {
                         // Inventory failure is not an accuracy retry. Even a
@@ -1140,19 +1140,26 @@ void ExtendedExperiment::stepPolicy(const C& model) {
                             // signed trial continuation, then set its v=0 exactly.
                             // This is an event constraint, not hidden state clipping.
                             double lo = 0, hi = h;
+                            bool resolved = false;
                             for (int n = 0; n < 55; ++n) {
                                 const double mid = 0.5 * lo + 0.5 * hi;
+                                if (!(mid > lo && mid < hi && t + mid > t))
+                                    fail("integrator", t, "StepExhaustion: stop event time cannot progress");
                                 const auto root = trial(model, control, y, mid, t, false, bridge);
                                 if (root.state[V] > 0)
                                     lo = mid;
                                 else
                                     hi = mid;
+                                if (root.state[V] == 0 ||
+                                    (lo > 0 && std::abs(root.state[V]) <= 1e-10 * std::max(1.0, y[V]))) {
+                                    h = mid;
+                                    candidate = root;
+                                    resolved = true;
+                                    break;
+                                }
                             }
-                            h = 0.5 * lo + 0.5 * hi;
-                            candidate = trial(model, control, y, h, t, false, bridge);
-                            if (std::abs(candidate.state[V]) >
-                                1e-10 * std::max(1.0, y[V]))
-                                fail("domain", t, "stop root not resolved");
+                            if (!resolved)
+                                fail("integrator", t, "StepExhaustion: 55 stop-event trials exhausted");
                         }
                     }
                     if (candidate.error <= 1 && !candidate.negativeIncrement &&
@@ -1165,10 +1172,13 @@ void ExtendedExperiment::stepPolicy(const C& model) {
                         break;
                     }
                     ++rejected;
-                    h *= 0.5; // Nothing, including quadratures or counters, committed.
+                    const double half = h * 0.5;
+                    if (!(half > 0 && half < h && t + half > t))
+                        fail("integrator", t, "StepExhaustion: rejected microstep cannot shrink and advance");
+                    h = half; // Nothing, including quadratures or counters, committed.
                 }
                 if (!accepted)
-                    fail("integrator", t, candidate.negativeIncrement ? "NegativeQuadratureIncrement: 40 retries exhausted" : "40 embedded-error/domain retries exhausted");
+                    fail("integrator", t, candidate.negativeIncrement ? "StepExhaustion: NegativeQuadratureIncrement: 40 retries exhausted" : "StepExhaustion: 40 embedded-error/domain retries exhausted");
                 if (stop)
                     candidate.state[V] = 0; // Explicit resolved event, zero-work support.
                 checkState(candidate.state, t + h);

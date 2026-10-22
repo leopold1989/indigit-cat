@@ -218,6 +218,114 @@ void stage_quadrature() {
         near(ledger[i], accepted[i], "only accepted stage integrals");
     require(q.stageEvaluations == 7 * q.audit.size(), "not held evaluation counter");
 }
+DynamicFuelConfig tinyFixture(double duration) {
+    auto c = fixture();
+    c.chassis.base.durationS = duration;
+    c.chassis.tireHeatCapacityJPerK = 1000; // J/K; nonzero tiny heat changes stay representable.
+    return c;
+}
+void tiny_terminal() {
+    constexpr std::array<long double, 7> b5{35.L / 384, 0, 500.L / 1113, 125.L / 192, -2187.L / 6784, 11.L / 84, 0};
+    for (const double duration : {.001 + 5e-13, 5e-13}) {
+        const auto c = tinyFixture(duration);
+        ExtendedExperiment e(c);
+        if (duration > .001)
+            e.step();
+        const auto before = e.snapshot();
+        const auto old = available(before);
+        e.step();
+        const auto s = e.snapshot();
+        const auto& q = available(s);
+        require(s.motion.status == RunStatus::Completed && s.motion.timeS == duration &&
+                    s.motion.timeS > before.motion.timeS && q.generation == old.generation + 1,
+                "one actual tiny public commit at exact requested time");
+        require(s.motion.positionM > before.motion.positionM && s.axles[0].wheelAngleRad > before.axles[0].wheelAngleRad &&
+                    s.axles[1].wheelAngleRad > before.axles[1].wheelAngleRad,
+                "tiny fuel run moves body and both wheels");
+        const double tau = duration - before.motion.timeS;
+        std::array<long double, 6> integral{};
+        long double covered = 0;
+        for (const auto& a : q.audit) {
+            require(a.hS > 0 && a.beginS >= before.motion.timeS && a.beginS + a.hS <= duration,
+                    "real bounded tiny stage interval");
+            long double polynomial = 0;
+            for (std::size_t j = 0; j < 7; ++j) {
+                const auto& z = a.stages[j];
+                require(z.timeS >= a.beginS && z.timeS <= a.beginS + a.hS, "stage times inside actual interval");
+                const long double w = 6.L * z.rearOmegaRadS;
+                const long double torque = 68.L + .01L * (w - 174);
+                const long double engine = torque * w, shaft = engine - 348;
+                const long double fuel = 1.3e-7L * (1 + .0008L * (w - 174) + .003L * (torque - 68)) * engine;
+                const std::array<long double, 6> rates{fuel, 348, .2L * shaft, shaft, engine, .8L * shaft};
+                for (std::size_t i = 0; i < 6; ++i) {
+                    require(std::abs(z.derivatives[i] - rates[i]) <= 1e-10L * std::abs(rates[i]),
+                            "independent synthetic stage port oracle");
+                    if (a.accepted)
+                        integral[i] += a.hS * b5[j] * rates[i];
+                }
+                // Rescale local time to [0,1] so quadratic terms exceed roundoff.
+                constexpr std::array<long double, 7> nodes{0, 1.L / 5, 3.L / 10, 4.L / 5, 8.L / 9, 1, 1};
+                const auto u = nodes[j];
+                polynomial += b5[j] * (2 + 3 * u + 5 * u * u);
+            }
+            require(std::abs(polynomial - (2.L + 1.5L + 5.L / 3)) <= 1e-14L,
+                    "quadratic manufactured-rate integral independently exact");
+            if (a.accepted)
+                covered += a.hS;
+        }
+        require(std::abs(covered - tau) <= 8 * std::numeric_limits<double>::epsilon() * tau,
+                "accepted stage intervals cover complete tiny remainder");
+        const std::array<double, 6> left{old.consumedFuelKg, old.accessoryEnergyJ, old.transmissionLossJ,
+                                         old.shaftWorkJ, old.engineWorkJ, old.rearNetWorkJ};
+        const std::array<double, 6> right{q.consumedFuelKg, q.accessoryEnergyJ, q.transmissionLossJ,
+                                          q.shaftWorkJ, q.engineWorkJ, q.rearNetWorkJ};
+        for (std::size_t i = 0; i < 6; ++i) {
+            const double ulp = std::nextafter(std::abs(left[i]), INFINITY) - std::abs(left[i]);
+            require(right[i] > left[i] && std::abs((right[i] - left[i]) - integral[i]) <= 8 * ulp + 1e-10L * std::abs(integral[i]),
+                    "accepted-only fuel/work quadrature without whole-run scale masking");
+        }
+        const double stockUlp = std::nextafter(old.remainingFuelKg, INFINITY) - old.remainingFuelKg;
+        require(q.remainingFuelKg < old.remainingFuelKg &&
+                    std::abs((old.remainingFuelKg - q.remainingFuelKg) - integral[0]) <= 8 * stockUlp + 1e-10L * integral[0],
+                "inventory actually debited once");
+        const auto memory = app::runDynamicToMemory(c, 3);
+        require(memory.execution == RunStatus::Completed && memory.recording == app::MemoryRecordingStatus::Complete &&
+                    memory.samples.size() == q.generation + 1 && all(memory.lastAccepted) == all(s),
+                "tiny recording contains initial plus every public fuel commit");
+        std::cout << std::setprecision(17) << "tiny tau=" << tau << " dx=" << s.motion.positionM - before.motion.positionM
+                  << " fuel=" << right[0] - left[0] << " stock_debit=" << old.remainingFuelKg - q.remainingFuelKg << '\n';
+    }
+}
+void unrepresentable_inventory() {
+    auto c = tinyFixture(5e-13);
+    c.inventory.fuelKg = std::numeric_limits<double>::max();
+    ExtendedExperiment e(c);
+    rollback(e, "LostInventoryDecrement");
+    const auto memory = app::runDynamicToMemory(c, 3);
+    require(memory.execution == RunStatus::Failed && memory.samples.size() == 1 &&
+                available(memory.lastAccepted).generation == 0 && available(memory.lastAccepted).consumedFuelKg == 0 &&
+                memory.diagnostic.find("LostInventoryDecrement") != std::string::npos,
+            "time-representable but inventory-unrepresentable step cannot append a success row");
+}
+void retry_exhaustion() {
+    auto c = fixture();
+    c.chassis.base.durationS = .001;
+    c.initial.speedMps = .31 * 29;
+    c.initial.frontOmegaRadS = c.initial.rearOmegaRadS = 29;
+    c.mechanicalMap.torqueNm.assign(4, 2);
+    c.fuelModel.bsfc->torqueAxisNm = {1, 3};
+    c.fuelModel.bsfc->bsfcKgJ.assign(4, 1e-7);
+    c.numerics.fuelAtolKg = c.numerics.workAtolJ = c.numerics.relativeTolerance = 1e-300;
+    ExtendedExperiment e(c);
+    require(e.snapshot().sourcePowerW == 0 && rate(available(e.snapshot())).fuelRateKgS > 0,
+            "steady matched wheels, accessory-only fuel, exact zero thermal RHS");
+    rollback(e, "StepExhaustion: 40 embedded-error/domain retries exhausted");
+    const auto memory = app::runDynamicToMemory(c, 3);
+    require(memory.execution == RunStatus::Failed && memory.samples.size() == 1 &&
+                available(memory.lastAccepted).generation == 0 && available(memory.lastAccepted).consumedFuelKg == 0 &&
+                memory.diagnostic.find("40 embedded-error/domain retries exhausted") != std::string::npos,
+            "continuous embedded rejection is bounded and cannot debit or append");
+}
 void bsfc_nodes_edges() {
     const auto c = fixture();
     const f::FuelModel model(c.fuelModel);
@@ -591,7 +699,7 @@ void bound_and_refinement() {
 } // namespace
 int main(int argc, char** argv) {
     const std::vector<std::pair<std::string, std::function<void()>>> tests{
-        {"initial_oracle", initial_oracle}, {"dynamic_trace", dynamic_trace}, {"stage_quadrature", stage_quadrature}, {"bsfc_nodes_edges", bsfc_nodes_edges}, {"strict_domain_sources", strict_domain_sources}, {"backdrive_dfco", backdrive_dfco}, {"late_atomicity", late_atomicity}, {"rejection_no_double_fuel", rejection_no_double_fuel}, {"negative_quadrature", negative_quadrature}, {"memory_compatibility", memory_and_compatibility}, {"bound_refinement", bound_and_refinement}};
+        {"tiny_terminal", tiny_terminal}, {"unrepresentable_inventory", unrepresentable_inventory}, {"retry_exhaustion", retry_exhaustion}, {"initial_oracle", initial_oracle}, {"dynamic_trace", dynamic_trace}, {"stage_quadrature", stage_quadrature}, {"bsfc_nodes_edges", bsfc_nodes_edges}, {"strict_domain_sources", strict_domain_sources}, {"backdrive_dfco", backdrive_dfco}, {"late_atomicity", late_atomicity}, {"rejection_no_double_fuel", rejection_no_double_fuel}, {"negative_quadrature", negative_quadrature}, {"memory_compatibility", memory_and_compatibility}, {"bound_refinement", bound_and_refinement}};
     try {
         require(argc == 2, "one named test required");
         for (const auto& [name, fn] : tests)

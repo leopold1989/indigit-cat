@@ -220,6 +220,71 @@ ExtendedConfig losslessEV() {
     return c;
 }
 
+void tinyTerminal() {
+    for (const double duration : {.001 + 5e-13, 5e-13}) {
+        auto c = losslessEV();
+        c.base.initialSpeedMps = 20; // m/s, assumed constant-motion oracle
+        c.base.stepS = .001;         // s
+        c.base.durationS = duration;
+        ExtendedExperiment e(c);
+        if (duration > c.base.stepS)
+            e.step();
+        const auto before = e.snapshot();
+        const double tau = duration - before.motion.timeS;
+        // DES-030 O7: fixed from analytic x_begin, never measured residuals.
+        const double xb = 20 * before.motion.timeS;
+        const double ulp = std::nextafter(xb, INFINITY) - xb;
+        e.step();
+        const auto after = e.snapshot();
+        require(after.motion.timeS == duration && after.motion.timeS > before.motion.timeS &&
+                    after.motion.status == RunStatus::Completed,
+                "exact requested short endpoint");
+        require(after.internalSubsteps > before.internalSubsteps, "terminal segment actually evaluated");
+        const double dx = after.motion.positionM - before.motion.positionM;
+        require(dx > 0 && std::abs(dx - 20 * tau) <= 8 * ulp + .001 * std::abs(20 * tau),
+                "tail displacement follows independent constant velocity oracle");
+        near(after.motion.positionM, 20 * duration, .001, 20 * duration, "full short position");
+        for (std::size_t a = 0; a < 2; ++a) {
+            require(after.axles[a].wheelAngleRad > before.axles[a].wheelAngleRad, "tail wheel angle advances");
+            near(after.axles[a].wheelAngleRad, 20 / c.base.wheelRadiusM * duration,
+                 .001, 20 / c.base.wheelRadiusM * duration, "independent rolling angle");
+        }
+        require(after.sourceWorkJ == 0 && after.aeroWorkJ == 0, "lossless short interval has zero work");
+        c.base.dragAreaM2 = .65; // m2; CG drag left rectangle has O(tau^2) error.
+        ExtendedExperiment drag(c);
+        if (duration > c.base.stepS)
+            drag.step();
+        const auto left = drag.snapshot();
+        const double work = left.motion.aeroForceN * left.motion.speedMps * tau;
+        const double workUlp = std::nextafter(std::abs(left.aeroWorkJ), INFINITY) - std::abs(left.aeroWorkJ);
+        drag.step();
+        const double dw = drag.snapshot().aeroWorkJ - left.aeroWorkJ;
+        require(dw < 0 && std::abs(dw - work) <= 8 * workUlp + .001 * std::abs(work),
+                "nonzero signed external work really integrated on tail");
+    }
+}
+
+void stepExhaustion() {
+    // The stop time is below representable time, despite a legal public grid.
+    auto c = losslessEV();
+    c.base.initialSpeedMps = std::numeric_limits<double>::denorm_min();
+    c.base.windMps = -100;  // m/s
+    c.base.dragAreaM2 = 20; // m2
+    c.base.durationS = .001;
+    ExtendedExperiment e(c);
+    const auto before = e.snapshot();
+    bool failed = false;
+    try {
+        e.step();
+    } catch (const std::runtime_error& error) {
+        failed = std::string(error.what()).find("StepExhaustion") != std::string::npos;
+        require(failed, std::string("wrong exhaustion diagnostic: ") + error.what());
+    }
+    require(failed && e.snapshot().motion.status == RunStatus::Failed &&
+                values(e.snapshot()) == values(before) && e.snapshot().internalSubsteps == before.internalSubsteps,
+            "unresolvable event retains complete public state/energy/counters");
+}
+
 void fixedSplitCases() {
     ExtendedExperiment defaults(ExtendedConfig{});
     require(defaults.config().base.powertrain == Powertrain::Combustion &&
@@ -333,7 +398,7 @@ void csvSplit() {
             row = line;
     }
     require(!input.bad(), "CSV fixture read succeeds");
-    require(metadata.find("schema=longitudinal-slip-thermal-7") != std::string::npos &&
+    require(metadata.find("schema=longitudinal-slip-thermal-8") != std::string::npos &&
                 metadata.find("validation=unvalidated") != std::string::npos &&
                 metadata.find("provenance=assumed") != std::string::npos &&
                 metadata.find("G80-inspired") != std::string::npos &&
@@ -1525,7 +1590,10 @@ int main(int argc, char** argv) {
     }
     bool selected = false;
     int failures = 0;
-    for (const auto& test : cases) {
+    auto selectedCases = std::vector<Case>(cases.begin(), cases.end());
+    selectedCases.push_back({"extended.tiny_terminal", tinyTerminal});
+    selectedCases.push_back({"extended.step_exhaustion", stepExhaustion});
+    for (const auto& test : selectedCases) {
         if (argc == 2 && test.name != argv[1])
             continue;
         selected = true;

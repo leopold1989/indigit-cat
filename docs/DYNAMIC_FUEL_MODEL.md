@@ -610,8 +610,34 @@ mapped 气动倒填。现存 ay 的平均斜率/端点混用留任务 5，旧 la
 内存记录和真实 DynamicInteractiveSession 均检查未追加该候选。失败记录不能
 exportCompleted，不发布成功 manifest。固定质量与化学不闭合限制不变。
 
-任务5当前身份为 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.4`、CSV
+任务5里程碑身份为 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.4`、CSV
 `dynamic-rwd-slip-fuel-4`，追加 `;ay=force_endpoint_v1`，backend version 同步。
 共享发布层 ay 改为同一 RK4 端点胎力加实际区间 CG 侧向输入后除以总质量，
 轮载使用同端点接地胎力；RK4、燃油阶段积分/提交和输入 schema 不变。
-t0 无区间及低速未施加约定沿 DES-030，详见 LATERAL_MODEL；未实施短终段任务6。
+t0 无区间及低速未施加约定沿 DES-030，详见 LATERAL_MODEL。
+
+## REQ-036-F04 / DES-030 任务 6：可表示短终段
+
+当前 E/G/A/D 为 **8/5/5/5**；dynamic 为
+`exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.5` / `dynamic-rwd-slip-fuel-5`。
+集中 integrator 与 dynamic integration identity 在现有 load/contact/ay 标签后追加
+`;terminal=representable_v1`，backend version 同步；manifest 容器和输入 schema 不变。
+旧物理记录明确拒绝，legacy 两条合同继续兼容。
+
+公共网格仍为 `min(duration,(acceptedSteps+1)*step)`，请求终时指解析为 double 的值。
+每个有限正余段只要时间可表示前进，就实际执行完整 DP54 七阶段，包含位移、轮角、
+热、外功和燃油积分；不存在 `h<=1e-12` 的一律拒绝、时间戳补齐或丢余量分支。
+连续精度/非负求积拒绝仍最多40次；半步须严格变小并推进时间，否则 StepExhaustion。
+停止事件定位仍最多55次，未分辨出正时间括区间或中点停滞明确失败。
+既有每公共步100000微段和36000000公共步上限保留。
+
+可表示时间不保证状态或库存扣减可表示。非零积分下溢、状态增量消失、累计不变的
+既有守卫保留；应扣燃油但库存不变时报 LostInventoryDecrement，不假提交。
+库存不足不是精度拒步，不能减半隐藏。完整候选快照、燃油 Available、能量和计数
+只在整个公共步成功后提交一次；失败保留最后接受记录，不发布成功 manifest。
+
+直接测试覆盖 .001+5e-13 s 和从零5e-13 s；O7 的独立匀速/外功与事前 ULP 差分预算、
+独立阶段 BSFC/功率与七权求积、局部二次率解析积分、库存真扣减和初始加接受步行数。
+合成燃油夹具热容1000 J/K，明确保证短段非零温升可表示；并非任意正 duration 都可成功。
+另有库存不可扣减、连续40拒步、停止事件无法定位和原有负求积/晚期失败原子性测试。
+这些是软件/数值证据；固定质量、化学不闭合、缺实车 holdout 与 unvalidated 状态保留。

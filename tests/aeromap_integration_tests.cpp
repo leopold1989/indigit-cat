@@ -127,8 +127,8 @@ void a4() {
         require(!request.extended.mappedAero && !manifest.aeromap, "no implicit map");
         require(manifest.manifestSchema == "vehicle-experiment-manifest-1", "old manifest schema");
         if (model) {
-            require(manifest.csvSchema == "longitudinal-slip-thermal-7" &&
-                        manifest.modelVersion == "assumed-fixed-split-slip-thermal-v0.7",
+            require(manifest.csvSchema == "longitudinal-slip-thermal-8" &&
+                        manifest.modelVersion == "assumed-fixed-split-slip-thermal-v0.8",
                     "old version");
             auto c = request.extended;
             c.base.initialSpeedMps = 20;

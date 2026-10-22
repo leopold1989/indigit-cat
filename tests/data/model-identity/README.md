@@ -58,3 +58,8 @@ CTest 或同二进制回放不构成整车验证。任务 3–6 的物理修复�
 `;ay=force_endpoint_v1`。任务4的真实 6/3/3/3 七组修改前导出保存在
 `.omo/evidence/component-dynamics/ec7aae8/run-01/task-5/prechange/`；本目录及所有
 历史原件不重标。当前重算明确拒绝旧受影响合同，legacy 仍保持兼容。
+
+任务6可表示终段实际积分后，当前 E/G/A/D 为 8/5/5/5，完整合同再追加
+`;terminal=representable_v1`。0608e82 的真实七组 CSV/manifest、输入、旧二进制及回执
+保存在 `.omo/evidence/component-dynamics/0608e82/run-01/task-6/prechange/`。
+本目录历史原件不变；直接 CLI QA 用新候选拒绝五条受影响旧记录、零差复算两条 legacy。

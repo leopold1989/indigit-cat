@@ -230,7 +230,8 @@ if(BUILD_TESTING)
     add_executable(vehicle_dynamic_fuel_tests tests/dynamic_fuel_tests.cpp)
     target_link_libraries(vehicle_dynamic_fuel_tests PRIVATE vehicle_application)
     foreach(name initial_oracle dynamic_trace stage_quadrature bsfc_nodes_edges strict_domain_sources backdrive_dfco
-                 late_atomicity rejection_no_double_fuel negative_quadrature memory_compatibility bound_refinement)
+                 late_atomicity rejection_no_double_fuel negative_quadrature memory_compatibility bound_refinement
+                 tiny_terminal unrepresentable_inventory retry_exhaustion)
         add_test(NAME dynamic_fuel.${name} COMMAND vehicle_dynamic_fuel_tests ${name})
     endforeach()
     add_executable(vehicle_rwd_tests tests/rwd_tests.cpp)
@@ -262,7 +263,7 @@ if(BUILD_TESTING)
     add_executable(vehicle_extended_tests tests/extended_tests.cpp)
     target_link_libraries(vehicle_extended_tests PRIVATE vehicle_core)
     foreach(name launch_slip thermal_cooling engine_warmup shift_boost environment energy convergence
-                 endpoint_ay endpoint_ay_symmetry endpoint_ay_refinement
+                 endpoint_ay endpoint_ay_symmetry endpoint_ay_refinement tiny_terminal step_exhaustion
                  nonpositive_axle zero_contact load_failure_atomicity cg_aero_loads contact_moment_balance load_solver_reject lifecycle_invalid determinism braking_rest load_transfer lateral_turn lateral_load_transfer ev)
         add_test(NAME extended.${name} COMMAND vehicle_extended_tests extended.${name})
     endforeach()
@@ -486,7 +487,7 @@ if(BUILD_TESTING)
     target_compile_definitions(vehicle_partial_replay_tests PRIVATE
         VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap")
     foreach(name stop_zero partial_prefix hot_ice_shifts braking_rest_replay lateral_crosswind_replay
-                 clipped_terminal_replay old_manifest_replay unreachable_steps frozen_precision audit_scheduling
+                 clipped_terminal_replay tiny_terminal_replay old_manifest_replay unreachable_steps frozen_precision audit_scheduling
                  mapped_partial_replay mapped_old_manifest_replay)
         add_test(NAME cli.${name} COMMAND vehicle_partial_replay_tests ${name})
     endforeach()
