@@ -5,7 +5,7 @@
 
 ## 状态
 
-十轮源码已实现，提交/推送逐轮核对；最终开发复查另记。Qt 编译、行为测试、当前截图、DPI、性能及参考格式门 NOT-RUN。未经独立复核；科学状态 unvalidated。不能据此合并为“已通过运行验收”的版本。
+十轮源码已实现，提交/推送逐轮核对；最终开发复查见 REV-046。Qt 编译、行为测试、当前截图、DPI、性能及参考格式门 NOT-RUN。未经独立复核；科学状态 unvalidated。不能据此合并为“已通过运行验收”的版本。
 
 ## 逐轮记录
 
@@ -23,7 +23,21 @@
 
 ## 实际本地检查与裁定
 
+| 轮次 | 推送提交 |
+|---|---|
+| R01 工作区 | e58b111 |
+| R02 公共控件 | d9bf2da |
+| R03 参数检索 | 4d74092 |
+| R04 草稿 | cd5d8e6 |
+| R05 生命周期 | fcd46bc |
+| R06 显示预设 | af30421（修正 47ba04a） |
+| R07 曲线 | d0819db |
+| R08 证据/比较 | ab4bdff |
+| R09 键盘/布局 | 525dc21 |
+| R10 原生 QA/交接 | 93d8a06 |
+
 - 每轮 git diff --check 退出 0，并核对 push 后远程分支 SHA 与本地 HEAD。
+- 收口以 git diff --check 1ec9fdc 检查整个分支，而非仅最后一轮：发现并去除新文档 EOF 空行；随后该完整差异检查退出 0。
 - 项目 Qt/MinGW/venv 未安装，没有拿历史二进制验证新源码，没有当前运行截图。
 - 补充发现全局 CMake 3.31.10、clang-format 21.1.8，与 ENVIRONMENT 的 CMake 3.31.6 / LLVM 23.1.3 不同。仅用全局 CMake 执行新脚本无参数拒绝路径，实际退出 1 且提示 DESKTOP/BINARY_ROOT 缺失；调用包装检查该预期退出通过。这不是原生 QA 或参考工具链验收。
 - 未使用全局 formatter 改写历史代码，也未把其结果算参考格式门。未安装新工具、未新增依赖。
@@ -42,7 +56,7 @@
 .\tools\.venv\Scripts\cmake.exe --build --preset windows-mingw-debug --target format-check
 ```
 
-新注册：desktop.workbench（真实 QWidget，offscreen，不需 OpenGL）、desktop.workbench_native（Windows 图形会话，含真实 OpenGL 和交互导出）。保留已有 desktop.ui_layout、DPI125/150、desktop.inspection_qa、paired.qt_native、动态导入/失败 smoke 和风洞回归。
+新注册：desktop.workbench（真实 QWidget，不需 OpenGL；Windows 用 windows 平台插件，其他平台用 offscreen）、desktop.workbench_native（Windows 图形会话，含真实 OpenGL 和交互导出）。保留已有 desktop.ui_layout、DPI125/150、desktop.inspection_qa、paired.qt_native、动态导入/失败 smoke 和风洞回归。
 
 检查 build/workbench-<随机>/ 下 executable-sha256.txt、退出码、stdout/stderr、artifacts/workbench.json、四页 PNG 和 accepted.csv + manifest。必须核对当前构建制品 SHA 与测试记录；QA JSON passed 只是软件断言，不代表科学验收。新目录不会覆盖历史证据。
 
@@ -59,4 +73,10 @@
 
 最终独立 simulation-reviewer 与 twin-validation-pm 必须由其他模型家族对同一 diff、构建日志和制品重新执行。本分支无科学状态变更。
 
+## 最终开发复查处置
 
+REV-046：GPT 家族 fresh-context 只读复查，未发现高置信 Critical；Important F1 已修正为参考 Windows 插件配置。依据是项目已有 REV-015 缺 qoffscreen 的实际故障记录，不是本次原生通过证据。
+
+Minor F2（延期）：当前显示预设 QA 只比较未加载压力时的摘要；尚需加入真实已加载合成压力 fixture 后的保留断言。代码复查未发现预设清除压力行为；人工清单仍要求核对。不要将现有断言表述为“已证明保留导入压力”。
+
+Ruling：既有 dynamic 对非零演示坡度的导入拒绝策略不改 — 它属于基线物理/导入契约，而非本次 UI 功能 — 代价：导入前仍需把演示坡度置零。性能/科学精度、跨家族把关及运行视觉结论统一保持未验证，不以本次开发复查代替。

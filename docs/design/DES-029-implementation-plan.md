@@ -104,5 +104,3 @@ Interfaces: 增加实际交互 QA、CTest 注册、可复现构建/验收清单�
 2. 实现并自查实际调用链，不修改物理接口。
 3. 本地 git diff --check；Expected: exit 0。构建机验收: script parse/diff locally; all Qt cases on builder，Expected: 行为断言通过，无旧图/旧二进制替代。
 4. Commit: ui(workbench): round 10；push 并核对 SHA。Expected: 远程等于本轮 HEAD。
-
-

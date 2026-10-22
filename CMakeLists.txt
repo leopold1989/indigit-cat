@@ -351,8 +351,12 @@ if(BUILD_TESTING)
             target_compile_options(vehicle_desktop_workbench_tests PRIVATE /utf-8)
         endif()
         add_test(NAME desktop.workbench COMMAND vehicle_desktop_workbench_tests)
-        set_tests_properties(desktop.workbench PROPERTIES LABELS "qt-widgets" TIMEOUT 30
-            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(desktop.workbench PROPERTIES LABELS "qt-widgets" TIMEOUT 30)
+        if(WIN32)
+            set_tests_properties(desktop.workbench PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(desktop.workbench PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        endif()
         add_test(NAME scene.smoke_qt_shader COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
