@@ -13,6 +13,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QDateTime>
 #include <QDialog>
 #include <QDir>
@@ -31,6 +32,7 @@
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
 #include <QWindow>
@@ -610,6 +612,13 @@ class MainWindow : public QMainWindow {
         });
         data->addWidget(warning);
         data->addWidget(frozen_);
+        capabilities_ = new QLabel;
+        capabilities_->setObjectName("capabilitySummary");
+        capabilities_->setTextFormat(Qt::PlainText);
+        capabilities_->setWordWrap(true);
+        capabilities_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        capabilities_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        data->addWidget(capabilities_);
         draftStatus_ = new QLabel;
         draftStatus_->setObjectName("draftStatus");
         draftStatus_->setWordWrap(true);
@@ -740,13 +749,21 @@ class MainWindow : public QMainWindow {
             actions->addWidget(button);
         }
         layout->addLayout(actions);
-        auto* report = new QPushButton(QStringLiteral("已导出实验 → 单实验 / A/B 报告…"));
+        auto* transfer = new QGroupBox(QStringLiteral("比较与报告"));
+        auto* transferLayout = new QVBoxLayout(transfer);
+        comparisonContext_ = new QLabel;
+        comparisonContext_->setWordWrap(true);
+        comparisonContext_->setTextFormat(Qt::PlainText);
+        comparisonContext_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        transferLayout->addWidget(comparisonContext_);
+        results->addWidget(transfer);
+        auto* report = new QPushButton(QStringLiteral("已导出记录 → HTML 报告…"));
         report->setToolTip(QStringLiteral("读取本地 legacy / extended 清单与 CSV；不执行重算或科学验证，不改变当前实验。"));
-        results->addWidget(report);
-        auto* compare = new QPushButton(QStringLiteral("双车对比 · 当前冻结配置…"));
+        transferLayout->addWidget(report);
+        auto* compare = compareButton_ = new QPushButton(QStringLiteral("双车对比 · 当前冻结配置…"));
         compare->setObjectName("openPairedComparison");
         compare->setToolTip(QStringLiteral("从已应用的冻结配置新建独立 A/B 实验；原实验继续保持。仅手动假设 CdA 可不同。"));
-        results->addWidget(compare);
+        transferLayout->addWidget(compare);
         connect(compare, &QPushButton::clicked, this, [this] { guarded([this] { openPaired(); }); });
         connect(report, &QPushButton::clicked, this, [this] {
             const auto a = QFileDialog::getOpenFileName(this, QStringLiteral("选择已导出的实验 A（必选；manifest 1/2）"), {}, QStringLiteral("Experiment manifest (*.manifest.json);;JSON (*.json)"));
@@ -787,6 +804,15 @@ class MainWindow : public QMainWindow {
         });
         auto* ledger = new QPushButton(QStringLiteral("数据来源账本"));
         data->addWidget(ledger);
+        auto* copyLedger = new QPushButton(QStringLiteral("复制当前冻结配置与来源"));
+        copyLedger->setObjectName("copyFrozenLedger");
+        copyLedger->setToolTip(QStringLiteral("复制当前会话的来源、单位、假设与配置；不使用未应用草稿，不上传数据。动态配置包含本地原件路径。"));
+        data->addWidget(copyLedger);
+        connect(copyLedger, &QPushButton::clicked, this, [this] {
+            QApplication::clipboard()->setText(provenanceLedger());
+            notice_->setText(QStringLiteral("已复制冻结配置与来源到本机剪贴板；未上传数据，科学状态仍未验证。"));
+            notice_->show();
+        });
         connect(ledger, &QPushButton::clicked, this, [this] {
             QDialog dialog(this);
             dialog.setWindowTitle(QStringLiteral("数据来源账本 · 当前冻结配置 · unvalidated"));
@@ -1890,6 +1916,23 @@ class MainWindow : public QMainWindow {
         speed->setChecked(true);
         heat->setChecked(true);
     }
+    void checkWorkbenchEvidence() {
+        const auto before = session_->snapshot();
+        auto* button = findChild<QPushButton*>(QStringLiteral("copyFrozenLedger"));
+        if (!button || !capabilities_->text().contains(QStringLiteral("侧倾")) ||
+            !capabilities_->text().contains(QStringLiteral("不参与求解")))
+            throw std::runtime_error("Capability boundaries or source action missing");
+        auto saved = std::make_unique<QMimeData>();
+        auto* clipboard = QApplication::clipboard();
+        if (const auto* original = clipboard->mimeData())
+            for (const auto& format : original->formats())
+                saved->setData(format, original->data(format));
+        button->click();
+        const bool copied = clipboard->text() == provenanceLedger();
+        clipboard->setMimeData(saved.release());
+        if (!copied || session_->snapshot().timeS != before.timeS)
+            throw std::runtime_error("Copy must use frozen source ledger without changing experiment");
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
@@ -2796,6 +2839,21 @@ class MainWindow : public QMainWindow {
         const auto frame = session_->frame();
         const auto state = frame.motion;
         updateDraftStatus();
+        capabilities_->setText(QStringLiteral("能力边界 · 不等于科学验证\n") +
+            (session_->isDynamic() ? QStringLiteral("已接线：导入动态后驱 / 固定挡；参数来源见原件。\n")
+                                  : frame.extended ? QStringLiteral("已接线：纵向滑移 / 热反馈 / 线性横摆（assumed）。\n")
+                                                   : QStringLiteral("已接线：旧版直线纵向模型（assumed）。\n")) +
+            QStringLiteral("未支持：悬架运动、俯仰 / 侧倾求解。显示姿态不是相应动力学结果。\n"
+                           "仅显示：车壳、结构、烟流、功率流。风洞非 CFD。\n"
+                           "局部压力：只读静态输入，不参与求解，不代表整车下压力。\n"
+                           "缺失：同身份实车验证、已验证整车气动 / Cp。\n"
+                           "可导出 ≠ 已科学验证；图中抽样 ≠ 全部记录。"));
+        compareButton_->setEnabled(!session_->isDynamic());
+        comparisonContext_->setText(session_->isDynamic()
+            ? QStringLiteral("当前动态导入不支持双车窗口或 manifest 1/2 报告；可另选已导出的 legacy / extended 记录生成报告。")
+            : QStringLiteral("A/B 从已应用配置建立独立实验：基础质量 %1 kg，油门 %2。只手动改变假设 CdA。%3")
+                  .arg(session_->config().massKg, 0, 'f', 0).arg(session_->config().throttle, 0, 'f', 2)
+                  .arg(draft_.changedCount() ? QStringLiteral("当前有未应用草稿；不会带入比较。") : QStringLiteral("外壳切换不推导 CdA。")));
         const auto error = session_->error();
         const auto now = wall_.elapsed();
         if (now > previousWall_ && state.status == RunStatus::Running)
@@ -3011,6 +3069,8 @@ class MainWindow : public QMainWindow {
     vehicle::desktop::DraftValues draft_;
     QLabel* draftStatus_ = nullptr;
     QPushButton* discardDraft_ = nullptr;
+    QLabel *capabilities_ = nullptr, *comparisonContext_ = nullptr;
+    QPushButton* compareButton_ = nullptr;
     QPushButton* panelToggle_ = nullptr;
     QSplitter* bodySplitter_ = nullptr;
     bool compactLayout_ = false, layoutInitialized_ = false;
