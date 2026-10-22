@@ -6,7 +6,7 @@
 
 已有 CFD 分支 `codex/cfd-integration-design-20261022` 已成功推送；远程 SHA 实际核验为 `c85fbf5ff5f26f6ca2d3819624a6d15cad63c795`。推送前 Python 3.12.6 的 S1 套件 51/51 通过、`git diff --check` 退出 0。main 未改变，用户 `car-data/Mean Results` 保持本地。
 
-下一优先项是独立离线二维实测平均流场烟流演示（REQ-032 / DES-027 待落盘），不是已接入 Qt 的完整三维风洞。选择 Python 标准库和浏览器 Canvas，不增加 CFD 求解器或 npm 依赖；保留 -9999 掩码，不从 RMS 编造瞬态湍流。当前 Node 实测 24.14.1 与参考机历史 24.20.0 不同，Python 为 3.12.6；Chrome 155.0.8059.85 可供可选浏览器检查。版本差异不隐瞒、不静默升级，不替代参考机/Qt 验收。
+vehicle-lead 根据本轮用户自主授权批准 [REQ-032](requirements/REQ-032.md) / [DES-027](design/DES-027.md) 的工程实施，按 [两任务计划](design/DES-027-implementation-plan.md) 顺序交付。REQ 草案中的待批准以本条为准；这是执行授权，不是完成验收。第一项固定 DAT 适配器，第二项独立离线二维实测平均流场烟流演示，不是已接入 Qt 的完整三维风洞。选择 Python 标准库和浏览器 Canvas，不增加 CFD 求解器或 npm 依赖；保留 -9999 掩码，不从 RMS 编造瞬态湍流。当前 Node 实测 24.14.1 与参考机历史 24.20.0 不同，Python 为 3.12.6；Chrome 155.0.8059.85 可供可选浏览器检查。版本差异不隐瞒、不静默升级，不替代参考机/Qt 验收。
 
 流程文档由用户后续审核；本轮先执行小增量并留下判断记录。未取得跨家族最终复核，科学状态仍 `unvalidated`。
 
