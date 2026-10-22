@@ -36,6 +36,26 @@ int main(int argc, char** argv) {
         require(vehicle::desktop::filterForm(form, "missing") == 0, "search has an empty state");
         require(vehicle::desktop::filterForm(form, "  ") == 2, "blank restores all rows");
         require(!heat->isHidden() && !heat->isEnabled() && heat->value() == 40, "search preserves capability and values");
+        auto* mode = new QComboBox(&page);
+        mode->addItems({"A", "B"});
+        vehicle::desktop::DraftValues draft;
+        draft.watch(mode);
+        draft.watch(mass);
+        draft.capture();
+        require(draft.changedCount() == 0, "initial frozen draft");
+        QObject::connect(mode, &QComboBox::currentIndexChanged, mass, [mass] { mass->setValue(500); });
+        mode->setCurrentIndex(1);
+        mass->setValue(1800);
+        require(draft.changedCount() == 2, "count changed editors");
+        draft.restore();
+        require(mode->currentIndex() == 0 && mass->value() == 1600 && draft.changedCount() == 0,
+                "restore exact values without preset signal side effects");
+        auto* temporary = new QDoubleSpinBox;
+        draft.watch(temporary);
+        draft.capture();
+        delete temporary;
+        draft.restore();
+        require(draft.changedCount() == 0, "deleted controls are safely ignored");
         std::cout << "workbench widget behavior passed\n";
         return 0;
     } catch (const std::exception& error) {

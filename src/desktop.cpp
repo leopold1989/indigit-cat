@@ -594,6 +594,21 @@ class MainWindow : public QMainWindow {
         });
         data->addWidget(warning);
         data->addWidget(frozen_);
+        draftStatus_ = new QLabel;
+        draftStatus_->setObjectName("draftStatus");
+        draftStatus_->setWordWrap(true);
+        draftStatus_->setTextFormat(Qt::PlainText);
+        left->addWidget(draftStatus_);
+        discardDraft_ = new QPushButton(QStringLiteral("撤销草稿 · 恢复已应用值"));
+        discardDraft_->setObjectName("discardDraft");
+        left->addWidget(discardDraft_);
+        connect(discardDraft_, &QPushButton::clicked, this, [this] {
+            if (!session_ || session_->isDynamic() || !session_->stable() || session_->snapshot().status != RunStatus::Ready)
+                return;
+            draft_.restore();
+            updateModelControls();
+            updateDraftStatus();
+        });
         auto* group = new QGroupBox(QStringLiteral("新实验配置 · SI 单位"));
         auto* groupLayout = new QVBoxLayout(group);
         parameterSearch_ = new QLineEdit;
@@ -667,6 +682,15 @@ class MainWindow : public QMainWindow {
         thermalForm->addRow(QStringLiteral("轮胎初温"), tireInitial_);
         for (auto* fields : {form, environment, thermalForm})
             vehicle::desktop::describeForm(*fields);
+        for (auto* combo : {model_, powertrain_, scenario_, road_}) {
+            draft_.watch(combo);
+            connect(combo, &QComboBox::currentIndexChanged, this, [this] { updateDraftStatus(); });
+        }
+        for (auto* number : {mass_, throttle_, brake_, wind_, grade_, initial_, steer_, crosswind_, payload_,
+                             ambient_, altitude_, pressure_, accessory_, engineInitial_, tireInitial_}) {
+            draft_.watch(number);
+            connect(number, &QDoubleSpinBox::valueChanged, this, [this] { updateDraftStatus(); });
+        }
         connect(parameterSearch_, &QLineEdit::textChanged, this,
                 [parameterTabs, form, environment, thermalForm, searchSummary](const QString& query) {
                     const int counts[] = {vehicle::desktop::filterForm(*form, query),
@@ -2389,6 +2413,16 @@ class MainWindow : public QMainWindow {
             QMessageBox::critical(this, QStringLiteral("实验错误"), QString::fromUtf8(error.what()));
         }
     }
+    void updateDraftStatus() {
+        if (!session_)
+            return;
+        const int changed = draft_.changedCount();
+        const bool dynamic = session_->isDynamic();
+        draftStatus_->setText(dynamic ? QStringLiteral("已导入动态配置。演示草稿不参与求解；换配置请重新导入。")
+                                     : changed ? QStringLiteral("草稿：%1 项已修改、尚未应用。当前读数仍属于已冻结配置；灰色参数受模型限制。").arg(changed)
+                                               : QStringLiteral("草稿与最近已应用配置一致。运行时配置冻结；视图选项不参与求解。"));
+        discardDraft_->setEnabled(!dynamic && changed && session_->stable() && session_->snapshot().status == RunStatus::Ready);
+    }
     void resetSession(bool returnDemo = false) {
         if (session_ && !session_->stable())
             throw std::runtime_error("Reset rejected: running/queued/in-flight commands");
@@ -2398,6 +2432,7 @@ class MainWindow : public QMainWindow {
             notice_->setText(QStringLiteral("重置已请求；等待 worker 确认新 Ready / generation 0，不重新读取源文件。"));
             return;
         }
+        draft_.commitEdits();
         Config config;
         config.powertrain = powertrain_->currentIndex() == 0 ? vehicle::Powertrain::Electric : vehicle::Powertrain::Combustion;
         config.massKg = mass_->value();
@@ -2424,6 +2459,7 @@ class MainWindow : public QMainWindow {
         }
         auto next = std::make_unique<SimulationSession>(config, extended);
         session_ = std::move(next);
+        draft_.capture();
         clearDisplay();
         notice_->clear();
         refresh();
@@ -2618,6 +2654,7 @@ class MainWindow : public QMainWindow {
     void refresh() {
         const auto frame = session_->frame();
         const auto state = frame.motion;
+        updateDraftStatus();
         const auto error = session_->error();
         const auto now = wall_.elapsed();
         if (now > previousWall_ && state.status == RunStatus::Running)
@@ -2811,6 +2848,9 @@ class MainWindow : public QMainWindow {
     }
     QTabWidget* sidePanel_ = nullptr;
     QLineEdit* parameterSearch_ = nullptr;
+    vehicle::desktop::DraftValues draft_;
+    QLabel* draftStatus_ = nullptr;
+    QPushButton* discardDraft_ = nullptr;
     QPushButton* panelToggle_ = nullptr;
     QSplitter* bodySplitter_ = nullptr;
     bool compactLayout_ = false, layoutInitialized_ = false;

@@ -1,10 +1,61 @@
 #pragma once
 
 #include <QDoubleSpinBox>
+#include <QComboBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QPointer>
+#include <QSignalBlocker>
+#include <QVariant>
+#include <vector>
 
 namespace vehicle::desktop {
+// UI drafts are not a physics config. The session remains the source of truth.
+class DraftValues {
+  public:
+    void watch(QWidget* editor) { editors_.push_back(editor); }
+    void commitEdits() {
+        for (const auto& editor : editors_)
+            if (auto* number = qobject_cast<QDoubleSpinBox*>(editor.data()))
+                number->interpretText();
+    }
+    void capture() {
+        applied_.clear();
+        for (const auto& editor : editors_)
+            applied_.push_back(value(editor));
+    }
+    int changedCount() const {
+        int count = 0;
+        for (std::size_t i = 0; i < applied_.size(); ++i)
+            if (editors_[i] && value(editors_[i]) != applied_[i])
+                ++count;
+        return count;
+    }
+    void restore() {
+        for (std::size_t i = 0; i < applied_.size(); ++i) {
+            auto* editor = editors_[i].data();
+            if (!editor)
+                continue;
+            const QSignalBlocker blocker(editor);
+            if (auto* number = qobject_cast<QDoubleSpinBox*>(editor))
+                number->setValue(applied_[i].toDouble());
+            else if (auto* combo = qobject_cast<QComboBox*>(editor))
+                combo->setCurrentIndex(applied_[i].toInt());
+        }
+    }
+
+  private:
+    static QVariant value(const QPointer<QWidget>& editor) {
+        if (auto* number = qobject_cast<QDoubleSpinBox*>(editor.data()))
+            return number->value();
+        if (auto* combo = qobject_cast<QComboBox*>(editor.data()))
+            return combo->currentIndex();
+        return {};
+    }
+    std::vector<QPointer<QWidget>> editors_;
+    std::vector<QVariant> applied_;
+};
+
 inline int filterForm(QFormLayout& form, const QString& query) {
     const auto needle = query.trimmed();
     int matches = 0;
