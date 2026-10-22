@@ -1,6 +1,6 @@
 # DES-026 附录：公开 CFD / 风洞资料勘察与提取记录
 
-日期：2026-10-22。设计输入记录，不是 EVD；科学状态 `unvalidated`。来源研究由 Codex/GPT 完成，不充当独立证据把关。所有原件在本 worktree 的忽略目录 `external-cfd/recon-20261022/`；不提交第三方数据、许可证全文或外形资产。Google Drive 已按用户要求跳过。
+日期：2026-10-22。设计输入记录，不是 EVD；科学状态 `unvalidated`。来源研究由 Codex/GPT 完成，不充当独立证据把关。首批原件在本 worktree 的忽略目录 `external-cfd/recon-20261022/`；随后用户提供的完整解压目录见 §6。不提交第三方数据、许可证全文或外形资产。Google Drive 已按用户要求跳过。
 
 ## 1. 固定来源与用途
 
@@ -162,3 +162,9 @@ HF 文件 URL 模式：`https://huggingface.co/datasets/neashton/{dataset}/raw/{
 | lboro-NOTCHBACK_Force.csv | 1417 | `d01becd6ea95e52ff4195358384221e11846ddfcad206cd3d8628fdcee645ff1` |
 
 另保存 API 响应 `lboro-article-v1.json`，SHA256 `a072cdce7908ffd5e243bbab10894f7bf9fc2bd1e7a3f2dd7d22d799929fa604`；API 含可变计数/元数据，重取时字节 hash 未必一致，下载文件身份应按 version/file id/bytes/发布者 checksum 核对。未取得整包 SHA256、完整载荷历史、原创模型的测量参考，明确保持缺失。
+
+## 6. 用户补充的完整解压目录（2026-10-22）
+
+用户随后提供 `C:\Users\leiwu\indigit-cat\car-data\Mean Results`。已将 105 个文件与固定 ZIP 中央目录逐项核对：路径、大小、CRC32 全部一致，解压总大小 306,013,281 bytes。三份力 CSV 的 SHA256 与 §5 已提取原件一致。此记录补充而不抹去 §3 的首次下载失败；原始完整 ZIP 未定位，整包 MD5 仍未验证。
+
+详细检查见 [Mean Results 数据核查](DES-026-data-audit.md)：24 行六分量平均载荷、184 个压力测点以及 2,501,625 行二维 PIV 记录。其中 1,012,911 行速度为无效哨兵；CSV/DAT 有发布精度差异。已记录可用字段、完整性摘要及未闭合的语义，不把目录完整误写成 CFD/科学验收，也不将 CSV 与同源 DAT 拆作标定/验证两套数据。
