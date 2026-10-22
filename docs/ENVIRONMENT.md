@@ -143,6 +143,16 @@ PATH 未发现不等于磁盘任何位置都没有；使用前必须提供实际
 
 ## 8. 新增依赖记录模板
 
+### REQ-033 可选三数据包计算环境（2026-10-22，先登记）
+
+当前任务机器 `C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat`：Python `C:/Python312/python.exe` 输出3.12.6；68项既有CFD Python测试通过。当前注册WSL为Ubuntu-22.04（Linux5.15.146.1），不是上文历史Ubuntu24.04；尚无OpenFOAM、Chrono。默认Qt工具链不在本工作树，不能挪用历史结果。
+
+拟新增**仅离线实验使用** Ubuntu官方jammy/universe包 `openfoam=1912.200626-1` / `libopenfoam=1912.200626-1`（GPL-3.0，传递系统库另有各自许可证）；不是升级/替代历史OpenCFD v2606依赖。用途：REQ-033原创简化车身三维RANS计算。安装入口为 `wsl -d Ubuntu-22.04 -u root -- apt-get install --no-install-recommends openfoam=1912.200626-1 libopenfoam=1912.200626-1`；不升级整个系统、不改默认发行版或网络设置。预计26个新包，apt模拟显示0升级/0移除。
+
+来源 `http://archive.ubuntu.com/ubuntu/pool/universe/o/openfoam/`；apt元数据SHA256：openfoam `8aef2ca77087a8390afec06d5704a6f25d361c0eb8df60cf2220f1ad22b76d1f`、libopenfoam `05f26f9ad862436a3f92068f2d865e5033c8d5152bb7bba489769d3383252916`。固定记录 `tools/simulation_data/runtime.json`。路径预期 `/usr/bin/{blockMesh,checkMesh,simpleFoam}` 与发行版库目录，必须安装后核对。验证入口：版本/ldd、原创case的blockMesh→checkMesh→simpleFoam；受影响仅 `tools/simulation_data` 可选CFD命令，A/B只需已验证Python标准库。
+
+初始状态：待安装/未验证。后续实际结果追加，不以本登记代替可执行性证明。
+
 ### REQ-029 / DES-022 可选实验室 runtime（2026-10-20）
 
 初始登记为待安装/未验证；下方保留本机实际安装验证结果。仅用于 `tools/mcp_lab`，不进入默认 C++/Qt 构建。

@@ -1,0 +1,15 @@
+{
+  "task": "REQ-033",
+  "python": "3.12.6",
+  "python_packages": [],
+  "optional_cfd": {
+    "status": "pending_install_verification",
+    "platform": "WSL Ubuntu-22.04 amd64",
+    "packages": {"openfoam": "1912.200626-1", "libopenfoam": "1912.200626-1"},
+    "license": "GPL-3.0; see installed copyright for dependency terms",
+    "repository": "Ubuntu jammy/universe",
+    "openfoam_deb_sha256": "8aef2ca77087a8390afec06d5704a6f25d361c0eb8df60cf2220f1ad22b76d1f",
+    "libopenfoam_deb_sha256": "05f26f9ad862436a3f92068f2d865e5033c8d5152bb7bba489769d3383252916",
+    "default_application_dependency": false
+  }
+}
