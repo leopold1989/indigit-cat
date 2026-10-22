@@ -175,7 +175,10 @@ def read_csv_rows(raw: bytes, expected_headers: tuple[str, ...]) -> list[dict[st
     headers = None
     # Parse each physical line alone: quoted embedded CR/LF can never span rows.
     for line_number, line in enumerate(io.StringIO(text, newline=""), 1):
-        if len(line.encode("utf-8")) > LINE_LIMIT:
+        line_bytes = len(line.encode("utf-8"))
+        if line_number == 1 and raw.startswith(b"\xef\xbb\xbf"):
+            line_bytes += 3  # utf-8-sig removed these original first-line bytes.
+        if line_bytes > LINE_LIMIT:
             raise ExtractionError(f"CSV line {line_number} exceeds byte limit")
         try:
             cells = next(csv.reader([line], strict=True))

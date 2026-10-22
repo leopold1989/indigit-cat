@@ -135,6 +135,16 @@ class ExtractionInputTests(unittest.TestCase):
             with self.subTest(suffix=suffix), self.assertRaises(self.extract.ExtractionError):
                 self.extract.read_csv_rows(raw + suffix, ("PIV Plane",))
 
+    def test_physical_first_line_budget_includes_bom(self):
+        header = b"\xef\xbb\xbf" + b" " * 16379 + b"n\n"
+        self.assertEqual(len(header), 16384)
+        self.assertEqual(self.extract.read_csv_rows(header + b"1\n", ("n",)), [{"n": "1"}])
+        oversized_header = b" " + header[3:]
+        oversized_header = b"\xef\xbb\xbf" + oversized_header
+        self.assertEqual(len(oversized_header), 16385)
+        with self.assertRaisesRegex(self.extract.ExtractionError, "line 1"):
+            self.extract.read_csv_rows(oversized_header + b"1\n", ("n",))
+
     def test_csv_invalid_numeric(self):
         for cell in (b"", b" ", b"NaN", b"nan", b"Inf", b"-Infinity", b"1e999", b"bad", b"1\x00"):
             with self.subTest(cell=cell), self.assertRaisesRegex(self.extract.ExtractionError, "(row|line|NUL)"):
