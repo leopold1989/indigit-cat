@@ -411,6 +411,8 @@ class SpeedPlot : public QWidget {
     std::deque<QPointF> samples;
     std::deque<std::array<double, 4>> temperatures;
     bool engineAvailable = false;
+    double windowS = 20;
+    bool showSpeed = true, showTemperature = true;
     explicit SpeedPlot(QWidget* parent = nullptr)
         : QWidget(parent) { setMinimumHeight(180); }
     void append(const Snapshot& state, const std::optional<vehicle::ExtendedSnapshot>& extended = {}, bool ice = false) {
@@ -439,9 +441,13 @@ class SpeedPlot : public QWidget {
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillRect(rect(), vehicle::desktop::tokens::panelBackground.color());
         const QRectF area(52, 48, width() - 104, height() - 80);
+        if (area.width() <= 0 || area.height() <= 0)
+            return;
+        const double left = samples.empty() ? 0 : std::max(0.0, samples.back().x() - windowS);
         double maximum = 40;
         for (const auto& sample : samples)
-            maximum = std::max(maximum, sample.y() * 1.1);
+            if (sample.x() >= left)
+                maximum = std::max(maximum, sample.y() * 1.1);
         painter.setPen(vehicle::desktop::tokens::chartGrid.color());
         for (int i = 0; i <= 4; ++i) {
             const double y = area.bottom() - area.height() * i / 4;
@@ -451,29 +457,39 @@ class SpeedPlot : public QWidget {
             painter.setPen(vehicle::desktop::tokens::chartGrid.color());
         }
         painter.setPen(vehicle::desktop::tokens::secondaryText.color());
-        painter.drawText(12, 18, temperatures.empty() ? QStringLiteral("车速 km/h · CSV 保存每个接受步") : engineAvailable ? QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙） · 引擎 °C（红）")
-                                                                                                                           : QStringLiteral("车速 km/h（青） · 胎温 °C（前蓝 / 后橙）；发动机热不支持"));
-        painter.drawText(12, 36, QStringLiteral("左轴 km/h · 右轴 °C（热状态可用时） · 横轴时间 s"));
+        painter.drawText(12, 18, QStringLiteral("显示抽样 · 最多 600 点"));
+        painter.drawText(12, 36, QStringLiteral("左 km/h · 右 °C · 时间 s"));
+        if (!showSpeed && !showTemperature) {
+            painter.drawText(area, Qt::AlignCenter, QStringLiteral("请选择显示通道"));
+            return;
+        }
         if (!samples.empty()) {
-            const double left = std::max(0.0, samples.back().x() - 20);
             QPolygonF line;
             for (const auto& sample : samples)
                 if (sample.x() >= left)
-                    line << QPointF(area.left() + (sample.x() - left) / 20 * area.width(),
+                    line << QPointF(area.left() + (sample.x() - left) / windowS * area.width(),
                                     area.bottom() - sample.y() / maximum * area.height());
             painter.setPen(QPen(vehicle::desktop::tokens::chartSpeed.color(), 2));
-            painter.drawPolyline(line);
-            if (!temperatures.empty()) {
+            painter.save();
+            painter.setClipRect(area);
+            if (showSpeed)
+                painter.drawPolyline(line);
+            painter.restore();
+            if (showTemperature && !temperatures.empty()) {
                 const QColor colors[] = {vehicle::desktop::tokens::chartFrontTemperature.color(), vehicle::desktop::tokens::chartRearTemperature.color(), vehicle::desktop::tokens::chartEngineTemperature.color()};
                 const double tempMinimum = -40, tempMaximum = 180;
                 for (int channel = 1; channel <= (engineAvailable ? 3 : 2); ++channel) {
                     QPolygonF thermal;
                     for (const auto& sample : temperatures)
                         if (sample[0] >= left)
-                            thermal << QPointF(area.left() + (sample[0] - left) / 20 * area.width(),
+                            thermal << QPointF(area.left() + (sample[0] - left) / windowS * area.width(),
                                                area.bottom() - (sample[channel] - tempMinimum) / (tempMaximum - tempMinimum) * area.height());
-                    painter.setPen(QPen(colors[channel - 1], 1.5));
+                    const Qt::PenStyle styles[] = {Qt::DashLine, Qt::DotLine, Qt::DashDotLine};
+                    painter.setPen(QPen(colors[channel - 1], 1.5, styles[channel - 1]));
+                    painter.save();
+                    painter.setClipRect(area);
                     painter.drawPolyline(thermal);
+                    painter.restore();
                 }
                 painter.setPen(vehicle::desktop::tokens::chartSecondaryAxis.color());
                 for (int i = 0; i <= 4; ++i)
@@ -481,7 +497,7 @@ class SpeedPlot : public QWidget {
                                      Qt::AlignLeft, QString::number(tempMinimum + (tempMaximum - tempMinimum) * i / 4, 'f', 0));
             }
             painter.setPen(vehicle::desktop::tokens::mutedText.color());
-            painter.drawText(52, height() - 8, QStringLiteral("%1 – %2 s").arg(left, 0, 'f', 1).arg(left + 20, 0, 'f', 1));
+            painter.drawText(52, height() - 8, QStringLiteral("%1 – %2 s").arg(left, 0, 'f', 1).arg(left + windowS, 0, 'f', 1));
         }
     }
 };
@@ -1188,9 +1204,34 @@ class MainWindow : public QMainWindow {
         legend->setObjectName("detail");
         data->addWidget(legend);
         plot_ = new SpeedPlot;
-        auto* plotGroup = new QGroupBox(QStringLiteral("状态曲线 · 20 s"));
-        plotGroup->setToolTip(QStringLiteral("接受步快照；仅显示最近 20 s，不改变完整实验记录。"));
+        auto* plotGroup = new QGroupBox(QStringLiteral("状态曲线 · 显示抽样"));
+        plotGroup->setToolTip(QStringLiteral("GUI 抽样的接受步快照，最多 600 点；窗口仅过滤显示，不保证每个接受步都出现在图中。CSV 保留完整记录。"));
         auto* plotLayout = new QVBoxLayout(plotGroup);
+        auto* plotControls = new QHBoxLayout;
+        auto* plotRange = new QComboBox;
+        plotRange->setObjectName("plotTimeWindow");
+        plotRange->setAccessibleName(QStringLiteral("曲线显示时间窗"));
+        plotRange->addItem(QStringLiteral("5 s"), 5);
+        plotRange->addItem(QStringLiteral("10 s"), 10);
+        plotRange->addItem(QStringLiteral("20 s"), 20);
+        plotRange->setCurrentIndex(2);
+        auto* speedChannel = new QCheckBox(QStringLiteral("车速"));
+        auto* heatChannel = new QCheckBox(QStringLiteral("温度"));
+        speedChannel->setObjectName("plotShowSpeed");
+        heatChannel->setObjectName("plotShowTemperature");
+        speedChannel->setChecked(true);
+        heatChannel->setChecked(true);
+        plotControls->addWidget(plotRange);
+        plotControls->addWidget(speedChannel);
+        plotControls->addWidget(heatChannel);
+        plotLayout->addLayout(plotControls);
+        connect(plotRange, &QComboBox::currentIndexChanged, this, [this, plotRange] { plot_->windowS=plotRange->currentData().toDouble();plot_->update(); });
+        connect(speedChannel, &QCheckBox::toggled, this, [this](bool value) { plot_->showSpeed=value;plot_->update(); });
+        connect(heatChannel, &QCheckBox::toggled, this, [this](bool value) { plot_->showTemperature=value;plot_->update(); });
+        auto* plotLegend = new QLabel(QStringLiteral("车速：实线；前胎：虚线；后胎：点线；引擎：点划线（仅热模型支持时）。温度范围 −40…180°C，超出部分裁剪；精确值见读数/CSV。"));
+        plotLegend->setWordWrap(true);
+        plotLegend->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        plotLayout->addWidget(plotLegend);
         plotLayout->addWidget(plot_);
         results->addWidget(plotGroup);
         results->addStretch();
@@ -1814,6 +1855,40 @@ class MainWindow : public QMainWindow {
         }
         if (scene_->showStructure || scene_->showPowerFlow || scene_->turntable())
             throw std::runtime_error("Surface preset or stop motion did not apply");
+    }
+    void checkWorkbenchPlot() {
+        SpeedPlot probe;
+        Snapshot sample{};
+        for (int i = 0; i <= 600; ++i) {
+            sample.timeS = i * .01;
+            sample.speedMps = 10;
+            probe.append(sample);
+        }
+        const auto before = probe.samples;
+        probe.windowS = 5;
+        probe.showSpeed = false;
+        probe.showTemperature = false;
+        probe.append(sample);
+        if (probe.samples != before || probe.samples.size() != 600)
+            throw std::runtime_error("Plot filters changed samples or duplicate was appended");
+        sample.timeS = 0;
+        probe.append(sample);
+        if (probe.samples.size() != 1)
+            throw std::runtime_error("Plot rewind did not clear previous timeline");
+        auto* range = findChild<QComboBox*>(QStringLiteral("plotTimeWindow"));
+        auto* speed = findChild<QCheckBox*>(QStringLiteral("plotShowSpeed"));
+        auto* heat = findChild<QCheckBox*>(QStringLiteral("plotShowTemperature"));
+        if (!range || !speed || !heat)
+            throw std::runtime_error("Plot controls missing");
+        const auto sessionTime = session_->snapshot().timeS;
+        range->setCurrentIndex(0);
+        speed->setChecked(false);
+        heat->setChecked(false);
+        if (plot_->windowS != 5 || plot_->showSpeed || plot_->showTemperature || session_->snapshot().timeS != sessionTime)
+            throw std::runtime_error("Plot control wiring changed simulation or failed");
+        range->setCurrentIndex(2);
+        speed->setChecked(true);
+        heat->setChecked(true);
     }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
