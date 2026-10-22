@@ -1812,7 +1812,7 @@ class MainWindow : public QMainWindow {
                 session_->records().size() != records || scene_->pressureSummary() != pressure)
                 throw std::runtime_error("View preset modified experiment/pressure identity");
         }
-        if (scene_->showStructure || scene_->showPowerFlow || scene_->turntableEnabled())
+        if (scene_->showStructure || scene_->showPowerFlow || scene_->turntable())
             throw std::runtime_error("Surface preset or stop motion did not apply");
     }
     void uiQa(const QString& directory) {
