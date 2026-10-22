@@ -56,6 +56,20 @@ int main(int argc, char** argv) {
         delete temporary;
         draft.restore();
         require(draft.changedCount() == 0, "deleted controls are safely ignored");
+        using vehicle::RunStatus;
+        const auto ready = vehicle::desktop::actionAvailability(RunStatus::Ready, true, false, false);
+        require(ready.advance && ready.reset && ready.save && ready.edit && !ready.pause, "Ready actions");
+        const auto running = vehicle::desktop::actionAvailability(RunStatus::Running, false, false, false);
+        require(running.pause && !running.advance && !running.reset && !running.save && !running.edit, "Running actions");
+        const auto queued = vehicle::desktop::actionAvailability(RunStatus::Ready, false, false, false);
+        require(!queued.advance && !queued.reset && !queued.save && !queued.edit, "queued commands block mutations");
+        const auto paused = vehicle::desktop::actionAvailability(RunStatus::Paused, true, false, false);
+        require(paused.advance && paused.save && !paused.edit, "Paused resumes frozen configuration");
+        const auto failed = vehicle::desktop::actionAvailability(RunStatus::Failed, true, false, false);
+        require(!failed.advance && !failed.save && failed.reset, "failure cannot be replayable success");
+        require(!vehicle::desktop::actionAvailability(RunStatus::Paused, true, true, false).save, "dynamic partial export blocked");
+        require(!vehicle::desktop::actionAvailability(RunStatus::Completed, true, true, false).save, "dynamic incomplete recording blocked");
+        require(vehicle::desktop::actionAvailability(RunStatus::Completed, true, true, true).save, "dynamic complete recording export");
         std::cout << "workbench widget behavior passed\n";
         return 0;
     } catch (const std::exception& error) {

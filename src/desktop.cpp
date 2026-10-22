@@ -1208,14 +1208,18 @@ class MainWindow : public QMainWindow {
         status_->setObjectName("statusLine");
         layout->addWidget(status_);
         connect(start, &QPushButton::clicked, this, [this] {
+            guarded([this] { advanceExperiment(SimulationSession::Command::Start); });
+        });
+        connect(pause, &QPushButton::clicked, this, [this] {
             guarded([this] {
-                if (!session_->isDynamic() && session_->snapshot().status == RunStatus::Ready)
-                    resetSession();
-                session_->command(SimulationSession::Command::Start);
+                if (pauseRequested_ || session_->snapshot().status != RunStatus::Running)
+                    return;
+                session_->command(SimulationSession::Command::Pause);
+                pauseRequested_ = true;
+                refresh();
             });
         });
-        connect(pause, &QPushButton::clicked, this, [this] { guarded([this] { session_->command(SimulationSession::Command::Pause); }); });
-        connect(step, &QPushButton::clicked, this, [this] { guarded([this] { session_->command(SimulationSession::Command::Step); }); });
+        connect(step, &QPushButton::clicked, this, [this] { guarded([this] { advanceExperiment(SimulationSession::Command::Step); }); });
         connect(reset, &QPushButton::clicked, this, [this] { guarded([this] { resetSession(); }); });
         connect(save, &QPushButton::clicked, this, [this] {
             if (session_->isDynamic() && !dynamicExportAllowed()) {
@@ -2423,6 +2427,17 @@ class MainWindow : public QMainWindow {
                                                : QStringLiteral("草稿与最近已应用配置一致。运行时配置冻结；视图选项不参与求解。"));
         discardDraft_->setEnabled(!dynamic && changed && session_->stable() && session_->snapshot().status == RunStatus::Ready);
     }
+    void advanceExperiment(SimulationSession::Command command) {
+        if (!session_->stable())
+            return;
+        const auto state = session_->snapshot();
+        if (state.status != RunStatus::Ready && state.status != RunStatus::Paused)
+            return;
+        if (!session_->isDynamic() && state.status == RunStatus::Ready)
+            resetSession();
+        session_->command(command);
+        refresh();
+    }
     void resetSession(bool returnDemo = false) {
         if (session_ && !session_->stable())
             throw std::runtime_error("Reset rejected: running/queued/in-flight commands");
@@ -2677,7 +2692,25 @@ class MainWindow : public QMainWindow {
         notice_->setVisible(!notice_->text().isEmpty());
         scene_->update();
         plot_->append(state, frame.extended, !scene_->electric && frame.extended && frame.extended->engineThermalAndBoostSupported);
-        bodyGroup_->setEnabled(!session_->isDynamic() && state.status == RunStatus::Ready);
+        const auto available = vehicle::desktop::actionAvailability(state.status, session_->stable(), session_->isDynamic(),
+                                                                   frame.dynamic && frame.dynamic->recordingComplete);
+        if (state.status != RunStatus::Running)
+            pauseRequested_ = false;
+        startButton_->setEnabled(available.advance);
+        pauseButton_->setEnabled(available.pause && !pauseRequested_);
+        stepButton_->setEnabled(available.advance);
+        resetButton_->setEnabled(available.reset);
+        startButton_->setText(state.status == RunStatus::Paused ? QStringLiteral("继续冻结实验")
+                             : state.status == RunStatus::Running ? QStringLiteral("运行中")
+                             : state.status == RunStatus::Completed ? QStringLiteral("计算已完成")
+                             : state.status == RunStatus::Failed ? QStringLiteral("实验失败")
+                             : session_->isDynamic() ? QStringLiteral("运行导入配置") : QStringLiteral("应用并运行"));
+        pauseButton_->setText(pauseRequested_ ? QStringLiteral("等待暂停确认…") : QStringLiteral("暂停"));
+        resetButton_->setText(session_->isDynamic() ? QStringLiteral("重置导入实验")
+                             : state.status == RunStatus::Ready ? QStringLiteral("应用草稿") : QStringLiteral("新实验 / 重置"));
+        startButton_->setToolTip(QStringLiteral("Ready：应用当前草稿后运行；Paused：继续原冻结实验。完成/失败后先重置；命令在途时不可重复提交。"));
+        resetButton_->setToolTip(QStringLiteral("清除当前未导出的实验记录并回到 Ready。运行中请先暂停；动态导入保留原配置身份。"));
+        bodyGroup_->setEnabled(available.edit);
         bodyGroup_->setVisible(!session_->isDynamic());
         const bool dynamicMechanical = frame.extended &&
                                        !frame.extended->gearIndexApplicable &&
@@ -2693,8 +2726,9 @@ class MainWindow : public QMainWindow {
         stepButton_->setText(session_->isDynamic()
                                  ? QStringLiteral("单次公共步 %1 s").arg(session_->dynamicConfig().chassis.base.stepS, 0, 'g', 12)
                                  : QStringLiteral("单步 1 ms"));
-        saveButton_->setEnabled(!session_->isDynamic() || dynamicExportAllowed());
-        saveButton_->setToolTip(QStringLiteral("动态仅 Completed + 完整记录 + 稳定边界；其它状态拒绝封存"));
+        saveButton_->setEnabled(available.save);
+        saveButton_->setToolTip(session_->isDynamic() ? QStringLiteral("动态仅 Completed + 完整记录 + 稳定边界；其它状态拒绝封存")
+                                                     : QStringLiteral("稳定的 Ready / Paused / Completed 可导出已接受步。运行中先暂停；失败记录不可冒充成功。"));
         fuelPanel_->setVisible(session_->isDynamic());
         speed_->setText(QStringLiteral("%1 km/h").arg(state.speedMps * 3.6, 0, 'f', 1));
         time_->setText(QStringLiteral("%1 s").arg(state.timeS, 0, 'f', 3));
@@ -2886,6 +2920,7 @@ class MainWindow : public QMainWindow {
     bool dynamicSmokeActive_ = false;
     bool dynamicFailureSmokeActive_ = false;
     bool dynamicResetPending_ = false;
+    bool pauseRequested_ = false;
     QElapsedTimer wall_;
     double previousTime_ = 0, computeRatio_ = 0;
     qint64 previousWall_ = 0;

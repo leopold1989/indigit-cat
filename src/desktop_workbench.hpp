@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vehicle/simulation.hpp"
+
 #include <QDoubleSpinBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -10,6 +12,16 @@
 #include <vector>
 
 namespace vehicle::desktop {
+struct ActionAvailability {
+    bool advance, pause, reset, save, edit;
+};
+inline ActionAvailability actionAvailability(RunStatus status, bool stable, bool dynamic, bool completeRecording) {
+    return {stable && (status == RunStatus::Ready || status == RunStatus::Paused),
+            status == RunStatus::Running, stable,
+            stable && status != RunStatus::Failed && (!dynamic || (status == RunStatus::Completed && completeRecording)),
+            stable && !dynamic && status == RunStatus::Ready};
+}
+
 // UI drafts are not a physics config. The session remains the source of truth.
 class DraftValues {
   public:
