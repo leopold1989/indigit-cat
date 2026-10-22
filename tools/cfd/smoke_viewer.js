@@ -116,9 +116,13 @@
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    // A bounded CSS-pixel buffer avoids introducing GPU/DPI resource dependence.
-    const width = Math.max(240, Math.min(1600, Math.round(rect.width)));
-    const height = Math.max(240, Math.min(900, Math.round(rect.height)));
+    const cssWidth = Math.max(1, rect.width), cssHeight = Math.max(1, rect.height);
+    // Apply buffer bounds with one scale: independent axis clamps would stretch
+    // source metres when the bitmap is displayed at its CSS aspect ratio.
+    const scale = Math.min(1600 / cssWidth, 900 / cssHeight,
+      Math.max(1, 240 / cssWidth, 240 / cssHeight));
+    const width = Math.max(1, Math.round(cssWidth * scale));
+    const height = Math.max(1, Math.round(cssHeight * scale));
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width; canvas.height = height; backdropWidth = 0;
     }

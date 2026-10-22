@@ -157,10 +157,10 @@ test('nonfinite intermediate time-step calculation stops with a diagnostic', () 
 
 // Only browser primitives are doubled. The real UI script, validation and RK2
 // execute; assertions observe text, disabled controls and Canvas operations.
-function viewer(reduced = false) {
+function viewer(reduced = false, geometry = {width: 1100, height: 560}) {
   const elements = new Map();
   let pending = new Map(), next = 1;
-  const lines = [], frames = [], dots = [];
+  const lines = [], frames = [], dots = [], plotRects = [];
   function context(primary = false) {
     return {clearRect() {if (primary) {frames.push([]); dots.push([]);}},
       fillRect(x, z, width, height) {if (primary) dots.at(-1).push([x, z, width, height]);},
@@ -169,14 +169,16 @@ function viewer(reduced = false) {
       lineTo() {this.segments++;}, stroke() {if (primary) {
         lines.push(this.segments); frames[frames.length - 1].push(this.segments);
       }},
-      save() {}, restore() {}, rect() {}, clip() {}, setLineDash() {}};
+      save() {}, restore() {}, rect(x, z, width, height) {
+        if (!primary) plotRects.push([x, z, width, height]);
+      }, clip() {}, setLineDash() {}};
   }
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
       id, textContent: '', disabled: false, value: id === 'speed' ? '0.02' : '',
       files: [], width: 1100, height: 560, clientWidth: 1100,
       listeners: {}, addEventListener(name, fn) {this.listeners[name] = fn;},
-      getContext: () => context(true), getBoundingClientRect: () => ({width: 1100, height: 560}),
+      getContext: () => context(true), getBoundingClientRect: () => geometry,
       setAttribute(name, value) {this[name] = value;},
     });
     return elements.get(id);
@@ -185,12 +187,13 @@ function viewer(reduced = false) {
     createElement: () => ({width: 0, height: 0, getContext: () => context()}),
     addEventListener(name, fn) {this.listeners[name] = fn;}};
   const window = {devicePixelRatio: 1, matchMedia: () => ({matches: reduced}),
-    addEventListener() {}};
+    listeners: {}, addEventListener(name, fn) {this.listeners[name] = fn;}};
   const sandbox = {document, window, SmokeFlow, console, TextEncoder, JSON, Math,
     requestAnimationFrame(fn) {const id = next++; pending.set(id, fn); return id;},
     cancelAnimationFrame(id) {pending.delete(id);}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../smoke_viewer.js'), 'utf8'), sandbox);
-  return {element, document, lines, frames, dots,
+  return {element, document, lines, frames, dots, plotRects,
+    resize(width, height) {Object.assign(geometry, {width, height}); window.listeners.resize();},
     event(id, name = 'click') {return element(id).listeners[name]();},
     load(value) {element('file').files = [{size: 100, text: async () => JSON.stringify(value)}];
       return this.event('file', 'change');},
@@ -198,6 +201,40 @@ function viewer(reduced = false) {
       for (const callback of callbacks.values()) callback(time);},
   };
 }
+
+function assertSquareSourceProjection(ui, cssWidth, cssHeight) {
+  const canvas = ui.element('flow');
+  assert.ok(canvas.width >= 1 && canvas.width <= 1600);
+  assert.ok(canvas.height >= 1 && canvas.height <= 900);
+  const [left, top, width, height] = ui.plotRects.at(-1);
+  // The fixture spans exactly1m on X and Z. Observe the actual projected
+  // rectangle, then apply the browser's bitmap-to-CSS display factors.
+  const displayedX = width * cssWidth / canvas.width;
+  const displayedZ = height * cssHeight / canvas.height;
+  // If both bitmap dimensions round the same scaled CSS rectangle, each has
+  // at most0.5px error: |W*Bh-H*Bw| <= (W+H)/2. This tolerance follows only
+  // from integer raster rounding; it is not a flow/scientific threshold.
+  const rounding = width * (cssWidth + cssHeight) / (2 * canvas.width * canvas.height);
+  assert.ok(Math.abs(displayedX - displayedZ) <= rounding,
+    `one metre displays as ${displayedX}px X versus ${displayedZ}px Z; raster allowance ${rounding}px`);
+  assert.ok([left, top, width, height].every(Number.isFinite));
+  assert.ok(width > 0 && height > 0 && left >= 0 && top >= 0);
+  assert.ok(left + width <= canvas.width && top + height <= canvas.height);
+  assert.ok(ui.dots.at(-1).every(dot => dot.every(Number.isFinite)));
+}
+
+test('UI preserves source aspect at a320px viewport with CSS height below240px', async () => {
+  const ui = viewer(true, {width: 282.8, height: 217.538});
+  await ui.load(fixture());
+  assertSquareSourceProjection(ui, 282.8, 217.538);
+});
+
+test('UI preserves source aspect when resizing into an oversized capped canvas', async () => {
+  const ui = viewer(true);
+  await ui.load(fixture());
+  ui.resize(4000, 1000);
+  assertSquareSourceProjection(ui, 4000, 1000);
+});
 
 test('UI remains empty until import, reduced-motion pauses, reset is deterministic', async () => {
   const ui = viewer(true);
