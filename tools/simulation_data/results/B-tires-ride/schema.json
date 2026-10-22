@@ -1,0 +1,70 @@
+{
+  "energy": "static-equilibrium incremental energy, not full vehicle energy",
+  "frame": "body_x_forward_y_left_z_up",
+  "moment_reference": "CG; external acceleration moment applied once",
+  "positions_m": [
+    [
+      1.3,
+      0.8
+    ],
+    [
+      1.3,
+      -0.8
+    ],
+    [
+      -1.3,
+      0.8
+    ],
+    [
+      -1.3,
+      -0.8
+    ]
+  ],
+  "spring_owner": "sprung/unsprung equal-and-opposite pair",
+  "timeseries_columns": [
+    "time_s",
+    "heave_m",
+    "roll_rad",
+    "pitch_rad",
+    "u_FL_m",
+    "u_FR_m",
+    "u_RL_m",
+    "u_RR_m",
+    "heave_rate_mps",
+    "roll_rate_radps",
+    "pitch_rate_radps",
+    "u_rate_FL_mps",
+    "u_rate_FR_mps",
+    "u_rate_RL_mps",
+    "u_rate_RR_mps",
+    "Fz_FL_N",
+    "Fz_FR_N",
+    "Fz_RL_N",
+    "Fz_RR_N",
+    "travel_FL_m",
+    "travel_FR_m",
+    "travel_RL_m",
+    "travel_RR_m",
+    "travel_rate_FL_mps",
+    "travel_rate_FR_mps",
+    "travel_rate_RL_mps",
+    "travel_rate_RR_mps",
+    "road_FL_m",
+    "road_FR_m",
+    "road_RL_m",
+    "road_RR_m",
+    "ax_input_mps2",
+    "ay_input_mps2",
+    "incremental_energy_J",
+    "external_work_J",
+    "damper_loss_J",
+    "energy_balance_error_J"
+  ],
+  "tire_wrench_reference": "each contact patch; Mz about Z, N m",
+  "wheel_order": [
+    "FL",
+    "FR",
+    "RL",
+    "RR"
+  ]
+}

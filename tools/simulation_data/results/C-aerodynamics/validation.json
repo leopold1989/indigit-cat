@@ -1,0 +1,1723 @@
+{
+  "application_import": "not_integrated",
+  "cases": [
+    {
+      "case": "H1.2-V10-B0-h0.15-m1.5",
+      "coefficients_body": [
+        -0.7664886912963265,
+        1.8699781509509672e-07,
+        -0.14400809948441798,
+        -1.4226098512844038e-08,
+        0.03679300617141129,
+        -1.999177057929039e-09
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -1.4380006518877053e-08,
+        1.863531382598736e-09,
+        5.288196547326152e-09,
+        -3.0277593076154913e-10,
+        -8.343601365368158e-09,
+        1.9816296670019193e-10
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 2.36435552408e-09,
+          "initial": 1.14730409442e-07
+        },
+        "Uy": {
+          "final": 5.20115430629e-09,
+          "initial": 1.8557510329e-07
+        },
+        "Uz": {
+          "final": 4.62977628739e-09,
+          "initial": 1.71802101445e-07
+        },
+        "k": {
+          "final": 9.17264420974e-08,
+          "initial": 9.17264420974e-08
+        },
+        "omega": {
+          "final": 5.8224694083e-08,
+          "initial": 5.8224694083e-08
+        },
+        "p": {
+          "final": 5.15413793319e-08,
+          "initial": 1.61632082672e-06
+        }
+      },
+      "max_flow_speed_mps": 12.718295828720482,
+      "mean_wrench_SI": [
+        -101.406453858504,
+        2.4739810937081298e-05,
+        -19.0522715617885,
+        -7.90487389964692e-06,
+        20.4444018092064,
+        -1.11086272400885e-06
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 172984,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        3.962988169866531e-07,
+        2.4365581947068316e-08,
+        4.340091847196984e-08,
+        7.793815271655413e-09,
+        1.4656392131613577e-07,
+        1.0220378204418643e-08
+      ],
+      "wall_s": 88.28007154899998
+    },
+    {
+      "case": "H1.2-V10-B0-h0.25-m1.5",
+      "coefficients_body": [
+        -0.7596900977613983,
+        0.0008967767015580499,
+        -0.14208301686297883,
+        -8.113885770050641e-05,
+        -0.002697778946162293,
+        -5.1447203529026014e-05
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -2.1464779962343528e-06,
+        -3.379292527198874e-05,
+        1.3428609975107975e-06,
+        1.2678245611991157e-05,
+        1.4577199400234164e-05,
+        8.95482504680023e-06
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 8.55592666182e-09,
+          "initial": 1.43249141147e-07
+        },
+        "Uy": {
+          "final": 1.57235953647e-08,
+          "initial": 2.28810760887e-07
+        },
+        "Uz": {
+          "final": 1.34362481919e-08,
+          "initial": 1.80158882457e-07
+        },
+        "k": {
+          "final": 9.64412938328e-09,
+          "initial": 1.0278647968e-07
+        },
+        "omega": {
+          "final": 8.06240202217e-08,
+          "initial": 8.06240202217e-08
+        },
+        "p": {
+          "final": 4.04825966805e-07,
+          "initial": 1.85923861764e-05
+        }
+      },
+      "max_flow_speed_mps": 12.729095868127095,
+      "mean_wrench_SI": [
+        -100.506999933833,
+        0.11864355761613,
+        -18.7975831309721,
+        -0.045085617669863395,
+        -1.49904784922454,
+        -0.0285871531129386
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173980,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        1.4296308948937363e-05,
+        2.494977758368181e-05,
+        8.769620962256014e-05,
+        8.993327628774052e-06,
+        5.852295072971353e-05,
+        1.0650919118284992e-05
+      ],
+      "wall_s": 85.87387925099998
+    },
+    {
+      "case": "H1.2-V10-B5-h0.15-m1.5",
+      "coefficients_body": [
+        -0.7923412679610431,
+        0.17865286439528721,
+        -0.10640342583587377,
+        -0.012338728781034083,
+        0.01663845793937055,
+        -0.026289343706218368
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        0.0023474081479974984,
+        0.010561250435401348,
+        -0.004790394542601106,
+        -0.0037078265762398033,
+        0.01602777621900131,
+        -0.00456688770460012
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 4.39477848618e-05,
+          "initial": 0.00117551515452
+        },
+        "Uy": {
+          "final": 9.35784694701e-05,
+          "initial": 0.00268740566917
+        },
+        "Uz": {
+          "final": 0.000122576132597,
+          "initial": 0.00329256081214
+        },
+        "k": {
+          "final": 4.64297903934e-05,
+          "initial": 0.00192635602496
+        },
+        "omega": {
+          "final": 5.4605636619e-06,
+          "initial": 0.000295398122971
+        },
+        "p": {
+          "final": 0.00115472131019,
+          "initial": 0.0261609357696
+        }
+      },
+      "max_flow_speed_mps": 12.715919041809592,
+      "mean_wrench_SI": [
+        -104.82674975124601,
+        23.6357739594965,
+        -14.0771732380861,
+        -6.856138034469399,
+        9.24532553859064,
+        -14.6079367237973
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 174540,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        0.18612310044430216,
+        0.4267688867723541,
+        0.5259970293027256,
+        0.1587410396046529,
+        0.8678115228891596,
+        0.2735074149002288
+      ],
+      "wall_s": 92.48727408299999
+    },
+    {
+      "case": "H1.2-V10-B5-h0.25-m1.5",
+      "coefficients_body": [
+        -0.7682858807657293,
+        0.218194434261746,
+        -0.13049519267746862,
+        -0.02007293729523521,
+        -0.022779024635981714,
+        -0.009846714743640659
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -1.1399990285099193e-08,
+        -1.216400136172524e-08,
+        -1.1700201696385193e-08,
+        5.235602174025189e-09,
+        -9.139998979890152e-09,
+        1.7530300766566143e-08
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 5.53675960877e-08,
+          "initial": 5.87560996561e-07
+        },
+        "Uy": {
+          "final": 6.62681031301e-08,
+          "initial": 5.17494786498e-07
+        },
+        "Uz": {
+          "final": 7.65084758328e-08,
+          "initial": 7.27189263512e-07
+        },
+        "k": {
+          "final": 4.09348425472e-08,
+          "initial": 4.09348425472e-08
+        },
+        "omega": {
+          "final": 4.29102096245e-08,
+          "initial": 4.29102096245e-08
+        },
+        "p": {
+          "final": 1.31593683342e-07,
+          "initial": 3.68200570746e-06
+        }
+      },
+      "max_flow_speed_mps": 12.80047948645906,
+      "mean_wrench_SI": [
+        -101.64422202530601,
+        28.867123652829,
+        -17.2645139912291,
+        -11.1537283374704,
+        -12.6573928292296,
+        -5.4714255144513695
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 174760,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        7.095928084661188e-06,
+        1.6048512602491044e-06,
+        1.3665836930984648e-06,
+        5.228480765120218e-07,
+        2.993783184984095e-06,
+        1.5877934237376465e-06
+      ],
+      "wall_s": 93.12248339900003
+    },
+    {
+      "case": "H1.2-V20-B0-h0.15-m1.5",
+      "coefficients_body": [
+        -0.7644718192406084,
+        7.318251700426709e-09,
+        -0.15232497065781178,
+        -7.80572100202621e-10,
+        0.03772239211654199,
+        7.774058962846423e-11
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -3.0223202429624507e-07,
+        -1.5739405937241001e-07,
+        4.604734400004418e-06,
+        1.261703526335442e-07,
+        2.3361834138313498e-06,
+        2.4357134376516727e-07
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 3.04553381873e-09,
+          "initial": 1.02894740707e-07
+        },
+        "Uy": {
+          "final": 5.98273066513e-09,
+          "initial": 1.14535058134e-07
+        },
+        "Uz": {
+          "final": 6.39736332525e-09,
+          "initial": 1.89247041892e-07
+        },
+        "k": {
+          "final": 3.07540046156e-08,
+          "initial": 3.07540046156e-08
+        },
+        "omega": {
+          "final": 5.49891294675e-08,
+          "initial": 5.49891294675e-08
+        },
+        "p": {
+          "final": 9.41653720669e-08,
+          "initial": 2.0314979998e-06
+        }
+      },
+      "max_flow_speed_mps": 25.563006043166677,
+      "mean_wrench_SI": [
+        -404.55848674212996,
+        3.872818799865815e-06,
+        -80.610374472114,
+        -1.7349307727943538e-06,
+        83.8432976139109,
+        1.7278934413180976e-07
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173560,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        3.686882181361848e-05,
+        3.3778867163718902e-06,
+        9.975413371456555e-06,
+        9.224587137027692e-07,
+        2.4077579611397533e-05,
+        1.1336357885209588e-06
+      ],
+      "wall_s": 91.12468686000005
+    },
+    {
+      "case": "H1.2-V20-B0-h0.25-m1.5",
+      "coefficients_body": [
+        -0.7587958469771219,
+        9.924334168085146e-05,
+        -0.14569137152421086,
+        -8.961037809671246e-06,
+        -0.0022452081773234396,
+        -5.411606980481499e-06
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -6.458228602923555e-05,
+        -0.006081889216016406,
+        4.405947279906286e-05,
+        0.0023065127910017955,
+        -5.340684790056116e-05,
+        0.0013839117194004002
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 2.98395990288e-08,
+          "initial": 2.77865464883e-07
+        },
+        "Uy": {
+          "final": 4.99562737632e-08,
+          "initial": 4.68756848443e-07
+        },
+        "Uz": {
+          "final": 2.30683571216e-08,
+          "initial": 2.97673190652e-07
+        },
+        "k": {
+          "final": 3.8635327473e-08,
+          "initial": 2.64272873821e-07
+        },
+        "omega": {
+          "final": 9.74287271015e-09,
+          "initial": 1.20885911249e-07
+        },
+        "p": {
+          "final": 4.6574848786e-07,
+          "initial": 2.80448250678e-05
+        }
+      },
+      "max_flow_speed_mps": 25.489125479838055,
+      "mean_wrench_SI": [
+        -401.55476222029296,
+        0.0525195764175066,
+        -77.0998738106124,
+        -0.0199171610772877,
+        -4.990289503246171,
+        -0.0120280541390974
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173644,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        3.7475766028975484e-05,
+        0.003513708732711634,
+        2.7295213446554243e-05,
+        0.001333002733289633,
+        5.126979787556018e-05,
+        0.0008000280047981118
+      ],
+      "wall_s": 89.896002533
+    },
+    {
+      "case": "H1.2-V20-B5-h0.15-m1.5",
+      "coefficients_body": [
+        -0.7913202607820861,
+        0.17978044913977645,
+        -0.11303625452112073,
+        -0.012365367651216883,
+        0.01694025536370649,
+        -0.026502363120664205
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        0.02425607160796517,
+        -0.025196275588996286,
+        0.08523086227420151,
+        0.000601275748199015,
+        0.014790709538800684,
+        -0.015949293824597532
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 4.18167313245e-05,
+          "initial": 0.00113426876269
+        },
+        "Uy": {
+          "final": 9.26286520596e-05,
+          "initial": 0.00263824454496
+        },
+        "Uz": {
+          "final": 0.000117051114084,
+          "initial": 0.00316231050104
+        },
+        "k": {
+          "final": 4.6480956949e-05,
+          "initial": 0.00192721043446
+        },
+        "omega": {
+          "final": 5.51407701932e-06,
+          "initial": 0.000302075511128
+        },
+        "p": {
+          "final": 0.00120741772139,
+          "initial": 0.0270168955233
+        }
+      },
+      "max_flow_speed_mps": 25.55850677874286,
+      "mean_wrench_SI": [
+        -418.76668200588,
+        95.1398136847697,
+        -59.8187858925771,
+        -27.483760756300697,
+        37.6520891815886,
+        -58.9052123665131
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173660,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        0.6984905318605653,
+        1.6566513784307466,
+        1.9324808674541383,
+        0.617855320541015,
+        3.4868103515154676,
+        0.9887899918641709
+      ],
+      "wall_s": 95.15861480800004
+    },
+    {
+      "case": "H1.2-V20-B5-h0.25-m1.5",
+      "coefficients_body": [
+        -0.767201551355015,
+        0.21771787728546485,
+        -0.13390955657249015,
+        -0.019990703442758787,
+        -0.022382484052127467,
+        -0.009977359533706357
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.2,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        6.20303978848824e-07,
+        1.3550399557971105e-07,
+        -3.599032112333589e-07,
+        -3.565920536630074e-08,
+        -1.3501605167220987e-08,
+        -8.564699882640525e-08
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 2.39359710609e-08,
+          "initial": 2.44462608597e-07
+        },
+        "Uy": {
+          "final": 4.41685550731e-08,
+          "initial": 2.80665215838e-07
+        },
+        "Uz": {
+          "final": 4.29244467883e-08,
+          "initial": 3.97632323707e-07
+        },
+        "k": {
+          "final": 4.93381588817e-08,
+          "initial": 4.93381588817e-08
+        },
+        "omega": {
+          "final": 5.30428000036e-08,
+          "initial": 5.30428000036e-08
+        },
+        "p": {
+          "final": 7.97464898915e-08,
+          "initial": 1.5305019564e-06
+        }
+      },
+      "max_flow_speed_mps": 25.63217112440712,
+      "mean_wrench_SI": [
+        -406.00306097707397,
+        115.216300659468,
+        -70.8649373381618,
+        -44.4321371000134,
+        -49.7482043536206,
+        -22.1760783939971
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173820,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        9.197985233059575e-06,
+        3.7821472158172784e-06,
+        3.064857185807045e-06,
+        1.2447462601396505e-06,
+        6.063100932373912e-06,
+        3.0487146214614256e-06
+      ],
+      "wall_s": 92.49152377199994
+    },
+    {
+      "case": "H1-V10-B0-h0.15-m1.5",
+      "coefficients_body": [
+        -0.6152795387108693,
+        7.0287387258782535e-09,
+        -0.12699248485901207,
+        -1.5616744316271857e-10,
+        0.052750441512652874,
+        2.365246982269355e-09
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        1.9344795987308316e-08,
+        -1.7181260148180172e-09,
+        -6.447798739372956e-09,
+        4.2596143855400583e-10,
+        1.1166001456786034e-09,
+        -1.0024746381397433e-09
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 2.72108614305e-09,
+          "initial": 1.13961612476e-07
+        },
+        "Uy": {
+          "final": 8.83362723801e-09,
+          "initial": 1.94477782011e-07
+        },
+        "Uz": {
+          "final": 5.7445144751e-09,
+          "initial": 1.69012536476e-07
+        },
+        "k": {
+          "final": 9.35912640486e-08,
+          "initial": 9.35912640486e-08
+        },
+        "omega": {
+          "final": 7.2517215964e-08,
+          "initial": 7.2517215964e-08
+        },
+        "p": {
+          "final": 7.47411146753e-08,
+          "initial": 1.55521661253e-06
+        }
+      },
+      "max_flow_speed_mps": 12.606782698955646,
+      "mean_wrench_SI": [
+        -81.401482971448,
+        9.29902133433693e-07,
+        -16.8011057468473,
+        -8.67760014677962e-08,
+        29.3113103309207,
+        1.31427313816779e-06
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 174940,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        3.0677766425540653e-07,
+        8.677160591040715e-08,
+        1.7189071624875038e-07,
+        2.150111803314451e-08,
+        1.1448392764678028e-07,
+        5.665091182682575e-08
+      ],
+      "wall_s": 88.09809146099997
+    },
+    {
+      "case": "H1-V10-B0-h0.25-m1.5",
+      "coefficients_body": [
+        -0.5984492762289372,
+        -5.356601677752043e-10,
+        -0.1412734976894603,
+        3.8150307590452554e-11,
+        0.01705706090934285,
+        7.755030591751412e-11
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -2.483204752934398e-09,
+        -3.4945552119593737e-10,
+        7.720046824033489e-11,
+        1.0359192540221641e-10,
+        -1.7593020373851687e-09,
+        -4.533961949033975e-10
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 9.45006276466e-08,
+          "initial": 9.45006276466e-08
+        },
+        "Uy": {
+          "final": 7.32595778792e-09,
+          "initial": 1.79410682113e-07
+        },
+        "Uz": {
+          "final": 4.99007279681e-09,
+          "initial": 1.57981587091e-07
+        },
+        "k": {
+          "final": 8.59708174432e-08,
+          "initial": 8.59708174432e-08
+        },
+        "omega": {
+          "final": 5.92792768673e-08,
+          "initial": 5.92792768673e-08
+        },
+        "p": {
+          "final": 6.23490993433e-08,
+          "initial": 1.6294437564e-06
+        }
+      },
+      "max_flow_speed_mps": 12.628056500074168,
+      "mean_wrench_SI": [
+        -79.17483924508839,
+        -7.086784019665953e-08,
+        -18.6904837443156,
+        2.119859991571087e-08,
+        9.47792646488545,
+        4.30916029861259e-08
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173360,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        6.048040645823254e-08,
+        4.409655783821396e-08,
+        5.872048930984453e-08,
+        1.159338162698985e-08,
+        2.807403634888518e-08,
+        1.8700518441383524e-08
+      ],
+      "wall_s": 89.29770123000003
+    },
+    {
+      "case": "H1-V10-B5-h0.15-m1.5",
+      "coefficients_body": [
+        -0.6187496100009122,
+        0.17992336906506573,
+        -0.13811036224493803,
+        -0.008349741674218963,
+        0.03550258524825702,
+        -0.003042428705502231
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -6.600600954698166e-09,
+        -1.3712401880638936e-08,
+        -1.1902997698598483e-08,
+        6.609259806111822e-09,
+        8.645795190886929e-09,
+        1.865585996796426e-08
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 4.46104147512e-09,
+          "initial": 1.00394676317e-07
+        },
+        "Uy": {
+          "final": 5.98659381099e-09,
+          "initial": 1.08940384996e-07
+        },
+        "Uz": {
+          "final": 6.17751433497e-09,
+          "initial": 1.05517009829e-07
+        },
+        "k": {
+          "final": 9.53325940972e-08,
+          "initial": 9.53325940972e-08
+        },
+        "omega": {
+          "final": 8.77061400664e-08,
+          "initial": 8.77061400664e-08
+        },
+        "p": {
+          "final": 3.71343955965e-08,
+          "initial": 1.36535822911e-06
+        }
+      },
+      "max_flow_speed_mps": 12.626641291671701,
+      "mean_wrench_SI": [
+        -81.8605734031207,
+        23.8038617273082,
+        -18.2720009250053,
+        -4.6396174586965095,
+        19.727366519046498,
+        -1.69055593449937
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173800,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        2.7210662315134467e-07,
+        4.567910838347347e-07,
+        3.3552339776866966e-07,
+        7.995177901564934e-08,
+        2.9761027483450503e-07,
+        1.4181447359421502e-07
+      ],
+      "wall_s": 86.85299859700001
+    },
+    {
+      "case": "H1-V10-B5-h0.25-m1.5",
+      "coefficients_body": [
+        -0.6054449270269274,
+        0.18409455987643383,
+        -0.1443358754611489,
+        -0.012737951675765684,
+        0.0010642740192690942,
+        0.002929718286257117
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 10.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -5.0670990958678885e-08,
+        4.957160015806039e-08,
+        8.674999918412141e-08,
+        -1.9082238900125503e-08,
+        2.208665179637137e-07,
+        -2.5659682001411e-07
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 2.52814130367e-08,
+          "initial": 3.01862063287e-07
+        },
+        "Uy": {
+          "final": 3.4906418306e-08,
+          "initial": 4.68551923098e-07
+        },
+        "Uz": {
+          "final": 3.23672987742e-08,
+          "initial": 3.48225935663e-07
+        },
+        "k": {
+          "final": 7.26443823213e-08,
+          "initial": 7.26443823213e-08
+        },
+        "omega": {
+          "final": 5.95090164987e-08,
+          "initial": 5.95090164987e-08
+        },
+        "p": {
+          "final": 1.04301264387e-07,
+          "initial": 4.03616676785e-06
+        }
+      },
+      "max_flow_speed_mps": 12.689645391251966,
+      "mean_wrench_SI": [
+        -80.1003638456625,
+        24.3557102716522,
+        -19.09563632351,
+        -7.07797022815596,
+        0.591374501547065,
+        1.62792726294163
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173768,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        1.6594862068383448e-06,
+        1.7152610798568463e-06,
+        1.2537968777415777e-06,
+        5.154148964065501e-07,
+        4.002944032648381e-06,
+        5.722244973985186e-06
+      ],
+      "wall_s": 89.94372114499993
+    },
+    {
+      "case": "H1-V20-B0-h0.15-m1.5",
+      "coefficients_body": [
+        -0.6143853482707615,
+        6.978932498149187e-09,
+        -0.1342825504631264,
+        -1.1019360053092539e-10,
+        0.05346908029106692,
+        2.0993951713052044e-09
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        3.993490054199356e-06,
+        8.7414807689146e-07,
+        -1.330394198362228e-06,
+        -1.6445809563517503e-07,
+        7.035259983467768e-07,
+        -1.7924987571011906e-07
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 1.89120619945e-08,
+          "initial": 1.22844039113e-06
+        },
+        "Uy": {
+          "final": 1.53880310195e-08,
+          "initial": 1.81580720929e-06
+        },
+        "Uz": {
+          "final": 1.48998628056e-08,
+          "initial": 1.97535373218e-06
+        },
+        "k": {
+          "final": 6.90761438576e-08,
+          "initial": 1.27340229482e-06
+        },
+        "omega": {
+          "final": 6.14870426211e-08,
+          "initial": 1.15191167758e-06
+        },
+        "p": {
+          "final": 8.95378548576e-07,
+          "initial": 2.28545043271e-05
+        }
+      },
+      "max_flow_speed_mps": 25.346205148349814,
+      "mean_wrench_SI": [
+        -325.132726304887,
+        3.69325107802055e-06,
+        -71.0623257050865,
+        -2.4492070428405606e-07,
+        118.842516618137,
+        4.6661996835498e-06
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173388,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        0.00019028000779052555,
+        4.766660130980967e-05,
+        5.377185192058435e-05,
+        9.656316426289136e-06,
+        3.458941898970277e-05,
+        3.0434959426942214e-05
+      ],
+      "wall_s": 95.33454314000005
+    },
+    {
+      "case": "H1-V20-B0-h0.25-m1.5",
+      "coefficients_body": [
+        -0.5975932723836564,
+        -5.687247888774943e-10,
+        -0.144899761936801,
+        4.192119211692131e-11,
+        0.017526771569982,
+        7.82028550598163e-11
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 0.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        2.4445967028441373e-08,
+        -3.713436902854425e-09,
+        8.388198580178141e-09,
+        8.431462148003191e-10,
+        1.8823200775841542e-08,
+        -2.69888803000742e-09
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 2.19427444634e-09,
+          "initial": 1.15491014079e-07
+        },
+        "Uy": {
+          "final": 9.03474866947e-09,
+          "initial": 1.94417222965e-07
+        },
+        "Uz": {
+          "final": 4.83634821819e-09,
+          "initial": 1.55536017628e-07
+        },
+        "k": {
+          "final": 8.66666397711e-08,
+          "initial": 8.66666397711e-08
+        },
+        "omega": {
+          "final": 6.74468873604e-08,
+          "initial": 6.74468873604e-08
+        },
+        "p": {
+          "final": 4.01690024984e-08,
+          "initial": 1.30270791814e-06
+        }
+      },
+      "max_flow_speed_mps": 25.294860394231737,
+      "mean_wrench_SI": [
+        -316.246359745431,
+        -3.0096915827397e-07,
+        -76.6809540169551,
+        9.3175718446754e-08,
+        38.9557035623048,
+        1.7381679377015011e-07
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173660,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        3.464091861211037e-07,
+        2.742384948161934e-07,
+        9.083441308407897e-08,
+        7.939453670853851e-08,
+        1.3518776168739494e-07,
+        1.6085242417157432e-07
+      ],
+      "wall_s": 90.14454693099992
+    },
+    {
+      "case": "H1-V20-B5-h0.15-m1.5",
+      "coefficients_body": [
+        -0.6180700269496731,
+        0.18001026007783671,
+        -0.14453908971319238,
+        -0.008322501430243313,
+        0.03624553593691204,
+        -0.0032193084152782945
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        9.324202210336807e-08,
+        1.7368998328493035e-07,
+        -1.4383999769052025e-08,
+        -5.921720003243536e-08,
+        3.719080154951371e-08,
+        -6.146269981854857e-08
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 5.82629217687e-09,
+          "initial": 1.14502009919e-07
+        },
+        "Uy": {
+          "final": 7.35541644368e-09,
+          "initial": 1.25477393378e-07
+        },
+        "Uz": {
+          "final": 6.3494254171e-09,
+          "initial": 1.03074020598e-07
+        },
+        "k": {
+          "final": 9.00028976527e-08,
+          "initial": 9.00028976527e-08
+        },
+        "omega": {
+          "final": 9.00015766652e-08,
+          "initial": 9.00015766652e-08
+        },
+        "p": {
+          "final": 4.51459236594e-08,
+          "initial": 1.51370033337e-06
+        }
+      },
+      "max_flow_speed_mps": 25.391584117996903,
+      "mean_wrench_SI": [
+        -327.082658261767,
+        95.2614296331912,
+        -76.4900862762214,
+        -18.497924578916,
+        80.5607779948182,
+        -7.15536365613415
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173568,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        7.991917356461472e-07,
+        2.143241754610879e-06,
+        1.7590701578466004e-06,
+        3.6953610980547617e-07,
+        1.2580406959787523e-06,
+        7.644055535400685e-07
+      ],
+      "wall_s": 91.71479025999997
+    },
+    {
+      "case": "H1-V20-B5-h0.25-m1.5",
+      "coefficients_body": [
+        -0.6042419715205536,
+        0.18401423643467174,
+        -0.14817022909926322,
+        -0.012699188308529135,
+        0.0015693446437794782,
+        0.0028528781370411893
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.0,
+        "cells": 51912,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.5,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.25,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -9.085460419555602e-07,
+        7.31211400761822e-07,
+        7.108742039463323e-07,
+        -1.278012007333018e-07,
+        1.1754126001406462e-06,
+        -3.3209978056447653e-07
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 1.00038214429e-08,
+          "initial": 1.0581410521e-07
+        },
+        "Uy": {
+          "final": 6.54751978233e-08,
+          "initial": 1.74497657614e-06
+        },
+        "Uz": {
+          "final": 3.79499601502e-08,
+          "initial": 4.48989694762e-07
+        },
+        "k": {
+          "final": 8.67085456683e-08,
+          "initial": 8.67085456683e-08
+        },
+        "omega": {
+          "final": 7.56004896223e-08,
+          "initial": 7.56004896223e-08
+        },
+        "p": {
+          "final": 8.80164620357e-08,
+          "initial": 3.71023258499e-06
+        }
+      },
+      "max_flow_speed_mps": 25.415937895359455,
+      "mean_wrench_SI": [
+        -319.76485132867697,
+        97.3803339212283,
+        -78.4116852393301,
+        -28.2257239020692,
+        3.48808817905002,
+        6.34092106251323
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 173364,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        1.3706095311004017e-05,
+        4.083855944833839e-05,
+        2.0030759147219784e-05,
+        1.0676117402177673e-05,
+        6.0610670215198834e-05,
+        0.00011564635148439943
+      ],
+      "wall_s": 93.76228680400004
+    },
+    {
+      "case": "H1.2-V20-B5-h0.15-m1",
+      "coefficients_body": [
+        -0.6836668952043574,
+        0.2361635452525302,
+        -0.2339858084554516,
+        -0.016120347011155695,
+        0.021646413354917484,
+        0.03303526419595071
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.2,
+        "cells": 15132,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 1.0,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        8.876159540704975e-07,
+        1.1006940070501514e-06,
+        -1.4890540143142061e-06,
+        -1.441705990146147e-07,
+        -6.413593212073465e-09,
+        -9.388978128299641e-07
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 8.92610966942e-08,
+          "initial": 8.92610966942e-08
+        },
+        "Uy": {
+          "final": 9.49968563028e-09,
+          "initial": 1.21029915278e-07
+        },
+        "Uz": {
+          "final": 9.00651759767e-09,
+          "initial": 1.13744051319e-07
+        },
+        "k": {
+          "final": 6.56247233192e-08,
+          "initial": 6.56247233192e-08
+        },
+        "omega": {
+          "final": 6.38181986351e-08,
+          "initial": 6.38181986351e-08
+        },
+        "p": {
+          "final": 3.41518614986e-08,
+          "initial": 7.56519451991e-07
+        }
+      },
+      "max_flow_speed_mps": 24.490130419967944,
+      "mean_wrench_SI": [
+        -361.796520942146,
+        124.97774814763899,
+        -123.825289834625,
+        -35.8297280808751,
+        48.1121841791738,
+        73.4254996124879
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 118436,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        9.224533729356657e-06,
+        9.937126351450036e-06,
+        9.2305997259238e-06,
+        1.7643256277686376e-06,
+        1.510049928097659e-06,
+        5.487757265898893e-06
+      ],
+      "wall_s": 30.868137786000002
+    },
+    {
+      "case": "H1.2-V20-B5-h0.15-m2",
+      "coefficients_body": [
+        -0.862065706145529,
+        0.2071321667822133,
+        -0.0745426708166462,
+        -0.013397007759039294,
+        0.009920380269273107,
+        -0.05925664235322795
+      ],
+      "configuration": {
+        "CG_m": [
+          0,
+          0,
+          0.55
+        ],
+        "Lref_m": 4.2,
+        "Sref_m2": 2.16,
+        "beta_deg": 5.0,
+        "body_height_m": 1.2,
+        "cells": 121056,
+        "ground": "fixed_no_slip",
+        "iterations": 1000,
+        "mesh_factor": 2.0,
+        "model": "steady-RANS-kOmegaSST-original-box-1",
+        "nu_m2ps": 1.5e-05,
+        "pitch_rad": 0.0,
+        "provenance": "assumed",
+        "rho_kgpm3": 1.225,
+        "ride_height_m": 0.15,
+        "roll_rad": 0.0,
+        "runtime": "Ubuntu OpenFOAM 1912.200626-1",
+        "speed_mps": 20.0,
+        "wheels": "absent"
+      },
+      "half_window_drift_SI": [
+        -6.057600427424063,
+        -4.345197938887409,
+        -4.747503688406077,
+        1.8351592709426008,
+        24.967847812460086,
+        17.3439029349952
+      ],
+      "iteration_count": 1000,
+      "last_residuals": {
+        "Ux": {
+          "final": 0.000102929585456,
+          "initial": 0.00816058954311
+        },
+        "Uy": {
+          "final": 0.00117110456079,
+          "initial": 0.0234821711132
+        },
+        "Uz": {
+          "final": 0.00107338730961,
+          "initial": 0.0222897610697
+        },
+        "k": {
+          "final": 0.000479306966137,
+          "initial": 0.0125046715369
+        },
+        "omega": {
+          "final": 5.95082947744e-05,
+          "initial": 0.00194567364241
+        },
+        "p": {
+          "final": 0.00551812558166,
+          "initial": 0.112883865246
+        }
+      },
+      "max_flow_speed_mps": 26.169925713331256,
+      "mean_wrench_SI": [
+        -456.205171692214,
+        109.61434266114729,
+        -39.447981396169176,
+        -29.7767253255511,
+        22.049434001697183,
+        -131.7061835599786
+      ],
+      "numerical_status": "finite_fixed_budget_result; convergence_not_admitted",
+      "peak_child_rss_KiB": 272816,
+      "scientific_state": "unvalidated",
+      "std_wrench_SI": [
+        13.618022560199604,
+        24.746979348341323,
+        21.177363396584553,
+        4.739388333348263,
+        39.04417960246398,
+        43.39996102318517
+      ],
+      "wall_s": 224.65948992900007
+    }
+  ],
+  "conditions": 16,
+  "execution": "complete",
+  "full_target_gaps": [
+    "wheels/detail/cooling geometry",
+    "independent benchmark",
+    "full-wrench dynamics consumer"
+  ],
+  "grid_anchor_extra_levels": 2,
+  "grid_study": {
+    "formal_CFD_gate": "not_admitted; no independent method or standard benchmark evidence",
+    "last_two_normalized_difference": [
+      0.07074544536344296,
+      0.02735171764243685,
+      0.03849358370447453,
+      0.001031640107822411,
+      0.007019875094433383,
+      0.03275427923256374
+    ],
+    "levels": [
+      {
+        "case": "H1.2-V20-B5-h0.15-m1",
+        "cells": 15132,
+        "coefficients": [
+          -0.6836668952043574,
+          0.2361635452525302,
+          -0.2339858084554516,
+          -0.016120347011155695,
+          0.021646413354917484,
+          0.03303526419595071
+        ]
+      },
+      {
+        "case": "H1.2-V20-B5-h0.15-m1.5",
+        "cells": 51912,
+        "coefficients": [
+          -0.7913202607820861,
+          0.17978044913977645,
+          -0.11303625452112073,
+          -0.012365367651216883,
+          0.01694025536370649,
+          -0.026502363120664205
+        ]
+      },
+      {
+        "case": "H1.2-V20-B5-h0.15-m2",
+        "cells": 121056,
+        "coefficients": [
+          -0.862065706145529,
+          0.2071321667822133,
+          -0.0745426708166462,
+          -0.013397007759039294,
+          0.009920380269273107,
+          -0.05925664235322795
+        ]
+      }
+    ],
+    "method": "grid refinement; same inputs and solver settings; no fitting",
+    "normalization_scale": 1.0,
+    "within_two_percent_with_declared_scale": false
+  },
+  "independent_reference": "missing",
+  "science": "unvalidated"
+}

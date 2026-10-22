@@ -143,6 +143,22 @@ PATH 未发现不等于磁盘任何位置都没有；使用前必须提供实际
 
 ## 8. 新增依赖记录模板
 
+### REQ-033 可选三数据包计算环境（2026-10-22，先登记）
+
+当前任务机器 `C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat`：Python `C:/Python312/python.exe` 输出3.12.6；68项既有CFD Python测试通过。当前注册WSL为Ubuntu-22.04（Linux5.15.146.1），不是上文历史Ubuntu24.04；尚无OpenFOAM、Chrono。默认Qt工具链不在本工作树，不能挪用历史结果。
+
+拟新增**仅离线实验使用** Ubuntu官方jammy/universe包 `openfoam=1912.200626-1` / `libopenfoam=1912.200626-1`（GPL-3.0，传递系统库另有各自许可证）；不是升级/替代历史OpenCFD v2606依赖。用途：REQ-033原创简化车身三维RANS计算。安装入口为 `wsl -d Ubuntu-22.04 -u root -- apt-get install --no-install-recommends openfoam=1912.200626-1 libopenfoam=1912.200626-1`；不升级整个系统、不改默认发行版或网络设置。预计26个新包，apt模拟显示0升级/0移除。
+
+来源 `http://archive.ubuntu.com/ubuntu/pool/universe/o/openfoam/`；apt元数据SHA256：openfoam `8aef2ca77087a8390afec06d5704a6f25d361c0eb8df60cf2220f1ad22b76d1f`、libopenfoam `05f26f9ad862436a3f92068f2d865e5033c8d5152bb7bba489769d3383252916`。固定记录 `tools/simulation_data/runtime.json`。路径预期 `/usr/bin/{blockMesh,checkMesh,simpleFoam}` 与发行版库目录，必须安装后核对。验证入口：版本/ldd、原创case的blockMesh→checkMesh→simpleFoam；受影响仅 `tools/simulation_data` 可选CFD命令，A/B只需已验证Python标准库。
+
+初始状态：待安装/未验证。后续实际结果追加，不以本登记代替可执行性证明。
+
+第一次安装失败：旧 apt 索引引用的 `libevent-pthreads-2.1-7=2.1.12-stable-1ubuntu0.1` 返回404；原始失败不算安装通过。刷新索引后唯一必需已有包升级为 `libevent-core-2.1-7` 的 `.1`→`2.1.12-stable-1ubuntu0.2`，新pthread配套同版本；登记后固定这两个版本再安装，OpenFOAM固定版本不变，其余93个可升级项不升级。此系统库仅因MPI的已声明依赖引入；不更改网络或WSL默认配置。WSL已有Python3.10.12（PSF）仅作标准库进程计时/资源回执助手；主生成器仍Python3.12.6，helper不引入pip包。
+
+第二次安装退出0：26新包、1个上述配套库升级，约465MB；`dpkg-query`核实固定版本，完整27包版本清单见runtime.json。裸simpleFoam首次报缺etc/controlDict；根因是Debian安装布局需要显式`WM_PROJECT_DIR=/usr/share/openfoam`与`FOAM_ETC=/usr/share/openfoam/etc`，不依赖用户shell启动文件。设置后`simpleFoam -help`为1912/patch200626，ldd未见缺失库。源码使用这些显式环境变量，单核执行。
+
+实际原创case `H1.2-V20-B5-h0.15-m1`：blockMesh→checkMesh→simpleFoam→postProcess(writeCellCentres)全部退出0，Mesh OK、15132cells、1000迭代；墙钟30.868s、子进程峰值RSS118436KiB；六分量力/矩和p/U/k/omega/C场存在且已解析。回执在`external-cfd/req033/cfd-cases-r1/`，不是历史v2606复验、不是主应用接入或CFD科学达标。Windows主机WSL警告stderr采用非UTF8编码；路径助手仅解码Linux stdout，保留诊断字节，不把混合编码当作路径。
+
 ### REQ-029 / DES-022 可选实验室 runtime（2026-10-20）
 
 初始登记为待安装/未验证；下方保留本机实际安装验证结果。仅用于 `tools/mcp_lab`，不进入默认 C++/Qt 构建。
