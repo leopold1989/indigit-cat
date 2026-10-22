@@ -1,5 +1,11 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+## 2026-10-22：REQ-031 离线 CFD / 风洞资料包执行授权
+
+vehicle-lead 根据用户“按照你的建议继续工作”，批准 [REQ-031](requirements/REQ-031.md) 的 S1 七份固定 CSV 离线提取、来源绑定、缺失记录和软件反例测试，按 [DES-026 实施计划](design/DES-026-implementation-plan.md) 的 Task 1–3 顺序执行。仅使用已核实的 Python 3.12.6 标准库，在 `codex/cfd-integration-design-20261022` 隔离分支实施；本记录是工程范围授权，不是完成或科学验收结论。
+
+不包括 PIV/二维流场界面、原创几何 CFD、环境安装、AeroMap/车辆求解接入、原始数据提交、push 或 merge。后续二维实测流场演示另立需求。当前实现和软件验收待执行；跨家族最终复核仍缺失，所有资料包保持 `unvalidated`，不更改冻结科学门槛或状态列。本记录未取得用户对战略/流程文件的独立审核，不作为此类审核的替代。
+
 ## 2026-10-21：REQ-029 双模型 MCP 实验室实施中
 
 用户已授权 GPT / DeepSeek、LangGPT 指令、Codex 原生 MCP 与定时运行，以及无限预算策略；第三运行模型审计保持预留。任务范围见 [REQ-029](requirements/REQ-029.md)、[DES-022](design/DES-022.md) 与 [DES-024](design/DES-024.md)。无限预算不取消单批资源限制、取消/停止、所有权和失败记账。

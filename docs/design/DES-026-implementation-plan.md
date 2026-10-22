@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 当前仅计划，**未实现**。执行前由 requirements-analyst 将 S1 转成编号 REQ 并取得 lead 批准；不借 REQ-004/REQ-017 授权新工具。
+- 2026-10-22：S1 已形成 [REQ-031](../requirements/REQ-031.md)，vehicle-lead 的工程执行授权见 [NEXT_STEPS](../NEXT_STEPS.md#2026-10-22req-031-离线-cfd--风洞资料包执行授权)。按下列 Task 1–3 实施；未勾选项目仍未完成。不借 REQ-004/REQ-017 授权新工具，不据此宣称科学验收。
 - 项目内部量 SI；原 CSV 在 `observations` 中保留原字段名/原单位，不混称已转换的 SI body wrench。
 - 来源五类不变；本工具两类 CFD 强制 `estimated`，风洞强制 `measured`；`scientificState` 永远为 `unvalidated`。
 - 缺失保持 null + 原因；不补零，不估算未公开值，不新增 `simulated` 或冒充官方规格。
@@ -81,7 +81,7 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 
 确定性：同一输入字节/参数产生相同 JSON 字节，UTF-8、key 排序、两空格缩进、LF 结尾、禁止非有限 JSON；不加入当前时间、绝对本机路径或随机 ID。取得时间由上游下载记录保存，不污染可重复提取。
 
-## 2. Task 1：严格输入与来源准入
+## Task 1：严格输入与来源准入
 
 **Files:** 新建 `tools/cfd/dataset_extract.py`、`tools/cfd/dataset_registry.json`、`tools/cfd/tests/test_dataset_extract.py`。不改 CMake 或已有 solver。
 
@@ -100,7 +100,7 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 - [ ] 重跑同一命令，全部发现且通过；记录解释器版本和实际测试数。
 - [ ] 提交本任务精确三文件，附软件测试结果，不写科学通过。
 
-## 3. Task 2：三种真实格式与缺失语义
+## Task 2：三种真实格式与缺失语义
 
 **Files:** 修改 `tools/cfd/dataset_extract.py`、`tools/cfd/tests/test_dataset_extract.py`；新建 `tools/cfd/dataset-extraction.md`（工具文档）。
 
@@ -118,7 +118,7 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 - [ ] 重跑并记录 GREEN；离线人工运行可对照 DES-026-sources 的原件，但不把这些原件变成默认测试依赖或盲测集。
 - [ ] 提交本任务三文件；文档列明列名、单位保留、未支持转换及科学状态。
 
-## 4. Task 3：命令行、封存与失败反例
+## Task 3：命令行、封存与失败反例
 
 **Files:** 修改 `tools/cfd/dataset_extract.py`、`tools/cfd/dataset-extraction.md`、`tools/cfd/tests/test_dataset_extract.py`。
 
@@ -135,7 +135,7 @@ metadata 中 configuration_id/source_frame_description/source_frame_reference �
 - [ ] 重跑 GREEN，人工 `--help` exit 0，非法参数 exit 2；一次显式本地小样本封存并验 hash（只验证工程通路）。
 - [ ] 提交精确文件；交 simulation-reviewer 看实际 diff/status；GPT 同族检查不能标独立复核通过。
 
-## 5. 自检与范围交接
+## 自检与范围交接
 
 S1 覆盖 DES-026 的离线样本保真与缺失语义，不覆盖 S2 runner、S3 外流三网格、S4 图谱生产、S5 姿态或 S6 代理模型。后五项是独立子项目，不能用本计划给它们偷渡实现授权。
 
