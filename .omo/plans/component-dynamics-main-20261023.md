@@ -181,7 +181,7 @@ function PY([string]$suite) {
 ## Todos
 
 > Implementation + Test = ONE todo. Never separate.
-- [ ] 1. 固定执行工作树、工具链与候选基线
+- [x] 1. 固定执行工作树、工具链与候选基线
   - Recommended task executor category: unspecified-low；vehicle-lead 协调，build-runner 只执行命令，低推理。
   - Closes: GAP-7。依赖：无。范围：任务专属工作树、构建目录、环境证据；不改产品代码。
   - References: AGENTS.md；docs/ENVIRONMENT.md；tools/setup.ps1；tools/build.ps1；CMakePresets.json；.github/workflows/windows-build.yml。
@@ -190,7 +190,7 @@ function PY([string]$suite) {
   - QA happy: 在参考环境运行 `powershell -NoProfile -File tools/setup.ps1`、`powershell -NoProfile -File tools/build.ps1`，记录完整基线失败而非先修无关问题。QA failure: 用 `Test-Path tools/.venv/Scripts/ctest.exe` 和 `subst` 预检缺工具/占用映射，确认不会启动错环境或删除映射。Evidence: E/task-1/。
   - Commit: 无代码提交；日志摘要由后续 EVD 引用，不提交 SDK/构建产物。
 
-- [ ] 2. 登记编号需求/设计并先落实版本判别
+- [x] 2. 登记编号需求/设计并先落实版本判别
   - Recommended task executor category: deep-high；requirements-analyst→physics-architect→唯一 cpp-implementer，各自只写授权文件，高推理。
   - Closes: GAP-1、GAP-6、GAP-7。依赖：1。范围：新 REQ/DES；manifest、extended/dynamic/road 版本定义、报告/布局和直接测试。
   - References: docs/requirements/TEMPLATE.md；docs/design/DES-023.md；include/vehicle/{extended,extended_csv,road,dynamic_fuel,dynamic_recording}.hpp；src/manifest.cpp:530–553,850–855；src/experiment_report.cpp:118–132；tools/mcp_lab/csv-layouts.json。
@@ -199,7 +199,7 @@ function PY([string]$suite) {
   - QA happy: `TC '^(cli\.manifest_roundtrip|cli\.old_manifest_replay|dynamic_recording\.|report\.)'`。QA failure: 新增并运行 `TC '^identity\.(unsupported_version|mixed_contract|unchanged_legacy)$'`，断言旧/混合身份拒绝、未变 legacy 接受；`git diff --exit-code -- docs/PRD.md docs/ACCEPTANCE_CONDITIONS.md` 应为 0。Evidence: E/task-2/。
   - Commit: 是；`refactor(recording): make model identity changes explicit`，需求/设计分开原子提交但同一交付包含所需代码。
 
-- [ ] 3. 修正 CG 外力载荷转移并闭合准静态平衡
+- [x] 3. 修正 CG 外力载荷转移并闭合准静态平衡
   - Recommended task executor category: ultrabrain；physics-architect 给出 DES，cpp-implementer 实现，高推理；同一物理问题整体处理。
   - Closes: GAP-1。依赖：2。范围：src/extended.cpp、src/dynamic_fuel.cpp、相关版本与 tests/extended_tests.cpp、tests/aeromap_integration_tests.cpp、tests/dynamic_fuel_tests.cpp。
   - References: src/extended.cpp:415–449,784–818,854；src/dynamic_fuel.cpp:157–211；tests/grade_tests.cpp:147；docs/ROAD_GRADE_MODEL.md。
@@ -208,7 +208,7 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^extended\.(cg_aero_loads|contact_moment_balance)$'`；20 m/s、零驱动/制动/滚阻、初始轮速匹配，CdA=0/0.65 初始轮载相同。QA failure: `TC '^(aeromap_integration\.a10_unsupported|physics\.grade_|dynamic_fuel\.(bound_refinement|late_atomicity|rejection_no_double_fuel)|extended\.load_solver_reject)'`，无根/异常中间量不能发布。Evidence: E/task-3/。
   - Commit: 是；`fix(physics): balance contact loads without CG aero double counting`。
 
-- [ ] 4. 移除平路负轴载截断并锁定失效事务
+- [x] 4. 移除平路负轴载截断并锁定失效事务
   - Recommended task executor category: deep-low；cpp-implementer，高推理，修复域与状态事务。
   - Closes: GAP-1。依赖：3。范围：src/extended.cpp、版本消费者、tests/extended_tests.cpp、tests/grade_tests.cpp、tests/dynamic_fuel_tests.cpp。
   - References: src/extended.cpp:443–449,1261–1272；tests/extended_tests.cpp:945,1127。
@@ -217,7 +217,7 @@ function PY([string]$suite) {
   - QA happy: `TC '^(extended\.load_transfer|physics\.grade_extended)$'`。QA failure: 新增 `TC '^extended\.(nonpositive_axle|zero_contact|load_failure_atomicity)$'`，断言触发的是指定接触域错误且快照/账本完全未变。Evidence: E/task-4/。
   - Commit: 是；`fix(physics): reject unsupported contact loss atomically`。
 
-- [ ] 5. 修正端点侧向加速度与施加/采样时刻
+- [x] 5. 修正端点侧向加速度与施加/采样时刻
   - Recommended task executor category: deep-low；cpp-implementer，高推理。
   - Closes: GAP-1。依赖：2。范围：src/extended.cpp、相关版本、tests/extended_tests.cpp、tests/aeromap_integration_tests.cpp。
   - References: src/lateral.cpp:27–35；src/extended.cpp:1152–1166,1186–1222；docs/LATERAL_MODEL.md。
@@ -226,7 +226,7 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^extended\.(endpoint_ay|endpoint_ay_symmetry|endpoint_ay_refinement)$'`，20 m/s、steer=0.01 rad、初始 vy=r=0，独立手算端点轮胎力。QA failure: `TC '^aeromap_integration\.(applied_vs_sampled|a5_atomicity)$'`，变化的气动采样不能污染已施加输入。Evidence: E/task-5/。
   - Commit: 是；`fix(lateral): publish force-consistent endpoint acceleration`。
 
-- [ ] 6. 修正可表示的短终段，保留拒步保护和燃油积分
+- [x] 6. 修正可表示的短终段，保留拒步保护和燃油积分
   - Recommended task executor category: deep-high；cpp-implementer，高推理，数值事件与公共步事务同改。
   - Closes: GAP-1。依赖：2。范围：src/extended.cpp、相关版本、tests/extended_tests.cpp、tests/partial_replay_tests.cpp、tests/dynamic_fuel_tests.cpp。
   - References: src/extended.cpp:67,1003–1007,1056–1058；CMakeLists.txt 的 cli.clipped_terminal_replay；docs/DYNAMIC_FUEL_MODEL.md。
@@ -235,7 +235,7 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^(extended\.tiny_terminal|cli\.tiny_terminal_replay|dynamic_fuel\.tiny_terminal)$'`。QA failure: `TC '^(extended\.step_exhaustion|dynamic_fuel\.(stage_quadrature|negative_quadrature|rejection_no_double_fuel|late_atomicity))$'`，比较前后账本。Evidence: E/task-6/。
   - Commit: 是；`fix(solver): integrate representable terminal remainders`。
 
-- [ ] 7. 纠正 RMS 提案的采样密度断言
+- [x] 7. 纠正 RMS 提案的采样密度断言
   - Recommended task executor category: writing；physics-architect 写设计、requirements-analyst 写相关修订提案，高推理；不更改冻结 ACC。
   - Closes: GAP-8。依赖：2。范围：docs/design/DES-023.md 与关联 PROPOSED 修订稿；若已有消费该规则的测试，由 cpp-implementer 同步。
   - References: DES-023 C03/M01；docs/requirements/prd-revision-drafts/ACC-REV-003-dual-model-lab-reference-gates.md；docs/evidence/EVD-015.md。
@@ -398,6 +398,18 @@ function PY([string]$suite) {
   - Acceptance criteria: 无未归属对象/重复释放/越界/静默丢科学样本；失败和中止释放 task-owned 资源且不清理外部目录。内存上界由实际缓冲合同给定，不随接受步无限缓存。
   - QA happy: 新增 `TC '^component_runtime\.(long_run|repeated_lifecycle|bounded_buffers)$'`；测量 600 s 仿真真实墙钟及峰值工作集。QA failure: `TC '^component_runtime\.(cancel_write|reset_race|allocation_failure|oversized_input|foreign_output)$'` 并跑 `TC '^(common\.|hardening\.)'`。Evidence: E/task-24/。
   - Commit: 是；`fix(runtime): bound component experiment resources and failure paths`。
+
+- [ ] 29. 修复既有 Qt smoke lifecycle 渲染不稳定（集成门前补缺）
+  - 依赖：任务 3 独立复核已明确非物理回归；必须在任务 25 前完成。角色：唯一 cpp-implementer；范围：src/vehicle_scene.cpp 对应测试入口、tests/smoke_qt* 及直接注册，不放宽已有断言或时间/性能门槛。
+  - 证据：task3 acceptance-full 222/223，scene.smoke_qt_lifecycle native exit4，lifecycle snapshot controls failed；REV-052 指向 legacy 手动快照路径，与 task3 物理无关。
+  - 验收：先保存可重复或负载敏感反例，定位真实 GUI/事件/资源所有权；有效修复后原生测试和对应并行全量环境通过，保留首次失败。独立复核，不以单独重试通过替代修复。
+  - QA：精确运行 ctest --test-dir B --no-tests=error --output-on-failure -R '^scene\.smoke_qt_lifecycle$'；按实际失败环境复现并验证，截图/控制诊断绑定候选。清理自有 Qt 进程/映射。无法复现则保存限度与停止规则，不伪造 PASS。
+
+- [ ] 30. 清理基线格式违规使固定 LLVM 格式门通过（集成门前补缺）
+  - 依赖：唯一代码写入者空闲；必须在任务 25 前完成。角色：cpp-implementer；范围仅 src/desktop.cpp 和 src/desktop_workbench.hpp 的 43 处既有格式违规，纯格式不改行为。
+  - 证据：task1/task2/task3 format-check 原始 exit1，desktop.cpp40 + desktop_workbench.hpp3。
+  - 验收：参考 LLVM23.1.3 format-check 实际 exit0；差异只涉及格式，未放宽门或禁用检查。使用已有直接 Qt 回归证实无行为变化，不新增镜像测试。
+  - QA：W:/tools/.venv/Scripts/cmake.exe --build B --target format-check；原生工作台直接回归；git diff --check，独立复核后原子交付。
 
 - [ ] 25. 构建机全门验证与现有 CI 观察
   - Recommended task executor category: unspecified-low；build-runner 只执行和记录，低推理；失败交回唯一实现者。
