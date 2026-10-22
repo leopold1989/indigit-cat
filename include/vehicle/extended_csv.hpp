@@ -61,7 +61,9 @@ class ExtendedCsvWriter {
                 << "; lateral=linear_bicycle_layer_at_accepted_public_steps_parameters_assumed"
                 << "; front_track_m=" << config.frontTrackM << "; rear_track_m=" << config.rearTrackM
                 << "; cg_height_m=" << config.cgHeightM << "; front_roll_stiffness_fraction=" << config.frontRollStiffnessFraction
-                << "; lateral_load_transfer=quasi_static_endpoint_ay_diagnostic_only_axle_grip_unchanged\n"
+                << "; lateral_ay=endpoint_contact_plus_actual_interval_CG_input_over_total_mass"
+                << "; lateral_ay_zero=t0_no_interval_or_below_speed_floor"
+                << "; lateral_load_transfer=quasi_static_endpoint_contact_force_diagnostic_only_axle_grip_unchanged\n"
                 << "# No physical center differential, fuel chemistry, battery, regeneration, suspension, dynamic clutch or CFD."
                    " Lateral layer is the linear bicycle model with assumed cornering stiffness/inertia, not a validated handling model.\n"
                 << "# axle torques=aggregate_two_wheels_Nm; positive_drive=forward_rotation_about_body_+Y;"

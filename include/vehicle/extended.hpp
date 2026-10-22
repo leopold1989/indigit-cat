@@ -170,13 +170,15 @@ struct ExtendedSnapshot {
     double thermalEnergyResidualJ = 0;
     double domainReactionN = 0; // Explicit forward-only domain support.
     // Lateral bicycle-layer outputs (B2): integrated at accepted public steps.
-    double lateralVelocityMps = 0;      // body-frame v_y
-    double yawRateRadS = 0;             // r, +CCW
-    double lateralAccelerationMps2 = 0; // d(v_y)/dt + v*r
-    double pathRadiusM = 0;             // signed v/r; 0 = straight (infinite)
-    double headingRad = 0;              // integrated yaw, world CCW
-    double lateralPositionM = 0;        // world Y of the CG (road stays straight)
-    double worldXPositionM = 0;         // world X of the CG (display path; != arc length)
+    double lateralVelocityMps = 0; // body-frame v_y
+    double yawRateRadS = 0;        // r, +CCW
+    // Body +Y, m/s2: endpoint tire forces plus the completed RK4 interval's
+    // actual CG input, divided by total mass. Zero at t0 or below the speed floor.
+    double lateralAccelerationMps2 = 0;
+    double pathRadiusM = 0;      // signed v/r; 0 = straight (infinite)
+    double headingRad = 0;       // integrated yaw, world CCW
+    double lateralPositionM = 0; // world Y of the CG (road stays straight)
+    double worldXPositionM = 0;  // world X of the CG (display path; != arc length)
     double steerAngleRad = 0;
     std::size_t internalSubsteps = 0;
     MappedAeroSample mappedAero;

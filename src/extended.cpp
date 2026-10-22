@@ -1211,7 +1211,8 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         double worldXNext = worldXPositionM_;
         double worldYNext = lateralPositionM_;
         MappedAeroStep aeroStep;
-        double appliedSideForceN = 0;
+        double endpointContactForceN = 0;
+        double lateralAcceleration = 0;
         const auto longitudinalEnd = evaluate(model, control, y, end, true, bridge);
         const std::array<double, 2> lateralAxles{longitudinalEnd.axles[0].normalForceN, longitudinalEnd.axles[1].normalForceN};
         checkAxleContact(lateralAxles, end, "lateral interval");
@@ -1226,7 +1227,6 @@ void ExtendedExperiment::stepPolicy(const C& model) {
             params.massKg = totalMass(c);
             const double sideForce = mapped(c) ? aeroStep.holdEndpoint.wrench.forceN[1] : 0.5 * density(c) * c.crossWindDragAreaM2 * c.crossWindMps * std::abs(c.crossWindMps);
             const double yawMoment = mapped(c) ? aeroStep.holdEndpoint.wrench.momentAtCgNm[2] : 0;
-            appliedSideForceN = sideForce;
             const auto lateralTrial = lateral::advanceWithStages(params, lateralState_, lateralSpeed,
                                                                  c.steerAngleRad, publicH, {sideForce, yawMoment});
             const auto contactStage = [&](const lateral::State& stage, double time, const char* phase) {
@@ -1238,12 +1238,16 @@ void ExtendedExperiment::stepPolicy(const C& model) {
                 const double rear = params.rearCorneringStiffnessNPerRad *
                                     ((params.rearAxleToCgM * stage.yawRateRadS - stage.lateralVelocityMps) / lateralSpeed);
                 checkWheelContact(wheelLoadsFromMoment(c, lateralAxles, c.cgHeightM * (front + rear)), time, phase);
+                return front + rear;
             };
             constexpr std::array fractions{0., .5, .5, 1.};
             constexpr std::array phases{"RK4 k1", "RK4 k2", "RK4 k3", "RK4 k4"};
             for (std::size_t j = 0; j < lateralTrial.stages.size(); ++j)
                 contactStage(lateralTrial.stages[j], begin + fractions[j] * publicH, phases[j]);
-            contactStage(lateralTrial.endpoint, end, "RK4 endpoint");
+            endpointContactForceN = contactStage(lateralTrial.endpoint, end, "RK4 endpoint");
+            // Body +Y acceleration, m/s2, from this RK4 endpoint's contact
+            // forces plus its actual constant CG input, never a sampled wrench.
+            lateralAcceleration = (endpointContactForceN + sideForce) / params.massKg;
             lateralNext = lateralTrial.endpoint;
             if (mapped(c)) {
                 aeroStep.lateralUnapplied = false;
@@ -1269,10 +1273,6 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         // Below the floor the frozen internal lateral state is not published:
         // the committed path is straight, so published rates/ay/radius are 0.
         const bool lateralActive = lateralSpeed >= lateral::minimumSpeedMps;
-        const auto lateralAcceleration =
-            lateralActive ? (lateralNext.lateralVelocityMps - lateralState_.lateralVelocityMps) / publicH +
-                                lateralSpeed * lateralNext.yawRateRadS
-                          : 0.0;
         for (const double value : {lateralNext.lateralVelocityMps, lateralNext.yawRateRadS,
                                    headingNext, worldXNext, worldYNext, lateralAcceleration})
             if (!std::isfinite(value))
@@ -1303,9 +1303,9 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         // Quasi-static lateral load split at the accepted endpoint (diagnostic;
         // does not feed tire forces, so no algebraic loop). Wheel lift is an
         // explicit out-of-domain failure before any state is committed.
-        const auto wheels = wheelLoads(
+        const auto wheels = wheelLoadsFromMoment(
             c, {candidate.axles[0].normalForceN, candidate.axles[1].normalForceN},
-            lateralAcceleration - appliedSideForceN / totalMass(c));
+            c.cgHeightM * endpointContactForceN);
         checkAxleContact({candidate.axles[0].normalForceN, candidate.axles[1].normalForceN}, end, "accepted publication");
         checkWheelContact(wheels, end, "accepted publication");
         for (std::size_t a = 0; a < 2; ++a) {

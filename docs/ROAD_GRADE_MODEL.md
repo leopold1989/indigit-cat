@@ -35,7 +35,7 @@ legacy 残差是 `K-K0+U-work+dissipation`；extended 残差在平动能和轮�
 | 模型 | CSV schema | modelVersion |
 |---|---|---|
 | legacy | `longitudinal-grade-demo-1` | `assumed-1d-grade-v0.1` |
-| extended | `longitudinal-grade-slip-thermal-3` | `assumed-fixed-split-grade-slip-thermal-v0.3` |
+| extended | `longitudinal-grade-slip-thermal-4` | `assumed-fixed-split-grade-slip-thermal-v0.4` |
 
 非零坡 CSV 明示沿坡距离/切向速度与力、法向支承、世界重力 Z，新增坡度、角度、世界坐标、切向重力和势能；legacy 新增域反力，extended 保留原显式域反力列。`--road-grade` 使用足精度数值冻结，重复输入拒绝。重算仍核对 CSV 哈希、模型身份、整表头/行和逐列差异；新坡身份漏坡度选项、旧平路身份带非零坡均因身份不一致拒绝。
 

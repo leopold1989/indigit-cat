@@ -53,3 +53,8 @@ CTest 或同二进制回放不构成整车验证。任务 3–6 的物理修复�
 834e8db 的真实七组旧 CSV/manifest/输入及旧二进制回执另封存于
 `.omo/evidence/component-dynamics/834e8db/run-01/task-4/prechange/`。
 它们分别代表任务 3 的 5/2/2/2，不允许重新标成任务 4 导出。legacy 继续兼容。
+
+任务5实施端点 ay 与实际区间 CG 输入一致性后，E/G/A/D 为 7/4/4/4，再追加
+`;ay=force_endpoint_v1`。任务4的真实 6/3/3/3 七组修改前导出保存在
+`.omo/evidence/component-dynamics/ec7aae8/run-01/task-5/prechange/`；本目录及所有
+历史原件不重标。当前重算明确拒绝旧受影响合同，legacy 仍保持兼容。

@@ -1,4 +1,5 @@
 #include "aeromap_test_helpers.hpp"
+#include "lateral_endpoint_oracle.hpp"
 #include <array>
 #include <iostream>
 #include <limits>
@@ -126,8 +127,8 @@ void a4() {
         require(!request.extended.mappedAero && !manifest.aeromap, "no implicit map");
         require(manifest.manifestSchema == "vehicle-experiment-manifest-1", "old manifest schema");
         if (model) {
-            require(manifest.csvSchema == "longitudinal-slip-thermal-6" &&
-                        manifest.modelVersion == "assumed-fixed-split-slip-thermal-v0.6",
+            require(manifest.csvSchema == "longitudinal-slip-thermal-7" &&
+                        manifest.modelVersion == "assumed-fixed-split-slip-thermal-v0.7",
                     "old version");
             auto c = request.extended;
             c.base.initialSpeedMps = 20;
@@ -282,6 +283,90 @@ void a10() {
     c.mappedAero = MappedAeroConfig{six, aero::LookupPolicy::Exploratory, 0.12};
     require(rejects<std::invalid_argument>([&] { ExtendedExperiment bad(c); }).find("Cz") != std::string::npos, "original six-component fixture rejected by consumer");
 }
+void appliedVsSampled() {
+    for (double sign : {1., -1.}) {
+        std::array<std::array<double, 7>, 3> result{};
+        for (std::size_t level = 0; level < 3; ++level) {
+            auto c = config();
+            c.base.powertrain = Powertrain::Electric;
+            c.frontDriveTorqueFraction = 0;
+            c.base.throttle = c.base.rollingCoefficient = 0;
+            c.accessoryPowerW = 0;
+            c.base.stepS = .004 / std::pow(2., level); // s, frozen three-grid sequence
+            c.base.durationS = .04;                    // s, common endpoint
+            c.base.windMps = 3;
+            c.crossWindMps = sign * 2;
+            c.steerAngleRad = sign * .01;
+            auto& map = c.mappedAero->map;
+            map.momentReferencePointBodyM = {0, 0, 0}; // CG input, no second arm
+            for (std::size_t k = 0; k < map.coefficients.size(); ++k) {
+                const double beta = map.betaAxisRad[(k / map.rideHeightAxisM.size()) % map.betaAxisRad.size()];
+                map.coefficients[k] = {0, sign * .1 + .3 * beta, 0, 0, 0, sign * .01 + .02 * beta};
+            }
+            ExtendedExperiment e(c);
+            require(!e.snapshot().mappedAeroStep.intervalDefined && e.snapshot().lateralAccelerationMps2 == 0,
+                    "t0 not an endpoint interval");
+            endpoint_test::Pair state{};
+            double heading = 0, maxGap = 0;
+            const double m = c.base.massKg + c.payloadKg, normal = m * 9.80665;
+            const auto sample = [&](double vy, double psi) -> endpoint_test::Pair {
+                const double ux = 20 - 3 * std::cos(psi), uy = vy + 3 * std::sin(psi) - sign * 2;
+                const double beta = std::atan2(uy, ux);
+                const double qa = .5 * e.snapshot().airDensityKgM3 * (ux * ux + uy * uy) * 2;
+                return {qa * (sign * .1 + .3 * beta), qa * 3 * (sign * .01 + .02 * beta)};
+            };
+            while (e.snapshot().motion.status != RunStatus::Completed) {
+                const double begin = e.snapshot().motion.timeS;
+                const auto applied = sample(state[0], heading);
+                e.step();
+                const auto s = e.snapshot();
+                const double dt = s.motion.timeS - begin;
+                state = endpoint_test::matrixStep(c, state, 20, dt, applied[0], applied[1]);
+                heading += state[1] * dt;
+                const auto published = sample(state[0], heading);
+                near(s.lateralVelocityMps, state[0], 1e-10, 1);
+                near(s.yawRateRadS, state[1], 1e-10, 1);
+                near(s.headingRad, heading, 1e-10, 1);
+                near(s.mappedAeroStep.appliedY, applied[0], 1e-10, normal);
+                near(s.mappedAeroStep.appliedMz, applied[1], 1e-10, normal * c.wheelbaseM);
+                near(s.mappedAero.wrench.forceN[1], published[0], 1e-10, normal);
+                near(s.mappedAero.wrench.momentAtCgNm[2], published[1], 1e-10, normal * c.wheelbaseM);
+                const double contact = endpoint_test::contactY(c, 20, state);
+                maxGap = std::max(maxGap, std::abs(published[0] - applied[0]));
+                if (begin == 0)
+                    std::cout << "applied=" << applied[0] << " sampled=" << published[0]
+                              << " ay=" << s.lateralAccelerationMps2 << " oracle=" << (contact + applied[0]) / m << '\n';
+                near(s.lateralAccelerationMps2, (contact + applied[0]) / m, 1e-10, 9.80665);
+                double roll = 0;
+                for (std::size_t a = 0; a < 2; ++a) {
+                    const auto& axle = s.axles[a];
+                    const double track = a == 0 ? c.frontTrackM : c.rearTrackM;
+                    const double share = a == 0 ? c.frontRollStiffnessFraction : 1 - c.frontRollStiffnessFraction;
+                    const double moment = (axle.rightNormalForceN - axle.leftNormalForceN) * track / 2;
+                    near(axle.leftNormalForceN + axle.rightNormalForceN, axle.normalForceN, 1e-10, normal);
+                    near(moment, share * c.cgHeightM * contact, 1e-10, normal * c.wheelbaseM);
+                    require(axle.leftNormalForceN > 0 && axle.rightNormalForceN > 0, "positive mapped contact");
+                    roll += moment;
+                }
+                near(roll, c.cgHeightM * contact, 1e-10, normal * c.wheelbaseM);
+            }
+            require(maxGap > 1e-6, "beta/heading-varying sampled force actually differs from applied input");
+            std::cout << "applied/sample sign=" << sign << " step=" << c.base.stepS << " max_force_gap_N=" << maxGap << '\n';
+            const auto s = e.snapshot();
+            result[level] = {s.lateralVelocityMps, s.yawRateRadS, s.lateralAccelerationMps2,
+                             s.axles[0].leftNormalForceN, s.axles[0].rightNormalForceN,
+                             s.axles[1].leftNormalForceN, s.axles[1].rightNormalForceN};
+        }
+        const double normal = config().base.massKg * 9.80665;
+        const std::array<double, 7> scales{1, 1, 9.80665, normal, normal, normal, normal};
+        for (std::size_t j = 0; j < scales.size(); ++j) {
+            near(result[1][j], result[2][j], .01, scales[j]);
+            std::cout << "mapped endpoint refinement quantity=" << j << " coarse_difference=" << result[1][j] - result[0][j]
+                      << " fine_difference=" << result[2][j] - result[1][j] << " (no formal order claim)\n";
+        }
+    }
+}
+
 void convergence() {
     std::array<std::array<double, 7>, 3> result{};
     for (int level = 0; level < 3; ++level) {
@@ -341,6 +426,8 @@ int main(int argc, char** argv) {
             a10();
         else if (name == "split_convergence")
             convergence();
+        else if (name == "applied_vs_sampled")
+            appliedVsSampled();
         else
             throw std::invalid_argument("unknown case " + name);
         std::cout << name << " passed (UNVALIDATED vehicle)\n";

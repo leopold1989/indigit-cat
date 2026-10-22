@@ -262,6 +262,7 @@ if(BUILD_TESTING)
     add_executable(vehicle_extended_tests tests/extended_tests.cpp)
     target_link_libraries(vehicle_extended_tests PRIVATE vehicle_core)
     foreach(name launch_slip thermal_cooling engine_warmup shift_boost environment energy convergence
+                 endpoint_ay endpoint_ay_symmetry endpoint_ay_refinement
                  nonpositive_axle zero_contact load_failure_atomicity cg_aero_loads contact_moment_balance load_solver_reject lifecycle_invalid determinism braking_rest load_transfer lateral_turn lateral_load_transfer ev)
         add_test(NAME extended.${name} COMMAND vehicle_extended_tests extended.${name})
     endforeach()
@@ -289,7 +290,7 @@ if(BUILD_TESTING)
             VEHICLE_SIX_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
     endforeach()
     foreach(name a1_analytic a2_domain a3_ownership a4_default_preservation a5_atomicity
-                 a9_zero_air a10_unsupported split_convergence)
+                 a9_zero_air a10_unsupported split_convergence applied_vs_sampled)
         add_test(NAME aeromap_integration.${name} COMMAND vehicle_aeromap_integration_tests ${name})
     endforeach()
     foreach(name a6_replay a7_tamper a11_records a12_unvalidated)

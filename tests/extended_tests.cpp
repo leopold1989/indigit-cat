@@ -1,6 +1,7 @@
 #include "vehicle/extended.hpp"
 #include "vehicle/extended_csv.hpp"
 #include "vehicle/detail/contact_load.hpp"
+#include "lateral_endpoint_oracle.hpp"
 
 #include <algorithm>
 #include <array>
@@ -332,7 +333,7 @@ void csvSplit() {
             row = line;
     }
     require(!input.bad(), "CSV fixture read succeeds");
-    require(metadata.find("schema=longitudinal-slip-thermal-6") != std::string::npos &&
+    require(metadata.find("schema=longitudinal-slip-thermal-7") != std::string::npos &&
                 metadata.find("validation=unvalidated") != std::string::npos &&
                 metadata.find("provenance=assumed") != std::string::npos &&
                 metadata.find("G80-inspired") != std::string::npos &&
@@ -1267,6 +1268,129 @@ void lateralTurn() {
     }
 }
 
+ExtendedConfig endpointConfig() {
+    auto c = assumedExtendedDemo(Powertrain::Electric);
+    c.base.initialSpeedMps = 20; // m/s, DES O4 initially vy=r=0
+    c.base.throttle = c.base.dragAreaM2 = c.base.rollingCoefficient = 0;
+    c.accessoryPowerW = 0;
+    c.base.stepS = 0.004;   // s
+    c.base.durationS = 0.2; // s, common refinement endpoint
+    c.steerAngleRad = 0.01; // rad, assumed mathematical fixture
+    return c;
+}
+
+void endpointBalance(const ExtendedConfig& c, const ExtendedSnapshot& s,
+                     endpoint_test::Pair reference, double appliedY) {
+    const double m = c.base.massKg + c.payloadKg;
+    const double contact = endpoint_test::contactY(c, s.motion.speedMps, reference);
+    near(s.lateralVelocityMps, reference[0], 1e-10, 1, "matrix endpoint vy (m/s)");
+    near(s.yawRateRadS, reference[1], 1e-10, 1, "matrix endpoint r (rad/s)");
+    near(s.lateralAccelerationMps2, (contact + appliedY) / m, 1e-10, g, "endpoint force balance (m/s2)");
+    double moment = 0;
+    for (std::size_t a = 0; a < 2; ++a) {
+        const auto& axle = s.axles[a];
+        const double track = a == 0 ? c.frontTrackM : c.rearTrackM;
+        const double share = a == 0 ? c.frontRollStiffnessFraction : 1 - c.frontRollStiffnessFraction;
+        require(axle.leftNormalForceN > 0 && axle.rightNormalForceN > 0, "positive endpoint wheels");
+        near(axle.leftNormalForceN + axle.rightNormalForceN, axle.normalForceN, 1e-10, m * g, "axle support conserved");
+        const double local = (axle.rightNormalForceN - axle.leftNormalForceN) * track / 2;
+        near(local, share * c.cgHeightM * contact, 1e-10, m * g * c.wheelbaseM, "endpoint contact roll share");
+        moment += local;
+    }
+    near(moment, c.cgHeightM * contact, 1e-10, m * g * c.wheelbaseM, "whole contact roll moment; no CG arm");
+}
+
+void endpointAy() {
+    for (bool windOnly : {false, true}) {
+        auto c = endpointConfig();
+        c.base.durationS = c.base.stepS;
+        if (windOnly) {
+            c.steerAngleRad = 0;
+            c.crossWindMps = 12; // m/s, CG input, initially zero tire side slip
+        }
+        ExtendedExperiment e(c);
+        const auto initial = e.snapshot();
+        require(initial.lateralVelocityMps == 0 && initial.yawRateRadS == 0 && initial.lateralAccelerationMps2 == 0,
+                "t0 has no completed interval");
+        for (const auto& a : initial.axles)
+            require(a.leftNormalForceN == a.normalForceN / 2 && a.rightNormalForceN == a.normalForceN / 2, "t0 half loads");
+        const double side = .5 * initial.airDensityKgM3 * c.crossWindDragAreaM2 * c.crossWindMps * std::abs(c.crossWindMps);
+        const auto expected = endpoint_test::matrixStep(c, {}, 20, c.base.stepS, side);
+        e.step();
+        const auto s = e.snapshot();
+        std::cout << std::setprecision(17) << "endpoint wind_only=" << windOnly << " published_ay=" << s.lateralAccelerationMps2
+                  << " matrix_force_ay=" << (endpoint_test::contactY(c, 20, expected) + side) / c.base.massKg
+                  << " old_mixed_ay=" << expected[0] / c.base.stepS + 20 * expected[1] << '\n';
+        endpointBalance(c, s, expected, side);
+    }
+    auto c = endpointConfig();
+    c.base.initialSpeedMps = .49;
+    c.crossWindMps = 12;
+    ExtendedExperiment slow(c);
+    slow.step();
+    const auto s = slow.snapshot();
+    require(s.lateralVelocityMps == 0 && s.yawRateRadS == 0 && s.lateralAccelerationMps2 == 0, "below floor unapplied");
+    for (const auto& a : s.axles)
+        require(a.leftNormalForceN == a.normalForceN / 2 && a.rightNormalForceN == a.normalForceN / 2, "unapplied force no split");
+}
+
+void endpointAySymmetry() {
+    auto c = endpointConfig();
+    c.crossWindMps = 8;
+    c.payloadKg = 120;
+    c.frontTrackM = 1.52;
+    c.rearTrackM = 1.61;
+    c.frontRollStiffnessFraction = .62;
+    auto mirror = c;
+    mirror.steerAngleRad *= -1;
+    mirror.crossWindMps *= -1;
+    ExtendedExperiment left(c), right(mirror);
+    endpoint_test::Pair state{};
+    const double side = .5 * left.snapshot().airDensityKgM3 * c.crossWindDragAreaM2 * 64;
+    for (int i = 0; i < 10; ++i) {
+        state = endpoint_test::matrixStep(c, state, 20, c.base.stepS, side);
+        left.step();
+        right.step();
+        const auto a = left.snapshot(), b = right.snapshot();
+        endpointBalance(c, a, state, side);
+        endpointBalance(mirror, b, {-state[0], -state[1]}, -side);
+        near(a.lateralAccelerationMps2, -b.lateralAccelerationMps2, 1e-10, g, "ay sign symmetry");
+        for (std::size_t k = 0; k < 2; ++k) {
+            near(a.axles[k].leftNormalForceN, b.axles[k].rightNormalForceN, 1e-10, c.base.massKg * g, "left/right mirrored");
+            near(a.axles[k].rightNormalForceN, b.axles[k].leftNormalForceN, 1e-10, c.base.massKg * g, "right/left mirrored");
+        }
+    }
+}
+
+void endpointAyRefinement() {
+    std::array<std::array<double, 7>, 3> result{};
+    for (std::size_t level = 0; level < 3; ++level) {
+        auto c = endpointConfig();
+        c.base.stepS = .004 / std::pow(2., level);
+        ExtendedExperiment e(c);
+        endpoint_test::Pair state{};
+        while (e.snapshot().motion.status != RunStatus::Completed) {
+            const double before = e.snapshot().motion.timeS;
+            e.step();
+            const auto s = e.snapshot();
+            state = endpoint_test::matrixStep(c, state, 20, s.motion.timeS - before);
+            endpointBalance(c, s, state, 0);
+        }
+        const auto s = e.snapshot();
+        result[level] = {s.lateralVelocityMps, s.yawRateRadS, s.lateralAccelerationMps2,
+                         s.axles[0].leftNormalForceN, s.axles[0].rightNormalForceN,
+                         s.axles[1].leftNormalForceN, s.axles[1].rightNormalForceN};
+    }
+    const auto c = endpointConfig();
+    const double normal = c.base.massKg * g;
+    const std::array<double, 7> scales{1, 1, g, normal, normal, normal, normal}; // SI, DES O9 predeclared
+    for (std::size_t j = 0; j < scales.size(); ++j) {
+        near(result[1][j], result[2][j], .01, scales[j], "h/h2/h4 last two <=1%");
+        std::cout << "endpoint refinement quantity=" << j << " coarse_difference=" << result[1][j] - result[0][j]
+                  << " fine_difference=" << result[2][j] - result[1][j] << " (no formal order claim)\n";
+    }
+}
+
 struct Case {
     std::string_view name;
     void (*run)();
@@ -1390,7 +1514,7 @@ void lateralLoadTransfer() {
     }
 }
 
-constexpr std::array<Case, 20> cases{{{"extended.nonpositive_axle", nonpositiveAxle}, {"extended.zero_contact", zeroContact}, {"extended.load_failure_atomicity", loadFailureAtomicity}, {"extended.load_solver_reject", loadSolverReject}, {"extended.cg_aero_loads", cgAeroLoads}, {"extended.contact_moment_balance", contactMomentBalance}, {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
+constexpr std::array<Case, 23> cases{{{"extended.endpoint_ay", endpointAy}, {"extended.endpoint_ay_symmetry", endpointAySymmetry}, {"extended.endpoint_ay_refinement", endpointAyRefinement}, {"extended.nonpositive_axle", nonpositiveAxle}, {"extended.zero_contact", zeroContact}, {"extended.load_failure_atomicity", loadFailureAtomicity}, {"extended.load_solver_reject", loadSolverReject}, {"extended.cg_aero_loads", cgAeroLoads}, {"extended.contact_moment_balance", contactMomentBalance}, {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
 } // namespace
 
 int main(int argc, char** argv) {

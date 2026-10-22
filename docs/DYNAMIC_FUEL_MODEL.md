@@ -609,3 +609,9 @@ mapped 气动倒填。现存 ay 的平均斜率/端点混用留任务 5，旧 la
 科学 journal 长度均保留。直接反例在先接受三步燃油后，第四步 RK4 k4 退出域；
 内存记录和真实 DynamicInteractiveSession 均检查未追加该候选。失败记录不能
 exportCompleted，不发布成功 manifest。固定质量与化学不闭合限制不变。
+
+任务5当前身份为 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.4`、CSV
+`dynamic-rwd-slip-fuel-4`，追加 `;ay=force_endpoint_v1`，backend version 同步。
+共享发布层 ay 改为同一 RK4 端点胎力加实际区间 CG 侧向输入后除以总质量，
+轮载使用同端点接地胎力；RK4、燃油阶段积分/提交和输入 schema 不变。
+t0 无区间及低速未施加约定沿 DES-030，详见 LATERAL_MODEL；未实施短终段任务6。

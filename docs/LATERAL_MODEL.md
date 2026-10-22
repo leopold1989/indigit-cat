@@ -55,14 +55,15 @@ K 的量纲与典型量级（约 1e-3）决定了尺度，修正后门槛不变�
 
 ## 6. 准静态侧向载荷转移（W1 D3）
 
-- 公式：`Δ_f = m·a_y·h·φ_f / t_f`，`Δ_r = m·a_y·h·(1−φ_f) / t_r`；`F_L = F_axle/2 − Δ`，`F_R = F_axle/2 + Δ`。
+- 公式：`M_contact=h·(F_yf+F_yr)=h·(m·ay_endpoint−FaY_applied)`；
+  `Δ_f=M_contact·φ_f/t_f`，`Δ_r=M_contact·(1−φ_f)/t_r`；`F_L=F_axle/2−Δ`，`F_R=F_axle/2+Δ`。
   `a_y>0`（左转）向右轮转移。`F_axle` 为现有纵向载荷转移后的前/后轴荷，`h = cgHeightM`。
 - 参数（全部 `assumed`）：`frontTrackM=1.60`、`rearTrackM=1.60`、`frontRollStiffnessFraction=0.50`；
   与纵向几何和自行车层参数不是一致的实测底盘。
-- 耦合：在接受步终点用同一步发布的 `a_y` 计算，**只作诊断与域检查**，不改变聚合轴附着预算或轮胎力，
+- 耦合：在接受步终点用同一端点接地胎力计算，CG 侧向外力没有额外滚转力臂；无外侧向力时退化为 `m·ay_endpoint·h`。**只作诊断与域检查**，不改变聚合轴附着预算或轮胎力，
   因此无代数环、无重复施力；左右和恒等于轴荷。侧向状态、航向、世界位置与轮荷在快照成功生成后一并原子提交。
 - 域：线性区、无侧倾/侧翻；任一轮 `F_z<=0` 或非有限显式失败（`lateral_load_transfer`），保留上一接受步。
-- CSV：schema `longitudinal-slip-thermal-4`，新增 `world_x_m` 与四个 `*_left/right_normal_z_N` 列，表头记录轮距/重心/侧倾刚度分配。
+- CSV：最初 schema4 新增 `world_x_m` 与四个 `*_left/right_normal_z_N` 列；任务5当前 schema 为 `longitudinal-slip-thermal-7`，表头记录端点 ay、t0 无区间约定及轮距/重心/侧倾刚度分配。
 - 测试 `extended.lateral_load_transfer`：解析力矩平衡与轴荷守恒（归一化 ≤1e-10，尺度 1 N，两个转向符号）；
   积分转弯每个接受步满足同一恒等式；h=4/2/1 ms 细化末两级差 ≤1%（本地实测约 3.8e-6，单调）；轮荷为负时显式失败且接受字段不变。
 - 局限：无载荷敏感性、无联合滑移、无动态侧倾、无气动下压力；不是整车验证。
@@ -74,7 +75,32 @@ K 的量纲与典型量级（约 1e-3）决定了尺度，修正后门槛不变�
 严格正单轮载荷，CG 气动不另造力臂。不修改独立线性模型的解析用途，也不以
 载荷调整 Cf/Cr。检查无副作用，失败在任何公共状态/燃油/科学记录提交之前。
 
-初始化保留 t=0 无完成横向区间、ay=0/左右各半约定并检查严格正半轴载。发布的
-ay 仍沿旧平均斜率语义；发布轮载也保留该诊断算法，但增加严格正域检查。端点
-ay 公式修复留任务 5，本次没有借接触守卫提前修改。pure quasiStaticWheelLoads
+任务4时，初始化保留 t=0 无完成横向区间、ay=0/左右各半约定并检查严格正半轴载。
+该里程碑发布 ay 仍沿旧平均斜率语义，发布轮载也保留该算法并增加严格正域检查。
+以下任务5增量替换其端点诊断。pure quasiStaticWheelLoads
 仍是无域检查的代数查询；它不等于可接受的实验状态。
+
+## REQ-036-F03 / DES-030 任务5增量
+
+完成的 RK4 区间使用纵向端速及同一横向端点 vy/r，按 §1 计算 Fyf/Fyr，发布
+`ay_endpoint=(Fyf+Fyr+FaY_applied)/m_total`。不保留旧平均 Δvy/h 与端点 vx*r 的混用。
+轮载直接消费同一 `h*(Fyf+Fyr)`，避免从包含 CG 外力的总 ay 制造额外力臂。
+原 RK4 线性方程、阶段守卫、参数和历史几何不变，轮载不反馈 Cf/Cr。
+
+mapped 的 DP54 hold、RK4 hold-endpoint 恒定输入、最终发布重采样仍分别保存。
+`mappedAeroStep.appliedY/appliedMz` 是真实输入；`mappedAero` 仅为最终 vy/heading 的采样，
+不能倒填已施加输入或用于本区间 ay。proxy 侧风同样使用该区间恒定 CG 力。
+t0 没有已完成区间，仍发布 ay=0/左右各半；vx<0.5 m/s 时未施加横向输入，vy/r/ay
+及 applied 字段保持 0，不从重采样侧风产生轮载。DynamicInitial 非零状态不伪造历史区间。
+
+当前 E/G/A/D 为 7/4/4/4，CSV 和 backend version 同步，受影响 integrator 与 dynamic
+integration identity 在既有标签后追加 `;ay=force_endpoint_v1`，legacy 不变。
+修改前 ec7aae8 的真实七组原件封存在
+`.omo/evidence/component-dynamics/ec7aae8/run-01/task-5/prechange/`，不可重标。
+
+直接测试为 `extended.endpoint_ay/endpoint_ay_symmetry/endpoint_ay_refinement` 和
+`aeromap_integration.applied_vs_sampled`，沿 DES O4/O5 的独立 2×2 仿射 RK4 矩阵多项式，
+不调用生产 advance/derivative/胎力 helper 产生参考；数学归一化 1e-10，vy/r/ay 尺度
+分别 1 m/s、1 rad/s、g，力 mg、矩 mgL。4/2/1 ms 在同一终时细化，末两级 1% 门；
+mapped 测试让 Cy/CMz 随 beta 变化，实际 applied/sample 不等，检查二者不可互换。
+这些合成数学夹具不构成实车验证；任务6短终段及全部既有科学限制仍未关闭。
