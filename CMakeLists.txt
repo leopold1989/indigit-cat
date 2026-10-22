@@ -344,6 +344,15 @@ if(BUILD_TESTING)
     target_include_directories(vehicle_pressure_surface_tests PRIVATE include)
     add_test(NAME pressure.local_surface_integral COMMAND vehicle_pressure_surface_tests)
     if(VEHICLE_DESKTOP)
+        add_executable(vehicle_desktop_workbench_tests tests/desktop_workbench_tests.cpp)
+        target_include_directories(vehicle_desktop_workbench_tests PRIVATE src)
+        target_link_libraries(vehicle_desktop_workbench_tests PRIVATE Qt6::Widgets)
+        if(MSVC)
+            target_compile_options(vehicle_desktop_workbench_tests PRIVATE /utf-8)
+        endif()
+        add_test(NAME desktop.workbench COMMAND vehicle_desktop_workbench_tests)
+        set_tests_properties(desktop.workbench PROPERTIES LABELS "qt-widgets" TIMEOUT 30
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         add_test(NAME scene.smoke_qt_shader COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")

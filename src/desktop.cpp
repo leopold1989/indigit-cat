@@ -8,6 +8,7 @@
 #include "vehicle/road.hpp"
 #include "baseline_params.hpp"
 #include "desktop_theme.hpp"
+#include "desktop_workbench.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -643,7 +644,7 @@ class MainWindow : public QMainWindow {
         environment->addRow(QStringLiteral("顺风 +t（沿道路）"), wind_);
         environment->addRow(QStringLiteral("恒坡（上坡为正）"), grade_);
         form->addRow(QStringLiteral("初速"), initial_);
-        form->addRow(QStringLiteral("方向盘转角（前轮，左正）"), steer_);
+        form->addRow(QStringLiteral("前轮转角（左正，非方向盘角）"), steer_);
         environment->addRow(QStringLiteral("侧风 +Y"), crosswind_);
         environment->addRow(QStringLiteral("路面附着"), road_);
         thermalForm->addRow(QStringLiteral("载荷"), payload_);
@@ -653,6 +654,8 @@ class MainWindow : public QMainWindow {
         thermalForm->addRow(QStringLiteral("附件轴功率"), accessory_);
         thermalForm->addRow(QStringLiteral("引擎初温"), engineInitial_);
         thermalForm->addRow(QStringLiteral("轮胎初温"), tireInitial_);
+        for (auto* fields : {form, environment, thermalForm})
+            vehicle::desktop::describeForm(*fields);
         bodyGroup_ = group;
         left->addWidget(group);
         auto* start = startButton_ = new QPushButton(QStringLiteral("运行 / 继续"));

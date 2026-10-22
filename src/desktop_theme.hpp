@@ -70,7 +70,7 @@ inline QString theme() {
     QString sheet = QStringLiteral(R"qss(
 QWidget { background: @background@; color: @text@; }
 QLabel { background: transparent; }
-QLabel#brand { font-size: 22px; font-weight: 700; padding: 6px 0; }
+QLabel#brand { font-size: 16pt; font-weight: 700; padding: 6px 0; }
 QLabel#validationBadge { background: @badgeBackground@; color: @warningText@; border: 1px solid @badgeBorder@;
   border-radius: 5px; padding: 7px 12px; font-weight: 600; }
 QLabel#warning { background: @warningBackground@; color: @warningText@; border: 1px solid @warningBorder@;
@@ -82,7 +82,7 @@ QLabel#frozen { color: @secondaryText@; padding: 2px 4px; }
 QLabel#notice { color: @noticeText@; background: @noticeBackground@; border-radius: 4px; padding: 6px 10px; }
 QLabel#detail, QLabel#statusLine { color: @mutedText@; padding: 5px; }
 QLabel#forceReadout { background: @inputBackground@; border: 1px solid @border@; border-radius: 5px; padding: 10px; }
-QLabel#metricValue { color: @accent@; font-size: 23px; font-weight: 600; padding: 4px; }
+QLabel#metricValue { color: @accent@; font-size: 17pt; font-weight: 600; padding: 4px; }
 QLabel#pairTitle { font-size: 18px; font-weight: 700; padding: 2px; }
 QLabel#pairMetric { color: @text@; font-size: 16px; font-weight: 600; padding: 2px; }
 QGroupBox[comparisonSide="A"] { border-color: #5dd5ef; margin-top: 8px; padding: 5px 4px 4px; }
@@ -97,13 +97,13 @@ QPushButton:pressed { background: @buttonPressed@; }
 QPushButton#primaryAction { background: @accent@; color: @accentText@; border-color: @accent@; font-weight: 700; }
 QPushButton#primaryAction:hover { background: @accentHover@; }
 QPushButton:disabled, QPushButton#primaryAction:disabled { background: @disabledBackground@; color: @disabledText@; border-color: @disabledBorder@; }
-QComboBox, QDoubleSpinBox, QTextEdit { background: @inputBackground@; border: 1px solid @inputBorder@;
+QComboBox, QDoubleSpinBox, QTextEdit, QLineEdit { background: @inputBackground@; border: 1px solid @inputBorder@;
   border-radius: 4px; padding: 6px; selection-background-color: @accent@; selection-color: @accentText@; }
 QComboBox { padding-right: 24px; }
 QDoubleSpinBox { padding-right: 20px; }
 QComboBox:disabled, QDoubleSpinBox:disabled { background: @disabledInputBackground@; color: @disabledInputText@; border-color: @disabledInputBorder@; }
 QComboBox QAbstractItemView { background: @inputBackground@; color: @text@; selection-background-color: @selectionBackground@; }
-QPushButton:focus, QComboBox:focus, QDoubleSpinBox:focus, QTextEdit:focus,
+QPushButton:focus, QComboBox:focus, QDoubleSpinBox:focus, QTextEdit:focus, QLineEdit:focus,
 QCheckBox:focus, QTabBar::tab:focus { border: 1px solid @focus@; }
 QTabWidget::pane { border: 0; padding-top: 10px; }
 QTabBar::tab { background: @inputBackground@; color: @tabText@; padding: 9px 12px; border-bottom: 2px solid @border@; }
