@@ -160,11 +160,19 @@ test('nonfinite intermediate time-step calculation stops with a diagnostic', () 
 function viewer(reduced = false, geometry = {width: 1100, height: 560}) {
   const elements = new Map();
   let pending = new Map(), next = 1;
-  const lines = [], frames = [], dots = [], plotRects = [];
+  const lines = [], frames = [], dots = [], plotRects = [], annotations = [];
+  const observers = [];
+  let rootFont = 16;
   function context(primary = false) {
     return {clearRect() {if (primary) {frames.push([]); dots.push([]);}},
       fillRect(x, z, width, height) {if (primary) dots.at(-1).push([x, z, width, height]);},
-      drawImage() {}, fillText() {},
+      drawImage() {},
+      measureText(text) {const size = parseFloat(this.font) || 14;
+        return {width: text.length * size * 0.6,
+          actualBoundingBoxAscent: size * 0.8, actualBoundingBoxDescent: size * 0.2};},
+      fillText(text, x, z) {if (!primary) annotations.push({text, x, z,
+        font: parseFloat(this.font) || 14, align: this.textAlign || 'start',
+        ...this.measureText(text)});},
       beginPath() {this.segments = 0;}, moveTo() {},
       lineTo() {this.segments++;}, stroke() {if (primary) {
         lines.push(this.segments); frames[frames.length - 1].push(this.segments);
@@ -183,17 +191,22 @@ function viewer(reduced = false, geometry = {width: 1100, height: 560}) {
     });
     return elements.get(id);
   }
-  const document = {hidden: false, listeners: {}, getElementById: element,
+  const document = {hidden: false, listeners: {}, documentElement: element('root'),
+    getElementById: element,
     createElement: () => ({width: 0, height: 0, getContext: () => context()}),
     addEventListener(name, fn) {this.listeners[name] = fn;}};
   const window = {devicePixelRatio: 1, matchMedia: () => ({matches: reduced}),
     listeners: {}, addEventListener(name, fn) {this.listeners[name] = fn;}};
   const sandbox = {document, window, SmokeFlow, console, TextEncoder, JSON, Math,
+    getComputedStyle: () => ({fontSize: `${rootFont}px`}),
+    ResizeObserver: class {constructor(callback) {observers.push(callback);} observe() {}},
+    MutationObserver: class {constructor(callback) {observers.push(callback);} observe() {}},
     requestAnimationFrame(fn) {const id = next++; pending.set(id, fn); return id;},
     cancelAnimationFrame(id) {pending.delete(id);}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../smoke_viewer.js'), 'utf8'), sandbox);
-  return {element, document, lines, frames, dots, plotRects,
+  return {element, document, lines, frames, dots, plotRects, annotations,
     resize(width, height) {Object.assign(geometry, {width, height}); window.listeners.resize();},
+    enlargeFont(size) {rootFont = size; for (const callback of observers) callback();},
     event(id, name = 'click') {return element(id).listeners[name]();},
     load(value) {element('file').files = [{size: 100, text: async () => JSON.stringify(value)}];
       return this.event('file', 'change');},
@@ -234,6 +247,29 @@ test('UI preserves source aspect when resizing into an oversized capped canvas',
   await ui.load(fixture());
   ui.resize(4000, 1000);
   assertSquareSourceProjection(ui, 4000, 1000);
+});
+
+test('UI separates the Z title from the top tick and keeps narrow annotations readable', async () => {
+  const ui = viewer(true, {width: 267.8125, height: 206});
+  await ui.load(fixture());
+  const title = ui.annotations.findLast(label => label.text === 'Z (m)');
+  const tick = ui.annotations.findLast(label => label.text === '1.000');
+  assert.ok(title.z + title.actualBoundingBoxDescent < tick.z - tick.actualBoundingBoxAscent,
+    'Z title and highest tick need separate measured text rows');
+  assert.ok(title.font * 206 / ui.element('flow').height >= 13.9,
+    'bitmap expansion must preserve at least the intended14 CSS-pixel type');
+  assertSquareSourceProjection(ui, 267.8125, 206);
+});
+
+test('UI redraws paused annotations at200percent root text without a window resize', async () => {
+  const ui = viewer(true); await ui.load(fixture());
+  const before = ui.annotations.findLast(label => label.text === 'Z (m)');
+  ui.enlargeFont(32);
+  const after = ui.annotations.findLast(label => label.text === 'Z (m)');
+  assert.ok(after.font >= before.font * 1.99, 'paused canvas must follow root font enlargement');
+  assertSquareSourceProjection(ui, 1100, 560);
+  const tick = ui.annotations.findLast(label => label.text === '1.000');
+  assert.ok(after.z + after.actualBoundingBoxDescent < tick.z - tick.actualBoundingBoxAscent);
 });
 
 test('UI remains empty until import, reduced-motion pauses, reset is deterministic', async () => {

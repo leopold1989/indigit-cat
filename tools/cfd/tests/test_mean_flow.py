@@ -1,11 +1,13 @@
 """Software tests with self-written, assumed DAT fixtures; no validation data."""
 
 import importlib
+import hashlib
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "mean_flow.py"
@@ -124,7 +126,7 @@ class MeanFlowTests(unittest.TestCase):
             self.assertIn("SHA256", result.stderr)
             self.assertFalse((root / "absent").exists())
 
-    def test_cli_preserves_existing_output(self):
+    def test_admitted_extract_preserves_existing_output(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "assumed.dat"
@@ -133,10 +135,13 @@ class MeanFlowTests(unittest.TestCase):
             output.mkdir()
             (output / "flow.json").write_bytes(b"keep-flow")
             (output / "COMPLETE").write_bytes(b"keep-marker")
-            result = subprocess.run([sys.executable, str(SCRIPT), "--input", str(source),
-                                     "--output-dir", str(output)],
-                                    capture_output=True, text=True, timeout=20)
-            self.assertEqual(result.returncode, 2, result.stderr)
+            # Admit only this assumed fixture in-process so the real output
+            # collision branch runs. Production CLI admission stays pinned.
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            with patch.dict(self.flow.SOURCE, {"sha256": digest}):
+                with self.assertRaises(FileExistsError) as collision:
+                    self.flow.extract(source, output)
+            self.assertEqual(collision.exception.filename, str(output))
             self.assertEqual({path.name: path.read_bytes() for path in output.iterdir()},
                              {"flow.json": b"keep-flow", "COMPLETE": b"keep-marker"})
 

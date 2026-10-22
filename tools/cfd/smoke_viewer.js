@@ -13,6 +13,7 @@
   let field = null, particles = [], playing = false, generation = 0;
   let raf = null, previous = null, time = 0, budget = false, transform = null;
   let backdropWidth = 0, backdropHeight = 0;
+  let annotationFont = 14;
 
   function setStatus() {
     let message = '请选择本地 flow.json（最大 12 MiB）';
@@ -74,10 +75,25 @@
     if (!field) return;
     const dx = field.x[field.x.length - 1] - field.x[0];
     const dz = field.z[field.z.length - 1] - field.z[0];
-    const scale = Math.min((canvas.width - 94) / dx, (canvas.height - 78) / dz);
+    background.font = `${annotationFont}px system-ui`;
+    const metrics = background.measureText('0.000');
+    const ascent = metrics.actualBoundingBoxAscent || annotationFont * 0.8;
+    const descent = metrics.actualBoundingBoxDescent || annotationFont * 0.2;
+    const line = Math.max(annotationFont, ascent + descent), gap = line / 2;
+    const tickWidth = Math.max(...[field.x[0], field.x.at(-1), field.z[0], field.z.at(-1)]
+      .map(value => background.measureText(value.toFixed(3)).width));
+    // Independent measured rows for the title, ticks and X caption. The same
+    // scale still projects both physical axes; these are display margins only.
+    const marginLeft = Math.min(tickWidth + 2 * gap, canvas.width * 0.6);
+    const marginRight = Math.min(tickWidth / 2 + gap, canvas.width * 0.2);
+    const marginTop = Math.min(line + 3 * gap, canvas.height * 0.3);
+    const marginBottom = Math.min(2 * line + 3 * gap, canvas.height * 0.4);
+    const availableWidth = canvas.width - marginLeft - marginRight;
+    const availableHeight = canvas.height - marginTop - marginBottom;
+    const scale = Math.min(availableWidth / dx, availableHeight / dz);
     const width = dx * scale, height = dz * scale;
-    transform = {scale, left: 58 + (canvas.width - 94 - width) / 2,
-      bottom: 20 + (canvas.height - 78 + height) / 2};
+    transform = {scale, left: marginLeft + (availableWidth - width) / 2,
+      bottom: marginTop + (availableHeight + height) / 2};
     const left = transform.left, top = transform.bottom - height;
     // Build the mask once per field/size. No node/grid scan occurs per frame.
     background.fillStyle = '#344657'; background.fillRect(left, top, width, height);
@@ -103,14 +119,21 @@
     background.strokeStyle = '#b6c8d9'; background.lineWidth = 1;
     background.beginPath(); background.moveTo(left, top); background.lineTo(left, top + height);
     background.lineTo(left + width, top + height); background.stroke();
-    background.fillStyle = '#e0eaf4'; background.font = '14px system-ui';
-    background.fillText('Z (m)', Math.max(4, left - 45), top - 5);
-    background.fillText('X (m)', left + width - 36, top + height + 45);
-    background.fillText('u_mean / w_mean (m/s)', left + 10, 16);
-    for (let i = 0; i <= 4; i++) {
-      const x = field.x[0] + dx * i / 4, z = field.z[0] + dz * i / 4;
-      background.fillText(x.toFixed(3), left + width * i / 4 - 17, top + height + 23);
-      background.fillText(z.toFixed(3), left - 48, top + height - height * i / 4 + 5);
+    background.fillStyle = '#e0eaf4'; background.textAlign = 'left';
+    background.fillText('Z (m)', gap, gap + ascent);
+    background.textAlign = 'center';
+    background.fillText('X (m)', left + width / 2, top + height + 2 * gap + line + ascent);
+    const xIntervals = Math.max(1, Math.min(4, Math.floor(width / (tickWidth + 2 * gap))));
+    for (let i = 0; i <= xIntervals; i++) {
+      const x = field.x[0] + dx * i / xIntervals;
+      background.fillText(x.toFixed(3), left + width * i / xIntervals, top + height + gap + ascent);
+    }
+    background.textAlign = 'right';
+    const zIntervals = Math.max(1, Math.min(4, Math.floor(height / (line + gap))));
+    for (let i = 0; i <= zIntervals; i++) {
+      const z = field.z[0] + dz * i / zIntervals;
+      background.fillText(z.toFixed(3), left - gap,
+        top + height - height * i / zIntervals + (ascent - descent) / 2);
     }
   }
 
@@ -123,8 +146,14 @@
       Math.max(1, 240 / cssWidth, 240 / cssHeight));
     const width = Math.max(1, Math.round(cssWidth * scale));
     const height = Math.max(1, Math.round(cssHeight * scale));
-    if (canvas.width !== width || canvas.height !== height) {
+    const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    // Convert intended CSS-pixel type to bitmap units even when the common
+    // buffer scale expands a narrow canvas or caps a large one.
+    const font = (Number.isFinite(rootSize) && rootSize > 0 ? rootSize * 0.875 : 14)
+      * height / cssHeight;
+    if (canvas.width !== width || canvas.height !== height || annotationFont !== font) {
       canvas.width = width; canvas.height = height; backdropWidth = 0;
+      annotationFont = font;
     }
     draw();
   }
@@ -232,6 +261,12 @@
   });
   document.addEventListener('visibilitychange', () => {stopFrame(); setStatus(); schedule();});
   window.addEventListener('resize', resize);
+  // Native size/font changes also occur on paused pages without a window
+  // resize. Both observers reuse the bounded buffer/cache invalidation path.
+  const sizeObserver = new ResizeObserver(resize);
+  sizeObserver.observe(canvas); sizeObserver.observe(document.documentElement);
+  const fontObserver = new MutationObserver(resize);
+  fontObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['style', 'class']});
   clear(); resize();
   const embedded = byId('flow-data').textContent.trim();
   if (embedded && !embedded.startsWith('<!--')) {
