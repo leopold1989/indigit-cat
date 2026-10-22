@@ -1,0 +1,2923 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 510,
+      "sha256": "87aaef362632206a85e3301de1dbb0abfe13cb7419be92d011b14f7ec9e13f75"
+    },
+    "configuration.json": {
+      "bytes": 1052,
+      "sha256": "9b8e2a548add942d7b5bb3a05eca1257d21a1eb06f424f0302e904f037f1c0bb"
+    },
+    "data/H1-V10-B0-h0.15-m1.5-cells.csv": {
+      "bytes": 6503167,
+      "sha256": "ce3ca4e194421523cbeb278c7d83eb5c8dfb1235699367821ce01756e4eda17f"
+    },
+    "data/H1-V10-B0-h0.15-m1.5-loads.csv": {
+      "bytes": 101919,
+      "sha256": "4c8082949b1df518da907ec61953669b269e1747281c622024d7ad6e88c36378"
+    },
+    "data/H1-V10-B0-h0.25-m1.5-cells.csv": {
+      "bytes": 6509639,
+      "sha256": "3be0653ec2f36364fc73ebbda5c9769e1a3de8377112391721fc1585c183c2eb"
+    },
+    "data/H1-V10-B0-h0.25-m1.5-loads.csv": {
+      "bytes": 101948,
+      "sha256": "87f9c38a40f6e399af553d3664b63d44ef1b5ba31fc61e186b2331e665bb9619"
+    },
+    "data/H1-V10-B5-h0.15-m1.5-cells.csv": {
+      "bytes": 6419027,
+      "sha256": "3f65968629383a84978a549c3c4fe46121bf601b9f87390ba8a4bc3201ba9745"
+    },
+    "data/H1-V10-B5-h0.15-m1.5-loads.csv": {
+      "bytes": 91260,
+      "sha256": "be1730bc046e947aa2f08b9627ed8cb2b65f9dbb5e9850a01a40993e69b35dd2"
+    },
+    "data/H1-V10-B5-h0.25-m1.5-cells.csv": {
+      "bytes": 6421934,
+      "sha256": "7ce4ed48673d7e738ffaeda3047b576b0df79eea03d7370f6c23ab7586da2a7b"
+    },
+    "data/H1-V10-B5-h0.25-m1.5-loads.csv": {
+      "bytes": 91251,
+      "sha256": "8747f3267feee26fd02ae3581928b2df6afcd6e57d4fc7d63ee0dbb91b9873e2"
+    },
+    "data/H1-V20-B0-h0.15-m1.5-cells.csv": {
+      "bytes": 6448985,
+      "sha256": "4f94e187777d577e2bb2c012490d53de1de86cd981612fb4884bffb15ddbcb40"
+    },
+    "data/H1-V20-B0-h0.15-m1.5-loads.csv": {
+      "bytes": 102210,
+      "sha256": "3cb2615dbb1fc2345ea018fb3801d9067339efa2b9a7e7e7a3337f9d93d5bf69"
+    },
+    "data/H1-V20-B0-h0.25-m1.5-cells.csv": {
+      "bytes": 6455422,
+      "sha256": "15a0461d108683133e414ec97b6bb943b93cd4648b64885b711e6b5181b32197"
+    },
+    "data/H1-V20-B0-h0.25-m1.5-loads.csv": {
+      "bytes": 101915,
+      "sha256": "1cc45df4d58ee940912d058994ec61792a82842c83942f150946f9b1450e284e"
+    },
+    "data/H1-V20-B5-h0.15-m1.5-cells.csv": {
+      "bytes": 6338523,
+      "sha256": "6ba45242c663d58b75b8c854b7e8a400217bd25d8d4e37411cbd92fbc3cddd88"
+    },
+    "data/H1-V20-B5-h0.15-m1.5-loads.csv": {
+      "bytes": 91242,
+      "sha256": "1b68f94be811048f95364009e062b46d784c51750412a531daed03b2a5f48f79"
+    },
+    "data/H1-V20-B5-h0.25-m1.5-cells.csv": {
+      "bytes": 6342888,
+      "sha256": "346b84d5c81d01990226b7b6b6e079fbdeed6b8087500f2a7056efa578f9b220"
+    },
+    "data/H1-V20-B5-h0.25-m1.5-loads.csv": {
+      "bytes": 90289,
+      "sha256": "7d00dc7993395a47e5e08c5fee5611ea55301543b1ad52c49063c70799133fc6"
+    },
+    "data/H1.2-V10-B0-h0.15-m1.5-cells.csv": {
+      "bytes": 6209167,
+      "sha256": "d26867e490e64098c02a9d09e3d7aea800c4bff27d9effb6ef0ee923aac82881"
+    },
+    "data/H1.2-V10-B0-h0.15-m1.5-loads.csv": {
+      "bytes": 102165,
+      "sha256": "2f97ece08d156d5d626e8a17db2cd62b8cff89dd03c15493e0c110b46d4c873d"
+    },
+    "data/H1.2-V10-B0-h0.25-m1.5-cells.csv": {
+      "bytes": 6348425,
+      "sha256": "772569f70106088ce7a27b0db2aeafa3f4975cace4affbe54055c29739a0fba8"
+    },
+    "data/H1.2-V10-B0-h0.25-m1.5-loads.csv": {
+      "bytes": 97260,
+      "sha256": "208070528f8fad4a0cba505826903d704bc19d44fdaee4dffe4815f3afe03b22"
+    },
+    "data/H1.2-V10-B5-h0.15-m1.5-cells.csv": {
+      "bytes": 6124534,
+      "sha256": "cb7fc7182d33ed966bb1382e239b1e1024a28eca1c70f519a101e94e5e27e656"
+    },
+    "data/H1.2-V10-B5-h0.15-m1.5-loads.csv": {
+      "bytes": 91286,
+      "sha256": "d79c0358a0498f5d7a021bfbfbd191ef631daaf06984f945f9dff4c86754fe90"
+    },
+    "data/H1.2-V10-B5-h0.25-m1.5-cells.csv": {
+      "bytes": 6264504,
+      "sha256": "79eff60621c13e6d1a33349ef64622845bcf4c0e6b871929f6452bb4274e0061"
+    },
+    "data/H1.2-V10-B5-h0.25-m1.5-loads.csv": {
+      "bytes": 92228,
+      "sha256": "337bc9fb44a8b580bd037e95e6b4a8450bf594f21217bfd187d5b2d4b4364e99"
+    },
+    "data/H1.2-V20-B0-h0.15-m1.5-cells.csv": {
+      "bytes": 6155583,
+      "sha256": "26976fcc8a1c573fc1c2336c30d88f29a2c72f5e819f859caf31d55da78c2bd2"
+    },
+    "data/H1.2-V20-B0-h0.15-m1.5-loads.csv": {
+      "bytes": 101532,
+      "sha256": "7bf70685577593074ddb9498cb4a67775120e34c40061f8a87167067bfac9745"
+    },
+    "data/H1.2-V20-B0-h0.25-m1.5-cells.csv": {
+      "bytes": 6295142,
+      "sha256": "17c63831abbebad177ad29ae4bdb1e4b3335fcfd8ed89977daecdf41a581b3b6"
+    },
+    "data/H1.2-V20-B0-h0.25-m1.5-loads.csv": {
+      "bytes": 97166,
+      "sha256": "717b18c1cd1592a03b4f458a70c6187ab7e82156fbb4ca158ef82bd871d0e387"
+    },
+    "data/H1.2-V20-B5-h0.15-m1-cells.csv": {
+      "bytes": 1690389,
+      "sha256": "cc35c587d9d4d0def0b90527f27b0dce772ed95b4d29d3d1ca2e12ff036625ad"
+    },
+    "data/H1.2-V20-B5-h0.15-m1-loads.csv": {
+      "bytes": 90246,
+      "sha256": "05e85541e0a37dd6976b3ec74fe78ff121a019e8ea2b8a85156591dff148b353"
+    },
+    "data/H1.2-V20-B5-h0.15-m1.5-cells.csv": {
+      "bytes": 6048315,
+      "sha256": "c336e3188443e324699d47d32d44d5ec5c46cd3e7d9319392580447da6a5f72e"
+    },
+    "data/H1.2-V20-B5-h0.15-m1.5-loads.csv": {
+      "bytes": 91255,
+      "sha256": "a48e4d7bbef110e6d1c1881608de5a4aba736b3dfef7ea0b1e89cfdfc0ec313f"
+    },
+    "data/H1.2-V20-B5-h0.15-m2-cells.csv": {
+      "bytes": 13838700,
+      "sha256": "e02c3e24f90529317ec7c3e60cae8ce1151cb20794af8f1c654139407607259b"
+    },
+    "data/H1.2-V20-B5-h0.15-m2-loads.csv": {
+      "bytes": 91646,
+      "sha256": "b69d148b457fffa130fd6889f545bb5a88cc0c72650e8cc91f631b2a59d10f65"
+    },
+    "data/H1.2-V20-B5-h0.25-m1.5-cells.csv": {
+      "bytes": 6188695,
+      "sha256": "adb82269ebb51d3905d8997932cd5d2bd54c2fe4bb8ef5e0140b49041e60171e"
+    },
+    "data/H1.2-V20-B5-h0.25-m1.5-loads.csv": {
+      "bytes": 92222,
+      "sha256": "ca5fef7b66fc986bebd66c36c1a663a67fb4a60209f69086a3e286f3495582fc"
+    },
+    "data/aero-map-unvalidated.csv": {
+      "bytes": 4269,
+      "sha256": "a79a183d4b6e02bd9fc8e2880f4b2dd0870cb8de2405d149a03833590c4defa4"
+    },
+    "generator.json": {
+      "bytes": 805,
+      "sha256": "c6872ccc62f08eb54e57e19725f6addb1a0dec3b8d027b68ed552dc348f64f92"
+    },
+    "iteration-log.json": {
+      "bytes": 1309,
+      "sha256": "3b934f36667db61d5274f8154cf2e2a25b49eaa6bd6cbcefc32d64a61075be50"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "6393e32f59b51041ed7a120450e08a9665532f35b83d244552536464faec8baa"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/C": {
+      "bytes": 2095165,
+      "sha256": "04c828ca5178563bc050a4920452c953940b3d72d7ff5344954d2227886553a4"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "2c5b0a0067f35077277fed336db76ae5e7ef43e6194ee9d8109adf7427ed7466"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "46630ae91d3be6d0f805f321782cf5c69455243fe27be0e08ef0c306deb972c9"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/Cz": {
+      "bytes": 625963,
+      "sha256": "b723dcc9370d02804e6775d6530ca62d0c02604c92a4e2b5aded3e1a88ea370f"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/U": {
+      "bytes": 2852584,
+      "sha256": "be11390e8d60b2e92a1840961da46143991ebb5e5adbb06c0d47ba8b2146bd8e"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/k": {
+      "bytes": 951700,
+      "sha256": "a2cc71c3c4876e2c3f93729b27992e4b574cec13041c788406e6ec801635323f"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/nut": {
+      "bytes": 1041318,
+      "sha256": "6263f9fe87a023a145010fada1bd6e55a7794217c284ef306e0829de526bc70b"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/omega": {
+      "bytes": 842894,
+      "sha256": "bf5e2b3482a8fc9a41b9d9f2685fcdd5484151b8d99320597f36942b22d49003"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/p": {
+      "bytes": 790184,
+      "sha256": "a7c8ecdb9ec7d508d551d844796c4a5e84dd03e49fa1802fc2bebbd29d23a761"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/phi": {
+      "bytes": 2626325,
+      "sha256": "734a992f25d716ce58f690efc5e7dbae45788fde2f10e89cf17ec53d9aee5e30"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "4db1f18aa47535ec2b552edba032a264c7315e45fb8c2e33c6f54287d78cb52a"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1385,
+      "sha256": "2c05a3ca6d596f55917212747937953d043223df3c43af800c776e35290ac9bd"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "1881a7c2359007ff5c759b669ae2350da97498fa1139a28e44a13db35451bca8"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1895071,
+      "sha256": "ec4d8364c204a8be614c90ef6be9d31cc284afece07022684be7fb012b9a7bd5"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "c3df20e04290e0bf493b48534ce2a7df83cd6f63c7610f59736cffa1d64c31c8"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3577,
+      "sha256": "47f1229e8aa9105291bd206bad36d96b59e0ea8b9960583a1b6296ee8fa79dab"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/log.postProcess": {
+      "bytes": 1843,
+      "sha256": "c1c5fc89deab256b166f706b600bf6185ebff179388235914662ac3e220945a2"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1381188,
+      "sha256": "cc9038140e7831bbc04d845345164dc3f4a63e8052f02f5d388917302c4e432c"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "f0db1d12da818494933fea1f95a2b1343bf7c0b5e6cd10d2d8d5c347ac48f045"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204285,
+      "sha256": "8582fceef771e97bb080b24f7b31336798491f700739e2df62600c93e065dca4"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 202289,
+      "sha256": "03f10de2d51334aa5e87dfea86df605196b26ecb561975584911c72a74aa49ae"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/receipt.json": {
+      "bytes": 5521,
+      "sha256": "d35545984489e5ba98f9969498fe7975435ab861947ec2fbb3fccf47699eccbb"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "fe4033f6a94856c923e5f393e59337a7acf714d57393fa6a1455138a378c4750"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V10-B0-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "6393e32f59b51041ed7a120450e08a9665532f35b83d244552536464faec8baa"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/C": {
+      "bytes": 2093422,
+      "sha256": "6020dbb2c5f4d444c2fee3ef90b2144fd5c3f333f37cf2cb6a5c1c2ab7cd8f04"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "0e47d0778946fce2389d4070731d6ff8f71a26c32a8748fa08db5b997bd78d50"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "f5a52b960e53e88a0361bf1559fd22b6652eb8b695fee87a1fd0327e6c5eaae5"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/Cz": {
+      "bytes": 624220,
+      "sha256": "ca3626a0c89a7756c54ea3e739da8f2f9c7d98631fe3ce849fd95f34a5aa63e6"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/U": {
+      "bytes": 2857322,
+      "sha256": "6f5ebf8b5946a4dda542ff204ae79a8f228842aba2ada3887cb554e7dab4a68e"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/k": {
+      "bytes": 954114,
+      "sha256": "d31ba1f224b961cbc51031e3dc84afbb20da1faeac7185267b25728f24d3567e"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/nut": {
+      "bytes": 1040885,
+      "sha256": "6ff0a00796411a52e4ddb3c01c442afd8fd9ca5a6ea3ebd0738778024d69e215"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/omega": {
+      "bytes": 843034,
+      "sha256": "0d88f28c0bcbef0f98e8f2a8785b51ef8d0d99784caad55123c28951c07880b4"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/p": {
+      "bytes": 791435,
+      "sha256": "8d14b84c8567a02217e36ec3bfa344f29a2d84543d162d20525f58fa73aa7a67"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/phi": {
+      "bytes": 2624709,
+      "sha256": "870d21a3f96eb0cf021db6d1600446deae175d4ab421d904e5effc1b123ecaa3"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "93be486fc802c0bd9bcd4523b9306e2e0a16fd1a147d075b0cd864f0572a51b1"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1384,
+      "sha256": "91a81664aec50ff6963aa4c43c830130bd5e4b4ed0706339af7dbcb7c618b330"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "fa73b3f776bc9b9620750fcb00c642f30991e5de6bfbd5c10e2a750c9ff8fbb6"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1883103,
+      "sha256": "514c476b0ff6d69a5bde798ca2220bf7fb624b7c86ab7946dd362d8cb804ae50"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "fa39359280f3b30633b888a2cd94a434b62b6fe8c0257f232c042fdc69798065"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3574,
+      "sha256": "d6d1bef0dd04ea1f958e56dfb46f6baff34ecc8516e5209cf24a199f7141ba7f"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/log.postProcess": {
+      "bytes": 1843,
+      "sha256": "9b43a27c58df6126b5e0c6d01bdef8644233748830de7b01f90ee04e626386f7"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1378370,
+      "sha256": "0b1da58c63527e780b2f1d438bd920001ee44faf659a843c3f92502a9e54bf07"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "61f84ec515e2b136e36ccd2ceb21136c636deaefcd941913f86176c4ff52f620"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 206643,
+      "sha256": "6d62ba4166333eabb6e24cec6971dde31728b4041de3e92935b4141d4f930724"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 199924,
+      "sha256": "e87afdb0815fefd0c7ebe7eedbb98d663037529c8b13e4b8e23ba28c389408dd"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/receipt.json": {
+      "bytes": 5515,
+      "sha256": "7b4d093d4e8664929f07258a597880aa2bf7f117d3e54c2f2004ac9a01ec0fbe"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "75994855e38f441cb9b4b02003adef5e3e1717f0f594f1d1e89628dedf288399"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V10-B0-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/0/U": {
+      "bytes": 615,
+      "sha256": "d66b52c16dffa8f916b053541ebcda59039495ecdfbe5fd6cdf4c5b15425f95c"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/C": {
+      "bytes": 2095165,
+      "sha256": "04c828ca5178563bc050a4920452c953940b3d72d7ff5344954d2227886553a4"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "2c5b0a0067f35077277fed336db76ae5e7ef43e6194ee9d8109adf7427ed7466"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "46630ae91d3be6d0f805f321782cf5c69455243fe27be0e08ef0c306deb972c9"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/Cz": {
+      "bytes": 625963,
+      "sha256": "b723dcc9370d02804e6775d6530ca62d0c02604c92a4e2b5aded3e1a88ea370f"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/U": {
+      "bytes": 2739213,
+      "sha256": "e866c8ed52b1b3c2005d924b933b64d29169b26cae7bcfbbcf4204ac40ebbf33"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/k": {
+      "bytes": 934705,
+      "sha256": "3931224bfe4ede2a8d3e668d4e9337db6a2fbfd4232baf911294414fe081d166"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/nut": {
+      "bytes": 1039655,
+      "sha256": "c86b0468ae50cbf9ce2c073fde7d1b019b14a3ab5cf2bb8c7ae4bab5ded40531"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/omega": {
+      "bytes": 841528,
+      "sha256": "c9d0a7735087dd4018c519e55059c7f1bc7353c9bb400b856cc5642106aa34e7"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/p": {
+      "bytes": 787633,
+      "sha256": "3df184d49699b7c3ef19916e0db48b9abef219781651eaec07442b1a30bec1df"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/phi": {
+      "bytes": 2534818,
+      "sha256": "c51142a1c8b6c98b845d8f852a5cdb74dc0c9953a644a66ef8627836060aa98c"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "5209ffe6390604156da2c73e62c9a7e5b36625100f2a3299b708cf503d37e6cf"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1370,
+      "sha256": "45564fe185e7d564ac3deb3b3f8dad457f4ba51669379f590474aaef6d6e4f84"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "59a95ad9d149e39a48918ac1e77340145e2600c8bacc4c6cd3e304f8d70a1f31"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1895071,
+      "sha256": "ec4d8364c204a8be614c90ef6be9d31cc284afece07022684be7fb012b9a7bd5"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "403c79e2a74de321cc00d8decd0eb79e7ff29a42e81b4154a6581ee96d8c99a6"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3577,
+      "sha256": "f906112cfcb338c7b70d854c6cb6af18aebed0715c5fd6cb84001ea5829dd224"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/log.postProcess": {
+      "bytes": 1843,
+      "sha256": "151c54ca73d194ac3cc893d5171b3f7c4e8d1b787da8456611fe7a458dc04ed0"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1348950,
+      "sha256": "f6e806c0f6855b49adcde7087daa8cd58f4100bbbceb6b8a9ae452d855aabcef"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "f0db1d12da818494933fea1f95a2b1343bf7c0b5e6cd10d2d8d5c347ac48f045"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204211,
+      "sha256": "0eb9516327703636879fc975e6dca7fa8bd40dd85a6de5b25008eb2a0805881a"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 204156,
+      "sha256": "f48a65de37a5f3d63dc728b66ce0c9c08e6bd9fdfed0d9c58ae40ce480eaf304"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "759aff23b5037b86259a8aa8fbd08cf10212cfa7bb2a8280ff95572a8e41df18"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "fe4033f6a94856c923e5f393e59337a7acf714d57393fa6a1455138a378c4750"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V10-B5-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/0/U": {
+      "bytes": 615,
+      "sha256": "d66b52c16dffa8f916b053541ebcda59039495ecdfbe5fd6cdf4c5b15425f95c"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/C": {
+      "bytes": 2093422,
+      "sha256": "6020dbb2c5f4d444c2fee3ef90b2144fd5c3f333f37cf2cb6a5c1c2ab7cd8f04"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "0e47d0778946fce2389d4070731d6ff8f71a26c32a8748fa08db5b997bd78d50"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "f5a52b960e53e88a0361bf1559fd22b6652eb8b695fee87a1fd0327e6c5eaae5"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/Cz": {
+      "bytes": 624220,
+      "sha256": "ca3626a0c89a7756c54ea3e739da8f2f9c7d98631fe3ce849fd95f34a5aa63e6"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/U": {
+      "bytes": 2740625,
+      "sha256": "c6ac9dc4d95fac58515bf54c1bf1e91dbe5e2009eb657b92e34a90c7db600701"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/k": {
+      "bytes": 936720,
+      "sha256": "6bd5a74218b230b45dfa50a5cbe81eb30ef15ed78f4e3e8c13d1498748f3bd63"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/nut": {
+      "bytes": 1038956,
+      "sha256": "980f9682d07e5c0ee0b566842c7fb344d94936e4ec1bf653edac0df4e0b8e27f"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/omega": {
+      "bytes": 841428,
+      "sha256": "5d029bcdbe79275728713c9444d6c3d43027d21cc63cb9c55c1668b403e308d6"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/p": {
+      "bytes": 789527,
+      "sha256": "c5c1c64b3fa994d60fd9c67806b5339334386a148ef6fa29d712be84edc8afdc"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/phi": {
+      "bytes": 2529577,
+      "sha256": "5f44984d807a3c6647d2eafb46709dfc30d0d249cd7bd60e9b52dd1e82502b23"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "76641f9b3577da4810253e74d2def90c855be337e8706d2da6caa251054a745a"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1365,
+      "sha256": "727a0d7b69184efe8c7c6b6dcf724e0f5f65120a9d03fe85b898ea9362522ec9"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "2890eaf58dda6cb1fda3a49f90e372916cebb1f93f320510bf2d3a7f581221ea"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1883103,
+      "sha256": "514c476b0ff6d69a5bde798ca2220bf7fb624b7c86ab7946dd362d8cb804ae50"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "063f9bedbc97d963c3a05e6a1a9a654827493c1399c31a55d6e198c91e463a09"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3574,
+      "sha256": "23e1fa8d18308fca39789363d42cd6126bb6699bd0c24451eb4f9783b29f0df2"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/log.postProcess": {
+      "bytes": 1843,
+      "sha256": "34ecb3afd2fd7d649ecf28695e5f3eaeb6c007d31e19696dae2831e88fb0a985"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1352156,
+      "sha256": "ff81fb37a18b124cb58e39b99c6346fa1441d9279318826a2e1db63972550d01"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "61f84ec515e2b136e36ccd2ceb21136c636deaefcd941913f86176c4ff52f620"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204212,
+      "sha256": "8d0130a1a8c577cc380d94caa2936ae40ff9d9ecd5a36dbbd854408567624823"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 203277,
+      "sha256": "1f5ed55c05e1a7e1a82d5a1bc5829f7cbea0ba15bd8a6ae6104e50d972918b70"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "2e1cc96543cf37d90037119325c4ab0fc654b1880f7b9a8986fa378d42c45287"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "75994855e38f441cb9b4b02003adef5e3e1717f0f594f1d1e89628dedf288399"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V10-B5-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "734b722a63310666c98c64450abc36d9aa88eea4ebef20b726ed52366702c101"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/C": {
+      "bytes": 2095165,
+      "sha256": "04c828ca5178563bc050a4920452c953940b3d72d7ff5344954d2227886553a4"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "2c5b0a0067f35077277fed336db76ae5e7ef43e6194ee9d8109adf7427ed7466"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "46630ae91d3be6d0f805f321782cf5c69455243fe27be0e08ef0c306deb972c9"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/Cz": {
+      "bytes": 625963,
+      "sha256": "b723dcc9370d02804e6775d6530ca62d0c02604c92a4e2b5aded3e1a88ea370f"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/U": {
+      "bytes": 2820018,
+      "sha256": "730704ad101f8bae80f6c8740f49fb730d6ba977b3c832d4251ebc1addc9eefe"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/k": {
+      "bytes": 938797,
+      "sha256": "e7d12313714687afcb7ee5847d1dd861c47b65184db709386f04d61d8ab48fcd"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/nut": {
+      "bytes": 994587,
+      "sha256": "e402536714f2eb10c574dd775b657b44aa894bfa88b9b1399e39335dbfe15189"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/omega": {
+      "bytes": 842966,
+      "sha256": "5f322ee44e8dfa08d569547bc0805c6cccb5895c242150dc8d6e9559fd47ca05"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/p": {
+      "bytes": 773181,
+      "sha256": "2e3b517b12dc60e5e764f48b95e0ab959d2aa82c1dd45a46398bb2bee8485225"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/phi": {
+      "bytes": 2586156,
+      "sha256": "e599d5cd5bf51cdb9bbdf9b2bfd3abf3687819bf476b486fb2ae186c7e2e66df"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "370bf74173c3ffbb268ba9e27799ac34f1e8f160cd0d582965cc7244fdfb61dc"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1378,
+      "sha256": "cf2f74ff86a33a3999d2d0cc0b39662aed57a54c4fb47fbdb9af799c14dc765e"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "5167de863639471219ffa7446389cd3b36eaa9c29fcfe774658d80e9ba3c50af"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1895071,
+      "sha256": "ec4d8364c204a8be614c90ef6be9d31cc284afece07022684be7fb012b9a7bd5"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "7a9748f6fb63d250ae13c0c210ee53c689de46053d204178b11828f68cee6ee3"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3577,
+      "sha256": "969fd8814c36999b3091ab7474405e5b7d6ac2c3e41e7736787fee8dbdf37a79"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/log.postProcess": {
+      "bytes": 1843,
+      "sha256": "6561b3c36b4034f3a169d087c0247ec2e82a18a70332387df3701d2b93e89f2b"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1379325,
+      "sha256": "6106df4d6c8957af0d5bb5b912fee04c2a5f37d90c9cbc032604d3eccf28d2d4"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "f0db1d12da818494933fea1f95a2b1343bf7c0b5e6cd10d2d8d5c347ac48f045"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 205832,
+      "sha256": "77bc7cb82c57e05f3d909cddb795d225438a25356387ec0912ee91f35dbfce62"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 202165,
+      "sha256": "9607204963e203499da5312fec58fd4e64b9e2585382cf1652c9c10766a17372"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/receipt.json": {
+      "bytes": 5519,
+      "sha256": "26d17fd2920b81d5a5d37379461bb1de69f2a9ad1fcefc4ec08ce4012d0abefa"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "fe4033f6a94856c923e5f393e59337a7acf714d57393fa6a1455138a378c4750"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V20-B0-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "734b722a63310666c98c64450abc36d9aa88eea4ebef20b726ed52366702c101"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/C": {
+      "bytes": 2093422,
+      "sha256": "6020dbb2c5f4d444c2fee3ef90b2144fd5c3f333f37cf2cb6a5c1c2ab7cd8f04"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "0e47d0778946fce2389d4070731d6ff8f71a26c32a8748fa08db5b997bd78d50"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "f5a52b960e53e88a0361bf1559fd22b6652eb8b695fee87a1fd0327e6c5eaae5"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/Cz": {
+      "bytes": 624220,
+      "sha256": "ca3626a0c89a7756c54ea3e739da8f2f9c7d98631fe3ce849fd95f34a5aa63e6"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/U": {
+      "bytes": 2823955,
+      "sha256": "75c9b4524389b4f84f6abedb0356844407c853f403c7e7bcc67c4fc0b2946f5a"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/k": {
+      "bytes": 942050,
+      "sha256": "25b1e347adf5b36f726ae743c1851f1c2cd21144ce97266bafb59681ce79afea"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/nut": {
+      "bytes": 992813,
+      "sha256": "f2518435e397d1cef956f2b3908356af585be99401cb9f70ac3e4e84a0fa12b8"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/omega": {
+      "bytes": 842732,
+      "sha256": "ed91a2c4817a8f3fda6af3017aad6cfeae7fce9c904b9d142e03f496c6066898"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/p": {
+      "bytes": 773778,
+      "sha256": "18f7fbc8790616d5e950639ac7017e32edffc746577b56adc54b14a2f50f2465"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/phi": {
+      "bytes": 2587214,
+      "sha256": "95c56d06232aa484d3af734f3bd7a1b940f66eb086a8bc7178936dc1e5537920"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "52d63a52afb12380021f07ca79e5f72d48588c82062cceda95571ea87a34371e"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1389,
+      "sha256": "3fd574ce3453b6f5905563795146762c519b779f91b805682b268fd037e33258"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "14b4377fd5c6dbdff6ad17960c9c8cbf88f982ccd972458bddf37728fe1fb097"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1883103,
+      "sha256": "514c476b0ff6d69a5bde798ca2220bf7fb624b7c86ab7946dd362d8cb804ae50"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "ca9c3f3b68bc224fd9c4f520492591b1a28aad8866373698123437eae227e6da"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3574,
+      "sha256": "a0e6c3310e41cc19908895f0cb790036c679282d13a1f9130e5932ab0e40cb8a"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/log.postProcess": {
+      "bytes": 1843,
+      "sha256": "ba608350cdba07e35be295d17ddb7f5f1b66d46e038b8f3af2a5a4b159e69c72"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1376320,
+      "sha256": "491d6b3d568a3eafee2bc8db56a106a4b01fcf1b4df0e40dcf1ecc70b8a2f636"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "61f84ec515e2b136e36ccd2ceb21136c636deaefcd941913f86176c4ff52f620"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 206304,
+      "sha256": "7f6b006875272a350eccb31edcac7cf7107998b55ceca74930b41ad968560709"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 200578,
+      "sha256": "ac72931ced8e146a7e4f65ad2450d17a764c665ba7c630d50a47d51202ba32e2"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/receipt.json": {
+      "bytes": 5519,
+      "sha256": "2f2f4e868b0767526ceccee93d52c0f11d0558c232deaab800d16d0908c03181"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "75994855e38f441cb9b4b02003adef5e3e1717f0f594f1d1e89628dedf288399"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V20-B0-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/0/U": {
+      "bytes": 609,
+      "sha256": "cbeaeb68ebc031f0938057a79c026481addb194694317c46046f4172de590b34"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/C": {
+      "bytes": 2095165,
+      "sha256": "04c828ca5178563bc050a4920452c953940b3d72d7ff5344954d2227886553a4"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "2c5b0a0067f35077277fed336db76ae5e7ef43e6194ee9d8109adf7427ed7466"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "46630ae91d3be6d0f805f321782cf5c69455243fe27be0e08ef0c306deb972c9"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/Cz": {
+      "bytes": 625963,
+      "sha256": "b723dcc9370d02804e6775d6530ca62d0c02604c92a4e2b5aded3e1a88ea370f"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/U": {
+      "bytes": 2676145,
+      "sha256": "b19050eff05711b4afecf969e92dec8b9328660a3b4b2b341c6db973c30415f7"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/k": {
+      "bytes": 920364,
+      "sha256": "a3024dcb466eee370821a872f1bdb078cb7df134f8ea43da04129e2ebf5a5d5f"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/nut": {
+      "bytes": 993709,
+      "sha256": "7c34174e0398171bb351bd012fc1c5207c0b436b9533e2786f2d5c5165c6c5f1"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/omega": {
+      "bytes": 839652,
+      "sha256": "4b3c63ff750a830f4ca25bb2575689269d06b7dca0a8329b0039cd51501f76f1"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/p": {
+      "bytes": 771740,
+      "sha256": "b4f3e28382b95dcdba7480960a9d68c98a418e5cfc270a3d12cd22eafd3a3296"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/phi": {
+      "bytes": 2490486,
+      "sha256": "0c17e018f7915edabb1369b9a30201a2c6203ee12a3b77e63ab15f2586fb982f"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "bd8dd252347ef3e9051bd2f7dcef499ff5903a27eb4f9022773863c32f55d55b"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1369,
+      "sha256": "d6ffca1a33dac452a94427aa3e80f8769df4a0d2deb2474186e6f75aedc4f244"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "b5c5dc2f1b3dd9a6eb6c922743cc7ca76c0a461699f051e679ee354ad6da6af2"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1895071,
+      "sha256": "ec4d8364c204a8be614c90ef6be9d31cc284afece07022684be7fb012b9a7bd5"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6658,
+      "sha256": "e35d2c5d724448aa41af6cb875f05d644143eed9d0ce70318ba49817c1c02936"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3577,
+      "sha256": "c1a61b3a4a504742ae6e6af73f3cf60bb9dc5285925911bc9cae531844157805"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/log.postProcess": {
+      "bytes": 1844,
+      "sha256": "570ffec58ca05b81e562ce0244c90980e85adb0b75ea07d5e3aa2ed2da4f93f5"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1347034,
+      "sha256": "5e2d686352b5d2c36a08d7a0efd8de0ab272ecddb087f41ebe08848d1380bf5c"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "f0db1d12da818494933fea1f95a2b1343bf7c0b5e6cd10d2d8d5c347ac48f045"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204209,
+      "sha256": "e4b034d44e3d28b9f5d71dbc4ffca8a768bed4f94a7ae21c6606cf684fd7568e"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 204162,
+      "sha256": "1da8b0f3ed28e6625457e7e42e9b405c5f6df4619a7031cadfb868460f32621f"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/receipt.json": {
+      "bytes": 5521,
+      "sha256": "564ec9b8464c88b7d1ffacc36012c213d559a15f0937fd5b809a3bfb24ddc117"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "fe4033f6a94856c923e5f393e59337a7acf714d57393fa6a1455138a378c4750"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V20-B5-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/0/U": {
+      "bytes": 609,
+      "sha256": "cbeaeb68ebc031f0938057a79c026481addb194694317c46046f4172de590b34"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/C": {
+      "bytes": 2093422,
+      "sha256": "6020dbb2c5f4d444c2fee3ef90b2144fd5c3f333f37cf2cb6a5c1c2ab7cd8f04"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "0e47d0778946fce2389d4070731d6ff8f71a26c32a8748fa08db5b997bd78d50"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "f5a52b960e53e88a0361bf1559fd22b6652eb8b695fee87a1fd0327e6c5eaae5"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/Cz": {
+      "bytes": 624220,
+      "sha256": "ca3626a0c89a7756c54ea3e739da8f2f9c7d98631fe3ce849fd95f34a5aa63e6"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/U": {
+      "bytes": 2676910,
+      "sha256": "e8fbb0629ed584dcd7af09b331ada37563ca7cfc9a2e2ab1d830e37fa2ca32ea"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/k": {
+      "bytes": 923694,
+      "sha256": "f56c1a3365b9b4dbdf6cb7128f15c39ad3f35ecf655f7a8465952b9e35219ab8"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/nut": {
+      "bytes": 991969,
+      "sha256": "c41ee3ac57caa768a84ef9eacd40ee732ee2d931ac27af18967d2e04d5bf46e2"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/omega": {
+      "bytes": 839623,
+      "sha256": "9ef1ae4bcfb3f22192d8605ab85d1f6c2a4dd61521601b44d301ac16c396a6f8"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/p": {
+      "bytes": 773492,
+      "sha256": "02ce1521f24e169ca2d48fe755272aa03de8140a9bfd6640ae8cb23cc2599cf3"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/phi": {
+      "bytes": 2489130,
+      "sha256": "83294e8188b05df44ab09c98026e18b20e95617f0ac205518f681b9b2562f88c"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "608627c8cee896d0b85e93aa4a99ef87d3311019ab328582aa87ac345a70d591"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1365,
+      "sha256": "0adbf1a4230ba1c5fe2021c7c80cd111b4ada53510e13a3dbe3ec97b8ffbc0c8"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "13677dfd0822f742e569da67e7af4279fbb867c06ac451f7d482e8bb30a6dd87"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1883103,
+      "sha256": "514c476b0ff6d69a5bde798ca2220bf7fb624b7c86ab7946dd362d8cb804ae50"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6659,
+      "sha256": "005a69cc82d1da845c859fb6acced215027eb60bf0f24e8f2959c6c609a4f992"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3575,
+      "sha256": "84f91802ad52be031cb96b1d5a0963c1ec5209ea1f6990f9eb139ca3393be16c"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/log.postProcess": {
+      "bytes": 1844,
+      "sha256": "8a562ef062f948fecd1dbdf8d36735c787e5c07ad20417d82848abb0f4769886"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1347233,
+      "sha256": "af80bb5f294f802e5fa13cf5867c95a6455a84e0d3e0a68e9adaf3c3475b6b57"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "61f84ec515e2b136e36ccd2ceb21136c636deaefcd941913f86176c4ff52f620"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204212,
+      "sha256": "b5114f0d8f428e60d35a64cfaf922e7fd506b1c9510597cb7557a74b5a356647"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 203271,
+      "sha256": "ff9747e239d3b08165ae9405aa8c620204c72c85b568092bd16692f48d1de5e5"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/receipt.json": {
+      "bytes": 5516,
+      "sha256": "9b2b59a195d68ee31422ff7df5d79c451bb01dfeea84597c73d274834fff4fbb"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "75994855e38f441cb9b4b02003adef5e3e1717f0f594f1d1e89628dedf288399"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1-V20-B5-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "6393e32f59b51041ed7a120450e08a9665532f35b83d244552536464faec8baa"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/C": {
+      "bytes": 1778014,
+      "sha256": "1ff4e8857bd06a07b4ac742b6dc58cddf4fbb27aae08a14c374e7a072533f54f"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "d7d3bdaf9d07496c2908fb53b1a99f7ba51a1d11d6be827f2e0fe06d558adade"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "d410f6ce93ca80cf59bf848f271c71bd294f4f7734eb2c5c61a942833e85589e"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/Cz": {
+      "bytes": 308812,
+      "sha256": "faa7ffa6b3c73465acedf36098279a39e4f291850863ae952f5bca502067064f"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/U": {
+      "bytes": 2842477,
+      "sha256": "e1065796e9b640cad0cef93d975f0e7c3d3dbd66fb8a01a7b75060c40ca66fa4"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/k": {
+      "bytes": 950931,
+      "sha256": "ed70360ca500e54ba68f9507450e04253850eaa97a1202774868c8608d1fe47b"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/nut": {
+      "bytes": 1040670,
+      "sha256": "5ff1278c410ea055cbdf33fda3ac2412de3642e92785a024c8c32cf2063f8f51"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/omega": {
+      "bytes": 843021,
+      "sha256": "0d66a7d878271c666c692a2a76f84916a2d9f871f685de2c37f6d1cd4a344f7b"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/p": {
+      "bytes": 787752,
+      "sha256": "17e22ec10b12eb2a392dbbcbd699ec8e6de4dbfae17ba09f95df89b05bbd607c"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/phi": {
+      "bytes": 2614704,
+      "sha256": "e8f011392b9aa7856c9009b3a916366c235917c0ba34dd77025204dbe64f078f"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "eb9148879590a26112aec430430acfa18942a2f806417ee27de277a5e98b23ea"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1388,
+      "sha256": "218046ea91f228cea7f78a8f27847d643a8a2681b783440f321acaeb95d7e9c8"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "c59c4d1b71994f5a105f87ffc1490703174727cdeeb401b5debdec5f76968e92"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1608519,
+      "sha256": "dc0ec5971f697453f6c441c7d642a4a880cdeba8c8688f311a0f850bb4fd6c87"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6291,
+      "sha256": "f93536d9a114bdb5df44770ea9104520cfde6b7a06eb88e3208d9891a7b4b1ed"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3581,
+      "sha256": "40b693a8b2a17382ab5aa139842743d81d492913864d3937ff1bdfff4030a915"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/log.postProcess": {
+      "bytes": 1846,
+      "sha256": "5850460c4bc6d94895e620234210a0b6a2ce69f1b8e640e1457632cdb4d7131a"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1381047,
+      "sha256": "02d4721d7ff9050b936e990b6e27d320cf30aa90f064ed15a85d656c8adf2709"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/mesh.json": {
+      "bytes": 4426,
+      "sha256": "6c46809157c4ffa8c729bd30990db5ce4c19605ac90c9834852a32b0ff3fd426"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204854,
+      "sha256": "62eae7463989f0859f922afc8f9fb6d5a0bb8dbc29f630fd5c4cfa898fd6e66a"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 203167,
+      "sha256": "9f2ecc4989620678828db461eed750deb8d525e37c703fdc0b4fcb87f172ceee"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "915180271836946f19b62a239147358979fe5d33e8f724a775a53be4796016ef"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "e4f54614bfa4410f7aa646a3f2df6ecab06aafeb4f5d49e937b994b0940d2a25"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V10-B0-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "6393e32f59b51041ed7a120450e08a9665532f35b83d244552536464faec8baa"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/C": {
+      "bytes": 1926094,
+      "sha256": "a1d0e7e618238d5cd7d28850a24999bf54cee32b80a62e27709a9b9e53d7c0a8"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "155ec7cef3de31cedb4a09b7a49e28b056019992bb4ab2d3730c64c0acac83df"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "ccfcf65843f56e3453732bbc3d880eff6c080274f43ade2dc6b9f2883e856568"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/Cz": {
+      "bytes": 456892,
+      "sha256": "a61b7d2e79ddb772d61e84ec71c73b09b8013debc9922e4620fa34b0c20277cf"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/U": {
+      "bytes": 2843955,
+      "sha256": "0ce875142815f6984277fe71c0ddfe841d7cf8c6d23e00ebe3fba95bdcaaed9f"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/k": {
+      "bytes": 953249,
+      "sha256": "7e07f6a2876eba47d058e5365204a1edddca53f406e07f475a3ff1c1318edf36"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/nut": {
+      "bytes": 1039954,
+      "sha256": "8dc4101094418a487536eb9711831639a51ee9fc9249923de470d8d79e359b72"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/omega": {
+      "bytes": 842925,
+      "sha256": "9af6b4bad5ecdc8f3999f9a81f7fd606bc9d989d038b87e1280a4b9903adacfc"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/p": {
+      "bytes": 788449,
+      "sha256": "06f9ff648819926c20cf3ed971c8c7bd9f3f708d25fad094927fb292808b1d3e"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/phi": {
+      "bytes": 2612428,
+      "sha256": "dd74350107436c16f5096fbbe66776f4124efc6ccbfe17bf848e712591ab5169"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "94b90b2370ff92461ab50ef628e20f88e430938a8762a511e2696351dc333107"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1377,
+      "sha256": "44663449f1383bfe6e7da917ee1dfacdef6f349e20df7573a1d77db417ad15d1"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "cab5cbc282bf75546a6f9188884d2b894b6ee9132f4dc63e118043c6ebdf034c"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1765871,
+      "sha256": "462970c2819d5293715b98059842ea415b104f621cafff7dcb709056dce25d87"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6471,
+      "sha256": "1f01c0eab79c030e7873da5005b1cddeed57f67e6db260db1691a47335bdbe83"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3580,
+      "sha256": "97f759272013e957291eb17b875aa73e16907e0408bfe687e78f78e9f59cbd65"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "5d80b94c69bc13e2483d3afb16e4bc92a8f0a2bfdc31246fce89bc9059784e40"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1370009,
+      "sha256": "1a9a9e2a791befc0484a90194c9d1844bd8b5bff6b6614f3d3bc776ce746e180"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "70d12a3a6c6458a8731dc6c790540c80f75a3a31bc0d3898fb609854ae07afdd"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204246,
+      "sha256": "cd49730bd228a71f1a7e8710991f77d4ea313091d26e91c758681b40892328dc"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 206121,
+      "sha256": "e2c4312b70ebd70a0d58eb009fd7beeee2c98a4d6c5ac4d17035f7b0c41d95e5"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/receipt.json": {
+      "bytes": 5514,
+      "sha256": "2e74fa1b76f5a980f3702d7fb029544746b5acef80a5a1db11d46da871f42694"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "5544d423f8c9072eef2fd2297363a1e146168003d2b4c9596336b87e2a03caff"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V10-B0-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/0/U": {
+      "bytes": 615,
+      "sha256": "d66b52c16dffa8f916b053541ebcda59039495ecdfbe5fd6cdf4c5b15425f95c"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/C": {
+      "bytes": 1778014,
+      "sha256": "1ff4e8857bd06a07b4ac742b6dc58cddf4fbb27aae08a14c374e7a072533f54f"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "d7d3bdaf9d07496c2908fb53b1a99f7ba51a1d11d6be827f2e0fe06d558adade"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "d410f6ce93ca80cf59bf848f271c71bd294f4f7734eb2c5c61a942833e85589e"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/Cz": {
+      "bytes": 308812,
+      "sha256": "faa7ffa6b3c73465acedf36098279a39e4f291850863ae952f5bca502067064f"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/U": {
+      "bytes": 2731772,
+      "sha256": "2c32c04812e6e0dabd8422c9fa6148759e31a801ced0d93167be429a62efb2fa"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/k": {
+      "bytes": 933225,
+      "sha256": "f92d2b59c101d6d5ad6077f75842cff960e0e4e6b9bf8f94ec129fea836cbe82"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/nut": {
+      "bytes": 1038500,
+      "sha256": "716cd54806f43baef59b11e273e253cbad44dce6733de64adc3cb957a3ebdc45"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/omega": {
+      "bytes": 841580,
+      "sha256": "43f75345c9b71002918eca6c16fc7ef548bb00537539bc8c1f11abfe6230f0b4"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/p": {
+      "bytes": 783951,
+      "sha256": "e15a642972c28f908aae3238d779469243465d620b22fc4ddd27a4d1f56e7e83"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/phi": {
+      "bytes": 2529343,
+      "sha256": "1398516073a09733b90e056b53b0460a1b54b12fc31db4830e8fd710b2683bb3"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "12bfa1b9274dd2c3cb7f9d13b1ce2f2757f837f9c16dff91bda8d17a1a2ea4bd"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1365,
+      "sha256": "e9185e0953d26563bd15a08138cd2b6a16f29697814c7120df2ea5901768238f"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "4fd5cbc23a9816c8e783b9590a066e676102b147c978c98f88fb839f71e6dbf8"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1608519,
+      "sha256": "dc0ec5971f697453f6c441c7d642a4a880cdeba8c8688f311a0f850bb4fd6c87"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6292,
+      "sha256": "f874a146c1f03675dfc71c4fcae0c90f6f5d1efac3aaae1d308e5ff017ae4910"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3582,
+      "sha256": "820aa153eef04255c2ecea43c003a6371b399501fb5edd5788df22222697b157"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "7fa58295f403b64131a305a31fe5c698ce005fbb89304bf5fd7fe691702e55ff"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1348209,
+      "sha256": "aa3328c0a1be837e5bac0d8e172c3b25f013deecf4bf559aa82c87c0e6896a13"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/mesh.json": {
+      "bytes": 4426,
+      "sha256": "6c46809157c4ffa8c729bd30990db5ce4c19605ac90c9834852a32b0ff3fd426"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204213,
+      "sha256": "526f700427f4079b0bcefe34860b54b331b96ce014b60ba08abceb80efe350b9"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 205035,
+      "sha256": "efd022ef6c5c8a5f69ec1240bf89f42c200aff557ee2ef47bc1729bc36d14dfe"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/receipt.json": {
+      "bytes": 5521,
+      "sha256": "1b1ab4a0ffd8a456ce697197fbd5e5e7ae790c5bf7138ddf42c32199ace33fab"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "e4f54614bfa4410f7aa646a3f2df6ecab06aafeb4f5d49e937b994b0940d2a25"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V10-B5-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/0/U": {
+      "bytes": 615,
+      "sha256": "d66b52c16dffa8f916b053541ebcda59039495ecdfbe5fd6cdf4c5b15425f95c"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/0/k": {
+      "bytes": 453,
+      "sha256": "67288038d379faa5154cf9dd5629fa0da56c06b69455b82a0df4576344d2176d"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/0/omega": {
+      "bytes": 517,
+      "sha256": "9ac99a8027d9b4e6ef6442c8cd694ca8eaad19d1e3afa634354c70920e71d84a"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/C": {
+      "bytes": 1926094,
+      "sha256": "a1d0e7e618238d5cd7d28850a24999bf54cee32b80a62e27709a9b9e53d7c0a8"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "155ec7cef3de31cedb4a09b7a49e28b056019992bb4ab2d3730c64c0acac83df"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "ccfcf65843f56e3453732bbc3d880eff6c080274f43ade2dc6b9f2883e856568"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/Cz": {
+      "bytes": 456892,
+      "sha256": "a61b7d2e79ddb772d61e84ec71c73b09b8013debc9922e4620fa34b0c20277cf"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/U": {
+      "bytes": 2733541,
+      "sha256": "b67b9b3d7393849352ed8a103d337c90235230242f48e463514766e6781db640"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/k": {
+      "bytes": 935469,
+      "sha256": "41f1b19ba6e04c32737a4d396b0d480794f991d2bf56d78ff9c137adec5cb3b3"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/nut": {
+      "bytes": 1038125,
+      "sha256": "1311202653876d0c25b921ca00e7d1715a6e25ec1b01f8d87189e2110a8546c3"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/omega": {
+      "bytes": 841430,
+      "sha256": "e3ae0fee5eb7d8cc0ef5dd9ff4082c041a4e5b071e670e30d0d14d0a73d46b46"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/p": {
+      "bytes": 785478,
+      "sha256": "62076dcdcba20fde1e28b4cf95849087c5c1dc57b913646b1f38718b7b79194d"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/phi": {
+      "bytes": 2524320,
+      "sha256": "b1ab6af2bd43ff701960c9ad3a515cdc162d1011e5431807bcba9fc07e24c919"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 964,
+      "sha256": "d2d4de2fa172935be9974186f4ab2a5afdd70ab2e75e14100b9d627ee771d6d1"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1364,
+      "sha256": "ed00830b97295ad4b59723e78504ae2742c932a00a323cd317f8e660fe329fec"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "7da32aa49ba4f838736f3ceead779958d00d4108151d81fe08583de609d91a9a"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1765871,
+      "sha256": "462970c2819d5293715b98059842ea415b104f621cafff7dcb709056dce25d87"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6472,
+      "sha256": "1e92f9c1ded0355160e32ad7444597eadb65e2578ec1dfc217629ea615c1b179"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3581,
+      "sha256": "b206ea078bb0969cfa560918653a24cd6847e58e37183dfa62123c75ed0b432e"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "f5626496bd5669fad94de73a522d7a6338d21adda7d502514416e0c0a311e03a"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1354794,
+      "sha256": "e3e9659344672e1563ee67f4ac10753457fa1c3043623f927610897dcb8265ff"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "70d12a3a6c6458a8731dc6c790540c80f75a3a31bc0d3898fb609854ae07afdd"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204212,
+      "sha256": "a9d6d84d75bd4927937458c660ceff10f50d742bbb8bbcfdbb59a0330a77de09"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 207158,
+      "sha256": "ec9a260f46ab1b49387ef2f2cdd9f28a8700b6539cb1a20cf4e069d8bf32f534"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "6f46d9c1da3c5276d472b4a461803191e54e645fd5b64520bc94bcb564365f80"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "5544d423f8c9072eef2fd2297363a1e146168003d2b4c9596336b87e2a03caff"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V10-B5-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "734b722a63310666c98c64450abc36d9aa88eea4ebef20b726ed52366702c101"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/C": {
+      "bytes": 1778014,
+      "sha256": "1ff4e8857bd06a07b4ac742b6dc58cddf4fbb27aae08a14c374e7a072533f54f"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "d7d3bdaf9d07496c2908fb53b1a99f7ba51a1d11d6be827f2e0fe06d558adade"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "d410f6ce93ca80cf59bf848f271c71bd294f4f7734eb2c5c61a942833e85589e"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/Cz": {
+      "bytes": 308812,
+      "sha256": "faa7ffa6b3c73465acedf36098279a39e4f291850863ae952f5bca502067064f"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/U": {
+      "bytes": 2809635,
+      "sha256": "976646795f71e735bca21d3a8d4fad2c9c9fe069dbcb4a1f41880c45631d089d"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/k": {
+      "bytes": 938143,
+      "sha256": "18eaecbd9012df28cc1faff1a9e45c3eadbafbdb61ba309c542938b023f058f1"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/nut": {
+      "bytes": 993923,
+      "sha256": "e8e27c0d978435478656429e0630e5d53ef5f784d6bcaf00947856c826a9f60f"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/omega": {
+      "bytes": 842733,
+      "sha256": "ea7f9c8fe47abbf0b7014809f230250c057e9e2641ac395cf3340c320447c743"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/p": {
+      "bytes": 771646,
+      "sha256": "27007ce425b4fe0b499a4a267e8e27603342724daa587b5212a5487a4ccb29f5"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/phi": {
+      "bytes": 2573463,
+      "sha256": "5dce7e1eead2545dcd247bd0a9f7c10e3d76d78f7866d949f168a8cf2dbe011c"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "5eff1609c07b5fed5dc78324c9cbd7a3085a873db1a532f4074186ae9c451f93"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1386,
+      "sha256": "6b0e7a56e0f05d7d289ba9def42cdd0a79038a79db46f8e99fda4d5d7b0ee121"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "191710fffeea94a0c9805a43a757c017138110672ad7c91ab619c5b83b186ef7"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1608519,
+      "sha256": "dc0ec5971f697453f6c441c7d642a4a880cdeba8c8688f311a0f850bb4fd6c87"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6292,
+      "sha256": "cb980433446a3123d4ee983e4fba6ded4cc84c1eaa8cd9daa4daf664866f3492"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3582,
+      "sha256": "676bb1815927bb287ccb09add5bc98a8c981dce4f36bef461f7c1246087647c2"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "46a12fd0c0468bcf09b5d7c3404ce1a28f513abd47261b283807fc031d4f5b5b"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1377564,
+      "sha256": "312b30d288e0e19592b0961b9603c7ff6d8e8ca18236a51002c742e74667b123"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/mesh.json": {
+      "bytes": 4426,
+      "sha256": "6c46809157c4ffa8c729bd30990db5ce4c19605ac90c9834852a32b0ff3fd426"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 205755,
+      "sha256": "042153de062a31467fd28070d369dee15dddc11dfb7f750d3654594ea827a5c8"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 202506,
+      "sha256": "140b1d287a8481817fb2302c379a9fd0bc407ad9e4225b8a659f939cc44e1083"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "b4ba233205260a540e08a725f94d47dbd822c3d7a6b2b281a16baa55448e79d0"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "e4f54614bfa4410f7aa646a3f2df6ecab06aafeb4f5d49e937b994b0940d2a25"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V20-B0-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/0/U": {
+      "bytes": 471,
+      "sha256": "734b722a63310666c98c64450abc36d9aa88eea4ebef20b726ed52366702c101"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/C": {
+      "bytes": 1926094,
+      "sha256": "a1d0e7e618238d5cd7d28850a24999bf54cee32b80a62e27709a9b9e53d7c0a8"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "155ec7cef3de31cedb4a09b7a49e28b056019992bb4ab2d3730c64c0acac83df"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "ccfcf65843f56e3453732bbc3d880eff6c080274f43ade2dc6b9f2883e856568"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/Cz": {
+      "bytes": 456892,
+      "sha256": "a61b7d2e79ddb772d61e84ec71c73b09b8013debc9922e4620fa34b0c20277cf"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/U": {
+      "bytes": 2811569,
+      "sha256": "177c7fda2e2f0e639ebc01b8d20f2489be4dda64e13dfa4703fca3f52f27e1ee"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/k": {
+      "bytes": 941510,
+      "sha256": "a46945741e215de2e1fd770c35ad643607b0ed025f29e45a82cb14de1de856cf"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/nut": {
+      "bytes": 992462,
+      "sha256": "5a1403536ad1e253c5c43e733ce72ddc581172c1ef0ff58fe4b5b0b98047df70"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/omega": {
+      "bytes": 842785,
+      "sha256": "7e1b8559a8853daac61e0999677525c693ee6904497db3c36dcb16670c747be9"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/p": {
+      "bytes": 771614,
+      "sha256": "e7ab623e48c4b9617322900b1642b0d0f87e68664cbbf9c31c00fbd679ffb719"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/phi": {
+      "bytes": 2574148,
+      "sha256": "de3a2cc14747125845e8aa449a5947f167f1ba539a6a610b0e7eb1dbc8bcf6b1"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "cd65ffd844a0a6e04f5edec854a2f5b8cbef0f852aff677184c629031aa75c63"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1384,
+      "sha256": "b69585cc596f5499a2b81ed06598949d72f7de8c77855fe917ba009ae23eaf59"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "4d13448f5aa74a6b1990d2b59de10a00719696a3341ecfe009da8e17591202e8"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1765871,
+      "sha256": "462970c2819d5293715b98059842ea415b104f621cafff7dcb709056dce25d87"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6472,
+      "sha256": "45699f5685269c3d6712b16ed0cec259c6381bb33bf436a8573aab965b3af900"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3581,
+      "sha256": "7e9b2d5db0392312797f85fcaeecf1ad2689befef83e86d03bef95c0d3278dd3"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "9f8aabf54e0f9591299195e20da175930fd95143f065ac5532e7952402825a11"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1367114,
+      "sha256": "494c1e2c8a1ef6e92ccc857b1bbcfc66d7342a69c9c47fbaa2b293a0e8b5422a"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "70d12a3a6c6458a8731dc6c790540c80f75a3a31bc0d3898fb609854ae07afdd"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204245,
+      "sha256": "ab89b13fad8c509bf1d4dbfd3b1e7d53d4f4a21c53fbd01a7d876e98ab703dcf"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 206121,
+      "sha256": "2e4578ce454beacb154c1f51d538c51375a82cdad521de3611fd0575bc84be21"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/receipt.json": {
+      "bytes": 5515,
+      "sha256": "079731ec822750f447bd424b7349ababc47127455c0072d83c6f18a532ae31ec"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "5544d423f8c9072eef2fd2297363a1e146168003d2b4c9596336b87e2a03caff"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V20-B0-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/0/U": {
+      "bytes": 609,
+      "sha256": "cbeaeb68ebc031f0938057a79c026481addb194694317c46046f4172de590b34"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/C": {
+      "bytes": 1778014,
+      "sha256": "1ff4e8857bd06a07b4ac742b6dc58cddf4fbb27aae08a14c374e7a072533f54f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "d7d3bdaf9d07496c2908fb53b1a99f7ba51a1d11d6be827f2e0fe06d558adade"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "d410f6ce93ca80cf59bf848f271c71bd294f4f7734eb2c5c61a942833e85589e"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/Cz": {
+      "bytes": 308812,
+      "sha256": "faa7ffa6b3c73465acedf36098279a39e4f291850863ae952f5bca502067064f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/U": {
+      "bytes": 2671344,
+      "sha256": "2dc97468f844215646ac8e5daffb1cda092fc28bf95ac66d7269b91d4a7af648"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/k": {
+      "bytes": 919290,
+      "sha256": "0e252fa4da2c921d12f51d9afb3f70cda64e3b1ece8303e316d427cb445c70e3"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/nut": {
+      "bytes": 992941,
+      "sha256": "7b97fe62c3c930ff25f4fe6248f027f714752d086f7b980ba15de74ab8e2cd4a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/omega": {
+      "bytes": 839629,
+      "sha256": "fb098651af5d16b7f550b0f57c09730e9c36be93ea3d3d5b317e6b70e7d496f5"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/p": {
+      "bytes": 769095,
+      "sha256": "a6b8620ebc86ffe65a0bca93bac81d4f7e2bf4bc18193971628d3b9fbcfeb801"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/phi": {
+      "bytes": 2483855,
+      "sha256": "6450717252db75484adda29a858b1957a50c7f5e545f1e1e2aa342b037a4d90a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "ec51bb1a740bedc66b50345ab03b1e632307328d46ee55171b64407ae1cbbeb7"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1360,
+      "sha256": "64fc634be90193b3bc3ce2c8777fa507ce126c84378f0526910aca3a52b099dd"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "0bb78772570a0bc2bfa5777c82646508078503f890aa716a2d991e6021b52738"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/polyMesh/points": {
+      "bytes": 1608519,
+      "sha256": "dc0ec5971f697453f6c441c7d642a4a880cdeba8c8688f311a0f850bb4fd6c87"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/log.blockMesh": {
+      "bytes": 6292,
+      "sha256": "12a2a141fb5e2c7aabe87608f5dde04141314b4d4c0601fe1771cace0976a723"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/log.checkMesh": {
+      "bytes": 3582,
+      "sha256": "e8643570a3994eb1a555215e3132a2a9573ce2a95ebf1189e7310925f06040f2"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "36b29a7a823d94631429b0e4b94ca46ec8d76054bf5173df30eb3178bc407321"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/log.simpleFoam": {
+      "bytes": 1345676,
+      "sha256": "cbe638298c25341cd33e32a30ba692dabdadea53ab011088defe7dbb65da117e"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/mesh.json": {
+      "bytes": 4426,
+      "sha256": "6c46809157c4ffa8c729bd30990db5ce4c19605ac90c9834852a32b0ff3fd426"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204212,
+      "sha256": "6546723cf2e5f68f33626d3ac9eb4252b628e65a92ff93abd43a85b239b37989"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 205106,
+      "sha256": "fc95c263b375df3f2a91089eeef7c5a436f86ec54755d2771912818adf15b827"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "987ada4c02c979d64fc4c500cce28a80acaf6022ecc8906097c0cdfc9d783291"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "e4f54614bfa4410f7aa646a3f2df6ecab06aafeb4f5d49e937b994b0940d2a25"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/0/U": {
+      "bytes": 609,
+      "sha256": "cbeaeb68ebc031f0938057a79c026481addb194694317c46046f4172de590b34"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/C": {
+      "bytes": 463281,
+      "sha256": "574006c370ac32bd39e78a45489107f11acf1e30a93ee42719e1c504f0ca668d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/Cx": {
+      "bytes": 163672,
+      "sha256": "fae3453ad0ed36bd9a79122786fb4e0719ff4cfb03fe97f0bee1341de93a12d2"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/Cy": {
+      "bytes": 143392,
+      "sha256": "02e9768c8caa379b96d1a4719b8f1b3c1e1881b9e52a300b4e21eae3c8bc9145"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/Cz": {
+      "bytes": 118974,
+      "sha256": "754b939dcd0ee26adf4236d92b8c3ba6dfd2b4babfe357afd7edbc3b56783b0d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/U": {
+      "bytes": 817938,
+      "sha256": "f2ca6e321ceb7efa9eb55f7e806d4a319218f726d96cd2f32c6555bbe4ebbadb"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/k": {
+      "bytes": 286505,
+      "sha256": "e2f3a3c202bd049dead6a317ac80d39f2aeb88c724816fa8aeff2a6fc0116ecc"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/nut": {
+      "bytes": 314277,
+      "sha256": "e9acb8d6831bb17710e0922e5d230c8da67e5b7b23ea58b0598a3fc41c4a1e74"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/omega": {
+      "bytes": 263320,
+      "sha256": "ba12c3fd6a291780b58ee21b925d380a9ed0176f17f3a8b7ab373f0d2cc1ac05"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/p": {
+      "bytes": 225731,
+      "sha256": "8cf0dc45ea3d47fabc3434d485eccc53a951dc768705c58aaaff8a3df4eb3645"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/phi": {
+      "bytes": 714883,
+      "sha256": "d06475af4618c127861a65285dd1d37f039f9c61d831de80d99a60eaa9dbb862"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "b9f08f18a28dd9f0ce7308ec90a11950bbb55904807f9449291485fc3f829586"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1365,
+      "sha256": "67968b810be2cda90ef12a6c23e88729c5a499b0814bed5303dcb47b82b6d7d7"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/case.json": {
+      "bytes": 488,
+      "sha256": "b427b06b902604d557a29713ae3d0801af4deab004bc9ae04986d57a973c6314"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/polyMesh/boundary": {
+      "bytes": 1513,
+      "sha256": "67c0523f6a2f5edf6b1d487c2193dab8b437e14dd91bffd5d982dd5057548547"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/polyMesh/faces": {
+      "bytes": 1163868,
+      "sha256": "64d0fd6c9872b617f50020f216036ae07382a8ee1ebf0fae1cd46e0bde41ba45"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/polyMesh/neighbour": {
+      "bytes": 229687,
+      "sha256": "3c33f9af0ad8e06f334693a78169181e7ec5a4d8677e9471a49fb56f4ef706a7"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/polyMesh/owner": {
+      "bytes": 250331,
+      "sha256": "7113bdccb1f722e3841aced1c313d9da5b3ce900b19bd35e3d6e1f13bb9cec1c"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/polyMesh/points": {
+      "bytes": 347852,
+      "sha256": "4afc551ad00542673da453453712522dc1de720fb97b224acd695342af9ec8b9"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/log.blockMesh": {
+      "bytes": 5663,
+      "sha256": "4cf6eac36f1d862c15fc1274dd47cccc49d7f340fe770eeec4887c8df038b83c"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/log.checkMesh": {
+      "bytes": 3567,
+      "sha256": "b98c4f0c40d3e0995332f8066ab7a33b426ee2c8c855dbe0257cac9c44225376"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/log.postProcess": {
+      "bytes": 1842,
+      "sha256": "45ff0f38e665cfb839e1fbd1c4fc0113784f8eac6765efb6e7a6cc56ad827dda"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/log.simpleFoam": {
+      "bytes": 1345578,
+      "sha256": "f2242445872e19d2135ea609680560bd9ed21334bb27d8c4f208c4da52b4b775"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/mesh.json": {
+      "bytes": 4400,
+      "sha256": "c01299b87967b687b6cd7982b42c1abb9781bc476d663f9b881fbe04ae019717"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/postProcessing/forces/0/force.dat": {
+      "bytes": 204205,
+      "sha256": "5a32c7c348492d649b1dd675e4072dde4b3d4448e28895f8abf0c100063d027f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/postProcessing/forces/0/moment.dat": {
+      "bytes": 203231,
+      "sha256": "9a2202e3491aa061ab18091dadfbd6508bb3ae05f2c14a3bf0bf70365d024c2a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/receipt.json": {
+      "bytes": 5523,
+      "sha256": "a86fdbe8997f6a39b1175f1d4e95a03a95fe233ae16cd68a342e0807f5d84587"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/system/blockMeshDict": {
+      "bytes": 3539,
+      "sha256": "5c353cd193259ea9857a1b9e139b6166421feb7d44bd1aa257a32dff68f863e5"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V20-B5-h0.15-m1/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/0/U": {
+      "bytes": 609,
+      "sha256": "cbeaeb68ebc031f0938057a79c026481addb194694317c46046f4172de590b34"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/C": {
+      "bytes": 3734466,
+      "sha256": "91cfa8c5e9ed64a6ac34946536b4d8f72d417c9dd6f61274b59f681cb0a6e925"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/Cx": {
+      "bytes": 1288579,
+      "sha256": "91640d9f12894aa7d10cabc0a6404293517cb5343bb6e0558766113d510a9107"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/Cy": {
+      "bytes": 1170611,
+      "sha256": "575dfb767df016cb3bba5c024762a7159af79c3c883ce17f5842e19a0a856845"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/Cz": {
+      "bytes": 996026,
+      "sha256": "9ef41616ea0f5ade908874ea0c508a65629cd7314f7dc74b9858debb5ddecc7f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/U": {
+      "bytes": 6075985,
+      "sha256": "cf21a9dc7f060d149a1e5138ded049f69ff9b9e5dd0da929e924242e79d3f328"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/k": {
+      "bytes": 2073499,
+      "sha256": "9e89b544ea8bfebacdfe96ffd85bf26b53533a3923cc00db3520448beaa38001"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/nut": {
+      "bytes": 2220536,
+      "sha256": "e5a094e4156ec4f30f61021634fb72fe2e467ed63dc00bb5f2827b0bb76e079c"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/omega": {
+      "bytes": 1889640,
+      "sha256": "d789955eab435511deaf0b33bf5883bb53e5e06f96b92474803b5b348211537a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/p": {
+      "bytes": 1787663,
+      "sha256": "e61964c8583a7e43843cb8f9c49b9f8a8d934e33cdf08db117c58a0b95a1cdb7"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/phi": {
+      "bytes": 5850043,
+      "sha256": "28814091dfe826148d1d6ffd91e8935776616761741107139ac33ff12a731a7a"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/uniform/cumulativeContErr": {
+      "bytes": 962,
+      "sha256": "2651b15d5e03f376566ba7eb332445d68a9ebecafca148696cef2cd36fcae8b2"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1357,
+      "sha256": "28a607a9c4cc08d01ffecf74dceb285ccbcc56d2e8868e56b4c47fbe4215b2a1"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/case.json": {
+      "bytes": 489,
+      "sha256": "26f1cef5466aa963745a5e64f56e7b295549c242070016a58af0ad594594c47b"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/polyMesh/boundary": {
+      "bytes": 1522,
+      "sha256": "55d4c6d5d1d7386ca7884e37d97d8796bbb073b4183cf8fb7b4dd217fb1c92f6"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/polyMesh/faces": {
+      "bytes": 10257070,
+      "sha256": "e6a76100f1611f404bc4495b17534e1a590e3f51c428b1d99926dc85a7cf19cd"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/polyMesh/neighbour": {
+      "bytes": 2161070,
+      "sha256": "aa5b1f3ffe39ec04e409e1d61daa05bbcb8a077312358057d814225b614626b3"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/polyMesh/owner": {
+      "bytes": 2258558,
+      "sha256": "c1a54bb247063fa518ad4657c3ca10b8f5e904df83c799b7d346c60db8b5ee45"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/polyMesh/points": {
+      "bytes": 2910497,
+      "sha256": "ae9c954dec313c076b46695f144309af35c9e56e6f900d892c83904570f306e8"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/log.blockMesh": {
+      "bytes": 5834,
+      "sha256": "375532d7c9a85489953e2a03411c007ca5727818dcec98a8256364d1c27b6370"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/log.checkMesh": {
+      "bytes": 3579,
+      "sha256": "0710e915a768a408920fee8f2cd1408c34c25ef94ef0d3f56e622839338a9f98"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/log.postProcess": {
+      "bytes": 1844,
+      "sha256": "d578aee4d71ba9ce5fbeaddd62ae58a3a65b20c13a72211191bf1bd6b970c811"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/log.simpleFoam": {
+      "bytes": 1336245,
+      "sha256": "959a5779aed01b28c589aaad16e96064523c0696805a329e05c9fcd76283066d"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/mesh.json": {
+      "bytes": 4435,
+      "sha256": "b7bb562d84956dbae3d46f2fb3813e12c7557af2df7146b996514448435c205e"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/postProcessing/forces/0/force.dat": {
+      "bytes": 203950,
+      "sha256": "98c80110d729613b71acc73160e0fdc68f89ebbf885b5c6eaea20bd80ec3c395"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/postProcessing/forces/0/moment.dat": {
+      "bytes": 205619,
+      "sha256": "0b18a0a57fe4e4a0264492aa2a32ea4222bc60b3410beca5d79d10b591237b27"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/receipt.json": {
+      "bytes": 5520,
+      "sha256": "f44fd652d61c6daa53b382cbc8607026219504089ff633008fa1a701616ee9e2"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/system/blockMeshDict": {
+      "bytes": 3573,
+      "sha256": "c2fa38f0b8c0bea3174d8152e8ca9b17b215a84e0888258ef17aca4dc7039bbd"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V20-B5-h0.15-m2/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/0/U": {
+      "bytes": 609,
+      "sha256": "cbeaeb68ebc031f0938057a79c026481addb194694317c46046f4172de590b34"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/0/k": {
+      "bytes": 445,
+      "sha256": "cda4f85b2932af71348d09ca57f82806b7cb1077b060c7e9c863108cc1a697b5"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/0/nut": {
+      "bytes": 379,
+      "sha256": "94a6babdc3ece6be21f42a90757fc0ea75ba8cda6f70dddcdb3331691cace44d"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/0/omega": {
+      "bytes": 509,
+      "sha256": "5d1681391c53ab7dca5b20cfbc19e48894b33dcec22d84151ef9367af9ff888a"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/0/p": {
+      "bytes": 305,
+      "sha256": "242882ba6db22099560fd24ecb35275d0372b3a94c56844dfdd6f3d0381eab42"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/C": {
+      "bytes": 1926094,
+      "sha256": "a1d0e7e618238d5cd7d28850a24999bf54cee32b80a62e27709a9b9e53d7c0a8"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/Cx": {
+      "bytes": 746597,
+      "sha256": "155ec7cef3de31cedb4a09b7a49e28b056019992bb4ab2d3730c64c0acac83df"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/Cy": {
+      "bytes": 599069,
+      "sha256": "ccfcf65843f56e3453732bbc3d880eff6c080274f43ade2dc6b9f2883e856568"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/Cz": {
+      "bytes": 456892,
+      "sha256": "a61b7d2e79ddb772d61e84ec71c73b09b8013debc9922e4620fa34b0c20277cf"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/U": {
+      "bytes": 2672355,
+      "sha256": "fe42fb78a94dbfd9594a994d88c8879783950ef57c463a1c268d7a7876352ecd"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/k": {
+      "bytes": 922866,
+      "sha256": "c6a311bc2580fa66f65e95afc4292c545dc47ebc5fefe522912a4a1b20a2eabb"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/nut": {
+      "bytes": 991784,
+      "sha256": "de97fe964d9fd654f94d4d3c1f3f5db6249090b0b51dc2a646f5f56de26598ec"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/omega": {
+      "bytes": 839862,
+      "sha256": "4038e471e1c71caff68c0770ffbccb9be48b6e739fd8cf5e2ce796e6ec8f0699"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/p": {
+      "bytes": 770269,
+      "sha256": "7192faed4e61629ed50bb86c693e2d6eb38104ca50e68dce83ffdccc12913c7a"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/phi": {
+      "bytes": 2483067,
+      "sha256": "ef8b6f32928daed77dfe4979185db333d6be498ae6a0e2daabe27549d8b40c40"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/uniform/cumulativeContErr": {
+      "bytes": 963,
+      "sha256": "f8e1c584c063d336047bfe8347db3edbc552a21494a3b7384ea2fad979c5e8b6"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/uniform/functionObjects/functionObjectProperties": {
+      "bytes": 1362,
+      "sha256": "3f1e1b76e6e093fafb79df5841480aef6242ff04b2282f7aa6b4e79f141112ed"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/1000/uniform/time": {
+      "bytes": 972,
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/case.json": {
+      "bytes": 488,
+      "sha256": "6ad9d46fea61d2f36e3c4ee42bee71b1e592ea1352b224f342108084ad193020"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/polyMesh/boundary": {
+      "bytes": 1521,
+      "sha256": "9e502b8ae00c1cdd048474c2478b9645d0a06ef4aea4e55e0db7b8aca237d571"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/polyMesh/faces": {
+      "bytes": 4216828,
+      "sha256": "8f8621ec04acaff5553fefe5e05d980489d501dcf1b19b0d2a6e15bfea0e4325"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/polyMesh/neighbour": {
+      "bytes": 875755,
+      "sha256": "cc0eeb88bac97ec46f9959f115fb2f77fea818a2b4dad4488769caa5d8cea2ce"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/polyMesh/owner": {
+      "bytes": 928349,
+      "sha256": "fcb83e23594e958fc0d1283805c3a484a7b85899d7bd01cf523bec730d83467d"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/polyMesh/points": {
+      "bytes": 1765871,
+      "sha256": "462970c2819d5293715b98059842ea415b104f621cafff7dcb709056dce25d87"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/transportProperties": {
+      "bytes": 140,
+      "sha256": "7f53e3b9dd079342e7a9be7cb1b852679922d0a174b2d3ce95c820a2ed0ebd4f"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/constant/turbulenceProperties": {
+      "bytes": 166,
+      "sha256": "ed78c71ac1d8623db6881ba3d24b90ac1af8c1213b5f3038fd439eb87d9d87ee"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/log.blockMesh": {
+      "bytes": 6472,
+      "sha256": "c70fcf7935a7c0211b189d082481a5f9b5b0d4b34b4c4a122eb88d7816f42615"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/log.checkMesh": {
+      "bytes": 3581,
+      "sha256": "402bc8f649554dca9c4a3985b8d7a910971a2aa0e5e840f30c740119d49d5f7a"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/log.postProcess": {
+      "bytes": 1847,
+      "sha256": "a9eca49634c0bd6307559e9a5dd258c07f2f971eda0379e33eb9280aa9554a7a"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/log.simpleFoam": {
+      "bytes": 1349896,
+      "sha256": "6a2473cc4008615b23a3f6b2106e8f6a4cbbd3d364c91bbc3c6a00dab84a3901"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/mesh.json": {
+      "bytes": 4202,
+      "sha256": "70d12a3a6c6458a8731dc6c790540c80f75a3a31bc0d3898fb609854ae07afdd"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/postProcessing/forces/0/force.dat": {
+      "bytes": 204212,
+      "sha256": "087dcd574fcd2d8f230eb2b049e27c953de03b56730a0d77d31b038f4999388e"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/postProcessing/forces/0/moment.dat": {
+      "bytes": 207155,
+      "sha256": "51c4fba51f0d1168c90ca52c2de04095ef6597e6ea0bf3abc0ef2900489d628a"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/receipt.json": {
+      "bytes": 5520,
+      "sha256": "dde6b2d2d5f998d285fb6d75bc6f21b7b2fd119f6ecf8e8f4f120412168f8828"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/system/blockMeshDict": {
+      "bytes": 3565,
+      "sha256": "5544d423f8c9072eef2fd2297363a1e146168003d2b4c9596336b87e2a03caff"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/system/controlDict": {
+      "bytes": 562,
+      "sha256": "0194c0dcbd1afb2d436b40eeef7ff872e353307aa0ad3341f306d8f4c87053fc"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/system/fvSchemes": {
+      "bytes": 558,
+      "sha256": "b8f7eca00f630e768ac058767cf53233e7e6c70fd5f5c70df023db3055ea9bb0"
+    },
+    "raw/H1.2-V20-B5-h0.25-m1.5/system/fvSolution": {
+      "bytes": 394,
+      "sha256": "2495b45dfce0d76eeb1397ca6a424cdb1539be4f6fab11c18411ff630f689896"
+    },
+    "schema.json": {
+      "bytes": 597,
+      "sha256": "e315e46462dfbdc812fcad1dd386720e5e2d7f0ce28180974ef5957e9fa3e4e1"
+    },
+    "sources.json": {
+      "bytes": 296,
+      "sha256": "8929819fcad94e17fbfe79852c394f6f3b0f8af340f5cedefb84065725d9e9ea"
+    },
+    "validation.json": {
+      "bytes": 46779,
+      "sha256": "62895449ce9b1a0202a7a30b104477ee4f62c12bd46dfa91a4c3523c970903fa"
+    }
+  },
+  "frame": "body_x_forward_y_left_z_up",
+  "independent_review": "missing",
+  "map_eligible": false,
+  "origin": "simulation",
+  "package": "C-aerodynamics",
+  "schema": "simulation-package-1",
+  "scientific_state": "unvalidated"
+}

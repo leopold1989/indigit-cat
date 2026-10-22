@@ -1,0 +1,38 @@
+{
+  "cell_columns": [
+    "x_m",
+    "y_m",
+    "z_m",
+    "Ux_mps",
+    "Uy_mps",
+    "Uz_mps",
+    "p_gauge_Pa",
+    "k_m2ps2",
+    "omega_1ps"
+  ],
+  "coefficient_order": [
+    "Cx",
+    "Cy",
+    "Cz",
+    "CMx",
+    "CMy",
+    "CMz"
+  ],
+  "frame": "body_X_forward_Y_left_Z_up",
+  "load_columns": [
+    "iteration",
+    "Fx_N",
+    "Fy_N",
+    "Fz_N",
+    "Mx_Nm",
+    "My_Nm",
+    "Mz_Nm"
+  ],
+  "load_owner": "OpenFOAM body patch integral only; no dynamics application",
+  "pressure_conversion": "kinematic p multiplied by rho=1.225",
+  "wrench_reference_m": [
+    0,
+    0,
+    0.55
+  ]
+}

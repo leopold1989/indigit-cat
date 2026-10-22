@@ -1,0 +1,40 @@
+{
+  "cases": [
+    "H1.2-V10-B0-h0.15-m1.5",
+    "H1.2-V10-B0-h0.25-m1.5",
+    "H1.2-V10-B5-h0.15-m1.5",
+    "H1.2-V10-B5-h0.25-m1.5",
+    "H1.2-V20-B0-h0.15-m1.5",
+    "H1.2-V20-B0-h0.25-m1.5",
+    "H1.2-V20-B5-h0.15-m1.5",
+    "H1.2-V20-B5-h0.25-m1.5",
+    "H1-V10-B0-h0.15-m1.5",
+    "H1-V10-B0-h0.25-m1.5",
+    "H1-V10-B5-h0.15-m1.5",
+    "H1-V10-B5-h0.25-m1.5",
+    "H1-V20-B0-h0.15-m1.5",
+    "H1-V20-B0-h0.25-m1.5",
+    "H1-V20-B5-h0.15-m1.5",
+    "H1-V20-B5-h0.25-m1.5",
+    "H1.2-V20-B5-h0.15-m1",
+    "H1.2-V20-B5-h0.15-m2"
+  ],
+  "coordinate_frame": "body_X_forward_Y_left_Z_up",
+  "geometry": "original_no_wheel_rectangular_bluff_body",
+  "platform": {
+    "Ixx_kgm2": 650.0,
+    "Iyy_kgm2": 2400.0,
+    "cg_height_m": 0.55,
+    "g_mps2": 9.80665,
+    "id": "generic-lab-v1",
+    "mass_kg": 1600.0,
+    "provenance": "assumed",
+    "radius_m": 0.31,
+    "sprung_mass_kg": 1440.0,
+    "track_m": 1.6,
+    "unsprung_mass_each_kg": 40.0,
+    "wheelbase_m": 2.6
+  },
+  "provenance": "assumed",
+  "solver": "OpenFOAM1912-simpleFoam-kOmegaSST"
+}

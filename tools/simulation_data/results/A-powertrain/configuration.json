@@ -1,0 +1,38 @@
+{
+  "CdA_m2": 0.72,
+  "duration_s": 12.0,
+  "gear_ratio": 9.5,
+  "loss_scales": [
+    1.0,
+    0.85
+  ],
+  "model": "rigid-RWD-no-slip-fixed-mass-1",
+  "output_period_s": 0.02,
+  "platform": {
+    "Ixx_kgm2": 650.0,
+    "Iyy_kgm2": 2400.0,
+    "cg_height_m": 0.55,
+    "g_mps2": 9.80665,
+    "id": "generic-lab-v1",
+    "mass_kg": 1600.0,
+    "provenance": "assumed",
+    "radius_m": 0.31,
+    "sprung_mass_kg": 1440.0,
+    "track_m": 1.6,
+    "unsprung_mass_each_kg": 40.0,
+    "wheelbase_m": 2.6
+  },
+  "requests": [
+    0.25,
+    0.6,
+    1.0
+  ],
+  "rho_kgpm3": 1.225,
+  "rolling_coefficient": 0.012,
+  "step_sizes_s": [
+    0.02,
+    0.01,
+    0.005
+  ],
+  "voltage_V": 350
+}

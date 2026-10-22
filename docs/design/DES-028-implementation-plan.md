@@ -58,4 +58,26 @@
 
 ## Execution ledger
 
-Pending. The ignored plan workspace contains command transcripts and checkpoints; final factual results will be summarized here and in EVD-016 (pending, not a scientific approval).
+The checklists above preserve the planned scope. Actual execution status follows; an unchecked original planning item must not override the evidence or imply a missing computation.
+
+| Scope | Actual status |
+|---|---|
+| Task1 | Implemented, RED/GREEN, actual EPA-derived package and repeated calculation; pushed b114b2a |
+| Task2 | Implemented, RED/GREEN, actual assumed tire/7DOF package and repeat; pushed7264173 |
+| Task3 computation | Optional runtime installed after registration, pilot then18 real3D cases complete; strict collection and final package verified |
+| Task3 software safeguards | Frozen input identity and real Linux SIGTERM regressions reproduced then fixed; pushed11226c8 |
+| Final artifacts | A/B regenerated with final code and repeated, all five final packages verified; B full data and A/C indices/summaries committed separately |
+| Final review | **Incomplete**: fresh reviewer hit quota after two Important findings; both fixed, but no complete report or independent gates |
+| Scientific / CFD numerical admission | **Not accepted**: CFD last-two grid max difference7.07% exceeds2%, fine-case pressure initial residual0.113; independent experiments missing |
+
+Evidence, exact final paths, manifest hashes, resource measurements and historical failures: [EVD-016](../evidence/EVD-016.md). Actual data: [results](../../tools/simulation_data/results/README.md). Final new suite: Windows26pass/1Linuxskip, WSL cancellation1pass; existingCFD68pass. C++/Qt/CTest/referenceLLVM NOT-RUN. Main/user data untouched; no automatic merge, scheduler or application integration. The plan workspace is retained because the final review is incomplete; do not mark Task3's review gate done or discard its partial record.
+
+### Autonomous rulings and costs (chronological)
+
+1. Inline execution with one final reviewer under user autonomy; cost: one-writer blind spots until review, no independent gate closure.
+2. Three bounded generic EV / assumed7DOF / original un-wheeled box packages instead of invented real-car truth; cost: fuel, calibrated tires, hardpoints and full-car CFD remain missing.
+3. Optional pinned Ubuntu OpenFOAM1912 instead of claiming historical2606 available; cost: extra optional WSL dependencies and separate2606 revalidation; default app unchanged.
+4. Correct acceleration-moment signs before any B computation by right-handed r×F; cost if wrong: pitch/roll load transfer reverses; literal sign tests added.
+5. Preserve/push executed artifacts with an explicitly incomplete review after reviewer quota failure; cost: unreviewed defects may remain, so no main merge or scientific admission.
+
+No deferred Minor finding was received before review interruption. This does not mean a completed review found none.

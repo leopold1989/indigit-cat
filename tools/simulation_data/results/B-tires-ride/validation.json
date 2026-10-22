@@ -1,0 +1,414 @@
+{
+  "application_import": "not_integrated",
+  "cases": [
+    {
+      "case": "scale1-static",
+      "levels": [
+        {
+          "final_dissipation_J": 0.0,
+          "final_external_work_J": 0.0,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 0.0,
+          "min_wheel_load_N": 3922.66,
+          "normalized_energy_balance": 0.0,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 0.0,
+          "final_external_work_J": 0.0,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 0.0,
+          "min_wheel_load_N": 3922.66,
+          "normalized_energy_balance": 0.0,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 0.0,
+          "final_external_work_J": 0.0,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 0.0,
+          "min_wheel_load_N": 3922.66,
+          "normalized_energy_balance": 0.0,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 0.0,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1-accel",
+      "levels": [
+        {
+          "final_dissipation_J": 1.078044563197271,
+          "final_external_work_J": 1.0780445630555793,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 1.4169643236527918e-10,
+          "min_wheel_load_N": 3612.7657083516638,
+          "normalized_energy_balance": 1.3143838132596187e-10,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.009111225740199898
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 1.0780445628932902,
+          "final_external_work_J": 1.0780445628840158,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 9.28901400243376e-12,
+          "min_wheel_load_N": 3612.765708290768,
+          "normalized_energy_balance": 8.616539911470377e-12,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.009111225738254666
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 1.0780445628741795,
+          "final_external_work_J": 1.078044562873584,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 6.084022174945858e-13,
+          "min_wheel_load_N": 3612.7656839223496,
+          "normalized_energy_balance": 5.643572060443012e-13,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.009111230540042002
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 2.92580521442376e-11,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1-lateral",
+      "levels": [
+        {
+          "final_dissipation_J": 2.7890897696699524,
+          "final_external_work_J": 2.789089769310118,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 3.5983926949256784e-10,
+          "min_wheel_load_N": 3421.4948101336886,
+          "normalized_energy_balance": 1.2901673996013909e-10,
+          "peak_abs_pose": [
+            0.0,
+            0.023943925279903112,
+            0.0
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 2.789089768885754,
+          "final_external_work_J": 2.7890897688619476,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 2.382360975161646e-11,
+          "min_wheel_load_N": 3421.494530670554,
+          "normalized_energy_balance": 8.541714941408064e-12,
+          "peak_abs_pose": [
+            0.0,
+            0.023943925654772394,
+            0.0
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 2.789089768836488,
+          "final_external_work_J": 2.789089768834984,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 1.5418777365994174e-12,
+          "min_wheel_load_N": 3421.494357254242,
+          "normalized_energy_balance": 5.52824707841321e-13,
+          "peak_abs_pose": [
+            0.0,
+            0.023943940377677716,
+            0.0
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 1.0109573768402047e-10,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1-bump",
+      "levels": [
+        {
+          "final_dissipation_J": 15.378098682303486,
+          "final_external_work_J": 15.378082952094491,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 1.5730209028674835e-05,
+          "min_wheel_load_N": 3526.7743552007623,
+          "normalized_energy_balance": 1.022897917619334e-06,
+          "peak_abs_pose": [
+            0.004435106337060711,
+            0.005829351817550739,
+            0.004512316954053869
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 15.378077359022399,
+          "final_external_work_J": 15.378076349331861,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 1.0096906208900691e-06,
+          "min_wheel_load_N": 3526.773548102286,
+          "normalized_energy_balance": 6.565779737034129e-08,
+          "peak_abs_pose": [
+            0.0044353185714132645,
+            0.005829350471131489,
+            0.004512316753334893
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 15.378076015460895,
+          "final_external_work_J": 15.378075950568169,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 6.489292481148823e-08,
+          "min_wheel_load_N": 3526.7734871590337,
+          "normalized_energy_balance": 4.2198338088641475e-09,
+          "peak_abs_pose": [
+            0.004435318581316557,
+            0.005829384627226883,
+            0.004512399006592755
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 7.954213416400124e-09,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1.3-static",
+      "levels": [
+        {
+          "final_dissipation_J": 0.0,
+          "final_external_work_J": 0.0,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 0.0,
+          "min_wheel_load_N": 3922.66,
+          "normalized_energy_balance": 0.0,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 0.0,
+          "final_external_work_J": 0.0,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 0.0,
+          "min_wheel_load_N": 3922.66,
+          "normalized_energy_balance": 0.0,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 0.0,
+          "final_external_work_J": 0.0,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 0.0,
+          "min_wheel_load_N": 3922.66,
+          "normalized_energy_balance": 0.0,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 0.0,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1.3-accel",
+      "levels": [
+        {
+          "final_dissipation_J": 0.8174625561569321,
+          "final_external_work_J": 0.8174625560477888,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 1.0914735781852869e-10,
+          "min_wheel_load_N": 3613.7851517829645,
+          "normalized_energy_balance": 1.0914735781852869e-10,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.007259044066149991
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 0.8174625559202217,
+          "final_external_work_J": 0.8174625559129963,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 7.229217224846707e-12,
+          "min_wheel_load_N": 3613.78481750551,
+          "normalized_energy_balance": 7.229217224846707e-12,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.00725904412988318
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 0.817462555905338,
+          "final_external_work_J": 0.8174625559048704,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 4.75175454539567e-13,
+          "min_wheel_load_N": 3613.7847905505078,
+          "normalized_energy_balance": 4.75175454539567e-13,
+          "peak_abs_pose": [
+            0.0,
+            0.0,
+            0.007259048640552939
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 2.8857705071036466e-11,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1.3-lateral",
+      "levels": [
+        {
+          "final_dissipation_J": 2.124294150811827,
+          "final_external_work_J": 2.124294150534947,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 2.7688695780625494e-10,
+          "min_wheel_load_N": 3422.7390752604424,
+          "normalized_energy_balance": 1.3034304017479328e-10,
+          "peak_abs_pose": [
+            0.0,
+            0.01909250245095874,
+            0.0
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 2.1242941501974753,
+          "final_external_work_J": 2.1242941501789447,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 1.8546941760178015e-11,
+          "min_wheel_load_N": 3422.7389497405193,
+          "normalized_energy_balance": 8.73087268004559e-12,
+          "peak_abs_pose": [
+            0.0,
+            0.01909250244300265,
+            0.0
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 2.1242941501589456,
+          "final_external_work_J": 2.1242941501578176,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 1.1426415369442111e-12,
+          "min_wheel_load_N": 3422.738701128709,
+          "normalized_energy_balance": 5.378923332530583e-13,
+          "peak_abs_pose": [
+            0.0,
+            0.019092505664882412,
+            0.0
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 9.976946569248413e-11,
+      "within_one_percent": true
+    },
+    {
+      "case": "scale1.3-bump",
+      "levels": [
+        {
+          "final_dissipation_J": 18.778636891448773,
+          "final_external_work_J": 18.778618474438534,
+          "h_s": 0.004,
+          "max_energy_balance_error_J": 1.8417010334559336e-05,
+          "min_wheel_load_N": 3441.2548571494303,
+          "normalized_energy_balance": 9.80743623905485e-07,
+          "peak_abs_pose": [
+            0.004645198415643494,
+            0.006051598583018076,
+            0.004981956498655454
+          ],
+          "steps": 3000
+        },
+        {
+          "final_dissipation_J": 18.778612775493844,
+          "final_external_work_J": 18.778611629181945,
+          "h_s": 0.002,
+          "max_energy_balance_error_J": 1.146312076372169e-06,
+          "min_wheel_load_N": 3441.1590582345943,
+          "normalized_energy_balance": 6.104349453560247e-08,
+          "peak_abs_pose": [
+            0.004645620161928571,
+            0.006052780278784801,
+            0.004982956626871626
+          ],
+          "steps": 6000
+        },
+        {
+          "final_dissipation_J": 18.778611285246942,
+          "final_external_work_J": 18.77861121239894,
+          "h_s": 0.001,
+          "max_energy_balance_error_J": 7.284823411168873e-08,
+          "min_wheel_load_N": 3441.154262112479,
+          "normalized_energy_balance": 3.879319577349217e-09,
+          "peak_abs_pose": [
+            0.004645620131511394,
+            0.006052780196622934,
+            0.004982956611967594
+          ],
+          "steps": 12000
+        }
+      ],
+      "published_h_s": 0.001,
+      "waveform_last_two_difference": 9.398519983105924e-09,
+      "within_one_percent": true
+    }
+  ],
+  "execution": "complete",
+  "full_target_gaps": [
+    "measured tire parameters",
+    "hardpoint geometry",
+    "coupled planar/contact dynamics"
+  ],
+  "independent_reference": "missing",
+  "science": "unvalidated",
+  "tire_rows": 1848
+}

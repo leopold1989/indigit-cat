@@ -1,0 +1,37 @@
+{
+  "aero_point_m_from_CG": [
+    0,
+    0,
+    0
+  ],
+  "energy_boundary": "DC link to road; no battery/wall model",
+  "force_owner": "longitudinal offline ODE only",
+  "frame": "body_x_forward_y_left_z_up",
+  "nullable": [
+    "efficiency"
+  ],
+  "rolling_point": "ground contact resultant",
+  "timeseries_columns": [
+    "time_s",
+    "speed_mps",
+    "distance_m",
+    "dc_energy_J",
+    "wheel_work_J",
+    "road_loss_J",
+    "edu_loss_J",
+    "shaft_radps",
+    "shaft_torque_Nm",
+    "wheel_torque_Nm",
+    "traction_N",
+    "resistance_N",
+    "acceleration_mps2",
+    "dc_power_W",
+    "edu_loss_W",
+    "energy_balance_error_J"
+  ],
+  "traction_point_m_from_CG": [
+    -1.3,
+    0,
+    -0.55
+  ]
+}
