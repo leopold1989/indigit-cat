@@ -254,20 +254,26 @@ def load_registry() -> tuple[dict[str, object], str]:
     return registry, hashlib.sha256(raw).hexdigest()
 
 
+def _binding_identity(value: dict[str, object]) -> tuple:
+    """Compare validated hashes by value without modifying source declarations."""
+    return tuple(value[field].lower() if field in ("coefficients_sha256", "reference_sha256")
+                 and value[field] is not None else value[field] for field in IDENTITY_FIELDS)
+
+
 def verify_source_binding(metadata: dict[str, object], coefficients: bytes,
                           reference: bytes | None, registry: dict[str, object]) -> None:
     """Bind the exact consumed bytes and all eight registered identity fields."""
     _validate_metadata(metadata, metadata.get("dataset"))
     _validate_registry(registry)
-    if hashlib.sha256(coefficients).hexdigest() != metadata["coefficients_sha256"]:
+    if hashlib.sha256(coefficients).hexdigest() != metadata["coefficients_sha256"].lower():
         raise ExtractionError("coefficients_sha256 does not match consumed bytes")
     if metadata["dataset"] == "drivaerml":
-        if reference is None or hashlib.sha256(reference).hexdigest() != metadata["reference_sha256"]:
+        if reference is None or hashlib.sha256(reference).hexdigest() != metadata["reference_sha256"].lower():
             raise ExtractionError("reference_sha256 does not match consumed bytes")
     elif reference is not None:
         raise ExtractionError("reference is forbidden for this dataset")
-    identity = tuple(metadata[field] for field in IDENTITY_FIELDS)
-    if not any(tuple(source[field] for field in IDENTITY_FIELDS) == identity for source in registry["sources"]):
+    identity = _binding_identity(metadata)
+    if not any(_binding_identity(source) == identity for source in registry["sources"]):
         raise ExtractionError("source identity does not match pinned registry")
 
 

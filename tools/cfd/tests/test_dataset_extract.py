@@ -274,10 +274,12 @@ class DatasetAdapterTests(unittest.TestCase):
         registry["sources"][index] = {field: value[field] for field in IDENTITY_FIELDS}
         return registry, value
 
-    def run_extract(self, index, coefficients, reference=None, changes=None, dataset=None):
+    def run_extract(self, index, coefficients, reference=None, changes=None, dataset=None,
+                    registry_changes=None):
         self.assertTrue(callable(getattr(self.module, "extract", None)), "extract adapter is missing")
         registry, value = self.synthetic_inputs(index, coefficients, reference)
         value.update(changes or {})
+        registry["sources"][index].update(registry_changes or {})
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             coefficient_path, metadata_path = root / "assumed.csv", root / "source.json"
@@ -295,6 +297,52 @@ class DatasetAdapterTests(unittest.TestCase):
             self.assertEqual(set(root.iterdir()), {coefficient_path, metadata_path} |
                              ({reference_path} if reference_path is not None else set()))
             return result
+
+    def test_hashes_accept_hex_case_and_preserve_source(self):
+        mixed_case = lambda digest: "".join(char.upper() if index % 2 else char
+                                          for index, char in enumerate(digest))
+        for index, raw, reference, field in (
+                (0, self.AHMED, None, "coefficients_sha256"),
+                (2, self.DRIVAER, self.REFERENCE, "coefficients_sha256"),
+                (2, self.DRIVAER, self.REFERENCE, "reference_sha256")):
+            registry, value = self.synthetic_inputs(index, raw, reference)
+            digest = value[field]
+            for source_hash, registry_hash in (
+                    (digest.upper(), digest), (mixed_case(digest), digest),
+                    (digest, digest.upper()), (digest, mixed_case(digest))):
+                with self.subTest(dataset=index, field=field, source_hash=source_hash,
+                                  registry_hash=registry_hash):
+                    result = self.run_extract(index, raw, reference, {field: source_hash},
+                                              registry_changes={field: registry_hash})
+                    expected_source = dict(value, **{field: source_hash})
+                    expected_registry = copy.deepcopy(registry)
+                    expected_registry["sources"][index][field] = registry_hash
+                    self.assertEqual(result["source"], expected_source)
+                    self.assertEqual(result["input_hashes"], {
+                        "coefficients": hashlib.sha256(raw).hexdigest(),
+                        "reference": hashlib.sha256(reference).hexdigest() if reference is not None else None,
+                        "metadata": hashlib.sha256(b"\xef\xbb\xbf" + encoded(expected_source)).hexdigest(),
+                        "registry": hashlib.sha256(encoded(expected_registry)).hexdigest()})
+                    self.assert_incomplete(result)
+
+    def test_wrong_hash_values_reject_regardless_of_hex_case(self):
+        for field in ("coefficients_sha256", "reference_sha256"):
+            for wrong in ("A" * 64, "aA" * 32):
+                for location in ("metadata", "registry"):
+                    with self.subTest(field=field, wrong=wrong, location=location):
+                        changes = {field: wrong} if location == "metadata" else None
+                        registry_changes = {field: wrong} if location == "registry" else None
+                        message = field if location == "metadata" else "source identity"
+                        with self.assertRaisesRegex(self.module.ExtractionError, message):
+                            self.run_extract(2, self.DRIVAER, self.REFERENCE, changes,
+                                             registry_changes=registry_changes)
+
+    def test_nonhash_identity_fields_remain_case_sensitive(self):
+        value = metadata(2)
+        for field in set(IDENTITY_FIELDS) - {"coefficients_sha256", "reference_sha256"}:
+            with self.subTest(field=field), self.assertRaises(self.module.ExtractionError):
+                self.run_extract(2, self.DRIVAER, self.REFERENCE,
+                                 changes={field: value[field].swapcase()})
 
     def assert_incomplete(self, result):
         self.assertIsNone(result["canonical_body_wrench"])
