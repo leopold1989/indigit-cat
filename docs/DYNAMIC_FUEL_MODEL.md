@@ -591,3 +591,21 @@ rho 与 RHS 使用相同冻结库计算值；不宣称机器形式化验证。
 任务 3 只从原横向滚转诊断扣除本 RK4 区间实际 appliedY；不把发布时重采样的
 mapped 气动倒填。现存 ay 的平均斜率/端点混用留任务 5，旧 lateral 几何仍为
 2.7 m，纵向几何仍为 2.85 m。所有科学状态保持 unvalidated。
+
+
+## REQ-036-F02 / DES-030 任务 4 增量
+
+当前动态身份为 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.3`，CSV 为
+`dynamic-rwd-slip-fuel-3`，integrator/integration identity 再追加
+`;contact=strict_positive_v1`，backend_version 同步。此前任务 3 段落为该里程碑
+记录；manifest3 容器和输入字段没有改变。
+
+在初始化/纵向试算/横向 RK4 四阶段与端点/发布之前检查适用轴/轮载有限且严格>0。
+任务 3 的根与界未重写；新增的是单轮域、阶段守卫与公共接触错误分类。RK4 阶段
+使用该区间固定纵向轴载、旧 lateral 几何和瞬时接地侧向力，零/负/非有限轮载
+为 NonPositiveWheelLoad，不通过重试缩步制造成功。公开 ay 语义仍留任务 5。
+
+失败仅改变生命周期/诊断；当前 fuel Available 共享指针、库存/累计、接受状态及
+科学 journal 长度均保留。直接反例在先接受三步燃油后，第四步 RK4 k4 退出域；
+内存记录和真实 DynamicInteractiveSession 均检查未追加该候选。失败记录不能
+exportCompleted，不发布成功 manifest。固定质量与化学不闭合限制不变。

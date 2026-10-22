@@ -35,7 +35,7 @@ legacy 残差是 `K-K0+U-work+dissipation`；extended 残差在平动能和轮�
 | 模型 | CSV schema | modelVersion |
 |---|---|---|
 | legacy | `longitudinal-grade-demo-1` | `assumed-1d-grade-v0.1` |
-| extended | `longitudinal-grade-slip-thermal-2` | `assumed-fixed-split-grade-slip-thermal-v0.2` |
+| extended | `longitudinal-grade-slip-thermal-3` | `assumed-fixed-split-grade-slip-thermal-v0.3` |
 
 非零坡 CSV 明示沿坡距离/切向速度与力、法向支承、世界重力 Z，新增坡度、角度、世界坐标、切向重力和势能；legacy 新增域反力，extended 保留原显式域反力列。`--road-grade` 使用足精度数值冻结，重复输入拒绝。重算仍核对 CSV 哈希、模型身份、整表头/行和逐列差异；新坡身份漏坡度选项、旧平路身份带非零坡均因身份不一致拒绝。
 
@@ -64,3 +64,10 @@ legacy 残差是 `K-K0+U-work+dissipation`；extended 残差在平动能和轮�
 - 既有 `dynamic_config.strict_json` / `dynamic_cli.strict`：补充坡度字段/选项拒绝；`dynamic_recording.schema_ports` 的世界初值用例补充共同/extended 坐标一致及 reset 断言。
 
 仍需后续执行：全量构建/CTest/格式目标；真实历史 CSV+manifest 兼容；extended 有牵引匀速抵坡载荷和 h/h2/h4 收敛（当前测试不覆盖稳定匀速牵引工况）；Qt 正/负坡与多视角/轮转/结构、风洞反流/侧流/暂停、较小窗口和性能；跨家族独立复核；全部科学证据闭环。任何编译成功、页面截图或开发复查均不等于科学通过。
+
+
+任务 4（REQ-036-F02 / DES-030）：初始化/reset、每次纵向 evaluate（含试算和停止
+事件）及发布前显式要求有限且严格正轴载/半轴载。不能通过截断或缩步跨过接触域。
+根不存在的公共诊断保留 NoPositiveLoadRoot 并明确 NonPositiveAxleLoad；坡道原
+静载检查仍优先。失败不提交任何候选时间、能量或状态。grade 身份沿共享合同递增，
+积分器追加 `;contact=strict_positive_v1`；legacy 不变。非零坡仍无横向层。

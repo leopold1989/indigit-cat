@@ -39,6 +39,24 @@ std::string diagnostic(const char* subsystem, double t, const std::string& detai
 }
 
 double roadFactor(RoadCondition road);
+void checkAxleContact(const std::array<double, 2>& loads, double time, const char* phase) {
+    for (double load : loads)
+        if (!(std::isfinite(load) && load > 0))
+            fail("contact_load", time, std::string("NonPositiveAxleLoad: ") + phase);
+}
+void checkWheelContact(const std::array<WheelNormalLoads, 2>& loads, double time, const char* phase) {
+    for (std::size_t a = 0; a < loads.size(); ++a) {
+        const auto& wheel = loads[a];
+        if (!(std::isfinite(wheel.leftN) && std::isfinite(wheel.rightN) && wheel.leftN > 0 && wheel.rightN > 0)) {
+            std::ostringstream detail;
+            detail << std::setprecision(17) << "NonPositiveWheelLoad: " << (a == 0 ? "front" : "rear")
+                   << " wheel lift (no rollover model): " << phase << " left=" << wheel.leftN << " N right=" << wheel.rightN << " N";
+            if (!std::isfinite(wheel.leftN) || !std::isfinite(wheel.rightN))
+                detail << " non-finite contact";
+            fail("lateral_load_transfer", time, detail.str());
+        }
+    }
+}
 void checkStaticGradeLoads(double mass, double grade, double height, double wheelbase, double fraction, double time) {
     if (grade == 0)
         return;
@@ -465,9 +483,15 @@ Evaluation evaluate(const C& model, const Control& control,
         }
         root = detail::solveContactLoad(input, tolerance);
     } catch (const std::exception& error) {
+        if (std::string_view(error.what()).starts_with("NoPositiveLoadRoot") ||
+            std::string_view(error.what()).starts_with("LoadNonFinite"))
+            fail("contact_load", time, std::string("NonPositiveAxleLoad: ") + error.what());
         fail("contact_load", time, error.what());
     }
     const double frontLoad = root.frontN, rearLoad = root.rearN;
+    checkAxleContact({frontLoad, rearLoad}, time, "DP/evaluate");
+    const std::array<WheelNormalLoads, 2> halves{{{.5 * frontLoad, .5 * frontLoad}, {.5 * rearLoad, .5 * rearLoad}}};
+    checkWheelContact(halves, time, "DP/evaluate half-load");
     for (std::size_t a = 0; a < 2; ++a) {
         const std::size_t wi = a == 0 ? WF : WR;
         const std::size_t ai = a == 0 ? AF : AR;
@@ -477,6 +501,8 @@ Evaluation evaluate(const C& model, const Control& control,
         s.wheelAngleRad = y[ai];
         s.tireTemperatureK = y[ti];
         s.normalForceN = a == 0 ? frontLoad : rearLoad;
+        s.leftNormalForceN = halves[a].leftN;
+        s.rightNormalForceN = halves[a].rightN;
         s.slipVelocityMps = r * y[wi] - y[V];
         s.slipRatio = s.slipVelocityMps /
                       std::max(std::abs(y[V]), c.slipRegularizationMps);
@@ -733,8 +759,8 @@ ExtendedSnapshot makeSnapshot(const C& model, const State& y,
     m.dissipatedEnergyJ = y[SLIP] + y[BRAKE] + y[ROLL] + y[ENGINEBRAKE];
     m.status = status;
     s.axles = e.axles;
-    for (auto& axle : s.axles) // ay = 0 split; step() overwrites at endpoint ay.
-        axle.leftNormalForceN = axle.rightNormalForceN = 0.5 * axle.normalForceN;
+    // Strictly positive longitudinal half-loads come from evaluate. step()
+    // subsequently checks lateral stages and the published diagnostic split.
     s.relativeAirSpeedMps = y[V] - c.base.windMps;
     if (mapped(c)) {
         s.mappedAero = e.mappedAero;
@@ -879,10 +905,9 @@ MappedAeroSample evaluateMappedAero(const MappedAeroConfig& c, double vx,
 }
 
 template <class C>
-std::array<WheelNormalLoads, 2> wheelLoads(const C& c,
-                                           const std::array<double, 2>& axleNormalForcesN,
-                                           double ayMps2) {
-    const double rollMoment = totalMass(c) * ayMps2 * c.cgHeightM; // N*m about the roll axis at ground
+std::array<WheelNormalLoads, 2> wheelLoadsFromMoment(const C& c,
+                                                     const std::array<double, 2>& axleNormalForcesN,
+                                                     double rollMoment) {
     const std::array<double, 2> share{c.frontRollStiffnessFraction, 1.0 - c.frontRollStiffnessFraction};
     const std::array<double, 2> track{c.frontTrackM, c.rearTrackM};
     std::array<WheelNormalLoads, 2> out{};
@@ -892,6 +917,11 @@ std::array<WheelNormalLoads, 2> wheelLoads(const C& c,
         out[a].rightN = 0.5 * axleNormalForcesN[a] + delta;
     }
     return out;
+}
+template <class C>
+std::array<WheelNormalLoads, 2> wheelLoads(const C& c,
+                                           const std::array<double, 2>& loads, double ay) {
+    return wheelLoadsFromMoment(c, loads, totalMass(c) * ay * c.cgHeightM);
 }
 std::array<WheelNormalLoads, 2> quasiStaticWheelLoads(const ExtendedConfig& c,
                                                       const std::array<double, 2>& loads, double ay) {
@@ -990,6 +1020,10 @@ void ExtendedExperiment::resetPolicy(const C& model) {
         candidate.worldXPositionM = worldX = candidate.motion.worldXPositionM;
     }
     candidate.motion.worldXPositionM = candidate.worldXPositionM;
+    checkAxleContact({candidate.axles[0].normalForceN, candidate.axles[1].normalForceN}, 0, "initialization/reset");
+    checkWheelContact({{{candidate.axles[0].leftNormalForceN, candidate.axles[0].rightNormalForceN},
+                        {candidate.axles[1].leftNormalForceN, candidate.axles[1].rightNormalForceN}}},
+                      0, "initialization/reset");
     static_assert(std::is_nothrow_move_assignable_v<ExtendedSnapshot>);
     current_ = std::move(candidate);
     acceptedSteps_ = 0;
@@ -1178,10 +1212,13 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         double worldYNext = lateralPositionM_;
         MappedAeroStep aeroStep;
         double appliedSideForceN = 0;
+        const auto longitudinalEnd = evaluate(model, control, y, end, true, bridge);
+        const std::array<double, 2> lateralAxles{longitudinalEnd.axles[0].normalForceN, longitudinalEnd.axles[1].normalForceN};
+        checkAxleContact(lateralAxles, end, "lateral interval");
         if (mapped(c)) {
             aeroStep.intervalDefined = true;
             aeroStep.longitudinalHold = control.aeroHold;
-            aeroStep.holdEndpoint = evaluate(model, control, y, end, true, bridge).mappedAero;
+            aeroStep.holdEndpoint = longitudinalEnd.mappedAero;
             aeroStep.warnings = stepWarnings | aeroStep.holdEndpoint.warnings;
         }
         if (lateralSpeed >= lateral::minimumSpeedMps) {
@@ -1190,8 +1227,24 @@ void ExtendedExperiment::stepPolicy(const C& model) {
             const double sideForce = mapped(c) ? aeroStep.holdEndpoint.wrench.forceN[1] : 0.5 * density(c) * c.crossWindDragAreaM2 * c.crossWindMps * std::abs(c.crossWindMps);
             const double yawMoment = mapped(c) ? aeroStep.holdEndpoint.wrench.momentAtCgNm[2] : 0;
             appliedSideForceN = sideForce;
-            lateralNext = lateral::advance(params, lateralState_, lateralSpeed,
-                                           c.steerAngleRad, publicH, {sideForce, yawMoment});
+            const auto lateralTrial = lateral::advanceWithStages(params, lateralState_, lateralSpeed,
+                                                                 c.steerAngleRad, publicH, {sideForce, yawMoment});
+            const auto contactStage = [&](const lateral::State& stage, double time, const char* phase) {
+                // Body +Y, contact patches, N: the instantaneous contact forces
+                // alone produce roll moment h*(Fyf+Fyr). The CG side force is
+                // already the RK4 input, and has no additional roll arm here.
+                const double front = params.frontCorneringStiffnessNPerRad *
+                                     (c.steerAngleRad - (stage.lateralVelocityMps + params.frontAxleToCgM * stage.yawRateRadS) / lateralSpeed);
+                const double rear = params.rearCorneringStiffnessNPerRad *
+                                    ((params.rearAxleToCgM * stage.yawRateRadS - stage.lateralVelocityMps) / lateralSpeed);
+                checkWheelContact(wheelLoadsFromMoment(c, lateralAxles, c.cgHeightM * (front + rear)), time, phase);
+            };
+            constexpr std::array fractions{0., .5, .5, 1.};
+            constexpr std::array phases{"RK4 k1", "RK4 k2", "RK4 k3", "RK4 k4"};
+            for (std::size_t j = 0; j < lateralTrial.stages.size(); ++j)
+                contactStage(lateralTrial.stages[j], begin + fractions[j] * publicH, phases[j]);
+            contactStage(lateralTrial.endpoint, end, "RK4 endpoint");
+            lateralNext = lateralTrial.endpoint;
             if (mapped(c)) {
                 aeroStep.lateralUnapplied = false;
                 aeroStep.unappliedReason = 0;
@@ -1253,14 +1306,9 @@ void ExtendedExperiment::stepPolicy(const C& model) {
         const auto wheels = wheelLoads(
             c, {candidate.axles[0].normalForceN, candidate.axles[1].normalForceN},
             lateralAcceleration - appliedSideForceN / totalMass(c));
+        checkAxleContact({candidate.axles[0].normalForceN, candidate.axles[1].normalForceN}, end, "accepted publication");
+        checkWheelContact(wheels, end, "accepted publication");
         for (std::size_t a = 0; a < 2; ++a) {
-            if (!(wheels[a].leftN >= 0) || !(wheels[a].rightN >= 0)) {
-                std::ostringstream detail;
-                detail << std::setprecision(17) << (a == 0 ? "front" : "rear")
-                       << " wheel lift (no rollover model): left=" << wheels[a].leftN
-                       << " N right=" << wheels[a].rightN << " N ay=" << lateralAcceleration;
-                fail("lateral_load_transfer", end, detail.str());
-            }
             candidate.axles[a].leftNormalForceN = wheels[a].leftN;
             candidate.axles[a].rightNormalForceN = wheels[a].rightN;
         }

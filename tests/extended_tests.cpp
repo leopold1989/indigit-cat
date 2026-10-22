@@ -332,7 +332,7 @@ void csvSplit() {
             row = line;
     }
     require(!input.bad(), "CSV fixture read succeeds");
-    require(metadata.find("schema=longitudinal-slip-thermal-5") != std::string::npos &&
+    require(metadata.find("schema=longitudinal-slip-thermal-6") != std::string::npos &&
                 metadata.find("validation=unvalidated") != std::string::npos &&
                 metadata.find("provenance=assumed") != std::string::npos &&
                 metadata.find("G80-inspired") != std::string::npos &&
@@ -931,6 +931,118 @@ void ev() {
             "EV ignores initial engine temperature in dynamics/thermal tire model");
 }
 
+void sameAcceptedContact(const ExtendedSnapshot& before, const ExtendedSnapshot& after) {
+    require(after.motion.status == RunStatus::Failed, "contact failure lifecycle Failed");
+    require(values(before) == values(after), "contact failure preserves motion, all axle fields, energy and heat");
+    require(before.gear == after.gear && before.shiftPhase == after.shiftPhase &&
+                before.internalSubsteps == after.internalSubsteps && before.pathRadiusM == after.pathRadiusM &&
+                before.steerAngleRad == after.steerAngleRad && before.mappedAero.warnings == after.mappedAero.warnings &&
+                before.mappedAeroStep.warnings == after.mappedAeroStep.warnings &&
+                before.motion.worldXPositionM == after.motion.worldXPositionM &&
+                before.motion.worldZPositionM == after.motion.worldZPositionM &&
+                before.motion.potentialEnergyJ == after.motion.potentialEnergyJ && before.fuel.index() == after.fuel.index(),
+            "contact failure preserves discrete counters, position, warnings and fuel selection");
+}
+
+ExtendedConfig wheelBoundaryConfig(double steer) {
+    auto c = assumedExtendedDemo(Powertrain::Electric);
+    c.base.massKg = 1024 / g;
+    c.base.initialSpeedMps = 20;
+    c.base.durationS = .001;
+    c.base.throttle = c.base.brake = c.base.rollingCoefficient = c.base.dragAreaM2 = 0;
+    c.accessoryPowerW = 0;
+    c.frontTrackM = 1;
+    c.frontRollStiffnessFraction = 1;
+    c.lateralAssumed.frontCorneringStiffnessNPerRad = c.lateralAssumed.rearCorneringStiffnessNPerRad = 1024;
+    c.lateralAssumed.yawInertiaKgM2 = 100000;
+    c.steerAngleRad = steer;
+    return c;
+}
+
+void zeroContact() {
+    for (double steer : {.5, std::nextafter(.5, 1.)}) {
+        const auto c = wheelBoundaryConfig(steer);
+        // Exact, independent first-RK4-stage oracle: N=1024, Nf=512,
+        // roll=.5*1024*steer, track=share=1. Zero and one ULP below zero.
+        const double left = 256 - .5 * 1024 * steer;
+        require(left <= 0, "manufactured zero/negative single-wheel contact");
+        ExtendedExperiment e(c);
+        e.start();
+        const auto before = e.snapshot();
+        require(before.axles[0].leftNormalForceN == 256, "legal t=0 half-load convention");
+        bool failed = false;
+        try {
+            e.step();
+        } catch (const std::runtime_error& error) {
+            const std::string text = error.what();
+            require(text.find("NonPositiveWheelLoad") != std::string::npos && text.find("RK4 k1") != std::string::npos,
+                    "wrong zero-contact phase/code: " + text);
+            failed = true;
+            std::cout << "strict contact rejected oracle left=" << left << ": " << text << '\n';
+        }
+        require(failed, "zero/negative RK4 contact must not publish an accepted step");
+        sameAcceptedContact(before, e.snapshot());
+    }
+}
+
+void nonpositiveAxle() {
+    auto c = assumedExtendedDemo(Powertrain::Electric);
+    c.base.initialSpeedMps = 20;
+    c.base.durationS = .1;
+    c.base.throttle = .6;
+    c.base.dragAreaM2 = c.base.rollingCoefficient = c.accessoryPowerW = 0;
+    c.wheelbaseM = 2;
+    c.cgHeightM = .8;
+    c.frontStaticLoadFraction = .05;
+    ExtendedExperiment e(c);
+    e.start();
+    std::size_t accepted = 0;
+    for (int k = 0; k < 100; ++k) {
+        const auto before = e.snapshot();
+        try {
+            e.step();
+            ++accepted;
+        } catch (const std::runtime_error& error) {
+            const std::string text = error.what();
+            require(text.find("NonPositiveAxleLoad") != std::string::npos && text.find("NoPositiveLoadRoot") != std::string::npos,
+                    "driven unload must identify contact domain: " + text);
+            require(accepted > 0 && before.sourceWorkJ > 0, "unload follows real accepted powered motion");
+            sameAcceptedContact(before, e.snapshot());
+            std::cout << "driven unload accepted=" << accepted << " at t=" << before.motion.timeS << ": " << text << '\n';
+            return;
+        }
+    }
+    throw std::runtime_error("driven axle unload did not trigger");
+}
+
+void loadFailureAtomicity() {
+    const auto c = wheelBoundaryConfig(.5);
+    ExtendedExperiment e(c);
+    e.start();
+    std::vector<ExtendedSnapshot> journal{e.snapshot()};
+    const auto before = e.snapshot();
+    bool failed = false;
+    try {
+        e.step();
+        journal.push_back(e.snapshot());
+    } catch (const std::runtime_error& error) {
+        require(std::string(error.what()).find("NonPositiveWheelLoad") != std::string::npos, error.what());
+        failed = true;
+    }
+    require(failed && journal.size() == 1, "failed contact step cannot append an accepted sample");
+    sameAcceptedContact(before, e.snapshot());
+    bool unusable = false;
+    try {
+        e.step();
+    } catch (const std::logic_error&) {
+        unusable = true;
+    }
+    require(unusable, "failed run requires reset");
+    e.reset();
+    require(e.snapshot().motion.status == RunStatus::Ready && e.snapshot().motion.timeS == 0,
+            "reset restores the frozen legal initial state");
+}
+
 void cgAeroLoads() {
     auto c = assumedExtendedDemo(Powertrain::Electric);
     c.base.initialSpeedMps = 20;
@@ -1278,7 +1390,7 @@ void lateralLoadTransfer() {
     }
 }
 
-constexpr std::array<Case, 17> cases{{{"extended.load_solver_reject", loadSolverReject}, {"extended.cg_aero_loads", cgAeroLoads}, {"extended.contact_moment_balance", contactMomentBalance}, {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
+constexpr std::array<Case, 20> cases{{{"extended.nonpositive_axle", nonpositiveAxle}, {"extended.zero_contact", zeroContact}, {"extended.load_failure_atomicity", loadFailureAtomicity}, {"extended.load_solver_reject", loadSolverReject}, {"extended.cg_aero_loads", cgAeroLoads}, {"extended.contact_moment_balance", contactMomentBalance}, {"extended.launch_slip", launchSlip}, {"extended.thermal_cooling", thermalCooling}, {"extended.engine_warmup", engineWarmup}, {"extended.shift_boost", shiftBoost}, {"extended.environment", environment}, {"extended.energy", energy}, {"extended.convergence", convergence}, {"extended.lifecycle_invalid", lifecycleInvalid}, {"extended.determinism", determinism}, {"extended.braking_rest", brakingRest}, {"extended.load_transfer", loadTransfer}, {"extended.lateral_turn", lateralTurn}, {"extended.lateral_load_transfer", lateralLoadTransfer}, {"extended.ev", ev}}};
 } // namespace
 
 int main(int argc, char** argv) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 
 namespace vehicle::lateral {
@@ -64,5 +65,15 @@ struct ExternalInput {
 // and constant front steer angle; optional external force/moment at the CG.
 State advance(const Parameters& parameters, const State& state, double speedMps,
               double steerRad, double stepS, const ExternalInput& input = {});
+
+// Pure candidate states of the same RK4 calculation. A coupled consumer can
+// check its own domain at all stages before accepting any result; the standalone
+// linear model does not acquire a contact/load assumption or mutable observer.
+struct AdvanceStages {
+    State endpoint;
+    std::array<State, 4> stages;
+};
+AdvanceStages advanceWithStages(const Parameters& parameters, const State& state, double speedMps,
+                                double steerRad, double stepS, const ExternalInput& input = {});
 
 } // namespace vehicle::lateral

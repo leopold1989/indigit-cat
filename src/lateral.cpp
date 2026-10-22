@@ -81,8 +81,8 @@ bool isStableAtSpeed(const Parameters& p, double speedMps) {
     return wheelbase + k * speedMps * speedMps > 0.0;
 }
 
-State advance(const Parameters& p, const State& s, double speedMps, double steerRad,
-              double stepS, const ExternalInput& input) {
+AdvanceStages advanceWithStages(const Parameters& p, const State& s, double speedMps, double steerRad,
+                                double stepS, const ExternalInput& input) {
     validate(p, speedMps);
     requirePositive(stepS, "stepS");
     if (!std::isfinite(steerRad)) {
@@ -101,10 +101,16 @@ State advance(const Parameters& p, const State& s, double speedMps, double steer
     const State s4{s.lateralVelocityMps + stepS * k3.dLateralVelocity,
                    s.yawRateRadS + stepS * k3.dYawRate};
     const Rate k4 = derivatives(p, speedMps, steerRad, s4, input);
-    return {
+    const State endpoint{
         s.lateralVelocityMps + stepS / 6.0 * (k1.dLateralVelocity + 2.0 * k2.dLateralVelocity + 2.0 * k3.dLateralVelocity + k4.dLateralVelocity),
         s.yawRateRadS + stepS / 6.0 * (k1.dYawRate + 2.0 * k2.dYawRate + 2.0 * k3.dYawRate + k4.dYawRate),
     };
+    return {endpoint, {s, s2, s3, s4}};
+}
+
+State advance(const Parameters& p, const State& s, double speedMps, double steerRad,
+              double stepS, const ExternalInput& input) {
+    return advanceWithStages(p, s, speedMps, steerRad, stepS, input).endpoint;
 }
 
 } // namespace vehicle::lateral

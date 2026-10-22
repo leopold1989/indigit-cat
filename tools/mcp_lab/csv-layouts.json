@@ -1,5 +1,5 @@
 {
-  "binarySha256": "fc86cf8734850c20ec545bce0e76ef08356483cc76a1a2935dbde9d4875b6f71",
+  "binarySha256": "0c46d50b1e172e721174fe1f9006803df94f08e7fbc1559be56b19241b27da8b",
   "layouts": {
     "legacy": [
       "time_s",
@@ -249,28 +249,28 @@
     },
     "extended": {
       "model": "extended",
-      "model_version": "assumed-fixed-split-slip-thermal-v0.5",
-      "csv_schema": "longitudinal-slip-thermal-5",
+      "model_version": "assumed-fixed-split-slip-thermal-v0.6",
+      "csv_schema": "longitudinal-slip-thermal-6",
       "manifest_schema": "vehicle-experiment-manifest-1",
-      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1"
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1"
     },
     "extended-grade": {
       "model": "extended",
-      "model_version": "assumed-fixed-split-grade-slip-thermal-v0.2",
-      "csv_schema": "longitudinal-grade-slip-thermal-2",
+      "model_version": "assumed-fixed-split-grade-slip-thermal-v0.3",
+      "csv_schema": "longitudinal-grade-slip-thermal-3",
       "manifest_schema": "vehicle-experiment-manifest-1",
-      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1"
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1"
     },
     "dynamic": {
       "model": "dynamic",
-      "model_version": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.2",
-      "csv_schema": "dynamic-rwd-slip-fuel-2",
+      "model_version": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.3",
+      "csv_schema": "dynamic-rwd-slip-fuel-3",
       "manifest_schema": "vehicle-experiment-manifest-3",
-      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1",
+      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1",
       "backend": "cpp-shared-extended-dynamic",
-      "backend_version": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.2",
-      "integration_identity": "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit;load=contact_root_v1"
+      "backend_version": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.3",
+      "integration_identity": "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit;load=contact_root_v1;contact=strict_positive_v1"
     }
   },
-  "buildEvidence": ".omo/evidence/component-dynamics/f9bd040/run-01/task-3/"
+  "buildEvidence": ".omo/evidence/component-dynamics/834e8db/run-01/task-4/"
 }

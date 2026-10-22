@@ -46,3 +46,10 @@ CTest 或同二进制回放不构成整车验证。任务 3–6 的物理修复�
 生成新 CSV+manifest，再逐字段制造混合合同。legacy 两原件继续零差回放。
 任务 3 的独立新证据位于 `.omo/evidence/component-dynamics/f9bd040/run-01/task-3/`，
 没有搬用旧成功记录；本目录不构成物理科学验证。
+
+
+任务 4 实际增加全生命周期严格正轮载后，E/G/A/D 为 6/3/3/3，并再追加
+`;contact=strict_positive_v1`。本目录 c939731 原件仍不可修改；任务 4 修改前，
+834e8db 的真实七组旧 CSV/manifest/输入及旧二进制回执另封存于
+`.omo/evidence/component-dynamics/834e8db/run-01/task-4/prechange/`。
+它们分别代表任务 3 的 5/2/2/2，不允许重新标成任务 4 导出。legacy 继续兼容。

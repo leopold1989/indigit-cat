@@ -311,8 +311,24 @@ void late_atomicity() {
     c.chassis.steerAngleRad = .8;
     c.chassis.lateralAssumed.frontCorneringStiffnessNPerRad = 1e6;
     c.chassis.lateralAssumed.rearCorneringStiffnessNPerRad = 1e6;
+    // Legal first contact state, with opposing axle lateral forces. Unlike
+    // the old vy=0 fixture, this does not fail immediately at RK4 k1.
+    c.initial.lateral.lateralVelocityMps = 3.2;
     ExtendedExperiment lateral(c);
-    rollback(lateral, "wheel lift");
+    lateral.advance(3);
+    require(available(lateral.snapshot()).generation == 3 && available(lateral.snapshot()).consumedFuelKg > 0,
+            "late contact failure follows three real fuel commits");
+    rollback(lateral, "NonPositiveWheelLoad: front wheel lift (no rollover model): RK4 k4");
+    const auto memory = app::runDynamicToMemory(c, 151);
+    require(memory.execution == RunStatus::Failed && memory.recording == app::MemoryRecordingStatus::Incomplete &&
+                memory.samples.size() == 4 && available(memory.lastAccepted).generation == 3 &&
+                memory.diagnostic.find("RK4 k4") != std::string::npos,
+            "contact failure cannot append a candidate scientific sample");
+    require(all(memory.lastAccepted) == all(memory.samples.back()) &&
+                std::get<std::shared_ptr<const DynamicFuelAvailable>>(memory.lastAccepted.fuel) ==
+                    std::get<std::shared_ptr<const DynamicFuelAvailable>>(memory.samples.back().fuel),
+            "memory recording retains exact accepted motion/loads/energy/fuel pointer");
+    std::cout << "late contact accepted=3 records=" << memory.samples.size() << " diagnostic=" << memory.diagnostic << '\n';
     c = fixture();
     c.inventory.fuelKg = 1e-8;
     ExtendedExperiment stock(c);

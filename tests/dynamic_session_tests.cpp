@@ -213,6 +213,50 @@ void solver_failure() {
     s.reset();
     check(s.state().snapshot.motion.status == RunStatus::Ready && s.state().recordedSamples == 1,
           "Solver Failed reset did not preserve frozen inputs");
+    // Actual contact exit after accepted fuel/energy, not an inventory proxy.
+    auto contactJson = io::parse(read(fixture()));
+    auto& chassis = contactJson.object["chassis"].object;
+    chassis["cgHeightM"] = io::Json::number(.4);
+    chassis["steerAngleRad"] = io::Json::number(.8);
+    for (const char* key : {"frontCorneringStiffnessNPerRad", "rearCorneringStiffnessNPerRad"})
+        chassis["lateralAssumed"].object[key] = io::Json::number(1e6);
+    contactJson.object["initial"].object["lateral"].object["lateralVelocityMps"] = io::Json::number(3.2);
+    const auto contactInput = dir / "contact.json";
+    write(contactInput, io::compact(contactJson));
+    app::DynamicInteractiveSession contact(app::prepareDynamic(contactInput), 151);
+    contact.start();
+    for (int i = 0; i < 3; ++i)
+        contact.step();
+    const auto before = contact.state();
+    check(before.recordedSamples == 4 && fuel(before.snapshot).consumedFuelKg > 0,
+          "Contact fixture must have an accepted nonzero journal/stock delta");
+    contact.step();
+    const auto after = contact.state();
+    check(after.snapshot.motion.status == RunStatus::Failed && !after.recordingComplete && !after.recordingFailed &&
+              after.diagnostic.find("NonPositiveWheelLoad") != std::string::npos && after.diagnostic.find("RK4 k4") != std::string::npos,
+          "Contact failure phase/lifecycle must be exact");
+    check(after.recordedSamples == before.recordedSamples &&
+              &fuel(after.snapshot) == &fuel(before.snapshot) &&
+              &fuel(after.lastAccepted) == &fuel(before.lastAccepted) &&
+              &fuel(*after.lastRecorded) == &fuel(*before.lastRecorded) &&
+              after.snapshot.motion.timeS == before.snapshot.motion.timeS &&
+              after.snapshot.motion.positionM == before.snapshot.motion.positionM &&
+              after.snapshot.motion.speedMps == before.snapshot.motion.speedMps &&
+              after.snapshot.internalSubsteps == before.snapshot.internalSubsteps &&
+              after.snapshot.mechanicalEnergyResidualJ == before.snapshot.mechanicalEnergyResidualJ &&
+              after.snapshot.thermalEnergyResidualJ == before.snapshot.thermalEnergyResidualJ,
+          "Contact failure changed accepted journal/time/motion/energy/fuel pointer");
+    for (std::size_t a = 0; a < 2; ++a)
+        check(after.snapshot.axles[a].normalForceN == before.snapshot.axles[a].normalForceN &&
+                  after.snapshot.axles[a].leftNormalForceN == before.snapshot.axles[a].leftNormalForceN &&
+                  after.snapshot.axles[a].rightNormalForceN == before.snapshot.axles[a].rightNormalForceN,
+              "Contact failure published candidate wheel loads");
+    const auto rejectedExport = dir / "contact-failed.csv";
+    rejects([&] { contact.exportCompleted(rejectedExport); });
+    check(!fs::exists(rejectedExport) && !fs::exists(app::manifestPathFor(rejectedExport)), "Failed contact journal exported success");
+    contact.reset();
+    check(contact.state().recordedSamples == 1 && fuel(contact.state().snapshot).generation == 0,
+          "Contact reset must atomically restore frozen initial journal");
 }
 void entry_compat() {
     const auto dir = scratch("entry");
