@@ -16,6 +16,8 @@ REQ-032 Task 2 软件候选 `4b0a8a8` 已形成：独立离线 Canvas 查看器�
 
 本地可直接打开 `external-cfd/verification-req032/smoke-fastback-final.html`（SHA256 `fdc8871b18b3b755eed1e749de6b4ebb9156dc71f50fe0b58150f0545c854e7a`）；复现命令见 [mean-flow 说明](../tools/cfd/mean-flow.md)。真实数据、HTML 和截图均未提交。当前效果是局部二维短烟丝/示踪，默认 400 粒子；不是三维体积烟雾，Qt 风洞未改。自主设计补充：保存接受子步折线，避免帧起终点的直线穿过缺测区；有界增加内存和绘制工作。桌面 Z 轴标题间距、Canvas 标签随文字放大的适配还可完善，交最终复查定级。
 
+任务复查发现窄屏独立限幅画布宽高会拉伸源坐标；已在 `c940af932874652ed0dbd3caa5c120d1dd9451a3` 修正为共同缩放，推送并核验远程同 SHA。两项新增反例先失败后通过，Node 22/22；JS 单独修复未重复 Python 全集。任务定向复查通过；整分支最终开发复查仍在进行。最新本地入口为 `external-cfd/verification-req032/smoke-fastback-r1.html`（SHA256 `477641719848cb9c38cab113cc6ca535bc825b9a20e155a3d0f85fea33978a86`），旧制品保留用于追溯。真实 Chrome 320px 与超大画布确认比例修正、运行异常/页面 HTTP 请求均 0。320px 截图仍可见横向滚动条，先前 `scrollWidth > innerWidth` 的探针不足以排除此问题；与紧凑 Canvas 标签一起交最终复查，不写为无缺陷或独立验收。
+
 ## 2026-10-22：REQ-031 离线 CFD / 风洞资料包执行授权
 
 vehicle-lead 根据用户“按照你的建议继续工作”，批准 [REQ-031](requirements/REQ-031.md) 的 S1 七份固定 CSV 离线提取、来源绑定、缺失记录和软件反例测试，按 [DES-026 实施计划](design/DES-026-implementation-plan.md) 的 Task 1–3 顺序执行。仅使用已核实的 Python 3.12.6 标准库，在 `codex/cfd-integration-design-20261022` 隔离分支实施；本记录是工程范围授权，不是完成或科学验收结论。
