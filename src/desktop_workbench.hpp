@@ -5,6 +5,23 @@
 #include <QLabel>
 
 namespace vehicle::desktop {
+inline int filterForm(QFormLayout& form, const QString& query) {
+    const auto needle = query.trimmed();
+    int matches = 0;
+    for (int row = 0; row < form.rowCount(); ++row) {
+        auto* item = form.itemAt(row, QFormLayout::FieldRole);
+        auto* editor = item ? item->widget() : nullptr;
+        auto* label = editor ? qobject_cast<QLabel*>(form.labelForField(editor)) : nullptr;
+        QString searchable = label ? label->text() : QString{};
+        if (auto* number = qobject_cast<QDoubleSpinBox*>(editor))
+            searchable += number->suffix();
+        const bool visible = needle.isEmpty() || searchable.contains(needle, Qt::CaseInsensitive);
+        form.setRowVisible(row, visible);
+        matches += visible ? 1 : 0;
+    }
+    return matches;
+}
+
 // Presentation metadata only: never adjust accepted parameter domains or values.
 inline void describeForm(QFormLayout& form) {
     for (int row = 0; row < form.rowCount(); ++row) {

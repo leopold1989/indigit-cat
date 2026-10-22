@@ -26,6 +26,16 @@ int main(int argc, char** argv) {
         require(mass->accessibleName() == QStringLiteral("质量"), "accessible parameter name");
         require(mass->toolTip().contains("300") && mass->toolTip().contains("kg"), "range and unit help");
         require(mass->value() == 1600 && mass->minimum() == 300, "semantics must not change values/ranges");
+        auto* heat = new QDoubleSpinBox;
+        heat->setValue(40);
+        heat->setSuffix(" C");
+        heat->setEnabled(false);
+        form.addRow(QStringLiteral("温度"), heat);
+        require(vehicle::desktop::filterForm(form, "kg") == 1, "search matches unit");
+        require(!mass->isHidden() && heat->isHidden(), "search filters actual widgets");
+        require(vehicle::desktop::filterForm(form, "missing") == 0, "search has an empty state");
+        require(vehicle::desktop::filterForm(form, "  ") == 2, "blank restores all rows");
+        require(!heat->isHidden() && !heat->isEnabled() && heat->value() == 40, "search preserves capability and values");
         std::cout << "workbench widget behavior passed\n";
         return 0;
     } catch (const std::exception& error) {

@@ -28,6 +28,7 @@
 #include <QEventLoop>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -595,6 +596,16 @@ class MainWindow : public QMainWindow {
         data->addWidget(frozen_);
         auto* group = new QGroupBox(QStringLiteral("新实验配置 · SI 单位"));
         auto* groupLayout = new QVBoxLayout(group);
+        parameterSearch_ = new QLineEdit;
+        parameterSearch_->setObjectName("parameterSearch");
+        parameterSearch_->setAccessibleName(QStringLiteral("按参数名称或单位筛选"));
+        parameterSearch_->setPlaceholderText(QStringLiteral("搜索参数 / 单位 · Ctrl+F"));
+        parameterSearch_->setClearButtonEnabled(true);
+        groupLayout->addWidget(parameterSearch_);
+        auto* searchSummary = new QLabel;
+        searchSummary->setObjectName("parameterSearchSummary");
+        searchSummary->setWordWrap(true);
+        groupLayout->addWidget(searchSummary);
         auto* parameterTabs = new QTabWidget;
         groupLayout->addWidget(parameterTabs);
         const auto parameterPage = [parameterTabs](const QString& name) {
@@ -656,6 +667,24 @@ class MainWindow : public QMainWindow {
         thermalForm->addRow(QStringLiteral("轮胎初温"), tireInitial_);
         for (auto* fields : {form, environment, thermalForm})
             vehicle::desktop::describeForm(*fields);
+        connect(parameterSearch_, &QLineEdit::textChanged, this,
+                [parameterTabs, form, environment, thermalForm, searchSummary](const QString& query) {
+                    const int counts[] = {vehicle::desktop::filterForm(*form, query),
+                                          vehicle::desktop::filterForm(*environment, query),
+                                          vehicle::desktop::filterForm(*thermalForm, query)};
+                    const QStringList names{QStringLiteral("实验"), QStringLiteral("环境"), QStringLiteral("热 / 载荷")};
+                    for (int i = 0; i < 3; ++i)
+                        parameterTabs->setTabText(i, query.trimmed().isEmpty() ? names[i] : names[i] + QStringLiteral(" (%1)").arg(counts[i]));
+                    const int total = counts[0] + counts[1] + counts[2];
+                    searchSummary->setText(query.trimmed().isEmpty() ? QString{} : total == 0 ? QStringLiteral("没有匹配参数。清空搜索可恢复全部；值未改变。")
+                                                                                          : QStringLiteral("匹配 %1 项；仅筛选显示，灰色项由模型限制。参数值未改变。").arg(total));
+                    searchSummary->setVisible(!query.trimmed().isEmpty());
+                    if (total && !counts[parameterTabs->currentIndex()]) {
+                        for (int i = 0; i < 3; ++i)
+                            if (counts[i]) { parameterTabs->setCurrentIndex(i); break; }
+                    }
+                });
+        searchSummary->hide();
         bodyGroup_ = group;
         left->addWidget(group);
         auto* start = startButton_ = new QPushButton(QStringLiteral("运行 / 继续"));
@@ -2781,6 +2810,7 @@ class MainWindow : public QMainWindow {
         }
     }
     QTabWidget* sidePanel_ = nullptr;
+    QLineEdit* parameterSearch_ = nullptr;
     QPushButton* panelToggle_ = nullptr;
     QSplitter* bodySplitter_ = nullptr;
     bool compactLayout_ = false, layoutInitialized_ = false;
