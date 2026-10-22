@@ -12,6 +12,10 @@ vehicle-lead 根据本轮用户自主授权批准 [REQ-032](requirements/REQ-032
 
 REQ-032 Task 1 软件候选 `ab58092` 已推送并核验远程 SHA：固定 DAT 导出器、12 项新增单测及说明。Python CFD 全集 63/63 通过；真实 DAT 双次导出均退出 0，逐点核对 115275 点（46182 无效、69093 有效、5142 逆流），输出 2305784 bytes，SHA256 `03cae550724dc71b5e49c25043e0a1dc5dc10e68858d1dda01f4e66f71679de0`，字节一致。GPT 同族任务复查无 Critical/Important；一项非阻断建议：将真实输入已核对的“已有输出拒绝”补成准入后的自动回归。Task 2 可见烟流继续执行；这不是浏览器或 Qt 验收。
 
+REQ-032 Task 2 软件候选 `4b0a8a8` 已形成：独立离线 Canvas 查看器、掩码安全双线性/RK2、HTML 包装器和测试。Node 24.14.1 的 20/20、Python CFD 68/68 通过；真实 Chrome 155.0.8059.85 检查暂停/重置/倍率、无数据入口/真实文件导入/错误清空、减少动态效果、键盘焦点、桌面/窄屏及浏览器大字号，观察到运行异常 0、页面 HTTP 请求 0。尚在任务与最终同族开发复查，不能写为独立验收。
+
+本地可直接打开 `external-cfd/verification-req032/smoke-fastback-final.html`（SHA256 `fdc8871b18b3b755eed1e749de6b4ebb9156dc71f50fe0b58150f0545c854e7a`）；复现命令见 [mean-flow 说明](../tools/cfd/mean-flow.md)。真实数据、HTML 和截图均未提交。当前效果是局部二维短烟丝/示踪，默认 400 粒子；不是三维体积烟雾，Qt 风洞未改。自主设计补充：保存接受子步折线，避免帧起终点的直线穿过缺测区；有界增加内存和绘制工作。桌面 Z 轴标题间距、Canvas 标签随文字放大的适配还可完善，交最终复查定级。
+
 ## 2026-10-22：REQ-031 离线 CFD / 风洞资料包执行授权
 
 vehicle-lead 根据用户“按照你的建议继续工作”，批准 [REQ-031](requirements/REQ-031.md) 的 S1 七份固定 CSV 离线提取、来源绑定、缺失记录和软件反例测试，按 [DES-026 实施计划](design/DES-026-implementation-plan.md) 的 Task 1–3 顺序执行。仅使用已核实的 Python 3.12.6 标准库，在 `codex/cfd-integration-design-20261022` 隔离分支实施；本记录是工程范围授权，不是完成或科学验收结论。

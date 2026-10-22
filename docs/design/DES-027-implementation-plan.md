@@ -42,7 +42,7 @@
 
 **Files:** Create `tools/cfd/smoke_flow.js`, `tools/cfd/smoke_viewer.html`, `tools/cfd/smoke_viewer.js`, `tools/cfd/smoke_preview.py`, `tools/cfd/tests/test_smoke_flow.cjs`, `tools/cfd/tests/test_smoke_preview.py`; update `tools/cfd/mean-flow.md`。
 
-**Interfaces:** consumes Task 1 flow.json。`SmokeFlow.validatePackage(value) -> field`、`sample(field,x,z) -> {u,w}|null`、`advance(field,{x,z},dt) -> {point,elapsed,reason}`；导出 CommonJS + 浏览器 global（无 module file:// CORS）。field 保留已验证网格，可添加 minSpacing/maxSpeed/validCells 缓存；缓存只构建一次。包装器 `bundle(flow_path: Path, output_path: Path) -> Path`，CLI 按 DES-027。
+**Interfaces:** consumes Task 1 flow.json。`SmokeFlow.validatePackage(value) -> field`、`sample(field,x,z) -> {u,w}|null`、`advance(field,{x,z},dt) -> {point,elapsed,reason,path}`；path 最多 128 个被接受子步的终点，UI 沿该折线写尾迹，不用帧起终点的弦跨洞。导出 CommonJS + 浏览器 global（无 module file:// CORS）。field 保留已验证网格，可添加 minSpacing/maxSpeed/validCells 缓存；缓存只构建一次。包装器 `bundle(flow_path: Path, output_path: Path) -> Path`，CLI 按 DES-027。
 
 - [ ] Step 1: 写 Node node:test 解析场夹具（仅测试中 `assumed`，validator 元数据用登记身份模拟，不作为 measured evidence）；uniform `u=2,w=0`：从 (0.2,0.5) dt=0.1 到 (0.4,0.5)，reverse 对应到 (0,0.5)，stagnation 保持；linear `u=x,w=0` dt=0.1 的 RK2 手算值 0.221 从 x=0.2（单元足够大，单子步）；非均匀网格双线性插值字面结果；任意无效角返回 null、斜穿 mask 停止、域外停止、步预算实际 elapsed、NaN/Inf/坏长度/假状态/source/超大尺寸拒绝。测试 point/elapsed 使用明确浮点容差，仅软件测试。
 - [ ] Step 2: 包装器先写恶意 `</script>` JSON 字符串不能逸出 data script、输出已有不改、超大/坏 JSON 不创建输出的 unittest；运行定向命令取得 RED。
