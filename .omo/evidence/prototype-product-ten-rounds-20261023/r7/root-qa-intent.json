@@ -1,0 +1,20 @@
+{
+  "purpose": "Predeclared root real-native R7 QA; all input provenance assumed and uncalibrated.",
+  "schema_status": "Uses writer-declared optional sensitivities syntax; if implementation spelling changes, revise and rehash before execution, never retrofit a completed study.",
+  "candidate_order": "Baseline candidates intentionally last; explicit baseline_level reference controls selection.",
+  "checks": [
+    "Six actual legacy combustion coast cases with two matched families and baseline/low/high input points.",
+    "Family low_drag has mass deltas -200/+200 kg; high_drag -100/+100 kg despite shared low/high labels.",
+    "Independently read raw CSV to compute absolute speed deltas and dimensioned quotients, ranks and any observed reversals; native result need not reverse.",
+    "Run help, bad selector and recoverable missing baseline CSV copy; no solver launch from sensitivity analysis.",
+    "Original study tree byte/directory snapshots unchanged by analysis; replay budget preserved.",
+    "Separately inspect hand-authored crossing, zero perturbation and overflow regressions; no replay tolerance used as numerical uncertainty."
+  ],
+  "limits": {
+    "cases": 6,
+    "native_maximum": 12,
+    "wall_seconds": 120
+  },
+  "scientific_status": "unvalidated",
+  "independent_review": "not_independently_reviewed"
+}

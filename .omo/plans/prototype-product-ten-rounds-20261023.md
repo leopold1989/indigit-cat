@@ -119,10 +119,10 @@ Interfaces: `compare --study DIR`; deterministic fronts per scenario/comparison 
 Files: sensitivity.py, tests/design_study/test_sensitivity.py; directly related definition/schema/planning validation, CLI/templates.
 Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`. It selects an unambiguous pre-run declaration of baseline level and matched design-family/perturbation-level candidate IDs, bound to the frozen study identity. It analyzes actual predeclared candidate perturbations already in the study; it never starts unbudgeted new runs. Existing definitions without sensitivity declarations remain valid with unchanged canonical identities, but cannot claim undeclared ranking stability.
 
-- [ ] Freeze minimal explicit sensitivity declarations, validate complete matched families and within-family one-parameter invariance, and reject missing/ambiguous baseline or post-run inferred mappings. No first/middle/label heuristic.
-- [ ] RED one-variable invariance, zero perturbation, failed point and hand-constructed ranking-flip tests.
-- [ ] Implement differences/units and meaningful nonzero-input difference quotient. Only tested local points are described; numerical-noise ambiguity is retained and no confidence interval invented.
-- [ ] Run baseline/low/high study through C++ and sensitivity command; ensure every point has case/column/hash evidence. Review, commit `feat(study): analyze controlled parameter sensitivity`, push. Evidence r7/.
+- [x] Freeze minimal explicit sensitivity declarations, validate complete matched families and within-family one-parameter invariance, and reject missing/ambiguous baseline or post-run inferred mappings. No first/middle/label heuristic.
+- [x] RED one-variable invariance, zero perturbation, failed point and hand-constructed ranking-flip tests.
+- [x] Implement differences/units and meaningful nonzero-input difference quotient. Only tested local points are described; numerical-noise ambiguity is retained and no confidence interval invented.
+- [x] Run baseline/low/high study through C++ and sensitivity command; ensure every point has case/column/hash evidence. Review, commit `feat(study): analyze controlled parameter sensitivity`, push. Evidence r7/. Deliveredf0ad9d4;117Python/19targeted,12fresh native cases, independent CSV arithmetic and missing-baseline behavior matched; same-family review approved, remote verified. No scientific/robustness acceptance.
 
 ### Task 8: Offline review report
 
