@@ -188,3 +188,22 @@ host/heartbeat/科学参照研究不属于本单元；科学状态 unvalidated�
 `experiments/mcp-lab-qa/g004-c1/20261020T105910Z/HANDOFF.md`。
 这是本地 fixture 工程单元；现有 live backend 继续拒绝。原10100 health/login 非推理元数据
 不能证明原认证 broker/workspace/云端计量兼容；完整真实 Response 协议形状留待 C2 定向核验。
+
+## TASK-007 测试分层与干净机器封闭
+
+依赖声明入口 `tests/mcp_lab/dependencies.py`：命名依赖 `vehicle_cli`（`build/vehicle_cli.exe`）、
+`codex_cli`（LOCALAPPDATA 下固定 Codex CLI）与按路径的 `archive`（experiments 历史原件）。
+缺依赖只在文件/可执行件/原件确实不存在时以 `unittest.SkipTest` 跳过并写 NOT-RUN 原因；存在但
+非普通文件抛 AssertionError；存在但 hash/version 不符不跳过，由测试自身拒绝断言失败。测试库
+import 不因缺历史文件报错。
+
+两个入口（项目隔离 Python，LOCALAPPDATA 仅子进程指向不存在目录）：
+
+- `python tests/mcp_lab/pure_suite.py`：显式纯逻辑清单 `PURE_MODULES`，不含 native/Codex/archive
+  依赖；本轮 206/206、0 skip、exit 0。出现任何 skip 即非零并打印原因，不把缺依赖 skip 计作纯
+  逻辑通过。
+- `python -m unittest discover -s . -t .`：完整发现缺依赖 skip 分列，其余可跑测试不失败；
+  本轮 366 项、155 skip、0 failure/error、exit 0。
+
+缺依赖 skip 原因随测试输出（vehicle_cli absent / codex_cli missing / archived original absent /
+LOCALAPPDATA not set）；存在但身份不符、协议回归、资源清理失败仍按原断言失败，不转成 skip。

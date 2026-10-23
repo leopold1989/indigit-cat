@@ -9,6 +9,7 @@ from tools.mcp_lab import model_isolation
 from tools.mcp_lab.doctor import codex_cli_probe
 from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.files import sha256
+from dependencies import CODEX_CLI, requires
 
 
 class CodexCliIdentityTests(unittest.TestCase):
@@ -27,6 +28,7 @@ class CodexCliIdentityTests(unittest.TestCase):
         path.write_text(json.dumps(self._identity(**overrides)), encoding='utf-8')
         return path
 
+    @requires(CODEX_CLI)
     def test_fixed_cli_resolves_registered_exe_and_hash(self):
         path, identity = model_isolation.fixed_cli()
         self.assertTrue(path.is_file())
@@ -40,12 +42,14 @@ class CodexCliIdentityTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 'dependency_missing')
         self.assertIn('missing', caught.exception.message)
 
+    @requires(CODEX_CLI)
     def test_wrong_hash_rejected_by_probe(self):
         with self.assertRaises(LabError) as caught:
             codex_cli_probe(self._write_identity(sha256='0' * 64))
         self.assertEqual(caught.exception.code, 'dependency_missing')
         self.assertIn('hash changed', caught.exception.message)
 
+    @requires(CODEX_CLI)
     def test_wrong_version_rejected_by_probe(self):
         with self.assertRaises(LabError) as caught:
             codex_cli_probe(self._write_identity(versionOutput='codex-cli 0.0.0'))

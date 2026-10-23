@@ -14,9 +14,11 @@ from tools.mcp_lab.runtime_store import job, release
 from tools.mcp_lab.schema_build import CHECKS
 from tools.mcp_lab.store import Store
 from tools.mcp_lab.store_types import uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class RunnerRelativePathTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_relative_campaign_path_solver_writes_csv_and_exits_zero(self):
         commands = Commands(workspace(self))
         config, _ = create(commands)

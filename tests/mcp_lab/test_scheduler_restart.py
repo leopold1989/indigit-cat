@@ -8,9 +8,11 @@ from support import workspace
 from tools.mcp_lab.batch_state import begin, checkpoint, end
 from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.store_types import uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class RestartTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_restart_each_checkpoint_preserves_completed_work(self):
         root = workspace(self)
         for index, stage in enumerate(('freeze', 'propose-A', 'challenge-B', 'sealed',
@@ -35,6 +37,7 @@ class RestartTests(unittest.TestCase):
                 if before['attempts'] == 2:
                     self.assertEqual(before['attempts'], after['attempts'])
 
+    @requires(VEHICLE_CLI)
     def test_unknown_call_and_stale_fence_do_not_reissue(self):
         commands = Commands(workspace(self))
         config, store = create(commands)

@@ -8,9 +8,11 @@ from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.host_verify import arguments
 from tools.mcp_lab.live_launch import environment
 from tools.mcp_lab.native_rpc import NativeRpc
+from dependencies import CODEX_CLI, requires
 
 
 class HostProbeTests(unittest.TestCase):
+    @requires(CODEX_CLI)
     def test_fixed_no_turn_control_probe_retains_safe_rejected_method_diagnostic(self):
         root = workspace(self)
         argv, identity = arguments()

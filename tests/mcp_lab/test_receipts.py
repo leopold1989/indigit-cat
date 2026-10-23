@@ -17,9 +17,11 @@ from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.files import seal, sha256
 from tools.mcp_lab.native_process import run_managed
 from tools.mcp_lab.process_identity import process_identity
+from dependencies import VEHICLE_CLI, requires
 
 
 class ReceiptTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_job_member_image_unknown_keeps_real_identity_and_strict_root(self):
         root = workspace(self)
         kernel = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -54,6 +56,7 @@ class ReceiptTests(unittest.TestCase):
                             and item['exitConfirmed'] for item in result['controlledIdentities']))
         self.assertEqual(result['activeAfterCleanup'], 0)
 
+    @requires(VEHICLE_CLI)
     def test_native_complete_requires_final_exit_confirmation(self):
         root = workspace(self)
         candidate = Candidate.capture()
@@ -120,6 +123,7 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(json.loads((control / 'memory.stdout').read_bytes()),
                          {'allocatedBytes': 128 * 1024 * 1024, 'allocationRefused': False})
 
+    @requires(VEHICLE_CLI)
     def test_existing_output_and_sealed_artifact_are_never_overwritten(self):
         root = workspace(self)
         path = root / 'help.stdout'

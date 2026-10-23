@@ -12,6 +12,7 @@ from tools.mcp_lab.guard_evidence import freeze_inputs
 from tools.mcp_lab.native_process import run_managed
 from tools.mcp_lab.runtime_store import release
 from tools.mcp_lab.store import uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class GuardHttpTests(unittest.TestCase):
@@ -26,6 +27,7 @@ class GuardHttpTests(unittest.TestCase):
         self.assertEqual(secret['transport']['releasedBodyBytes'], 0)
         self.assertFalse(secret['rejectedBodyArchived'])
 
+    @requires(VEHICLE_CLI)
     def run_case(self, mode):
         root, store, campaign = prepared(SimpleNamespace(id=lambda: self.id() + '.' + mode, addCleanup=self.addCleanup))
         lease = store.acquire('batch', campaign, uid(), uid())

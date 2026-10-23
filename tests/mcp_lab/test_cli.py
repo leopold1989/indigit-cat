@@ -17,6 +17,7 @@ from tools.mcp_lab.files import sha256
 from tools.mcp_lab.qa import Evidence
 from tools.mcp_lab.store import Store
 from tools.mcp_lab.store_types import uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class CliTests(unittest.TestCase):
@@ -24,6 +25,7 @@ class CliTests(unittest.TestCase):
         return commands.run('campaign', 'create', '--from', str(ROOT / 'tools/mcp_lab/examples/fixture-campaign.json'),
                             '--name', 'isolated CLI software QA, NOT scientific evidence', '--json')
 
+    @requires(VEHICLE_CLI)
     def test_local_approval_run_pending_and_bounded_replay(self):
         root = workspace(self)
         commands = Commands(root)
@@ -77,6 +79,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(facts, {'integrity': 'ok', 'running': 0, 'ownedLeases': 0, 'modelCalls': 0})
         (root / 'database-cleanup.json').write_bytes(canonical(facts))
 
+    @requires(VEHICLE_CLI)
     def test_foreground_cli_real_http_and_single_backend(self):
         root = workspace(self)
         commands = Commands(root)

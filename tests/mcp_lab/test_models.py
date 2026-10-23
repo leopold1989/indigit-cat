@@ -10,6 +10,7 @@ from tools.mcp_lab.model_contracts import parse_output
 from tools.mcp_lab.model_context import generation_context, assessment_context
 from tools.mcp_lab.model_routes import verify_route
 from tools.mcp_lab.model_adapter import FixtureAdapter
+from dependencies import CODEX_CLI, requires
 
 
 class ModelContractTests(unittest.TestCase):
@@ -133,6 +134,7 @@ class ModelLedgerTests(unittest.TestCase):
 
 
 class ModelProcessTests(unittest.TestCase):
+    @requires(CODEX_CLI)
     def test_budget_or_identity_real_cli_loopback_complete_usage_unavailable(self):
         from model_probe_support import probe
         root, store, campaign_id = prepared(self)
@@ -156,6 +158,7 @@ class ModelProcessTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM leases WHERE ownerId IS NOT NULL').fetchone()[0], 0)
         self.assertEqual(store.status(campaign_id)['status'], 'ready')
 
+    @requires(CODEX_CLI)
     def test_budget_or_identity_real_cli_partial_unknown_no_resend(self):
         from model_probe_support import probe
         root, store, campaign_id = prepared(self)
@@ -179,6 +182,7 @@ class ModelProcessTests(unittest.TestCase):
 
 
 class ModelAdversarialTests(unittest.TestCase):
+    @requires(CODEX_CLI)
     def test_budget_or_identity_unadvertised_shell_is_rejected_without_execution(self):
         from model_probe_support import probe
         root, store, campaign_id = prepared(self)
@@ -196,6 +200,7 @@ class ModelAdversarialTests(unittest.TestCase):
             self.assertEqual(request['toolCount'], None if request['rootToolCount'] is None or request['nestedToolCount'] is None
                              else request['rootToolCount'] + request['nestedToolCount'])
 
+    @requires(CODEX_CLI)
     def test_budget_or_identity_hidden_patch_handler_blocks_live_even_without_write(self):
         from model_probe_support import probe
         root, store, campaign_id = prepared(self)
@@ -214,6 +219,7 @@ class ModelAdversarialTests(unittest.TestCase):
             self.assertEqual(request['toolCount'], None if request['rootToolCount'] is None or request['nestedToolCount'] is None
                              else request['rootToolCount'] + request['nestedToolCount'])
 
+    @requires(CODEX_CLI)
     def test_budget_or_identity_native_metadata_trace_preserves_unknown_provider(self):
         from model_probe_support import probe
         root, store, campaign_id = prepared(self)
@@ -307,6 +313,7 @@ class ModelOutputBoundaryTests(unittest.TestCase):
 
 
 class ModelRetryAndAliasTests(unittest.TestCase):
+    @requires(CODEX_CLI)
     def test_budget_or_identity_http_failure_has_one_request_and_no_retry(self):
         from model_probe_support import probe
         root,store,campaign_id=prepared(self)
@@ -316,6 +323,7 @@ class ModelRetryAndAliasTests(unittest.TestCase):
         self.assertTrue(result['portClosed'])
         self.assertEqual(result['native']['activeAfterCleanup'],0)
 
+    @requires(CODEX_CLI)
     def test_fixture_deepseek_alias_reaches_only_loopback_without_identity_promotion(self):
         from model_probe_support import probe
         root,store,campaign_id=prepared(self)

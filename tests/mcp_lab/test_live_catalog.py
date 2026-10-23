@@ -13,9 +13,12 @@ from tools.mcp_lab.files import sha256
 from tools.mcp_lab.guard_catalog import REGISTRATIONS, derive, verify
 from tools.mcp_lab.model_isolation import role_directory
 from tools.mcp_lab.store_types import uid
+from dependencies import requires_archive
 
 
 class LiveCatalogTests(unittest.TestCase):
+    @requires_archive('experiments/mcp-lab-qa/g004-c2/writer01a15909-01/catalog-drift-01/catalog.current.json')
+    @requires_archive('experiments/mcp-lab-qa/g004-c2/writer01a15909-01/catalog-drift-01/catalog.previous.json')
     def test_finite_registrations_bind_actual_original_and_reject_cross_call_switch_and_forgery(self):
         root = workspace(self)
         archived = ROOT / 'experiments/mcp-lab-qa/g004-c2/writer01a15909-01/catalog-drift-01'

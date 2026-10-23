@@ -6,9 +6,11 @@ from support import workspace
 from tools.mcp_lab.candidate import ROOT
 from tools.mcp_lab.guard_evidence import freeze_inputs
 from tools.mcp_lab.native_process import run_managed
+from dependencies import VEHICLE_CLI, requires
 
 
 class OriginalMetadataTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_original_gateway_health_and_login_metadata_without_generation(self):
         root = workspace(self)
         freeze_inputs(root)

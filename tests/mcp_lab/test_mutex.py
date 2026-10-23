@@ -15,6 +15,7 @@ from tools.mcp_lab.service import Backend
 from tools.mcp_lab.store import Store
 from tools.mcp_lab.store_types import uid
 from tools.mcp_lab.windows_security import ServiceMutex
+from dependencies import VEHICLE_CLI, requires
 
 
 def save(root, name, facts):
@@ -126,6 +127,7 @@ class MutexTests(unittest.TestCase):
         self.assertIn(win32con.WAIT_ABANDONED, observed)
         self.assertEqual(released['result'], 'acquired')
 
+    @requires(VEHICLE_CLI)
     def test_same_thread_two_campaign_backends_refuse_second_worker(self):
         root = workspace(self)
         candidate = Candidate.capture()

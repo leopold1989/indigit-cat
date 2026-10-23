@@ -10,10 +10,12 @@ from support import workspace
 from tools.mcp_lab.batch_state import begin, end
 from tools.mcp_lab.contracts import canonical
 from tools.mcp_lab.store import Store
+from dependencies import VEHICLE_CLI, require, requires
 
 
 class ScheduleLocalTests(unittest.TestCase):
     def setUp(self):
+        require(self, VEHICLE_CLI)
         self.commands = Commands(workspace(self))
         self.config, self.store = create(self.commands)
         with self.store.connect() as db:
@@ -24,6 +26,7 @@ class ScheduleLocalTests(unittest.TestCase):
         epoch = gate._latest(self.store, self.campaign_id, 'schedule_epoch')
         return gate._slot_key(epoch)
 
+    @requires(VEHICLE_CLI)
     def test_prepare_query_pause_resume_uninstall_local_gate(self):
         prepared = self.commands.run('schedule', 'prepare', '--campaign', self.config,
             '--interval-minutes', '30', '--json')
@@ -51,6 +54,7 @@ class ScheduleLocalTests(unittest.TestCase):
         self.assertFalse(uninstalled['error']['diagnostic']['gate']['enabled'])
         self.assertEqual(counts(self.store), before)
 
+    @requires(VEHICLE_CLI)
     def test_tick_skips_already_claimed_slot_without_new_work(self):
         self.commands.run('schedule', 'prepare', '--campaign', self.config, '--json')
         with self.store.connect(transaction=True) as db:
@@ -64,6 +68,7 @@ class ScheduleLocalTests(unittest.TestCase):
         self.assertEqual(skipped['reason'], 'schedule_slot_already_claimed')
         self.assertEqual(counts(self.store), before)
 
+    @requires(VEHICLE_CLI)
     def test_tick_competes_with_held_batch_lease_single_winner(self):
         self.commands.run('schedule', 'prepare', '--campaign', self.config, '--json')
         payload = {'backend': 'fixture', 'maxCases': 20, 'maxBatches': 1, 'trigger': 'manual', 'configHash': None}
@@ -76,6 +81,7 @@ class ScheduleLocalTests(unittest.TestCase):
         self.assertEqual(counts(self.store), before)
         end(self.store, lease, 'completed')
 
+    @requires(VEHICLE_CLI)
     def test_stopped_campaign_and_resume_are_not_auto_resumed(self):
         self.commands.run('schedule', 'prepare', '--campaign', self.config, '--json')
         self.commands.run('stop', '--campaign', self.config, '--scope', 'campaign', '--wait-s', '10', '--json')
@@ -87,6 +93,7 @@ class ScheduleLocalTests(unittest.TestCase):
         resumed = self.commands.run('schedule', 'resume', '--campaign', self.config, '--json', expected=6)
         self.assertEqual(resumed['error']['code'], 'paused')
 
+    @requires(VEHICLE_CLI)
     def test_third_model_disabled_is_enforced(self):
         self.commands.run('schedule', 'prepare', '--campaign', self.config, '--json')
         altered = json.loads((Path(self.config).parent / 'campaign.json').read_bytes())
@@ -98,6 +105,7 @@ class ScheduleLocalTests(unittest.TestCase):
                 gate.tick(self.store, self.campaign_id, 'fixture')
             self.assertEqual(caught.exception.code, 'isolation_failed')
 
+    @requires(VEHICLE_CLI)
     def test_accept_receipt_rejects_malformed_and_hash_mismatch(self):
         prepared = self.commands.run('schedule', 'prepare', '--campaign', self.config, '--json')
         missing = self.commands.root / 'receipt-missing.json'
@@ -113,6 +121,7 @@ class ScheduleLocalTests(unittest.TestCase):
             '--receipt', str(mismatched), '--json', expected=6)
         self.assertEqual(clash['error']['code'], 'identity_mismatch')
 
+    @requires(VEHICLE_CLI)
     def test_accept_receipt_stores_valid_fixture_receipt_as_fixture(self):
         prepared = self.commands.run('schedule', 'prepare', '--campaign', self.config, '--json')
         receipt = self.commands.root / 'receipt-fixture.json'

@@ -12,6 +12,7 @@ from tools.mcp_lab.guard_scan import EarlyScan
 from tools.mcp_lab.guard_schema import event_schema, validate
 from tools.mcp_lab.guard_sse import parse_sse
 from tools.mcp_lab.guard_wire import digest, strict
+from dependencies import requires_archive
 
 
 ORIGINAL = ROOT / 'experiments/mcp-lab/33408d89-3312-4340-b351-f8edefdb7af8/batches/preflight/8a85e831fe4d8539734a806c7ec2a348bfc8de8d9e6d51b3b4710ecb63b91989/A/native/provider-rejected-event-00003.sse'
@@ -32,6 +33,7 @@ def lifecycle():
 
 
 class ResponseE01Tests(unittest.TestCase):
+    @requires_archive('experiments/mcp-lab/33408d89-3312-4340-b351-f8edefdb7af8/batches/preflight/8a85e831fe4d8539734a806c7ec2a348bfc8de8d9e6d51b3b4710ecb63b91989/A/native/provider-rejected-event-00003.sse')
     def test_actual_created_original_passes_shape_without_changing_bytes_or_claiming_completion(self):
         # Given the exact retained rejected event, not a reconstructed provider response.
         root = workspace(self)
