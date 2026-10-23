@@ -346,6 +346,37 @@ numerical_robustness始终undetermined：精确记录并列与局部差分不等
 native replay的1e-6是复现验收，不是解误差/参数不确定度界，不能充当敏感度噪声阈值。
 保留not_checked/unvalidated/未经独立复核；只描述已测试点，不作概率、全局稳定性或科学验收保证。
 
+## 当前报告数据快照（R8A，非报告导出）
+
+```python
+from pathlib import Path
+from tools.design_study.report_snapshot import compose_report_snapshot
+
+snapshot = compose_report_snapshot(Path("existing study"))
+```
+
+这是库级、不可变的`longitudinal-design-report-snapshot-1`数据组合，不是HTML/JSON报告命令。
+没有新增CLI、文件发布、样式或浏览器能力，完整R8仍未完成。返回包含冻结definition/plan、
+同一个fresh StudyIndex及其SHA256、R5 Evaluation、R6 Comparison、每个已声明R7分析和
+typed provenance/statuses。目标/比较组/objective/敏感度缺省状态显式保留，不补默认可行性。
+各节只由这一份CaseRecord集合计算，不拼接独立reread的现成结果或cached section。
+
+CSV/hash不符、未知已消费schema或无效native语义拒绝整个snapshot；合法missing/partial/
+failed记录仍可描述为incomplete/unknown，不填值或提升目标、前沿、差商。组合结束重新
+校验定义字节、来源元数据及完整索引；第二次读取仅核对等于原索引，变化时拒绝而不替换某节。
+这不是对恶意文件系统的事务锁或未签名原件的外部真实性证明。
+
+完整snapshot的确定性JSON数据表示限制16MiB，沿用definition256KiB、metadata16MiB、
+manifest1MiB及冻结研究磁盘/CSV预算。它不创建/封存/修改档案，不启动solver或消费replay。
+execution、integrity、numerical_reproduction、scientific_validation、independent_review和
+commercial分列；商业状态为not_assessed，没有商业批准输入或由工程成功推断批准的入口。
+未验证replay文件不提升not_checked，科学状态保持unvalidated。
+
+Metric.row是零起始数据行（初始化行为0），不是物理CSV行号。provenance中的source_root/
+build_directory/solver等历史字符串只是文本，不会访问对应旧路径、激活URL或执行命令。
+库保留外来文本原意，不作HTML转义；未来renderer仍须独立落实转义、有界独占输出与本地链接
+合同及实际Vessel QA。JSON/library验证不能替代这些未完成的UI/浏览器要求。
+
 ## 受控双动力模板
 
 `template --name NAME --output NEW_JSON` 提供四个 `controlled-template-v1` 示例：
