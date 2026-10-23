@@ -1,0 +1,298 @@
+{
+  "schema": "longitudinal-design-study-1",
+  "study_id": "legacy-ev-v1",
+  "title": "legacy-ev controlled-template-v1 / assumed, unvalidated teaching inputs",
+  "model": "legacy",
+  "powertrain": "electric",
+  "baseline": {
+    "mass-kg": {
+      "value": 1600,
+      "unit": "kg",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        1000,
+        2000
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "wheel-radius-m": {
+      "value": 0.31,
+      "unit": "m",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0.3,
+        0.4
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "drag-area-m2": {
+      "value": 0.65,
+      "unit": "m^2",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "rolling-coefficient": {
+      "value": 0.012,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0,
+        0.02
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "friction-coefficient": {
+      "value": 0.9,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0.1,
+        1
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "air-density-kg-m3": {
+      "value": 1.225,
+      "unit": "kg/m^3",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        1,
+        1.3
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "initial-speed": {
+      "value": 0,
+      "unit": "m/s",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0,
+        30
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "duration": {
+      "value": 2,
+      "unit": "s",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0.01,
+        10
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "step-s": {
+      "value": 0.01,
+      "unit": "s",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0.0001,
+        0.01
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "throttle": {
+      "value": 0.7,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "brake": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "wind": {
+      "value": 0,
+      "unit": "m/s",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        -10,
+        10
+      ],
+      "calibration_status": "unvalidated"
+    },
+    "road-grade": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+      "range": [
+        -0.3,
+        0.3
+      ],
+      "calibration_status": "unvalidated"
+    }
+  },
+  "candidates": [
+    {
+      "id": "base",
+      "label": "Assumed baseline",
+      "overrides": {}
+    },
+    {
+      "id": "light",
+      "label": "Assumed mass reduction only",
+      "overrides": {
+        "mass-kg": {
+          "value": 1400,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "unvalidated"
+        }
+      }
+    },
+    {
+      "id": "low_drag",
+      "label": "Assumed CdA reduction only",
+      "overrides": {
+        "drag-area-m2": {
+          "value": 0.55,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "unvalidated"
+        }
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "acceleration",
+      "label": "Assumed flat straight acceleration",
+      "overrides": {}
+    },
+    {
+      "id": "braking",
+      "label": "Assumed flat straight friction braking, no regeneration",
+      "overrides": {
+        "initial-speed": {
+          "value": 20,
+          "unit": "m/s",
+          "source": "assumed",
+          "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+          "range": [
+            0,
+            30
+          ],
+          "calibration_status": "unvalidated"
+        },
+        "throttle": {
+          "value": 0,
+          "unit": "1",
+          "source": "assumed",
+          "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "unvalidated"
+        },
+        "brake": {
+          "value": 0.5,
+          "unit": "1",
+          "source": "assumed",
+          "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "unvalidated"
+        }
+      }
+    },
+    {
+      "id": "uphill",
+      "label": "Assumed constant rise/run 0.05 straight acceleration",
+      "overrides": {
+        "road-grade": {
+          "value": 0.05,
+          "unit": "1",
+          "source": "assumed",
+          "reference": "tools/design_study/examples/legacy-ev.json; controlled-template-v1; synthetic assumption, not real-car data; native defaults bound by plan model_version",
+          "range": [
+            -0.3,
+            0.3
+          ],
+          "calibration_status": "unvalidated"
+        }
+      }
+    }
+  ],
+  "comparison_groups": [
+    {
+      "id": "mass",
+      "candidate_ids": [
+        "base",
+        "light"
+      ],
+      "scenario_ids": [
+        "acceleration",
+        "braking",
+        "uphill"
+      ],
+      "varied_parameters": [
+        "mass-kg"
+      ]
+    },
+    {
+      "id": "drag",
+      "candidate_ids": [
+        "base",
+        "low_drag"
+      ],
+      "scenario_ids": [
+        "acceleration",
+        "braking",
+        "uphill"
+      ],
+      "varied_parameters": [
+        "drag-area-m2"
+      ]
+    }
+  ],
+  "targets": [],
+  "objectives": [],
+  "limits": {
+    "max_cases": 9,
+    "max_invocations": 18,
+    "case_timeout_s": 10,
+    "total_timeout_s": 180,
+    "max_csv_bytes": 1048576,
+    "max_disk_bytes": 16777216
+  }
+}
