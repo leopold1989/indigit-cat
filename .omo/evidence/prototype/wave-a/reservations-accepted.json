@@ -1,0 +1,23 @@
+{
+  "schema": "prototype-reservation-acceptance-1",
+  "at": "2026-10-23T08:52:13.667Z",
+  "accepted_by": "root/vehicle-lead",
+  "allocation": ".omo/evidence/prototype/wave-a/allocation.json",
+  "basis": "task1 independent confirmed; remote/main0065ea7; exact paths absent/no competing untracked numbered docs",
+  "accepted_symbols": "All12 mappings; preserve original historical proposal",
+  "release": [
+    {
+      "task": 2,
+      "path": "docs/requirements/REQ-038.md"
+    },
+    {
+      "task": 3,
+      "path": "docs/evidence/EVD-030.md"
+    },
+    {
+      "task": 4,
+      "path": "docs/evidence/EVD-031.md"
+    }
+  ],
+  "condition": "Author rechecks own path before creation; later reservations rechecked at dispatch; not filesystem locks."
+}

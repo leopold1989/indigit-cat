@@ -195,7 +195,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA failure: 针对 T3CO/FASTSim 版本组合和缺项目许可的 HolisticPowertrain 必须给出 no-go；README自述验证与本地验证分列。 Evidence: E/task-3/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): pin prototype reference projects
 
-- [ ] 4. 最低组件数据与来源家族
+- [x] 4. 最低组件数据与来源家族
   - Recommended task executor category: deep-high
   - Owner: twin-validation-pm；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-4, GAP-6, GAP-8
@@ -207,6 +207,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: RD EVD.sources；选一份现有资料从原件→条目→可用域追溯，独立列出 calibration/holdout 家族交集应为空。 Evidence: E/task-4/happy。
   - QA failure: 把同一原始试验不同导出格式放两集合，必须判泄漏；缺惯量不能填0；未获分发依据的原件不进Git。 Evidence: E/task-4/failure；附独立verdict与cleanup。
   - Commit: Y; docs(evidence): catalog prototype data gaps
+  - Verified delivery: EVD-031及E/task-4/adversarial-review.json，confirmed。五份hash和同源导出泄漏/null反例独立复现；仅文档来源审计，真实calibration/holdout仍空，科学未验证/未经跨家族复核。
 
 - [ ] 5. 一般布置与联合求解设计
   - Recommended task executor category: ultrabrain

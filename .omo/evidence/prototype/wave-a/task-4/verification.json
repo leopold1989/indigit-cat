@@ -1,0 +1,47 @@
+{
+  "schema": "prototype-task-verification-1",
+  "task": 4,
+  "source": "docs/evidence/EVD-031.md",
+  "source_sha256": "5c255056fa937770385f4fdf20ee62fa1ee8be10510127749816f3fc3004831f",
+  "author": "prototype_source_fallback (GPT drafting, not cross-family gate)",
+  "candidate": "0065ea75b6c18137502c20537447528aad4449d7",
+  "verdict": "DoneClaim awaiting independent document verification",
+  "surface": "Tracked source trace + in-memory split negative check + QA-by-read",
+  "runs": [
+    {
+      "command": "cd /c/Users/leiwu/.codex/worktrees/72c1/indigit-cat && /c/Python312/python.exe - <<'PY'\nimport json, hashlib, pathlib, subprocess\np=pathlib.Path('tests/data/dynamic-d1.json'); b=p.read_bytes(); d=json.loads(b)\nassert subprocess.run(['git','ls-files','--error-unmatch',str(p)],capture_output=True).returncode==0\nassert hashlib.sha256(b).hexdigest()=='e1b4ec4ff2463cd09829bcf2afb0202ae69a8b47c916affad325f09f481e1f06'\ns=d['mechanicalMap']['source']; assert s['provenance']=='assumed' and s['dataIdentity']=='d1-mechanical'\nassert d['mechanicalMap']['speedAxisRadS']==[140,210]\nassert d['mechanicalMap']['controlAxis']==[0,0.8]\nassert d['mechanicalMap']['temperatureK']==[330,365]\nprint('TRACE_PASS tracked=true sha256='+hashlib.sha256(b).hexdigest()+' source=d1-mechanical domain=140..210rad/s,0..0.8control,330..365K assumed_only=true')\ncalibration=set(); holdout=set(); assert not calibration & holdout\nprint('ADMITTED_SPLIT_PASS calibration=[] holdout=[] intersection=[] scientific_holdout=false')\nexports=[{'file':'trial-001.csv','family':'synthetic-leakage-fixture','trial':'trial-001'},{'file':'trial-001.dat','family':'synthetic-leakage-fixture','trial':'trial-001'}]\nkeys=lambda rows: {(x['family'],x['trial']) for x in rows}\nleak=keys(exports[:1]) & keys(exports[1:]); assert leak=={('synthetic-leakage-fixture','trial-001')}\nprint('LEAK_REJECT_PASS csv_dat_intersection='+repr(sorted(leak)))\nassert 'sprungInertiaAtCgKgM2' not in d['chassis'] and 'price' not in d\ninertia=d['chassis'].get('sprungInertiaAtCgKgM2'); price=d.get('price'); assert inertia is None and price is None\nprint('MISSING_PASS complete_inertia=null price=null no_zero_fill=true')\nassert not subprocess.check_output(['git','diff','--cached','--name-only']).strip()\nprint('NO_SOURCE_STAGE_PASS staged_paths=[]')\nPY",
+      "exitCode": 0,
+      "stdout": "TRACE_PASS tracked=true sha256=e1b4ec4ff2463cd09829bcf2afb0202ae69a8b47c916affad325f09f481e1f06 source=d1-mechanical domain=140..210rad/s,0..0.8control,330..365K assumed_only=true\nADMITTED_SPLIT_PASS calibration=[] holdout=[] intersection=[] scientific_holdout=false\nLEAK_REJECT_PASS csv_dat_intersection=[('synthetic-leakage-fixture', 'trial-001')]\nMISSING_PASS complete_inertia=null price=null no_zero_fill=true\nNO_SOURCE_STAGE_PASS staged_paths=[]\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    {
+      "command": "git status --short && git diff --check && git diff --cached --name-only && test -s docs/evidence/EVD-031.md && sha256sum docs/evidence/EVD-031.md && git diff --no-index --check /dev/null docs/evidence/EVD-031.md",
+      "workdir": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/",
+      "initialExit": 3,
+      "initialFinding": "extra EOF blank line in EVD031",
+      "repair": "apply_patch removed only trailing blank line, source/leak QA fully rerun exit0",
+      "finalExit": 1,
+      "finalNote": "Only new-file no-index difference and LF->CRLF warning, no whitespace diagnostic; not product format PASS",
+      "status": "?? docs/evidence/EVD-031.md; ?? docs/requirements/REQ-038.md",
+      "stagedPaths": []
+    }
+  ],
+  "adversarial_classes": {
+    "malformed_input": "Missing full inertia and price remain null, no zero fill; CSV/DAT same trial split rejected",
+    "stale_state": "Pinned source bytes/hash and candidate; historical expected hashes not actual",
+    "dirty_worktree": "Only EVD031 authored; sibling REQ038 preserved; index empty",
+    "misleading_success_output": "Real sourceQA0, initial whitespace3/finalnoindex1 distinguished; not solver/scientific validation",
+    "prompt_injection": "N/A no external document execution",
+    "cancel_resume": "N/A no runtime session",
+    "hung_commands": "N/A bounded reads returned",
+    "flaky_tests": "N/A no product tests",
+    "repeated_interruptions": "N/A no interrupt state machine"
+  },
+  "limitations": [
+    "No admitted real calibration or holdout",
+    "Assumed fixture only",
+    "No raw Mean Results read",
+    "Engineering runtime NOT-RUN; science unvalidated; cross-family unreviewed; commercial unproven"
+  ]
+}

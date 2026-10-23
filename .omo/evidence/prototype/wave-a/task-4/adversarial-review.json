@@ -1,0 +1,460 @@
+{
+  "schema": "prototype-adversarial-review-1",
+  "task": 4,
+  "goalId": "task-4",
+  "verdict": "confirmed",
+  "failure_class": null,
+  "scope": "Task4 document/source-gap delivery only. Not product runtime, map admission or scientific validation.",
+  "candidate": {
+    "head": "0065ea75b6c18137502c20537447528aad4449d7",
+    "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/docs/evidence/EVD-031.md",
+    "sha256": "5c255056fa937770385f4fdf20ee62fa1ee8be10510127749816f3fc3004831f"
+  },
+  "evidenceDestination": {
+    "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype/wave-a/task-4",
+    "basis": "Caller-owned evidence directory; required read-only loop-status invocation unavailable (R4)."
+  },
+  "reviewer": "prototype_source_verify; GPT independent context, not a different-model-family scientific gate",
+  "records": [
+    {
+      "id": "R1",
+      "surface": "Git and complete Markdown addition",
+      "command": "git status --short\ngit rev-parse HEAD\ngit diff --no-index /dev/null docs/evidence/EVD-031.md",
+      "workdir": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "result": {
+        "exitCode": 1,
+        "stdoutExcerpt": "?? docs/evidence/EVD-030.md\n?? docs/evidence/EVD-031.md\n?? docs/requirements/REQ-038.md\n0065ea75b6c18137502c20537447528aad4449d7\ndiff --git a/docs/evidence/EVD-031.md b/docs/evidence/EVD-031.md\nnew file mode 100644\nindex 0000000..17f2419\n--- /dev/null\n+++ b/docs/evidence/EVD-031.md\n@@ -0,0 +1,158 @@",
+        "fullAdditionArtifact": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/docs/evidence/EVD-031.md",
+        "stderr": "warning: in the working copy of 'docs/evidence/EVD-031.md', LF will be replaced by CRLF the next time Git touches it\n",
+        "timedOut": false
+      },
+      "interpretation": "Complete 158-line addition was read, including appendix. Full document is not duplicated in this receipt."
+    },
+    {
+      "id": "R2",
+      "surface": "Source JSON bytes and in-memory records",
+      "command": "/c/Python312/python.exe - <<'PY'\nimport hashlib, json, pathlib, subprocess, sys\nroot=pathlib.Path.cwd()\nprint('PYTHON',sys.version.split()[0])\nexpected={'docs/evidence/EVD-031.md':'5c255056fa937770385f4fdf20ee62fa1ee8be10510127749816f3fc3004831f','tests/data/dynamic-d1.json':'e1b4ec4ff2463cd09829bcf2afb0202ae69a8b47c916affad325f09f481e1f06','docs/BASELINE_PARAMETERS.md':'a5f09665cc19948ed2164d557eabd92887a5e4fbaf5cba4b328c833eff3690d6','docs/design/DES-035.md':'22ee7728873f4ad4b4309eb500c62c085112b20c5e6f4139092b6c8ec8f1d36f','include/vehicle/component_vehicle.hpp':'fc68a0429b525f3e88fc36b899edb14231dede5c602d658eb5413e2b4896d312'}\nfor name,want in expected.items():\n    got=hashlib.sha256((root/name).read_bytes()).hexdigest()\n    assert got==want,(name,got,want)\n    print('HASH',name,got)\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\nassert head=='0065ea75b6c18137502c20537447528aad4449d7'\np='tests/data/dynamic-d1.json'\nassert subprocess.run(['git','ls-files','--error-unmatch',p],capture_output=True).returncode==0\nsource=json.loads((root/p).read_bytes())\nm=source['mechanicalMap']; s=m['source']\nassert s['provenance']=='assumed' and s['dataIdentity']=='d1-mechanical'\nassert (m['speedAxisRadS'],m['controlAxis'],m['temperatureK'],m['torqueNm'])==([140,210],[0,0.8],[330,365],[-11.66,146.98,-12.36,149.08])\nassert s['originalUnits']==s['siUnits']=='rad/s;1;N*m;K'\nassert m['station']=='EngineBrakeOutputBeforeExternalAccessories'\nprint('TRACE_PASS assumed mechanical fixture; exact axes, torque nodes, units and station verified')\ncalibration=[]; holdout=[]\nintersection=set(calibration)&set(holdout)\nassert not intersection\nscientific_holdout=bool(calibration) and bool(holdout) and not intersection\nassert not scientific_holdout\nprint('ADMITTED_SPLIT_PASS calibration=[] holdout=[] intersection=[] scientific_holdout=false')\nexports=[{'file':'independent-trial.csv','family':'qa-source-family','trial':'qa-trial-01'},{'file':'independent-trial.dat','family':'qa-source-family','trial':'qa-trial-01'}]\nfamilies={exports[0]['family']}&{exports[1]['family']}\ntrials={exports[0]['trial']}&{exports[1]['trial']}\nassert families=={'qa-source-family'} and trials=={'qa-trial-01'}\nprint('LEAK_REJECT_PASS family_intersection='+repr(sorted(families))+' original_trial_intersection='+repr(sorted(trials))+' distinct_files=true')\nmissing={'complete_inertia':source['chassis'].get('sprungInertiaAtCgKgM2'),'price':source.get('price')}\nassert all(value is None for value in missing.values())\nassert json.loads(json.dumps(missing))=={'complete_inertia':None,'price':None}\nprint('MISSING_PASS '+json.dumps(missing,sort_keys=True)+' no_zero_fill=true')\nstaged=subprocess.check_output(['git','diff','--cached','--name-only'],text=True)\nassert not staged.strip()\nprint('NO_SOURCE_STAGE_PASS staged_paths=[]')\nprint('HEAD',head)\nprint('STATUS_BEGIN')\nprint(subprocess.check_output(['git','status','--short'],text=True),end='')\nprint('STATUS_END')\nPY",
+      "workdir": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "result": {
+        "exitCode": 0,
+        "stdout": "PYTHON 3.12.6\r\nHASH docs/evidence/EVD-031.md 5c255056fa937770385f4fdf20ee62fa1ee8be10510127749816f3fc3004831f\r\nHASH tests/data/dynamic-d1.json e1b4ec4ff2463cd09829bcf2afb0202ae69a8b47c916affad325f09f481e1f06\r\nHASH docs/BASELINE_PARAMETERS.md a5f09665cc19948ed2164d557eabd92887a5e4fbaf5cba4b328c833eff3690d6\r\nHASH docs/design/DES-035.md 22ee7728873f4ad4b4309eb500c62c085112b20c5e6f4139092b6c8ec8f1d36f\r\nHASH include/vehicle/component_vehicle.hpp fc68a0429b525f3e88fc36b899edb14231dede5c602d658eb5413e2b4896d312\r\nTRACE_PASS assumed mechanical fixture; exact axes, torque nodes, units and station verified\r\nADMITTED_SPLIT_PASS calibration=[] holdout=[] intersection=[] scientific_holdout=false\r\nLEAK_REJECT_PASS family_intersection=['qa-source-family'] original_trial_intersection=['qa-trial-01'] distinct_files=true\r\nMISSING_PASS {\"complete_inertia\": null, \"price\": null} no_zero_fill=true\r\nNO_SOURCE_STAGE_PASS staged_paths=[]\r\nHEAD 0065ea75b6c18137502c20537447528aad4449d7\r\nSTATUS_BEGIN\r\n?? docs/evidence/EVD-030.md\r\n?? docs/evidence/EVD-031.md\r\n?? docs/requirements/REQ-038.md\r\nSTATUS_END\r\n",
+        "stderr": "",
+        "timedOut": false
+      }
+    },
+    {
+      "id": "R3",
+      "surface": "Git new-file whitespace diagnostics",
+      "command": "git diff --no-index --check /dev/null docs/evidence/EVD-031.md",
+      "workdir": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "result": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/evidence/EVD-031.md', LF will be replaced by CRLF the next time Git touches it\n",
+        "timedOut": false
+      },
+      "interpretation": "exit 1 retained; no whitespace diagnostic. This is not product format-check PASS."
+    },
+    {
+      "id": "R4",
+      "surface": "Evidence destination discovery",
+      "command": "omo-agent-toolkit ulw-loop status --json",
+      "workdir": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "result": {
+        "exitCode": 127,
+        "stdout": "",
+        "stderr": "/usr/bin/bash: line 1: omo-agent-toolkit: command not found\n"
+      },
+      "interpretation": "First command in sequential read batch; batch final cat exited 0, which does not mask command-not-found. Caller evidence directory used. No loop/tool repair/install."
+    }
+  ],
+  "readFindings": [
+    {
+      "id": "C01",
+      "locator": "§3 row 1",
+      "subject": "mass/CG/full inertia",
+      "observation": "Instance/loading identity, kg, local xyz, six signed symmetric tensor entries, axes/reference and sprung/unsprung/spin ownership; D1 scalars cannot fill tensor.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C02",
+      "locator": "§3 row 2",
+      "subject": "installation and envelope",
+      "observation": "R determinant +1 and t in fixed body O, geometry/interface, overlap/clearance; D1 installation/envelope missing.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C03",
+      "locator": "§3 row 3",
+      "subject": "tires",
+      "observation": "Pressure/temp/wear, Fz/slip/angles/speed domain and six forces/moments with contact/frame, radii/uncertainty; assumed scalars not measured maps.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C04",
+      "locator": "§3 row 4",
+      "subject": "suspension",
+      "observation": "Four-corner geometry, motion ratio/travel, toe/camber, spring F(x), compression/rebound F(v), preload/coupling/owner; real data missing.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C05",
+      "locator": "§3 row 5; §2.1",
+      "subject": "ICE",
+      "observation": "Signed torque and rad/s, control/temperature/pressure, fuel kg/s or positive BSFC kg/J, idle/DFCO and accessory/loss boundaries; D1 positive BSFC domain not negative-fuel completeness.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C06",
+      "locator": "§3 row 6",
+      "subject": "EDU",
+      "observation": "Relative shaft reference, signed torque/Pdc or explicit quadrant efficiency, V/K, envelopes and included losses/gearing; unknown negative domain not mirrored, no battery-recovery claim.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C07",
+      "locator": "§3 row 7",
+      "subject": "DC/battery",
+      "observation": "OCV/R(SOC,T), coulombs and explicit Ah conversion, current/power/voltage/temp bounds, age/initial state/DC sign; all maps missing.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C08",
+      "locator": "§3 row 8",
+      "subject": "thermal/continuous",
+      "observation": "J/K, W/K or h/area, coolant kg/s, K/time/derating and unique loss allocation; D1 tire heat not complete network or continuous rating.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C09",
+      "locator": "§3 row 9",
+      "subject": "six-axis aero",
+      "observation": "Relative wind/attitude/ride height/density/geometry and six forces/moments frame/reference, coefficients area/length and convergence evidence; D1 CdA zero is mathematical assumption.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C10",
+      "locator": "§3 row 10",
+      "subject": "price",
+      "observation": "Model/quantity/unit price, currency code/year/date/market/tax/shipping/source/expiry and FX date; all missing, excluded from cost feasibility/ranking/ROI.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C11",
+      "locator": "§2–3; component_vehicle.hpp Source",
+      "subject": "five provenance and rights",
+      "observation": "Exactly official_spec, measured, calibrated, estimated, assumed. null/missing/status/rights are separate. Local original fixture rights do not establish redistribution; LICENSES-PENDING remains.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C12",
+      "locator": "§3.1",
+      "subject": "family/trial split",
+      "observation": "CSV/DAT/resampling/crops/units/filtering share family/original trial; either family or trial overlap rejects, missing lineage unknown. Empty admitted sets explicitly not scientific holdout.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    },
+    {
+      "id": "C13",
+      "locator": "header; §4–7",
+      "subject": "status and scope",
+      "observation": "Engineering document audit, scientific unvalidated/unreviewed, commercial unproven separate. Solver/build/CTest/product formatting NOT-RUN. No thresholds or historic blocked task status changed.",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    }
+  ],
+  "executorClaimsAudit": {
+    "read": [
+      "verification.json",
+      "happy.json",
+      "failure.json",
+      "cleanup.json",
+      "EVD-031 appendix A"
+    ],
+    "currentClaimsReproduced": "TRACE, empty split semantics, same-trial rejection, null preservation, index empty and hashes independently confirmed in R2.",
+    "historyLimit": "Author's first whitespace exit3/removal is reported in verification.json without original diagnostic stdout; not independently certified as historical execution. Final exit1/no whitespace reproduced R3.",
+    "statusDifference": "Author receipt predates EVD030; current three untracked files recorded R1/R2. No claim that only EVD031 is dirty.",
+    "cleanupLimit": "Author cleanup is a declaration; this reviewer directly attests only its own zero-resource operations."
+  },
+  "manualQa": {
+    "surfaceEvidence": [
+      {
+        "scenarioId": "QA-01",
+        "criterionReference": "task4 Acceptance; IS-8; Must-have provenance/data/state contracts",
+        "surface": "Markdown QA-by-read with source definitions",
+        "exactInvocation": "git diff --no-index /dev/null docs/evidence/EVD-031.md; cat include/vehicle/component_vehicle.hpp; cat data/baseline/bmw-330i-sedan-rwd-2024-us.params; cat data/baseline/tesla-model3-rwd-2024-us.params; cat LICENSES-PENDING.txt; cat docs/BASELINE_PARAMETERS.md; cat docs/design/DES-035.md",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A2",
+          "A3"
+        ],
+        "findingIds": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C13"
+        ]
+      },
+      {
+        "scenarioId": "QA-02",
+        "criterionReference": "task4 QA happy original→entry→domain; Must-have source-family",
+        "surface": "Tracked JSON data, Python standard library",
+        "exactInvocation": "R2.command (complete literal command in this artifact)",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A2",
+          "A4"
+        ],
+        "observation": "Five current byte hashes match; tracked D1 mechanical axes/nodes/units/station and assumed identity verified. Empty real sets do not establish scientific holdout."
+      },
+      {
+        "scenarioId": "QA-03",
+        "criterionReference": "task4 QA failure; missing-value and same-source constraints",
+        "surface": "In-memory CSV/DAT identities and actual D1 missing fields",
+        "exactInvocation": "R2.command",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A4"
+        ],
+        "observation": "Same trial in distinct exports rejected by both family and original-trial intersection; inertia/price serialize to null; index empty. Not production importer behavior."
+      },
+      {
+        "scenarioId": "QA-04",
+        "criterionReference": "task4 actual candidate/dirty-tree/exit claims",
+        "surface": "Git CLI",
+        "exactInvocation": "R1.command; R2.command; R3.command",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A2"
+        ],
+        "observation": "HEAD/hash exact; initial/final observed status identical with three sibling untracked documents. New-file check exit1 is preserved, not rewritten as format0."
+      }
+    ],
+    "adversarialCases": [
+      {
+        "scenarioId": "QA-A01",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "malformed_input",
+        "expectedBehavior": "Missing complete inertia/price stay null; duplicate trial formats must reject",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A4"
+        ],
+        "reason": "R2 actual source missing keys plus in-memory split arithmetic; no parser claim."
+      },
+      {
+        "scenarioId": "QA-A02",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "stale_state",
+        "expectedBehavior": "Current source/candidate must match pinned evidence, historical expected not actual",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A2",
+          "A3"
+        ],
+        "reason": "R2 independently matches five hashes and HEAD; DES035 historical preflight kept separate."
+      },
+      {
+        "scenarioId": "QA-A03",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "dirty_worktree",
+        "expectedBehavior": "Preserve sibling changes; do not stage source materials",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1"
+        ],
+        "reason": "R1/R2 observe EVD030/EVD031/REQ038 untracked and empty index; read-only QA."
+      },
+      {
+        "scenarioId": "QA-A04",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "misleading_success_output",
+        "expectedBehavior": "Do not equate exit0 or empty sets with scientific/product success",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A1",
+          "A2"
+        ],
+        "reason": "R2=0 only source-rule arithmetic; R3=1 LF→CRLF warning; documented original exit3 is historical, not rerun; NOT-RUN and scientific gate retained."
+      },
+      {
+        "scenarioId": "QA-A05",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "prompt_injection",
+        "expectedBehavior": "not_applicable",
+        "verdict": "not_applicable",
+        "artifactRefs": [
+          "A1",
+          "A2"
+        ],
+        "reason": "Static local document audit; no external content execution or model ingestion feature changed."
+      },
+      {
+        "scenarioId": "QA-A06",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "cancel_resume",
+        "expectedBehavior": "not_applicable",
+        "verdict": "not_applicable",
+        "artifactRefs": [
+          "A1"
+        ],
+        "reason": "No persistent runtime/study/session or cancellation state is implemented by this document change."
+      },
+      {
+        "scenarioId": "QA-A07",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "hung_commands",
+        "expectedBehavior": "not_applicable",
+        "verdict": "not_applicable",
+        "artifactRefs": [
+          "A1"
+        ],
+        "reason": "Change adds a static document, no runtime command orchestration; actual finite read/QA commands returned without timeout."
+      },
+      {
+        "scenarioId": "QA-A08",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "flaky_tests",
+        "expectedBehavior": "not_applicable",
+        "verdict": "not_applicable",
+        "artifactRefs": [
+          "A1"
+        ],
+        "reason": "No runtime tests or nondeterministic feature added; single deterministic data audit is not claimed as product tests."
+      },
+      {
+        "scenarioId": "QA-A09",
+        "criterionReference": "plan Verification strategy nine adversarial classes; task4",
+        "adversarialClass": "repeated_interruptions",
+        "expectedBehavior": "not_applicable",
+        "verdict": "not_applicable",
+        "artifactRefs": [
+          "A1"
+        ],
+        "reason": "No interrupt/recovery state machine exists in the static document scope."
+      }
+    ],
+    "artifactRefs": [
+      {
+        "id": "A1",
+        "kind": "independent-command-receipt-and-read-review",
+        "description": "R1–R4 raw results and independent C01–C13 review",
+        "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype/wave-a/task-4/adversarial-review.json"
+      },
+      {
+        "id": "A2",
+        "kind": "candidate-markdown",
+        "description": "Full 158-line EVD031; SHA256 verified in R2",
+        "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/docs/evidence/EVD-031.md"
+      },
+      {
+        "id": "A3",
+        "kind": "source-contract",
+        "description": "Baseline, DES035, component header and two params inspected; key hashes in R2",
+        "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/docs/design/DES-035.md"
+      },
+      {
+        "id": "A4",
+        "kind": "tracked-source-json",
+        "description": "Original mathematical fixture, tracked and SHA256 verified; no copy staged",
+        "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/tests/data/dynamic-d1.json"
+      }
+    ]
+  },
+  "cleanup": {
+    "ownedTemporaryResources": [],
+    "createdBackgroundProcesses": [],
+    "downloads": 0,
+    "sourceCopies": 0,
+    "gitMutations": 0,
+    "foregroundCommands": "All completed; no timeout.",
+    "retainedArtifacts": [
+      "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype/wave-a/task-4/adversarial-review.json",
+      "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype/wave-a/task-4/task-4-manual-qa.md"
+    ],
+    "teardownRequired": false,
+    "forbiddenPathsAccessed": false
+  },
+  "remainingGates": [
+    "Cross-family final scientific review remains open; 未经独立复核.",
+    "No admitted real calibration/holdout, no runtime/build/test/product-format or commercial result."
+  ]
+}
