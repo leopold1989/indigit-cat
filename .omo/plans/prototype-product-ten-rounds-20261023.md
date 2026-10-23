@@ -61,10 +61,10 @@ Files: create tools/design_study/{__init__,__main__,cli,definition,parameters,pl
 
 Interfaces: the three public core interfaces above; `validate --input FILE` emits study identity and valid status; `plan --input FILE` emits deterministic JSON to stdout and never executes a solver. Freeze documented schema and help before implementing the later rounds.
 
-- [ ] Write assertions for exactly four expanded cases and deterministic key-order identity; malformed/duplicate/missing/null required values, nonfinite/bool, out-of-domain and over-budget cases fail with typed paths. Capture meaningful RED before implementation.
-- [ ] Implement immutable parser, allowlisted SI option metadata, bounded expansion and CLI. Include study/case identities, fully expanded scalar options and estimated rows/invocations in output.
-- [ ] Run `PY -m unittest discover -s tests/design_study -p test_definition.py -v`; real `PY -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json` and `plan` twice must exit0 and yield four cases with identical identities. A supplied invalid-grade fixture must exit2 and create no solver outputs.
-- [ ] Review, commit `feat(study): add strict longitudinal study planning`, push branch. Evidence: .omo/evidence/prototype-product-ten-rounds-20261023/r1/.
+- [x] Write assertions for exactly four expanded cases and deterministic key-order identity; malformed/duplicate/missing/null required values, nonfinite/bool, out-of-domain and over-budget cases fail with typed paths. Capture meaningful RED before implementation.
+- [x] Implement immutable parser, allowlisted SI option metadata, bounded expansion and CLI. Include study/case identities, fully expanded scalar options and estimated rows/invocations in output.
+- [x] Run `PY -m unittest discover -s tests/design_study -p test_definition.py -v`; real `PY -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json` and `plan` twice must exit0 and yield four cases with identical identities. A supplied invalid-grade fixture must exit2 and create no solver outputs.
+- [x] Review, commit `feat(study): add strict longitudinal study planning`, push branch. Evidence: .omo/evidence/prototype-product-ten-rounds-20261023/r1/. Delivered7040e83; same-family development review only, independent/scientific gates unverified.
 
 ### Task 2: Controlled ICE/EV templates
 

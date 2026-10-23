@@ -11,9 +11,9 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 
 ## Todo ledger
 - [x] Synchronize main and preserve prior drafts/raw data.
-- [ ] Inspect component workflow and current build prerequisites.
-- [ ] Record one-month plan, acceptance and commercial hypotheses on task branch.
-- [ ] R1 Strict study definition and real validation CLI.
+- [x] Inspect component workflow and current build prerequisites.
+- [x] Record one-month plan, acceptance and commercial hypotheses on task branch.
+- [x] R1 Strict study definition and real validation CLI. DELIVERED:7040e83, root QA18/18 plus6/6 native, same-family task review approved, remote SHA verified. Scientific/independent acceptance remains unverified.
 - [ ] R2 Controlled ICE/EV scenario templates.
 - [ ] R3 Bounded native solver execution.
 - [ ] R4 Integrity/replay/result inspection.
@@ -38,6 +38,21 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 - Never retry deletion of old denied car-prototype-plan.QJY1H8 or ulw-car-prototype-plan.jTMdzy.md paths.
 
 ## Active delegates
-- product_flow_inventory: readonly source inventory.
-- build_inventory: readonly actual pinned tool availability.
-- month_requirements: sole writer docs/requirements/REQ-039.md (draft until lead approval).
+- product_flow_inventory/build_inventory: completed read-only inventories.
+- month_requirements: completed REQ-039, root/vehicle-lead engineering approval recorded; hash73b020ec7991d7fe688dc064f393ebb1364cedf1f6134a155600e8e4d936a1a9.
+- baseline_build: failed at startup, DeepSeek V4 Flash unsupported by account; root completed commands directly.
+- study_r1: completed Task1 at7040e83; root pushed. study_r1_review: same-family review completed, spec PASS/quality Approved; no findings.
+
+## Current-round evidence and resource notes
+- Root R1 QA is hash-bound to7040e83:18/18 Python tests,6/6 adjacent native tests, real validate/plan/invalid-grade and Ruff0. Artifacts r1/happy.json, failure.json, regression.json, root-qa.md. Native compiled baseline remains64b096e, not a claimed rebuild of Python changes.
+- Vessel0.1.200 is already running. Configured stdio proxy connected through its installed official MCP SDK; tools/list succeeded, connection closed. No user tabs, credentials or browsing history read. No browser process owned by this task. Use this configured Vessel route for R8; no new project dependency.
+- Task-brief script first ran from skill CWD and created a duplicate two-file scratch folder there; corrected by running absolute script from repository CWD. Exact owned duplicate folder verified and removed using native PowerShell; correct Task2 brief preserved. No old denied cleanup retried.
+- R1 implementer cache deletion was denied automatically; tools/design_study/__pycache__ and tests/design_study/__pycache__ remain ignored. Do not retry deletion through a different route. Test-owned temporary working directories were cleaned by their normal lifecycle.
+- R1 delivered engineering round1/10. See r1/delivery.json, code-review.md, cleanup.json and sentinel.json. Reviewer declined scientific independence, R2-R10, full native rebuild, strict type-checking and integration as outside R1; lead agrees with these scope boundaries, no claimed coverage omitted silently.
+- Concurrent origin/main09f2713 adds EVD-015 only. Main fast-forwarded to preserve it; task branch still based on eb65117 and will integrate current main at final delivery. No force push.
+
+## Checkpoints
+- eb65117cccd26dcff8b543092f3a426ed45cea07 contains month plan/business proposal, preserved REQ-038 and approved REQ-039. Pushed task branch and main; actual ls-remote matched both. These are planning artifacts, not product rounds.
+- Baseline64b096e compiled with pinned tools:113 build actions;266/266 CTest,67.81s; format-check0. See adjacent evidence directory baseline*.json. CLI hash a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d. No scientific or cross-family gate closed.
+- Existing main-checkout loop was extended through normal CLI: G002 records new authorization, split into G003–G012 for R1–R10; G002 steeringStatus=superseded. G003 attempt1 active,30 actual criteria frozen. G001 old cleanup remains blocked/unchanged. Do not create duplicate native goal; current one matches actual user scope.
+- First oversized CLI proposal argument failed shell quoting with no mutation; corrected using bounded per-round batches, all10 returned ok=true. No evidence state manually edited.
