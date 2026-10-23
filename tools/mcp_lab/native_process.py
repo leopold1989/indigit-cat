@@ -2,6 +2,7 @@ import os
 import time
 from collections.abc import Callable
 from pathlib import Path
+from stat import S_ISREG
 
 import pywintypes
 import win32api
@@ -53,16 +54,22 @@ def observe(job, identities: dict) -> None:
             raise
 
 
-def stored_bytes(root: Path) -> int:
+def _scan_bytes(root: Path) -> int:
     total = 0
     for path in root.rglob("*"):
-        try:
-            if path.is_file():
-                total += path.stat().st_size
-        except FileNotFoundError:
-            if path.name not in {"state.sqlite-wal", "state.sqlite-shm"}:
-                raise
+        st = path.stat()
+        if S_ISREG(st.st_mode):
+            total += st.st_size
     return total
+
+
+def stored_bytes(root: Path) -> int:
+    for _ in range(3):
+        try:
+            return _scan_bytes(root)
+        except FileNotFoundError:
+            continue
+    raise LabError('resource_exhausted', 'storage accounting scan did not settle across transient renames')
 
 
 def run_managed(argv: list[str], directory: Path, label: str, on_created: Callable[[JsonObject], None],
