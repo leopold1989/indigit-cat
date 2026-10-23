@@ -271,7 +271,7 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_dynamics\.(straight_oracle|small_slip_limit|yaw_moment|closed_energy|refinement)$'`。QA failure: `TC '^component_dynamics\.(domain_exit|rejected_stage_atomicity|nonfinite_force)$'`。Evidence: E/task-10/。
   - Commit: 是；`feat(dynamics): integrate coupled planar and wheel states`。
 
-- [ ] 31. 修正任务 10 设计/自检说明的两处非阻塞文字差异
+- [x] 31. 修正任务 10 设计/自检说明的两处非阻塞文字差异
   - Owner：physics-architect 修正 DES-034 §9.3 的 80 项余项索引；simulation-reviewer 跨家族复核；vehicle-lead 仅在 .omo 记录 CMake 行数勘误，保留原自检与日志。
   - 依赖：10 已交付；实现与冻结门槛不变。REV-066 §5 已核对测试采用有效保守界 `exp(x)*x^80/81!`，原设计的 `x^81/82!` 下标应修正；CMake 实际是 1 行替换加 5 行新增，共 6 行。
   - 验收：独立标准库核算正确尾界和原测试 1e-12 余项条件，DES 与已测测试一致；math/physics 门不放宽，不重写原始运行记录，不为该文字修正重复产品全套测试。
