@@ -428,7 +428,7 @@ function PY([string]$suite) {
   - 范围：最终工程允许保存的结论已有效，保留原预检时间/旧 SHA 为历史；把当前仍标“进行中/PRELIMINARY/WORKING”的标题与家族记录改为终审状态，明确 tests/tunnel_qt_test.cmake 未修改，当前交付112e350及冻结源/二进制分别绑定。
   - 验收：根会话核对实际 REV-069/DoneClaim/交付 SHA，diff仅文案，不更改证据数值、门、原始日志或最终科学未验证结论。纯文档措辞跳过代码实现、构建和产品重测，提交说明记录原因。
 
-- [ ] 30. 清理基线格式违规使固定 LLVM 格式门通过（集成门前补缺）
+- [x] 30. 清理基线格式违规使固定 LLVM 格式门通过（集成门前补缺）
   - 依赖：唯一代码写入者空闲；必须在任务 25 前完成。角色：cpp-implementer；范围仅 src/desktop.cpp 和 src/desktop_workbench.hpp 的 43 处既有格式违规，纯格式不改行为。
   - 证据：task1/task2/task3 format-check 原始 exit1，desktop.cpp40 + desktop_workbench.hpp3。
   - 验收：参考 LLVM23.1.3 format-check 实际 exit0；差异只涉及格式，未放宽门或禁用检查。使用已有直接 Qt 回归证实无行为变化，不新增镜像测试。
