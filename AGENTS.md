@@ -1,6 +1,6 @@
 # AGENTS.md — 多 agent 协同入口（Codex / Copilot CLI 通用）
 
-本文件是多 agent 协同的单一入口。项目契约以 `.github/copilot-instructions.md` 为准；本文件只规定**角色、写入范围、交接物和红线**。
+本文件是多 agent 协同的单一入口。项目契约以 `.github/copilot-instructions.md` 为准；本文件只规定**角色、写入范围、交接物和红线**。自 2026-10-23 起允许按文件范围并行实现；同一文件仍只能有一个写者。
 角色详细提示词见 `docs/agents/<角色>.md`；模型与推理强度见 `docs/MODEL_ROUTING.md`；战略见 `docs/STRATEGY.md`。
 
 ## 1. 红线（所有角色）
@@ -22,13 +22,23 @@
 | `twin-validation-pm` | 产品 | 常驻 | `docs/evidence/*`、`docs/BASELINE_PARAMETERS.md`、`docs/evidence/status-change-drafts/*` | 不改代码与模型；不直接改 `ACCEPTANCE_CONDITIONS.md` 状态 |
 | `ux-designer` | 产品 | **预留（阶段 C 启用）** | `docs/ux/*` | 启用前不得派发；必须使用支持图像输入的模型 |
 | `physics-architect` | 工程 | 常驻 | `docs/design/*` | 只读代码；不写代码 |
-| `cpp-implementer` | 工程 | 常驻，**同一时间只有一个** | `src/`、`include/`、`adapters/`、`tests/`、`CMakeLists.txt`、`tools/`，以及与改动直接相关的模型文档（`docs/LATERAL_MODEL.md`、`docs/PHYSICS_AERO_STATUS.md` 等） | 只接受有编号、带验收条件的需求或明确的修复任务 |
+| `cpp-implementer` | 工程 | 常驻，可并行多个（每个实例独占一个 worktree 和互不重叠的写入范围） | `src/`、`include/`、`adapters/`、`tests/`、`CMakeLists.txt`、`tools/`，以及与改动直接相关的模型文档（`docs/LATERAL_MODEL.md`、`docs/PHYSICS_AERO_STATUS.md` 等） | 只接受有编号、带验收条件的需求或明确的修复任务 |
 | `reference-researcher` | 工程 | 按需 | 无（交付物交给 `twin-validation-pm` 落盘） | 只读；不估算缺失值 |
 | `code-explorer` | 工程 | 按需 | 无 | 只读；不提方案 |
 | `simulation-reviewer` | 工程（独立把关 1） | 每个改动 | `docs/reviews/*`（或 PR 评论） | 只读；不修代码 |
 | `build-runner` | 工程 | 按需 | 构建目录、测量输出（不入库） | 只报告事实，不修复 |
 
 `docs/ACCEPTANCE_CONDITIONS.md` 和 `docs/PHYSICS_AERO_STATUS.md` 的状态列：由 `vehicle-lead` 根据 `twin-validation-pm` 的状态变更草案和证据卡落盘，不得无证据改状态。
+
+### 2.1 并行实现协议
+
+并行写代码是默认加速方式，但只在文件边界清楚时启用：
+
+1. 协调者在派发前登记每个实例的 worktree、分支、任务号、写入文件/目录和依赖；没有登记不得写入。
+2. 每个实例只写自己的范围；两个实例不得同时写同一文件、同一生成目录或同一中间产物。`CMakeLists.txt`、公共头文件、中央 schema、共享测试夹具和状态文档由指定实例串行修改。
+3. 每个实例从最新 main 创建独立分支；完成一个可独立验收的增量就提交并推送。集成者按依赖顺序合并，冲突由后合并者解决，不覆盖他人改动。
+4. 并行不改变验证门槛：每个增量仍跑自己的针对性测试；跨文件集成后跑受影响测试；最终跨家族复核仍按 §5 执行。
+5. 物理/数值核心、能量账本、记录兼容和冻结门槛变更仍优先交给 `gpt-6.1-sol` 或 `deepseek-v4-pro` high；`deepseek-v4-flash` 用于边界清楚的适配器、测试、文档、脚本和可独立验证的机械改动。
 
 ## 3. 交接物（只通过文件交接，不依赖对话记忆）
 

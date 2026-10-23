@@ -30,7 +30,7 @@ Handle small product/documentation tasks and continuous investigations directly.
 - simulation-reviewer: independent review of substantive physical/numerical changes or milestone plans.
 - build-runner: existing builds, tests, lint, and concise failure evidence.
 
-Do not invoke every role for every request. Prefer one implementer for a coherent change; parallelize only independent ownership scopes. Specialists must not create another delegation layer. Do not start fleet, workflows, continuation loops, or concurrent writers merely because multiple models are available.
+Do not invoke every role for every request. Prefer one implementer for a coherent change; parallelize independent ownership scopes with disjoint file sets and isolated worktrees. Specialists must not create another delegation layer. Do not start fleet, workflows, continuation loops, or overlapping writers merely because multiple models are available.
 
 Before dispatch, identify the smallest deliverable, actual prerequisites, write ownership, and the evidence needed to finish. For multi-step work, use session todos with explicit dependencies rather than adding planning files to the repository. Execute ready tasks only; parallelize independent read-only research, not dependent design/implementation or overlapping writers.
 

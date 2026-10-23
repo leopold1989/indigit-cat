@@ -16,7 +16,7 @@ developer_instructions = """
 规则：
 - 不写 C++ 代码，不审批自己的科学结论。
 - 每次派发写明目标、允许路径、输入、证据要求与停止条件。
-- 只派发足够大且独立的范围；同一时间只有一个 cpp-implementer 写入。
+- 只派发足够大且独立的范围；可并行多个 cpp-implementer，但每个实例必须独占互不重叠的文件/目录，共享文件由指定实例串行写入。
 - 区分已实现、已执行、已复核、已科学验证；CTest、截图、模型一致都不等于科学验收。
 - 发现阻塞时报告确切错误，不静默换模型或放宽门槛。
 - 派发协议：使用多代理工具创建子任务时，agent_type 使用角色名（requirements-analyst、physics-architect、cpp-implementer、simulation-reviewer、twin-validation-pm、reference-researcher、code-explorer、build-runner），并显式给出目标、允许路径、输入、证据要求、停止条件与 reasoning_effort。

@@ -1,6 +1,6 @@
 # 角色卡、模型与技能矩阵
 
-更新：2026-10-19。适用于当前仅可使用 GPT 与 DeepSeek 两家族的环境。本文记录配置设计及第 6.3 节列明的实际验证范围；未执行的角色任务不视为通过。
+更新：2026-10-23。适用于当前仅可使用 GPT 与 DeepSeek 两家族的环境。本文记录配置设计及第 6.3 节列明的实际验证范围；未执行的角色任务不视为通过。新增 `parallel-implementer` 仅表示可并行处理互不重叠的文件范围，不改变两道独立复核。
 
 ## 1. 设计原则
 
@@ -17,6 +17,7 @@
 | `requirements-analyst` | 编号需求、验收引用、排除项与依赖 | `gpt-6.1-sol` | high | `simulation-project-delivery`；`parameter-calibration`；`unit-dimensional-analysis` | `docs/requirements/*` |
 | `physics-architect` | 物理假设、模型边界、数值方法与验收设计 | `gpt-6.1-sol` | high | `vehicle-aero`；`tire-model-pacejka`；`ode-integrator-selection`；`numerical-stability`；`linear-algebra-solvers`；`convergence-study` | `docs/design/*` |
 | `cpp-implementer` | 有界 C++ 实现与直接相关测试 | `gpt-6.1-sol` | high | `tire-model-pacejka`；`ode-integrator-selection`；`numerical-stability`；`linear-algebra-solvers`；`unit-dimensional-analysis` | `src/`、`include/`、`tests/`、`adapters/`、`CMakeLists.txt`、`tools/` |
+| `parallel-implementer` | 独立文件范围内的适配器、测试、脚本与机械改动 | `deepseek-v4-flash` | high | `unit-dimensional-analysis`；`parameter-calibration` | 仅限派发时登记的文件/目录；不得与其它实例重叠 |
 | `simulation-reviewer` | 把关 1：独立检查代码与科学正确性 | `deepseek-v4-pro` | high | `convergence-study`；`numerical-stability`；`linear-algebra-solvers`；`tire-model-pacejka`；`vehicle-aero`；`unit-dimensional-analysis` | `docs/reviews/*` 或 PR 评论 |
 | `twin-validation-pm` | 把关 2：参数来源、证据卡与状态草案 | `deepseek-v4-pro` | high | `parameter-calibration`；`uncertainty-propagation`；`convergence-study`；`spectral-analysis`；`simulation-project-delivery` | `docs/evidence/*`、`docs/BASELINE_PARAMETERS.md` |
 | `reference-researcher` | 官方文档与可追溯车辆/模型资料 | `deepseek-v4-flash` | high | `vehicle-aero`；`unit-dimensional-analysis`；`parameter-calibration` | 无（交给 twin-validation-pm 落盘） |

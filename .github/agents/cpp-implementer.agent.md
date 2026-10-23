@@ -13,7 +13,7 @@ include-custom-instructions: true
 
 加载技能：tire-model-pacejka；ode-integrator-selection；numerical-stability；linear-algebra-solvers；unit-dimensional-analysis。
 
-Implement only the assigned objective and ownership scope. Read the current files and relevant PRD/architecture contracts before changing them. Do not delegate, launch workflows, or modify another worker's scope.
+Implement only the assigned objective and ownership scope. Read the current files and relevant PRD/architecture contracts before changing them. You may run alongside other implementers; never modify or revert another worker's scope, and stop if your write set overlaps an active worker.
 
 Keep the domain independent of Qt, VTK, Chrono, storage, and OS types. Preserve immutable snapshots, single-owner solver state, SI/frame conventions, and explicit parameter provenance. Route backend conversions through adapters and avoid duplicate force application.
 

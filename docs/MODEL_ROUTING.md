@@ -1,6 +1,6 @@
 # Agent 模型路由与配置边界
 
-更新：2026-10-18，仅整理现行说明；未变更模型、effort 或个人配置，未启动 CLI 验证派发。角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
+更新：2026-10-23，新增按文件范围并行的 `parallel-implementer` 路由；角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
 
 ## 1. 仓库声明的配置
 
@@ -25,6 +25,7 @@
 | `requirements-analyst` | `gpt-6.1-sol` | high |
 | `physics-architect` | `gpt-6.1-sol` | high |
 | `cpp-implementer` | `gpt-6.1-sol` | high |
+| `parallel-implementer` | `deepseek-v4-flash` | high |
 | `reference-researcher` | `deepseek-v4-flash` | high |
 | `code-explorer` | `deepseek-v4-flash` | low |
 | `simulation-reviewer` | `deepseek-v4-pro` | high |
@@ -36,6 +37,7 @@
 ## 3. 每次派发必须显式选择兼容 effort
 
 - 每次 task 都传 `reasoning_effort`，包括通用 agent 和带 `model` 覆盖的调用；不能依赖 profile 或父会话继承。
+- 并行实现不是角色替换：`parallel-implementer` 只处理登记过的独立文件范围；物理/数值核心仍由 `cpp-implementer` 或 `deepseek-v4-pro` high 负责。每个并行实例都必须声明 worktree、分支和互不重叠的写入范围。
 - 定位/命令用 low；当前 DeepSeek V4 Flash 资料研究用 high，需求/设计/实现/复核/证据用 high；委派只用目标模型支持的 low/medium/high，不传 xhigh/max。
 - 默认使用 profile 模型，不静默替换。模型不可用或 effort 被拒绝时，记录实际错误；有意换模须有当前入口的可用性/兼容性证据，显式传 `model` 和兼容 effort，并保持家族独立性。
 - 切换模型时同时核对 effort；旧日志支持列表不能保证当前入口兼容。显式兼容值仍被运行时覆盖时保留证据，不重复重试同一失败组合，也不省略 effort。
