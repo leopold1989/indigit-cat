@@ -230,4 +230,60 @@ REV-035只覆盖固定parent snapshot；本轮CLI/回执增量交独立delta复�
 LangGPT prompts、模型/live、宿主隔离与heartbeat仍未实现或not_run；后续heartbeat每30分钟
 一有限批次、第三模型disabled，不将内容草稿/入口假设计作运行证据。
 
+### TASK-008 新 CLI 身份与存储容量统计竞态修复（2026-10-23）
+
+`tools/mcp_lab` 的 TASK-008 增量：新固定原生 CLI 身份、缺失 exe 检查与存储容量统计扫描竞态修复，及 `test_processes.py` 崩溃夹具对 `create_suspended` 新增 `environment` 关键字的兼容。模型单家族（DeepSeek Pro/high），第三模型 disabled，`scientificStatus=unvalidated`。
+测量时 Candidate 4b139371391de96bc0c8864fb942f2d0cff899e98f2785f4c30a3d8ce899323b。
+最终跨家族复核待办：父线程独立测量不替代跨家族独立复核门（AGENTS.md 把关 1/2），本增量暂标单家族 unvalidated。
+
+新 CLI 身份（`tools/mcp_lab/codex-cli.json`）。旧 `0.163.0-alpha.10.2` / 相对路径
+`896a0166b774037a` / SHA256 `f6dbf48cb7…` 身份保留为历史证据，未覆盖：
+
+| 项 | 实测 |
+|---|---|
+| 相对路径 | `OpenAI/Codex/bin/a96ca4c1eee0cf35/codex.exe` |
+| 版本输出 | `codex-cli 0.163.0-alpha.11.1` |
+| SHA256 | `e757246b4de87359e660647fa9514955a0971ff6a30affdd8c145d1d5ece7b84` |
+
+实际 exe 存在且 hash/version 吻合（`doctor --offline` 的 `codexCli.status=pass`）。
+`model_isolation.fixed_cli()` 与 `doctor.codex_cli_probe()` 增加缺失 exe 检查，均抛
+`dependency_missing`；错误文本分别区分 missing / hash changed / version mismatch，避免 CLI
+不存在时错误 hash/version 测试假通过。固定 CLI 未知参数实测退出 2 拒绝
+（`task008-parent-cli-compat-01/unknown-option.process.json`，Job active0 / rootExitConfirmed=true）；
+`task008-parent-cli-compat-01/doctor.command.json` 仅证明离线 doctor exit0。
+
+存储容量统计竞态修复（`native_process.py`）：`stored_bytes` 原先用 `path.is_file()`，在 rglob
+枚举出 `.partial` 后发生 rename 时 `is_file` 内部吞掉 FileNotFoundError 返回 False，导致退出
+时最终检查确定性低估存储为 0。改为每项一次严格 `path.stat()` + `S_ISREG` 判定，缺失冒泡给
+有界重扫：最多 3 次 FileNotFoundError 重扫，仍不稳定抛 `resource_exhausted`（不返回低估数字）；
+`PermissionError` 等其它错误冒泡，不放宽账务与存储上限。
+
+测试兼容（`test_processes.py`）：`atomic_crash_owner` 的 `hard_crash` 原签名未接收
+`create_suspended` 新增的 `environment` 关键字，抛 TypeError 后 observer EOF、崩溃注入未触达；
+改为 `hard_crash(argv, directory, handles, job_handle, *, environment=None)` 并原样转发
+`environment=environment`，保留原挂起原子入 Job 后 `os._exit` 崩溃点与全部断言。fixtureSHA
+`f15daa1007c81a427c2c7f6e35a7e7a65d2745bd9b39e5660206fcad95f87923`。
+
+实测结果（父线程独立执行）：
+- 身份 5/5（0.965s）、存储 4/4（0.007s）exit0：`experiments/mcp-lab-qa/task008-parent-regression-01/`。
+- 22 项 native 两模式最终：普通 22/22（245.903s，`task008-parent-native-normal-01`）、
+  保留 22/22（260.123s，`task008-parent-native-preserved-01`），运行前后源码与 tests 稳定，均绑
+  定 Candidate `4b139…323b`。
+- 崩溃夹具定向补验：普通 + 保留各 1/1 exit0（`task008-parent-crash-fixture-01`）。
+- host-02 exit0（`task008-parent-host-02`，campaign `ad759e88-7ea4-4380-8579-068c78f6c0da`，
+  DB integrity ok / running0 / leases0 / modelCalls0，项目 config 原先不存在现已恢复不存在，
+  8765 closed；actualProtocolVersion 2026-07-28，receiptId `a02a874b-0800-4706-a22a-1924c489a561`）。
+  host-01（`task008-parent-host-01`）为旧候选历史。
+- 最终清理（`task008-parent-final-cleanup-01/audit.stdout`）：73 回执，170 身份
+  （166 absent、4 已复用非自有），活动自有 0，8765 closed。
+
+保留的 RED（修复动机，不被后续通过覆盖）：
+- rename RED（确定性低估 0）：`task008-parent-rename-red-01/rename-old-behavior.*`，旧行为确定性返回 0 而实际
+  应为 5000，expected exit1。
+- 保留证据模式原始 2 errors（`task008-local-01/native-preserved.*`）：FileNotFoundError
+  （扫描中 `.partial` 被 rename 时抛错），不是低估 0；低估 0 是上面独立的确定性 rename RED。
+- 20 项受影响进程/协议回归：原批次 19 pass + 1 旧夹具不兼容
+  （`task008-parent-affected-01/affected-20.stderr`，非运行时存储修复失败）；定向修复后仅重跑该
+  单用例普通+保留各 1/1，不伪称整组 20 重跑。
+
 每次补：日期、任务/用途/原因、旧版、新固定版、来源及安装命令、项目路径、许可、状态（待安装/已安装/已验证/已集成）、版本输出、验证命令和退出码。保留当前失败和身份差异，不用历史成功覆盖。许可标签参考 tools/versions.json；发行再单独核对再分发权，不下载或提交厂家 CAD。
