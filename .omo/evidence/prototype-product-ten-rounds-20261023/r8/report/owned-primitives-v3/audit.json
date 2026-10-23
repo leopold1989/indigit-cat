@@ -1,0 +1,771 @@
+{
+  "receipt": "receipt.json",
+  "checks": [
+    {
+      "id": "browser-run-completed",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "id": "cleanup",
+      "pass": true,
+      "observed": {
+        "browserClosed": true,
+        "profileRemoved": true
+      }
+    },
+    {
+      "id": "source-unchanged",
+      "pass": true,
+      "observed": "28abd6f3c0109e6aa6dfe28a08bc79b8c31098de0c5901c0889873d783c229b4"
+    },
+    {
+      "id": "no-browser-exceptions",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "offline-no-network",
+      "pass": true,
+      "observed": [
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html",
+          "type": "Document"
+        }
+      ]
+    },
+    {
+      "id": "phone-light:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "pageWidth": 390
+      }
+    },
+    {
+      "id": "phone-light:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "phone-light:mobile-metrics",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3,
+        "touch": 5
+      }
+    },
+    {
+      "id": "phone-light:font-size",
+      "pass": true,
+      "observed": {
+        "body": "17px",
+        "secondary": "15px"
+      }
+    },
+    {
+      "id": "phone-light:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "phone-light:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "phone-light:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "phone-light:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "phone-light:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "phone-light:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "phone-light:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "phone-light:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "phone-dark:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "pageWidth": 390
+      }
+    },
+    {
+      "id": "phone-dark:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "phone-dark:mobile-metrics",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3,
+        "touch": 5
+      }
+    },
+    {
+      "id": "phone-dark:font-size",
+      "pass": true,
+      "observed": {
+        "body": "17px",
+        "secondary": "15px"
+      }
+    },
+    {
+      "id": "phone-dark:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "phone-dark:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 13.224544011970183
+    },
+    {
+      "id": "phone-dark:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 8.763477456806097
+    },
+    {
+      "id": "phone-dark:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 10.49498765085208
+    },
+    {
+      "id": "phone-dark:contrast:--link:--panel",
+      "pass": true,
+      "observed": 9.269952938552507
+    },
+    {
+      "id": "phone-dark:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.957511126419658
+    },
+    {
+      "id": "phone-dark:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 7.6056958334075055
+    },
+    {
+      "id": "phone-dark:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 10.66497937701912
+    },
+    {
+      "id": "desktop-light:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "desktop-light:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "desktop-light:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "desktop-light:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "desktop-light:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "desktop-light:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "desktop-light:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "desktop-light:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "desktop-light:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "desktop-light:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "desktop-dark:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "desktop-dark:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "desktop-dark:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "desktop-dark:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 13.224544011970183
+    },
+    {
+      "id": "desktop-dark:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 8.763477456806097
+    },
+    {
+      "id": "desktop-dark:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 10.49498765085208
+    },
+    {
+      "id": "desktop-dark:contrast:--link:--panel",
+      "pass": true,
+      "observed": 9.269952938552507
+    },
+    {
+      "id": "desktop-dark:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.957511126419658
+    },
+    {
+      "id": "desktop-dark:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 7.6056958334075055
+    },
+    {
+      "id": "desktop-dark:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 10.66497937701912
+    },
+    {
+      "id": "wide-light:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1920,
+        "pageWidth": 1905
+      }
+    },
+    {
+      "id": "wide-light:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "wide-light:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "wide-light:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "wide-light:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "wide-light:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "wide-light:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "wide-light:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "wide-light:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "wide-light:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "wide-dark:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1920,
+        "pageWidth": 1905
+      }
+    },
+    {
+      "id": "wide-dark:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "wide-dark:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "wide-dark:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 13.224544011970183
+    },
+    {
+      "id": "wide-dark:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 8.763477456806097
+    },
+    {
+      "id": "wide-dark:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 10.49498765085208
+    },
+    {
+      "id": "wide-dark:contrast:--link:--panel",
+      "pass": true,
+      "observed": 9.269952938552507
+    },
+    {
+      "id": "wide-dark:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.957511126419658
+    },
+    {
+      "id": "wide-dark:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 7.6056958334075055
+    },
+    {
+      "id": "wide-dark:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 10.66497937701912
+    },
+    {
+      "id": "reduced-motion-keyboard:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "reduced-motion-keyboard:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "reduced-motion-keyboard:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "phone-light-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5c59dd6373e4eacaec4bbe468d8cb0d874bcfd32ebd6dba9080988156827316d",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "4b78dfc7a5a3e8ae3e912c1059bfd7a1a3cdc35943b080332949034067f7a587",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "85aa4ff0d78a004322650131fef7d03beed79c6f8fe04f0ed10ce58eaaf613f2",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "7b8b0b73a67dc61e47f09c42adf584d6505e2578e598a2686ff6b05b2b74f235",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "desktop-light-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "0e0c47296e42f674ca03fb4cd82a9abf8559daa2d9939dbba60e1b0d79db55cb",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "06f20a6bc5f3481ac95c758e7ce6e3b2e028a4a2de175210fd430cebf49982e1",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "ea24bd3fb87ea0dd891fa4420682556a28a7aa9c3cc530ddbad5ef8b9a2575df",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "a965ff233e88c34649b85b24445fccb19e6070e0ba4581b4eae66c559127e6a0",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "wide-light-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "77b78dfcd77fb679facd387aa5d3fa5d14f28fb61aa75a3df57cbbdfbf9f5532",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "cedcf24f43c27cf68b8955e6a437c17648eea55cf59713ae07f9ac19d1910d74",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "0bc22c045bfee51a9c278aa18d9f0062d0570383940e7974a2a58fd45c597f3f",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "a96073a72ec2afa0278246728d83e24b5a3274960186a8d23f516a693e385a42",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "keyboard-first-focus:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "cf9a8fa069bae1c9847d693efe794e55f364fb4ef665db5e0974ceb35b64a27a",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "summary-focus:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "51e30605b8db956a1c12431be40c6e91e8c79996e19a7602dcae2608cf817719",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "summary-open:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "a00182d16df4ccd8b34c5fb976638891ec7bac31b07b630b569b95e3fbf450f4",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "phone-touch-disclosure:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "3ccec06c9438bec9db26150adc8b0d7897a64aff106342dfd492997b5ca8e4c0",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-horizontal-keyboard:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "8bc501476168d66f1b42c47d2ada7ea9dc08d0c17aaf66a779c28442067eaa7f",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "large-text-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "6ca143ca99394af0a8f1ab172f9ddd946eca99c2c818a7f2c5c5240bdea352be",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "keyboard-visible-focus",
+      "pass": true,
+      "observed": [
+        {
+          "tag": "DIV",
+          "text": "软件状态夹具（不是 native 记录）对象状态证据正常 / defaultcompleteSHA-2560123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefCJK / external text<script>alert(",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "implementer-primitive-source 中文.csv",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "展开来源详情 / summary",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": true
+        }
+      ]
+    },
+    {
+      "id": "keyboard-disclosure",
+      "pass": true,
+      "observed": {
+        "opened": true,
+        "closed": true
+      }
+    },
+    {
+      "id": "touch-disclosure",
+      "pass": true,
+      "observed": true
+    },
+    {
+      "id": "keyboard-horizontal-scroll",
+      "pass": true,
+      "observed": {
+        "name": "软件状态夹具（不是 native 记录）",
+        "before": 0,
+        "after": 5
+      }
+    }
+  ],
+  "passed": true,
+  "failures": [],
+  "limits": "Computed checks supplement fresh visual inspection. Chromium mobile emulation is not physical iPhone/Safari. Large text probe is not browser zoom. No screen-reader, print/PDF, Lighthouse or scientific acceptance."
+}

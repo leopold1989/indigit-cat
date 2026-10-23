@@ -1,0 +1,17 @@
+# R8 primitive visual proof (composition gate only)
+
+Root generated and reviewed `owned-primitives-v3` after the sole implementer's scoped fixes. The source is `implementer-primitive-showcase-utf8-v3.html`, SHA256 `28abd6f3c0109e6aa6dfe28a08bc79b8c31098de0c5901c0889873d783c229b4`. It imports the actual report primitives/CSS, not a mock screenshot. This is a software state harness, not native results.
+
+Actual command: `node .omo/evidence/prototype-product-ten-rounds-20261023/r8/report/owned-browser-qa.mjs .omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html .omo/evidence/prototype-product-ten-rounds-20261023/r8/report/owned-primitives-v3`, exit 0. Then `audit-owned-qa.mjs` on that directory, exit 0, 110/110 computed checks. Root personally opened all 18 PNGs with view_image after generation. Signature/dimensions/hashes are in receipt/audit; no browser chrome or incomplete compositing was observed.
+
+Observed coverage: 390x844 CSS viewport with DPR3/touch5, 1440x900 and 1920x1080 desktop, each light/dark with top/end captures. Actual source link height is at least44px; phone body/secondary17/15px. System theme tokens, readable Chinese/long hashes, text-labelled neutral/unknown/failure/inapplicable states, named horizontal table region and visible scroll cue remain legible. Wide tables scroll within their region, not the document. Keyboard focus has a3px visible outline; Enter opens/closes native details. Touch events open the same disclosure. ArrowRight actually changes table scrollLeft. The 200% root-font-size probe reflows without page overflow; it is not a real browser-zoom result.
+
+The remaining six images cover first keyboard focus, summary focus/open, phone touch disclosure, phone horizontal keyboard scrolling, and enlarged text. No animation exists; reduced-motion keeps the same static operable interface. Browser observed0script elements, no injected marker,0runtime exceptions and only local-file requests. The browser closed and its exact owned temporary profile was removed. Old Vessel remains untouched.
+
+Verdict: primitives suitable to compose the full report. Full report CLI/rendering, native-record field binding, actual source-link navigation and fresh separate R8 review remain pending. Physical iPhone/Safari, screen-reader, print/PDF and Lighthouse were not tested. No scientific, independent-family or commercial status changes.
+
+## Navigation supplement: v4
+
+The full-report diagnostic found a real narrow navigation target: the status link was 34px wide on the phone and32px on desktop. The implementer added a44px minimum inline size and inline-flex alignment to navigation links, and added navigation to the primitive harness. The previous evidence is retained, not overwritten.
+
+Root ran the same owned-browser command against `implementer-primitive-showcase-utf8-v4.html` into `owned-primitives-v4`, then the updated audit checking both width and height. Both exited0;110/110 checks passed. Exact source SHA256: `274f621d79662d83a825d3a04e16ec8f6303a9614f4449f7fef5f09e1484a6f6` (7340bytes). Root personally opened all18 new PNGs. Phone, desktop and wide light/dark views retain readable navigation, text and contained horizontal tables; focus, open disclosures, touch and enlarged text remain usable. Navigation and source-link targets meet44x44px. Browser and exact temporary profile cleanup succeeded. This closes only the primitive composition gate; complete-report verification remains a separate result.

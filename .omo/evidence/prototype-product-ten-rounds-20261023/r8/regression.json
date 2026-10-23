@@ -1,0 +1,12 @@
+{
+  "candidate": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "tree": "aa9115330de4f4ed3e5eadbce910ade232fe555a",
+  "criterion": "C003",
+  "status": "pass",
+  "evidence": ["report/implementer-final-v4-verification.json", "report/implementer-commit-receipt.json", "report/root-report-cli-qa.json", "report/root-qa.md", "report/code-review.md", "delivery.json", "cleanup-summary.json"],
+  "observed": "Final full Python153/153 and targeted36/36, Ruff exit0, 60-file audit exit0. Root exercised actual final CLI and browser against retained real native studies; reviewer independently checked 13 candidate source bindings and five report hashes. No native/CMake input changed; no new C++ build or CTest is claimed. The compiled solver remains 64b096ecff7ff7f79b0549c781a0a4fd67de9eb5. Fresh R8-only same-family SPEC PASS/QUALITY Approved, no blocking findings.",
+  "low_finding_disposition": "R8-L1 historical implementer parent typo is explicitly corrected in root-qa.md: actual parent eb51e51d7a864629bd08c1cc4a44f1fec3174521. Historical handoff retained.",
+  "deferred_planned_scope": "R9 bundle/root-ancestor admission and R10 installation/full native gates remain pending, not counted as R8 acceptance.",
+  "scientific": "unvalidated",
+  "independent_review": "not_independently_reviewed"
+}

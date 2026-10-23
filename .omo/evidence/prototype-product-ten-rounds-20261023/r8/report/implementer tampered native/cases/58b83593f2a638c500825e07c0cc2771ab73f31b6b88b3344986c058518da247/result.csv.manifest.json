@@ -1,0 +1,21 @@
+{
+  "manifest_schema": "vehicle-experiment-manifest-1",
+  "entry_point": "cli",
+  "model": "extended",
+  "csv_schema": "longitudinal-slip-thermal-8",
+  "model_version": "assumed-fixed-split-slip-thermal-v0.8",
+  "options": [["--model", "extended"], ["--powertrain", "electric"], ["--mass-kg", "1350"], ["--wheel-radius-m", "0.31"], ["--drag-area-m2", "0.55000000000000004"], ["--rolling-coefficient", "0.012"], ["--friction-coefficient", "0.90000000000000002"], ["--air-density-kg-m3", "1.2250000000000001"], ["--initial-speed", "10"], ["--duration", "0.00029999999999999997"], ["--step-s", "0.0001"], ["--throttle", "0"], ["--brake", "0"], ["--wind", "0"], ["--road", "dry"], ["--payload", "0"], ["--ambient-k", "293.14999999999998"], ["--road-temperature-k", "293.14999999999998"], ["--altitude", "0"], ["--tire-pressure-pa", "240000"], ["--accessory", "1000"], ["--roof-drag-area-m2", "0"], ["--initial-engine-temperature-k", "313.14999999999998"], ["--initial-tire-temperature-k", "293.14999999999998"], ["--tire-heat-capacity-j-k", "18000"], ["--engine-heat-capacity-j-k", "85000"], ["--tire-optimal-temperature-k", "333.14999999999998"], ["--engine-derate-temperature-k", "383.14999999999998"], ["--wheel-inertia-kg-m2", "2.3999999999999999"], ["--tire-stiffness-n", "70000"], ["--slip-regularization-m-s", "1"], ["--turbo-rise-s", "0.69999999999999996"], ["--turbo-fall-s", "0.29999999999999999"], ["--shift-duration-s", "0.17999999999999999"], ["--final-drive-ratio", "3.46"], ["--wheelbase-m", "2.8500000000000001"], ["--cg-height-m", "0.5"], ["--front-static-load-fraction", "0.5"], ["--front-track-m", "1.6000000000000001"], ["--rear-track-m", "1.6000000000000001"], ["--front-roll-stiffness-fraction", "0.5"], ["--steer-rad", "0"], ["--crosswind", "0"], ["--crosswind-drag-area-m2", "1.6000000000000001"], ["--front-drive-torque-fraction", "0"], ["--lateral-mass-kg", "1500"], ["--yaw-inertia-kg-m2", "2500"], ["--front-axle-to-cg-m", "1.2"], ["--rear-axle-to-cg-m", "1.5"], ["--front-cornering-stiffness-n-rad", "60000"], ["--rear-cornering-stiffness-n-rad", "60000"], ["--gear-ratio-1", "4.7999999999999998"], ["--gear-ratio-2", "3.1000000000000001"], ["--gear-ratio-3", "2.2000000000000002"], ["--gear-ratio-4", "1.7"], ["--gear-ratio-5", "1.3"], ["--gear-ratio-6", "1"], ["--gear-ratio-7", "0.81999999999999995"], ["--gear-ratio-8", "0.68000000000000005"]],
+  "events": [],
+  "step_s": 0.0001,
+  "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+  "seed": "none",
+  "solver_threads": 1,
+  "parameter_provenance": "assumed",
+  "csv_file": "result.csv",
+  "csv_bytes": 7916,
+  "csv_sha256": "dc8659ea19601101f34415a56b8b5fd9b8ea7e8b5efde7ab585cf6f3920177e8",
+  "execution_status": "completed",
+  "scientific_validation": "unvalidated",
+  "replayable": true,
+  "replay_note": "deterministic headless run from frozen options"
+}

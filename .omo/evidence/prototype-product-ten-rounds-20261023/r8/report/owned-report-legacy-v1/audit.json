@@ -1,0 +1,1438 @@
+{
+  "receipt": "receipt.json",
+  "checks": [
+    {
+      "id": "browser-run-completed",
+      "pass": true,
+      "observed": null
+    },
+    {
+      "id": "cleanup",
+      "pass": true,
+      "observed": {
+        "browserClosed": true,
+        "profileRemoved": true
+      }
+    },
+    {
+      "id": "source-unchanged",
+      "pass": true,
+      "observed": "4228d3012c10ab8c94afe7f469070fc1b226127fe117eebaefeb43b9518e83f1"
+    },
+    {
+      "id": "no-browser-exceptions",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "offline-no-network",
+      "pass": true,
+      "observed": [
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/review%20%E4%B8%AD%E6%96%87.html",
+          "type": "Document"
+        },
+        {
+          "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+          "type": "Document"
+        }
+      ]
+    },
+    {
+      "id": "phone-light:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "pageWidth": 390
+      }
+    },
+    {
+      "id": "phone-light:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "phone-light:mobile-metrics",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3,
+        "touch": 5
+      }
+    },
+    {
+      "id": "phone-light:font-size",
+      "pass": true,
+      "observed": {
+        "body": "17px",
+        "secondary": "15px"
+      }
+    },
+    {
+      "id": "phone-light:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "phone-light:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "phone-light:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "phone-light:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "phone-light:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "phone-light:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "phone-light:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "phone-light:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "phone-dark:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "pageWidth": 390
+      }
+    },
+    {
+      "id": "phone-dark:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "phone-dark:mobile-metrics",
+      "pass": true,
+      "observed": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3,
+        "touch": 5
+      }
+    },
+    {
+      "id": "phone-dark:font-size",
+      "pass": true,
+      "observed": {
+        "body": "17px",
+        "secondary": "15px"
+      }
+    },
+    {
+      "id": "phone-dark:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "phone-dark:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 13.224544011970183
+    },
+    {
+      "id": "phone-dark:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 8.763477456806097
+    },
+    {
+      "id": "phone-dark:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 10.49498765085208
+    },
+    {
+      "id": "phone-dark:contrast:--link:--panel",
+      "pass": true,
+      "observed": 9.269952938552507
+    },
+    {
+      "id": "phone-dark:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.957511126419658
+    },
+    {
+      "id": "phone-dark:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 7.6056958334075055
+    },
+    {
+      "id": "phone-dark:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 10.66497937701912
+    },
+    {
+      "id": "desktop-light:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "desktop-light:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "desktop-light:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "desktop-light:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "desktop-light:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "desktop-light:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "desktop-light:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "desktop-light:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "desktop-light:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "desktop-light:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "desktop-dark:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "desktop-dark:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "desktop-dark:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "desktop-dark:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 13.224544011970183
+    },
+    {
+      "id": "desktop-dark:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 8.763477456806097
+    },
+    {
+      "id": "desktop-dark:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 10.49498765085208
+    },
+    {
+      "id": "desktop-dark:contrast:--link:--panel",
+      "pass": true,
+      "observed": 9.269952938552507
+    },
+    {
+      "id": "desktop-dark:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.957511126419658
+    },
+    {
+      "id": "desktop-dark:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 7.6056958334075055
+    },
+    {
+      "id": "desktop-dark:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 10.66497937701912
+    },
+    {
+      "id": "wide-light:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1920,
+        "pageWidth": 1905
+      }
+    },
+    {
+      "id": "wide-light:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "wide-light:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "wide-light:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "wide-light:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "wide-light:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "wide-light:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "wide-light:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "wide-light:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "wide-light:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "wide-dark:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1920,
+        "pageWidth": 1905
+      }
+    },
+    {
+      "id": "wide-dark:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "wide-dark:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "wide-dark:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 13.224544011970183
+    },
+    {
+      "id": "wide-dark:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 8.763477456806097
+    },
+    {
+      "id": "wide-dark:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 10.49498765085208
+    },
+    {
+      "id": "wide-dark:contrast:--link:--panel",
+      "pass": true,
+      "observed": 9.269952938552507
+    },
+    {
+      "id": "wide-dark:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.957511126419658
+    },
+    {
+      "id": "wide-dark:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 7.6056958334075055
+    },
+    {
+      "id": "wide-dark:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 10.66497937701912
+    },
+    {
+      "id": "reduced-motion-keyboard:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "reduced-motion-keyboard:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "reduced-motion-keyboard:hit-targets",
+      "pass": true,
+      "observed": []
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "reduced-motion-keyboard:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:horizontal-page-reflow",
+      "pass": true,
+      "observed": {
+        "width": 1440,
+        "pageWidth": 1425
+      }
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:literal-text",
+      "pass": true,
+      "observed": {
+        "scripts": 0,
+        "injected": "undefined",
+        "replacement": false
+      }
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--ink:--panel",
+      "pass": true,
+      "observed": 15.752373884158285
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--muted:--panel",
+      "pass": true,
+      "observed": 7.201080345494389
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--muted:--canvas",
+      "pass": true,
+      "observed": 6.647073245491792
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--link:--panel",
+      "pass": true,
+      "observed": 8.011167244800609
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--caution:--caution-wash",
+      "pass": true,
+      "observed": 7.6042572824012495
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--danger:--danger-wash",
+      "pass": true,
+      "observed": 6.800993158773248
+    },
+    {
+      "id": "large-text-200-percent-probe-not-browser-zoom:contrast:--ink:--wash",
+      "pass": true,
+      "observed": 13.696823198176093
+    },
+    {
+      "id": "phone-light-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "39bb5a5c5bcfff74956e3cef07131064bec85dfd26e8c9fb3b993e95904992f1",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-0-status:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "f10e35d3d230846520870853dd4bae7141375cbdd0e123847c056ca4056179b7",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-1-definition:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "488b1812ff4064d34df97a17d4c0cccad9ba66a9cb14f7d47b3a1a76892d808e",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-2-records:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "a91ea1052647c99ad31cc844a7f2c8025251ee8a889c8fbf804df4464d725fef",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-3-targets:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "7756ff106720d64357dda81dffdee5c9bebc1772330269fd1a45f2375d21bafd",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-4-comparison:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "441238d4c46757e66b413c718613d310cfa5e5e008e06fde76e1fd1e2c6b3469",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-5-sensitivity:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "58dec99ccca267dfbcf8020ca35d8eb6103c78b008a82929d22ea7a596481f84",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-section-6-sources:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5461403f96b34309e2d5f3332bb60181429eea5c2aa13b2424ddaf0c7c18476b",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-light-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "4bf139a69f11815cb04cc5941d314e99ba944b9f5c4329643e0165779d35fcb1",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "064c8cec73eeb1b95961fd48eab7fedd4ca510adfdc9e211e8ad31cbde6b2659",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-0-status:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "0bfbb706f5e5e9c2f001c7563a119737357b192ba7af252f45f230828f30094a",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-1-definition:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "86080f1d0b3ae91d3eaaf770ab1e5e6a6bb9d130f59c45b79e6f34f493a21140",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-2-records:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5bb0406d307a146681d1926001ad19247f30cd164cabcc069f021cd77baa754e",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-3-targets:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "3937a79cd3cd544f9b21f73ca9eedf8f640456bb855b2be243c66e73587c22ca",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-4-comparison:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "33cb0472c9c36a850a0e1900625abdca5e23c8c2e486cd6362e7c11d17cd498e",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-5-sensitivity:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "b041189a2b63176ea633166b59d52a22af1c2df31c484b6cb511035d98c6cca8",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-section-6-sources:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "acdae7e4f14b8c55b04400c9f0080d3dce72742aa66a45a5dce28e540ef89f2e",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-dark-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "607bb5ee1b6c1786eb03d16eb1ece6f67f14dd39487ab83b262e71d80e3130fc",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "desktop-light-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "2e3e2a360f837c255c54103ca643046efcf460fda234c194fe0280d947d5e921",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-0-status:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "37f3972a1856c3a38dffa1af0a83fb0985b19e97970d4bd73fd22e769a83f764",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-1-definition:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "1a072f9f3b7c487d93d100bb203e8236f4a35761170207a96419a2aec4a8af04",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-2-records:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "6481b3fd8d47ef3ece5ee28f45efdde37acd6072dbb17464f7676de3dcb9a088",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-3-targets:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "1c905ec90bc53b4d4bb9a9dc4c2be1dc583adfb70b0fe29d9397c0da1297600d",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-4-comparison:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "ce40c557564dfa227ac956002ba9156034971e139312df5c87d8c174ee458188",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-5-sensitivity:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "ac73529aca07ba0de27ab355fc4edf998cf1fb14fc065bea26da694b5dabedf0",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-section-6-sources:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "6733579fad6f990cc6ca913786377043ff016cbb9a39d4c79f25daa4c0ecd6da",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-light-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "391dc81c5dcbf9f5b4726da600d7605ae3c6ee7b012c62d47a899b15c78ee069",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "05713e6d53d4b3f1ec93d017cdff4be875d716d6f90097f758593c7e6e0163c2",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-0-status:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "61b3e69abebc36d3132016e8330e9c65ca50a60136cdbc97907210531d8450f1",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-1-definition:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "cfd646110c22b98d71ddf72617cf3cd6c9594d204cfd653423c39e4115b17f16",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-2-records:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "9420539232a297f297b3ff35a84a10d89aa2589f903efda1c26c6df04b65334b",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-3-targets:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "b75ee4839eb5ac58abe77356b64a9b65421009e0ae916e18e5434716d863a524",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-4-comparison:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "a637f142d98c97f58071865cd5a158b7b158d5978f0abc115c6aee4c6cfc11a9",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-5-sensitivity:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5e2c9937ccdb40def14524c05e2769eedec63f54c45f4ae196c372a579998044",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-section-6-sources:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "ea780be62d6cda0d3615c00589edf8c9f4378e8c2dd8b695554290123cc39ce2",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "desktop-dark-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "1755012cdf22d7bd15e598ca6fa704ceb642d68c369e751de41bad3ea9f3358f",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "wide-light-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "134d272b49b50c33e4621bc86cb67b5f86476ec0c604a57a7174ab39ff0c95d5",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-0-status:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "9ab116078904a7124385431b767c59764ca6d744a22cb620908188606ab951f6",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-1-definition:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "fd00c0e6a6f4e620f3fbb884e1ac50b3060449d7d77f21bcaa6e1b26107cb6cf",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-2-records:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "06ce0ee1e7704545c1765a0c2a34adb00d51c19ee5fc37ca24cd26e112cc2d02",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-3-targets:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5f6da50b438848aeae8c9b56902882905a1f6f3ec5134c5459015d89c95b48b1",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-4-comparison:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "05e176c46adaa2dac972f68f7a14e9bae978991ba6094730e25bb035041d0479",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-5-sensitivity:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "4f731f185c356cc9e84bb5b6edc1efcb42ec5a9a5d63f444dc45d57222b68333",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-section-6-sources:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "09973291cd483cbf151cf980b95493587d96974b8bdab594d501fae4948bac8a",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-light-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "8384a75014e9017f068705bf56433b04ddff354e71e24f544f8b927a3d5a5a81",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "a8fb0d65bf5a4c51068627681f3ab85365f46be0cffb2ad7acd89c89be326ae7",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-0-status:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5030884e6018febfa560347274a0a61e1e5188a9f96ee527b45e5b33fbf7c5c1",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-1-definition:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "eff2b970d371ed1fcf6b63d1e6a5c1c05a0df539be6ec53f40fd270308040ceb",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-2-records:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "ad2f397efcf22ba5ca0b212374dba926a642782addabebae3d8999bd98af032b",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-3-targets:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "e06113ef1e1ed7411c6f2294a8bc9b8c454526f1351af34ce85ecde1aaaf2e61",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-4-comparison:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "360bb0ad85082eff5f918e1fc7f8214ee57606dbe08b6aa7633055887e4b01f1",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-5-sensitivity:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "b1075dd18b6e114fa8fbb95ffbb72652c4a5bfb47916cdceaeb5c5ea7d832205",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-section-6-sources:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "53a276c9c0ee738f2791c43496524149f53a996333f231de888d03b5e6343b61",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "wide-dark-end:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "0df7e99eaf39057ee6acd915038adb8511b0e1f7b87ec0f3f8ab626752abeba9",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "keyboard-first-focus:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "2dba27906eabce4cd5cccbe48b24412a3190563901e12422146febb9c254ce3b",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "summary-focus:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "5b0c82618b8713c1c6747ec4b8b82e20cbb29319ee8ebd24837a19657677b6de",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "summary-open:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "b231892acd712917e10c05bbf25c08b93bf2da121afd0f084a13d3068159165b",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "phone-touch-disclosure:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "87a66e08045585ce591342db8d4d3c650a13fc98a384bb782d1aa665ffc3f894",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "phone-horizontal-keyboard:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "82076d2ba2a83c8b07554204ffcaccf7345c03b87d4c41cccb44d3e9a1676b84",
+        "width": 1170,
+        "height": 2532
+      }
+    },
+    {
+      "id": "large-text-top:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "f8a44c09d34aa8043f862e2ac04e0cbefc284d20a6d287374a514b01ad83b824",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "section-link-activated:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "ce40c557564dfa227ac956002ba9156034971e139312df5c87d8c174ee458188",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "source-link-hover:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "413240989f834fea9f81c02547e5bd11e9d3d0b3d7827feeead819febb786072",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "source-link-opened:png-bytes",
+      "pass": true,
+      "observed": {
+        "sha256": "23c013aa2049950e188339f5cf95ba0f966a007e1f3cfaa9389a7a49d3e8f881",
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "id": "keyboard-visible-focus",
+      "pass": true,
+      "observed": [
+        {
+          "tag": "A",
+          "text": "跳至报告正文",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "状态",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "冻结输入",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "原始指标",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "工程目标",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "有限前沿",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "敏感度",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "A",
+          "text": "证据来源",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "Baseline 参数与来源参数值 / SI来源范围 / 标定声明参考（仅文本）air-density-kg-m31.225 kg/m^3assumed(1.0, 1.3) / uncalibratedsynthetic teaching fixturebrake0.0 1assumed(0.0, ",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）drag-area-m20.4 m^2assumed(0.0, 1.0) / uncalibratedsynthetic teaching fixturemass-kg1800.0 kgassumed(1000.",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）drag-area-m20.8 m^2assumed(0.0, 1.0) / uncalibratedsynthetic teaching fixturemass-kg1500.0 kgassumed(1000.",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）drag-area-m20.4 m^2assumed(0.0, 1.0) / uncalibratedsynthetic teaching fixturemass-kg1400.0 kgassumed(1000.",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）drag-area-m20.8 m^2assumed(0.0, 1.0) / uncalibratedsynthetic teaching fixturemass-kg1700.0 kgassumed(1000.",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）drag-area-m20.4 m^2assumed(0.0, 1.0) / uncalibratedsynthetic teaching fixturemass-kg1600.0 kgassumed(1000.",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）drag-area-m20.8 m^2assumed(0.0, 1.0) / uncalibratedsynthetic teaching fixturemass-kg1600.0 kgassumed(1000.",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "显式覆盖；其余继承 baseline参数值 / SI来源范围 / 标定声明参考（仅文本）无条目 / absent",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "冻结比较组groupcandidatesscenariosvaried parametersmatched_massa_high, b_low, a_low, b_high, a_mid, b_midflatmass-kg, drag-area-m2",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "冻结工程目标（不是科学验收）ID / metric约束requiredscenariosrecorded_speed / final_speed_mps>= 0.0 m/sTrueflat",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "DIV",
+          "text": "冻结目标方向metricdirectionfinal_speed_mpsmaximize",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": false
+        },
+        {
+          "tag": "SUMMARY",
+          "text": "冻结执行预算",
+          "focus": true,
+          "outline": "rgb(156, 70, 0) solid 3px",
+          "summary": true
+        }
+      ]
+    },
+    {
+      "id": "keyboard-disclosure",
+      "pass": true,
+      "observed": {
+        "opened": true,
+        "closed": true
+      }
+    },
+    {
+      "id": "touch-disclosure",
+      "pass": true,
+      "observed": true
+    },
+    {
+      "id": "keyboard-horizontal-scroll",
+      "pass": true,
+      "observed": {
+        "name": "Baseline 参数与来源",
+        "before": 0,
+        "after": 10
+      }
+    },
+    {
+      "id": "all-rendered-metric-lineage",
+      "pass": true,
+      "observed": {
+        "expected": 60,
+        "rendered": 60,
+        "index": "dd7af0d01fd12a7fff0ab66279f1972698dc32cd10d478a237057e2df43061e7",
+        "mismatches": [],
+        "extra": []
+      }
+    },
+    {
+      "id": "all-source-links-resolve",
+      "pass": true,
+      "observed": [
+        {
+          "href": "./cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+          "text": "cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f\\result.csv",
+          "sha256": "4f1e0d34b403b28d168ebff90fb8d6a9b98b2262a1b95fe13e332dc4c8bb4653"
+        },
+        {
+          "href": "./cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+          "text": "cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f\\result.csv.manifest.json",
+          "sha256": "6b5cd491249ff997ee9c1cfe196b63ab505768fac1ee69ba84623e8deb1f8493"
+        },
+        {
+          "href": "./cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+          "text": "cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2\\result.csv",
+          "sha256": "d56473f9b7ac1bb7a00af8eab8ddee4b6f60f4ee85cabb365f204469ee330ba3"
+        },
+        {
+          "href": "./cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+          "text": "cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2\\result.csv.manifest.json",
+          "sha256": "c04c3796e0f50b0774e40269c2105a19952fbcbeeeb365783658da6ca035d1e3"
+        },
+        {
+          "href": "./cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+          "text": "cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b\\result.csv",
+          "sha256": "a2e104374d982b74faac364ec9ced80e8dcbb1f8acb5e3ab0601074ba9d7c5f3"
+        },
+        {
+          "href": "./cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+          "text": "cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b\\result.csv.manifest.json",
+          "sha256": "5c0f7078b28fdbead5fe58aeb70c6aa6fdeb64587bf1b07b827432a5a56337ab"
+        },
+        {
+          "href": "./cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+          "text": "cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689\\result.csv",
+          "sha256": "a321ab79c64d214e794d0a273855e97c6f014d4802dbf845864ec809e22222e5"
+        },
+        {
+          "href": "./cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+          "text": "cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689\\result.csv.manifest.json",
+          "sha256": "e38f1e1f4155942ce9812b854d6827c66dc88aaa1c3de22761456a9040de66f2"
+        },
+        {
+          "href": "./cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+          "text": "cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570\\result.csv",
+          "sha256": "70132c3e4f402088254fe1a6650acee66e22216c3465eefd6f728654d1476ce8"
+        },
+        {
+          "href": "./cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+          "text": "cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570\\result.csv.manifest.json",
+          "sha256": "5c223f4e6725c35baaacae93ac7f5acf10aa40678597be4fb1eaba881266e448"
+        },
+        {
+          "href": "./cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+          "text": "cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4\\result.csv",
+          "sha256": "1c3e9c82764a3a69abe9f13a9f436a4f6befcf53b57a8939236cb198b5836a42"
+        },
+        {
+          "href": "./cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+          "text": "cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\cases\\b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4\\result.csv.manifest.json",
+          "sha256": "e842bd5087d0a13876d09a71d564baf6b638b64c1ee41b85d219493a75973914"
+        },
+        {
+          "href": "./definition.json",
+          "text": "definition.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\definition.json",
+          "sha256": "e693124da3691b31895131bc8c560e411c4469456a0d5449a993c8039b21db1e"
+        },
+        {
+          "href": "./plan.json",
+          "text": "plan.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\plan.json",
+          "sha256": "668b7de6574632f444e1109823bd1a89c50d3ac2038cffb53d3212916bc1d36a"
+        },
+        {
+          "href": "./execution.json",
+          "text": "execution.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\execution.json",
+          "sha256": "cd4810739c18a5a1bb485a586c3027d69e9a9397ac3ca75a45c8471cfc558730"
+        },
+        {
+          "href": "./execution-start.json",
+          "text": "execution-start.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\execution-start.json",
+          "sha256": "ec2111959c39309c995367e9739def5a23a56cf55d50a4b2d812f6152e946c72"
+        },
+        {
+          "href": "./build-receipt.json",
+          "text": "build-receipt.json",
+          "file": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\root-windows-copies\\legacy\\build-receipt.json",
+          "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+        }
+      ]
+    },
+    {
+      "id": "section-navigation",
+      "pass": true,
+      "observed": {
+        "hash": "#comparison",
+        "top": 0.25
+      }
+    },
+    {
+      "id": "actual-source-navigation",
+      "pass": true,
+      "observed": {
+        "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+        "text": "{\n  \"manifest_schema\": \"vehicle-experiment-manifest-1\",\n  \"entry_point\": \"cli\",\n  \"model\": \"legacy\",\n  \"csv_schema\": \"longitudinal-demo-1\",\n  \"model_version\": \"assumed-1d-v0.1\",\n  \"options\": [[\"--model\", \"legacy\"], [\"--powertrain\", \"combustion\"], [\"--mass-kg\", \"1800\"], [\"--wheel-radius-m\", \"0.31\"], "
+      }
+    }
+  ],
+  "passed": true,
+  "failures": [],
+  "limits": "Computed checks supplement fresh visual inspection. Chromium mobile emulation is not physical iPhone/Safari. Large text probe is not browser zoom. No screen-reader, print/PDF, Lighthouse or scientific acceptance."
+}

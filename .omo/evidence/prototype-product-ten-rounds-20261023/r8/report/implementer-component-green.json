@@ -1,0 +1,7 @@
+{
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 C:/Python312/python.exe -m unittest tests.design_study.test_report_html.ArtifactPrimitiveTests tests.design_study.test_report_html.ReportHtmlTests.test_artifact_links_encode_spaces_unicode_and_scheme_characters tests.design_study.test_report_html.ReportHtmlTests.test_artifact_links_reject_traversal_absolute_and_remote_paths -v",
+  "exitCode": 0,
+  "stdout": "",
+  "stderr": "test_source_anchor_activates_hit_target_primitive_outside_navigation (tests.design_study.test_report_html.ArtifactPrimitiveTests.test_source_anchor_activates_hit_target_primitive_outside_navigation) ... ok\r\ntest_artifact_links_encode_spaces_unicode_and_scheme_characters (tests.design_study.test_report_html.ReportHtmlTests.test_artifact_links_encode_spaces_unicode_and_scheme_characters) ... ok\r\ntest_artifact_links_reject_traversal_absolute_and_remote_paths (tests.design_study.test_report_html.ReportHtmlTests.test_artifact_links_reject_traversal_absolute_and_remote_paths) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 3 tests in 0.030s\r\n\r\nOK\r\n",
+  "timedOut": false
+}

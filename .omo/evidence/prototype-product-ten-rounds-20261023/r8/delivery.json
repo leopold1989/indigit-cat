@@ -1,0 +1,22 @@
+{
+  "candidate": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "tree": "aa9115330de4f4ed3e5eadbce910ade232fe555a",
+  "parent": "eb51e51d7a864629bd08c1cc4a44f1fec3174521",
+  "branch": "codex/prototype-product-10rounds-20261023",
+  "push": {
+    "exitCode": 0,
+    "stdout": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0\trefs/heads/codex/prototype-product-10rounds-20261023\n",
+    "stderr": "To https://github.com/leopold1989/indigit-cat\n   eb51e51..2812e19  HEAD -> codex/prototype-product-10rounds-20261023\n",
+    "timedOut": false,
+    "command": "git push origin HEAD:refs/heads/codex/prototype-product-10rounds-20261023 && git ls-remote origin refs/heads/codex/prototype-product-10rounds-20261023"
+  },
+  "review": {
+    "path": "report/code-review.md",
+    "sha256": "3a553ce21dd7abc256a519a88a1619de7d2ecc47e39bfcb8b94d329d598a5691",
+    "verdict": "SPEC PASS / QUALITY Approved / WATCH handoff parent typo only",
+    "independence": "not_independently_reviewed"
+  },
+  "scientific": "unvalidated",
+  "commercial": "not_assessed",
+  "scope": "R8 product push. Evidence publication is a separate commit; this receipt does not claim R9/R10 or main integration."
+}

@@ -1,0 +1,26 @@
+{
+  "commit": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "tree": "aa9115330de4f4ed3e5eadbce910ade232fe555a",
+  "commit_command": {
+    "exitCode": 0,
+    "stdout": "[codex/prototype-product-10rounds-20261023 2812e19] feat(study): export offline engineering review reports\n 13 files changed, 1018 insertions(+), 7 deletions(-)\n create mode 100644 tests/design_study/test_report.py\n create mode 100644 tests/design_study/test_report_cli.py\n create mode 100644 tests/design_study/test_report_html.py\n create mode 100644 tests/design_study/test_report_support.py\n create mode 100644 tools/design_study/DESIGN.md\n create mode 100644 tools/design_study/report.py\n create mode 100644 tools/design_study/report_analysis.py\n create mode 100644 tools/design_study/report_primitives.py\n create mode 100644 tools/design_study/report_render.py\n create mode 100644 tools/design_study/report_sections.py\n create mode 100644 tools/design_study/report_style.py\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "identity": {
+    "exitCode": 0,
+    "stdout": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0\naa9115330de4f4ed3e5eadbce910ade232fe555a\n2812e19 feat(study): export offline engineering review reports\n M .omo/notepads/prototype-product-ten-rounds-20261023.md\n M .omo/plans/prototype-product-ten-rounds-20261023.md\n?? docs/evidence/EVD-030.md\n2812e19 feat(study): export offline engineering review reports\n tests/design_study/test_report.py         | 139 ++++++++++++++++++++++++++++++\n tests/design_study/test_report_cli.py     |  49 +++++++++++\n tests/design_study/test_report_html.py    | 132 ++++++++++++++++++++++++++++\n tests/design_study/test_report_support.py |  66 ++++++++++++++\n tools/design_study/DESIGN.md              | 128 +++++++++++++++++++++++++++\n tools/design_study/README.md              |  58 +++++++++++--\n tools/design_study/cli.py                 |  11 +++\n tools/design_study/report.py              |  73 ++++++++++++++++\n tools/design_study/report_analysis.py     |  84 ++++++++++++++++++\n tools/design_study/report_primitives.py   |  84 ++++++++++++++++++\n tools/design_study/report_render.py       |  31 +++++++\n tools/design_study/report_sections.py     |  92 ++++++++++++++++++++\n tools/design_study/report_style.py        |  78 +++++++++++++++++\n 13 files changed, 1018 insertions(+), 7 deletions(-)\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "post_commit": {
+    "command": "sha256sum tools/design_study/DESIGN.md tools/design_study/README.md tools/design_study/cli.py tools/design_study/report.py tools/design_study/report_render.py tools/design_study/report_primitives.py tools/design_study/report_style.py tools/design_study/report_sections.py tools/design_study/report_analysis.py tests/design_study/test_report.py tests/design_study/test_report_html.py tests/design_study/test_report_cli.py tests/design_study/test_report_support.py; git diff --exit-code HEAD -- tools/design_study/DESIGN.md tools/design_study/README.md tools/design_study/cli.py tools/design_study/report.py tools/design_study/report_render.py tools/design_study/report_primitives.py tools/design_study/report_style.py tools/design_study/report_sections.py tools/design_study/report_analysis.py tests/design_study/test_report.py tests/design_study/test_report_html.py tests/design_study/test_report_cli.py tests/design_study/test_report_support.py",
+    "exitCode": 0,
+    "stdout": "831c4741756a17f7c8ad860f01730bdbbbd61dab30873eb1f99cdd5fa4da26fe *tools/design_study/DESIGN.md\n9267c0e9e2a54a7c636659522fcb19b0952625a91a946c779708d01169c05e54 *tools/design_study/README.md\ncd899cf4313134c054755c9a2d5fb1175d461fa7d99a79f41c8d74ddc04a7bcf *tools/design_study/cli.py\nbffbdc747b09f2a4e5b13ea106b9df5e5b1a596f1e30a9f33944afe012198f28 *tools/design_study/report.py\n8267b8ac476899b9a43469a7b1c813c1ca106031104e3d02095ad6987c383e6a *tools/design_study/report_render.py\n1ce6b77502287d02920642795965d00de9213de08c7c4f2ea6c1517828e1d1e3 *tools/design_study/report_primitives.py\n475f9fd68f85c321d4df63363dcd6f2cde7cf62666ad609b189513c31949cfd6 *tools/design_study/report_style.py\n14076be5022184dec693a681cb6ce05cd105ea30ef4dcc189488cf6c5c13981c *tools/design_study/report_sections.py\n2206e30c3854c9b2ef5f62732cba23e854809861745520f9e65b9eceafdf1764 *tools/design_study/report_analysis.py\ne2874122bda5309ee307e16b98f1c2752786cea8648aa6615baddbc872bf2ec0 *tests/design_study/test_report.py\n55b690cb3270e84fe0ed7b73c470e93fb4abe271699357fa437aff0b13c93913 *tests/design_study/test_report_html.py\n915cbf721e401ef5c8d4b533c59f3457e1c54bc116c5f6f9d9a62e41c5f9dd3f *tests/design_study/test_report_cli.py\ndd1d055de524aad2b380f13b2d3c194a0321acd6cfda0cf37b25ebd0329d33f0 *tests/design_study/test_report_support.py\n",
+    "stderr": "",
+    "timedOut": false,
+    "hashes_match": true
+  },
+  "self_review": "Read all 13 staged product diffs; no unresolved implementation finding. Not independent review or full browser acceptance.",
+  "product_edits_stopped": true
+}

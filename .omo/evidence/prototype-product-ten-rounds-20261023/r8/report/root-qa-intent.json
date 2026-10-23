@@ -1,0 +1,38 @@
+{
+  "schema": "study-report-root-qa-intent-1",
+  "round": "R8",
+  "base": "bf6c131093003f2b55f98ae349b01eb273bac364",
+  "authority": "Human confirmation on 2026-10-24: scoped DESIGN.md plus reusable primitives; Vessel only; unsupported device/theme matrix explicitly NOT-RUN.",
+  "surface": "python -m tools.design_study report --study DIR --output DIR/review.html; actual local HTML opened in Vessel",
+  "scenarios": [
+    {
+      "id": "real-legacy-and-ev",
+      "action": "Run report CLI on owned byte-identical copies of r7/root native 中文 sensitivity and r7/studies/implementer EV sensitivity. Open each resulting review.html with Vessel create_tab then inspect visible case metrics, targets, comparison and sensitivity sections; capture page screenshots and final scroll.",
+      "pass": "CLI exits 0; report is self-contained; native CSV values, hashes and zero-based rows equal rendered lineage; EV unavailable engine metric is explicitly inapplicable; scientific and independent statuses remain unverified."
+    },
+    {
+      "id": "partial-and-no-feasible",
+      "action": "Run report CLI on owned copies of r7/root missing baseline and r6/root native 中文 comparison; open both actual files in Vessel.",
+      "pass": "Missing baseline remains missing/undetermined and uphill no-feasible front stays empty; no missing value is converted to zero or pass."
+    },
+    {
+      "id": "inert-untrusted-text",
+      "action": "Run a small real native study whose frozen title contains script markup, quotes and Chinese; generate review.html and open it in Vessel. Inspect literal title and absence of injected script elements/executed marker or remote requests.",
+      "pass": "Text is readable literally; injected marker absent; all links use validated contained study-relative artifacts; arbitrary reference text is not activated."
+    },
+    {
+      "id": "exclusive-and-invalid",
+      "action": "Reinvoke report at an existing review.html and invoke it for owned numeric-tampered CSV and unknown-schema studies; compare before/after file hashes.",
+      "pass": "All reject with documented nonzero status; existing destination and invalid source trees remain byte-identical; no false success report published."
+    }
+  ],
+  "browser": {
+    "connection": "Configured Vessel MCP stdio proxy through its installed official MCP SDK",
+    "tools": ["create_tab", "switch_tab", "navigate", "screenshot", "scroll_to_element", "press_key", "vessel_devtools_execute_js", "vessel_devtools_network_log", "vessel_devtools_get_errors", "close_tab"],
+    "measure_actual_viewport": true,
+    "accepted_not_run": ["true phone/mobile emulation", "DPR emulation", "touch input", "full light/dark viewport matrix"],
+    "narrow_layout_probe": "If performed by constrained page/container width, record as a layout probe only, never phone emulation.",
+    "cleanup": "Close only exact task-owned tab IDs and SDK connection; do not stop the user-owned Vessel process or inspect unrelated tabs."
+  },
+  "status": "PLANNED_NOT_EXECUTED"
+}
