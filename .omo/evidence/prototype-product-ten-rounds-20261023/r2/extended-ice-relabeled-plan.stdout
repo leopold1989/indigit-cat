@@ -1,0 +1,259 @@
+{
+  "cases": [
+    {
+      "candidate_id": "base",
+      "case_id": "dce093a6f1690d33b861f3ef013b769cb8c501230053cdbae726a4f575178ab7",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "acceleration"
+    },
+    {
+      "candidate_id": "base",
+      "case_id": "59b4b48c277d1ab3add5cb7e91688bbf0e2e6ef2c2c4310b2cf1e144650483f0",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.5,
+        "drag-area-m2": 0.65,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 20.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.0,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "braking"
+    },
+    {
+      "candidate_id": "base",
+      "case_id": "066379284d4bfc68ae68c84734995fcc222c0205adeb389a1191ccc6b3ce3f63",
+      "contract": {
+        "csv_schema": "longitudinal-grade-slip-thermal-5",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-grade-slip-thermal-v0.5"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.05,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "uphill"
+    },
+    {
+      "candidate_id": "light",
+      "case_id": "b8130c780d5367f50aa10d3bcc04c0de894831e631df2d793a2c3adce5247824",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1400.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "acceleration"
+    },
+    {
+      "candidate_id": "light",
+      "case_id": "4e238cdb865cd624381f7400d7c3841df6e11e6706847ed51c25d11dbeb57ca7",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.5,
+        "drag-area-m2": 0.65,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 20.0,
+        "mass-kg": 1400.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.0,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "braking"
+    },
+    {
+      "candidate_id": "light",
+      "case_id": "ab675d208232de5c645f9b7af6c523bf8facf7f77e6cea2bfbce72345d89bea8",
+      "contract": {
+        "csv_schema": "longitudinal-grade-slip-thermal-5",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-grade-slip-thermal-v0.5"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1400.0,
+        "road-grade": 0.05,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "uphill"
+    },
+    {
+      "candidate_id": "low_drag",
+      "case_id": "8b0ef59cd418241152bcb681393a6bca689511c6b5a1928e2d19f233452af311",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.55,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "acceleration"
+    },
+    {
+      "candidate_id": "low_drag",
+      "case_id": "d0fe7cfb126b5619bc33853b810e6a29da050e251bf45fde1acb289dc98b4a02",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.5,
+        "drag-area-m2": 0.55,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 20.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.0,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "braking"
+    },
+    {
+      "candidate_id": "low_drag",
+      "case_id": "4b44c8e76700f7cb5b47151b949490c08489072d09350b9cb70f16111bdf6aa1",
+      "contract": {
+        "csv_schema": "longitudinal-grade-slip-thermal-5",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-grade-slip-thermal-v0.5"
+      },
+      "expected_rows": 201,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.55,
+        "duration": 2.0,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.05,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "uphill"
+    }
+  ],
+  "estimated_invocations": 18,
+  "estimated_rows": 1809,
+  "limits": {
+    "case_timeout_s": 10.0,
+    "max_cases": 9,
+    "max_csv_bytes": 1048576,
+    "max_disk_bytes": 16777216,
+    "max_invocations": 18,
+    "total_timeout_s": 180.0
+  },
+  "model": "extended",
+  "native_defaults_reference": {
+    "binding": "each case's model_version; unselected native options are not wrapper parameters",
+    "limitations": "extended air-density-kg-m3 is compatibility input; native ambient/altitude atmosphere replaces it",
+    "reference": "src/simulation.cpp; include/vehicle/extended.hpp; src/extended.cpp assumedExtendedDemo",
+    "source": "assumed"
+  },
+  "powertrain": "combustion",
+  "schema": "longitudinal-design-plan-1",
+  "study_id": "extended-ice-v1",
+  "study_identity": "644eeae875d87adc1e46f72ac5e34218a2cfbb92a57eb30ac63b4c1e3ae81dbe"
+}

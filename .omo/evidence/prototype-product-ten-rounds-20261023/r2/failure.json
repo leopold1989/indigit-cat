@@ -1,0 +1,36 @@
+{
+  "candidate": "fb3a654792dd6b181fc5464cb8165d872b3dfdb8",
+  "tree": "aed654970fa3f9c0a2b61378991fea78f9ad76bd",
+  "commands": [
+    {
+      "command": "sha256sum '/c/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt/r2-root-qa.KfVjmA/legacy-ice 中文.json'",
+      "exitCode": 0,
+      "stdout": "d03ca28ca012ceb4b54baaebbe065135163e29ba141c2443f118c5cc5a645bec */c/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt/r2-root-qa.KfVjmA/legacy-ice 中文.json\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 C:/Python312/python.exe -m tools.design_study template --name legacy-ev --output '/c/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt/r2-root-qa.KfVjmA/legacy-ice 中文.json'",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "{\"error\": {\"code\": \"output_io\", \"path\": \"C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Temp\\\\indigit-ten-rounds.LQ77Yt\\\\r2-root-qa.KfVjmA\\\\legacy-ice \\u4e2d\\u6587.json\", \"reason\": \"[Errno 17] File exists: 'C:\\\\\\\\Users\\\\\\\\leiwu\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\indigit-ten-rounds.LQ77Yt\\\\\\\\r2-root-qa.KfVjmA\\\\\\\\legacy-ice \\u4e2d\\u6587.json'\"}}\r\n",
+      "timedOut": false
+    },
+    {
+      "command": "sha256sum '/c/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt/r2-root-qa.KfVjmA/legacy-ice 中文.json'",
+      "exitCode": 0,
+      "stdout": "d03ca28ca012ceb4b54baaebbe065135163e29ba141c2443f118c5cc5a645bec */c/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt/r2-root-qa.KfVjmA/legacy-ice 中文.json\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 C:/Python312/python.exe -m tools.design_study template --name ../legacy-ice --output '/c/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt/r2-root-qa.KfVjmA/rejected.json'",
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"$arguments.--name\", \"reason\": \"supported templates: legacy-ice, legacy-ev, extended-ice, extended-ev\"}}\r\n",
+      "timedOut": false
+    }
+  ],
+  "before_sha256": "d03ca28ca012ceb4b54baaebbe065135163e29ba141c2443f118c5cc5a645bec",
+  "after_sha256": "d03ca28ca012ceb4b54baaebbe065135163e29ba141c2443f118c5cc5a645bec"
+}

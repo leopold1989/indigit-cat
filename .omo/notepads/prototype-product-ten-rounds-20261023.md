@@ -14,7 +14,7 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 - [x] Inspect component workflow and current build prerequisites.
 - [x] Record one-month plan, acceptance and commercial hypotheses on task branch.
 - [x] R1 Strict study definition and real validation CLI. DELIVERED:7040e83, root QA18/18 plus6/6 native, same-family task review approved, remote SHA verified. Scientific/independent acceptance remains unverified.
-- [ ] R2 Controlled ICE/EV scenario templates.
+- [x] R2 Controlled ICE/EV scenario templates. DELIVERED:fb3a654792dd6b181fc5464cb8165d872b3dfdb8; root30/30 Python,6/6 native,4actual template/validate/plan sequences, overwrite SHA unchanged; same-family SPEC PASS/QUALITY Approved, remote SHA verified.
 - [ ] R3 Bounded native solver execution.
 - [ ] R4 Integrity/replay/result inspection.
 - [ ] R5 Four-state target evaluation.
@@ -44,12 +44,17 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 - study_r1: completed Task1 at7040e83; root pushed. study_r1_review: same-family review completed, spec PASS/quality Approved; no findings.
 
 ## Current-round evidence and resource notes
+- R2 complete2/10; see r2/happy.json, failure.json, regression.json, code-review.md and delivery.json. No findings. Strict type checking and template solver runs not claimed; native execution begins R3.
+- R2 root cleanup of exact owned r2-root-qa.KfVjmA was rejected by policy before execution; generated JSON files retained, no retry. Synchronous children all returned; implementer TemporaryDirectory cleanup succeeded. This is not a running-process blocker.
+- Read-only runner/record inventories completed; scoped source maps added to Task3/4 briefs. Existing MCP process/record adapters depend on pywin32/jsonschema and cannot become implicit stdlib-study dependencies.
 - Root R1 QA is hash-bound to7040e83:18/18 Python tests,6/6 adjacent native tests, real validate/plan/invalid-grade and Ruff0. Artifacts r1/happy.json, failure.json, regression.json, root-qa.md. Native compiled baseline remains64b096e, not a claimed rebuild of Python changes.
 - Vessel0.1.200 is already running. Configured stdio proxy connected through its installed official MCP SDK; tools/list succeeded, connection closed. No user tabs, credentials or browsing history read. No browser process owned by this task. Use this configured Vessel route for R8; no new project dependency.
 - Task-brief script first ran from skill CWD and created a duplicate two-file scratch folder there; corrected by running absolute script from repository CWD. Exact owned duplicate folder verified and removed using native PowerShell; correct Task2 brief preserved. No old denied cleanup retried.
 - R1 implementer cache deletion was denied automatically; tools/design_study/__pycache__ and tests/design_study/__pycache__ remain ignored. Do not retry deletion through a different route. Test-owned temporary working directories were cleaned by their normal lifecycle.
 - R1 delivered engineering round1/10. See r1/delivery.json, code-review.md, cleanup.json and sentinel.json. Reviewer declined scientific independence, R2-R10, full native rebuild, strict type-checking and integration as outside R1; lead agrees with these scope boundaries, no claimed coverage omitted silently.
 - Concurrent origin/main09f2713 adds EVD-015 only. Main fast-forwarded to preserve it; task branch still based on eb65117 and will integrate current main at final delivery. No force push.
+- R1 evidence/status checkpoint feb13342f6fbc2e694347bb20ca50f731c6e2ad3 pushed and remote verified. Evidence-only .gitattributes preserves original receipt bytes; CRLF recognition retains normal trailing-whitespace checks. Staged plan hash39b52118 matches measured output. Optional editor hook had no server for .gitattributes; no install attempted.
+- Normal ulw-loop record-evidence captured all three G003 criteria, checkpoint completed G003 and auto-started G004 attempt1. Native ten-round goal remains active; old G001 blocked cleanup unchanged. R2 implementer owns templates/examples/test_templates/CLI/README only.
 
 ## Checkpoints
 - eb65117cccd26dcff8b543092f3a426ed45cea07 contains month plan/business proposal, preserved REQ-038 and approved REQ-039. Pushed task branch and main; actual ls-remote matched both. These are planning artifacts, not product rounds.

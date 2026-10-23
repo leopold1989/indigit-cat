@@ -1,0 +1,311 @@
+{
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONIOENCODING": "utf-8"
+  },
+  "commands": [
+    {
+      "label": "targeted-final",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/design_study",
+        "-p",
+        "test_templates.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "full",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/design_study",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ice-template",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "template",
+        "--name",
+        "legacy-ice",
+        "--output",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ice \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ice-validate",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "validate",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ice \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ice-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ice \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ice-relabeled-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ice-relabeled.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ev-template",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "template",
+        "--name",
+        "legacy-ev",
+        "--output",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ev \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ev-validate",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "validate",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ev \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ev-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ev \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "legacy-ev-relabeled-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\legacy-ev-relabeled.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ice-template",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "template",
+        "--name",
+        "extended-ice",
+        "--output",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ice \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ice-validate",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "validate",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ice \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ice-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ice \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ice-relabeled-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ice-relabeled.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ev-template",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "template",
+        "--name",
+        "extended-ev",
+        "--output",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ev \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ev-validate",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "validate",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ev \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ev-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ev \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "extended-ev-relabeled-plan",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "plan",
+        "--input",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\extended-ev-relabeled.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 0
+    },
+    {
+      "label": "existing-output",
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "tools.design_study",
+        "template",
+        "--name",
+        "extended-ev",
+        "--output",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p\\existing binary \u4e2d\u6587.json"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "exit": 1
+    }
+  ],
+  "assertions": [
+    {
+      "template": "legacy-ice",
+      "cases": 9,
+      "rows": 1809,
+      "label_options_and_case_identity_equal": true
+    },
+    {
+      "template": "legacy-ev",
+      "cases": 9,
+      "rows": 1809,
+      "label_options_and_case_identity_equal": true
+    },
+    {
+      "template": "extended-ice",
+      "cases": 9,
+      "rows": 1809,
+      "label_options_and_case_identity_equal": true
+    },
+    {
+      "template": "extended-ev",
+      "cases": 9,
+      "rows": 1809,
+      "label_options_and_case_identity_equal": true
+    },
+    {
+      "existing_output_sha256_before": "c70f7aaa3b710da777c1a9795db59e1352468e14f6d27409552259417167c54e",
+      "existing_output_sha256_after": "c70f7aaa3b710da777c1a9795db59e1352468e14f6d27409552259417167c54e",
+      "exit": 1,
+      "actual_path_reported": true
+    }
+  ],
+  "cleanup": {
+    "temporary_directory": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\cli-r2-6tgb3d0p",
+    "context_cleanup_completed": true,
+    "subprocess_calls_completed": 19,
+    "native_solver_invocations": 0,
+    "preexisting_product_pycache": "preserved; no deletion attempted"
+  }
+}

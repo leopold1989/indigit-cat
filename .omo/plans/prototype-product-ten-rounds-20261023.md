@@ -71,9 +71,9 @@ Interfaces: the three public core interfaces above; `validate --input FILE` emit
 Files: tools/design_study/templates.py, examples/*.json, tests/design_study/test_templates.py; extend cli.py and README.
 Interfaces: `template --name NAME --output NEW_JSON`; four names legacy-ice, legacy-ev, extended-ice, extended-ev. Explicit assumed mass/CdA variants and acceleration/coast-or-brake/grade scenarios; use actual supported model versions. Never overwrite.
 
-- [ ] RED tests distinguish declared from undeclared varied fields, duplicate overrides, incompatible powertrain and an existing output sentinel.
-- [ ] Implement templates and controlled-group validation reusing R1 typed records. Generate all four templates and validate/plan each through the actual CLI; compare identical inputs under different labels at the plan-option level, not fabricated solver results.
-- [ ] Run `PY -m unittest discover -s tests/design_study -p test_templates.py -v`; review, commit `feat(study): add controlled ICE and EV templates`, push. Evidence r2/.
+- [x] RED tests distinguish declared from undeclared varied fields, duplicate overrides, incompatible powertrain and an existing output sentinel.
+- [x] Implement templates and controlled-group validation reusing R1 typed records. Generate all four templates and validate/plan each through the actual CLI; compare identical inputs under different labels at the plan-option level, not fabricated solver results.
+- [x] Run `PY -m unittest discover -s tests/design_study -p test_templates.py -v`; review, commit `feat(study): add controlled ICE and EV templates`, push. Evidence r2/. Delivered fb3a654;30/30 Python and6/6 adjacent native checks, same-family review approved; no scientific acceptance.
 
 ### Task 3: Bounded native solver execution
 
