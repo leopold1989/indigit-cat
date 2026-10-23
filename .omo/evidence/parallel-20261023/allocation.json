@@ -1,0 +1,55 @@
+{
+  "schema": "parallel-implementation-allocation-1",
+  "generated_at_utc": "2026-10-23T12:20:00Z",
+  "policy_commit": "b0fa7b3",
+  "coordinator": "Codex",
+  "items": [
+    {
+      "task": "TASK-009",
+      "agent_id": "01a168ac-99f8-7130-9e17-5aa1ab233a78",
+      "model": "deepseek-v4-flash",
+      "effort": "high",
+      "branch": "codex/task009-parallel-20261023",
+      "worktree": "C:/Users/94720/.codex/worktrees/task009-parallel-20261023",
+      "write_scope": [
+        ".gitattributes",
+        "docs/reference/method-sources/20261020-EVD013/manifest.md"
+      ],
+      "depends_on": []
+    },
+    {
+      "task": "prototype-task-3-evd030",
+      "agent_id": "01a168ac-b925-7b13-97bb-e974ef13546d",
+      "model": "deepseek-v4-flash",
+      "effort": "high",
+      "branch": "codex/prototype-evd030-parallel-20261023",
+      "worktree": "C:/Users/94720/.codex/worktrees/prototype-evd030-parallel-20261023",
+      "write_scope": [
+        "docs/evidence/EVD-030.md"
+      ],
+      "depends_on": [
+        "prototype task 1"
+      ]
+    },
+    {
+      "task": "TASK-007-inventory",
+      "agent_id": "01a168ac-c4f6-7de3-a601-95d176f2219f",
+      "model": "deepseek-v4-flash",
+      "effort": "high",
+      "branch": null,
+      "worktree": "read-only",
+      "write_scope": [],
+      "depends_on": [
+        "TASK-006",
+        "TASK-008"
+      ]
+    }
+  ],
+  "serialized_files": [
+    "CMakeLists.txt",
+    "include/vehicle/",
+    "tools/mcp_lab/",
+    "tests/mcp_lab/"
+  ],
+  "notes": "This allocation authorizes only the listed write scopes. The read-only inventory does not authorize TASK-007 edits. Serialized files require a named owner before any parallel write."
+}
