@@ -1,10 +1,11 @@
-# 纵向设计研究：有界执行、记录校验与数值重放（R1–R4）
+# 纵向设计研究：有界执行、记录校验与显式目标（R1–R5）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
 不提供科学精度、燃油、SOC、续航或方案可行性结论。
 `inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
-目标判定、报告和研究包尚未实现。
+`evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
+可行前沿、敏感度、审阅报告和研究包尚未实现。
 
 使用已核实 Python 3.12.6 标准库，不安装第三方包。从仓库根目录执行：
 
@@ -146,7 +147,7 @@ CSV 还受每例 max_csv_bytes、预计行数和64 KiB行长约束。每次读�
 | peak_delivered_wheel_power_w | wheel_source_W / W | 仅extended，样本最大值 |
 | final_engine_temperature_k | engine_K / K | 仅extended combustion，最后样本；extended EV为inapplicable |
 
-共享指标注册表允许定义目标引用这些名称；本轮不计算目标 pass/fail、可行性或前沿。
+共享指标注册表允许定义目标引用这些名称；目标判定见下文，不提供科学验收或前沿结论。
 
 ## Durable replay 合同
 
@@ -180,6 +181,59 @@ mismatch。极端差值inf以JSON null保留且仍为mismatch，不伪造有限�
 
 本轮真实schema夹具来自独立R4 native输出。原始extended加速输入出现StepExhaustion，原因
 未建立、未修复；独立冻结的coast输入仅验证布局/EV空列与replay，不代表修好了该失败输入。
+
+## 显式工程目标（REQ-039.5）
+
+```powershell
+C:/Python312/python.exe -m tools.design_study evaluate --study 'study 中文 run'
+```
+
+目标必须在 `run` 之前写进定义：`id/metric/unit/operator/threshold/required/scenario_ids`。
+operator 只支持包含等号的 `>=` / `<=`，按同单位有限数值直接比较，不加epsilon、不自动换算。
+目标单位必须恰与注册指标单位一致；例如 m/s 不能写成 km/h。运行后改变目标使定义身份与
+执行回执不符，会拒绝 evaluate；不存在从命令行补目标或选择有利阈值的入口。
+教学阈值必须标为 assumed 练习，不是 PRD/ACC 科学门槛、实车保证或制造可行性。
+
+命名指标已固定记录内 reduction：final_* 为 last_sample、peak_* 为 sample_maximum。
+无需也不接受另一个可选 reduction 字段；每个 TargetResult 显式展开 reduction，并保留原
+Target声明及完整 Metric evidence（原列、SI单位、row、末端时间、frame、CSVhash/state/value）。
+每个 candidate×scenario 单独判定其 scenario_ids 引用的目标，不做场景间平均、最差值选择或
+其他隐式数值归约。未引用该工况的目标不产生结果，不伪装为 capability-inapplicable。
+
+四态规则：
+
+- pass：该例记录完整、有效且执行completed，已支持指标满足显式比较。
+- fail：同样完整有效，但数值不满足比较。
+- unknown：缺失/无效/部分/失败记录，或无完整指标；前缀值可在evidence中保留，但不用于通过。
+- inapplicable：完整有效记录中的真实能力不提供，例如 extended EV 的 engine_K。
+  保留能力/动力类型理由，不能用来绕过 required 目标。
+
+逐例 `feasibility` 含 status、feasible、required_count、reason_code/reason。只有该工况存在
+至少一个 required 声明、记录完整有效，且所有 required 结果都是 pass，才为 feasible/true。
+required 的 fail/unknown/inapplicable 均是 infeasible/false；optional 结果仍显示，但不会否决
+同一完整记录中已通过的全部 required 目标。无目标及 optional-only 均 not_assessed/false，
+reason_code=no_required_targets；不是 all([]) 得到的“可行”。
+
+候选汇总明确列出 scenario_ids / case_ids，范围为该候选全部已声明工况。所有逐例都可行才
+称全工况可行；有已判定失败是 infeasible，有工况缺 required 且无已判定失败则 not_assessed。
+即使其他工况 required 全通过，未评估工况也阻止全工况可行声明。该保守布尔汇总不是数值
+归约；后续同工况候选比较必须使用逐例可行性，不能把候选全场景汇总误作全局过滤器。
+
+`targets.evaluate_study(root) -> target_types.Evaluation` 是只读入口，每次直接调用 inspect_study
+重新验证本地原件；不读调用者改写的 cached index，不启动solver、不消耗run/replay预留、不写
+索引或目标文件、不改CSV/manifest/execution。输出 `longitudinal-design-evaluation-1` 绑定定义/
+execution Artifact和当前索引字节SHA256，包含声明数/声明状态、逐例及候选结果。
+declaration_status明确区分no_targets / optional_only / required_targets。
+record_integrity_complete、execution_status、numerical_reproduction、scientific_validation 分列。
+evaluate 不通过目标结果推断数值复现；当前R4索引的 not_checked 原样保留，即使存在旧 replay
+目录也不暗中提升。科学状态始终unvalidated，independent_review保持未独立复核。
+
+CLI stdout为完整JSON，最大16MiB；超过时拒绝输出成功，沿用定义/记录输入的既有大小与磁盘
+预算。退出0仅表示所有候选在其明确全工况集合上可行；混合可行/不可行、任一unknown、
+required-inapplicable、无目标或optional-only退出1且仍输出逐项判定。目标fail不是原生求解失败。
+准入/单位/身份/预算错误（含元数据读取input_io）退出2，结构化诊断到stderr并指向实际输入；
+未由输入适配器归类的文件I/O失败退出1。重复evaluate不产生
+额外调用或覆写证据。未实现可选聚合模式、科学验收、目标反推输入或全局最优搜索。
 平路 manifest 由原生程序省略零 road-grade；未来 replay 仅允许 `vehicle_cli --replay manifest`。
 
 ## 受控双动力模板

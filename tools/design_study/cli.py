@@ -49,11 +49,24 @@ def main() -> int:
     replay = commands.add_parser("replay", allow_abbrev=False, help="consume durable reserved native numerical replay slots")
     replay.add_argument("--study", required=True, type=Path)
     replay.add_argument("--solver", required=True, type=Path, help="explicit trusted vehicle_cli matching archived SHA256")
+    evaluate = commands.add_parser("evaluate", allow_abbrev=False, help="evaluate pre-run engineering targets without native launches")
+    evaluate.add_argument("--study", required=True, type=Path)
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "evaluate":
+                from .record_io import MAX_METADATA_BYTES
+                from .targets import evaluate_study
+                io_path = str(args.study)
+                input_path = str(args.study / "definition.json")
+                result = evaluate_study(args.study)
+                payload = json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+                if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
+                    raise StudyError(ErrorCode.BUDGET, "$stdout", "evaluation exceeds bounded metadata output")
+                print(payload)
+                return 0 if result.candidates and all(candidate.feasibility.feasible for candidate in result.candidates) else 1
             case "inspect":
                 from .integrity import inspect_study, seal_index
                 io_path = str(args.study)
