@@ -1,0 +1,47 @@
+{
+  "capture": {
+    "command": "\"C:/Program Files/nodejs/node.exe\" .omo/evidence/prototype-product-ten-rounds-20261023/r8/report/vessel-capture.cjs .omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase.html primitives-v1",
+    "result": {
+      "exitCode": null,
+      "stdout": "",
+      "stderr": "",
+      "timedOut": true
+    }
+  },
+  "capabilitiesAndClose": {
+    "exitCode": null,
+    "stdout": "{\"tools\":[{\"name\":\"read_page\",\"title\":\"Read Page\",\"description\":\"Read the active tab's page content. Includes saved highlights plus any active text selection or visible unsaved highlights on the page. Supports scoped modes plus glance and debug.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"mode\":{\"description\":\"Read mode: glance, summary, interactives_only, forms_only, text_only, visible_only, results_only, full, or debug\",\"type\":\"string\",\"enum\":[\"full\",\"summary\",\"interactives_only\",\"forms_only\",\"text_only\",\"visible_only\",\"results_only\",\"glance\",\"debug\"]}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"extract_text\",\"title\":\"Extract Element Text\",\"description\":\"Extract the text content of a specific element by its index number or CSS selector.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"index\":{\"description\":\"Element index from the page content listing\",\"type\":\"number\"},\"selector\":{\"description\":\"CSS selector as fallback\",\"type\":\"string\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"screenshot\",\"title\":\"Screenshot\",\"description\":\"Capture a screenshot of the current page. Returns a base64-encoded PNG image.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},{\"name\":\"extract_table\",\"title\":\"Extract Table\",\"description\":\"Extract a table from the page as structured JSON rows with headers.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"index\":{\"description\":\"Element index of the table\",\"type\":\"number\"},\"selector\":{\"description\":\"CSS selector for the table\",\"type\":\"string\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"wait_for\",\"title\":\"Wait For\",\"description\":\"Wait for text or a selector to appear on the current page.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"Text expected in the page body\",\"type\":\"string\"},\"selector\":{\"description\":\"CSS selector expected on the page\",\"type\":\"string\"},\"timeoutMs\":{\"description\":\"Maximum wait in milliseconds\",\"type\":\"number\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"click\",\"title\":\"Click Element\",\"description\":\"Click an element on the page by its index number, CSS selector, or visible text.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"index\":{\"description\":\"Element index from the page content listing\",\"type\":\"number\"},\"selector\":{\"description\":\"CSS selector as fallback\",\"type\":\"string\"},\"text\":{\"description\":\"Visible label, link text, button text, or section name to match\",\"type\":\"string\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"press_key\",\"title\":\"Press Key\",\"description\":\"Press a keyboard key, optionally after focusing an element.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"key\":{\"type\":\"string\",\"description\":\"Keyboard key such as Enter or Escape\"},\"index\":{\"description\":\"Element index to focus first\",\"type\":\"number\"},\"selector\":{\"description\":\"CSS selector to focus first\",\"type\":\"string\"}},\"required\":[\"key\"],\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"scroll\",\"title\":\"Scroll Page\",\"description\":\"Scroll the page up or down.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"direction\":{\"type\":\"string\",\"enum\":[\"up\",\"down\"],\"description\":\"Scroll direction\"},\"amount\":{\"description\":\"Pixels to scroll (default 500)\",\"type\":\"number\"}},\"required\":[\"direction\"],\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}},{\"name\":\"inspect_element\",\"title\":\"Inspect Element\",\"description\":\"Inspect one element and its nearest local UI region by index, selector, or visible text.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"index\":{\"description\":\"Element index to inspect\",\"type\":\"number\"},\"selector\":{\"description\":\"CSS selector to inspect\",\"type\":\"string\"},\"text\":{\"description\":\"Visible label or section text to locate before inspecting\",\"type\":\"string\"},\"limit\":{\"description\":\"Maximum nearby controls to include (default 8)\",\"type\":\"number\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}}]}\n",
+    "stderr": "",
+    "timedOut": true
+  },
+  "afterClose": {
+    "exitCode": 0,
+    "stdout": "{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"tabId\\\": \\\"e7cee438-dda6-4a25-aedf-5ba3a6cb0a36\\\",\\n  \\\"title\\\": \\\"about:blank\\\",\\n  \\\"url\\\": \\\"about:blank\\\",\\n  \\\"isLoading\\\": false,\\n  \\\"canGoBack\\\": false,\\n  \\\"canGoForward\\\": false,\\n  \\\"adBlockingEnabled\\\": true,\\n  \\\"humanFocused\\\": true\\n}\"}]}\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "baseRead": {
+    "url": "file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase.html",
+    "result": {
+      "exitCode": 0,
+      "stdout": "{\"name\":\"switch_tab\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Switched to tab e7cee438-dda6-4a25-aedf-5ba3a6cb0a36\\n[state: activeTab=e7cee438-dda6-4a25-aedf-5ba3a6cb0a36, title=\\\"about:blank\\\", url=about:blank, totalTabs=2]\"}]}}\n{\"name\":\"navigate\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Navigation blocked: Blocked navigation to disallowed URL scheme: file:///C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype\"}]}}\n{\"name\":\"read_page\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"# \\nURL: about:blank\\nViewport: 0×8 scrollY=0\\n[read_page mode=glance — 1ms, showing what's visible on screen]\"}]}}\n{\"name\":\"screenshot\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"This tool (screenshot) requires Vessel Premium. Upgrade at Settings > Premium to unlock screenshot, session management, workflow tracking, and more.\"}]}}\n",
+      "stderr": "",
+      "timedOut": false
+    }
+  },
+  "blockingFacts": [
+    "DevTools network call returned Error: DevTools requires Vessel Premium.",
+    "Actual screenshot call returned This tool (screenshot) requires Vessel Premium.",
+    "close_tab requires explicit human approval in installed Vessel source; both timed-out closure attempts did not close the exact owned tab.",
+    "file:// navigation is disallowed. A future bounded localhost preview can address navigation, but cannot grant Premium screenshot or developer features.",
+    "read_page returned about:blank at viewport0x8; no report visible/rendered proof exists."
+  ],
+  "ownedTab": "e7cee438-dda6-4a25-aedf-5ba3a6cb0a36",
+  "sourceLocations": {
+    "premiumTools": "installed Vessel out/main/index.js:6443",
+    "approval": "installed Vessel out/main/index.js:28109"
+  },
+  "status": "BLOCKED_PENDING_USER_DIRECTION",
+  "scientificValidation": "unvalidated",
+  "independentReview": "not_independently_reviewed"
+}
