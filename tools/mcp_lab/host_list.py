@@ -30,19 +30,28 @@ def configuration_list(argv, directory):
             listing = json.loads(raw)
         except (ValueError, UnicodeError):
             raise LabError('host_incompatible', 'native MCP list is not JSON; bytes not retained') from None
-        entries = listing if isinstance(listing, list) else listing.get('servers', [])
-        if not isinstance(entries, list) or not all(isinstance(entry, dict) and type(entry.get('enabled')) is bool for entry in entries):
-            raise LabError('host_incompatible', 'native MCP list enabled-state observation is incomplete')
-        selected = [entry for entry in entries if entry.get('name') == NAME]
-        proof = {'targetName': NAME, 'targetCount': len(selected), 'otherEntriesRetained': False,
-                 'rawConfigurationRetained': False, 'generationRequested': False,
-                 'foreignEnabledCount': sum(entry['enabled'] for entry in entries if entry.get('name') != NAME)}
-        if len(selected) == 1:
-            entry = selected[0]
-            transport = entry.get('transport', entry)
-            proof.update(enabled=entry.get('enabled') is True, urlMatches=transport.get('url') == ENTRY['url'],
-                tokenEnvMatches=transport.get('bearer_token_env_var') == ENTRY['bearer_token_env_var'])
+        proof = evaluate_listing(listing)
         seal(directory / 'mcp-list.projection.json', canonical(proof))
-        if proof['foreignEnabledCount'] != 0 or not all(proof.get(key) is True for key in ('enabled', 'urlMatches', 'tokenEnvMatches')):
-            raise LabError('host_incompatible', 'native MCP list did not expose registered project target')
+        require_isolated(proof)
     return proof
+
+
+def evaluate_listing(listing):
+    entries = listing if isinstance(listing, list) else listing.get('servers', [])
+    if not isinstance(entries, list) or not all(isinstance(entry, dict) and type(entry.get('enabled')) is bool for entry in entries):
+        raise LabError('host_incompatible', 'native MCP list enabled-state observation is incomplete')
+    selected = [entry for entry in entries if entry.get('name') == NAME]
+    proof = {'targetName': NAME, 'targetCount': len(selected), 'otherEntriesRetained': False,
+             'rawConfigurationRetained': False, 'generationRequested': False,
+             'foreignEnabledCount': sum(entry['enabled'] for entry in entries if entry.get('name') != NAME)}
+    if len(selected) == 1:
+        entry = selected[0]
+        transport = entry.get('transport', entry)
+        proof.update(enabled=entry.get('enabled') is True, urlMatches=transport.get('url') == ENTRY['url'],
+            tokenEnvMatches=transport.get('bearer_token_env_var') == ENTRY['bearer_token_env_var'])
+    return proof
+
+
+def require_isolated(proof):
+    if proof['foreignEnabledCount'] != 0 or not all(proof.get(key) is True for key in ('enabled', 'urlMatches', 'tokenEnvMatches')):
+        raise LabError('host_incompatible', 'native MCP list did not expose registered project target')

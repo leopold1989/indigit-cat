@@ -1,0 +1,9 @@
+[
+  {"name": "codex_app", "enabled": false, "transport": {"type": "stdio"}},
+  {"name": "context7", "enabled": true, "transport": {"type": "streamable_http", "url": "https://mcp.context7.com/mcp"}},
+  {"name": "cua_repl", "enabled": true, "transport": {"type": "stdio"}},
+  {"name": "git_bash", "enabled": true, "transport": {"type": "stdio"}},
+  {"name": "grep_app", "enabled": true, "transport": {"type": "streamable_http", "url": "https://mcp.grep.app"}},
+  {"name": "lsp", "enabled": true, "transport": {"type": "stdio"}},
+  {"name": "node_repl", "enabled": true, "transport": {"type": "stdio"}}
+]

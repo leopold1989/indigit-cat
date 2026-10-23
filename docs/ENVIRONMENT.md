@@ -301,4 +301,14 @@ Codex CLI 自动更新后旧身份登记路径 `OpenAI/Codex/bin/a96ca4c1eee0cf3
 - `2d8a5d5756dbf318` 目录无 exe，不登记。
 - 用途/边界不变：仅离线 version/hash 核对；host 协议、模型身份与 live 隔离仍 not_run。
 
+### TASK-011 新 CLI 用户级 MCP 枚举的宿主兼容评估（2026-10-23）
+
+只读证据：新 CLI（`37f54d68e5533a51`，11.2）在本机执行 `codex mcp list --json` 返回 7 项：6 项启用（context7=streamable_http https://mcp.context7.com/mcp；grep_app=streamable_http https://mcp.grep.app；cua_repl、node_repl、git_bash、lsp 均为 stdio）+ 1 项禁用（codex_app）。原始字节 7210、SHA-256 `c2fb9774e204f7ecd915432d0670dce13188e5841983146be653c0a7cac4be4e`，归档于 `experiments/mcp-lab-qa/task011-impl-01/`。用户级 `~/.codex/config.toml` 的 `mcp_servers` 仅 `node_repl`，其余来自插件/应用/内置来源。
+
+判定：不添加白名单。6 个启用项中含两份外部 HTTPS（context7、grep_app）与两份第三方插件（git_bash、lsp），不满足“本地/本地主机/静态 CLI 内置类目全部认可”的前提；`foreignEnabledCount != 0` 的严格拒绝语义保持不变，按 ARCH 记录，未削弱任何既有断言。
+
+实现：`host_list.py` 仅把原有解析/拒绝逻辑拆为纯函数 `evaluate_listing`/`require_isolated`（行为与顺序不变）；新增 `tests/mcp_lab/test_host_list_user_level.py` 与 `host_mcp_list_user_level.json`，固定 7 项枚举、外部传输类别、`host_incompatible` 与 `native MCP list did not expose registered project target` 文本，并验证“仅项目目标通过、任一未登记启用项仍拒绝”。
+
+验证（真实 LOCALAPPDATA，固定 Python）：`test_host_native` 普通模式 exit 1（`mcp-list.projection.json` 观测 `targetCount=0, foreignEnabledCount=0`，命中同一 host_incompatible）；保留证据模式 exit 0（`targetCount=1, foreignEnabledCount=0`）。受影响子集普通/保留均 exit 0：`test_host_origin`、`test_host_config`、`test_host_probe`、`test_host_rpc_notifications`、`test_host_auth_acl`、`test_host_list_user_level`。新护栏 4/4 exit 0。未跑 schedule/campaign/automation，未派生代理，未发起真实模型调用；科学状态 unvalidated。
+
 每次补：日期、任务/用途/原因、旧版、新固定版、来源及安装命令、项目路径、许可、状态（待安装/已安装/已验证/已集成）、版本输出、验证命令和退出码。保留当前失败和身份差异，不用历史成功覆盖。许可标签参考 tools/versions.json；发行再单独核对再分发权，不下载或提交厂家 CAD。
