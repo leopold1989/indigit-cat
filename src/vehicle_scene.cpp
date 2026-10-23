@@ -7,6 +7,7 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QDateTime>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -37,6 +38,9 @@
 #include <QSurfaceFormat>
 #include <QWheelEvent>
 #include <QVector4D>
+#ifdef Q_OS_WIN
+#include <QtCore/qt_windows.h>
+#endif
 #include <GL/gl.h>
 
 #include <algorithm>
@@ -1608,6 +1612,30 @@ void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
     }
 }
 
+QJsonObject lifecycleSnapshot(const vehicle::Snapshot& s) {
+    return {{"timeS", s.timeS}, {"positionM", s.positionM}, {"speedMps", s.speedMps}, {"accelerationMps2", s.accelerationMps2}, {"driveForceN", s.driveForceN}, {"brakeForceN", s.brakeForceN}, {"aeroForceN", s.aeroForceN}, {"rollingForceN", s.rollingForceN}, {"normalForceN", s.normalForceN}, {"gravityForceN", s.gravityForceN}, {"shaftSpeedRadS", s.shaftSpeedRadS}, {"shaftTorqueNm", s.shaftTorqueNm}, {"wheelAngleRad", s.wheelAngleRad}, {"mechanicalPowerW", s.mechanicalPowerW}, {"kineticEnergyJ", s.kineticEnergyJ}, {"workJ", s.workJ}, {"dissipatedEnergyJ", s.dissipatedEnergyJ}, {"energyResidualJ", s.energyResidualJ}, {"roadGrade", s.roadGrade}, {"roadAngleRad", s.roadAngleRad}, {"worldXPositionM", s.worldXPositionM}, {"worldZPositionM", s.worldZPositionM}, {"gravityAlongRoadForceN", s.gravityAlongRoadForceN}, {"potentialEnergyJ", s.potentialEnergyJ}, {"domainReactionN", s.domainReactionN}, {"status", static_cast<int>(s.status)}};
+}
+QString lifecyclePixels(const QImage& input) {
+    const auto image = input.convertToFormat(QImage::Format_RGBA8888);
+    return QString::fromLatin1(QCryptographicHash::hash(QByteArrayView(reinterpret_cast<const char*>(image.constBits()), image.sizeInBytes()), QCryptographicHash::Sha256).toHex());
+}
+QJsonObject lifecycleDifference(const QImage& a, const QImage& b) {
+    if (a.size() != b.size())
+        return {{"sameSize", false}};
+    int count = 0, interior = 0, left = a.width(), top = a.height(), right = -1, bottom = -1;
+    for (int y = 0; y < a.height(); ++y)
+        for (int x = 0; x < a.width(); ++x)
+            if (a.pixel(x, y) != b.pixel(x, y)) {
+                ++count;
+                if (x > 3 && x < a.width() - 4 && y > 3 && y < a.height() - 4)
+                    ++interior;
+                left = std::min(left, x);
+                top = std::min(top, y);
+                right = std::max(right, x);
+                bottom = std::max(bottom, y);
+            }
+    return {{"sameSize", true}, {"changedPixels", count}, {"interiorChangedPixels", interior}, {"bbox", QJsonArray{left, top, right, bottom}}};
+}
 class HudOverlay final : public QWidget {
   public:
     explicit HudOverlay(QWidget* parent)
@@ -2950,6 +2978,37 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
     }
     marker.write(arguments.join('\n').toUtf8());
     marker.close();
+    QFile executable(QCoreApplication::applicationFilePath());
+    QCryptographicHash executableHash(QCryptographicHash::Sha256);
+    QSaveFile processRecord(directory.filePath("native-start.json"));
+    if (!executable.open(QIODevice::ReadOnly) || !executableHash.addData(&executable)) {
+        qCritical("Cannot bind native QA executable identity");
+        return 4;
+    }
+    const auto processBytes = QJsonDocument(QJsonObject{{"pid", static_cast<double>(QCoreApplication::applicationPid())},
+                                                        {"observedStartUtc", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+                                                        {"program", QCoreApplication::applicationFilePath()},
+                                                        {"argv", QJsonArray::fromStringList(arguments.mid(1))},
+                                                        {"cwd", QDir::currentPath()},
+                                                        {"binarySha256", QString::fromLatin1(executableHash.result().toHex())}});
+    auto processMetadata = processBytes.object();
+#ifdef Q_OS_WIN
+    FILETIME creation{}, termination{}, kernel{}, user{};
+    if (!GetProcessTimes(GetCurrentProcess(), &creation, &termination, &kernel, &user)) {
+        qCritical("Cannot read owned native QA process creation time");
+        return 4;
+    }
+    ULARGE_INTEGER ticks{};
+    ticks.LowPart = creation.dwLowDateTime;
+    ticks.HighPart = creation.dwHighDateTime;
+    processMetadata["creationFileTime100ns"] = QString::number(ticks.QuadPart);
+    processMetadata["creationTimeUtc"] = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(ticks.QuadPart / 10000) - 11644473600000LL).toUTC().toString(Qt::ISODateWithMs);
+#endif
+    const auto processJson = QJsonDocument(processMetadata).toJson();
+    if (!processRecord.open(QIODevice::WriteOnly) || processRecord.write(processJson) != processJson.size() || !processRecord.commit()) {
+        qCritical("Cannot persist native QA process identity");
+        return 4;
+    }
     if (arguments[caseArg + 1] == "depth")
         return tunnelDepthQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "presentation")
@@ -3437,6 +3496,16 @@ int VehicleScene::tunnelLifecycleQa(const QString& output) {
     host.resize(800, 600);
     host.show();
     QJsonArray cyclesJson;
+    QJsonArray phases;
+    QJsonObject diagnostics{{"case", "lifecycle"}, {"schema", "lifecycle-presentation-diagnostics-1"}};
+    const auto persist = [&] {
+        diagnostics["phases"] = phases;
+        diagnostics["cycles"] = cyclesJson;
+        QSaveFile file(directory.filePath("lifecycle-diagnostics.json"));
+        const auto bytes = QJsonDocument(diagnostics).toJson();
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+            throw std::runtime_error("lifecycle.diagnostic_write_failed");
+    };
     QTimer::singleShot(200, &host, [&] {
         try {
             const auto require = [](bool ok, const char* message) {
@@ -3447,6 +3516,7 @@ int VehicleScene::tunnelLifecycleQa(const QString& output) {
             for (int cycle = 0; cycle < 20; ++cycle) {
                 auto scene = std::make_unique<VehicleScene>(&host);
                 scene->setProperty("tunnelQa", true);
+                scene->setProperty("lifecycleDiagnostics", true);
                 scene->resize(640, 480);
                 scene->neutralBody = true;
                 scene->electric = true;
@@ -3462,23 +3532,119 @@ int VehicleScene::tunnelLifecycleQa(const QString& output) {
                 QApplication::processEvents();
                 require(!scene->grab().isNull() && scene->glReady_ && scene->smoke_, "lifecycle widget did not initialize");
                 auto& r = *scene->smoke_;
+                const auto capture = [&](const QString& name, const QImage* reference = nullptr, bool controlledUi = true) {
+                    // Whole-widget equality requires identical UI inputs as well as geometry.
+                    // The separate focus probe retains and checks the visible focus border.
+                    if (controlledUi) {
+                        scene->setFocusPolicy(Qt::NoFocus);
+                        scene->clearFocus();
+                        scene->update();
+                        scene->hud_->update();
+                        QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+                    }
+                    const auto frameBefore = scene->frameCount;
+                    const auto image = scene->grab().toImage();
+                    require(!image.isNull(), "lifecycle.capture_null");
+                    const auto png = QStringLiteral("phase-%1-%2.png").arg(cycle).arg(name);
+                    require(image.save(directory.filePath(png)), "lifecycle.phase_png_write_failed");
+                    QJsonObject phase{{"name", name}, {"cycle", cycle}, {"png", png}, {"target", lifecycleSnapshot(scene->state)}, {"glSnapshot", QJsonObject::fromVariantMap(scene->property("lifecycleGlSnapshot").toMap())}, {"hudSnapshot", QJsonObject::fromVariantMap(scene->property("lifecycleHudSnapshot").toMap())}, {"source", scene->property("lifecycleSource").toString()}, {"glFrame", static_cast<double>(scene->property("lifecycleGlFrame").toULongLong())}, {"hudFrame", static_cast<double>(scene->property("lifecycleHudFrame").toULongLong())}, {"frameBefore", static_cast<double>(frameBefore)}, {"frameAfter", static_cast<double>(scene->frameCount)}, {"widget", QString::number(reinterpret_cast<quintptr>(scene.get()), 16)}, {"context", QString::number(reinterpret_cast<quintptr>(scene->context()), 16)}, {"width", image.width()}, {"height", image.height()}, {"format", static_cast<int>(image.format())}, {"dpr", image.devicePixelRatio()}, {"decodedSha256", lifecyclePixels(image)}, {"focus", scene->hasFocus()}, {"hudFocus", scene->property("lifecycleHudFocus").toBool()}, {"activeWindow", scene->isActiveWindow()}, {"visible", scene->isVisible()}, {"focusWidget", QString::number(reinterpret_cast<quintptr>(QApplication::focusWidget()), 16)}, {"camera", QJsonArray{scene->azimuthDeg_, scene->elevationDeg_, scene->distanceM_}}, {"showHud", scene->showHud}, {"generations", static_cast<double>(r.cache.generations())}, {"inputCurrent", r.inputCurrent}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"creates", static_cast<int>(r.creates)}, {"deletes", static_cast<int>(r.deletes)}, {"queueCapacity", static_cast<double>(r.queue.capacity())}, {"stateRestored", r.stateRestored}};
+                    if (const auto& identity = r.cache.current().identity) {
+                        const auto& flow = identity->input;
+                        phase["flow"] = QJsonObject{{"timeS", flow.timeS}, {"relativeTravelM", flow.relativeTravelM}, {"flowX", flow.flowX}, {"flowY", flow.flowY}, {"density", flow.density}, {"algorithm", static_cast<int>(identity->algorithmVersion)}, {"seed", static_cast<int>(identity->seed)}};
+                    }
+                    scene->makeCurrent();
+                    GLint viewport[4]{};
+                    glGetIntegerv(GL_VIEWPORT, viewport);
+                    const auto text = [](GLenum field) { const auto* value = glGetString(field);return value ? QString::fromLatin1(reinterpret_cast<const char*>(value)) : QString{}; };
+                    phase["glVendor"] = text(GL_VENDOR);
+                    phase["glRenderer"] = text(GL_RENDERER);
+                    phase["glVersion"] = text(GL_VERSION);
+                    phase["glError"] = static_cast<int>(glGetError());
+                    phase["defaultFbo"] = static_cast<int>(scene->defaultFramebufferObject());
+                    phase["viewport"] = QJsonArray{viewport[0], viewport[1], viewport[2], viewport[3]};
+                    scene->doneCurrent();
+                    if (reference)
+                        phase["difference"] = lifecycleDifference(*reference, image);
+                    const auto target = lifecycleSnapshot(scene->state);
+                    const bool versionMatches = QJsonObject::fromVariantMap(scene->property("lifecycleGlSnapshot").toMap()) == target &&
+                                                QJsonObject::fromVariantMap(scene->property("lifecycleHudSnapshot").toMap()) == target &&
+                                                scene->property("lifecycleGlFrame") == scene->property("lifecycleHudFrame");
+                    phase["versionMatches"] = versionMatches;
+                    phase["controlledUi"] = controlledUi;
+                    phases.append(phase);
+                    persist();
+                    require(versionMatches, "lifecycle.presentation_version_mismatch");
+                    require(!controlledUi || (!scene->hasFocus() && !scene->property("lifecycleHudFocus").toBool()), "lifecycle.controlled_ui_changed");
+                    return image;
+                };
                 if (cycle == 0) {
+                    capture("initial");
+                    const bool focusProbe = qgetenv("VEHICLE_LIFECYCLE_PROBE") == "focus";
+                    if (focusProbe) {
+                        scene->setFocusPolicy(Qt::StrongFocus);
+                        host.raise();
+                        host.activateWindow();
+                        scene->setFocus(Qt::OtherFocusReason);
+                        QElapsedTimer focusDeadline;
+                        focusDeadline.start();
+                        while (!scene->hasFocus() && focusDeadline.elapsed() < 2000)
+                            QApplication::processEvents();
+                        require(scene->hasFocus(), "lifecycle.focus_probe_activation_failed");
+                        scene->update();
+                        QApplication::processEvents();
+                        const auto geometry = r.cache.current();
+                        const auto focused = capture("focus-on", nullptr, false);
+                        scene->clearFocus();
+                        scene->update();
+                        QApplication::processEvents();
+                        const auto unfocused = capture("focus-off", &focused, false);
+                        const auto difference = lifecycleDifference(focused, unfocused);
+                        diagnostics["focusContract"] = QJsonObject{{"sameGeometry", geometry == r.cache.current()}, {"difference", difference}, {"focusAfterClear", scene->hasFocus()}};
+                        persist();
+                        require(!scene->hasFocus() && geometry == r.cache.current() && difference["changedPixels"].toInt() > 0 && difference["interiorChangedPixels"].toInt() == 0, "lifecycle.focus_border_contract_failed");
+                    }
                     const auto before = r.cache.current();
                     scene->setInspectionView(2);
                     QApplication::processEvents();
-                    scene->grab();
+                    capture("camera2");
                     scene->setInspectionView(0);
                     QApplication::processEvents();
-                    const auto paused = scene->grab().toImage();
+                    if (focusProbe) {
+                        scene->setFocus(Qt::OtherFocusReason);
+                        scene->update();
+                        QApplication::processEvents();
+                    }
+                    const auto paused = capture("camera0");
+                    const auto pausedGeometry = r.cache.current();
                     cameraStable = r.cache.current() == before;
                     scene->grab();
-                    pauseEqual = scene->grab().toImage() == paused;
+                    if (focusProbe) {
+                        scene->clearFocus();
+                        scene->update();
+                        QApplication::processEvents();
+                    }
+                    pauseEqual = capture("pause", &paused) == paused;
                     scene->state.timeS = 2.25;
                     QApplication::processEvents();
-                    stepChanged = scene->grab().toImage() != paused;
+                    stepChanged = capture("step", &paused) != paused;
+                    const bool stepConsumed = r.cache.current().identity && r.cache.current().identity->input.timeS == 2.25 && r.cache.current() != pausedGeometry;
                     scene->state.timeS = 2;
                     QApplication::processEvents();
-                    resetEqual = scene->grab().toImage() == paused;
+                    resetEqual = capture("reset", &paused) == paused;
+                    const bool resetGeometry = r.cache.current() == pausedGeometry;
+                    diagnostics["cameraCenterStable"] = cameraStable;
+                    diagnostics["pauseEqual"] = pauseEqual;
+                    diagnostics["stepChanged"] = stepChanged;
+                    diagnostics["resetEqual"] = resetEqual;
+                    diagnostics["stepConsumed"] = stepConsumed;
+                    diagnostics["resetGeometry"] = resetGeometry;
+                    persist();
+                    require(cameraStable, "lifecycle.camera_geometry_changed");
+                    require(pauseEqual, "lifecycle.pause_pixels_changed");
+                    require(stepChanged, "lifecycle.step_pixels_unchanged");
+                    require(resetEqual, "lifecycle.reset_pixels_changed");
+                    require(stepConsumed, "lifecycle.step_flow_not_consumed");
+                    require(resetGeometry, "lifecycle.reset_geometry_changed");
                     require(cameraStable && pauseEqual && stepChanged && resetEqual,
                             "lifecycle snapshot controls failed");
                     require(paused.save(directory.filePath("lifecycle-cycle0.png")),
@@ -3493,6 +3659,7 @@ int VehicleScene::tunnelLifecycleQa(const QString& output) {
                 scene->releaseGL();
                 require(r.creates == r.deletes, "lifecycle resources leaked");
                 cyclesJson.append(QJsonObject{{"cycle", cycle}, {"creates", static_cast<int>(creates)}, {"deletes", static_cast<int>(r.deletes)}, {"queueCapacity", static_cast<int>(capacity)}});
+                persist();
                 scene.reset();
             }
             QSaveFile file(directory.filePath("lifecycle.json"));
@@ -3501,13 +3668,27 @@ int VehicleScene::tunnelLifecycleQa(const QString& output) {
                     "lifecycle JSON write failed");
             QApplication::exit(0);
         } catch (const std::exception& error) {
+            diagnostics["failure"] = error.what();
+            try {
+                persist();
+            } catch (const std::exception& io) {
+                qCritical("lifecycle diagnostic persistence failed: %s", io.what());
+            }
             QFile diagnostic(directory.filePath("error.txt"));
             if (diagnostic.open(QIODevice::WriteOnly))
                 diagnostic.write(error.what());
             QApplication::exit(4);
         }
     });
-    QTimer::singleShot(120000, &host, [] { QApplication::exit(5); });
+    QTimer::singleShot(120000, &host, [&] {
+        diagnostics["failure"] = "lifecycle.watchdog_timeout";
+        try {
+            persist();
+        } catch (const std::exception& error) {
+            qCritical("lifecycle timeout diagnostic failed: %s", error.what());
+        }
+        QApplication::exit(5);
+    });
     return QApplication::exec();
 }
 
@@ -4270,6 +4451,11 @@ void VehicleScene::paintGL() {
     // state, extendedState, energy, temperatures, or any simulation object.
     const auto ext = extendedState;
     const vehicle::Snapshot s = ext ? ext->motion : state;
+    if (property("lifecycleDiagnostics").toBool()) {
+        setProperty("lifecycleGlSnapshot", lifecycleSnapshot(s).toVariantMap());
+        setProperty("lifecycleGlFrame", static_cast<qulonglong>(frameCount + 1));
+        setProperty("lifecycleSource", ext ? "extended" : "legacy");
+    }
     const bool validMotion = std::isfinite(s.timeS) && s.timeS >= 0 &&
                              std::isfinite(s.positionM) && std::isfinite(s.speedMps) &&
                              std::isfinite(s.roadAngleRad) && std::isfinite(s.roadGrade) &&
@@ -4564,7 +4750,13 @@ void VehicleScene::paintGL() {
         rebuildHotspots(lastModel_.data(), lastProjection_.data());
     auto* overlay = static_cast<HudOverlay*>(hud_);
     overlay->setGeometry(rect());
-    overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy, exploded](QPainter& painter) {
+    const auto presentationFrame = frameCount + 1;
+    overlay->draw = [this, s, ext, relativeSpeed, flowY, validMotion, modelCopy, projectionCopy, exploded, presentationFrame](QPainter& painter) {
+        if (property("lifecycleDiagnostics").toBool()) {
+            setProperty("lifecycleHudSnapshot", lifecycleSnapshot(s).toVariantMap());
+            setProperty("lifecycleHudFrame", static_cast<qulonglong>(presentationFrame));
+            setProperty("lifecycleHudFocus", hasFocus());
+        }
         if (hasFocus()) {
             painter.save();
             painter.setPen(QPen(vehicle::desktop::tokens::focus.color(), 2));
