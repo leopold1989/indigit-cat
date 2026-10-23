@@ -4,6 +4,14 @@
 
 用户明确要求取消“单一 cpp-implementer”瓶颈，用 `deepseek-v4-flash` 加速。项目契约已改为：多个实现者可以并行，但每个实例必须独占独立 worktree 和互不重叠的写入范围；`CMakeLists.txt`、公共头文件、中央 schema、共享测试夹具和状态文档由指定实例串行修改。物理/数值核心、能量账本、记录兼容和冻结门槛仍优先使用 `gpt-6.1-sol` 或 `deepseek-v4-pro` high；flash 用于边界清楚的适配器、测试、文档、脚本和机械改动。并行不改变测试、证据卡和跨家族复核门槛。
 
+首批并行结果（2026-10-23）：
+
+- 策略分支 `codex/parallel-implementation-policy-20261023` 已推送，最新提交 `0c69c45`；包含并行协议、模型路由和分派登记。
+- TASK-009 已由 `deepseek-v4-flash` 工作单元完成并推送 `codex/task009-parallel-20261023`，提交 `dc32868`。五份方法原件在 `core.autocrlf=true` 的隔离检出中逐字节、字节数和 SHA-256 均匹配，`git diff --check` 退出 0。
+- 原型计划任务 3 已由 `deepseek-v4-flash` 工作单元完成并推送 `codex/prototype-evd030-parallel-20261023`，提交 `496a573`。EVD-030 固定六项上游来源和许可边界；HolisticPowertrain 缺根项目许可、T3CO/FASTSim 版本不交叠均判 no-go；上游运行仍 NOT-RUN。
+- TASK-007 只读分层报告见 `.omo/evidence/task007-readonly-test-analysis-20261023/report.md`；它观察到 `mcp-task007-clean` 工作树已有 16 个测试文件、41 行 gate 接线，后续不得再开第二个同范围写者，应基于该工作树的实际增量收口。
+- 当前剩余任务卡为 TASK-006（最终增量复核）、TASK-008（响应结算/负例与最终复核）、TASK-007（测试分层实现收口）；TASK-009 已完成。两份大计划仍各自受独立复核和工具链前置约束。
+
 ## 2026-10-22：REQ-033 三份实际仿真数据交付
 
 用户批准的三包计算已在独立分支`codex/simulation-data-triplet-20261022`执行，未合并main。A：EPA通用电驱派生地图2562点与10818行纵向时序；B：原创assumed轮胎1848点与14424行七自由度姿态时序；C：原创无轮矩形车身18例真实OpenFOAM三维计算、966780行单元场、完整六分量载荷。不是三份实车真值，也没有接入C++/Qt。
