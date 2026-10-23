@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "C:\\Python312\\python.exe",
+    "-m",
+    "tools.design_study",
+    "run",
+    "--input",
+    "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\tests\\design_study\\fixtures\\four_cases.json",
+    "--solver",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\installed bin \u4e2d\u6587\\vehicle_cli.exe",
+    "--build-receipt",
+    "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\build-receipt.json",
+    "--output",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\must not exist"
+  ],
+  "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+  "elapsed_s": 0.32899999991059303,
+  "exit_code": 2,
+  "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"$.solver_sha256\", \"reason\": \"solver SHA256 differs from build receipt\"}}\n",
+  "stdout": ""
+}

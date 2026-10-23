@@ -1,0 +1,215 @@
+{
+  "faults": [
+    {
+      "label": "timeout",
+      "process": {
+        "argv": [
+          "C:\\Python312\\python.exe",
+          "-c",
+          "import time; print('fault fixture ready', flush=True); time.sleep(30)"
+        ],
+        "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\timeout",
+        "elapsed_s": 0.3119999999180436,
+        "ended_at": "2026-10-23T12:07:31.686404+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin;C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts\\;C:\\Python314\\;C:\\Python312\\Scripts\\;C:\\Python312\\;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\;C:\\Windows\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "LANG",
+            "C.UTF-8"
+          ],
+          [
+            "LC_ALL",
+            "C.UTF-8"
+          ]
+        ],
+        "exit_code": 1,
+        "pid": 84740,
+        "reaped": true,
+        "reason": "invocation wall budget exhausted",
+        "started_at": "2026-10-23T12:07:31.368541+00:00",
+        "status": "timeout"
+      },
+      "stderr_prefix": "",
+      "stdout_prefix": "fault fixture ready\n",
+      "unrelated_process_alive": true
+    },
+    {
+      "label": "cancelled",
+      "process": {
+        "argv": [
+          "C:\\Python312\\python.exe",
+          "-c",
+          "import time; print('fault fixture ready', flush=True); time.sleep(30)"
+        ],
+        "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\cancelled",
+        "elapsed_s": 0.21900000050663948,
+        "ended_at": "2026-10-23T12:07:31.907085+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin;C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts\\;C:\\Python314\\;C:\\Python312\\Scripts\\;C:\\Python312\\;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\;C:\\Windows\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "LANG",
+            "C.UTF-8"
+          ],
+          [
+            "LC_ALL",
+            "C.UTF-8"
+          ]
+        ],
+        "exit_code": 1,
+        "pid": 21192,
+        "reaped": true,
+        "reason": "cancellation requested",
+        "started_at": "2026-10-23T12:07:31.687405+00:00",
+        "status": "cancelled"
+      },
+      "stderr_prefix": "",
+      "stdout_prefix": "fault fixture ready\n",
+      "unrelated_process_alive": true
+    },
+    {
+      "label": "failed",
+      "process": {
+        "argv": [
+          "C:\\Python312\\python.exe",
+          "-c",
+          "from pathlib import Path; import sys; Path('partial.csv').write_text('partial'); sys.exit(7)"
+        ],
+        "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\failed",
+        "elapsed_s": 0.06199999991804361,
+        "ended_at": "2026-10-23T12:07:31.965591+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin;C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts\\;C:\\Python314\\;C:\\Python312\\Scripts\\;C:\\Python312\\;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\;C:\\Windows\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "LANG",
+            "C.UTF-8"
+          ],
+          [
+            "LC_ALL",
+            "C.UTF-8"
+          ]
+        ],
+        "exit_code": 7,
+        "pid": 40552,
+        "reaped": true,
+        "reason": "native process exited nonzero",
+        "started_at": "2026-10-23T12:07:31.908086+00:00",
+        "status": "failed"
+      },
+      "stderr_prefix": "",
+      "stdout_prefix": "",
+      "unrelated_process_alive": true
+    },
+    {
+      "label": "resource_limit",
+      "process": {
+        "argv": [
+          "C:\\Python312\\python.exe",
+          "-c",
+          "import os\nwhile True: os.write(1, b'x' * 8192)"
+        ],
+        "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\resource_limit",
+        "elapsed_s": 0.046999999321997166,
+        "ended_at": "2026-10-23T12:07:32.003162+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin;C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts\\;C:\\Python314\\;C:\\Python312\\Scripts\\;C:\\Python312\\;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\;C:\\Windows\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts\\;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "LANG",
+            "C.UTF-8"
+          ],
+          [
+            "LC_ALL",
+            "C.UTF-8"
+          ]
+        ],
+        "exit_code": 1,
+        "pid": 69928,
+        "reaped": true,
+        "reason": "log byte limit exceeded; retained prefix only",
+        "started_at": "2026-10-23T12:07:31.966597+00:00",
+        "status": "resource_limit"
+      },
+      "stderr_prefix": "",
+      "stdout_prefix": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "unrelated_process_alive": true
+    }
+  ],
+  "scope": "Python fault fixtures, not native solver evidence",
+  "unrelated_fixture_pid": 51520,
+  "unrelated_fixture_reaped": true
+}

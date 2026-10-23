@@ -1,0 +1,9 @@
+{
+  "command": "git rev-parse HEAD && git rev-parse HEAD^{tree} && git diff --check && git status --short",
+  "result": {
+    "exitCode": 0,
+    "stdout": "f0ad9d4c0c6a9fa8acc10f382a5d7205c1b73496\n6c0e16f09826fac999a8da6b9f637b7183647d74\n M .omo/notepads/prototype-product-ten-rounds-20261023.md\n?? docs/evidence/EVD-030.md\n",
+    "stderr": "warning: in the working copy of '.omo/notepads/prototype-product-ten-rounds-20261023.md', LF will be replaced by CRLF the next time Git touches it\n",
+    "timedOut": false
+  }
+}

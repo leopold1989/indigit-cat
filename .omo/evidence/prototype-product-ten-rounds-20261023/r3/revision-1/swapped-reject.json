@@ -1,0 +1,11 @@
+{
+  "name": "swapped-reject",
+  "cmd": "$env:PYTHONDONTWRITEBYTECODE='1'; $sdk='C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools'; $env:PATH=\"$sdk/qt/Tools/mingw1310_64/bin;$sdk/qt/6.8.3/mingw_64/bin;$env:PATH\"; C:/Python312/python.exe -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/must-not-exist' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/swapped-build-receipt.json",
+  "result": {
+    "chunk_id": "1614bc",
+    "wall_time_seconds": 0.4630215,
+    "exit_code": 1,
+    "original_token_count": 34,
+    "output": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"$.commands.result\", \"reason\": \"result location differs from original phase association\"}}\r\n"
+  }
+}

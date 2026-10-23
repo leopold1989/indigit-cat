@@ -1,0 +1,25 @@
+{
+  "candidate": "79275ea9a819e598edafbdeed593521316538438",
+  "tree": "6f217a7adbc278e470d9c5cc923d6d52b5a0a823",
+  "result": "observed",
+  "evidence": [
+    "root-qa.json",
+    "root-happy-result.json",
+    "root-evaluate-result.json",
+    "final-cli.json",
+    "implementer-native-run.json"
+  ],
+  "root_native_cases": 4,
+  "implementer_native_cases": 4,
+  "root_ev_evaluate_exit": 0,
+  "root_mixed_evaluate_exit": 1,
+  "observations": [
+    "Required pass is feasible on complete records.",
+    "Required fail and real capability-inapplicable are nonfeasible.",
+    "Optional-only pass remains not_assessed/nonfeasible.",
+    "EV optional fail/inapplicable does not override required pass.",
+    "Four root metric value/row/hash checks agree with native CSV."
+  ],
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed"
+}

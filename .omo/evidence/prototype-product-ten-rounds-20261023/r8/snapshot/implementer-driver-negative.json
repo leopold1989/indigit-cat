@@ -1,0 +1,14 @@
+{
+  "started_utc": "2026-10-23 15:48:26 UTC",
+  "tested_source_sha256": {
+    "tests/design_study/test_report_snapshot.py": "939bbcd1ab3d659be61ca55142dbd41e00875e103e4c39c150d96aa1b803dbd0",
+    "tools/design_study/README.md": "1908dce34a81b21ab1fbd105e627a7019f846f79b28ec38c142e38299a0a49d7",
+    "tools/design_study/report_data.py": "8a32e7ff90e40218c7cd806c5902e70d3d2797cc7a77b046b645763811e35154",
+    "tools/design_study/report_snapshot.py": "49519dd9c71323c5bc3b4e037cedb30b58adf7aae504ba01c44dc76b729dc9fd"
+  },
+  "command": "PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 C:/Python312/python.exe .omo/evidence/prototype-product-ten-rounds-20261023/r8/snapshot/implementer-driver.py '.omo/evidence/prototype-product-ten-rounds-20261023/r8/snapshot/implementer tampered EV'",
+  "exitCode": 1,
+  "stdout": "[\r\n  {\r\n    \"accepted\": false,\r\n    \"error\": {\r\n      \"code\": \"invalid_input\",\r\n      \"path\": \"cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv\",\r\n      \"reason\": \"invalid native report source: invalid_input: cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv.manifest.json: CSV byte/hash mismatch\"\r\n    },\r\n    \"study\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r8\\\\snapshot\\\\implementer tampered EV\"\r\n  }\r\n]\r\n",
+  "stderr": "",
+  "timedOut": false
+}

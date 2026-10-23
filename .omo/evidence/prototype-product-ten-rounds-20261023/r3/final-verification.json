@@ -1,0 +1,72 @@
+{
+  "help": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-m",
+      "tools.design_study",
+      "--help"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+    "elapsed_s": 0.11000000033527613,
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "usage: __main__.py [-h] {validate,plan,template,run} ...\n\nCreate, plan or execute a bounded local uncalibrated longitudinal study.\n\npositional arguments:\n  {validate,plan,template,run}\n    run                 execute a trusted native vehicle_cli sequentially\n\noptions:\n  -h, --help            show this help message and exit\n"
+  },
+  "independent_review": "not_independently_reviewed",
+  "product_sha256": {
+    "tests\\design_study\\test_execution.py": "f5b750cf1c31ac2f0e38842bf41e6ce65469b572f5fa0cb84cde04b17e1f4621",
+    "tools\\design_study\\README.md": "a89ffa1dd13f168644bc3e94b860475638ada15b25a5bde73f1580a41f57eccc",
+    "tools\\design_study\\build_receipt.py": "c1e862865fcd693ba9c70c3eb4cbb842a0ead8ee2a3335b2303ab774f1a2997d",
+    "tools\\design_study\\cli.py": "c1de3dea525b6778b466fad9a89ea053ef45dbc9afa0e7dc147444662ae38658",
+    "tools\\design_study\\execution.py": "76a92f5e6d99a72ac22815661e230185f8c50d5bec85d86e5aeb6b0030c9d42e",
+    "tools\\design_study\\process.py": "b45ea619ceed6d7478543e568dc90ecdc9193063d5b0a566474a5d51fe8e6d1c",
+    "tools\\design_study\\result_types.py": "509c08f1fbe1782023a431cafcf8ae58a2c47922fff4bd83aef9c8f8ced893e3"
+  },
+  "run_help": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-m",
+      "tools.design_study",
+      "run",
+      "--help"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+    "elapsed_s": 0.10899999924004078,
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "usage: __main__.py run [-h] --input INPUT --solver SOLVER --output OUTPUT\n                       --build-receipt BUILD_RECEIPT\n\noptions:\n  -h, --help            show this help message and exit\n  --input INPUT\n  --solver SOLVER       explicit trusted native vehicle_cli executable\n  --output OUTPUT       new exclusive study directory\n  --build-receipt BUILD_RECEIPT\n                        vehicle-cli-build-receipt-1 operator evidence JSON\n"
+  },
+  "scientific_validation": "unvalidated",
+  "solver_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+  "source_before_commit": {
+    "argv": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+    "elapsed_s": 0.03099999949336052,
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "cd6c524284702384cf58f324718b8a2d88f0a643\n"
+  },
+  "tests": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/design_study",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+    "elapsed_s": 10.89100000075996,
+    "exit_code": 0,
+    "stderr": "test_bounded_identifiers_strings_and_collection_counts (test_definition.DefinitionTests.test_bounded_identifiers_strings_and_collection_counts) ... ok\ntest_core_errors_survive_exception_context_managers (test_definition.DefinitionTests.test_core_errors_survive_exception_context_managers) ... ok\ntest_extended_bounds_are_narrower_than_legacy (test_definition.DefinitionTests.test_extended_bounds_are_narrower_than_legacy) ... ok\ntest_four_cases_when_two_candidates_cross_two_scenarios (test_definition.DefinitionTests.test_four_cases_when_two_candidates_cross_two_scenarios) ... ok\ntest_grade_domain_and_range_endpoints_reject (test_definition.DefinitionTests.test_grade_domain_and_range_endpoints_reject) ... ok\ntest_identity_when_a_physical_input_changes (test_definition.DefinitionTests.test_identity_when_a_physical_input_changes) ... ok\ntest_identity_when_key_order_or_number_notation_changes (test_definition.DefinitionTests.test_identity_when_key_order_or_number_notation_changes) ... ok\ntest_json_syntax_duplicate_keys_nesting_and_size_reject (test_definition.DefinitionTests.test_json_syntax_duplicate_keys_nesting_and_size_reject) ... ok\ntest_labels_change_study_identity_but_preserve_case_inputs (test_definition.DefinitionTests.test_labels_change_study_identity_but_preserve_case_inputs) ... ok\ntest_limits_reserve_run_and_replay_and_cap_rows (test_definition.DefinitionTests.test_limits_reserve_run_and_replay_and_cap_rows) ... ok\ntest_missing_baseline_and_metadata_reject (test_definition.DefinitionTests.test_missing_baseline_and_metadata_reject) ... ok\ntest_native_row_boundary_includes_initialization (test_definition.DefinitionTests.test_native_row_boundary_includes_initialization) ... ok\ntest_override_collision_and_undeclared_difference_reject (test_definition.DefinitionTests.test_override_collision_and_undeclared_difference_reject) ... ok\ntest_public_core_freezes_nested_parameters_and_options (test_definition.DefinitionTests.test_public_core_freezes_nested_parameters_and_options) ... ok\ntest_required_parameter_failures_have_precise_paths (test_definition.DefinitionTests.test_required_parameter_failures_have_precise_paths) ... ok\ntest_target_metric_unit_and_reference_reject (test_definition.DefinitionTests.test_target_metric_unit_and_reference_reject) ... ok\ntest_unknown_fields_schema_and_duplicate_ids_reject (test_definition.DefinitionTests.test_unknown_fields_schema_and_duplicate_ids_reject) ... ok\ntest_unsupported_options_and_units_reject (test_definition.DefinitionTests.test_unsupported_options_and_units_reject) ... ok\ntest_arbitrary_git_string_cannot_self_certify_source (test_execution.ExecutionTests.test_arbitrary_git_string_cannot_self_certify_source) ... ok\ntest_budget_reserves_replay_calls_and_wall_time (test_execution.ExecutionTests.test_budget_reserves_replay_calls_and_wall_time) ... ok\ntest_build_receipt_shell_field_is_rejected_as_data (test_execution.ExecutionTests.test_build_receipt_shell_field_is_rejected_as_data) ... ok\ntest_cancelled_before_first_invocation_records_all_not_started (test_execution.ExecutionTests.test_cancelled_before_first_invocation_records_all_not_started) ... ok\ntest_existing_directory_sentinel_is_unchanged (test_execution.ExecutionTests.test_existing_directory_sentinel_is_unchanged) ... ok\ntest_explicit_cancellation_reaps_process (test_execution.ExecutionTests.test_explicit_cancellation_reaps_process) ... ok\ntest_explicit_source_root_is_independent_of_wrapper_location (test_execution.ExecutionTests.test_explicit_source_root_is_independent_of_wrapper_location) ... ok\ntest_fake_native_output_presence_is_not_replay_validation (test_execution.ExecutionTests.test_fake_native_output_presence_is_not_replay_validation) ... ok\ntest_fake_zero_exit_missing_manifest_is_failed (test_execution.ExecutionTests.test_fake_zero_exit_missing_manifest_is_failed) ... ok\ntest_fast_exit_still_checks_csv_and_disk_limits (test_execution.ExecutionTests.test_fast_exit_still_checks_csv_and_disk_limits) ... ok\ntest_log_flood_is_bounded_and_fails (test_execution.ExecutionTests.test_log_flood_is_bounded_and_fails) ... ok\ntest_log_storage_failure_never_overwrites_or_reports_success (test_execution.ExecutionTests.test_log_storage_failure_never_overwrites_or_reports_success) ... ok\ntest_missing_solver_never_creates_output (test_execution.ExecutionTests.test_missing_solver_never_creates_output) ... ok\ntest_nonzero_exit_preserves_partial_files_and_stderr (test_execution.ExecutionTests.test_nonzero_exit_preserves_partial_files_and_stderr) ... ok\ntest_shell_field_rejects_before_any_output (test_execution.ExecutionTests.test_shell_field_rejects_before_any_output) ... ok\ntest_slow_intent_storage_cannot_start_after_reserved_run_deadline (test_execution.ExecutionTests.test_slow_intent_storage_cannot_start_after_reserved_run_deadline) ... ok\ntest_timeout_reaps_exact_started_process (test_execution.ExecutionTests.test_timeout_reaps_exact_started_process) ... ok\ntest_all_templates_expand_controlled_candidates_and_scenarios (test_templates.TemplateTests.test_all_templates_expand_controlled_candidates_and_scenarios) ... ok\ntest_declared_double_variation_is_admitted (test_templates.TemplateTests.test_declared_double_variation_is_admitted) ... ok\ntest_duplicate_candidate_scenario_override_rejects (test_templates.TemplateTests.test_duplicate_candidate_scenario_override_rejects) ... ok\ntest_duplicate_json_override_key_rejects (test_templates.TemplateTests.test_duplicate_json_override_key_rejects) ... ok\ntest_existing_output_rejects_without_changing_bytes (test_templates.TemplateTests.test_existing_output_rejects_without_changing_bytes) ... ok\ntest_incompatible_powertrain_rejects (test_templates.TemplateTests.test_incompatible_powertrain_rejects) ... ok\ntest_label_changes_preserve_plan_options_and_case_identity (test_templates.TemplateTests.test_label_changes_preserve_plan_options_and_case_identity) ... ok\ntest_missing_input_reports_actual_input_path (test_templates.TemplateTests.test_missing_input_reports_actual_input_path) ... ok\ntest_missing_output_parent_reports_file_failure (test_templates.TemplateTests.test_missing_output_parent_reports_file_failure) ... ok\ntest_template_source_identity_mismatch_rejects_before_creation (test_templates.TemplateTests.test_template_source_identity_mismatch_rejects_before_creation) ... ok\ntest_undeclared_second_variation_rejects (test_templates.TemplateTests.test_undeclared_second_variation_rejects) ... ok\ntest_unknown_template_rejects_before_output_creation (test_templates.TemplateTests.test_unknown_template_rejects_before_output_creation) ... ok\n\n----------------------------------------------------------------------\nRan 47 tests in 10.685s\n\nOK\n",
+    "stdout": ""
+  },
+  "unchanged_after": true
+}

@@ -61,70 +61,75 @@ Files: create tools/design_study/{__init__,__main__,cli,definition,parameters,pl
 
 Interfaces: the three public core interfaces above; `validate --input FILE` emits study identity and valid status; `plan --input FILE` emits deterministic JSON to stdout and never executes a solver. Freeze documented schema and help before implementing the later rounds.
 
-- [ ] Write assertions for exactly four expanded cases and deterministic key-order identity; malformed/duplicate/missing/null required values, nonfinite/bool, out-of-domain and over-budget cases fail with typed paths. Capture meaningful RED before implementation.
-- [ ] Implement immutable parser, allowlisted SI option metadata, bounded expansion and CLI. Include study/case identities, fully expanded scalar options and estimated rows/invocations in output.
-- [ ] Run `PY -m unittest discover -s tests/design_study -p test_definition.py -v`; real `PY -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json` and `plan` twice must exit0 and yield four cases with identical identities. A supplied invalid-grade fixture must exit2 and create no solver outputs.
-- [ ] Review, commit `feat(study): add strict longitudinal study planning`, push branch. Evidence: .omo/evidence/prototype-product-ten-rounds-20261023/r1/.
+- [x] Write assertions for exactly four expanded cases and deterministic key-order identity; malformed/duplicate/missing/null required values, nonfinite/bool, out-of-domain and over-budget cases fail with typed paths. Capture meaningful RED before implementation.
+- [x] Implement immutable parser, allowlisted SI option metadata, bounded expansion and CLI. Include study/case identities, fully expanded scalar options and estimated rows/invocations in output.
+- [x] Run `PY -m unittest discover -s tests/design_study -p test_definition.py -v`; real `PY -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json` and `plan` twice must exit0 and yield four cases with identical identities. A supplied invalid-grade fixture must exit2 and create no solver outputs.
+- [x] Review, commit `feat(study): add strict longitudinal study planning`, push branch. Evidence: .omo/evidence/prototype-product-ten-rounds-20261023/r1/. Delivered7040e83; same-family development review only, independent/scientific gates unverified.
 
 ### Task 2: Controlled ICE/EV templates
 
 Files: tools/design_study/templates.py, examples/*.json, tests/design_study/test_templates.py; extend cli.py and README.
 Interfaces: `template --name NAME --output NEW_JSON`; four names legacy-ice, legacy-ev, extended-ice, extended-ev. Explicit assumed mass/CdA variants and acceleration/coast-or-brake/grade scenarios; use actual supported model versions. Never overwrite.
 
-- [ ] RED tests distinguish declared from undeclared varied fields, duplicate overrides, incompatible powertrain and an existing output sentinel.
-- [ ] Implement templates and controlled-group validation reusing R1 typed records. Generate all four templates and validate/plan each through the actual CLI; compare identical inputs under different labels at the plan-option level, not fabricated solver results.
-- [ ] Run `PY -m unittest discover -s tests/design_study -p test_templates.py -v`; review, commit `feat(study): add controlled ICE and EV templates`, push. Evidence r2/.
+- [x] RED tests distinguish declared from undeclared varied fields, duplicate overrides, incompatible powertrain and an existing output sentinel.
+- [x] Implement templates and controlled-group validation reusing R1 typed records. Generate all four templates and validate/plan each through the actual CLI; compare identical inputs under different labels at the plan-option level, not fabricated solver results.
+- [x] Run `PY -m unittest discover -s tests/design_study -p test_templates.py -v`; review, commit `feat(study): add controlled ICE and EV templates`, push. Evidence r2/. Delivered fb3a654;30/30 Python and6/6 adjacent native checks, same-family review approved; no scientific acceptance.
 
 ### Task 3: Bounded native solver execution
 
 Files: execution.py, process.py, result_types.py; tests/design_study/test_execution.py; CLI/README.
 Interfaces: `run --input FILE --solver EXE --output NEW_DIR --build-receipt FILE`. Build receipt binds compiled source identity, executable hash, tools and actual commands; cannot self-certify arbitrary Git strings. Publish definition.json, plan.json, execution.json and per-case outputs/logs in the owned directory.
 
-- [ ] PIN current native single-run/replay behavior. RED timeout, existing-output sentinel, budget counting and shell-field rejection tests. Fakes belong only in tests and do not count as native solver evidence.
-- [ ] Execute argv without shell; bound wall/log/CSV/disk resources, preserve case failures and partial state, and account for invocation reservations/replay. Own/reap started processes on cancellation/timeout; no unrelated process termination.
-- [ ] Actual `run` of four_cases against new CLI produces native CSV/manifests. Run a path containing spaces/Chinese and observe correct files; existing directory rejects unchanged. Targeted tests pass with no leftover owned child.
-- [ ] Review, commit `feat(study): execute bounded native solver studies`, push. Evidence r3/.
+- [x] PIN current native single-run/replay behavior. RED timeout, existing-output sentinel, budget counting and shell-field rejection tests. Fakes belong only in tests and do not count as native solver evidence.
+- [x] Execute argv without shell; bound wall/log/CSV/disk resources, preserve case failures and partial state, and account for invocation reservations/replay. Own/reap started processes on cancellation/timeout; no unrelated process termination.
+- [x] Actual `run` of four_cases against new CLI produces native CSV/manifests. Run a path containing spaces/Chinese and observe correct files; existing directory rejects unchanged. Targeted tests pass with no leftover owned child.
+- [x] Review, commit `feat(study): execute bounded native solver studies`, push. Evidence r3/. Delivered0de9de8 plus35781b6; R3-H1 fixed and scoped re-review approved,48/48 Python and actual committed native positive/negative CLI proof. Remote SHA verified; science and cross-family gates unverified.
 
 ### Task 4: Integrity, replay and metrics
 
 Files: records.py, metrics.py, integrity.py; tests/design_study/test_records.py; CLI.
 Interfaces: `inspect --study DIR`; `replay --study DIR --solver EXE`; verified result records retain schema, column, unit, row and method. Replay consumes remaining frozen invocation/wall budget and never treats hash match as numerical validation.
 
-- [ ] RED real native CSV tamper, updated-hash semantic tamper, truncated/missing cells, unsupported schema and incomplete-endpoint tests.
-- [ ] Validate all identities/paths/counts/hash and planned effective options before summarizing native columns. Mark partial metrics as non-complete; missing remains unknown.
-- [ ] Run actual native replay for baseline cases and the tampered-copy negative. Targeted tests plus original native replay regression pass. Review, commit `feat(study): verify native records and summarize metrics`, push. Evidence r4/.
+- [x] RED real native CSV tamper, updated-hash semantic tamper, truncated/missing cells, unsupported schema and incomplete-endpoint tests.
+- [x] Validate all identities/paths/counts/hash and planned effective options before summarizing native columns. Mark partial metrics as non-complete; missing remains unknown.
+- [x] Run actual native replay for baseline cases and the tampered-copy negative. Targeted tests plus original native replay regression pass. Review, commit `feat(study): verify native records and summarize metrics`, push. Evidence r4/. Delivered0daea88;69Python/9native, committed root4positive+4negative replay attempts, same-family review approved; scientific/cross-family unverified.
 
 ### Task 5: Four-state design targets
 
 Files: targets.py, tests/design_study/test_targets.py; CLI.
 Interfaces: `evaluate --study DIR`; typed TargetResult contains status/evidence/reason. Evaluate only definitions frozen before run and verified result records.
 
-- [ ] RED hand-selected pass/fail/unknown/inapplicable targets and required-unknown/no-target cases. Exact unit mismatch rejects.
-- [ ] Implement statuses and strict feasibility aggregation; no-target and any required non-pass are never feasible. Genuine capability-inapplicable reason required.
-- [ ] Run evaluate on real small study and missing-output copy; inspect explicit states. Review, commit `feat(study): evaluate explicit engineering targets`, push. Evidence r5/.
+- [x] RED hand-selected pass/fail/unknown/inapplicable targets and required-unknown/no-target cases. Exact unit mismatch rejects.
+- [x] Implement statuses and strict feasibility aggregation; no-target and any required non-pass are never feasible. Genuine capability-inapplicable reason required.
+- [x] Run evaluate on real small study and missing-output copy; inspect explicit states. Review, commit `feat(study): evaluate explicit engineering targets`, push. Evidence r5/. Delivered79275ea;84Python/15targeted,8fresh native cases across root/implementer, current CLI happy/mixed/missing/bad/help, same-family SPEC PASS/QUALITY Approved. Scientific/cross-family unverified.
+
+R5 accepted interpretation: registered metric names freeze within-record reduction before execution; every target expands that method and retains original row/column/unit/hash. Evaluate candidate/scenario separately, with no cross-scenario numeric averaging. Optional-only/no-required-target cases are not_assessed/nonfeasible. Candidate aggregation explicitly names all scenarios and conservatively requires each to be assessed and feasible; R6 uses per-case feasibility for its actual comparison scenario.
 
 ### Task 6: Feasible-only Pareto comparison
 
 Files: comparison.py, tests/design_study/test_comparison.py; CLI.
 Interfaces: `compare --study DIR`; deterministic fronts per scenario/comparison group using frozen objective directions and compatible result identities.
 
-- [ ] RED five hand-authored points with dominated/trade-off/tied cases plus all-infeasible/unknown/incompatible units.
-- [ ] Implement finite-set dominance, stable IDs and exclusion reasons. No global-optimum claim and no mixed model/powertrain/time/energy boundaries.
-- [ ] Actual compare report is traceable to real study values; failure-only study has empty front. Review, commit `feat(study): compare feasible design tradeoffs`, push. Evidence r6/.
+- [x] RED five hand-authored points with dominated/trade-off/tied cases plus all-infeasible/unknown/incompatible units.
+- [x] Implement finite-set dominance, stable IDs and exclusion reasons. No global-optimum claim and no mixed model/powertrain/time/energy boundaries.
+- [x] Actual compare report is traceable to real study values; failure-only study has empty front. Review, commit `feat(study): compare feasible design tradeoffs`, push. Evidence r6/. Delivered854ee422;98Python/14targeted,12fresh native cases, root7fronts/24observations independently matched,4study trees unchanged. Same-family SPEC PASS/QUALITY Approved; science/cross-family gates unverified.
 
 ### Task 7: One-factor sensitivity and ranking stability
 
-Files: sensitivity.py, tests/design_study/test_sensitivity.py; CLI/templates.
-Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`. It analyzes actual predeclared candidate perturbations already in the frozen study; it never starts unbudgeted new runs.
+Files: sensitivity.py, tests/design_study/test_sensitivity.py; directly related definition/schema/planning validation, CLI/templates.
+Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`. It selects an unambiguous pre-run declaration of baseline level and matched design-family/perturbation-level candidate IDs, bound to the frozen study identity. It analyzes actual predeclared candidate perturbations already in the study; it never starts unbudgeted new runs. Existing definitions without sensitivity declarations remain valid with unchanged canonical identities, but cannot claim undeclared ranking stability.
 
-- [ ] RED one-variable invariance, zero perturbation, failed point and hand-constructed ranking-flip tests.
-- [ ] Implement differences/units and meaningful nonzero-input difference quotient. Only tested local points are described; numerical-noise ambiguity is retained and no confidence interval invented.
-- [ ] Run baseline/low/high study through C++ and sensitivity command; ensure every point has case/column/hash evidence. Review, commit `feat(study): analyze controlled parameter sensitivity`, push. Evidence r7/.
+- [x] Freeze minimal explicit sensitivity declarations, validate complete matched families and within-family one-parameter invariance, and reject missing/ambiguous baseline or post-run inferred mappings. No first/middle/label heuristic.
+- [x] RED one-variable invariance, zero perturbation, failed point and hand-constructed ranking-flip tests.
+- [x] Implement differences/units and meaningful nonzero-input difference quotient. Only tested local points are described; numerical-noise ambiguity is retained and no confidence interval invented.
+- [x] Run baseline/low/high study through C++ and sensitivity command; ensure every point has case/column/hash evidence. Review, commit `feat(study): analyze controlled parameter sensitivity`, push. Evidence r7/. Deliveredf0ad9d4;117Python/19targeted,12fresh native cases, independent CSV arithmetic and missing-baseline behavior matched; same-family review approved, remote verified. No scientific/robustness acceptance.
 
 ### Task 8: Offline review report
 
 Files: report.py, tests/design_study/test_report.py; CLI/README. Load frontend/visual-QA skills before styling.
 Interfaces: `report --study DIR --output NEW_HTML`; single self-contained escaped HTML with limits and separate engineering/scientific/commercial status.
+
+Partial prerequisite R8A delivered at e2446bba2ad8f40d20918c50c4c852629da805bf, pushed and remote verified: immutable same-index report snapshot library,10targeted/127full Python tests, real committed library driver and fresh same-family scoped review approved. Evidence r8/snapshot/. This does not complete any full HTML/browser criterion below or increment the7/10 ledger; G010 remains open. Awaiting the previously asked existing-style strategy and explicit Vessel coverage choice.
 
 - [ ] RED malicious text, stale/tampered records, missing optional results and overwrite tests; assert actual output behavior, not implementation source strings.
 - [ ] Build readable tables for cases, metrics, targets, fronts and sensitivity with source links inside the bundle; no external scripts/fonts/network.

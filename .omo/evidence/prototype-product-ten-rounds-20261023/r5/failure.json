@@ -1,0 +1,25 @@
+{
+  "candidate": "79275ea9a819e598edafbdeed593521316538438",
+  "result": "observed",
+  "evidence": [
+    "root-qa.json",
+    "root-missing-result.json",
+    "target-red.json",
+    "cli-path-red.json",
+    "final-verification.json"
+  ],
+  "missing_record": "Owned copy only; first CSV retained as result.csv.withheld, original unchanged. Required target becomes unknown/nonfeasible.",
+  "bad_path": {
+    "exit": 2,
+    "code": "input_io",
+    "actual_definition_path": true
+  },
+  "regressions": [
+    "Exact unit mismatch rejects.",
+    "Post-run target modification rejects identity mismatch.",
+    "Stale cached index cannot override current CSV.",
+    "Partial/failed/invalid records do not pass.",
+    "No required targets never yields vacuous feasibility."
+  ],
+  "oracle_corrections": "first-green-oracle-error.json records two incorrect initial test expectations; root-qa.json records checker field correction. Neither is labelled a product regression."
+}

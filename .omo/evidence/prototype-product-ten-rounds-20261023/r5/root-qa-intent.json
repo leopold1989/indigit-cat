@@ -1,0 +1,13 @@
+{
+  "purpose": "Pre-run root-owned assumed engineering verdict exercise, not scientific or customer acceptance thresholds",
+  "base": "4b647e26548555fb88c2394dfa54e30fdd9c7002",
+  "declared_before_native_execution": true,
+  "cases": [
+    "required final speed >= 0",
+    "required final speed >= 1000",
+    "optional-only peak speed >= 0",
+    "required legacy engine temperature <= 400 K (capability unavailable)"
+  ],
+  "negative": "After fresh native execution, create separate owned study copy with one native CSV moved aside, retaining original unchanged. Evaluate must not use cached good results.",
+  "oracle": "Required pass can be engineering-feasible; required fail/unknown/inapplicable and no-required-target are never feasible. Each per-case target includes original metric lineage and fixed reduction."
+}

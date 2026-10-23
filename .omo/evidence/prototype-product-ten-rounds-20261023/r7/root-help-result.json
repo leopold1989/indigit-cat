@@ -1,0 +1,9 @@
+{
+  "command": "export PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 && C:/Python312/python.exe -m tools.design_study sensitivity --help",
+  "result": {
+    "exitCode": 0,
+    "stdout": "usage: __main__.py sensitivity [-h] --study STUDY --group GROUP --parameter\r\n                               PARAMETER --metric METRIC\r\n                               [--declaration DECLARATION]\r\n\r\noptions:\r\n  -h, --help            show this help message and exit\r\n  --study STUDY\r\n  --group GROUP\r\n  --parameter PARAMETER\r\n  --metric METRIC\r\n  --declaration DECLARATION\r\n                        explicit frozen sensitivity ID when selectors match\r\n                        multiple declarations\r\n",
+    "stderr": "",
+    "timedOut": false
+  }
+}

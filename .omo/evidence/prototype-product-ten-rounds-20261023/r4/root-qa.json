@@ -1,0 +1,1463 @@
+{
+  "schema": "study-root-qa-1",
+  "candidate_commit": "0daea88c9f3e3f73c03c1a470e882793be02e248",
+  "candidate_tree": "27a299414b05f109ba8e2ba007ac85bdb72db6a9",
+  "native_source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "commands": {
+    "run": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study run --input .omo/evidence/prototype-product-ten-rounds-20261023/r4/inputs/legacy.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root native 中文 study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+      "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "started": "2026-10-23 13:20:57 UTC",
+      "exitCode": 0,
+      "stdout": "{\"invocations_started\": 4, \"output\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\", \"scientific_validation\": \"unvalidated\", \"status\": \"completed\", \"study_identity\": \"7fa3b8f434323b85d297f48530addd7c851a3a6f25957d42acb82fa7b9e1c2cd\"}\r\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    "help-inspect": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study inspect --help",
+      "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "started": "2026-10-23 13:20:57 UTC",
+      "exitCode": 0,
+      "stdout": "usage: __main__.py inspect [-h] --study STUDY [--seal]\r\n\r\noptions:\r\n  -h, --help     show this help message and exit\r\n  --study STUDY\r\n  --seal         explicitly publish a new content-addressed immutable index\r\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    "help-replay": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study replay --help",
+      "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "started": "2026-10-23 13:20:57 UTC",
+      "exitCode": 0,
+      "stdout": "usage: __main__.py replay [-h] --study STUDY --solver SOLVER\r\n\r\noptions:\r\n  -h, --help       show this help message and exit\r\n  --study STUDY\r\n  --solver SOLVER  explicit trusted vehicle_cli matching archived SHA256\r\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    "missing": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study inspect --study '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root missing study'",
+      "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+      "started": "2026-10-23 13:20:57 UTC",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "{\"error\": {\"code\": \"output_io\", \"path\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root missing study\", \"reason\": \"[WinError 3] \\u7cfb\\u7edf\\u627e\\u4e0d\\u5230\\u6307\\u5b9a\\u7684\\u8def\\u5f84\\u3002: 'C:\\\\\\\\Users\\\\\\\\leiwu\\\\\\\\.codex\\\\\\\\worktrees\\\\\\\\72c1\\\\\\\\indigit-cat\\\\\\\\.omo\\\\\\\\evidence\\\\\\\\prototype-product-ten-rounds-20261023\\\\\\\\r4\\\\\\\\root missing study\\\\\\\\definition.json'\"}}\r\n",
+      "timedOut": false
+    },
+    "inspect": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study inspect --study '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root native 中文 study'",
+      "exitCode": 0,
+      "stdout": "{\r\n  \"build_receipt\": {\r\n    \"path\": \"build-receipt.json\",\r\n    \"sha256\": \"767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327\",\r\n    \"size_bytes\": 3625\r\n  },\r\n  \"cases\": [\r\n    {\r\n      \"candidate_id\": \"base\",\r\n      \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n      \"csv\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv\",\r\n        \"sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n        \"size_bytes\": 2035\r\n      },\r\n      \"csv_schema\": \"longitudinal-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json\",\r\n        \"sha256\": \"d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"position_x_m\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.0004483560935602182\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.035868486293937754\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.035868486293937754\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"acceleration_x_m_s2\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 1.4347395548387099\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 1.113658684004413\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 89.09269176236153\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"flat\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    },\r\n    {\r\n      \"candidate_id\": \"base\",\r\n      \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n      \"csv\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv\",\r\n        \"sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n        \"size_bytes\": 2970\r\n      },\r\n      \"csv_schema\": \"longitudinal-grade-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json\",\r\n        \"sha256\": \"50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"road_distance_m\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.00029536425752654187\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.02362914008530349\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.02362914008530349\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"acceleration_t_m_s2\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 0.945165648147212\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 0.7336467041788297\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 58.691735050592534\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-grade-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"uphill\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    },\r\n    {\r\n      \"candidate_id\": \"light\",\r\n      \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n      \"csv\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv\",\r\n        \"sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n        \"size_bytes\": 2038\r\n      },\r\n      \"csv_schema\": \"longitudinal-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json\",\r\n        \"sha256\": \"bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"position_x_m\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.0005176605199735785\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.04141283978360469\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.04141283978360469\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"acceleration_x_m_s2\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 1.6565137483870966\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 1.285801936708566\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 102.86415043024391\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"flat\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    },\r\n    {\r\n      \"candidate_id\": \"light\",\r\n      \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n      \"csv\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv\",\r\n        \"sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n        \"size_bytes\": 2962\r\n      },\r\n      \"csv_schema\": \"longitudinal-grade-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json\",\r\n        \"sha256\": \"290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"road_distance_m\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.0003646686874299904\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.029173494094051025\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.029173494094051025\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"acceleration_t_m_s2\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 1.1669398416955992\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 0.9057899655519115\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 72.46319500780416\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-grade-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"uphill\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    }\r\n  ],\r\n  \"complete\": true,\r\n  \"definition\": {\r\n    \"path\": \"definition.json\",\r\n    \"sha256\": \"d18c6487a79e922c712a530fe6363e014a1c75a32b36ff115783c06040407bc8\",\r\n    \"size_bytes\": 3251\r\n  },\r\n  \"execution\": {\r\n    \"path\": \"execution.json\",\r\n    \"sha256\": \"d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452\",\r\n    \"size_bytes\": 20114\r\n  },\r\n  \"execution_start\": {\r\n    \"path\": \"execution-start.json\",\r\n    \"sha256\": \"c59036ea79eb1f57d1ca7a9c5d4b9e8a7f6d4d3b4edc787d3a78b9591b167ef1\",\r\n    \"size_bytes\": 3221\r\n  },\r\n  \"execution_status\": \"completed\",\r\n  \"model\": \"legacy\",\r\n  \"numerical_reproduction\": \"not_checked\",\r\n  \"plan\": {\r\n    \"path\": \"plan.json\",\r\n    \"sha256\": \"bac0b21fda155255fd90d42f678e94b3f400f67b90f38c7be7d2bef76db1de3b\",\r\n    \"size_bytes\": 3932\r\n  },\r\n  \"powertrain\": \"combustion\",\r\n  \"schema\": \"longitudinal-design-index-1\",\r\n  \"scientific_validation\": \"unvalidated\",\r\n  \"study_identity\": \"7fa3b8f434323b85d297f48530addd7c851a3a6f25957d42acb82fa7b9e1c2cd\"\r\n}\r\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    "replay": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study replay --study '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root native 中文 study' --solver build/ten-rounds-baseline/vehicle_cli.exe",
+      "exitCode": 0,
+      "stdout": "{\r\n  \"attempts\": [\r\n    {\r\n      \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n      \"csv\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv\",\r\n        \"sha256\": \"6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16\",\r\n        \"size_bytes\": 2035\r\n      },\r\n      \"execution_sha256\": \"d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452\",\r\n      \"index_sha256\": \"245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json\",\r\n        \"sha256\": \"d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\cases\\\\dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0001\",\r\n        \"elapsed_s\": 0.031000000424683094,\r\n        \"ended_at\": \"2026-10-23T13:21:58.868001+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0001\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0001\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0001\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 81560,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:21:58.830982+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 1,\r\n      \"wall_s_charged\": 10.0\r\n    },\r\n    {\r\n      \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n      \"csv\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv\",\r\n        \"sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n        \"size_bytes\": 2970\r\n      },\r\n      \"execution_sha256\": \"d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452\",\r\n      \"index_sha256\": \"245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json\",\r\n        \"sha256\": \"50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\cases\\\\5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0002\",\r\n        \"elapsed_s\": 0.031000000424683094,\r\n        \"ended_at\": \"2026-10-23T13:21:59.289647+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0002\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0002\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0002\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 52700,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:21:59.249610+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 2,\r\n      \"wall_s_charged\": 10.0\r\n    },\r\n    {\r\n      \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n      \"csv\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv\",\r\n        \"sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n        \"size_bytes\": 2038\r\n      },\r\n      \"execution_sha256\": \"d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452\",\r\n      \"index_sha256\": \"245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json\",\r\n        \"sha256\": \"bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\cases\\\\326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0003\",\r\n        \"elapsed_s\": 0.046999999321997166,\r\n        \"ended_at\": \"2026-10-23T13:21:59.769743+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0003\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0003\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0003\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 66844,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:21:59.726628+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 3,\r\n      \"wall_s_charged\": 10.0\r\n    },\r\n    {\r\n      \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n      \"csv\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv\",\r\n        \"sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n        \"size_bytes\": 2962\r\n      },\r\n      \"execution_sha256\": \"d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452\",\r\n      \"index_sha256\": \"245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json\",\r\n        \"sha256\": \"290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\cases\\\\f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0004\",\r\n        \"elapsed_s\": 0.04700000025331974,\r\n        \"ended_at\": \"2026-10-23T13:22:00.223175+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0004\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0004\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root native \\u4e2d\\u6587 study\\\\replays\\\\attempts\\\\0004\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 33360,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:22:00.178551+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 4,\r\n      \"wall_s_charged\": 10.0\r\n    }\r\n  ],\r\n  \"execution_sha256\": \"d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452\",\r\n  \"independent_review\": \"not_independently_reviewed\",\r\n  \"index_sha256\": \"245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7\",\r\n  \"invocations_consumed\": 4,\r\n  \"invocations_remaining\": 0,\r\n  \"schema\": \"longitudinal-design-replay-1\",\r\n  \"scientific_validation\": \"unvalidated\",\r\n  \"state\": \"reproduced\",\r\n  \"study_identity\": \"7fa3b8f434323b85d297f48530addd7c851a3a6f25957d42acb82fa7b9e1c2cd\",\r\n  \"wall_s_charged\": 40.0,\r\n  \"wall_s_remaining\": 0.0\r\n}\r\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    "exhausted": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study replay --study '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root native 中文 study' --solver build/ten-rounds-baseline/vehicle_cli.exe",
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": "{\"error\": {\"code\": \"resource_budget\", \"path\": \"replays/attempts\", \"reason\": \"no eligible unconsumed replay slots\"}}\r\n",
+      "timedOut": false
+    },
+    "tamper-inspect": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study inspect --study '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root numeric tamper study'",
+      "exitCode": 0,
+      "stdout": "{\r\n  \"build_receipt\": {\r\n    \"path\": \"build-receipt.json\",\r\n    \"sha256\": \"767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327\",\r\n    \"size_bytes\": 3625\r\n  },\r\n  \"cases\": [\r\n    {\r\n      \"candidate_id\": \"base\",\r\n      \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n      \"csv\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv\",\r\n        \"sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n        \"size_bytes\": 2033\r\n      },\r\n      \"csv_schema\": \"longitudinal-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json\",\r\n        \"sha256\": \"695fe86a3541901edea9316c2a8320ea9f80cce59c6760f21fab023c88f9ad06\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"position_x_m\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.0004483560935602182\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.5358684862939378\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.5358684862939378\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"acceleration_x_m_s2\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 1.4347395548387099\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 1.113658684004413\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 89.09269176236153\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"flat\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    },\r\n    {\r\n      \"candidate_id\": \"base\",\r\n      \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n      \"csv\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv\",\r\n        \"sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n        \"size_bytes\": 2970\r\n      },\r\n      \"csv_schema\": \"longitudinal-grade-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json\",\r\n        \"sha256\": \"50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"road_distance_m\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.00029536425752654187\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.02362914008530349\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.02362914008530349\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"acceleration_t_m_s2\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 0.945165648147212\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 0.7336467041788297\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 58.691735050592534\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-grade-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"uphill\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    },\r\n    {\r\n      \"candidate_id\": \"light\",\r\n      \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n      \"csv\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv\",\r\n        \"sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n        \"size_bytes\": 2038\r\n      },\r\n      \"csv_schema\": \"longitudinal-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json\",\r\n        \"sha256\": \"bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"position_x_m\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.0005176605199735785\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.04141283978360469\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"speed_x_m_s\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.04141283978360469\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"acceleration_x_m_s2\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"world_X\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 1.6565137483870966\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 1.285801936708566\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 102.86415043024391\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"flat\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    },\r\n    {\r\n      \"candidate_id\": \"light\",\r\n      \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n      \"csv\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv\",\r\n        \"sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n        \"size_bytes\": 2962\r\n      },\r\n      \"csv_schema\": \"longitudinal-grade-demo-1\",\r\n      \"end_time_s\": 0.025,\r\n      \"execution_status\": \"completed\",\r\n      \"hash_matches\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json\",\r\n        \"sha256\": \"290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"metrics\": [\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"time_s\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_time_s\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"s\",\r\n          \"value\": 0.025\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"road_distance_m\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_position_m\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m\",\r\n          \"value\": 0.0003646686874299904\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.029173494094051025\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"speed_t_m_s\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_speed_mps\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s\",\r\n          \"value\": 0.029173494094051025\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"acceleration_t_m_s2\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"road_tangent\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_acceleration_mps2\",\r\n          \"reason\": \"\",\r\n          \"row\": 0,\r\n          \"state\": \"available\",\r\n          \"unit\": \"m/s^2\",\r\n          \"value\": 1.1669398416955992\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"work_J\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_legacy_work_j\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"J\",\r\n          \"value\": 0.9057899655519115\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_delivered_wheel_work_j\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"J\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": \"mechanical_W\",\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_legacy_mechanical_power_w\",\r\n          \"reason\": \"\",\r\n          \"row\": 3,\r\n          \"state\": \"available\",\r\n          \"unit\": \"W\",\r\n          \"value\": 72.46319500780416\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"sample_maximum\",\r\n          \"name\": \"peak_delivered_wheel_power_w\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"W\",\r\n          \"value\": null\r\n        },\r\n        {\r\n          \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n          \"column\": null,\r\n          \"csv_sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n          \"end_time_s\": 0.025,\r\n          \"frame\": \"scalar\",\r\n          \"method\": \"last_sample\",\r\n          \"name\": \"final_engine_temperature_k\",\r\n          \"reason\": \"native model/powertrain does not provide this column capability\",\r\n          \"row\": null,\r\n          \"state\": \"inapplicable\",\r\n          \"unit\": \"K\",\r\n          \"value\": null\r\n        }\r\n      ],\r\n      \"model_version\": \"assumed-1d-grade-v0.1\",\r\n      \"reason\": \"\",\r\n      \"row_count\": 4,\r\n      \"scenario_id\": \"uphill\",\r\n      \"semantic_matches\": true,\r\n      \"status\": \"complete\"\r\n    }\r\n  ],\r\n  \"complete\": true,\r\n  \"definition\": {\r\n    \"path\": \"definition.json\",\r\n    \"sha256\": \"d18c6487a79e922c712a530fe6363e014a1c75a32b36ff115783c06040407bc8\",\r\n    \"size_bytes\": 3251\r\n  },\r\n  \"execution\": {\r\n    \"path\": \"execution.json\",\r\n    \"sha256\": \"36a4f5b80e935f0b029c99128fc43c346d73d4ae799891ff2fb0254e3d307e9a\",\r\n    \"size_bytes\": 20093\r\n  },\r\n  \"execution_start\": {\r\n    \"path\": \"execution-start.json\",\r\n    \"sha256\": \"d2853b496321c9a2a39a1116c59eec4fb6bb93ed2a2983bb2e74af85aff97f7d\",\r\n    \"size_bytes\": 3221\r\n  },\r\n  \"execution_status\": \"completed\",\r\n  \"model\": \"legacy\",\r\n  \"numerical_reproduction\": \"not_checked\",\r\n  \"plan\": {\r\n    \"path\": \"plan.json\",\r\n    \"sha256\": \"bac0b21fda155255fd90d42f678e94b3f400f67b90f38c7be7d2bef76db1de3b\",\r\n    \"size_bytes\": 3932\r\n  },\r\n  \"powertrain\": \"combustion\",\r\n  \"schema\": \"longitudinal-design-index-1\",\r\n  \"scientific_validation\": \"unvalidated\",\r\n  \"study_identity\": \"7fa3b8f434323b85d297f48530addd7c851a3a6f25957d42acb82fa7b9e1c2cd\"\r\n}\r\n",
+      "stderr": "",
+      "timedOut": false
+    },
+    "tamper-replay": {
+      "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study replay --study '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root numeric tamper study' --solver build/ten-rounds-baseline/vehicle_cli.exe",
+      "exitCode": 1,
+      "stdout": "{\r\n  \"attempts\": [\r\n    {\r\n      \"case_id\": \"dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\",\r\n      \"csv\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv\",\r\n        \"sha256\": \"4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75\",\r\n        \"size_bytes\": 2033\r\n      },\r\n      \"execution_sha256\": \"36a4f5b80e935f0b029c99128fc43c346d73d4ae799891ff2fb0254e3d307e9a\",\r\n      \"index_sha256\": \"32825d7518021c0d2d94604bf10c671df7ea2f62daf4d13dbd50fcb081d97252\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json\",\r\n        \"sha256\": \"695fe86a3541901edea9316c2a8320ea9f80cce59c6760f21fab023c88f9ad06\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.933065,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"mismatch\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": \"speed_x_m_s\"\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\cases\\\\dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0001\",\r\n        \"elapsed_s\": 0.04700000025331974,\r\n        \"ended_at\": \"2026-10-23T13:25:47.212355+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0001\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0001\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0001\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 1,\r\n        \"pid\": 89620,\r\n        \"reaped\": true,\r\n        \"reason\": \"native process exited nonzero\",\r\n        \"started_at\": \"2026-10-23T13:25:47.176667+00:00\",\r\n        \"status\": \"failed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 1,\r\n      \"wall_s_charged\": 10.0\r\n    },\r\n    {\r\n      \"case_id\": \"5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\",\r\n      \"csv\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv\",\r\n        \"sha256\": \"e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8\",\r\n        \"size_bytes\": 2970\r\n      },\r\n      \"execution_sha256\": \"36a4f5b80e935f0b029c99128fc43c346d73d4ae799891ff2fb0254e3d307e9a\",\r\n      \"index_sha256\": \"32825d7518021c0d2d94604bf10c671df7ea2f62daf4d13dbd50fcb081d97252\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json\",\r\n        \"sha256\": \"50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\cases\\\\5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0002\",\r\n        \"elapsed_s\": 0.03199999965727329,\r\n        \"ended_at\": \"2026-10-23T13:25:47.633111+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0002\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0002\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0002\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 31956,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:25:47.594015+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 2,\r\n      \"wall_s_charged\": 10.0\r\n    },\r\n    {\r\n      \"case_id\": \"326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\",\r\n      \"csv\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv\",\r\n        \"sha256\": \"c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6\",\r\n        \"size_bytes\": 2038\r\n      },\r\n      \"execution_sha256\": \"36a4f5b80e935f0b029c99128fc43c346d73d4ae799891ff2fb0254e3d307e9a\",\r\n      \"index_sha256\": \"32825d7518021c0d2d94604bf10c671df7ea2f62daf4d13dbd50fcb081d97252\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json\",\r\n        \"sha256\": \"bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054\",\r\n        \"size_bytes\": 1089\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\cases\\\\326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0003\",\r\n        \"elapsed_s\": 0.04700000025331974,\r\n        \"ended_at\": \"2026-10-23T13:25:48.059872+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0003\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0003\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0003\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 53004,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:25:48.018636+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 3,\r\n      \"wall_s_charged\": 10.0\r\n    },\r\n    {\r\n      \"case_id\": \"f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\",\r\n      \"csv\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv\",\r\n        \"sha256\": \"782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745\",\r\n        \"size_bytes\": 2962\r\n      },\r\n      \"execution_sha256\": \"36a4f5b80e935f0b029c99128fc43c346d73d4ae799891ff2fb0254e3d307e9a\",\r\n      \"index_sha256\": \"32825d7518021c0d2d94604bf10c671df7ea2f62daf4d13dbd50fcb081d97252\",\r\n      \"inputs_unchanged\": true,\r\n      \"manifest\": {\r\n        \"path\": \"cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json\",\r\n        \"sha256\": \"290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd\",\r\n        \"size_bytes\": 1143\r\n      },\r\n      \"outcome\": {\r\n        \"hash_matches\": true,\r\n        \"max_normalized_difference\": 0.0,\r\n        \"reason\": \"\",\r\n        \"rows\": 4,\r\n        \"state\": \"reproduced\",\r\n        \"structure_matches\": true,\r\n        \"tolerance\": 1e-06,\r\n        \"worst_column\": null\r\n      },\r\n      \"process\": {\r\n        \"argv\": [\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\build\\\\ten-rounds-baseline\\\\vehicle_cli.exe\",\r\n          \"--replay\",\r\n          \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\cases\\\\f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265\\\\result.csv.manifest.json\"\r\n        ],\r\n        \"cwd\": \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0004\",\r\n        \"elapsed_s\": 0.031000000424683094,\r\n        \"ended_at\": \"2026-10-23T13:25:48.493518+00:00\",\r\n        \"environment\": [\r\n          [\r\n            \"PATH\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\Tools\\\\mingw1310_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\f671\\\\indigit-cat\\\\tools\\\\qt\\\\6.8.3\\\\mingw_64\\\\bin;C:\\\\Users\\\\leiwu\\\\.local\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\local\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Program Files\\\\Git\\\\mingw64\\\\bin;C:\\\\Program Files\\\\Git\\\\usr\\\\bin;C:\\\\Users\\\\leiwu\\\\bin;C:\\\\Users\\\\leiwu\\\\.codex\\\\tmp\\\\arg0\\\\codex-arg0CtK6mQ;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm\\\\node_modules\\\\@openai\\\\codex\\\\node_modules\\\\@openai\\\\codex-win32-x64\\\\vendor\\\\x86_64-pc-windows-msvc\\\\codex-path;C:\\\\Python314\\\\Scripts;C:\\\\Python314;C:\\\\Python312\\\\Scripts;C:\\\\Python312;C:\\\\Program Files\\\\Eclipse Adoptium\\\\jdk-8.0.412.8-hotspot\\\\bin;C:\\\\Windows\\\\system32;C:\\\\Windows;C:\\\\Windows\\\\System32\\\\Wbem;C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0;C:\\\\Windows\\\\System32\\\\OpenSSH;C:\\\\Program Files\\\\dotnet;C:\\\\Program Files\\\\Docker\\\\Docker\\\\resources\\\\bin;C:\\\\Program Files\\\\Git\\\\cmd;C:\\\\ProgramData\\\\chocolatey\\\\bin;C:\\\\Users\\\\leiwu\\\\apache-maven-3.9.9\\\\bin;C:\\\\Program Files\\\\QGIS 3.32.3\\\\bin;C:\\\\Program Files (x86)\\\\VRV\\\\CEMS;C:\\\\Program Files\\\\Go\\\\bin;C:\\\\ProgramData\\\\mingw64\\\\mingw64\\\\bin;C:\\\\Program Files\\\\LLVM\\\\bin;C:\\\\Program Files\\\\nodejs;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310\\\\Scripts;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python310;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps;C:\\\\Windows\\\\system32\\\\config\\\\systemprofile\\\\go\\\\bin;C:\\\\Program Files\\\\Lens\\\\resources\\\\cli\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code\\\\bin;C:\\\\Users\\\\leiwu\\\\go\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Programs\\\\Microsoft VS Code Insiders\\\\bin;C:\\\\Users\\\\leiwu\\\\AppData\\\\Roaming\\\\npm;C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Kingsoft\\\\WPS Office\\\\12.1.0.27458\\\\clitool;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\vendor_perl;C:\\\\Program Files\\\\Git\\\\usr\\\\bin\\\\core_perl\"\r\n          ],\r\n          [\r\n            \"SystemRoot\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"WINDIR\",\r\n            \"C:\\\\Windows\"\r\n          ],\r\n          [\r\n            \"TEMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0004\\\\scratch\"\r\n          ],\r\n          [\r\n            \"TMP\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0004\\\\scratch\"\r\n          ],\r\n          [\r\n            \"GCC_EXEC_PREFIX\",\r\n            \"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\"\r\n          ],\r\n          [\r\n            \"LANG\",\r\n            \"zh_CN.UTF-8\"\r\n          ],\r\n          [\r\n            \"TMPDIR\",\r\n            \"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\\\\replays\\\\attempts\\\\0004\\\\scratch\"\r\n          ]\r\n        ],\r\n        \"exit_code\": 0,\r\n        \"pid\": 69664,\r\n        \"reaped\": true,\r\n        \"reason\": \"\",\r\n        \"started_at\": \"2026-10-23T13:25:48.449428+00:00\",\r\n        \"status\": \"completed\"\r\n      },\r\n      \"schema\": \"longitudinal-replay-result-1\",\r\n      \"scratch_bytes_after\": 0,\r\n      \"scratch_cleanup\": \"native_removed_temporary_csv\",\r\n      \"sequence\": 4,\r\n      \"wall_s_charged\": 10.0\r\n    }\r\n  ],\r\n  \"execution_sha256\": \"36a4f5b80e935f0b029c99128fc43c346d73d4ae799891ff2fb0254e3d307e9a\",\r\n  \"independent_review\": \"not_independently_reviewed\",\r\n  \"index_sha256\": \"32825d7518021c0d2d94604bf10c671df7ea2f62daf4d13dbd50fcb081d97252\",\r\n  \"invocations_consumed\": 4,\r\n  \"invocations_remaining\": 0,\r\n  \"schema\": \"longitudinal-design-replay-1\",\r\n  \"scientific_validation\": \"unvalidated\",\r\n  \"state\": \"mismatch\",\r\n  \"study_identity\": \"7fa3b8f434323b85d297f48530addd7c851a3a6f25957d42acb82fa7b9e1c2cd\",\r\n  \"wall_s_charged\": 40.0,\r\n  \"wall_s_remaining\": 0.0\r\n}\r\n",
+      "stderr": "",
+      "timedOut": false
+    }
+  },
+  "tamper_run": {
+    "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nexport PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n'C:/Python312/python.exe' -m tools.design_study run --input .omo/evidence/prototype-product-ten-rounds-20261023/r4/inputs/legacy.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r4/root numeric tamper study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+    "exitCode": 0,
+    "stdout": "{\"invocations_started\": 4, \"output\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r4\\\\root numeric tamper study\", \"scientific_validation\": \"unvalidated\", \"status\": \"completed\", \"study_identity\": \"7fa3b8f434323b85d297f48530addd7c851a3a6f25957d42acb82fa7b9e1c2cd\"}\r\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "mutation": {
+    "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r4/root numeric tamper study/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+    "metric_column": "speed_x_m_s",
+    "data_row": 3,
+    "before": 0.035868486293937754,
+    "after": 0.5358684862939378,
+    "old_line": "0.025000000000000001,0.00044835609356021818,0.035868486293937754,1.4347392347093062,2483.8709677419356,-0,-0.00051220704552795075,-188.28767999999999,15690.639999999999,-15690.639999999999,1.157047944965734,77,0.0014463099792265102,89.092691762361525,1.0292386472147204,1.1136586840044129,0.084420036790081629,3.890637811920783e-13",
+    "new_line": "0.025000000000000001,0.00044835609356021818,0.5358684862939378,1.4347392347093062,2483.8709677419356,-0,-0.00051220704552795075,-188.28767999999999,15690.639999999999,-15690.639999999999,1.157047944965734,77,0.0014463099792265102,89.092691762361525,1.0292386472147204,1.1136586840044129,0.084420036790081629,3.890637811920783e-13",
+    "old_manifest": {
+      "manifest_schema": "vehicle-experiment-manifest-1",
+      "entry_point": "cli",
+      "model": "legacy",
+      "csv_schema": "longitudinal-demo-1",
+      "model_version": "assumed-1d-v0.1",
+      "options": [
+        [
+          "--model",
+          "legacy"
+        ],
+        [
+          "--powertrain",
+          "combustion"
+        ],
+        [
+          "--mass-kg",
+          "1600"
+        ],
+        [
+          "--wheel-radius-m",
+          "0.31"
+        ],
+        [
+          "--drag-area-m2",
+          "0.65000000000000002"
+        ],
+        [
+          "--rolling-coefficient",
+          "0.012"
+        ],
+        [
+          "--friction-coefficient",
+          "0.90000000000000002"
+        ],
+        [
+          "--air-density-kg-m3",
+          "1.2250000000000001"
+        ],
+        [
+          "--initial-speed",
+          "0"
+        ],
+        [
+          "--duration",
+          "0.025000000000000001"
+        ],
+        [
+          "--step-s",
+          "0.01"
+        ],
+        [
+          "--throttle",
+          "0.69999999999999996"
+        ],
+        [
+          "--brake",
+          "0"
+        ],
+        [
+          "--wind",
+          "0"
+        ]
+      ],
+      "events": [],
+      "step_s": 0.01,
+      "integrator": "implicit-midpoint",
+      "seed": "none",
+      "solver_threads": 1,
+      "parameter_provenance": "assumed",
+      "csv_file": "result.csv",
+      "csv_bytes": 2035,
+      "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16",
+      "execution_status": "completed",
+      "scientific_validation": "unvalidated",
+      "replayable": true,
+      "replay_note": "deterministic headless run from frozen options"
+    },
+    "new_csv_bytes": 2033,
+    "new_csv_sha256": "4fe4095ef3b5e178ec244e58ad2d0ec979e4e86eb54cad4dee404f1333010f75",
+    "only_numeric_cell_changed": true
+  },
+  "metric_crosscheck": {
+    "command": "node -e \"const fs=require('node:fs'),p=require('node:path'),c=require('node:crypto'); const root='.omo/evidence/prototype-product-ten-rounds-20261023/r4/root native 中文 study/cases'; const out=[]; for(const id of fs.readdirSync(root)){const file=p.join(root,id,'result.csv'),bytes=fs.readFileSync(file),lines=bytes.toString('utf8').trim().split(/\\\\r?\\\\n/).filter(x=>!x.startsWith('#')),header=lines.shift().split(','),rows=lines.map(x=>x.split(',').map(Number)); const tangent=header.includes('road_distance_m'); const specs=[['final_time_s','time_s',false],['final_position_m',tangent?'road_distance_m':'position_x_m',false],['final_speed_mps',tangent?'speed_t_m_s':'speed_x_m_s',false],['peak_speed_mps',tangent?'speed_t_m_s':'speed_x_m_s',true],['peak_acceleration_mps2',tangent?'acceleration_t_m_s2':'acceleration_x_m_s2',true],['final_legacy_work_j','work_J',false],['peak_legacy_mechanical_power_w','mechanical_W',true]]; for(const [name,column,peak]of specs){const index=header.indexOf(column);if(index<0)throw Error(column);const values=rows.map(r=>r[index]);if(values.some(v=>!Number.isFinite(v)))throw Error('nonfinite');const value=peak?Math.max(...values):values.at(-1);out.push({case_id:id,name,column,value,row:peak?values.indexOf(value):rows.length-1,csv_sha256:c.createHash('sha256').update(bytes).digest('hex')});}} console.log(JSON.stringify(out));\"",
+    "checks": [
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "final_time_s",
+          "column": "time_s",
+          "value": 0.025,
+          "row": 3,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "final_position_m",
+          "column": "position_x_m",
+          "value": 0.0005176605199735785,
+          "row": 3,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "final_speed_mps",
+          "column": "speed_x_m_s",
+          "value": 0.04141283978360469,
+          "row": 3,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "peak_speed_mps",
+          "column": "speed_x_m_s",
+          "value": 0.04141283978360469,
+          "row": 3,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "peak_acceleration_mps2",
+          "column": "acceleration_x_m_s2",
+          "value": 1.6565137483870966,
+          "row": 0,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "final_legacy_work_j",
+          "column": "work_J",
+          "value": 1.285801936708566,
+          "row": 3,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "name": "peak_legacy_mechanical_power_w",
+          "column": "mechanical_W",
+          "value": 102.86415043024391,
+          "row": 3,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "final_time_s",
+          "column": "time_s",
+          "value": 0.025,
+          "row": 3,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "final_position_m",
+          "column": "road_distance_m",
+          "value": 0.00029536425752654187,
+          "row": 3,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "final_speed_mps",
+          "column": "speed_t_m_s",
+          "value": 0.02362914008530349,
+          "row": 3,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "peak_speed_mps",
+          "column": "speed_t_m_s",
+          "value": 0.02362914008530349,
+          "row": 3,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "peak_acceleration_mps2",
+          "column": "acceleration_t_m_s2",
+          "value": 0.945165648147212,
+          "row": 0,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "final_legacy_work_j",
+          "column": "work_J",
+          "value": 0.7336467041788297,
+          "row": 3,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "name": "peak_legacy_mechanical_power_w",
+          "column": "mechanical_W",
+          "value": 58.691735050592534,
+          "row": 3,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "final_time_s",
+          "column": "time_s",
+          "value": 0.025,
+          "row": 3,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "final_position_m",
+          "column": "position_x_m",
+          "value": 0.0004483560935602182,
+          "row": 3,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "final_speed_mps",
+          "column": "speed_x_m_s",
+          "value": 0.035868486293937754,
+          "row": 3,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "peak_speed_mps",
+          "column": "speed_x_m_s",
+          "value": 0.035868486293937754,
+          "row": 3,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "peak_acceleration_mps2",
+          "column": "acceleration_x_m_s2",
+          "value": 1.4347395548387099,
+          "row": 0,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "final_legacy_work_j",
+          "column": "work_J",
+          "value": 1.113658684004413,
+          "row": 3,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "name": "peak_legacy_mechanical_power_w",
+          "column": "mechanical_W",
+          "value": 89.09269176236153,
+          "row": 3,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "final_time_s",
+          "column": "time_s",
+          "value": 0.025,
+          "row": 3,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "final_position_m",
+          "column": "road_distance_m",
+          "value": 0.0003646686874299904,
+          "row": 3,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "final_speed_mps",
+          "column": "speed_t_m_s",
+          "value": 0.029173494094051025,
+          "row": 3,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "peak_speed_mps",
+          "column": "speed_t_m_s",
+          "value": 0.029173494094051025,
+          "row": 3,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "peak_acceleration_mps2",
+          "column": "acceleration_t_m_s2",
+          "value": 1.1669398416955992,
+          "row": 0,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "final_legacy_work_j",
+          "column": "work_J",
+          "value": 0.9057899655519115,
+          "row": 3,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      },
+      {
+        "expected": {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "name": "peak_legacy_mechanical_power_w",
+          "column": "mechanical_W",
+          "value": 72.46319500780416,
+          "row": 3,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+        },
+        "match": true
+      }
+    ],
+    "checker_correction": "Initial read-only checker assumed the header was line 1 and stopped at missing time_s. Read actual native five-comment preamble, then explicitly excluded comment lines. No product/evidence files mutated."
+  },
+  "snapshots": {
+    "before_inspect": [
+      {
+        "path": "build-receipt.json",
+        "size": 3625,
+        "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+        "size": 4377,
+        "sha256": "4691b0fe1564711c886fa2039a61d6e8a16f1b6f4e3dac5e912aa2ef8e6a554a"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+        "size": 903,
+        "sha256": "9f3e64a606eb9c2c8580b89c28537905415a00e6ee6570bb75b0b23e53db2455"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "size": 2038,
+        "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+        "size": 131,
+        "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+        "size": 4396,
+        "sha256": "d58c4025a3c4aa632be1410e512d961585f3b55f1d28891c4c8ee4e6fea1b232"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+        "size": 922,
+        "sha256": "f49518dc451edb0620a82f8befed53714673f83eebf60d13c10e1dc3346765f9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "size": 2970,
+        "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+        "size": 131,
+        "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+        "size": 4377,
+        "sha256": "fb1eb31573e78304f0e8503634b70f56f761dccf1c219d270bc081ca2caebd4a"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+        "size": 903,
+        "sha256": "fc8e4e52d8b71b1abce634487a0333f7536f20662024d64e40c83ce2b7d10bd8"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "size": 2035,
+        "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+        "size": 131,
+        "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+        "size": 4396,
+        "sha256": "0becc274c522b65b851c86f377bf7072d8676e665b37155db34fb7b60de68b0a"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+        "size": 922,
+        "sha256": "cefef31ce5e093e21296f63dc33b4419c9d88ee797e64c2a2339906fe41bd630"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "size": 2962,
+        "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+        "size": 131,
+        "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361"
+      },
+      {
+        "path": "definition.json",
+        "size": 3251,
+        "sha256": "d18c6487a79e922c712a530fe6363e014a1c75a32b36ff115783c06040407bc8"
+      },
+      {
+        "path": "execution-start.json",
+        "size": 3221,
+        "sha256": "c59036ea79eb1f57d1ca7a9c5d4b9e8a7f6d4d3b4edc787d3a78b9591b167ef1"
+      },
+      {
+        "path": "execution.json",
+        "size": 20114,
+        "sha256": "d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452"
+      },
+      {
+        "path": "plan.json",
+        "size": 3932,
+        "sha256": "bac0b21fda155255fd90d42f678e94b3f400f67b90f38c7be7d2bef76db1de3b"
+      }
+    ],
+    "after_inspect": [
+      {
+        "path": "build-receipt.json",
+        "size": 3625,
+        "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+        "size": 4377,
+        "sha256": "4691b0fe1564711c886fa2039a61d6e8a16f1b6f4e3dac5e912aa2ef8e6a554a"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+        "size": 903,
+        "sha256": "9f3e64a606eb9c2c8580b89c28537905415a00e6ee6570bb75b0b23e53db2455"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "size": 2038,
+        "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+        "size": 131,
+        "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+        "size": 4396,
+        "sha256": "d58c4025a3c4aa632be1410e512d961585f3b55f1d28891c4c8ee4e6fea1b232"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+        "size": 922,
+        "sha256": "f49518dc451edb0620a82f8befed53714673f83eebf60d13c10e1dc3346765f9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "size": 2970,
+        "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+        "size": 131,
+        "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+        "size": 4377,
+        "sha256": "fb1eb31573e78304f0e8503634b70f56f761dccf1c219d270bc081ca2caebd4a"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+        "size": 903,
+        "sha256": "fc8e4e52d8b71b1abce634487a0333f7536f20662024d64e40c83ce2b7d10bd8"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "size": 2035,
+        "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+        "size": 131,
+        "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+        "size": 4396,
+        "sha256": "0becc274c522b65b851c86f377bf7072d8676e665b37155db34fb7b60de68b0a"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+        "size": 922,
+        "sha256": "cefef31ce5e093e21296f63dc33b4419c9d88ee797e64c2a2339906fe41bd630"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "size": 2962,
+        "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+        "size": 131,
+        "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361"
+      },
+      {
+        "path": "definition.json",
+        "size": 3251,
+        "sha256": "d18c6487a79e922c712a530fe6363e014a1c75a32b36ff115783c06040407bc8"
+      },
+      {
+        "path": "execution-start.json",
+        "size": 3221,
+        "sha256": "c59036ea79eb1f57d1ca7a9c5d4b9e8a7f6d4d3b4edc787d3a78b9591b167ef1"
+      },
+      {
+        "path": "execution.json",
+        "size": 20114,
+        "sha256": "d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452"
+      },
+      {
+        "path": "plan.json",
+        "size": 3932,
+        "sha256": "bac0b21fda155255fd90d42f678e94b3f400f67b90f38c7be7d2bef76db1de3b"
+      }
+    ],
+    "after_replay": [
+      {
+        "path": "build-receipt.json",
+        "size": 3625,
+        "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+        "size": 4377,
+        "sha256": "4691b0fe1564711c886fa2039a61d6e8a16f1b6f4e3dac5e912aa2ef8e6a554a"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+        "size": 903,
+        "sha256": "9f3e64a606eb9c2c8580b89c28537905415a00e6ee6570bb75b0b23e53db2455"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "size": 2038,
+        "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+        "size": 131,
+        "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+        "size": 4396,
+        "sha256": "d58c4025a3c4aa632be1410e512d961585f3b55f1d28891c4c8ee4e6fea1b232"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+        "size": 922,
+        "sha256": "f49518dc451edb0620a82f8befed53714673f83eebf60d13c10e1dc3346765f9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "size": 2970,
+        "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+        "size": 131,
+        "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+        "size": 4377,
+        "sha256": "fb1eb31573e78304f0e8503634b70f56f761dccf1c219d270bc081ca2caebd4a"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+        "size": 903,
+        "sha256": "fc8e4e52d8b71b1abce634487a0333f7536f20662024d64e40c83ce2b7d10bd8"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "size": 2035,
+        "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+        "size": 131,
+        "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+        "size": 4396,
+        "sha256": "0becc274c522b65b851c86f377bf7072d8676e665b37155db34fb7b60de68b0a"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+        "size": 922,
+        "sha256": "cefef31ce5e093e21296f63dc33b4419c9d88ee797e64c2a2339906fe41bd630"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "size": 2962,
+        "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+        "size": 131,
+        "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361"
+      },
+      {
+        "path": "definition.json",
+        "size": 3251,
+        "sha256": "d18c6487a79e922c712a530fe6363e014a1c75a32b36ff115783c06040407bc8"
+      },
+      {
+        "path": "execution-start.json",
+        "size": 3221,
+        "sha256": "c59036ea79eb1f57d1ca7a9c5d4b9e8a7f6d4d3b4edc787d3a78b9591b167ef1"
+      },
+      {
+        "path": "execution.json",
+        "size": 20114,
+        "sha256": "d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452"
+      },
+      {
+        "path": "indexes/245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7.json",
+        "size": 26148,
+        "sha256": "245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7"
+      },
+      {
+        "path": "plan.json",
+        "size": 3932,
+        "sha256": "bac0b21fda155255fd90d42f678e94b3f400f67b90f38c7be7d2bef76db1de3b"
+      },
+      {
+        "path": "replays/attempts/0001/attempt.json",
+        "size": 1051,
+        "sha256": "61c9bad843eb581fc2b6bc0cc0c499252aa350601074c35bde19463656d8024a"
+      },
+      {
+        "path": "replays/attempts/0001/result.json",
+        "size": 5059,
+        "sha256": "ad8ad0cb9d771c18c37f5e5e88394945e6e88a49f0f4e2ead7bc09545ee38452"
+      },
+      {
+        "path": "replays/attempts/0001/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0001/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/attempts/0002/attempt.json",
+        "size": 1051,
+        "sha256": "d3967812d923aa7ac9257f46e91681b6699616879fe9af1c8efb79374093bd7b"
+      },
+      {
+        "path": "replays/attempts/0002/result.json",
+        "size": 5059,
+        "sha256": "2ff4c099b5e72f5372715c3b6374f656e2b70cf3ad200044d569e723468520d6"
+      },
+      {
+        "path": "replays/attempts/0002/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0002/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/attempts/0003/attempt.json",
+        "size": 1051,
+        "sha256": "d1b37fcf5a723a41a3d2fa9459efc9e0a948cb14b002e4418d932d071e8051f0"
+      },
+      {
+        "path": "replays/attempts/0003/result.json",
+        "size": 5059,
+        "sha256": "2d41497d421340616dfbf49c1e6f417a89b377cb4445d344f25d426cd22907fc"
+      },
+      {
+        "path": "replays/attempts/0003/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0003/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/attempts/0004/attempt.json",
+        "size": 1051,
+        "sha256": "e289f42b316d34d25bf17dcfbd5a920e987baeefe25a1ce02d86ac023a494123"
+      },
+      {
+        "path": "replays/attempts/0004/result.json",
+        "size": 5058,
+        "sha256": "9c679030e5d6a588c03454be42ead95b637406d4fb7878247fd825bf07f7af96"
+      },
+      {
+        "path": "replays/attempts/0004/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0004/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/receipt-e5502abc7bcb194c85bfcb3cd397aaf0aca5166fd2433f2f995cfdbe63177bf3.json",
+        "size": 22099,
+        "sha256": "e5502abc7bcb194c85bfcb3cd397aaf0aca5166fd2433f2f995cfdbe63177bf3"
+      }
+    ],
+    "after_exhausted_request": [
+      {
+        "path": "build-receipt.json",
+        "size": 3625,
+        "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+        "size": 4377,
+        "sha256": "4691b0fe1564711c886fa2039a61d6e8a16f1b6f4e3dac5e912aa2ef8e6a554a"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+        "size": 903,
+        "sha256": "9f3e64a606eb9c2c8580b89c28537905415a00e6ee6570bb75b0b23e53db2455"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "size": 2038,
+        "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+        "size": 131,
+        "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+        "size": 4396,
+        "sha256": "d58c4025a3c4aa632be1410e512d961585f3b55f1d28891c4c8ee4e6fea1b232"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+        "size": 922,
+        "sha256": "f49518dc451edb0620a82f8befed53714673f83eebf60d13c10e1dc3346765f9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "size": 2970,
+        "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+        "size": 131,
+        "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+        "size": 4377,
+        "sha256": "fb1eb31573e78304f0e8503634b70f56f761dccf1c219d270bc081ca2caebd4a"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+        "size": 903,
+        "sha256": "fc8e4e52d8b71b1abce634487a0333f7536f20662024d64e40c83ce2b7d10bd8"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "size": 2035,
+        "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "size": 1089,
+        "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+        "size": 131,
+        "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+        "size": 4396,
+        "sha256": "0becc274c522b65b851c86f377bf7072d8676e665b37155db34fb7b60de68b0a"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+        "size": 922,
+        "sha256": "cefef31ce5e093e21296f63dc33b4419c9d88ee797e64c2a2339906fe41bd630"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "size": 2962,
+        "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "size": 1143,
+        "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+        "size": 131,
+        "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361"
+      },
+      {
+        "path": "definition.json",
+        "size": 3251,
+        "sha256": "d18c6487a79e922c712a530fe6363e014a1c75a32b36ff115783c06040407bc8"
+      },
+      {
+        "path": "execution-start.json",
+        "size": 3221,
+        "sha256": "c59036ea79eb1f57d1ca7a9c5d4b9e8a7f6d4d3b4edc787d3a78b9591b167ef1"
+      },
+      {
+        "path": "execution.json",
+        "size": 20114,
+        "sha256": "d834e00921e486b8a680238cf758816f081fa2fd6196c318fd71f2771e2c5452"
+      },
+      {
+        "path": "indexes/245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7.json",
+        "size": 26148,
+        "sha256": "245326674b56aaf78f0875bad96cceffeaf214de49bb3b6044072644bfab6fb7"
+      },
+      {
+        "path": "plan.json",
+        "size": 3932,
+        "sha256": "bac0b21fda155255fd90d42f678e94b3f400f67b90f38c7be7d2bef76db1de3b"
+      },
+      {
+        "path": "replays/attempts/0001/attempt.json",
+        "size": 1051,
+        "sha256": "61c9bad843eb581fc2b6bc0cc0c499252aa350601074c35bde19463656d8024a"
+      },
+      {
+        "path": "replays/attempts/0001/result.json",
+        "size": 5059,
+        "sha256": "ad8ad0cb9d771c18c37f5e5e88394945e6e88a49f0f4e2ead7bc09545ee38452"
+      },
+      {
+        "path": "replays/attempts/0001/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0001/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/attempts/0002/attempt.json",
+        "size": 1051,
+        "sha256": "d3967812d923aa7ac9257f46e91681b6699616879fe9af1c8efb79374093bd7b"
+      },
+      {
+        "path": "replays/attempts/0002/result.json",
+        "size": 5059,
+        "sha256": "2ff4c099b5e72f5372715c3b6374f656e2b70cf3ad200044d569e723468520d6"
+      },
+      {
+        "path": "replays/attempts/0002/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0002/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/attempts/0003/attempt.json",
+        "size": 1051,
+        "sha256": "d1b37fcf5a723a41a3d2fa9459efc9e0a948cb14b002e4418d932d071e8051f0"
+      },
+      {
+        "path": "replays/attempts/0003/result.json",
+        "size": 5059,
+        "sha256": "2d41497d421340616dfbf49c1e6f417a89b377cb4445d344f25d426cd22907fc"
+      },
+      {
+        "path": "replays/attempts/0003/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0003/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/attempts/0004/attempt.json",
+        "size": 1051,
+        "sha256": "e289f42b316d34d25bf17dcfbd5a920e987baeefe25a1ce02d86ac023a494123"
+      },
+      {
+        "path": "replays/attempts/0004/result.json",
+        "size": 5058,
+        "sha256": "9c679030e5d6a588c03454be42ead95b637406d4fb7878247fd825bf07f7af96"
+      },
+      {
+        "path": "replays/attempts/0004/stderr.log",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "replays/attempts/0004/stdout.log",
+        "size": 168,
+        "sha256": "130c892951f27f62b0d978c4fd76af0a7e22fe3b78101f89904042e2cb5d46b9"
+      },
+      {
+        "path": "replays/receipt-e5502abc7bcb194c85bfcb3cd397aaf0aca5166fd2433f2f995cfdbe63177bf3.json",
+        "size": 22099,
+        "sha256": "e5502abc7bcb194c85bfcb3cd397aaf0aca5166fd2433f2f995cfdbe63177bf3"
+      }
+    ]
+  },
+  "bindings": {
+    "command": "node -e \"const fs=require('node:fs'),c=require('node:crypto');const base='.omo/evidence/prototype-product-ten-rounds-20261023/r4/';const source=JSON.parse(fs.readFileSync(base+'source-hashes.json','utf8'));const files=source.files.map(x=>({...x,actual:c.createHash('sha256').update(fs.readFileSync(x.path)).digest('hex')}));const runs=['root native 中文 study','root numeric tamper study'].map(name=>({name,execution:JSON.parse(fs.readFileSync(base+name+'/execution.json','utf8')).cases.map(x=>({case_id:x.case_id,pid:x.process.pid,reaped:x.process.reaped,status:x.process.status,exit_code:x.process.exit_code}))}));console.log(JSON.stringify({files,runs,sentinel:c.createHash('sha256').update(fs.readFileSync('docs/evidence/EVD-030.md')).digest('hex')}));\"",
+    "files": [
+      {
+        "path": "tools/design_study/README.md",
+        "sha256": "c08c7365e67c8eacd5a10066a9fcb9969ad8a4b06054f371e16112456658cdff",
+        "actual": "c08c7365e67c8eacd5a10066a9fcb9969ad8a4b06054f371e16112456658cdff"
+      },
+      {
+        "path": "tools/design_study/cli.py",
+        "sha256": "1b1b909bc5568f20c3705267cf736ce75191d6e2ced7250a14c3cde1a3569b5e",
+        "actual": "1b1b909bc5568f20c3705267cf736ce75191d6e2ced7250a14c3cde1a3569b5e"
+      },
+      {
+        "path": "tools/design_study/definition_parts.py",
+        "sha256": "76465b75e71a58d19207bb565fd04dc9f0cddbfd8ec8708d899a9378b3962197",
+        "actual": "76465b75e71a58d19207bb565fd04dc9f0cddbfd8ec8708d899a9378b3962197"
+      },
+      {
+        "path": "tools/design_study/json_input.py",
+        "sha256": "c8fd047f9720ab032c205a9409dc20aecc933ba1ff42848aa34efc035b0d51e9",
+        "actual": "c8fd047f9720ab032c205a9409dc20aecc933ba1ff42848aa34efc035b0d51e9"
+      },
+      {
+        "path": "tools/design_study/csv_headers.py",
+        "sha256": "096622ae81be82d073eac296347f95101ca34fe4bbc30e7c343d0e1690d85370",
+        "actual": "096622ae81be82d073eac296347f95101ca34fe4bbc30e7c343d0e1690d85370"
+      },
+      {
+        "path": "tools/design_study/execution_evidence.py",
+        "sha256": "6730d33ba3ecf0956799bdd534117c021cfe8f16db57b1e23abc8832713ee171",
+        "actual": "6730d33ba3ecf0956799bdd534117c021cfe8f16db57b1e23abc8832713ee171"
+      },
+      {
+        "path": "tools/design_study/integrity.py",
+        "sha256": "5cf1b9da9a3db792d1caf9d6fee6596648fb24dffd0f29e271ccb1f82dd902d8",
+        "actual": "5cf1b9da9a3db792d1caf9d6fee6596648fb24dffd0f29e271ccb1f82dd902d8"
+      },
+      {
+        "path": "tools/design_study/metrics.py",
+        "sha256": "3df37846ae50ae62041a58361d81e7b14f7020b1986b5b63726507e352f81862",
+        "actual": "3df37846ae50ae62041a58361d81e7b14f7020b1986b5b63726507e352f81862"
+      },
+      {
+        "path": "tools/design_study/native_contracts.py",
+        "sha256": "42694e8c5c4c5e259af1dd30d18a8072749bb98285335256b4777c030def43fa",
+        "actual": "42694e8c5c4c5e259af1dd30d18a8072749bb98285335256b4777c030def43fa"
+      },
+      {
+        "path": "tools/design_study/record_io.py",
+        "sha256": "bed5b761eff37bc853979a769766ea595cdf49dc62ea78d3274d4efcaa9eff81",
+        "actual": "bed5b761eff37bc853979a769766ea595cdf49dc62ea78d3274d4efcaa9eff81"
+      },
+      {
+        "path": "tools/design_study/record_types.py",
+        "sha256": "c0eee0cef8a4a76aabbe9b4240e53edac461df49af9d587fc44fdb81b1548e6f",
+        "actual": "c0eee0cef8a4a76aabbe9b4240e53edac461df49af9d587fc44fdb81b1548e6f"
+      },
+      {
+        "path": "tools/design_study/records.py",
+        "sha256": "993065013686006067bd474a91a5f68bdf1d8bad4da3b2a2cb2fe979916fd80e",
+        "actual": "993065013686006067bd474a91a5f68bdf1d8bad4da3b2a2cb2fe979916fd80e"
+      },
+      {
+        "path": "tools/design_study/replay.py",
+        "sha256": "72b3be57582217977fcee8e2b1febd3c93309616fb81579c7b12e8ee0c8a0560",
+        "actual": "72b3be57582217977fcee8e2b1febd3c93309616fb81579c7b12e8ee0c8a0560"
+      },
+      {
+        "path": "tools/design_study/replay_ledger.py",
+        "sha256": "d52dab0ccae79600a18b645edc91ce8e5c1a351379157fcfb6d9fc678572cb59",
+        "actual": "d52dab0ccae79600a18b645edc91ce8e5c1a351379157fcfb6d9fc678572cb59"
+      },
+      {
+        "path": "tools/design_study/replay_output.py",
+        "sha256": "5942c6277412ef527e737a19720935d27880abcd9bc1b65d19f376452d72611d",
+        "actual": "5942c6277412ef527e737a19720935d27880abcd9bc1b65d19f376452d72611d"
+      },
+      {
+        "path": "tools/design_study/replay_types.py",
+        "sha256": "c8ea83b423a51fea7c0535f18d9c599d19818405fc72a545d0a2ff66cac41f06",
+        "actual": "c8ea83b423a51fea7c0535f18d9c599d19818405fc72a545d0a2ff66cac41f06"
+      },
+      {
+        "path": "tests/design_study/test_records.py",
+        "sha256": "ac88f65fb31484c6141d1fd604ed0f7e28f076b5ccc38947c352fa6bfcdd5c24",
+        "actual": "ac88f65fb31484c6141d1fd604ed0f7e28f076b5ccc38947c352fa6bfcdd5c24"
+      },
+      {
+        "path": "tests/design_study/test_replay.py",
+        "sha256": "3711b5ba9cf2ffca2fe49bd0f03a9989de62d72b80bf122a418b0851601610a1",
+        "actual": "3711b5ba9cf2ffca2fe49bd0f03a9989de62d72b80bf122a418b0851601610a1"
+      },
+      {
+        "path": "tests/design_study/fixtures/native_legacy.json",
+        "sha256": "c1e1aafd8c9f02ee06f94243850722f6d4c22da6393f8cae335b4db5c5d08561",
+        "actual": "c1e1aafd8c9f02ee06f94243850722f6d4c22da6393f8cae335b4db5c5d08561"
+      },
+      {
+        "path": "tests/design_study/fixtures/native_extended_ice.json",
+        "sha256": "86f83b97c9c916d2a2f1ceea5462e7f56c35a6358ddf63681d64764d0ec29695",
+        "actual": "86f83b97c9c916d2a2f1ceea5462e7f56c35a6358ddf63681d64764d0ec29695"
+      },
+      {
+        "path": "tests/design_study/fixtures/native_extended_ev.json",
+        "sha256": "85859f50ceb516e8140fdd6bf13a9d49ee38837aa889a887f69e912afbdea24f",
+        "actual": "85859f50ceb516e8140fdd6bf13a9d49ee38837aa889a887f69e912afbdea24f"
+      },
+      {
+        "path": "build/ten-rounds-baseline/vehicle_cli.exe",
+        "sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+        "actual": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d"
+      },
+      {
+        "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+        "sha256": "d491d1a92b2de5a861fa1d5d4d90ae8256de9b5ed5e2231e80999c91e13738f6",
+        "actual": "d491d1a92b2de5a861fa1d5d4d90ae8256de9b5ed5e2231e80999c91e13738f6"
+      }
+    ],
+    "runs": [
+      {
+        "name": "root native 中文 study",
+        "execution": [
+          {
+            "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+            "pid": 85816,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          },
+          {
+            "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+            "pid": 32120,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          },
+          {
+            "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+            "pid": 74240,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          },
+          {
+            "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+            "pid": 84624,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          }
+        ]
+      },
+      {
+        "name": "root numeric tamper study",
+        "execution": [
+          {
+            "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+            "pid": 43604,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          },
+          {
+            "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+            "pid": 11984,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          },
+          {
+            "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+            "pid": 34280,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          },
+          {
+            "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+            "pid": 82364,
+            "reaped": true,
+            "status": "completed",
+            "exit_code": 0
+          }
+        ]
+      }
+    ],
+    "sentinel": "fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb"
+  },
+  "git_status": {
+    "exitCode": 0,
+    "stdout": " M .omo/notepads/prototype-product-ten-rounds-20261023.md\n M .omo/plans/prototype-product-ten-rounds-20261023.md\n?? docs/evidence/EVD-030.md\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "limitations": [
+    "No C++ rebuild; current native binary remains the measured baseline.",
+    "Implementer 69-test suite predates deletion of a single final blank line in native_contracts.py; no behavioral edit reported. Root personally used committed CLI and verified all23 source/tool hashes.",
+    "Extended positive native replay evidence precedes final stricter metadata/frame/metric binding changes; final extended inspect and complete Python tests cover those changes. Root postcommit actual replay covers legacy flat/grade positive and refreshed-hash numerical negative.",
+    "Original extended starting-input StepExhaustion remains unestablished and unfixed.",
+    "Scientific validation UNVALIDATED and cross-family independent gates unverified.",
+    "Owned native study proof directories retained; no services/browser processes started; denied historical cleanup paths untouched."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "command": "sha256sum tests/design_study/fixtures/invalid_grade.json\n/c/Python312/python.exe -m tools.design_study plan --input tests/design_study/fixtures/invalid_grade.json\nstudyExit=$?\nprintf 'command_exit=%d\\n' \"$studyExit\"\nsha256sum tests/design_study/fixtures/invalid_grade.json\ntest \"$studyExit\" -eq 2",
+  "exitCode": 0,
+  "stdout": "ac5623f14e4a6735c4914a9d38f1a26172806be68fd2b8becff9505e25ad8f23 *tests/design_study/fixtures/invalid_grade.json\ncommand_exit=2\nac5623f14e4a6735c4914a9d38f1a26172806be68fd2b8becff9505e25ad8f23 *tests/design_study/fixtures/invalid_grade.json\n",
+  "stderr": "{\"error\": {\"code\": \"out_of_domain\", \"path\": \"$.baseline.road-grade.value\", \"reason\": \"outside native model option domain\"}}\r\n",
+  "timedOut": false,
+  "unchanged": true
+}

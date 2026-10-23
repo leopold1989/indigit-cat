@@ -1,0 +1,22 @@
+{
+  "source_commit": "7040e83d4e3c051909149270b37b0d22395a4a9d",
+  "invalid_grade": {
+    "command": "/c/Python312/python.exe -m tools.design_study plan --input tests/design_study/fixtures/invalid_grade.json",
+    "exitCode": 2,
+    "stdout": "",
+    "stderr": "{\"error\": {\"code\": \"out_of_domain\", \"path\": \"$.baseline.road-grade.value\", \"reason\": \"outside native model option domain\"}}\r\n",
+    "timedOut": false
+  },
+  "full_suite": {
+    "command": "/c/Python312/python.exe -m unittest discover -s tests/design_study -p test_definition.py -v",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "test_bounded_identifiers_strings_and_collection_counts (test_definition.DefinitionTests.test_bounded_identifiers_strings_and_collection_counts) ... ok\r\ntest_core_errors_survive_exception_context_managers (test_definition.DefinitionTests.test_core_errors_survive_exception_context_managers) ... ok\r\ntest_extended_bounds_are_narrower_than_legacy (test_definition.DefinitionTests.test_extended_bounds_are_narrower_than_legacy) ... ok\r\ntest_four_cases_when_two_candidates_cross_two_scenarios (test_definition.DefinitionTests.test_four_cases_when_two_candidates_cross_two_scenarios) ... ok\r\ntest_grade_domain_and_range_endpoints_reject (test_definition.DefinitionTests.test_grade_domain_and_range_endpoints_reject) ... ok\r\ntest_identity_when_a_physical_input_changes (test_definition.DefinitionTests.test_identity_when_a_physical_input_changes) ... ok\r\ntest_identity_when_key_order_or_number_notation_changes (test_definition.DefinitionTests.test_identity_when_key_order_or_number_notation_changes) ... ok\r\ntest_json_syntax_duplicate_keys_nesting_and_size_reject (test_definition.DefinitionTests.test_json_syntax_duplicate_keys_nesting_and_size_reject) ... ok\r\ntest_labels_change_study_identity_but_preserve_case_inputs (test_definition.DefinitionTests.test_labels_change_study_identity_but_preserve_case_inputs) ... ok\r\ntest_limits_reserve_run_and_replay_and_cap_rows (test_definition.DefinitionTests.test_limits_reserve_run_and_replay_and_cap_rows) ... ok\r\ntest_missing_baseline_and_metadata_reject (test_definition.DefinitionTests.test_missing_baseline_and_metadata_reject) ... ok\r\ntest_native_row_boundary_includes_initialization (test_definition.DefinitionTests.test_native_row_boundary_includes_initialization) ... ok\r\ntest_override_collision_and_undeclared_difference_reject (test_definition.DefinitionTests.test_override_collision_and_undeclared_difference_reject) ... ok\r\ntest_public_core_freezes_nested_parameters_and_options (test_definition.DefinitionTests.test_public_core_freezes_nested_parameters_and_options) ... ok\r\ntest_required_parameter_failures_have_precise_paths (test_definition.DefinitionTests.test_required_parameter_failures_have_precise_paths) ... ok\r\ntest_target_metric_unit_and_reference_reject (test_definition.DefinitionTests.test_target_metric_unit_and_reference_reject) ... ok\r\ntest_unknown_fields_schema_and_duplicate_ids_reject (test_definition.DefinitionTests.test_unknown_fields_schema_and_duplicate_ids_reject) ... ok\r\ntest_unsupported_options_and_units_reject (test_definition.DefinitionTests.test_unsupported_options_and_units_reject) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 18 tests in 6.533s\r\n\r\nOK\r\n",
+    "timedOut": false
+  },
+  "duplicate_missing_value_coverage": [
+    "test_json_syntax_duplicate_keys_nesting_and_size_reject",
+    "test_missing_baseline_and_metadata_reject"
+  ],
+  "scope": "Real CLI subprocess tests require exit2 and unchanged directory entries; root additionally drove invalid-grade fixture. No target solver execution."
+}

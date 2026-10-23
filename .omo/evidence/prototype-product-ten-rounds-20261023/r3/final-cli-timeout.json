@@ -1,0 +1,92 @@
+{
+  "command": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-m",
+      "tools.design_study",
+      "run",
+      "--input",
+      "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\short.json",
+      "--solver",
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+      "--build-receipt",
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\build-receipt.json",
+      "--output",
+      "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\timeout run"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+    "elapsed_s": 0.3910000007599592,
+    "exit_code": 1,
+    "stderr": "{\"error\": {\"code\": \"execution_failed\", \"path\": \"C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Temp\\\\study-r3-qa-_h90tuxb\\\\timeout run\", \"reason\": \"timeout\", \"receipt\": \"execution.json\"}}\n",
+    "stdout": ""
+  },
+  "receipt": {
+    "build_receipt_sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327",
+    "cases": [
+      {
+        "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+        "csv": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "manifest": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "process": null,
+        "reason": "reserved run wall budget exhausted while publishing intent",
+        "status": "not_started",
+        "stderr": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "stdout": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log"
+      },
+      {
+        "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+        "csv": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "manifest": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "process": null,
+        "reason": "reserved run wall budget exhausted while publishing intent",
+        "status": "not_started",
+        "stderr": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "stdout": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log"
+      },
+      {
+        "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+        "csv": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "manifest": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "process": null,
+        "reason": "reserved run wall budget exhausted while publishing intent",
+        "status": "not_started",
+        "stderr": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "stdout": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log"
+      },
+      {
+        "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+        "csv": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "manifest": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "process": null,
+        "reason": "reserved run wall budget exhausted while publishing intent",
+        "status": "not_started",
+        "stderr": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "stdout": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log"
+      }
+    ],
+    "elapsed_s": 0.014999999664723873,
+    "ended_at": "2026-10-23T12:07:32.386243+00:00",
+    "independent_review": "not_independently_reviewed",
+    "invocations_started": 0,
+    "replay_invocations_remaining": 4,
+    "replay_wall_s_remaining": 4e-09,
+    "reservation": {
+      "invocation_timeout_s": 1e-09,
+      "replay_invocations": 4,
+      "replay_wall_s": 4e-09,
+      "run_invocations": 4,
+      "run_wall_s": 4e-09
+    },
+    "schema": "longitudinal-design-execution-1",
+    "scientific_validation": "unvalidated",
+    "solver": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+    "solver_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+    "source_association": "local_git_native_diff_and_hashed_build_artifacts_operator_record_not_attestation",
+    "source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+    "source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+    "started_at": "2026-10-23T12:07:32.367616+00:00",
+    "status": "timeout",
+    "study_identity": "4e8bd7e5b66d8127b89e27862dab0d31e2e0a185e74f1985779af25699c99211"
+  },
+  "scope": "admitted study run-wall deadline exhausted before native spawn"
+}

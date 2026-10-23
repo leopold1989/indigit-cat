@@ -1,0 +1,32 @@
+{
+  "commit": "0daea88c9f3e3f73c03c1a470e882793be02e248",
+  "tree": "27a299414b05f109ba8e2ba007ac85bdb72db6a9",
+  "native_source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "scientific_validation": "UNVALIDATED",
+  "independent_review": "未经独立复核",
+  "status": "pass",
+  "evidence": [
+    "root-qa.json",
+    "root-failed-inspect.json",
+    "verification.json",
+    "inspect-semantic-red.json",
+    "coordinate-frame-red.json",
+    "metric-binding-red.json",
+    "replay-red.json"
+  ],
+  "observations": {
+    "refreshed_manifest_hash_inspect_exit": 0,
+    "refreshed_manifest_hash_replay_exit": 1,
+    "numerical_difference": 0.933065,
+    "hash_and_structure_match": true,
+    "worst_column": "speed_x_m_s",
+    "native_tolerance": 0.000001,
+    "exhausted_replay_exit": 2,
+    "exhausted_request_unchanged_files": 47,
+    "missing_study_exit": 1,
+    "original_extended_ice_complete_cases": 3,
+    "original_extended_ice_failed_cases": 1,
+    "original_extended_ev_failed_cases": 4
+  },
+  "limits": "Original extended StepExhaustion remains unestablished/unfixed. Missing native manifests yield unknown metrics, not zero or accepted-prefix values. Initial RED setup errors are not counted as behavior tests."
+}

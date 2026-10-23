@@ -1,0 +1,21 @@
+{
+  "purpose": "Independent R6 native evidence; assumed engineering exercise, not scientific acceptance",
+  "frozen_before_run": true,
+  "source_definition": "r5/implementer-target-definition.json",
+  "physics_changes": "None: extended electric coast, initial 10 m/s, throttle/brake zero, duration 0.0003s, step 0.0001s, mass 1600/1400 kg. Main study flat/uphill; separate failure study flat only.",
+  "objectives_frozen": [
+    "maximize final_speed_mps",
+    "minimize final_delivered_wheel_work_j"
+  ],
+  "main_required": "final_speed_mps >= 0 m/s",
+  "failure_required": "final_speed_mps >= 1000 m/s, deliberately impossible",
+  "expected_native_calls": {
+    "main": 4,
+    "failure": 2
+  },
+  "replay_calls": 0,
+  "interpretation": "Native run establishes verified pipeline and lineage. Constant coast work is not an observed two-objective tradeoff; crossing/tie arithmetic is separate hand-authored unit evidence.",
+  "native_source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "native_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+  "cleanup": "Owned studies and receipts retained as evidence. TemporaryDirectory tests clean their own temporary paths; no historical deletion."
+}

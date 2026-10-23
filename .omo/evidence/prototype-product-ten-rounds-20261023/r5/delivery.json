@@ -1,0 +1,39 @@
+{
+  "product_commit": "79275ea9a819e598edafbdeed593521316538438",
+  "tree": "6f217a7adbc278e470d9c5cc923d6d52b5a0a823",
+  "base": "4b647e26548555fb88c2394dfa54e30fdd9c7002",
+  "branch": "codex/prototype-product-10rounds-20261023",
+  "round": 5,
+  "total_rounds": 10,
+  "push": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "To https://github.com/leopold1989/indigit-cat\n   4b647e2..79275ea  HEAD -> codex/prototype-product-10rounds-20261023\n",
+    "timedOut": false
+  },
+  "remote": {
+    "exitCode": 0,
+    "stdout": "79275ea9a819e598edafbdeed593521316538438\trefs/heads/codex/prototype-product-10rounds-20261023\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "review": {
+    "spec": "PASS",
+    "quality": "Approved",
+    "report": "code-review.md",
+    "sha256": "7a2567d4418c747280b5a6d342a4e8651f14afda105aaaf903608cebf11759b1",
+    "independence": "same-family development only"
+  },
+  "evidence": [
+    "happy.json",
+    "failure.json",
+    "regression.json",
+    "cleanup-summary.json",
+    "root-qa.json",
+    "source-hashes.json",
+    "final-verification.json"
+  ],
+  "main": "Not integrated yet; final verified ten-round integration pending.",
+  "scientific_validation": "unvalidated",
+  "cross_family_review": "not_independently_reviewed"
+}

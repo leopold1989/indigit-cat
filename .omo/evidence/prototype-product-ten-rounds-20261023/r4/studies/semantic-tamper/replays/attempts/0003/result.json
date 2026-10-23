@@ -1,0 +1,77 @@
+{
+  "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+  "csv": {
+    "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+    "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6",
+    "size_bytes": 2038
+  },
+  "execution_sha256": "0d08784b6b75bb28382b873c7faf6e3ede54a6e7b5cdf321d055e406e130d40d",
+  "index_sha256": "daacf931f71a7b0a30574835a15cfdcf576e6c14cdcb9b4bdc875be688d94293",
+  "inputs_unchanged": true,
+  "manifest": {
+    "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+    "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054",
+    "size_bytes": 1089
+  },
+  "outcome": {
+    "hash_matches": true,
+    "max_normalized_difference": 0.0,
+    "reason": "",
+    "rows": 4,
+    "state": "reproduced",
+    "structure_matches": true,
+    "tolerance": 1e-06,
+    "worst_column": null
+  },
+  "process": {
+    "argv": [
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+      "--replay",
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\semantic-tamper\\cases\\326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86\\result.csv.manifest.json"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\semantic-tamper\\replays\\attempts\\0003",
+    "elapsed_s": 0.046999999321997166,
+    "ended_at": "2026-10-23T13:10:10.008854+00:00",
+    "environment": [
+      [
+        "PATH",
+        "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+      ],
+      [
+        "SystemRoot",
+        "C:\\Windows"
+      ],
+      [
+        "WINDIR",
+        "C:\\Windows"
+      ],
+      [
+        "TEMP",
+        "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\semantic-tamper\\replays\\attempts\\0003\\scratch"
+      ],
+      [
+        "TMP",
+        "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\semantic-tamper\\replays\\attempts\\0003\\scratch"
+      ],
+      [
+        "LANG",
+        "zh_CN.UTF-8"
+      ],
+      [
+        "TMPDIR",
+        "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\semantic-tamper\\replays\\attempts\\0003\\scratch"
+      ]
+    ],
+    "exit_code": 0,
+    "pid": 67440,
+    "reaped": true,
+    "reason": "",
+    "started_at": "2026-10-23T13:10:09.962158+00:00",
+    "status": "completed"
+  },
+  "schema": "longitudinal-replay-result-1",
+  "scratch_bytes_after": 0,
+  "scratch_cleanup": "native_removed_temporary_csv",
+  "sequence": 3,
+  "wall_s_charged": 10.0
+}

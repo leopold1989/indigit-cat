@@ -1,0 +1,59 @@
+{
+  "schema": "root-native-regression-evidence-1",
+  "native_source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "native_source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+  "scope": "Existing native recording/replay regressions only. R4 Python changes are not built by this CTest slice; no new native build or scientific validation is claimed.",
+  "run": {
+    "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\n'C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ctest.exe' --test-dir build/ten-rounds-baseline --output-on-failure -R '^(hardening\\.replay_preflight|physics\\.grade_recording|cli\\.(replay_determinism|partial_prefix|hot_ice_shifts|braking_rest_replay|clipped_terminal_replay|tiny_terminal_replay|merge_cross_regression))$'",
+    "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+    "started": "2026-10-23 13:10:18 UTC",
+    "result": {
+      "exitCode": 0,
+      "stdout": "Internal ctest changing into directory: C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline\nTest project C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline\n    Start  38: hardening.replay_preflight\n1/9 Test  #38: hardening.replay_preflight .......   Passed    0.02 sec\n    Start 244: physics.grade_recording\n2/9 Test #244: physics.grade_recording ..........   Passed    0.10 sec\n    Start 246: cli.replay_determinism\n3/9 Test #246: cli.replay_determinism ...........   Passed    0.65 sec\n    Start 252: cli.partial_prefix\n4/9 Test #252: cli.partial_prefix ...............   Passed    0.04 sec\n    Start 253: cli.hot_ice_shifts\n5/9 Test #253: cli.hot_ice_shifts ...............   Passed    2.09 sec\n    Start 254: cli.braking_rest_replay\n6/9 Test #254: cli.braking_rest_replay ..........   Passed    1.68 sec\n    Start 256: cli.clipped_terminal_replay\n7/9 Test #256: cli.clipped_terminal_replay ......   Passed    0.05 sec\n    Start 257: cli.tiny_terminal_replay\n8/9 Test #257: cli.tiny_terminal_replay .........   Passed    0.03 sec\n    Start 264: cli.merge_cross_regression\n9/9 Test #264: cli.merge_cross_regression .......   Passed    1.13 sec\n\n100% tests passed, 0 tests failed out of 9\n\nTotal Test time (real) =   5.82 sec\n",
+      "stderr": "",
+      "timedOut": false
+    }
+  },
+  "native_diff": {
+    "command": "git diff 64b096ecff7ff7f79b0549c781a0a4fd67de9eb5 -- src include adapters CMakeLists.txt cmake CMakePresets.json",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timedOut": false
+  },
+  "tracked_test_changes": {
+    "exitCode": 0,
+    "stdout": "tests/design_study/fixtures/four_cases.json\ntests/design_study/fixtures/invalid_grade.json\ntests/design_study/test_build_receipt.py\ntests/design_study/test_definition.py\ntests/design_study/test_execution.py\ntests/design_study/test_templates.py\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "measured_binaries": [
+    {
+      "path": "build/ten-rounds-baseline/vehicle_cli.exe",
+      "sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d"
+    },
+    {
+      "path": "build/ten-rounds-baseline/vehicle_engineering_hardening_tests.exe",
+      "sha256": "62663b2c896c387d688eff2318308ac6e3e97c46c51e204dd578db2cb62211c7"
+    },
+    {
+      "path": "build/ten-rounds-baseline/vehicle_grade_tests.exe",
+      "sha256": "0031832312032b14328b29dd2163144883efa29b0e0cdc59211d2713ac161280"
+    },
+    {
+      "path": "build/ten-rounds-baseline/vehicle_manifest_tests.exe",
+      "sha256": "b6eef9f9532b2794dbe9f3c1b09cf3af7e0fe164cb46631c3282b2ff838f48e5"
+    },
+    {
+      "path": "build/ten-rounds-baseline/vehicle_partial_replay_tests.exe",
+      "sha256": "feb2cdee3e31aae22825380570a13c953ef3d38426f2854cb6dc1a25b3a040b0"
+    }
+  ],
+  "result": {
+    "passed": 9,
+    "total": 9,
+    "seconds": 5.82,
+    "scientific_validation": "UNVALIDATED",
+    "independent_review": "未经独立复核"
+  }
+}

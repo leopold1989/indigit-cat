@@ -1,0 +1,538 @@
+{
+  "build_receipt_sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327",
+  "cases": [
+    {
+      "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+      "csv": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+      "manifest": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--model",
+          "legacy",
+          "--powertrain",
+          "combustion",
+          "--air-density-kg-m3",
+          "1.2250000000000001",
+          "--brake",
+          "0",
+          "--drag-area-m2",
+          "0.65000000000000002",
+          "--duration",
+          "0.025000000000000001",
+          "--friction-coefficient",
+          "0.90000000000000002",
+          "--initial-speed",
+          "0",
+          "--mass-kg",
+          "1600",
+          "--road-grade",
+          "0",
+          "--rolling-coefficient",
+          "0.012",
+          "--step-s",
+          "0.01",
+          "--throttle",
+          "0.69999999999999996",
+          "--wheel-radius-m",
+          "0.31",
+          "--wind",
+          "0",
+          "--output",
+          "result.csv"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r6\\root native \u4e2d\u6587 comparison\\cases\\dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+        "elapsed_s": 0.015999999828636646,
+        "ended_at": "2026-10-23T14:41:08.244051+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "GCC_EXEC_PREFIX",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 8384,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T14:41:08.225935+00:00",
+        "status": "completed"
+      },
+      "reason": "",
+      "status": "completed",
+      "stderr": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+      "stdout": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log"
+    },
+    {
+      "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+      "csv": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+      "manifest": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--model",
+          "legacy",
+          "--powertrain",
+          "combustion",
+          "--air-density-kg-m3",
+          "1.2250000000000001",
+          "--brake",
+          "0",
+          "--drag-area-m2",
+          "0.65000000000000002",
+          "--duration",
+          "0.025000000000000001",
+          "--friction-coefficient",
+          "0.90000000000000002",
+          "--initial-speed",
+          "0",
+          "--mass-kg",
+          "1600",
+          "--road-grade",
+          "0.050000000000000003",
+          "--rolling-coefficient",
+          "0.012",
+          "--step-s",
+          "0.01",
+          "--throttle",
+          "0.69999999999999996",
+          "--wheel-radius-m",
+          "0.31",
+          "--wind",
+          "0",
+          "--output",
+          "result.csv"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r6\\root native \u4e2d\u6587 comparison\\cases\\5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+        "elapsed_s": 0.014999999664723873,
+        "ended_at": "2026-10-23T14:41:08.278362+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "GCC_EXEC_PREFIX",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 31072,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T14:41:08.257567+00:00",
+        "status": "completed"
+      },
+      "reason": "",
+      "status": "completed",
+      "stderr": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+      "stdout": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log"
+    },
+    {
+      "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+      "csv": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+      "manifest": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--model",
+          "legacy",
+          "--powertrain",
+          "combustion",
+          "--air-density-kg-m3",
+          "1.2250000000000001",
+          "--brake",
+          "0",
+          "--drag-area-m2",
+          "0.65000000000000002",
+          "--duration",
+          "0.025000000000000001",
+          "--friction-coefficient",
+          "0.90000000000000002",
+          "--initial-speed",
+          "0",
+          "--mass-kg",
+          "1400",
+          "--road-grade",
+          "0",
+          "--rolling-coefficient",
+          "0.012",
+          "--step-s",
+          "0.01",
+          "--throttle",
+          "0.69999999999999996",
+          "--wheel-radius-m",
+          "0.31",
+          "--wind",
+          "0",
+          "--output",
+          "result.csv"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r6\\root native \u4e2d\u6587 comparison\\cases\\326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+        "elapsed_s": 0.03099999949336052,
+        "ended_at": "2026-10-23T14:41:08.316780+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "GCC_EXEC_PREFIX",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 43692,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T14:41:08.293359+00:00",
+        "status": "completed"
+      },
+      "reason": "",
+      "status": "completed",
+      "stderr": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+      "stdout": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log"
+    },
+    {
+      "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+      "csv": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+      "manifest": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--model",
+          "legacy",
+          "--powertrain",
+          "combustion",
+          "--air-density-kg-m3",
+          "1.2250000000000001",
+          "--brake",
+          "0",
+          "--drag-area-m2",
+          "0.65000000000000002",
+          "--duration",
+          "0.025000000000000001",
+          "--friction-coefficient",
+          "0.90000000000000002",
+          "--initial-speed",
+          "0",
+          "--mass-kg",
+          "1400",
+          "--road-grade",
+          "0.050000000000000003",
+          "--rolling-coefficient",
+          "0.012",
+          "--step-s",
+          "0.01",
+          "--throttle",
+          "0.69999999999999996",
+          "--wheel-radius-m",
+          "0.31",
+          "--wind",
+          "0",
+          "--output",
+          "result.csv"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r6\\root native \u4e2d\u6587 comparison\\cases\\f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+        "elapsed_s": 0.015000000596046448,
+        "ended_at": "2026-10-23T14:41:08.357291+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "GCC_EXEC_PREFIX",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 78012,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T14:41:08.330657+00:00",
+        "status": "completed"
+      },
+      "reason": "",
+      "status": "completed",
+      "stderr": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+      "stdout": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log"
+    },
+    {
+      "case_id": "60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849",
+      "csv": "cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/result.csv",
+      "manifest": "cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/result.csv.manifest.json",
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--model",
+          "legacy",
+          "--powertrain",
+          "combustion",
+          "--air-density-kg-m3",
+          "1.2250000000000001",
+          "--brake",
+          "0",
+          "--drag-area-m2",
+          "0.65000000000000002",
+          "--duration",
+          "0.025000000000000001",
+          "--friction-coefficient",
+          "0.90000000000000002",
+          "--initial-speed",
+          "0",
+          "--mass-kg",
+          "1400",
+          "--road-grade",
+          "0",
+          "--rolling-coefficient",
+          "0.012",
+          "--step-s",
+          "0.01",
+          "--throttle",
+          "0.69999999999999996",
+          "--wheel-radius-m",
+          "0.31",
+          "--wind",
+          "0",
+          "--output",
+          "result.csv"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r6\\root native \u4e2d\u6587 comparison\\cases\\60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849",
+        "elapsed_s": 0.03099999949336052,
+        "ended_at": "2026-10-23T14:41:08.401814+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "GCC_EXEC_PREFIX",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 82632,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T14:41:08.371299+00:00",
+        "status": "completed"
+      },
+      "reason": "",
+      "status": "completed",
+      "stderr": "cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/stderr.log",
+      "stdout": "cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/stdout.log"
+    },
+    {
+      "case_id": "5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079",
+      "csv": "cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/result.csv",
+      "manifest": "cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/result.csv.manifest.json",
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--model",
+          "legacy",
+          "--powertrain",
+          "combustion",
+          "--air-density-kg-m3",
+          "1.2250000000000001",
+          "--brake",
+          "0",
+          "--drag-area-m2",
+          "0.65000000000000002",
+          "--duration",
+          "0.025000000000000001",
+          "--friction-coefficient",
+          "0.90000000000000002",
+          "--initial-speed",
+          "0",
+          "--mass-kg",
+          "1400",
+          "--road-grade",
+          "0.050000000000000003",
+          "--rolling-coefficient",
+          "0.012",
+          "--step-s",
+          "0.01",
+          "--throttle",
+          "0.69999999999999996",
+          "--wheel-radius-m",
+          "0.31",
+          "--wind",
+          "0",
+          "--output",
+          "result.csv"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r6\\root native \u4e2d\u6587 comparison\\cases\\5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079",
+        "elapsed_s": 0.03099999949336052,
+        "ended_at": "2026-10-23T14:41:08.448809+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+          ],
+          [
+            "GCC_EXEC_PREFIX",
+            "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 52984,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T14:41:08.415061+00:00",
+        "status": "completed"
+      },
+      "reason": "",
+      "status": "completed",
+      "stderr": "cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/stderr.log",
+      "stdout": "cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/stdout.log"
+    }
+  ],
+  "elapsed_s": 0.23400000017136335,
+  "ended_at": "2026-10-23T14:41:08.451368+00:00",
+  "independent_review": "not_independently_reviewed",
+  "invocations_started": 6,
+  "replay_invocations_remaining": 6,
+  "replay_wall_s_remaining": 60.0,
+  "reservation": {
+    "invocation_timeout_s": 10.0,
+    "replay_invocations": 6,
+    "replay_wall_s": 60.0,
+    "run_invocations": 6,
+    "run_wall_s": 60.0
+  },
+  "schema": "longitudinal-design-execution-1",
+  "scientific_validation": "unvalidated",
+  "solver": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+  "solver_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+  "source_association": "local_git_native_diff_and_hashed_build_artifacts_operator_record_not_attestation",
+  "source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+  "started_at": "2026-10-23T14:41:08.207769+00:00",
+  "status": "completed",
+  "study_identity": "da81ab7e11d4ce532fefc570e9792506bd973f4750c2909f7ac25bdbf2c7a7cd"
+}

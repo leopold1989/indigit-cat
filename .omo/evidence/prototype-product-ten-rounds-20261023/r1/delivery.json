@@ -1,0 +1,26 @@
+{
+  "candidate": "7040e83d4e3c051909149270b37b0d22395a4a9d",
+  "tree": "0cb2b6aa1fbea0b852218e28808a5eaf723dc046",
+  "remote": {
+    "command": "git push origin 7040e83d4e3c051909149270b37b0d22395a4a9d:refs/heads/codex/prototype-product-10rounds-20261023 && git ls-remote origin refs/heads/codex/prototype-product-10rounds-20261023 refs/heads/main",
+    "exitCode": 0,
+    "stdout": "7040e83d4e3c051909149270b37b0d22395a4a9d\trefs/heads/codex/prototype-product-10rounds-20261023\n09f2713ca88a4ecd0f189cff5c6d2e4e04872268\trefs/heads/main\n",
+    "stderr": "To https://github.com/leopold1989/indigit-cat\n   eb65117..7040e83  7040e83d4e3c051909149270b37b0d22395a4a9d -> codex/prototype-product-10rounds-20261023\n",
+    "timedOut": false
+  },
+  "preservation": {
+    "exitCode": 0,
+    "stdout": " M .omo/notepads/prototype-product-ten-rounds-20261023.md\n M docs/NEXT_STEPS.md\n?? docs/evidence/EVD-030.md\nfc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb *docs/evidence/EVD-030.md\n",
+    "stderr": "warning: in the working copy of '.omo/notepads/prototype-product-ten-rounds-20261023.md', LF will be replaced by CRLF the next time Git touches it\n",
+    "timedOut": false
+  },
+  "main_preservation": {
+    "exitCode": 0,
+    "stdout": "?? \"car-data/Mean Results/\"\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "main_concurrent_update": "09f2713ca88a4ecd0f189cff5c6d2e4e04872268 modifies EVD-015 only; main fast-forwarded, retained for final integration",
+  "review": "code-review.md: PASS/Approved, same-family development-only",
+  "engineering_round": "1 of 10 delivered; no scientific or cross-family acceptance"
+}

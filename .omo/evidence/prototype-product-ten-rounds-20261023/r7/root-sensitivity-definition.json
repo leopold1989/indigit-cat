@@ -1,0 +1,408 @@
+{
+  "schema": "longitudinal-design-study-1",
+  "study_id": "r7_root_matched_sensitivity",
+  "title": "假设质量扰动：匹配方案局部敏感性，不是实车精度",
+  "model": "legacy",
+  "powertrain": "combustion",
+  "baseline": {
+    "mass-kg": {
+      "value": 1600,
+      "unit": "kg",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        1000,
+        2000
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "wheel-radius-m": {
+      "value": 0.31,
+      "unit": "m",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.3,
+        0.4
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "drag-area-m2": {
+      "value": 0.65,
+      "unit": "m^2",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "rolling-coefficient": {
+      "value": 0.012,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        0.02
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "friction-coefficient": {
+      "value": 0.9,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.1,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "air-density-kg-m3": {
+      "value": 1.225,
+      "unit": "kg/m^3",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        1,
+        1.3
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "initial-speed": {
+      "value": 10,
+      "unit": "m/s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        30
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "duration": {
+      "value": 0.025,
+      "unit": "s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.001,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "step-s": {
+      "value": 0.01,
+      "unit": "s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.0001,
+        0.01
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "throttle": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "brake": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "wind": {
+      "value": 0,
+      "unit": "m/s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        -10,
+        10
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "road-grade": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        -0.3,
+        0.3
+      ],
+      "calibration_status": "uncalibrated"
+    }
+  },
+  "candidates": [
+    {
+      "id": "a_high",
+      "label": "a_high / assumed",
+      "overrides": {
+        "mass-kg": {
+          "value": 1800,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "uncalibrated"
+        },
+        "drag-area-m2": {
+          "value": 0.4,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "uncalibrated"
+        }
+      }
+    },
+    {
+      "id": "b_low",
+      "label": "b_low / assumed",
+      "overrides": {
+        "mass-kg": {
+          "value": 1500,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "uncalibrated"
+        },
+        "drag-area-m2": {
+          "value": 0.8,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "uncalibrated"
+        }
+      }
+    },
+    {
+      "id": "a_low",
+      "label": "a_low / assumed",
+      "overrides": {
+        "mass-kg": {
+          "value": 1400,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "uncalibrated"
+        },
+        "drag-area-m2": {
+          "value": 0.4,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "uncalibrated"
+        }
+      }
+    },
+    {
+      "id": "b_high",
+      "label": "b_high / assumed",
+      "overrides": {
+        "mass-kg": {
+          "value": 1700,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "uncalibrated"
+        },
+        "drag-area-m2": {
+          "value": 0.8,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "uncalibrated"
+        }
+      }
+    },
+    {
+      "id": "a_mid",
+      "label": "a_mid / assumed",
+      "overrides": {
+        "mass-kg": {
+          "value": 1600,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "uncalibrated"
+        },
+        "drag-area-m2": {
+          "value": 0.4,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "uncalibrated"
+        }
+      }
+    },
+    {
+      "id": "b_mid",
+      "label": "b_mid / assumed",
+      "overrides": {
+        "mass-kg": {
+          "value": 1600,
+          "unit": "kg",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            1000,
+            2000
+          ],
+          "calibration_status": "uncalibrated"
+        },
+        "drag-area-m2": {
+          "value": 0.8,
+          "unit": "m^2",
+          "source": "assumed",
+          "reference": "synthetic teaching fixture",
+          "range": [
+            0,
+            1
+          ],
+          "calibration_status": "uncalibrated"
+        }
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "flat",
+      "label": "平路滑行",
+      "overrides": {}
+    }
+  ],
+  "comparison_groups": [
+    {
+      "id": "matched_mass",
+      "candidate_ids": [
+        "a_high",
+        "b_low",
+        "a_low",
+        "b_high",
+        "a_mid",
+        "b_mid"
+      ],
+      "scenario_ids": [
+        "flat"
+      ],
+      "varied_parameters": [
+        "mass-kg",
+        "drag-area-m2"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "recorded_speed",
+      "metric": "final_speed_mps",
+      "unit": "m/s",
+      "operator": ">=",
+      "threshold": 0,
+      "required": true,
+      "scenario_ids": [
+        "flat"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "metric": "final_speed_mps",
+      "direction": "maximize"
+    }
+  ],
+  "limits": {
+    "max_cases": 6,
+    "max_invocations": 12,
+    "case_timeout_s": 10,
+    "total_timeout_s": 120,
+    "max_csv_bytes": 1048576,
+    "max_disk_bytes": 16777216
+  },
+  "sensitivities": [
+    {
+      "id": "mass_response",
+      "group_id": "matched_mass",
+      "parameter": "mass-kg",
+      "metric": "final_speed_mps",
+      "baseline_level": "reference",
+      "levels": [
+        "low",
+        "high",
+        "reference"
+      ],
+      "families": [
+        {
+          "id": "low_drag",
+          "candidates": {
+            "low": "a_low",
+            "high": "a_high",
+            "reference": "a_mid"
+          }
+        },
+        {
+          "id": "high_drag",
+          "candidates": {
+            "low": "b_low",
+            "high": "b_high",
+            "reference": "b_mid"
+          }
+        }
+      ]
+    }
+  ]
+}

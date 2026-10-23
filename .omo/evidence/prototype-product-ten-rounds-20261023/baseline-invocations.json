@@ -1,0 +1,88 @@
+{
+  "schema": "baseline-invocation-recovery-1",
+  "recovered_at": "2026-10-23",
+  "source": "Local raw Codex transcript, exact tool calls selected only from 2026-10-23T10:29Z through10:41Z; no whole transcript copied.",
+  "source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+  "workdir": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+  "environment_command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"",
+  "original_calls": [
+    {
+      "timestamp": "2026-10-23T10:30:13.834Z",
+      "call_id": "call_fd7ccb0e2f05415db4bb6293c2b3cde0",
+      "input": "const sdk=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools\";\nconst env=`export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"${sdk}/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"`;\nstore(\"buildEnv\",env); store(\"sdk\",sdk);\nconst r=await tools.mcp__git_bash__run({command:`${env} && \"${sdk}/.venv/Scripts/cmake.exe\" -S . -B build/ten-rounds-baseline -G Ninja -DCMAKE_BUILD_TYPE=Debug \"-DCMAKE_CXX_COMPILER=${sdk}/qt/Tools/mingw1310_64/bin/g++.exe\" \"-DCMAKE_MAKE_PROGRAM=${sdk}/.venv/Scripts/ninja.exe\" \"-DCMAKE_PREFIX_PATH=${sdk}/qt/6.8.3/mingw_64\" \"-DCLANG_FORMAT_EXE=${sdk}/llvm/bin/clang-format.exe\" \"-DCLANG_TIDY_EXE=${sdk}/llvm/bin/clang-tidy.exe\" -DVEHICLE_DESKTOP=ON`,workdir:\"C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat\",description:\"Configure current Qt candidate using pinned shared tools\",timeout:60000});store(\"baselineConfigure\",r);for(const c of r.content??[])if(c.type===\"text\")text(JSON.parse(c.text));\n"
+    },
+    {
+      "timestamp": "2026-10-23T10:30:24.231Z",
+      "call_id": "call_a344f27d7bef434e8c82c7b6f7926c8b",
+      "input": "// @exec: {\"yield_time_ms\": 1000, \"max_output_tokens\": 2000}\nconst r=await tools.mcp__git_bash__run({command:`${load(\"buildEnv\")} && \"${load(\"sdk\")}/.venv/Scripts/cmake.exe\" --build build/ten-rounds-baseline --parallel 4`,workdir:\"C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat\",description:\"Compile current source with pinned Windows Qt toolchain\",timeout:120000});store(\"baselineBuild\",r);for(const c of r.content??[])if(c.type===\"text\")text(JSON.parse(c.text));\n"
+    },
+    {
+      "timestamp": "2026-10-23T10:32:46.690Z",
+      "call_id": "call_52c25e1220814692ad257095a268f093",
+      "input": "// @exec: {\"yield_time_ms\": 1000, \"max_output_tokens\": 2000}\nconst r=await tools.mcp__git_bash__run({command:`${load(\"buildEnv\")} && \"${load(\"sdk\")}/.venv/Scripts/ctest.exe\" --test-dir build/ten-rounds-baseline --output-on-failure --parallel 4`,workdir:\"C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat\",description:\"Run full current-candidate Windows regression suite\",timeout:120000});store(\"baselineCTest\",r);for(const c of r.content??[])if(c.type===\"text\"){const p=JSON.parse(c.text);text({...p,stdout:p.stdout.slice(-16000)})}\n"
+    },
+    {
+      "timestamp": "2026-10-23T10:40:34.818Z",
+      "call_id": "call_cdf532ce72f74e0e81663b1ee9c32972",
+      "input": "const r=await tools.mcp__git_bash__run({command:`${load(\"buildEnv\")} && \"${load(\"sdk\")}/.venv/Scripts/cmake.exe\" --build build/ten-rounds-baseline --target format-check && sha256sum build/ten-rounds-baseline/vehicle_cli.exe build/ten-rounds-baseline/vehicle_desktop.exe && git rev-parse '64b096e^{tree}' && git status --short && git ls-remote origin refs/heads/main refs/heads/codex/prototype-product-10rounds-20261023`,workdir:\"C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat\",description:\"Verify fixed-version format gate and baseline binary identities\",timeout:60000});store(\"baselineFormat\",r);for(const c of r.content??[])if(c.type===\"text\")text(JSON.parse(c.text))\n"
+    }
+  ],
+  "resolved_argv": [
+    {
+      "phase": "configure",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "-S",
+        ".",
+        "-B",
+        "build/ten-rounds-baseline",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Debug",
+        "-DCMAKE_CXX_COMPILER=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+        "-DCMAKE_MAKE_PROGRAM=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ninja.exe",
+        "-DCMAKE_PREFIX_PATH=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64",
+        "-DCLANG_FORMAT_EXE=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/llvm/bin/clang-format.exe",
+        "-DCLANG_TIDY_EXE=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/llvm/bin/clang-tidy.exe",
+        "-DVEHICLE_DESKTOP=ON"
+      ],
+      "result": "baselineConfigure.json"
+    },
+    {
+      "phase": "build",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "--build",
+        "build/ten-rounds-baseline",
+        "--parallel",
+        "4"
+      ],
+      "result": "baselineBuild.json"
+    },
+    {
+      "phase": "test",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ctest.exe",
+        "--test-dir",
+        "build/ten-rounds-baseline",
+        "--output-on-failure",
+        "--parallel",
+        "4"
+      ],
+      "result": "baselineCTest.json"
+    },
+    {
+      "phase": "format",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "--build",
+        "build/ten-rounds-baseline",
+        "--target",
+        "format-check"
+      ],
+      "result": "baselineFormat.json"
+    }
+  ],
+  "limitations": "Only selected original calls are recovered. Resolved argv expands literals/store values in these calls, not a new execution. Result receipts preserve earlier completed calls. No historical tool-binary hash was captured by these invocations; later hashes must be labelled current measurements. Receipt is operator evidence, not signed supply-chain attestation. The source identity follows baseline.md, not the later Python-only HEAD."
+}

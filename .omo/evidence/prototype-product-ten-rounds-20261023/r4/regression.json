@@ -1,0 +1,43 @@
+{
+  "commit": "0daea88c9f3e3f73c03c1a470e882793be02e248",
+  "tree": "27a299414b05f109ba8e2ba007ac85bdb72db6a9",
+  "native_source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "scientific_validation": "UNVALIDATED",
+  "independent_review": "未经独立复核",
+  "status": "pass",
+  "evidence": [
+    "verification.json",
+    "root-native-regression.json",
+    "root-qa.json",
+    "code-review.md",
+    "delivery.json",
+    "cleanup-summary.json"
+  ],
+  "python": {
+    "passed": 69,
+    "total": 69,
+    "seconds": 26.118,
+    "exit": 0,
+    "qualification": "Final behavioral candidate; one terminal blank line removed afterward, no behavioral change. Root committed CLI QA is separate."
+  },
+  "native": {
+    "passed": 9,
+    "total": 9,
+    "seconds": 5.82,
+    "exit": 0,
+    "rebuilt": false,
+    "full_266_rerun": false
+  },
+  "ruff_exit": 0,
+  "no_excuse_exit": 0,
+  "audited_python_files": 33,
+  "strict_type_check": "NOT-RUN; unavailable",
+  "review": {
+    "spec": "PASS",
+    "quality": "Approved",
+    "blocking_findings": 0,
+    "same_family": true,
+    "report_sha256": "32ca0fa71f361840b343e415c327cfa4e652fde05e39f5bd296d3d6f8ea0ce6f"
+  },
+  "preserved_EVD030_sha256": "fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb"
+}

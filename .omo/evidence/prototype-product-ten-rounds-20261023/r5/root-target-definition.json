@@ -1,0 +1,242 @@
+{
+  "schema": "longitudinal-design-study-1",
+  "study_id": "r5_root_targets",
+  "title": "Assumed target-verdict QA, not vehicle acceptance",
+  "model": "legacy",
+  "powertrain": "combustion",
+  "baseline": {
+    "mass-kg": {
+      "value": 1600,
+      "unit": "kg",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        1000,
+        2000
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "wheel-radius-m": {
+      "value": 0.31,
+      "unit": "m",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.3,
+        0.4
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "drag-area-m2": {
+      "value": 0.65,
+      "unit": "m^2",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "rolling-coefficient": {
+      "value": 0.012,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        0.02
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "friction-coefficient": {
+      "value": 0.9,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.1,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "air-density-kg-m3": {
+      "value": 1.225,
+      "unit": "kg/m^3",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        1,
+        1.3
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "initial-speed": {
+      "value": 0,
+      "unit": "m/s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        30
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "duration": {
+      "value": 0.025,
+      "unit": "s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.001,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "step-s": {
+      "value": 0.01,
+      "unit": "s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0.0001,
+        0.01
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "throttle": {
+      "value": 0.7,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "brake": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        0,
+        1
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "wind": {
+      "value": 0,
+      "unit": "m/s",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        -10,
+        10
+      ],
+      "calibration_status": "uncalibrated"
+    },
+    "road-grade": {
+      "value": 0,
+      "unit": "1",
+      "source": "assumed",
+      "reference": "synthetic teaching fixture",
+      "range": [
+        -0.3,
+        0.3
+      ],
+      "calibration_status": "uncalibrated"
+    }
+  },
+  "candidates": [
+    {
+      "id": "base",
+      "label": "Baseline",
+      "overrides": {}
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "pass_case",
+      "label": "Required speed exercise",
+      "overrides": {}
+    },
+    {
+      "id": "fail_case",
+      "label": "Deliberately impossible short-run exercise",
+      "overrides": {}
+    },
+    {
+      "id": "optional_only",
+      "label": "No required targets",
+      "overrides": {}
+    },
+    {
+      "id": "no_engine_metric",
+      "label": "Legacy lacks engine-temperature capability",
+      "overrides": {}
+    }
+  ],
+  "comparison_groups": [],
+  "targets": [
+    {
+      "id": "attainable",
+      "metric": "final_speed_mps",
+      "unit": "m/s",
+      "operator": ">=",
+      "threshold": 0,
+      "required": true,
+      "scenario_ids": [
+        "pass_case"
+      ]
+    },
+    {
+      "id": "unattainable",
+      "metric": "final_speed_mps",
+      "unit": "m/s",
+      "operator": ">=",
+      "threshold": 1000,
+      "required": true,
+      "scenario_ids": [
+        "fail_case"
+      ]
+    },
+    {
+      "id": "optional",
+      "metric": "peak_speed_mps",
+      "unit": "m/s",
+      "operator": ">=",
+      "threshold": 0,
+      "required": false,
+      "scenario_ids": [
+        "optional_only"
+      ]
+    },
+    {
+      "id": "engine",
+      "metric": "final_engine_temperature_k",
+      "unit": "K",
+      "operator": "<=",
+      "threshold": 400,
+      "required": true,
+      "scenario_ids": [
+        "no_engine_metric"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "metric": "final_speed_mps",
+      "direction": "maximize"
+    }
+  ],
+  "limits": {
+    "max_cases": 4,
+    "max_invocations": 8,
+    "case_timeout_s": 10,
+    "total_timeout_s": 80,
+    "max_csv_bytes": 1048576,
+    "max_disk_bytes": 16777216
+  }
+}

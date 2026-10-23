@@ -1,0 +1,8 @@
+{
+  "cmd": "$env:PYTHONDONTWRITEBYTECODE='1'; C:/Python312/python.exe -m unittest discover -s tests/design_study -p test_build_receipt.py -v",
+  "chunk_id": "a868e1",
+  "wall_time_seconds": 0.3433833,
+  "exit_code": 0,
+  "original_token_count": 149,
+  "output": "test_arbitrary_git_string_cannot_self_certify_source (test_build_receipt.BuildReceiptTests.test_arbitrary_git_string_cannot_self_certify_source) ... ok\r\ntest_explicit_source_root_is_independent_of_wrapper_location (test_build_receipt.BuildReceiptTests.test_explicit_source_root_is_independent_of_wrapper_location) ... ok\r\ntest_phase_result_association_rejects_before_output_or_solver (test_build_receipt.BuildReceiptTests.test_phase_result_association_rejects_before_output_or_solver) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 3 tests in 0.190s\r\n\r\nOK\r\n"
+}
