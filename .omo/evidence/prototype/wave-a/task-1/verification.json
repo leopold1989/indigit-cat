@@ -1,0 +1,113 @@
+{
+  "schema": "prototype-task-verification-1",
+  "task": 1,
+  "worktree": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+  "candidate_head": "04640e2b5294740a00579f8ee0ab2933ddfd876f",
+  "candidate_tree": "87344a6e624ec65ff77ac9d56bb5fcce1ca59dd8",
+  "scope": "Task1 metadata-only inventory/inheritance/allocation. Not a product runtime, scientific or independent review claim.",
+  "verdict": "SELF-CHECK-PASS",
+  "independent_verdict": "Pending root-arranged independent verifier; executor cannot close that gate.",
+  "scenario_results": [
+    {
+      "scenario": "HEAD/tree and clean task worktree; user dirty main preserved",
+      "invocation": "git status --porcelain=v1; git rev-parse HEAD HEAD^{tree}; git diff --cached --name-only; git -C C:/Users/leiwu/indigit-cat status --short",
+      "binary_observable": "Each git command exit0; task status/index empty; main reports only untracked car-data/Mean Results/; no content read or staged.",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+      "field": "observations[0]"
+    },
+    {
+      "scenario": "Product source unchanged versus prior baseline",
+      "invocation": "git diff --exit-code 996823c HEAD -- src include adapters tests CMakeLists.txt tools",
+      "binary_observable": "exit0 and empty product diff",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+      "field": "product_diff_against_prior"
+    },
+    {
+      "scenario": "Reference tool availability and current versions",
+      "invocation": "Bounded command -v / timeout 10s TOOL --version; test -f / test -d reference paths; PowerShell version, subst and wsl --list --verbose",
+      "binary_observable": "Reference project SDK/venv/LLVM paths unavailable; Python312 --version exit0=3.12.6; globals reported exact differing versions, gh127. No successful build/format asserted.",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+      "field": "observations and toolchain"
+    },
+    {
+      "scenario": "Number reservations unique and monotonic",
+      "invocation": "Read-only Node validation (validation_run.command) plus fresh rg --files docs/{requirements,design,evidence,reviews}",
+      "binary_observable": "exit0; max REQ37/DES37/EVD29/REV70; exactly12 distinct symbols/IDs/paths, all target paths absent",
+      "artifact": ".omo/evidence/prototype/wave-a/allocation.json",
+      "validation_artifact": ".omo/evidence/prototype/wave-a/task-1/verification.json"
+    },
+    {
+      "scenario": "Malformed JSON and duplicate reservation rejection",
+      "invocation": "Same validation_run.command, in-memory JSON.parse('{broken') and duplicated reservation",
+      "binary_observable": "assert.throws succeeded; malformed_json_rejected=true and duplicate_reservation_rejected=true; no temp fixtures written",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/verification.json",
+      "field": "validation_run.stdout"
+    },
+    {
+      "scenario": "Every old numeric/final task inherited",
+      "invocation": "Read old task headings and inheritance rows in validation_run.command; QA-by-read old/new task bodies",
+      "binary_observable": "exit0; exact ID-set equality 32 numeric + F1–F4 =36; old12->new13; old13 external-blocked-preserve",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/inheritance.md",
+      "validation_artifact": ".omo/evidence/prototype/wave-a/task-1/verification.json"
+    },
+    {
+      "scenario": "Stale historical evidence rejected",
+      "invocation": "Read EVD-027/028/029 candidate fields; compare each to current git rev-parse HEAD in validation_run.command",
+      "binary_observable": "All three recorded candidates differ; stale_candidate_rejected=true; old counts remain historical; current CTest/format NOT-RUN",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+      "field": "historical_evidence"
+    },
+    {
+      "scenario": "Misleading combined shell exit detected",
+      "invocation": "Inspect captured version loop and assert gh inner127 although outer0 in validation_run.command",
+      "binary_observable": "misleading_aggregate_exit_detected=true; raw missing command/source-path/loop errors retained",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/verification.json",
+      "field": "validation_run.stdout"
+    },
+    {
+      "scenario": "Source capability boundaries",
+      "invocation": "sed/rg current component_vehicle, component_dynamics, component_suspension_tests, dynamic_recording, headless and MCP schema/runner; explicit absence check for planned component suspension/session production paths",
+      "binary_observable": "Current source fixes totalCG(0,0,h), symmetric wheel positions, 19-state prescribed support; suspension oracle-only; schema enum legacy/extended/dynamic; planned production paths absence check exit0. These are source inspections, not behavioral tests.",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+      "field": "source_boundaries and observations"
+    },
+    {
+      "scenario": "No task-owned cleanup required; external state preserved",
+      "invocation": "Synchronous command completion and resource ownership accounting; initial subst/main status recorded",
+      "binary_observable": "No temp root/background service/port/Job/application/mapping created; no teardown issued; old13 cleanup not attempted",
+      "artifact": ".omo/evidence/prototype/wave-a/task-1/cleanup.json"
+    }
+  ],
+  "validation_run": {
+    "command": "node -e '\nconst fs=require(\"node:fs\"),cp=require(\"node:child_process\"),assert=require(\"node:assert/strict\");\nconst root=\".omo/evidence/prototype/wave-a/\";\nconst a=JSON.parse(fs.readFileSync(root+\"allocation.json\",\"utf8\"));\nconst b=JSON.parse(fs.readFileSync(root+\"task-1/baseline.json\",\"utf8\"));\nconst c=JSON.parse(fs.readFileSync(root+\"task-1/cleanup.json\",\"utf8\"));\nconst old=fs.readFileSync(\".omo/plans/component-dynamics-main-20261023.md\",\"utf8\");\nconst table=fs.readFileSync(root+\"task-1/inheritance.md\",\"utf8\");\nconst invoke=(args)=>{const r=cp.spawnSync(\"git\",args,{encoding:\"utf8\"}); assert.equal(r.status,0); return r.stdout.trim();};\nconst scan=cp.spawnSync(\"rg\",[\"--files\",\"docs/requirements\",\"docs/design\",\"docs/evidence\",\"docs/reviews\",\"-g\",\"REQ-*.md\",\"-g\",\"DES-*.md\",\"-g\",\"EVD-*.md\",\"-g\",\"REV-*.md\"],{encoding:\"utf8\"});\nassert.equal(scan.status,0);\nconst max={REQ:0,DES:0,EVD:0,REV:0};\nfor(const p of scan.stdout.split(/\\r?\\n/)){const m=p.match(/(REQ|DES|EVD|REV)-([0-9]+)/);if(m)max[m[1]]=Math.max(max[m[1]],Number(m[2]));}\nassert.deepEqual(max,a.max_existing);\nfunction valid(x){if(!x||!Array.isArray(x.mappings))throw Error(\"allocation shape\");const ids=new Set(),paths=new Set(),symbols=new Set();for(const m of x.mappings){if(ids.has(m.id)||paths.has(m.path)||symbols.has(m.symbol))throw Error(\"duplicate reservation\");ids.add(m.id);paths.add(m.path);symbols.add(m.symbol);const match=m.id.match(/^(REQ|DES|EVD|REV)-([0-9]{3})$/);if(!match||Number(match[2])<=max[match[1]])throw Error(\"nonmonotonic\");if(fs.existsSync(m.path))throw Error(\"occupied\");}return true;}\nassert.equal(valid(a),true);assert.equal(a.mappings.length,12);\nconst required=[\"REQ.PD\",\"DES.PD\",\"DES.surrogate\",\"EVD.upstream\",\"EVD.sources\",\"EVD.method\",\"EVD.aero\",\"EVD.surrogate\",\"EVD.PD-validation\",\"EVD.crosscheck\",\"EVD.PD\",\"REV.PD\"].sort();\nassert.deepEqual(a.mappings.map(x=>x.symbol).sort(),required);\nassert.throws(()=>JSON.parse(\"{broken\"));const dup=structuredClone(a);dup.mappings.push(dup.mappings[0]);assert.throws(()=>valid(dup),/duplicate/);\nconst oldIds=[...old.matchAll(/^- \\[[ x~]\\] (F?[0-9]+)\\./gm)].map(m=>m[1]).sort();\nconst mappedIds=[...table.matchAll(/^\\| (F?[0-9]+) \\|/gm)].map(m=>m[1]).sort();\nassert.deepEqual(oldIds,mappedIds);assert.equal(mappedIds.length,36);assert.equal(new Set(mappedIds).size,36);\nassert.match(table,/\\| 12 \\| \\[ \\] \\| unfinished-carry \\| 13 \\|/);\nassert.match(table,/\\| 13 \\| \\[~\\] \\| external-blocked-preserve/);\nconst head=invoke([\"rev-parse\",\"HEAD\"]);assert.equal(head,a.head);assert.equal(head,b.head);\nconst status=invoke([\"status\",\"--porcelain=v1\"]);assert.equal(status,\"\");\nconst index=invoke([\"diff\",\"--cached\",\"--name-only\"]);assert.equal(index,\"\");\ninvoke([\"diff\",\"--exit-code\",\"996823c\",\"HEAD\",\"--\",\"src\",\"include\",\"adapters\",\"tests\",\"CMakeLists.txt\",\"tools\"]);\nfor(const e of b.historical_evidence)assert.notEqual(e.recorded_head??e.recorded_delivery,head);\nconst versions=b.observations.find(x=>x.command&&x.command.includes(\"for tool in git bash\"));assert.match(versions.stdout,/COMMAND gh --version\\nEXIT 127/);assert.equal(versions.exitCode,0);\nconst mainStatus=invoke([\"-C\",\"C:/Users/leiwu/indigit-cat\",\"status\",\"--short\"]);assert.equal(mainStatus,'\"'\"'?? \"car-data/Mean Results/\"'\"'\"');\nconst paths=[\"allocation.json\",\"task-1/baseline.json\",\"task-1/inheritance.md\",\"task-1/cleanup.json\"];\nconst artifacts=paths.map(p=>({path:root+p,bytes:fs.statSync(root+p).size}));for(const p of artifacts)assert(p.bytes>0);\nassert.deepEqual(c.owned_resources.temporary_directories,[]);\nconsole.log(JSON.stringify({status:\"PASS\",head,max,allocation_count:a.mappings.length,inheritance_count:mappedIds.length,malformed_json_rejected:true,duplicate_reservation_rejected:true,stale_candidate_rejected:true,misleading_aggregate_exit_detected:true,task_worktree_clean:true,index_empty:true,main_untracked_preserved:mainStatus,product_diff_exit:0,artifacts},null,2));\n'",
+    "exitCode": 0,
+    "stdout": "{\n  \"status\": \"PASS\",\n  \"head\": \"04640e2b5294740a00579f8ee0ab2933ddfd876f\",\n  \"max\": {\n    \"REQ\": 37,\n    \"DES\": 37,\n    \"EVD\": 29,\n    \"REV\": 70\n  },\n  \"allocation_count\": 12,\n  \"inheritance_count\": 36,\n  \"malformed_json_rejected\": true,\n  \"duplicate_reservation_rejected\": true,\n  \"stale_candidate_rejected\": true,\n  \"misleading_aggregate_exit_detected\": true,\n  \"task_worktree_clean\": true,\n  \"index_empty\": true,\n  \"main_untracked_preserved\": \"?? \\\"car-data/Mean Results/\\\"\",\n  \"product_diff_exit\": 0,\n  \"artifacts\": [\n    {\n      \"path\": \".omo/evidence/prototype/wave-a/allocation.json\",\n      \"bytes\": 9153\n    },\n    {\n      \"path\": \".omo/evidence/prototype/wave-a/task-1/baseline.json\",\n      \"bytes\": 58282\n    },\n    {\n      \"path\": \".omo/evidence/prototype/wave-a/task-1/inheritance.md\",\n      \"bytes\": 6441\n    },\n    {\n      \"path\": \".omo/evidence/prototype/wave-a/task-1/cleanup.json\",\n      \"bytes\": 1555\n    }\n  ]\n}\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "initial_validation_failure": {
+    "command": "node -e '\nconst fs=require(\"node:fs\"),cp=require(\"node:child_process\"),assert=require(\"node:assert/strict\");\nconst root=\".omo/evidence/prototype/wave-a/\";\nconst a=JSON.parse(fs.readFileSync(root+\"allocation.json\",\"utf8\"));\nconst b=JSON.parse(fs.readFileSync(root+\"task-1/baseline.json\",\"utf8\"));\nconst c=JSON.parse(fs.readFileSync(root+\"task-1/cleanup.json\",\"utf8\"));\nconst old=fs.readFileSync(\".omo/plans/component-dynamics-main-20261023.md\",\"utf8\");\nconst table=fs.readFileSync(root+\"task-1/inheritance.md\",\"utf8\");\nconst invoke=(args)=>{const r=cp.spawnSync(\"git\",args,{encoding:\"utf8\"}); assert.equal(r.status,0); return r.stdout.trim();};\nconst scan=cp.spawnSync(\"rg\",[\"--files\",\"docs/requirements\",\"docs/design\",\"docs/evidence\",\"docs/reviews\",\"-g\",\"REQ-*.md\",\"-g\",\"DES-*.md\",\"-g\",\"EVD-*.md\",\"-g\",\"REV-*.md\"],{encoding:\"utf8\"});\nassert.equal(scan.status,0);\nconst max={REQ:0,DES:0,EVD:0,REV:0};\nfor(const p of scan.stdout.split(/\\r?\\n/)){const m=p.match(/(?:^|[\\\\/])(REQ|DES|EVD|REV)-(\\d+)/);if(m)max[m[1]]=Math.max(max[m[1]],Number(m[2]));}\nassert.deepEqual(max,a.max_existing);\nfunction valid(x){if(!x||!Array.isArray(x.mappings))throw Error(\"allocation shape\");const ids=new Set(),paths=new Set(),symbols=new Set();for(const m of x.mappings){if(ids.has(m.id)||paths.has(m.path)||symbols.has(m.symbol))throw Error(\"duplicate reservation\");ids.add(m.id);paths.add(m.path);symbols.add(m.symbol);const match=m.id.match(/^(REQ|DES|EVD|REV)-(\\d{3})$/);if(!match||Number(match[2])<=max[match[1]])throw Error(\"nonmonotonic\");if(fs.existsSync(m.path))throw Error(\"occupied\");}return true;}\nassert.equal(valid(a),true);assert.equal(a.mappings.length,12);\nconst required=[\"REQ.PD\",\"DES.PD\",\"DES.surrogate\",\"EVD.upstream\",\"EVD.sources\",\"EVD.method\",\"EVD.aero\",\"EVD.surrogate\",\"EVD.PD-validation\",\"EVD.crosscheck\",\"EVD.PD\",\"REV.PD\"].sort();\nassert.deepEqual(a.mappings.map(x=>x.symbol).sort(),required);\nassert.throws(()=>JSON.parse(\"{broken\"));const dup=structuredClone(a);dup.mappings.push(dup.mappings[0]);assert.throws(()=>valid(dup),/duplicate/);\nconst oldIds=[...old.matchAll(/^- \\[[ x~]\\] (F?\\d+)\\./gm)].map(m=>m[1]).sort();\nconst mappedIds=[...table.matchAll(/^\\| (F?\\d+) \\|/gm)].map(m=>m[1]).sort();\nassert.deepEqual(oldIds,mappedIds);assert.equal(mappedIds.length,36);assert.equal(new Set(mappedIds).size,36);\nassert.match(table,/\\| 12 \\| \\[ \\] \\| unfinished-carry \\| 13 \\|/);\nassert.match(table,/\\| 13 \\| \\[~\\] \\| external-blocked-preserve/);\nconst head=invoke([\"rev-parse\",\"HEAD\"]);assert.equal(head,a.head);assert.equal(head,b.head);\nconst status=invoke([\"status\",\"--porcelain=v1\"]);assert.equal(status,\"\");\nconst index=invoke([\"diff\",\"--cached\",\"--name-only\"]);assert.equal(index,\"\");\ninvoke([\"diff\",\"--exit-code\",\"996823c\",\"HEAD\",\"--\",\"src\",\"include\",\"adapters\",\"tests\",\"CMakeLists.txt\",\"tools\"]);\nfor(const e of b.historical_evidence)assert.notEqual(e.recorded_head??e.recorded_delivery,head);\nconst versions=b.observations.find(x=>x.command&&x.command.includes(\"for tool in git bash\"));assert.match(versions.stdout,/COMMAND gh --version\\nEXIT 127/);assert.equal(versions.exitCode,0);\nconst mainStatus=invoke([\"-C\",\"C:/Users/leiwu/indigit-cat\",\"status\",\"--short\"]);assert.equal(mainStatus,'\"'\"'?? \"car-data/Mean Results/\"'\"'\"');\nconst paths=[\"allocation.json\",\"task-1/baseline.json\",\"task-1/inheritance.md\",\"task-1/cleanup.json\"];\nconst artifacts=paths.map(p=>({path:root+p,bytes:fs.statSync(root+p).size}));for(const p of artifacts)assert(p.bytes>0);\nassert.deepEqual(c.owned_resources.temporary_directories,[]);\nconsole.log(JSON.stringify({status:\"PASS\",head,max,allocation_count:a.mappings.length,inheritance_count:mappedIds.length,malformed_json_rejected:true,duplicate_reservation_rejected:true,stale_candidate_rejected:true,misleading_aggregate_exit_detected:true,task_worktree_clean:true,index_empty:true,main_untracked_preserved:mainStatus,product_diff_exit:0,artifacts},null,2));\n'",
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "node:assert:152\r\n  throw new AssertionError(obj);\r\n  ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\r\n+ actual - expected\r\n\r\n  {\r\n+   DES: 0,\r\n+   EVD: 0,\r\n+   REQ: 0,\r\n+   REV: 0\r\n-   DES: 37,\r\n-   EVD: 29,\r\n-   REQ: 37,\r\n-   REV: 70\r\n  }\r\n\r\n    at [eval]:14:8\r\n    at runScriptInThisContext (node:internal/vm:219:10)\r\n    at node:internal/process/execution:451:12\r\n    at [eval]-wrapper:6:24\r\n    at runScriptInContext (node:internal/process/execution:449:60)\r\n    at evalFunction (node:internal/process/execution:283:30)\r\n    at evalTypeScript (node:internal/process/execution:295:3)\r\n    at node:internal/main/eval_string:71:3 {\r\n  generatedMessage: true,\r\n  code: 'ERR_ASSERTION',\r\n  actual: { REQ: 0, DES: 0, EVD: 0, REV: 0 },\r\n  expected: { REQ: 37, DES: 37, EVD: 29, REV: 70 },\r\n  operator: 'deepStrictEqual',\r\n  diff: 'simple'\r\n}\r\n\r\nNode.js v24.14.1\r\n",
+    "timedOut": false,
+    "diagnosis": "Initial filename-prefix regex returned max IDs zero despite rg status0 and real Windows-backslash filenames. Corrected metadata checker to portable prefix and [0-9] matching and reran the entire relevant scenario. No product or allocation change was required; failed run retained."
+  },
+  "test_decision": {
+    "product_tests": "NOT-RUN",
+    "build": "NOT-RUN",
+    "format": "NOT-RUN",
+    "reason": "Bounded metadata task explicitly excludes build/full-suite/install/SDK changes. Metadata is validated by direct source/document review and machine-consumed JSON/ID consistency checks; no test files added.",
+    "scientific_acceptance": "unvalidated; no change",
+    "skip_record": "Physical design, implementation, build/measurement and cross-family product gates are outside this non-logic evidence task. Root handles independent metadata verification."
+  },
+  "attempt_scope_clarification": "Parent confirmed this is an ulw-execute subtask, not ulw-loop; assigned .omo/evidence/prototype/wave-a is authoritative. Failed exploratory loop status kept, no loop/goal created.",
+  "reservation_caveat": "Root must recheck HEAD, max IDs, competing reservations and absent target paths before writers start; evidence records a point-in-time reservation, not a filesystem lock.",
+  "owned_files": [
+    ".omo/evidence/prototype/wave-a/allocation.json",
+    ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+    ".omo/evidence/prototype/wave-a/task-1/inheritance.md",
+    ".omo/evidence/prototype/wave-a/task-1/verification.json",
+    ".omo/evidence/prototype/wave-a/task-1/cleanup.json"
+  ]
+}

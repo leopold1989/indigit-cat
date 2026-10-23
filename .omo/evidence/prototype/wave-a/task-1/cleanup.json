@@ -1,0 +1,34 @@
+{
+  "schema": "prototype-task-cleanup-1",
+  "task": 1,
+  "worktree": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+  "owned_resources": {
+    "temporary_directories": [],
+    "background_processes": [],
+    "application_processes": [],
+    "ports": [],
+    "jobs": [],
+    "drive_mappings": [],
+    "installed_dependencies": []
+  },
+  "retained_deliverables": [
+    ".omo/evidence/prototype/wave-a/allocation.json",
+    ".omo/evidence/prototype/wave-a/task-1/baseline.json",
+    ".omo/evidence/prototype/wave-a/task-1/inheritance.md",
+    ".omo/evidence/prototype/wave-a/task-1/verification.json",
+    ".omo/evidence/prototype/wave-a/task-1/cleanup.json"
+  ],
+  "teardown": {
+    "required": false,
+    "reason": "No task-owned temporary/service/application resources created. Bounded command invocations returned; retained outputs are intended evidence, not temporary files.",
+    "commands": []
+  },
+  "preserved_external": {
+    "v_mapping": "V: => C:/Users/leiwu/indigit-cat",
+    "main_untracked": "car-data/Mean Results/ (status path only; contents untouched)",
+    "old_task13": "external-blocked-preserve; no access/delete/retry/state change to refused cleanup paths",
+    "parent_planning_cache": "Parent owns cleanup blocked-by-policy; no attempt by this task."
+  },
+  "process_observation_limit": "No blanket system process sweep or unrelated process termination. Read-only command runners were synchronous and completed; no persistent process was intentionally launched.",
+  "outcome": "No cleanup mutation needed; evidence retained."
+}

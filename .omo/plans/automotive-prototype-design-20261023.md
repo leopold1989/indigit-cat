@@ -91,7 +91,7 @@ HolisticPowertrain仅为方法参考：调研SHA f51aeae458c7b23ec8ab4aaf51f11f6
 - `TC 'regex'`：按ENV确认参考工具路径及空闲V映射，先 `.\\tools\\.venv\\Scripts\\cmake.exe --build --preset windows-mingw-debug`，再 `.\\tools\\.venv\\Scripts\\ctest.exe --preset windows-mingw-debug -N -R 'regex'` 确认非零，随后同ctest `--output-on-failure --no-tests=error -R 'regex'`。命令从正确工作树执行，不能改变他人使用中的V映射。
 - `TCALL` 为同ctest `--preset windows-mingw-debug --output-on-failure --no-tests=error`；`FORMAT` 为同cmake `--build --preset windows-mingw-debug --target format-check`，要求0。无桌面时允许已登记的Linux core核验，但不能据此声明Windows/Qt通过。
 - 冻结门以ACC原文为准：数学归一化误差<=1e-10；解析位置/速度<=0.1%；闭合系统10s能量<=0.1%；h,h/2,h/4最后差<=1%；CFD先迭代收敛再三网格最后差<=2%；同环境重放<=1e-6；合格独立实测整车主指标<=5%。适用时检验约束残差，不能假装模型已有该约束。
-- 性能按现有方法：core600s/1ms实时比>=1；Qt1920×1080、预热10帧后600帧P95<=16.7ms；暂停反馈1000样本P95<=100ms。运行预算不得替换/缩短正式性能门。
+- 性能严格引用ACC现有方法：core600s/1ms实时比>=1；Qt窗口1920×1080，每次总计600帧、丢弃前10帧，CPU墙钟P95<=16.7ms；暂停反馈每次1000样本P95<=100ms。按ACC各项规定连续运行3次、每次均须达门，并保留计时边界和GPU/桌面会话限制。运行预算不得替换/缩短正式性能门。
 - 实际Qt用OS自动化与截图；若HTML报告需浏览器，按用户偏好Vessel。窗口、端口、Job对象、临时路径全部自有且配对清理，日志成功字样不覆盖非0退出码。
 - 九类对抗检查按触发事实登记：malformed_input、prompt_injection、cancel_resume、stale_state、dirty_worktree、hung_commands、flaky_tests、misleading_success_output、repeated_interruptions；不适用须理由。错误、取消、域外、unknown和NO-GO均不能假成功。
 
@@ -155,7 +155,7 @@ HolisticPowertrain仅为方法参考：调研SHA f51aeae458c7b23ec8ab4aaf51f11f6
 
 Implementation + directly relevant verification is one todo. Planned outputs and new selectors below are not claims that those files/features already exist. 每个任务自行在所需时创建其最小assumed fixture；任务31负责跨流程整合，不能把任务19–29的执行前提推迟到31形成隐式循环。
 
-- [ ] 1. 基线、工具链与旧计划承接
+- [x] 1. 基线、工具链与旧计划承接
   - Recommended task executor category: writing
   - Owner: vehicle-lead / build-runner；按AGENTS写入边界，同一时刻仅一个代码实现者。
   - Closes: GAP-1, GAP-8
@@ -167,6 +167,7 @@ Implementation + directly relevant verification is one todo. Planned outputs and
   - QA happy: Git Bash: git status --short; git rev-parse HEAD HEAD^{tree}; rg --files docs/requirements docs/design docs/evidence docs/reviews。读取实际工具 --version；QA-by-read 比对 inheritance 与旧计划。 Evidence: E/task-1/happy。
   - QA failure: 将历史 EVD 候选和当前 HEAD 对照，必须识别不同身份；未跟踪 Mean Results 不入暂存。缺工具写 unavailable，不打印伪成功。 Evidence: E/task-1/failure；附独立verdict与cleanup。
   - Commit: Y; docs(plan): record prototype execution baseline
+  - Verified delivery: .omo/evidence/prototype/wave-a/task-1/adversarial-review.json，confirmed；13项元数据核验通过。当前参考工具缺失，build/test/format均NOT-RUN；不构成科学验收。预留编号经核验后仍须在各写入者使用前检查占号。
 
 - [ ] 2. 编号原型设计需求
   - Recommended task executor category: deep-high
