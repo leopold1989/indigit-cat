@@ -1,0 +1,9 @@
+{
+  "command": "export PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1\n/c/Python312/python.exe -m tools.design_study validate --input tests/design_study/fixtures/invalid_grade.json",
+  "result": {
+    "exitCode": 2,
+    "stdout": "",
+    "stderr": "{\"error\": {\"code\": \"out_of_domain\", \"path\": \"$.baseline.road-grade.value\", \"reason\": \"outside native model option domain\"}}\r\n",
+    "timedOut": false
+  }
+}
