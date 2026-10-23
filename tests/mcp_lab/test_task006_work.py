@@ -1,22 +1,41 @@
 """R5: synthetic ledger-only admission, with no provider or solver calls."""
 import hashlib
 import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
-from support import prepared
 from tools.mcp_lab.batch_origins import bind_case
 from tools.mcp_lab.batch_state import begin
 from tools.mcp_lab.contracts import canonical, parse
 from tools.mcp_lab.errors import LabError
-from tools.mcp_lab.examples_build import scenario
+from tools.mcp_lab.examples_build import campaign, scenario
 from tools.mcp_lab.ledger import dispatch_call, settle_call
-from tools.mcp_lab.store import uid
+from tools.mcp_lab.store import Store, uid
+
+
+def task006_prepared(testcase, key):
+    if os.environ.get("MCP_LAB_QA"):
+        root = Path(os.environ["MCP_LAB_QA"]) / "databases" / hashlib.sha256(
+            f"{testcase.id()}::{key}".encode()).hexdigest()[:12]
+        root.mkdir(parents=True, exist_ok=False)
+        (root / "test-identity.json").write_bytes(canonical({"test": testcase.id(), "subScenario": key}))
+    else:
+        temporary = tempfile.TemporaryDirectory(prefix="mcp-lab-test-")
+        testcase.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+    store = Store(root / "state.sqlite")
+    store.migrate()
+    config = campaign()
+    store.create_campaign(parse(canonical(config), "campaign-1"))
+    return root, store, config["campaignId"]
 
 
 class Task006WorkTests(unittest.TestCase):
-    def make_intent(self, backend='live', role='A', state='settled', change=None):
-        root, store, campaign_id = prepared(self)
+    def make_intent(self, backend='live', role='A', state='settled', change=None, key='default'):
+        root, store, campaign_id = task006_prepared(self, key)
         batch, lease = begin(store, campaign_id, {'backend': backend, 'maxCases': 20, 'maxBatches': 1}, 'r5')
         # dispatch_call only writes a synthetic reservation; no network execution.
         call_id = dispatch_call(store, campaign_id, lease, batch['batchNo'], role,
@@ -43,18 +62,18 @@ class Task006WorkTests(unittest.TestCase):
     def test_r5_settled_live_call_is_admitted_through_real_store_submit(self):
         for role in ('A', 'B'):
             with self.subTest(role=role):
-                values = self.make_intent(role=role)
+                values = self.make_intent(role=role, key=f'role:{role}')
                 result = self.submit(values)
                 self.assertEqual(result.state, 'queued')
                 with values[0].connect() as db:
                     self.assertEqual(db.execute('SELECT count(*) FROM jobs').fetchone()[0], 1)
 
     def test_r5_fixture_still_requires_fixture_sealed(self):
-        self.assertEqual(self.submit(self.make_intent('fixture', state='fixture_sealed')).state, 'queued')
+        self.assertEqual(self.submit(self.make_intent('fixture', state='fixture_sealed', key='fixture-sealed')).state, 'queued')
         for backend, state in (('fixture', 'settled'), ('live', 'fixture_sealed'), ('live', 'unknown'),
                                ('live', 'dispatched'), ('fixture', 'unknown'), ('fixture', 'dispatched')):
             with self.subTest(backend=backend, state=state), self.assertRaises(LabError):
-                self.submit(self.make_intent(backend, state=state))
+                self.submit(self.make_intent(backend, state=state, key=f'{backend}:{state}'))
 
     def test_r5_wrong_role_batch_campaign_stage_and_missing_settlement_are_denied(self):
         def other_campaign(db, call, batch):
@@ -73,11 +92,11 @@ class Task006WorkTests(unittest.TestCase):
         }
         for name, mutation in mutations.items():
             with self.subTest(change=name), self.assertRaises(LabError):
-                self.submit(self.make_intent(change=mutation))
+                self.submit(self.make_intent(change=mutation, key=f'change:{name}'))
 
     def test_r5_origin_backend_and_empty_calls_cannot_bypass_terminal_binding(self):
         for field, value in (('backend', 'fixture'), ('backend', 'invented'), ('modelCallIds', []), ('role', 'host')):
-            values = self.make_intent()
+            values = self.make_intent(key=f'origin:{field}:{value}')
             store, _, _, case = values
             with store.connect(transaction=True) as db:
                 row = db.execute("SELECT seq,bodyJson FROM events WHERE entityId=? AND type='case_generation_origin'", (case['caseId'],)).fetchone()
