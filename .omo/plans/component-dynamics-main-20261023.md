@@ -417,11 +417,16 @@ function PY([string]$suite) {
   - QA happy: 新增 `TC '^component_runtime\.(long_run|repeated_lifecycle|bounded_buffers)$'`；测量 600 s 仿真真实墙钟及峰值工作集。QA failure: `TC '^component_runtime\.(cancel_write|reset_race|allocation_failure|oversized_input|foreign_output)$'` 并跑 `TC '^(common\.|hardening\.)'`。Evidence: E/task-24/。
   - Commit: 是；`fix(runtime): bound component experiment resources and failure paths`。
 
-- [ ] 29. 修复既有 Qt smoke lifecycle 渲染不稳定（集成门前补缺）
+- [x] 29. 修复既有 Qt smoke lifecycle 渲染不稳定（集成门前补缺）
   - 依赖：任务 3 独立复核已明确非物理回归；必须在任务 25 前完成。角色：唯一 cpp-implementer；范围：src/vehicle_scene.cpp 对应测试入口、tests/smoke_qt* 及直接注册，不放宽已有断言或时间/性能门槛。
   - 证据：task3 acceptance-full 222/223，scene.smoke_qt_lifecycle native exit4，lifecycle snapshot controls failed；REV-052 指向 legacy 手动快照路径，与 task3 物理无关。
   - 验收：先保存可重复或负载敏感反例，定位真实 GUI/事件/资源所有权；有效修复后原生测试和对应并行全量环境通过，保留首次失败。独立复核，不以单独重试通过替代修复。
   - QA：精确运行 ctest --test-dir B --no-tests=error --output-on-failure -R '^scene\.smoke_qt_lifecycle$'；按实际失败环境复现并验证，截图/控制诊断绑定候选。清理自有 Qt 进程/映射。无法复现则保存限度与停止规则，不伪造 PASS。
+
+- [x] 32. 清理 EVD-028 已终审证据卡的历史预检措辞
+  - Owner：twin-validation-pm，仅 docs/evidence/EVD-028.md；依赖29已确认交付，不重开29。
+  - 范围：最终工程允许保存的结论已有效，保留原预检时间/旧 SHA 为历史；把当前仍标“进行中/PRELIMINARY/WORKING”的标题与家族记录改为终审状态，明确 tests/tunnel_qt_test.cmake 未修改，当前交付112e350及冻结源/二进制分别绑定。
+  - 验收：根会话核对实际 REV-069/DoneClaim/交付 SHA，diff仅文案，不更改证据数值、门、原始日志或最终科学未验证结论。纯文档措辞跳过代码实现、构建和产品重测，提交说明记录原因。
 
 - [ ] 30. 清理基线格式违规使固定 LLVM 格式门通过（集成门前补缺）
   - 依赖：唯一代码写入者空闲；必须在任务 25 前完成。角色：cpp-implementer；范围仅 src/desktop.cpp 和 src/desktop_workbench.hpp 的 43 处既有格式违规，纯格式不改行为。
