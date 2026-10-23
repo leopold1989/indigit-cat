@@ -13,3 +13,6 @@ car-data/chrono/*.json -text
 
 # Preserve genuine model identity fixture bytes for SHA-256 and replay.
 tests/data/model-identity/c939731/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve the original PDF/HTML snapshot bytes recorded in the method manifest.
+docs/reference/method-sources/20261020-EVD013/*.bin -text
