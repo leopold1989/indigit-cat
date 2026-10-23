@@ -4,7 +4,6 @@ from uuid import UUID, uuid5
 
 from .batch_models import verify_seal
 from .batch_state import load_checkpoint, request_hash
-from .client import call, connected, wait_job
 from .contracts import canonical
 from .errors import LabError
 from .files import sha256
@@ -22,7 +21,8 @@ def expanded(store, batch, sealed):
             'caseId': str(uuid5(UUID(batch['runId']), item['challengeId'])), 'seed': b['seed'],
             'purpose': item['rationale'], 'sourceBasis': b['sourceBasis'],
             **{key: item[key] for key in ('modelMode', 'powertrain', 'applicableIdentity', 'parameters', 'checks', 'parentCaseIds')},
-            'templateId': item['modelMode'] + '-' + item['powertrain']})
+            'templateId': item.get('templateId') if item['modelMode'] == 'dynamic' else
+                item.get('templateId', item['modelMode'] + '-' + item['powertrain'])})
     if len(cases) > batch['maxCases'] or len({case['caseId'] for case in cases}) != len(cases):
         raise LabError('schema_invalid', 'combined case quota/identity conflict; no truncation')
     for case in cases:
@@ -31,6 +31,7 @@ def expanded(store, batch, sealed):
 
 
 async def execute_jobs(execution, sealed):
+    from .client import call, connected, wait_job
     cases = expanded(execution.store, execution.batch, sealed)
     jobs = []
     async with connected(execution.descriptor, 'operator') as client:
@@ -82,6 +83,7 @@ async def execute_jobs(execution, sealed):
 
 
 async def assess(execution, sealed, bundle, role: str):
+    from .client import call, connected
     stage = 'assess-' + role
     context = assessment_context(execution.batch['campaignId'], execution.batch['batchNo'], role, bundle,
         {key: request_hash(value) for key, value in sealed.items()})

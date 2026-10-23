@@ -172,6 +172,8 @@ def parse(raw: bytes, kind: str, *, catalog: SourceCatalog | None = None, input_
         _parameters(data, data["sourceBasis"], catalog=catalog)
     if kind == "challenge-1":
         for item in data["challenges"]:
+            if item['modelMode'] == 'dynamic' and 'templateId' not in item:
+                raise LabError('domain_invalid', 'dynamic challenge requires frozen templateId d1 or d2')
             _parameters(item | {"sourceBasis": data["sourceBasis"]}, data["sourceBasis"], catalog=catalog)
     if kind == "record-1":
         _parameters(data, data["sourceBasis"], snapshot=True, catalog=catalog, input_hash=input_hash)

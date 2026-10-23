@@ -18,8 +18,8 @@ class ModelWireNativeTests(unittest.TestCase):
         self.assertEqual(result['transport']['firstHopDispatches'], 1)
         self.assertEqual(result['transport']['encodedRawSha256'], result['transport']['releasedSha256'])
         conversion = result['wireConversion']
-        self.assertEqual(conversion['wireSchemaVersion'], 'model-wire-nullable-2')
-        self.assertEqual(conversion['mappingVersion'], 'model-wire-to-domain-1')
+        self.assertEqual(conversion['wireSchemaVersion'], 'model-wire-nullable-3')
+        self.assertEqual(conversion['mappingVersion'], 'model-wire-to-domain-2')
         self.assertEqual(conversion['callId'], result['callId'])
         self.assertEqual(conversion['domainCanonicalSha256'], result['strictOutputHash'])
         self.assertNotEqual(conversion['wireOutputRawSha256'], conversion['domainCanonicalSha256'])

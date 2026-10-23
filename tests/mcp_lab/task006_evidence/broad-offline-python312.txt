@@ -1,0 +1,216 @@
+test_ordinary_tool_words_remain_text (test_task006_guard.Task006GuardTests.test_ordinary_tool_words_remain_text) ... ok
+test_r2_complete_transcript_cannot_hide_hosted_tool_objects (test_task006_guard.Task006GuardTests.test_r2_complete_transcript_cannot_hide_hosted_tool_objects) ... ok
+test_r2_tool_types_denied_at_top_level_and_nested_in_all_item_events (test_task006_guard.Task006GuardTests.test_r2_tool_types_denied_at_top_level_and_nested_in_all_item_events) ... ok
+test_r4_additional_tools_is_denied_as_key_and_type_at_any_depth (test_task006_guard.Task006GuardTests.test_r4_additional_tools_is_denied_as_key_and_type_at_any_depth) ... ok
+test_r1_identical_receipt_replay_returns_original_without_epoch_or_slot_changes (test_task006_schedule.Task006ScheduleTests.test_r1_identical_receipt_replay_returns_original_without_epoch_or_slot_changes) ... ok
+test_r1_old_create_replay_cannot_reopen_pause_or_uninstall (test_task006_schedule.Task006ScheduleTests.test_r1_old_create_replay_cannot_reopen_pause_or_uninstall) ... ok
+test_r1_old_unaccepted_create_and_wrong_generation_are_rejected (test_task006_schedule.Task006ScheduleTests.test_r1_old_unaccepted_create_and_wrong_generation_are_rejected) ... ok
+test_r1_receipts_are_bound_to_automation_and_pending_action (test_task006_schedule.Task006ScheduleTests.test_r1_receipts_are_bound_to_automation_and_pending_action) ... ok
+test_r3_fixture_does_not_promote_or_mutate_real_gate (test_task006_schedule.Task006ScheduleTests.test_r3_fixture_does_not_promote_or_mutate_real_gate) ... ok
+test_r3_import_requires_complete_desired_target_and_host_operation (test_task006_schedule.Task006ScheduleTests.test_r3_import_requires_complete_desired_target_and_host_operation) ... ok
+test_r3_import_retains_raw_bytes_and_discloses_unverified_provenance (test_task006_schedule.Task006ScheduleTests.test_r3_import_retains_raw_bytes_and_discloses_unverified_provenance) ... ok
+test_r3_malformed_and_nonfinite_receipts_fail_without_state_changes (test_task006_schedule.Task006ScheduleTests.test_r3_malformed_and_nonfinite_receipts_fail_without_state_changes) ... ok
+test_r5_fixture_still_requires_fixture_sealed (test_task006_work.Task006WorkTests.test_r5_fixture_still_requires_fixture_sealed) ... ok
+test_r5_origin_backend_and_empty_calls_cannot_bypass_terminal_binding (test_task006_work.Task006WorkTests.test_r5_origin_backend_and_empty_calls_cannot_bypass_terminal_binding) ... ok
+test_r5_settled_live_call_is_admitted_through_real_store_submit (test_task006_work.Task006WorkTests.test_r5_settled_live_call_is_admitted_through_real_store_submit) ... ok
+test_r5_wrong_role_batch_campaign_stage_and_missing_settlement_are_denied (test_task006_work.Task006WorkTests.test_r5_wrong_role_batch_campaign_stage_and_missing_settlement_are_denied) ... ok
+test_r6_dynamic_challenges_preserve_both_frozen_template_choices (test_task006_dynamic.Task006DynamicTests.test_r6_dynamic_challenges_preserve_both_frozen_template_choices) ... ok
+test_r6_dynamic_requires_explicit_template_and_mode_binding (test_task006_dynamic.Task006DynamicTests.test_r6_dynamic_requires_explicit_template_and_mode_binding) ... ok
+test_r6_existing_non_dynamic_challenges_keep_their_template_mapping (test_task006_dynamic.Task006DynamicTests.test_r6_existing_non_dynamic_challenges_keep_their_template_mapping) ... ok
+test_r6_wire_dynamic_selects_d2_and_legacy_can_omit_selection (test_task006_dynamic.Task006DynamicTests.test_r6_wire_dynamic_selects_d2_and_legacy_can_omit_selection) ... ok
+test_accept_five_paths_and_both_dynamic_templates (test_contracts.ContractsTests.test_accept_five_paths_and_both_dynamic_templates) ... ok
+test_accept_unlimited_policy (test_contracts.ContractsTests.test_accept_unlimited_policy) ... ok
+test_accessory_service_limit_is_10000 (test_contracts.ContractsTests.test_accessory_service_limit_is_10000) ... ok
+test_assessment_body_reject_jobid (test_contracts.ContractsTests.test_assessment_body_reject_jobid) ... ok
+test_canonical_raw_identity_and_negative_zero (test_contracts.ContractsTests.test_canonical_raw_identity_and_negative_zero) ... ok
+test_challenge_has_no_template_but_enforces_mode (test_contracts.ContractsTests.test_challenge_has_no_template_but_enforces_mode) ... ok
+test_endpoint_count_keeps_tail_and_initial_sample (test_contracts.ContractsTests.test_endpoint_count_keeps_tail_and_initial_sample) ... ok
+test_missing_stays_null_and_cannot_run (test_contracts.ContractsTests.test_missing_stays_null_and_cannot_run) ... ok
+test_record_time_accepts_equivalent_fractional_precision (test_contracts.ContractsTests.test_record_time_accepts_equivalent_fractional_precision) ... ok
+test_record_time_accepts_fractional_finish_after_whole_second_start (test_contracts.ContractsTests.test_record_time_accepts_fractional_finish_after_whole_second_start) ... ok
+test_record_time_rejects_reversal_beyond_microsecond_precision (test_contracts.ContractsTests.test_record_time_rejects_reversal_beyond_microsecond_precision) ... ok
+test_record_time_rejects_whole_second_finish_before_fractional_start (test_contracts.ContractsTests.test_record_time_rejects_whole_second_finish_before_fractional_start) ... ok
+test_reject_bool_numeric (test_contracts.ContractsTests.test_reject_bool_numeric) ... ok
+test_reject_cross_mode_parameters (test_contracts.ContractsTests.test_reject_cross_mode_parameters) ... ok
+test_reject_duplicate_keys (test_contracts.ContractsTests.test_reject_duplicate_keys) ... ok
+test_reject_forged_provenance (test_contracts.ContractsTests.test_reject_forged_provenance) ... ok
+test_reject_identity_and_template_mismatch (test_contracts.ContractsTests.test_reject_identity_and_template_mismatch) ... ok
+test_reject_missing_policy_third_model_and_bad_role (test_contracts.ContractsTests.test_reject_missing_policy_third_model_and_bad_role) ... ok
+test_reject_missing_without_reason_and_fixed_range_mismatch (test_contracts.ContractsTests.test_reject_missing_without_reason_and_fixed_range_mismatch) ... ok
+test_reject_nonfinite_and_utf8_bom_and_size (test_contracts.ContractsTests.test_reject_nonfinite_and_utf8_bom_and_size) ... ok
+test_reject_unknown_nested_fields_paths_and_thresholds (test_contracts.ContractsTests.test_reject_unknown_nested_fields_paths_and_thresholds) ... ok
+test_reject_wrong_unit_and_out_of_domain (test_contracts.ContractsTests.test_reject_wrong_unit_and_out_of_domain) ... ok
+test_schema_files_are_reproducible_and_valid (test_contracts.ContractsTests.test_schema_files_are_reproducible_and_valid) ... ok
+test_cancel_before_publish_does_not_succeed (test_store.StoreTests.test_cancel_before_publish_does_not_succeed) ... ok
+test_concurrent_cancel_publish_has_atomic_winner (test_store.StoreTests.test_concurrent_cancel_publish_has_atomic_winner) ... ok
+test_concurrent_claim_two_os_processes_once (test_store.StoreTests.test_concurrent_claim_two_os_processes_once) ... ok
+test_concurrent_different_content_conflict (test_store.StoreTests.test_concurrent_different_content_conflict) ... ok
+test_concurrent_same_key_two_os_processes_one_job (test_store.StoreTests.test_concurrent_same_key_two_os_processes_one_job) ... ok
+test_dispatched_retry_with_same_or_changed_prompt_is_rejected (test_store.StoreTests.test_dispatched_retry_with_same_or_changed_prompt_is_rejected) ... ok
+test_only_one_claim_per_solver_slot (test_store.StoreTests.test_only_one_claim_per_solver_slot) ... ok
+test_recovery_dispatched_unknown_never_resends_changed_prompt (test_store.StoreTests.test_recovery_dispatched_unknown_never_resends_changed_prompt) ... ok
+test_recovery_expired_clock_rollback_and_boot_mismatch_rejected (test_store.StoreTests.test_recovery_expired_clock_rollback_and_boot_mismatch_rejected) ... ok
+test_recovery_keeps_attempt_and_explicit_resume_creates_new_attempt (test_store.StoreTests.test_recovery_keeps_attempt_and_explicit_resume_creates_new_attempt) ... ok
+test_recovery_missing_usage_pauses_without_zero (test_store.StoreTests.test_recovery_missing_usage_pauses_without_zero) ... ok
+test_recovery_recorded_pid_requires_runner_identity (test_store.StoreTests.test_recovery_recorded_pid_requires_runner_identity) ... ok
+test_recovery_restart_deduplicates (test_store.StoreTests.test_recovery_restart_deduplicates) ... ok
+test_recovery_stale_fence_cannot_publish (test_store.StoreTests.test_recovery_stale_fence_cannot_publish) ... ok
+test_recovery_stale_token_cannot_settle (test_store.StoreTests.test_recovery_stale_token_cannot_settle) ... ok
+test_reject_partial_record_and_write_failure (test_store.StoreTests.test_reject_partial_record_and_write_failure) ... ok
+test_reject_tampered_artifact_before_publication (test_store.StoreTests.test_reject_tampered_artifact_before_publication) ... ok
+test_reject_unknown_db_version (test_store.StoreTests.test_reject_unknown_db_version) ... ok
+test_unlimited_settles_once_and_never_invents_price (test_store.StoreTests.test_unlimited_settles_once_and_never_invents_price) ... ok
+test_approved_estimated_requires_original_and_license_receipt (test_sources.SourceTests.test_approved_estimated_requires_original_and_license_receipt) ... ok
+test_catalog_hash_original_hash_and_approval_original_tamper (test_sources.SourceTests.test_catalog_hash_original_hash_and_approval_original_tamper) ... ok
+test_model_cannot_self_attest_or_promote_to_original_classes (test_sources.SourceTests.test_model_cannot_self_attest_or_promote_to_original_classes) ... ok
+test_unknown_forged_unit_identity_range_rejected (test_sources.SourceTests.test_unknown_forged_unit_identity_range_rejected) ... ok
+test_assessment_is_an_identity_mapping_of_the_original_domain_schema (test_model_wire.ModelWireTests.test_assessment_is_an_identity_mapping_of_the_original_domain_schema) ... ok
+test_challenge_duplicates_pass_wire_shape_but_fail_unchanged_domain_arrays (test_model_wire.ModelWireTests.test_challenge_duplicates_pass_wire_shape_but_fail_unchanged_domain_arrays) ... ok
+test_dynamic_null_omits_forbidden_field_but_explicit_zero_remains_forbidden (test_model_wire.ModelWireTests.test_dynamic_null_omits_forbidden_field_but_explicit_zero_remains_forbidden) ... ok
+test_every_wire_object_property_is_required_while_domain_parameters_remain_optional (test_model_wire.ModelWireTests.test_every_wire_object_property_is_required_while_domain_parameters_remain_optional) ... ok
+test_null_for_mode_required_parameter_still_fails_original_domain_validation (test_model_wire.ModelWireTests.test_null_for_mode_required_parameter_still_fails_original_domain_validation) ... ok
+test_nullable_optional_parameter_becomes_absence_with_distinct_original_hash (test_model_wire.ModelWireTests.test_nullable_optional_parameter_becomes_absence_with_distinct_original_hash) ... ok
+test_only_registered_3_3_1_unique_constraints_are_omitted_while_domain_stays_strict (test_model_wire.ModelWireTests.test_only_registered_3_3_1_unique_constraints_are_omitted_while_domain_stays_strict) ... ok
+test_parameter_inner_null_keeps_the_original_missing_value_semantics (test_model_wire.ModelWireTests.test_parameter_inner_null_keeps_the_original_missing_value_semantics) ... ok
+test_parameter_value_zero_is_retained_without_default_injection (test_model_wire.ModelWireTests.test_parameter_value_zero_is_retained_without_default_injection) ... ok
+test_unregistered_uniqueness_keyword_is_rejected_instead_of_cleaned (test_model_wire.ModelWireTests.test_unregistered_uniqueness_keyword_is_rejected_instead_of_cleaned) ... ok
+test_wire_arrays_are_not_deduplicated_and_original_domain_rejects_each_duplicate (test_model_wire.ModelWireTests.test_wire_arrays_are_not_deduplicated_and_original_domain_rejects_each_duplicate) ... ok
+test_wire_missing_required_nullable_parameter_is_not_accepted_as_domain_omission (test_model_wire.ModelWireTests.test_wire_missing_required_nullable_parameter_is_not_accepted_as_domain_omission) ... ok
+test_wrong_null_unknown_parameter_and_type_are_rejected_before_domain_conversion (test_model_wire.ModelWireTests.test_wrong_null_unknown_parameter_and_type_are_rejected_before_domain_conversion) ... ok
+test_duplicate_created_and_sequence_rewind_fail (test_guard_wire.GuardWireTests.test_duplicate_created_and_sequence_rewind_fail) ... ok
+test_duplicate_sensitive_key_never_reflects_in_error (test_guard_wire.GuardWireTests.test_duplicate_sensitive_key_never_reflects_in_error) ... ok
+test_escaped_and_split_secret_reflection_is_rejected (test_guard_wire.GuardWireTests.test_escaped_and_split_secret_reflection_is_rejected) ... ok
+test_large_usage_is_not_an_implicit_token_budget (test_guard_wire.GuardWireTests.test_large_usage_is_not_an_implicit_token_budget) ... ok
+test_malformed_json_utf8_depth_and_trailing_events_fail (test_guard_wire.GuardWireTests.test_malformed_json_utf8_depth_and_trailing_events_fail) ... ok
+test_raw_body_exact_limit_and_one_byte_over (test_guard_wire.GuardWireTests.test_raw_body_exact_limit_and_one_byte_over) ... ok
+test_request_binding_allows_empty_tools_only_and_binds_exact_context (test_guard_wire.GuardWireTests.test_request_binding_allows_empty_tools_only_and_binds_exact_context) ... ok
+test_safe_text_is_data_and_crlf_multiline_preserves_decision (test_guard_wire.GuardWireTests.test_safe_text_is_data_and_crlf_multiline_preserves_decision) ... ok
+test_tool_split_across_chunks_is_denied_before_eof (test_guard_wire.GuardWireTests.test_tool_split_across_chunks_is_denied_before_eof) ... ok
+test_tools_in_every_structured_position_are_rejected (test_guard_wire.GuardWireTests.test_tools_in_every_structured_position_are_rejected) ... ok
+test_transcript_cannot_hide_unfinished_or_changed_text (test_guard_wire.GuardWireTests.test_transcript_cannot_hide_unfinished_or_changed_text) ... ok
+test_unknown_delta_role_nested_content_and_type_changes_fail (test_guard_wire.GuardWireTests.test_unknown_delta_role_nested_content_and_type_changes_fail) ... ok
+test_benign_top_level_extension_is_admitted_for_reasoning_and_message (test_response_item_extension.ResponseItemExtensionTests.test_benign_top_level_extension_is_admitted_for_reasoning_and_message) ... ok
+test_control_key_at_any_depth_rejected (test_response_item_extension.ResponseItemExtensionTests.test_control_key_at_any_depth_rejected) ... ok
+test_full_transcript_benign_extension_passes_unchanged_and_is_non_live (test_response_item_extension.ResponseItemExtensionTests.test_full_transcript_benign_extension_passes_unchanged_and_is_non_live) ... ok
+test_full_transcript_control_extension_rejected (test_response_item_extension.ResponseItemExtensionTests.test_full_transcript_control_extension_rejected) ... ok
+test_full_transcript_secret_extension_rejected (test_response_item_extension.ResponseItemExtensionTests.test_full_transcript_secret_extension_rejected) ... ok
+test_known_field_strictness_is_preserved (test_response_item_extension.ResponseItemExtensionTests.test_known_field_strictness_is_preserved) ... ok
+test_secret_in_extension_rejected_before_archive (test_response_item_extension.ResponseItemExtensionTests.test_secret_in_extension_rejected_before_archive) ... ok
+test_tool_type_at_any_depth_rejected (test_response_item_extension.ResponseItemExtensionTests.test_tool_type_at_any_depth_rejected) ... ok
+test_unknown_item_type_and_additional_tools_still_rejected (test_response_item_extension.ResponseItemExtensionTests.test_unknown_item_type_and_additional_tools_still_rejected) ... ok
+test_actual_empty_structures_remain_diagnostic_only (test_guard_inventory.InventoryTests.test_actual_empty_structures_remain_diagnostic_only) ... ok
+test_nested_tools_are_counted_even_when_root_tools_omitted (test_guard_inventory.InventoryTests.test_nested_tools_are_counted_even_when_root_tools_omitted) ... ok
+test_unknown_directory_shape_is_not_zero (test_guard_inventory.InventoryTests.test_unknown_directory_shape_is_not_zero) ... ok
+test_decoded_secret_or_arbitrary_type_cannot_be_reflected_by_diagnostics (test_guard_scan_diagnostic.EarlyDiagnosticTests.test_decoded_secret_or_arbitrary_type_cannot_be_reflected_by_diagnostics) ... ok
+test_known_metadata_type_and_offset_are_classified_without_values_or_unknown_keys (test_guard_scan_diagnostic.EarlyDiagnosticTests.test_known_metadata_type_and_offset_are_classified_without_values_or_unknown_keys) ... ok
+test_rejected_nontext_prelude_original_is_bounded_and_secret_checked (test_guard_scan_diagnostic.EarlyDiagnosticTests.test_rejected_nontext_prelude_original_is_bounded_and_secret_checked) ... ok
+test_cancel_or_seal_failure_preserves_first_error_and_no_complete_manifest (test_rejected_boundaries.RejectedBoundaryTests.test_cancel_or_seal_failure_preserves_first_error_and_no_complete_manifest) ... ok
+test_decoded_key_and_value_streams_detect_split_secrets_independently (test_rejected_boundaries.RejectedBoundaryTests.test_decoded_key_and_value_streams_detect_split_secrets_independently) ... ok
+test_duplicate_key_nonfinite_bad_utf8_and_depth_never_archive (test_rejected_boundaries.RejectedBoundaryTests.test_duplicate_key_nonfinite_bad_utf8_and_depth_never_archive) ... ok
+test_interleaved_delta_channels_and_ordered_text_parts_cannot_hide_secret (test_rejected_boundaries.RejectedBoundaryTests.test_interleaved_delta_channels_and_ordered_text_parts_cannot_hide_secret) ... ok
+test_known_protocol_controls_and_wrong_known_fields_never_qualify (test_rejected_boundaries.RejectedBoundaryTests.test_known_protocol_controls_and_wrong_known_fields_never_qualify) ... ok
+test_large_late_control_trigger_rejected_and_not_archived (test_rejected_boundaries.RejectedBoundaryTests.test_large_late_control_trigger_rejected_and_not_archived) ... ok
+test_remaining_decoded_surrogate_is_sanitized_failure (test_rejected_boundaries.RejectedBoundaryTests.test_remaining_decoded_surrogate_is_sanitized_failure) ... ok
+test_remaining_opaque_and_assistant_message_extensions_are_data_but_secret_checked (test_rejected_boundaries.RejectedBoundaryTests.test_remaining_opaque_and_assistant_message_extensions_are_data_but_secret_checked) ... ok
+test_remaining_raw_and_event_count_limits_have_no_prefix_exception (test_rejected_boundaries.RejectedBoundaryTests.test_remaining_raw_and_event_count_limits_have_no_prefix_exception) ... ok
+test_remaining_raw_secret_crosses_receive_boundaries (test_rejected_boundaries.RejectedBoundaryTests.test_remaining_raw_secret_crosses_receive_boundaries) ... ok
+test_remaining_sse_conflict_duplicate_field_and_partial_escape_are_denied (test_rejected_boundaries.RejectedBoundaryTests.test_remaining_sse_conflict_duplicate_field_and_partial_escape_are_denied) ... ok
+test_capturable_prelude_extension_preserves_exact_prefix (test_rejected_capture.RejectedCaptureTests.test_capturable_prelude_extension_preserves_exact_prefix) ... ok
+test_control_extension_rejected_without_archive (test_rejected_capture.RejectedCaptureTests.test_control_extension_rejected_without_archive) ... ok
+test_incomplete_same_read_tail_never_saves_a_shorter_checked_prefix (test_rejected_capture.RejectedCaptureTests.test_incomplete_same_read_tail_never_saves_a_shorter_checked_prefix) ... ok
+test_same_read_tail_escaped_secret_suppresses_all_raw_files_and_preserves_first_rejection (test_rejected_capture.RejectedCaptureTests.test_same_read_tail_escaped_secret_suppresses_all_raw_files_and_preserves_first_rejection) ... ok
+test_output_cap_is_failure_with_no_raw_secret_file (test_guard_capture.CaptureTests.test_output_cap_is_failure_with_no_raw_secret_file) ... ok
+test_timeout_terminates_child_tree_and_drains_memory_pipes (test_guard_capture.CaptureTests.test_timeout_terminates_child_tree_and_drains_memory_pipes) ... ok
+test_complete_official_response_envelope_preserves_original_bytes (test_live_protocol.LiveProtocolTests.test_complete_official_response_envelope_preserves_original_bytes) ... ok
+test_envelope_tools_and_unknown_protocol_fields_remain_denied (test_live_protocol.LiveProtocolTests.test_envelope_tools_and_unknown_protocol_fields_remain_denied) ... ok
+test_escaped_private_value_in_metadata_never_passes (test_live_protocol.LiveProtocolTests.test_escaped_private_value_in_metadata_never_passes) ... ok
+test_metadata_is_a_bounded_string_map_not_a_protocol_escape (test_live_protocol.LiveProtocolTests.test_metadata_is_a_bounded_string_map_not_a_protocol_escape) ... ok
+test_nullable_reasoning_item_completes_without_synthetic_text (test_live_protocol.LiveProtocolTests.test_nullable_reasoning_item_completes_without_synthetic_text) ... ok
+test_returned_format_must_match_the_sealed_request (test_live_protocol.LiveProtocolTests.test_returned_format_must_match_the_sealed_request) ... ok
+test_all_registered_event_types_have_schema_and_diagnostics_share_the_same_registry (test_live_control_metadata.ControlMetadataTests.test_all_registered_event_types_have_schema_and_diagnostics_share_the_same_registry) ... ok
+test_closed_source_and_observed_preludes_keep_complete_response_original_unchanged (test_live_control_metadata.ControlMetadataTests.test_closed_source_and_observed_preludes_keep_complete_response_original_unchanged) ... ok
+test_created_safety_buffering_false_is_data_while_enabled_or_wrong_types_are_denied (test_live_control_metadata.ControlMetadataTests.test_created_safety_buffering_false_is_data_while_enabled_or_wrong_types_are_denied) ... ok
+test_metadata_boolean_and_counter_types_are_exact (test_live_control_metadata.ControlMetadataTests.test_metadata_boolean_and_counter_types_are_exact) ... ok
+test_metadata_cannot_hide_a_tool_item_or_terminal_suffix (test_live_control_metadata.ControlMetadataTests.test_metadata_cannot_hide_a_tool_item_or_terminal_suffix) ... ok
+test_metadata_json_escaped_private_value_remains_denied (test_live_control_metadata.ControlMetadataTests.test_metadata_json_escaped_private_value_remains_denied) ... ok
+test_prelude_without_complete_response_never_passes (test_live_control_metadata.ControlMetadataTests.test_prelude_without_complete_response_never_passes) ... ok
+test_unknown_root_nested_headers_and_nonnull_unregistered_extensions_are_denied (test_live_control_metadata.ControlMetadataTests.test_unknown_root_nested_headers_and_nonnull_unregistered_extensions_are_denied) ... ok
+test_append_witness_decodes_only_own_new_response_id (test_live_receipts.LiveReceiptTests.test_append_witness_decodes_only_own_new_response_id) ... ok
+test_caller_supplied_canonical_looking_json_cannot_grant_trust (test_live_receipts.LiveReceiptTests.test_caller_supplied_canonical_looking_json_cannot_grant_trust) ... ok
+test_fallback_additional_send_wrong_effort_and_unreported_usage_fail (test_live_receipts.LiveReceiptTests.test_fallback_additional_send_wrong_effort_and_unreported_usage_fail) ... ok
+test_missing_duplicate_rotation_and_incomplete_append_are_unknown (test_live_receipts.LiveReceiptTests.test_missing_duplicate_rotation_and_incomplete_append_are_unknown) ... ok
+test_missing_old_or_inconsistent_metering_never_defaults_to_zero (test_live_receipts.LiveReceiptTests.test_missing_old_or_inconsistent_metering_never_defaults_to_zero) ... ok
+test_rejected_extra_send_preserves_known_count_separately_from_admission (test_live_receipts.LiveReceiptTests.test_rejected_extra_send_preserves_known_count_separately_from_admission) ... ok
+test_single_canonical_attempt_maps_exact_a_and_alias_b_without_claiming_provider_effort (test_live_receipts.LiveReceiptTests.test_single_canonical_attempt_maps_exact_a_and_alias_b_without_claiming_provider_effort) ... ok
+test_source_optional_budget_fields_and_logical_id_remain_missing_without_fabricated_zero (test_live_receipts.LiveReceiptTests.test_source_optional_budget_fields_and_logical_id_remain_missing_without_fabricated_zero) ... ok
+test_heartbeat_samples_current_time_after_pending_transaction_acquires_write_lock (test_live_lease_clock.LiveLeaseClockTests.test_heartbeat_samples_current_time_after_pending_transaction_acquires_write_lock) ... ok
+test_rejects_bad_url_before_credential_read_or_http (test_service_descriptor.DescriptorTests.test_rejects_bad_url_before_credential_read_or_http) ... ok
+test_rejects_outside_credential_before_read_or_http (test_service_descriptor.DescriptorTests.test_rejects_outside_credential_before_read_or_http) ... ok
+test_rebuild_equivalent_facts_and_rejects_missing_or_forged (test_report.ReportTests.test_rebuild_equivalent_facts_and_rejects_missing_or_forged) ... FAIL
+test_completed_cli_exposes_as_of_report_and_terminal_rebuild (test_report_publication.PublicationTests.test_completed_cli_exposes_as_of_report_and_terminal_rebuild) ... FAIL
+test_resume_cannot_change_frozen_fixture_backend (test_report_publication.PublicationTests.test_resume_cannot_change_frozen_fixture_backend) ... FAIL
+test_assessment_body_never_gains_job_id_and_binds_bundle (test_models.ModelContractTests.test_assessment_body_never_gains_job_id_and_binds_bundle) ... ok
+test_assessment_requires_both_seals_and_same_bundle_hash (test_models.ModelContractTests.test_assessment_requires_both_seals_and_same_bundle_hash) ... ok
+test_duplicate_keys_rejected_before_schema (test_models.ModelContractTests.test_duplicate_keys_rejected_before_schema) ... ok
+test_fixture_never_supplies_live_route_receipt (test_models.ModelContractTests.test_fixture_never_supplies_live_route_receipt) ... ok
+test_generation_context_is_blind_and_rejects_unfinished_history (test_models.ModelContractTests.test_generation_context_is_blind_and_rejects_unfinished_history) ... ok
+test_model_body_and_loopback_identity_are_not_trusted_routes (test_models.ModelContractTests.test_model_body_and_loopback_identity_are_not_trusted_routes) ... ok
+test_nested_unapproved_estimated_cannot_pass_proposal (test_models.ModelContractTests.test_nested_unapproved_estimated_cannot_pass_proposal) ... ok
+test_proposal_accepts_outer_envelope_and_preserves_scenario (test_models.ModelContractTests.test_proposal_accepts_outer_envelope_and_preserves_scenario) ... ok
+test_quota_overflow_is_rejected_without_truncation (test_models.ModelContractTests.test_quota_overflow_is_rejected_without_truncation) ... ok
+test_rejects_bare_scenario_extra_job_and_bool_batch (test_models.ModelContractTests.test_rejects_bare_scenario_extra_job_and_bool_batch) ... ok
+test_wrong_campaign_and_wrong_batch_rejected (test_models.ModelContractTests.test_wrong_campaign_and_wrong_batch_rejected) ... ok
+test_budget_or_identity_empty_usage_is_not_known_zero (test_models.ModelLedgerTests.test_budget_or_identity_empty_usage_is_not_known_zero) ... ok
+test_budget_or_identity_forged_complete_response_cannot_settle (test_models.ModelLedgerTests.test_budget_or_identity_forged_complete_response_cannot_settle) ... ok
+test_fixture_challenge_uses_actual_schema_and_enforces_role_quota (test_models.ModelOutputBoundaryTests.test_fixture_challenge_uses_actual_schema_and_enforces_role_quota) ... ok
+test_model_output_accepts_above_input_cap_but_rejects_above_output_cap (test_models.ModelOutputBoundaryTests.test_model_output_accepts_above_input_cap_but_rejects_above_output_cap) ... ok
+
+======================================================================
+FAIL: test_rebuild_equivalent_facts_and_rejects_missing_or_forged (test_report.ReportTests.test_rebuild_equivalent_facts_and_rejects_missing_or_forged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\test_report.py", line 15, in test_rebuild_equivalent_facts_and_rejects_missing_or_forged
+    config, store = create(commands)
+                    ^^^^^^^^^^^^^^^^
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\batch_support.py", line 21, in create
+    created = commands.run('campaign', 'create', '--from', str(ROOT / 'tools/mcp_lab/examples/fixture-campaign.json'),
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\cli_support.py", line 33, in run
+    raise AssertionError(f'{arguments}: exit={receipt["nativeExitCode"]}; {folder.joinpath("cli.stderr").read_text()}')
+AssertionError: ('campaign', 'create', '--from', 'C:\\Users\\leiwu\\.codex\\task-channel\\indigit-cat\\result-TASK-006\\tools\\mcp_lab\\examples\\fixture-campaign.json', '--name', 'G004-B fixture engineering QA, unvalidated', '--json'): exit=7; {"ok": false, "error": {"code": "recording_failed", "message": "[Errno 2] No such file or directory: 'C:\\\\Users\\\\leiwu\\\\.codex\\\\task-channel\\\\indigit-cat\\\\result-TASK-006\\\\build\\\\vehicle_cli.exe'"}}
+
+
+======================================================================
+FAIL: test_completed_cli_exposes_as_of_report_and_terminal_rebuild (test_report_publication.PublicationTests.test_completed_cli_exposes_as_of_report_and_terminal_rebuild)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\test_report_publication.py", line 17, in test_completed_cli_exposes_as_of_report_and_terminal_rebuild
+    config, store = create(commands)
+                    ^^^^^^^^^^^^^^^^
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\batch_support.py", line 21, in create
+    created = commands.run('campaign', 'create', '--from', str(ROOT / 'tools/mcp_lab/examples/fixture-campaign.json'),
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\cli_support.py", line 33, in run
+    raise AssertionError(f'{arguments}: exit={receipt["nativeExitCode"]}; {folder.joinpath("cli.stderr").read_text()}')
+AssertionError: ('campaign', 'create', '--from', 'C:\\Users\\leiwu\\.codex\\task-channel\\indigit-cat\\result-TASK-006\\tools\\mcp_lab\\examples\\fixture-campaign.json', '--name', 'G004-B fixture engineering QA, unvalidated', '--json'): exit=7; {"ok": false, "error": {"code": "recording_failed", "message": "[Errno 2] No such file or directory: 'C:\\\\Users\\\\leiwu\\\\.codex\\\\task-channel\\\\indigit-cat\\\\result-TASK-006\\\\build\\\\vehicle_cli.exe'"}}
+
+
+======================================================================
+FAIL: test_resume_cannot_change_frozen_fixture_backend (test_report_publication.PublicationTests.test_resume_cannot_change_frozen_fixture_backend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\test_report_publication.py", line 41, in test_resume_cannot_change_frozen_fixture_backend
+    config, store = create(commands)
+                    ^^^^^^^^^^^^^^^^
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\batch_support.py", line 21, in create
+    created = commands.run('campaign', 'create', '--from', str(ROOT / 'tools/mcp_lab/examples/fixture-campaign.json'),
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\leiwu\.codex\task-channel\indigit-cat\result-TASK-006\tests\mcp_lab\cli_support.py", line 33, in run
+    raise AssertionError(f'{arguments}: exit={receipt["nativeExitCode"]}; {folder.joinpath("cli.stderr").read_text()}')
+AssertionError: ('campaign', 'create', '--from', 'C:\\Users\\leiwu\\.codex\\task-channel\\indigit-cat\\result-TASK-006\\tools\\mcp_lab\\examples\\fixture-campaign.json', '--name', 'G004-B fixture engineering QA, unvalidated', '--json'): exit=7; {"ok": false, "error": {"code": "recording_failed", "message": "[Errno 2] No such file or directory: 'C:\\\\Users\\\\leiwu\\\\.codex\\\\task-channel\\\\indigit-cat\\\\result-TASK-006\\\\build\\\\vehicle_cli.exe'"}}
+
+
+----------------------------------------------------------------------
+Ran 166 tests in 13.638s
+
+FAILED (failures=3)

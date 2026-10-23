@@ -20,13 +20,16 @@ EVENT_TYPES: Final = frozenset({'codex.rate_limits', 'codex.response.metadata',
     'response.reasoning_summary_part.added', 'response.reasoning_summary_part.done',
     'response.reasoning_summary_text.delta', 'response.reasoning_summary_text.done', 'response.reasoning_text.delta'})
 CONTROL_KEYS: Final = frozenset({'recipient', 'recipient_name', 'arguments', 'input',
-                                 'call_id', 'name', 'tool_calls'})
+                                 'call_id', 'name', 'tool_calls', 'additional_tools'})
 CONTROL_TYPES: Final = frozenset({'function', 'function_call', 'function_call_output',
     'custom', 'custom_tool_call', 'custom_tool_call_output', 'local_shell_call', 'tool_search',
     'tool_search_call', 'web_search', 'web_search_preview', 'file_search', 'file_search_call',
     'code_interpreter', 'code_interpreter_call', 'computer', 'computer_call', 'computer_use_preview',
     'image_generation', 'image_gen', 'image', 'mcp', 'mcp_call_tool', 'mcp_list_tools',
-    'agent_message', 'additional_tools', 'web', 'file', 'code'})
+    'agent_message', 'additional_tools', 'web', 'file', 'code',
+    'web_search_call', 'image_generation_call', 'mcp_call', 'mcp_approval_request',
+    'mcp_approval_response', 'computer_call_output', 'local_shell_call_output',
+    'shell_call', 'shell_call_output', 'apply_patch_call', 'apply_patch_call_output', 'tool_search_output'})
 INDEX: Final = {'type': 'integer', 'minimum': 0, 'maximum': 16383}
 TEXT: Final = obj({'type': {'const': 'output_text'}, 'text': STRING,
                   'annotations': {'const': []}, 'logprobs': {'const': []}}, ['type', 'text'])
