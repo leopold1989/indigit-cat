@@ -30,7 +30,7 @@ def plan_document(plan: StudyPlan) -> str:
 
 
 def main() -> int:
-    parser = ArgumentParser(description="Create, validate or plan a local uncalibrated longitudinal study. Never executes a solver.", allow_abbrev=False)
+    parser = ArgumentParser(description="Create, plan or execute a bounded local uncalibrated longitudinal study.", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("validate", "plan"):
         subcommand = commands.add_parser(command, allow_abbrev=False)
@@ -38,11 +38,29 @@ def main() -> int:
     template = commands.add_parser("template", allow_abbrev=False)
     template.add_argument("--name", required=True, help="legacy-ice, legacy-ev, extended-ice or extended-ev (assumed/unvalidated v1)")
     template.add_argument("--output", required=True, type=Path, help="new JSON file; existing paths are never overwritten")
+    run = commands.add_parser("run", allow_abbrev=False, help="execute a trusted native vehicle_cli sequentially")
+    run.add_argument("--input", required=True, type=Path)
+    run.add_argument("--solver", required=True, type=Path, help="explicit trusted native vehicle_cli executable")
+    run.add_argument("--output", required=True, type=Path, help="new exclusive study directory")
+    run.add_argument("--build-receipt", required=True, type=Path, help="vehicle-cli-build-receipt-1 operator evidence JSON")
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "run":
+                from .execution import run_study
+                io_path = str(args.output)
+                input_path = str(args.input)
+                result = run_study(args.input, args.solver, args.output, args.build_receipt)
+                if result.status != "completed":
+                    print(json.dumps({"error": {"code": "execution_failed", "path": str(args.output),
+                                              "reason": result.status, "receipt": "execution.json"}}, sort_keys=True), file=sys.stderr)
+                    return 1
+                io_path = "$stdout"
+                print(json.dumps({"status": result.status, "output": str(args.output),
+                                  "study_identity": result.study_identity, "invocations_started": result.invocations_started,
+                                  "scientific_validation": result.scientific_validation}, sort_keys=True))
             case "template":
                 io_path = str(args.output)
                 study = write_template(args.name, args.output)
@@ -63,7 +81,7 @@ def main() -> int:
             case unreachable:
                 assert_never(unreachable)
     except StudyError as error:
-        error_path = {ErrorCode.IO: input_path}.get(error.code, error.path) if input_path != "$" else error.path
+        error_path = input_path if error.code == ErrorCode.IO and error.path == "$" and input_path != "$" else error.path
         print(json.dumps({"error": {"code": error.code, "path": error_path, "reason": error.reason}},
                          ensure_ascii=True, sort_keys=True), file=sys.stderr)
         return 2
