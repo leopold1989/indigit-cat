@@ -1,0 +1,7 @@
+{
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 C:/Python312/python.exe -m unittest tests.design_study.test_report_html.ArtifactPrimitiveTests -v",
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "test_source_anchor_activates_hit_target_primitive_outside_navigation (tests.design_study.test_report_html.ArtifactPrimitiveTests.test_source_anchor_activates_hit_target_primitive_outside_navigation) ... FAIL\r\n\r\n======================================================================\r\nFAIL: test_source_anchor_activates_hit_target_primitive_outside_navigation (tests.design_study.test_report_html.ArtifactPrimitiveTests.test_source_anchor_activates_hit_target_primitive_outside_navigation)\r\n----------------------------------------------------------------------\r\nTraceback (most recent call last):\r\n  File \"C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\tests\\design_study\\test_report_html.py\", line 15, in test_source_anchor_activates_hit_target_primitive_outside_navigation\r\n    self.assertEqual(parsed.attributes(\"a\", \"class\"), (\"artifact-link\",))\r\nAssertionError: Tuples differ: () != ('artifact-link',)\r\n\r\nSecond tuple contains 1 additional elements.\r\nFirst extra element 0:\r\n'artifact-link'\r\n\r\n- ()\r\n+ ('artifact-link',)\r\n\r\n----------------------------------------------------------------------\r\nRan 1 test in 0.003s\r\n\r\nFAILED (failures=1)\r\n",
+  "timedOut": false
+}

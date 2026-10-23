@@ -1,0 +1,11 @@
+# R8 alternate-browser diagnostics
+
+The user explicitly authorized another browser on 2026-10-24. No project dependency was installed. The installed Chromium headless shell 152.0.7977.8 ran through the guarded staged omowright loader from Node 24.14.1 because no js-eval/browser MCP was exposed. Each run owned a new profile and closed its browser and removed that exact profile; no user browser/profile was accessed.
+
+The first script invocation failed before browser creation: Node ESM rejected a bare C:/ absolute import with ERR_UNSUPPORTED_ESM_URL_SCHEME. The QA-only import was corrected to file:///; this was not a product defect.
+
+owned-primitives-v1 successfully captured 15 PNGs, but inspection found corrupt Chinese text. The old implementer-primitive-showcase.html had been emitted with the Windows stdout default encoding while declaring UTF-8. A new root-primitive-utf8.html was generated using Python312 with PYTHONUTF8=1 and captured in owned-primitives-v2. Chinese text and mobile layout viewport then recovered from 458px to the requested 390px, DPR3/touch5. The original corrupt fixture and captures are retained as failure evidence; no overflow-hiding CSS was applied.
+
+Both initial captures measured the artifact link at 21px hit height, below the documented 44px requirement; root sent this genuine primitive defect and the mobile 17/15px typography requirement to the sole implementer. v1/v2 are diagnostic runs, not final acceptance. Source SHA256, browser binary/version, dimensions, network events, keyboard focus/disclosure and cleanup are recorded in each receipt.json. No scientific or cross-family status is advanced.
+
+The corrected v3 primitive harness passed root's18-image inspection and110 computed checks. An early actual six-case report capture (`owned-report-diagnostic-v1`) then exercised the new section navigation absent from that harness: the short status link measured34px wide on phone (32px desktop), although its height was44px. Root sent a scoped nav target fix and requested a harness that includes navigation; the audit was strengthened to check both dimensions. This is a product finding, not the earlier encoding/viewport fixture defect. Full reports were not declared accepted from the primitive gate.

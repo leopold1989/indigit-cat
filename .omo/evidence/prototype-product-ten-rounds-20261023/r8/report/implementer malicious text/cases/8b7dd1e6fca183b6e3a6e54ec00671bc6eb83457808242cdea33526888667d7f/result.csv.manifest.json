@@ -1,0 +1,21 @@
+{
+  "manifest_schema": "vehicle-experiment-manifest-1",
+  "entry_point": "cli",
+  "model": "legacy",
+  "csv_schema": "longitudinal-demo-1",
+  "model_version": "assumed-1d-v0.1",
+  "options": [["--model", "legacy"], ["--powertrain", "combustion"], ["--mass-kg", "1800"], ["--wheel-radius-m", "0.31"], ["--drag-area-m2", "0.40000000000000002"], ["--rolling-coefficient", "0.012"], ["--friction-coefficient", "0.90000000000000002"], ["--air-density-kg-m3", "1.2250000000000001"], ["--initial-speed", "10"], ["--duration", "0.025000000000000001"], ["--step-s", "0.01"], ["--throttle", "0"], ["--brake", "0"], ["--wind", "0"]],
+  "events": [],
+  "step_s": 0.01,
+  "integrator": "implicit-midpoint",
+  "seed": "none",
+  "solver_threads": 1,
+  "parameter_provenance": "assumed",
+  "csv_file": "result.csv",
+  "csv_bytes": 1835,
+  "csv_sha256": "4f1e0d34b403b28d168ebff90fb8d6a9b98b2262a1b95fe13e332dc4c8bb4653",
+  "execution_status": "completed",
+  "scientific_validation": "unvalidated",
+  "replayable": true,
+  "replay_note": "deterministic headless run from frozen options"
+}

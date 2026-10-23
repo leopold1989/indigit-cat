@@ -1,0 +1,12 @@
+{
+  "candidate": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "tree": "aa9115330de4f4ed3e5eadbce910ade232fe555a",
+  "evidence": ["report/root-preparation-cleanup.json", "report/browser-client-cleanup.json", "report/owned-primitives-v4/receipt.json", "report/owned-report-legacy-v1/receipt.json", "report/owned-report-ev-v1/receipt.json", "report/owned-report-missing-v1/receipt.json", "report/owned-report-comparison-v1/receipt.json", "report/owned-report-malicious-v1/receipt.json", "report/owned-report-details-v1/receipt.json"],
+  "observed": "All owned isolated Chromium runs returned and closed their browsers; exact fresh temporary profiles removed. No task listener/service/scheduler was installed. Native preparation and report processes returned. Three exact owned preparation scratch directories were removed, their source records retained.",
+  "historical_vessel_limit": "The old blank Vessel tab e7cee438-dda6-4a25-aedf-5ba3a6cb0a36 remains pending human-approved closure; prior timeout/approval failures were disclosed. No further close route or bypass attempted. It is not a browser/client process owned by the isolated Chromium run.",
+  "retained": "Actual studies, failed test/diagnostic receipts and all screenshots remain locally. Published screenshot selection is documented separately; denied historical cleanup paths are untouched.",
+  "sentinel_sha256": "fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb",
+  "raw_data": "Main checkout car-data/Mean Results remains outside the publication scope.",
+  "scientific": "unvalidated",
+  "independent_review": "not_independently_reviewed"
+}

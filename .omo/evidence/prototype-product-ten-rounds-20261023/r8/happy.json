@@ -1,0 +1,14 @@
+{
+  "candidate": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "tree": "aa9115330de4f4ed3e5eadbce910ade232fe555a",
+  "criterion": "C001",
+  "status": "pass",
+  "browser_authority": "User explicitly authorized an alternative browser for interface acceptance after Vessel limitations.",
+  "browser": "Installed isolated Chromium 152.0.7977.8; fresh owned profiles, no project dependency added",
+  "evidence": ["report/root-qa.md", "report/root-report-cli-qa.json", "report/owned-report-legacy-v1/receipt.json", "report/owned-report-ev-v1/receipt.json", "report/owned-report-missing-v1/receipt.json", "report/owned-report-comparison-v1/receipt.json", "report/owned-report-malicious-v1/receipt.json", "report/owned-report-details-v1/receipt.json", "report/primitive-visual-proof.md"],
+  "observed": "Five actual generated reports: 280 original metric rows, all eight lineage fields and 79 contained source links matched. Each browser scenario matrix passed 159 computed checks and captured 63 views. Root manually inspected representative report views/all seven sections, all 12 additional disclosure views and all 18 final primitive views. Desktop 1440/1920 and phone 390 CSS px, light/dark, actual keyboard/touch/scroll/source navigation were exercised.",
+  "limits": "Chromium phone emulation, not physical iPhone/Safari. Font-size probe is not browser zoom. No screen-reader, print/PDF, Lighthouse or exhaustive pixel claim.",
+  "scientific": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "commercial": "not_assessed"
+}

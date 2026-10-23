@@ -1,0 +1,7 @@
+{
+  "command": "node -e 'const fs=require(\"node:fs\"),cp=require(\"node:child_process\"),crypto=require(\"node:crypto\"),assert=require(\"node:assert/strict\");const script=\".omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-showcase.py\";const output=\".omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html\";const bytes=cp.execFileSync(\"C:/Python312/python.exe\",[script],{env:{...process.env,PYTHONIOENCODING:\"utf-8\",PYTHONDONTWRITEBYTECODE:\"1\",PYTHONPATH:\".\"}});const decoded=new TextDecoder(\"utf-8\",{fatal:true}).decode(bytes);assert(decoded.includes(\"未校准研究原型\"));assert(!decoded.includes(\"\\ufffd\"));fs.writeFileSync(output,bytes,{flag:\"wx\"});console.log(JSON.stringify({output,bytes:bytes.length,sha256:crypto.createHash(\"sha256\").update(bytes).digest(\"hex\"),strictUtf8:true,cjkPreserved:true},null,2))'",
+  "exitCode": 0,
+  "stdout": "{\n  \"output\": \".omo/evidence/prototype-product-ten-rounds-20261023/r8/report/implementer-primitive-showcase-utf8-v3.html\",\n  \"bytes\": 7077,\n  \"sha256\": \"28abd6f3c0109e6aa6dfe28a08bc79b8c31098de0c5901c0889873d783c229b4\",\n  \"strictUtf8\": true,\n  \"cjkPreserved\": true\n}\n",
+  "stderr": "",
+  "timedOut": false
+}

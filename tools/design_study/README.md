@@ -1,4 +1,4 @@
-# 纵向设计研究：有界执行、有限前沿与敏感度（R1–R7）
+# 纵向设计研究：有界执行、有限前沿、敏感度与离线报告（R1–R8）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
@@ -7,7 +7,7 @@
 `evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
 `compare` 在声明组/工况内计算满足显式工程目标的有限样本前沿。
 `sensitivity` 分析事前冻结的单因素匹配家族，不产生额外调用。
-审阅报告和研究包尚未实现。
+`report` 从同一当前校验快照生成有界离线 HTML，不增加原生调用。研究包尚未实现。
 
 使用已核实 Python 3.12.6 标准库，不安装第三方包。从仓库根目录执行：
 
@@ -346,7 +346,7 @@ numerical_robustness始终undetermined：精确记录并列与局部差分不等
 native replay的1e-6是复现验收，不是解误差/参数不确定度界，不能充当敏感度噪声阈值。
 保留not_checked/unvalidated/未经独立复核；只描述已测试点，不作概率、全局稳定性或科学验收保证。
 
-## 当前报告数据快照（R8A，非报告导出）
+## 当前报告数据快照（R8A 库接口）
 
 ```python
 from pathlib import Path
@@ -355,8 +355,8 @@ from tools.design_study.report_snapshot import compose_report_snapshot
 snapshot = compose_report_snapshot(Path("existing study"))
 ```
 
-这是库级、不可变的`longitudinal-design-report-snapshot-1`数据组合，不是HTML/JSON报告命令。
-没有新增CLI、文件发布、样式或浏览器能力，完整R8仍未完成。返回包含冻结definition/plan、
+这是库级、不可变的`longitudinal-design-report-snapshot-1`数据组合；R8 的 HTML 使用该组合，
+不独立重新获取目标/前沿/敏感度 section。返回包含冻结definition/plan、
 同一个fresh StudyIndex及其SHA256、R5 Evaluation、R6 Comparison、每个已声明R7分析和
 typed provenance/statuses。目标/比较组/objective/敏感度缺省状态显式保留，不补默认可行性。
 各节只由这一份CaseRecord集合计算，不拼接独立reread的现成结果或cached section。
@@ -374,8 +374,52 @@ commercial分列；商业状态为not_assessed，没有商业批准输入或由�
 
 Metric.row是零起始数据行（初始化行为0），不是物理CSV行号。provenance中的source_root/
 build_directory/solver等历史字符串只是文本，不会访问对应旧路径、激活URL或执行命令。
-库保留外来文本原意，不作HTML转义；未来renderer仍须独立落实转义、有界独占输出与本地链接
-合同及实际Vessel QA。JSON/library验证不能替代这些未完成的UI/浏览器要求。
+库保留外来文本原意，不作HTML转义；下述renderer在最终HTML边界转义。JSON/library验证
+不能替代实际UI/浏览器要求。
+
+## 离线审阅 HTML（REQ-039.8）
+
+```powershell
+C:/Python312/python.exe -m tools.design_study report --study 'study 中文 run' --output 'study 中文 run/review.html'
+C:/Python312/python.exe -m tools.design_study report --help
+```
+
+`write_report(study: Path, output: Path) -> ReportReceipt` 在 `report.py`；
+`render_report(snapshot: ReportSnapshot) -> bytes` 是纯渲染接口，只接收受信的 typed snapshot，
+不代替公开发布入口的档案验证。CLI只能创建**已验证study目录的直接子级、新的`.html`文件**；
+不创建父目录，不接受外部/嵌套/含`..`路径、reparse或任何已存在目标（含目录）。
+路径相对当前工作目录解释，示例显式包含study目录。既有目标字节不会覆盖。
+
+单个UTF-8 HTML最多16MiB，并计入冻结`max_disk_bytes`，原CSV仍受`max_csv_bytes`约束。
+完整快照、HTML大小、当前来源绑定和磁盘余量准入失败不创建输出；发布采用独占`xb`，
+flush/fsync，并在完成后复核同一来源索引与总磁盘预算。写入/同步/复核失败清理本次
+独占创建的半成品，不能清理已有目标或其他研究文件；清理错误同样非成功。
+这是受信本地文件系统上的有界发布，不是恶意并发文件替换的事务锁或硬磁盘配额。
+
+返回`longitudinal-design-html-report-1` JSON：study identity、同一index SHA256、
+新artifact相对路径/实际字节数/SHA256与未升级的科学/数值状态。退出0仅表示新报告生成，
+即使存在合法missing/partial、失败工程目标或undetermined敏感度；不表示研究可行/科学通过。
+非法/篡改/变化来源、未知schema、路径或预算错误退出2；既有目标、实际写入/清理I/O失败退出1；
+help退出0。各status和每个case/target/front/sensitivity的原始理由保留，不能折成单个成功徽章。
+
+完整定义、来源标记、冻结预算、实际case options、10项注册指标及其归约/列/零起始数据行/
+实际终点/单位/坐标或机械意义/CSV hash、目标、逐组逐场景前沿和全部声明敏感度均在HTML中。
+来源详情可用原生`summary`展开，宽表格只在自己的命名区域横向滚动；无脚本排序或隐藏数据。
+family实际baseline和每点输入/指标、Δinput/Δoutput/差商单位、匹配level排名及前沿族集合
+均保留。记录点顺序稳定与`numerical_robustness=undetermined`分列，无置信或全局稳定保证。
+
+只有该快照校验过的CSV/manifest/metadata artifacts生成`./`开头、URL编码的study-relative链接；
+HTML必须与完整研究目录一起移动才保留这些链接。历史source/build/solver/reference字符串
+全部为转义纯文本，不激活URL、不访问旧绝对路径、不执行命令。页面有内联固定CSS和限制CSP，
+无JavaScript、外部字体/脚本/图片/网络请求或安装依赖。HTML是生成时的审阅视图，不会自行
+监测后来CSV变化；再次生成仍须重新核查，报告不是签名真实性证明。
+
+局部设计契约见[DESIGN.md](DESIGN.md)。Python行为测试验证转义、数据和发布合同；
+真实视觉/键盘/链接验收由root执行。用户已明确授权本轮使用其他隔离浏览器；root使用
+已安装Chromium、task-owned profile与guarded omowright，不接管用户profile或新增工程依赖。
+实际检查手机仿真/DPR/touch、桌面与主题矩阵，不由窄CSS布局或解析器冒充；未测
+Lighthouse/读屏/打印等不宣称通过。Vessel Premium限制保留为历史工具证据。
+研究包/便携独立verify留待后续轮次，当前报告不完成这些能力。
 
 ## 受控双动力模板
 

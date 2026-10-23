@@ -1,0 +1,11 @@
+{
+  "candidate": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "tree": "aa9115330de4f4ed3e5eadbce910ade232fe555a",
+  "criterion": "C002",
+  "status": "pass",
+  "evidence": ["report/root-report-cli-qa.json", "report/owned-report-malicious-v1/audit.json", "report/owned-report-missing-v1/audit.json", "report/implementer-final-v4-verification.json"],
+  "observed": "Root ran 13 real CLI commands: five new reports exit0; five overwrites exit1 with trees unchanged; tampered CSV and unknown schema exit2 without output; help exit0. Hostile frozen title/reference text remained inert in the actual browser, zero script nodes/runtime exceptions and file-only requests. Missing baseline remained undetermined. Final targeted suite 36/36, including immutable snapshot checks.",
+  "original_failure_receipts": ["report/implementer-component-red.json", "report/implementer-cli-red.json", "report/implementer-nav-width-red.json", "report/owned-primitives-v1/receipt.json", "report/owned-primitives-v2/receipt.json", "report/owned-report-diagnostic-v1/receipt.json"],
+  "scientific": "unvalidated",
+  "independent_review": "not_independently_reviewed"
+}

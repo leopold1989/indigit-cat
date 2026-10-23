@@ -1,0 +1,42 @@
+{
+  "report": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\implementer-primitive-showcase.html",
+  "label": "primitives-v1",
+  "sourceSha256": "bacd9b4d27f874c20c85d0d330f44b42e314da4277d62bff5a52e5979b59f331",
+  "actions": [
+    {
+      "name": "create_tab",
+      "args": {
+        "url": "about:blank"
+      },
+      "text": "Created tab e7cee438-dda6-4a25-aedf-5ba3a6cb0a36\n[state: activeTab=e7cee438-dda6-4a25-aedf-5ba3a6cb0a36, title=\"about:blank\", url=about:blank, totalTabs=2]"
+    },
+    {
+      "name": "switch_tab",
+      "args": {
+        "tabId": "e7cee438-dda6-4a25-aedf-5ba3a6cb0a36"
+      },
+      "text": "Switched to tab e7cee438-dda6-4a25-aedf-5ba3a6cb0a36\n[state: activeTab=e7cee438-dda6-4a25-aedf-5ba3a6cb0a36, title=\"about:blank\", url=about:blank, totalTabs=2]"
+    },
+    {
+      "name": "vessel_devtools_network_log",
+      "args": {},
+      "text": "Error: DevTools requires Vessel Premium."
+    }
+  ],
+  "captures": [],
+  "temporaryScreenshots": [],
+  "cleanup": {
+    "tabClosed": false,
+    "connectionClosed": true,
+    "tabError": "SdkError: Request timed out"
+  },
+  "acceptedNotRun": [
+    "true mobile/phone emulation",
+    "DPR emulation",
+    "touch input",
+    "full light/dark viewport matrix"
+  ],
+  "ownedTab": "e7cee438-dda6-4a25-aedf-5ba3a6cb0a36",
+  "status": "FAILED",
+  "failure": "Error: vessel_devtools_network_log: Error: DevTools requires Vessel Premium.\n    at call (C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\vessel-capture.cjs:24:83)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async main (C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r8\\report\\vessel-capture.cjs:53:5)"
+}

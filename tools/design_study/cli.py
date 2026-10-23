@@ -59,11 +59,22 @@ def main() -> int:
     sensitivity.add_argument("--parameter", required=True)
     sensitivity.add_argument("--metric", required=True)
     sensitivity.add_argument("--declaration", help="explicit frozen sensitivity ID when selectors match multiple declarations")
+    report = commands.add_parser("report", allow_abbrev=False, help="create a bounded offline HTML from current verified records")
+    report.add_argument("--study", required=True, type=Path)
+    report.add_argument("--output", required=True, type=Path,
+                        help="NEW direct-child .html file inside --study; no overwrite, outside path or parent creation")
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "report":
+                from .report import write_report
+                io_path = str(args.output)
+                input_path = str(args.study / "definition.json")
+                result = write_report(args.study, args.output)
+                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                return 0
             case "sensitivity":
                 from .record_io import MAX_METADATA_BYTES
                 from .sensitivity import SensitivitySelection, sensitivity_study

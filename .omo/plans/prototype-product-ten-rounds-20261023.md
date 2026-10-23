@@ -129,12 +129,12 @@ Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`.
 Files: report.py, tests/design_study/test_report.py; CLI/README. Load frontend/visual-QA skills before styling.
 Interfaces: `report --study DIR --output NEW_HTML`; single self-contained escaped HTML with limits and separate engineering/scientific/commercial status.
 
-Partial prerequisite R8A delivered at e2446bba2ad8f40d20918c50c4c852629da805bf, pushed and remote verified: immutable same-index report snapshot library,10targeted/127full Python tests, real committed library driver and fresh same-family scoped review approved. Evidence r8/snapshot/. This does not complete any full HTML/browser criterion below or increment the7/10 ledger; G010 remains open. Awaiting the previously asked existing-style strategy and explicit Vessel coverage choice.
+Partial prerequisite R8A delivered at e2446bba2ad8f40d20918c50c4c852629da805bf, pushed and remote verified: immutable same-index report snapshot library,10targeted/127full Python tests, real committed library driver and fresh same-family scoped review approved. Evidence r8/snapshot/. This does not complete any full HTML/browser criterion below or increment the7/10 ledger; G010 remains open. On2026-10-24 user confirmed scoped DESIGN.md/reusable report primitives, then explicitly authorized another browser after actual Vessel Premium/scheme failures. R8 now uses installed isolated Chromium for fresh phone/DPR/touch and desktop light/dark coverage, with owned-profile cleanup and a fresh scoped review. Earlier unavailable-device allowances are not silently carried forward where coverage is now possible.
 
-- [ ] RED malicious text, stale/tampered records, missing optional results and overwrite tests; assert actual output behavior, not implementation source strings.
-- [ ] Build readable tables for cases, metrics, targets, fronts and sensitivity with source links inside the bundle; no external scripts/fonts/network.
-- [ ] Open actual generated file using user-preferred Vessel, inspect values at desktop/narrow width, capture screenshot/action evidence and confirm script text inert. Browser QA cannot be replaced by HTML parsing alone.
-- [ ] Review, commit `feat(study): export offline engineering review reports`, push. Evidence r8/.
+- [x] RED malicious text, stale/tampered records, missing optional results and overwrite tests; assert actual output behavior, not implementation source strings.
+- [x] Build readable tables for cases, metrics, targets, fronts and sensitivity with source links inside the study; no external scripts/fonts/network.
+- [x] Open actual generated files using the explicitly user-authorized isolated alternative Chromium, inspect values at desktop/narrow width and both themes, capture screenshot/action evidence and confirm script text inert. Browser QA is backed by actual browser actions and root manual inspection, not HTML parsing alone.
+- [x] Review, commit `feat(study): export offline engineering review reports`, push. Delivered2812e19, remote SHA verified. Evidence r8/:153/153Python,36/36targeted;5actual report matrices,280metric bindings/79source links, root manual QA PASS; fresh same-family SPEC PASS/QUALITY Approved. R8 is engineering round8/10; R9/R10 and scientific/cross-family acceptance remain open.
 
 ### Task 9: Portable authorized study bundle
 
