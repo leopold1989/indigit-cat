@@ -286,4 +286,19 @@ LangGPT prompts、模型/live、宿主隔离与heartbeat仍未实现或not_run�
   （`task008-parent-affected-01/affected-20.stderr`，非运行时存储修复失败）；定向修复后仅重跑该
   单用例普通+保留各 1/1，不伪称整组 20 重跑。
 
+### TASK-010 原生 CLI 自动更新身份再登记（2026-10-23）
+
+Codex CLI 自动更新后旧身份登记路径 `OpenAI/Codex/bin/a96ca4c1eee0cf35/codex.exe`（`codex-cli 0.163.0-alpha.11.1`）已被删除，原登记不再存在。仅更新身份登记，不改原生协议、模型路由或 live 门。
+
+| 项 | 新实测 |
+|---|---|
+| 相对路径 | `OpenAI/Codex/bin/37f54d68e5533a51/codex.exe` |
+| 版本输出 | `codex-cli 0.163.0-alpha.11.2` |
+| SHA256 | `c81ed464e5e7cafd09a5fa26af390c480bed8e9fab2a87a54b285fbd56e7122a` |
+
+- 来源：Codex 自动更新（无安装命令，本机自动轮换）。
+- 许可：沿用 `codex-cli` 的 MIT。
+- `2d8a5d5756dbf318` 目录无 exe，不登记。
+- 用途/边界不变：仅离线 version/hash 核对；host 协议、模型身份与 live 隔离仍 not_run。
+
 每次补：日期、任务/用途/原因、旧版、新固定版、来源及安装命令、项目路径、许可、状态（待安装/已安装/已验证/已集成）、版本输出、验证命令和退出码。保留当前失败和身份差异，不用历史成功覆盖。许可标签参考 tools/versions.json；发行再单独核对再分发权，不下载或提交厂家 CAD。
