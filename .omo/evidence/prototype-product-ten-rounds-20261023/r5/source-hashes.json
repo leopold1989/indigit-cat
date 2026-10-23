@@ -1,0 +1,55 @@
+{
+  "measurement": "current_worktree_bytes_after_commit_no_post_test_product_edits",
+  "measured_at": "2026-10-23 14:07:07 UTC",
+  "base": "4b647e26548555fb88c2394dfa54e30fdd9c7002",
+  "commit": "79275ea9a819e598edafbdeed593521316538438",
+  "tree": "6f217a7adbc278e470d9c5cc923d6d52b5a0a823",
+  "tested_source_hashes": "21df50e105d5e5ea81d40f62a2dd47bf7c45d3863b8977eaf73aa1785905442f *tools/design_study/targets.py\nf907612dc0cf96e4b7d50cf4119ab68037e4f2b4bebb58eb54c7aec718660493 *tools/design_study/target_types.py\nb17a1d38c64d4a914b3b6ca2ae87aa4aa146c5c8149297f5df8cf27d8b60aa12 *tools/design_study/cli.py\nbbc282d1e5299760ece47887072b1b284c6793cb15da304b4d0dc7a887ab5b8b *tools/design_study/README.md\nf17b262f9d2dd6515620f127c65f311d51b291fc5eb93e15b3bb80b42563530e *tests/design_study/test_targets.py\n",
+  "files": [
+    {
+      "path": "tools/design_study/targets.py",
+      "sha256": "21df50e105d5e5ea81d40f62a2dd47bf7c45d3863b8977eaf73aa1785905442f"
+    },
+    {
+      "path": "tools/design_study/target_types.py",
+      "sha256": "f907612dc0cf96e4b7d50cf4119ab68037e4f2b4bebb58eb54c7aec718660493"
+    },
+    {
+      "path": "tools/design_study/cli.py",
+      "sha256": "b17a1d38c64d4a914b3b6ca2ae87aa4aa146c5c8149297f5df8cf27d8b60aa12"
+    },
+    {
+      "path": "tools/design_study/README.md",
+      "sha256": "bbc282d1e5299760ece47887072b1b284c6793cb15da304b4d0dc7a887ab5b8b"
+    },
+    {
+      "path": "tests/design_study/test_targets.py",
+      "sha256": "f17b262f9d2dd6515620f127c65f311d51b291fc5eb93e15b3bb80b42563530e"
+    },
+    {
+      "path": "build/ten-rounds-baseline/vehicle_cli.exe",
+      "sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d"
+    },
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+      "sha256": "d491d1a92b2de5a861fa1d5d4d90ae8256de9b5ed5e2231e80999c91e13738f6"
+    },
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r5/implementer-target-definition.json",
+      "sha256": "68c007407823aa3359d6a8710fca77580dbfe75f75d16e4d35363e7d28c814f7"
+    },
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r5/final-verification.json",
+      "sha256": "00a70c0cf27fc8facbbfe6cc22aa02902a13af5cc8a2a7f7556dc6cf13db3c47"
+    },
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r5/final-cli.json",
+      "sha256": "2c84215026251014c9d863437ffe916ce5d7ae86845925a8d31f26da5b3bef6a"
+    },
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r5/final-cleanup-and-budget-utf8.json",
+      "sha256": "5ce17346e0c48e4b69e5ee5ab545bcf95bc274e66d7c7c3a47287f6826642da0"
+    }
+  ],
+  "notes": "All five product files matched before/after final targeted/full suite and CLI proof; no product edits after tests. Git text normalization and actual working-tree SHA256 are separate. Native binary is unchanged baseline source 64b096e, not a build of the Python commit."
+}

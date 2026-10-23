@@ -99,9 +99,11 @@ Interfaces: `inspect --study DIR`; `replay --study DIR --solver EXE`; verified r
 Files: targets.py, tests/design_study/test_targets.py; CLI.
 Interfaces: `evaluate --study DIR`; typed TargetResult contains status/evidence/reason. Evaluate only definitions frozen before run and verified result records.
 
-- [ ] RED hand-selected pass/fail/unknown/inapplicable targets and required-unknown/no-target cases. Exact unit mismatch rejects.
-- [ ] Implement statuses and strict feasibility aggregation; no-target and any required non-pass are never feasible. Genuine capability-inapplicable reason required.
-- [ ] Run evaluate on real small study and missing-output copy; inspect explicit states. Review, commit `feat(study): evaluate explicit engineering targets`, push. Evidence r5/.
+- [x] RED hand-selected pass/fail/unknown/inapplicable targets and required-unknown/no-target cases. Exact unit mismatch rejects.
+- [x] Implement statuses and strict feasibility aggregation; no-target and any required non-pass are never feasible. Genuine capability-inapplicable reason required.
+- [x] Run evaluate on real small study and missing-output copy; inspect explicit states. Review, commit `feat(study): evaluate explicit engineering targets`, push. Evidence r5/. Delivered79275ea;84Python/15targeted,8fresh native cases across root/implementer, current CLI happy/mixed/missing/bad/help, same-family SPEC PASS/QUALITY Approved. Scientific/cross-family unverified.
+
+R5 accepted interpretation: registered metric names freeze within-record reduction before execution; every target expands that method and retains original row/column/unit/hash. Evaluate candidate/scenario separately, with no cross-scenario numeric averaging. Optional-only/no-required-target cases are not_assessed/nonfeasible. Candidate aggregation explicitly names all scenarios and conservatively requires each to be assessed and feasible; R6 uses per-case feasibility for its actual comparison scenario.
 
 ### Task 6: Feasible-only Pareto comparison
 
