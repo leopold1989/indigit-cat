@@ -8,6 +8,8 @@
 
 R4 有69/69 Python、9/9原生定向回归及当前提交真实 CLI 证据：28项指标与原CSV吻合，四例重放通过；只改速度并刷新哈希后，完整性检查仍通过而数值重放正确报告不一致。原始扩展模型加速输入的 StepExhaustion 原因尚未建立、未修复，后续滑行正例不替代该失败；最终提交的扩展模型重放覆盖限制见 [R4复核](../.omo/evidence/prototype-product-ten-rounds-20261023/r4/code-review.md)。R5 最终84/84 Python、15/15定向测试及8例新原生执行通过；当前 CLI 明确区分pass/fail/unknown/inapplicable，缺记录和无必需目标不能成为可行方案，可选目标失败不推翻已通过的必需约束，见 [R5真实验收](../.omo/evidence/prototype-product-ten-rounds-20261023/r5/root-qa.md)。这些是事前声明的假设工程练习门槛，不是科学验收；本轮未新增C++构建或CTest。R6 最终98/98 Python、14/14定向测试通过，12例新原生执行支撑实际比较；根代理从原CSV独立复算的7组前沿、24项观测一致，四个研究目录未被分析修改。并列方案保留，失败工况和缺失记录不进入前沿；EV滑行轮功均为0J，不宣称观察到非平凡双目标取舍。见 [R6验收](../.omo/evidence/prototype-product-ten-rounds-20261023/r6/root-qa.md)。R7 最终117/117 Python、19/19定向测试通过，12例新原生运行支撑显式基准/真实扰动幅度、带单位差商和匹配家族排序；根代理独立CSV复算及缺基准反例均吻合。实际研究未观察到排序翻转，数值稳健性仍不可判定，见 [R7验收](../.omo/evidence/prototype-product-ten-rounds-20261023/r7/root-qa.md)。R8 离线报告尚待样式策略和Vessel验收覆盖选择；执行细节见 [检查点](../.omo/notepads/prototype-product-ten-rounds-20261023.md)。main 的并行 `09f2713` 证据文档更新已拉取保留，产品增量将在最终集成时进入 main。
 
+R8A 报告数据层已以 `e2446bb` 推送任务分支：冻结快照中的目标、前沿和所有预声明敏感度共用同一份核验记录，篡改/未知格式拒绝，缺失/部分结果不升为成功。最终10/10定向及127/127 Python测试通过；根代理在四套真实归档上核对23条CSV观测和一条缺失记录、两个拒绝反例，六树读取前后不变，同族复核通过，见 [R8A验收](../.omo/evidence/prototype-product-ten-rounds-20261023/r8/snapshot/root-qa.md)。这是库级前置增量，**仍为7/10**，不是HTML报告或Vessel验收完成；完整R8仍等待样式及浏览器覆盖选择，R9/R10/main集成未完成。本次未新增原生求解、replay、C++构建或CTest。
+
 本次实际基线为 `64b096e`：参考版本 MinGW/Qt 构建 113 项完成，CTest **266/266** 通过（67.81 秒），LLVM 23.1.3 `format-check` 退出 0。它只覆盖该基线，不自动覆盖后续增量或证明科学精度。当前账户拒绝 DeepSeek Flash/Pro 路由；可继续同族开发复核，但两道异家族最终把关仍为 **未经独立复核**。未改变冻结门槛、科学状态或后台定时任务；原始 `car-data/Mean Results` 继续保留本地。
 
 ## 2026-10-22：REQ-033 三份实际仿真数据交付

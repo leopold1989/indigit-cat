@@ -129,6 +129,8 @@ Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`.
 Files: report.py, tests/design_study/test_report.py; CLI/README. Load frontend/visual-QA skills before styling.
 Interfaces: `report --study DIR --output NEW_HTML`; single self-contained escaped HTML with limits and separate engineering/scientific/commercial status.
 
+Partial prerequisite R8A delivered at e2446bba2ad8f40d20918c50c4c852629da805bf, pushed and remote verified: immutable same-index report snapshot library,10targeted/127full Python tests, real committed library driver and fresh same-family scoped review approved. Evidence r8/snapshot/. This does not complete any full HTML/browser criterion below or increment the7/10 ledger; G010 remains open. Awaiting the previously asked existing-style strategy and explicit Vessel coverage choice.
+
 - [ ] RED malicious text, stale/tampered records, missing optional results and overwrite tests; assert actual output behavior, not implementation source strings.
 - [ ] Build readable tables for cases, metrics, targets, fronts and sensitivity with source links inside the bundle; no external scripts/fonts/network.
 - [ ] Open actual generated file using user-preferred Vessel, inspect values at desktop/narrow width, capture screenshot/action evidence and confirm script text inert. Browser QA cannot be replaced by HTML parsing alone.

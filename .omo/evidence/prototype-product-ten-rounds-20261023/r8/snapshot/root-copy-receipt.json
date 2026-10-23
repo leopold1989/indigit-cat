@@ -1,0 +1,9 @@
+{
+  "command": "powershell.exe -NoProfile -Command '$ErrorActionPreference = '\\''Stop'\\''; [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $qaBase = (Resolve-Path -LiteralPath '\\''C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r8/snapshot'\\'').Path; $qaSource = (Resolve-Path -LiteralPath '\\''C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r7/root native 中文 sensitivity'\\'').Path; $qaAllowedSource = (Resolve-Path -LiteralPath '\\''C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/r7'\\'').Path; if (-not $qaSource.StartsWith($qaAllowedSource + '\\''\\'\\'')) { throw '\\''Source scope mismatch'\\'' }; $qaOutputs = @(); foreach ($qaName in @('\\''root tampered CSV'\\'','\\''root unknown schema'\\'')) { $qaTarget = [IO.Path]::GetFullPath((Join-Path $qaBase $qaName)); if (-not $qaTarget.StartsWith($qaBase + '\\''\\'\\'') -or (Test-Path -LiteralPath $qaTarget)) { throw '\\''Owned copy scope mismatch'\\'' }; Copy-Item -LiteralPath $qaSource -Destination $qaTarget -Recurse; $qaOutputs += $qaTarget }; [pscustomobject]@{ source = $qaSource; copies = $qaOutputs } | ConvertTo-Json -Compress'",
+  "result": {
+    "exitCode": 0,
+    "stdout": "{\"source\":\"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r7\\\\root native 中文 sensitivity\",\"copies\":[\"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r8\\\\snapshot\\\\root tampered CSV\",\"C:\\\\Users\\\\leiwu\\\\.codex\\\\worktrees\\\\72c1\\\\indigit-cat\\\\.omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r8\\\\snapshot\\\\root unknown schema\"]}\r\n",
+    "stderr": "",
+    "timedOut": false
+  }
+}
