@@ -1,0 +1,30 @@
+{
+  "scope": "R3 final native and fixture resources",
+  "root_processes": [
+    {
+      "pid": 85916,
+      "reaped": true,
+      "status": "completed"
+    },
+    {
+      "pid": 62568,
+      "reaped": true,
+      "status": "completed"
+    },
+    {
+      "pid": 83348,
+      "reaped": true,
+      "status": "completed"
+    },
+    {
+      "pid": 60072,
+      "reaped": true,
+      "status": "completed"
+    }
+  ],
+  "retained": "Task-owned evidence study directories and baseline build retained intentionally. Historical denied cleanup paths remain untouched, including R2 temp child; no retry through parent deletion.",
+  "fixture_cleanup": "final-cleanup.json and revision-1/source-and-cleanup.json",
+  "background_services_started": false,
+  "raw_red_files": "Five original logs retained locally and losslessly archived as red-captures.json; decoded/hash/equality verified.",
+  "review_family": "same-family, not independent scientific review"
+}

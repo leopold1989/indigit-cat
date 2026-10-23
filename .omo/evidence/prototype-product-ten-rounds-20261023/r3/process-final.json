@@ -1,0 +1,11 @@
+{
+  "name": "process-final",
+  "cmd": "Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like 'C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\*' } | Select-Object ProcessId,ExecutablePath | ConvertTo-Json",
+  "result": {
+    "chunk_id": "d0ccb6",
+    "wall_time_seconds": 0.4865846,
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": ""
+  }
+}

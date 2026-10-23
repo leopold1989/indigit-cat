@@ -15,7 +15,7 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 - [x] Record one-month plan, acceptance and commercial hypotheses on task branch.
 - [x] R1 Strict study definition and real validation CLI. DELIVERED:7040e83, root QA18/18 plus6/6 native, same-family task review approved, remote SHA verified. Scientific/independent acceptance remains unverified.
 - [x] R2 Controlled ICE/EV scenario templates. DELIVERED:fb3a654792dd6b181fc5464cb8165d872b3dfdb8; root30/30 Python,6/6 native,4actual template/validate/plan sequences, overwrite SHA unchanged; same-family SPEC PASS/QUALITY Approved, remote SHA verified.
-- [ ] R3 Bounded native solver execution.
+- [x] R3 Bounded native solver execution. DELIVERED:0de9de8 +35781b63a63b335ec9294fa0dc137ee0bbbd5a7b; R3-H1 repaired, same-family SPEC PASS/QUALITY Approved;48/48 Python, actual root4-case execution and swapped-result rejection, repeat-output29hashes unchanged; remote SHA verified.
 - [ ] R4 Integrity/replay/result inspection.
 - [ ] R5 Four-state target evaluation.
 - [ ] R6 Feasible-only deterministic Pareto comparison.
@@ -38,12 +38,15 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 - Never retry deletion of old denied car-prototype-plan.QJY1H8 or ulw-car-prototype-plan.jTMdzy.md paths.
 
 ## Active delegates
+- study_r3: stopped after accepted R3 revision-1 commit35781b6; available for next scoped round. New installer inventory spawn was rejected by session fan-out cap25/24; reused completed study_runner_inventory via followup. No cap/counter/settings changes. Subsequent rounds must consolidate existing role-matched seats with fresh scope/brief/diff and new evidence; no carried-forward verdicts.
 - product_flow_inventory/build_inventory: completed read-only inventories.
 - month_requirements: completed REQ-039, root/vehicle-lead engineering approval recorded; hash73b020ec7991d7fe688dc064f393ebb1364cedf1f6134a155600e8e4d936a1a9.
 - baseline_build: failed at startup, DeepSeek V4 Flash unsupported by account; root completed commands directly.
 - study_r1: completed Task1 at7040e83; root pushed. study_r1_review: same-family review completed, spec PASS/quality Approved; no findings.
 
 ## Current-round evidence and resource notes
+- R3 candidate0de9de8 received same-family SPEC FAIL/QUALITY Changes requested: R3-H1 accepts configure success as build success because original invocation result reference is ignored. Root inspected code/probe and accepted the finding; scoped revision-1 assigned to sole writer study_r3 with RED regression and new immutable evidence directory. Candidate has not been pushed. Earlier47/47 tests and root native QA remain valid only for their identified candidate and did not catch this gap.
+- R3 requested exact historical build argv. coding-agent-sessions skill located this known thread's raw transcript after today's-date search missed its October21 creation; broad read hit encoding/IPC output limits, so a narrow read-only timestamp/tool-call filter recovered four original calls. baseline-invocations.json contains only those call inputs plus expanded argv/environment and explicit provenance limits. No whole session copied; later tool hashes cannot be labelled historical. This root artifact awaits R3 evidence push.
 - R2 complete2/10; see r2/happy.json, failure.json, regression.json, code-review.md and delivery.json. No findings. Strict type checking and template solver runs not claimed; native execution begins R3.
 - R2 root cleanup of exact owned r2-root-qa.KfVjmA was rejected by policy before execution; generated JSON files retained, no retry. Synchronous children all returned; implementer TemporaryDirectory cleanup succeeded. This is not a running-process blocker.
 - Read-only runner/record inventories completed; scoped source maps added to Task3/4 briefs. Existing MCP process/record adapters depend on pywin32/jsonschema and cannot become implicit stdlib-study dependencies.
@@ -57,6 +60,9 @@ Native goal: active, 2026-10-23. Tier: HEAVY (new study orchestration module and
 - Normal ulw-loop record-evidence captured all three G003 criteria, checkpoint completed G003 and auto-started G004 attempt1. Native ten-round goal remains active; old G001 blocked cleanup unchanged. R2 implementer owns templates/examples/test_templates/CLI/README only.
 
 ## Checkpoints
+- R3 product35781b6 pushed and remote verified. Initial review R3-H1 remains in r3/code-review.md; revision-1/code-review.md closes it without rewriting history. Final proofs r3/happy.json, failure.json, regression.json and revision-1/root-qa.json. Five original RED logs are losslessly encoded in red-captures.json, decoded/equal/hash verified5/5; originals retained locally. Source-and-cleanup.json precedes one trailingLF removal in a test file; source-final.json plus root reconstruction explicitly account for it. Evidence commit and normal G005 checkpoint follow.
+- R8 preparation used frontend/visual-qa/browser skills and a read-only surface inventory. Existing local styles are not a shared DESIGN.md; asynchronous preference question offers scoped extraction (recommended) versus preservation. No report UI written or browser tabs opened. Vessel-only/no hidden runtime dependency constraints remain.
+- R2 evidence checkpoint cd6c524284702384cf58f324718b8a2d88f0a643 pushed and remote verified. Actual command logs with trailing spaces are losslessly stored in identity-red-captures.json, both decoded/hash/size checked; originals retained locally. Normal whitespace gate passed without disabling it. G004 all3 criteria pass/checkpoint complete, G005 automatically started; current native goal remains active.
 - eb65117cccd26dcff8b543092f3a426ed45cea07 contains month plan/business proposal, preserved REQ-038 and approved REQ-039. Pushed task branch and main; actual ls-remote matched both. These are planning artifacts, not product rounds.
 - Baseline64b096e compiled with pinned tools:113 build actions;266/266 CTest,67.81s; format-check0. See adjacent evidence directory baseline*.json. CLI hash a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d. No scientific or cross-family gate closed.
 - Existing main-checkout loop was extended through normal CLI: G002 records new authorization, split into G003–G012 for R1–R10; G002 steeringStatus=superseded. G003 attempt1 active,30 actual criteria frozen. G001 old cleanup remains blocked/unchanged. Do not create duplicate native goal; current one matches actual user scope.

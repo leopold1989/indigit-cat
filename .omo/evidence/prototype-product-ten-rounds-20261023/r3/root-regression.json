@@ -1,0 +1,615 @@
+{
+  "candidate": "0de9de85637679a74f50f8959c6023d80fbe9bd4",
+  "tree": "d7de2dd234e4093ab943085860c739338520c6e7",
+  "native_source": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "native_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "inspection": {
+    "hashMatches": [
+      {
+        "path": "tests\\design_study\\test_execution.py",
+        "sha256": "f5b750cf1c31ac2f0e38842bf41e6ce65469b572f5fa0cb84cde04b17e1f4621",
+        "matches": true
+      },
+      {
+        "path": "tools\\design_study\\README.md",
+        "sha256": "a89ffa1dd13f168644bc3e94b860475638ada15b25a5bde73f1580a41f57eccc",
+        "matches": true
+      },
+      {
+        "path": "tools\\design_study\\build_receipt.py",
+        "sha256": "c1e862865fcd693ba9c70c3eb4cbb842a0ead8ee2a3335b2303ab774f1a2997d",
+        "matches": true
+      },
+      {
+        "path": "tools\\design_study\\cli.py",
+        "sha256": "c1de3dea525b6778b466fad9a89ea053ef45dbc9afa0e7dc147444662ae38658",
+        "matches": true
+      },
+      {
+        "path": "tools\\design_study\\execution.py",
+        "sha256": "76a92f5e6d99a72ac22815661e230185f8c50d5bec85d86e5aeb6b0030c9d42e",
+        "matches": true
+      },
+      {
+        "path": "tools\\design_study\\process.py",
+        "sha256": "b45ea619ceed6d7478543e568dc90ecdc9193063d5b0a566474a5d51fe8e6d1c",
+        "matches": true
+      },
+      {
+        "path": "tools\\design_study\\result_types.py",
+        "sha256": "509c08f1fbe1782023a431cafcf8ae58a2c47922fff4bd83aef9c8f8ced893e3",
+        "matches": true
+      }
+    ],
+    "tests": {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/design_study",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+      "elapsed_s": 10.89100000075996,
+      "exit_code": 0,
+      "stderr": "test_bounded_identifiers_strings_and_collection_counts (test_definition.DefinitionTests.test_bounded_identifiers_strings_and_collection_counts) ... ok\ntest_core_errors_survive_exception_context_managers (test_definition.DefinitionTests.test_core_errors_survive_exception_context_managers) ... ok\ntest_extended_bounds_are_narrower_than_legacy (test_definition.DefinitionTests.test_extended_bounds_are_narrower_than_legacy) ... ok\ntest_four_cases_when_two_candidates_cross_two_scenarios (test_definition.DefinitionTests.test_four_cases_when_two_candidates_cross_two_scenarios) ... ok\ntest_grade_domain_and_range_endpoints_reject (test_definition.DefinitionTests.test_grade_domain_and_range_endpoints_reject) ... ok\ntest_identity_when_a_physical_input_changes (test_definition.DefinitionTests.test_identity_when_a_physical_input_changes) ... ok\ntest_identity_when_key_order_or_number_notation_changes (test_definition.DefinitionTests.test_identity_when_key_order_or_number_notation_changes) ... ok\ntest_json_syntax_duplicate_keys_nesting_and_size_reject (test_definition.DefinitionTests.test_json_syntax_duplicate_keys_nesting_and_size_reject) ... ok\ntest_labels_change_study_identity_but_preserve_case_inputs (test_definition.DefinitionTests.test_labels_change_study_identity_but_preserve_case_inputs) ... ok\ntest_limits_reserve_run_and_replay_and_cap_rows (test_definition.DefinitionTests.test_limits_reserve_run_and_replay_and_cap_rows) ... ok\ntest_missing_baseline_and_metadata_reject (test_definition.DefinitionTests.test_missing_baseline_and_metadata_reject) ... ok\ntest_native_row_boundary_includes_initialization (test_definition.DefinitionTests.test_native_row_boundary_includes_initialization) ... ok\ntest_override_collision_and_undeclared_difference_reject (test_definition.DefinitionTests.test_override_collision_and_undeclared_difference_reject) ... ok\ntest_public_core_freezes_nested_parameters_and_options (test_definition.DefinitionTests.test_public_core_freezes_nested_parameters_and_options) ... ok\ntest_required_parameter_failures_have_precise_paths (test_definition.DefinitionTests.test_required_parameter_failures_have_precise_paths) ... ok\ntest_target_metric_unit_and_reference_reject (test_definition.DefinitionTests.test_target_metric_unit_and_reference_reject) ... ok\ntest_unknown_fields_schema_and_duplicate_ids_reject (test_definition.DefinitionTests.test_unknown_fields_schema_and_duplicate_ids_reject) ... ok\ntest_unsupported_options_and_units_reject (test_definition.DefinitionTests.test_unsupported_options_and_units_reject) ... ok\ntest_arbitrary_git_string_cannot_self_certify_source (test_execution.ExecutionTests.test_arbitrary_git_string_cannot_self_certify_source) ... ok\ntest_budget_reserves_replay_calls_and_wall_time (test_execution.ExecutionTests.test_budget_reserves_replay_calls_and_wall_time) ... ok\ntest_build_receipt_shell_field_is_rejected_as_data (test_execution.ExecutionTests.test_build_receipt_shell_field_is_rejected_as_data) ... ok\ntest_cancelled_before_first_invocation_records_all_not_started (test_execution.ExecutionTests.test_cancelled_before_first_invocation_records_all_not_started) ... ok\ntest_existing_directory_sentinel_is_unchanged (test_execution.ExecutionTests.test_existing_directory_sentinel_is_unchanged) ... ok\ntest_explicit_cancellation_reaps_process (test_execution.ExecutionTests.test_explicit_cancellation_reaps_process) ... ok\ntest_explicit_source_root_is_independent_of_wrapper_location (test_execution.ExecutionTests.test_explicit_source_root_is_independent_of_wrapper_location) ... ok\ntest_fake_native_output_presence_is_not_replay_validation (test_execution.ExecutionTests.test_fake_native_output_presence_is_not_replay_validation) ... ok\ntest_fake_zero_exit_missing_manifest_is_failed (test_execution.ExecutionTests.test_fake_zero_exit_missing_manifest_is_failed) ... ok\ntest_fast_exit_still_checks_csv_and_disk_limits (test_execution.ExecutionTests.test_fast_exit_still_checks_csv_and_disk_limits) ... ok\ntest_log_flood_is_bounded_and_fails (test_execution.ExecutionTests.test_log_flood_is_bounded_and_fails) ... ok\ntest_log_storage_failure_never_overwrites_or_reports_success (test_execution.ExecutionTests.test_log_storage_failure_never_overwrites_or_reports_success) ... ok\ntest_missing_solver_never_creates_output (test_execution.ExecutionTests.test_missing_solver_never_creates_output) ... ok\ntest_nonzero_exit_preserves_partial_files_and_stderr (test_execution.ExecutionTests.test_nonzero_exit_preserves_partial_files_and_stderr) ... ok\ntest_shell_field_rejects_before_any_output (test_execution.ExecutionTests.test_shell_field_rejects_before_any_output) ... ok\ntest_slow_intent_storage_cannot_start_after_reserved_run_deadline (test_execution.ExecutionTests.test_slow_intent_storage_cannot_start_after_reserved_run_deadline) ... ok\ntest_timeout_reaps_exact_started_process (test_execution.ExecutionTests.test_timeout_reaps_exact_started_process) ... ok\ntest_all_templates_expand_controlled_candidates_and_scenarios (test_templates.TemplateTests.test_all_templates_expand_controlled_candidates_and_scenarios) ... ok\ntest_declared_double_variation_is_admitted (test_templates.TemplateTests.test_declared_double_variation_is_admitted) ... ok\ntest_duplicate_candidate_scenario_override_rejects (test_templates.TemplateTests.test_duplicate_candidate_scenario_override_rejects) ... ok\ntest_duplicate_json_override_key_rejects (test_templates.TemplateTests.test_duplicate_json_override_key_rejects) ... ok\ntest_existing_output_rejects_without_changing_bytes (test_templates.TemplateTests.test_existing_output_rejects_without_changing_bytes) ... ok\ntest_incompatible_powertrain_rejects (test_templates.TemplateTests.test_incompatible_powertrain_rejects) ... ok\ntest_label_changes_preserve_plan_options_and_case_identity (test_templates.TemplateTests.test_label_changes_preserve_plan_options_and_case_identity) ... ok\ntest_missing_input_reports_actual_input_path (test_templates.TemplateTests.test_missing_input_reports_actual_input_path) ... ok\ntest_missing_output_parent_reports_file_failure (test_templates.TemplateTests.test_missing_output_parent_reports_file_failure) ... ok\ntest_template_source_identity_mismatch_rejects_before_creation (test_templates.TemplateTests.test_template_source_identity_mismatch_rejects_before_creation) ... ok\ntest_undeclared_second_variation_rejects (test_templates.TemplateTests.test_undeclared_second_variation_rejects) ... ok\ntest_unknown_template_rejects_before_output_creation (test_templates.TemplateTests.test_unknown_template_rejects_before_output_creation) ... ok\n\n----------------------------------------------------------------------\nRan 47 tests in 10.685s\n\nOK\n",
+      "stdout": ""
+    },
+    "ctest": {
+      "exit": 0,
+      "tail": "..............   Passed    0.01 sec\n265/266 Test  #38: hardening.replay_preflight ....................   Passed    0.02 sec\n266/266 Test #257: cli.tiny_terminal_replay ......................   Passed    0.03 sec\n\n100% tests passed, 0 tests failed out of 266\n\nLabel Time Summary:\nnative-qt     =  90.88 sec*proc (15 tests)\nqt-widgets    =   0.19 sec*proc (1 test)\n\nTotal Test time (real) =  69.87 sec\n"
+    },
+    "format": {
+      "name": "format",
+      "cmd": "$sdk='C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools'; $env:PATH=\"$sdk/qt/Tools/mingw1310_64/bin;$sdk/qt/6.8.3/mingw_64/bin;$env:PATH\"; & \"$sdk/.venv/Scripts/cmake.exe\" --build build/ten-rounds-baseline --target format-check",
+      "result": {
+        "chunk_id": "2d8ac1",
+        "wall_time_seconds": 1.7854304,
+        "exit_code": 0,
+        "original_token_count": 21,
+        "output": "[0/2] Re-checking globbed directories...\r\n[1/1] clang-format --dry-run (read-only)\r\n"
+      }
+    },
+    "audit": {
+      "name": "audit-final",
+      "cmd": "$env:PYTHONDONTWRITEBYTECODE='1'; C:/Python312/python.exe C:/Users/leiwu/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/programming/scripts/python/check-no-excuse-rules.py tools/design_study/build_receipt.py tools/design_study/execution.py tools/design_study/process.py tools/design_study/result_types.py tools/design_study/cli.py tests/design_study/test_execution.py; C:/Python314/Scripts/ruff.exe check tools/design_study/build_receipt.py tools/design_study/execution.py tools/design_study/process.py tools/design_study/result_types.py tools/design_study/cli.py tests/design_study/test_execution.py --output-format concise",
+      "result": {
+        "chunk_id": "0168d9",
+        "wall_time_seconds": 0.2345063,
+        "exit_code": 0,
+        "original_token_count": 12,
+        "output": "no violations in 6 file(s)\r\nAll checks passed!\n"
+      }
+    },
+    "faults": {
+      "scope": "Python fault fixtures, not native solver evidence",
+      "unrelatedReaped": true,
+      "cases": [
+        {
+          "label": "timeout",
+          "status": "timeout",
+          "reaped": true,
+          "exit": 1,
+          "unrelatedAlive": true
+        },
+        {
+          "label": "cancelled",
+          "status": "cancelled",
+          "reaped": true,
+          "exit": 1,
+          "unrelatedAlive": true
+        },
+        {
+          "label": "failed",
+          "status": "failed",
+          "reaped": true,
+          "exit": 7,
+          "unrelatedAlive": true
+        },
+        {
+          "label": "resource_limit",
+          "status": "resource_limit",
+          "reaped": true,
+          "exit": 1,
+          "unrelatedAlive": true
+        }
+      ]
+    },
+    "installed": {
+      "exit": 0,
+      "hashesMatch": true,
+      "status": "completed",
+      "cases": [
+        {
+          "status": "completed",
+          "reaped": true
+        },
+        {
+          "status": "completed",
+          "reaped": true
+        },
+        {
+          "status": "completed",
+          "reaped": true
+        },
+        {
+          "status": "completed",
+          "reaped": true
+        }
+      ]
+    },
+    "processFinal": {
+      "name": "process-final",
+      "cmd": "Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like 'C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\*' } | Select-Object ProcessId,ExecutablePath | ConvertTo-Json",
+      "result": {
+        "chunk_id": "d0ccb6",
+        "wall_time_seconds": 0.4865846,
+        "exit_code": 0,
+        "original_token_count": 0,
+        "output": ""
+      }
+    },
+    "rootRows": [
+      {
+        "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+        "metadata": [
+          "# schema=longitudinal-demo-1; model=assumed-1d-v0.1; validation=unvalidated",
+          "# frame=world; X=forward,Y=left,Z=up; attitude=[1,0,0,0]; forces_at=CG",
+          "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+          "# powertrain=combustion; mass_kg=1600; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+          "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+        ],
+        "dataRows": 4,
+        "manifestKeys": [
+          "manifest_schema",
+          "entry_point",
+          "model",
+          "csv_schema",
+          "model_version",
+          "options",
+          "events",
+          "step_s",
+          "integrator",
+          "seed",
+          "solver_threads",
+          "parameter_provenance",
+          "csv_file",
+          "csv_bytes",
+          "csv_sha256",
+          "execution_status",
+          "scientific_validation",
+          "replayable",
+          "replay_note"
+        ],
+        "manifest": {
+          "manifest_schema": "vehicle-experiment-manifest-1",
+          "entry_point": "cli",
+          "model": "legacy",
+          "csv_schema": "longitudinal-demo-1",
+          "model_version": "assumed-1d-v0.1",
+          "options": [
+            [
+              "--model",
+              "legacy"
+            ],
+            [
+              "--powertrain",
+              "combustion"
+            ],
+            [
+              "--mass-kg",
+              "1600"
+            ],
+            [
+              "--wheel-radius-m",
+              "0.31"
+            ],
+            [
+              "--drag-area-m2",
+              "0.65000000000000002"
+            ],
+            [
+              "--rolling-coefficient",
+              "0.012"
+            ],
+            [
+              "--friction-coefficient",
+              "0.90000000000000002"
+            ],
+            [
+              "--air-density-kg-m3",
+              "1.2250000000000001"
+            ],
+            [
+              "--initial-speed",
+              "0"
+            ],
+            [
+              "--duration",
+              "0.025000000000000001"
+            ],
+            [
+              "--step-s",
+              "0.01"
+            ],
+            [
+              "--throttle",
+              "0.69999999999999996"
+            ],
+            [
+              "--brake",
+              "0"
+            ],
+            [
+              "--wind",
+              "0"
+            ]
+          ],
+          "events": [],
+          "step_s": 0.01,
+          "integrator": "implicit-midpoint",
+          "seed": "none",
+          "solver_threads": 1,
+          "parameter_provenance": "assumed",
+          "csv_file": "result.csv",
+          "csv_bytes": 2035,
+          "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16",
+          "execution_status": "completed",
+          "scientific_validation": "unvalidated",
+          "replayable": true,
+          "replay_note": "deterministic headless run from frozen options"
+        }
+      },
+      {
+        "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+        "metadata": [
+          "# schema=longitudinal-grade-demo-1; model=assumed-1d-grade-v0.1; validation=unvalidated",
+          "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=0.050000000000000003",
+          "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG; wind=air_velocity_along_road_tangent; potential=mg_delta_height; forward_only_domain_support_zero_work",
+          "# frame=road_tangent_and_normal; world_Z=up; attitude=rotation_about_Y_minus_atan_grade; contact=aggregate_unresolved",
+          "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+          "# powertrain=combustion; mass_kg=1600; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+          "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+        ],
+        "dataRows": 4,
+        "manifestKeys": [
+          "manifest_schema",
+          "entry_point",
+          "model",
+          "csv_schema",
+          "model_version",
+          "options",
+          "events",
+          "step_s",
+          "integrator",
+          "seed",
+          "solver_threads",
+          "parameter_provenance",
+          "csv_file",
+          "csv_bytes",
+          "csv_sha256",
+          "execution_status",
+          "scientific_validation",
+          "replayable",
+          "replay_note"
+        ],
+        "manifest": {
+          "manifest_schema": "vehicle-experiment-manifest-1",
+          "entry_point": "cli",
+          "model": "legacy",
+          "csv_schema": "longitudinal-grade-demo-1",
+          "model_version": "assumed-1d-grade-v0.1",
+          "options": [
+            [
+              "--model",
+              "legacy"
+            ],
+            [
+              "--powertrain",
+              "combustion"
+            ],
+            [
+              "--mass-kg",
+              "1600"
+            ],
+            [
+              "--wheel-radius-m",
+              "0.31"
+            ],
+            [
+              "--drag-area-m2",
+              "0.65000000000000002"
+            ],
+            [
+              "--rolling-coefficient",
+              "0.012"
+            ],
+            [
+              "--friction-coefficient",
+              "0.90000000000000002"
+            ],
+            [
+              "--air-density-kg-m3",
+              "1.2250000000000001"
+            ],
+            [
+              "--initial-speed",
+              "0"
+            ],
+            [
+              "--duration",
+              "0.025000000000000001"
+            ],
+            [
+              "--step-s",
+              "0.01"
+            ],
+            [
+              "--throttle",
+              "0.69999999999999996"
+            ],
+            [
+              "--brake",
+              "0"
+            ],
+            [
+              "--wind",
+              "0"
+            ],
+            [
+              "--road-grade",
+              "0.050000000000000003"
+            ]
+          ],
+          "events": [],
+          "step_s": 0.01,
+          "integrator": "implicit-midpoint",
+          "seed": "none",
+          "solver_threads": 1,
+          "parameter_provenance": "assumed",
+          "csv_file": "result.csv",
+          "csv_bytes": 2970,
+          "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8",
+          "execution_status": "completed",
+          "scientific_validation": "unvalidated",
+          "replayable": true,
+          "replay_note": "deterministic headless run from frozen options"
+        }
+      },
+      {
+        "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+        "metadata": [
+          "# schema=longitudinal-demo-1; model=assumed-1d-v0.1; validation=unvalidated",
+          "# frame=world; X=forward,Y=left,Z=up; attitude=[1,0,0,0]; forces_at=CG",
+          "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+          "# powertrain=combustion; mass_kg=1400; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+          "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+        ],
+        "dataRows": 4,
+        "manifestKeys": [
+          "manifest_schema",
+          "entry_point",
+          "model",
+          "csv_schema",
+          "model_version",
+          "options",
+          "events",
+          "step_s",
+          "integrator",
+          "seed",
+          "solver_threads",
+          "parameter_provenance",
+          "csv_file",
+          "csv_bytes",
+          "csv_sha256",
+          "execution_status",
+          "scientific_validation",
+          "replayable",
+          "replay_note"
+        ],
+        "manifest": {
+          "manifest_schema": "vehicle-experiment-manifest-1",
+          "entry_point": "cli",
+          "model": "legacy",
+          "csv_schema": "longitudinal-demo-1",
+          "model_version": "assumed-1d-v0.1",
+          "options": [
+            [
+              "--model",
+              "legacy"
+            ],
+            [
+              "--powertrain",
+              "combustion"
+            ],
+            [
+              "--mass-kg",
+              "1400"
+            ],
+            [
+              "--wheel-radius-m",
+              "0.31"
+            ],
+            [
+              "--drag-area-m2",
+              "0.65000000000000002"
+            ],
+            [
+              "--rolling-coefficient",
+              "0.012"
+            ],
+            [
+              "--friction-coefficient",
+              "0.90000000000000002"
+            ],
+            [
+              "--air-density-kg-m3",
+              "1.2250000000000001"
+            ],
+            [
+              "--initial-speed",
+              "0"
+            ],
+            [
+              "--duration",
+              "0.025000000000000001"
+            ],
+            [
+              "--step-s",
+              "0.01"
+            ],
+            [
+              "--throttle",
+              "0.69999999999999996"
+            ],
+            [
+              "--brake",
+              "0"
+            ],
+            [
+              "--wind",
+              "0"
+            ]
+          ],
+          "events": [],
+          "step_s": 0.01,
+          "integrator": "implicit-midpoint",
+          "seed": "none",
+          "solver_threads": 1,
+          "parameter_provenance": "assumed",
+          "csv_file": "result.csv",
+          "csv_bytes": 2038,
+          "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6",
+          "execution_status": "completed",
+          "scientific_validation": "unvalidated",
+          "replayable": true,
+          "replay_note": "deterministic headless run from frozen options"
+        }
+      },
+      {
+        "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+        "metadata": [
+          "# schema=longitudinal-grade-demo-1; model=assumed-1d-grade-v0.1; validation=unvalidated",
+          "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=0.050000000000000003",
+          "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG; wind=air_velocity_along_road_tangent; potential=mg_delta_height; forward_only_domain_support_zero_work",
+          "# frame=road_tangent_and_normal; world_Z=up; attitude=rotation_about_Y_minus_atan_grade; contact=aggregate_unresolved",
+          "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+          "# powertrain=combustion; mass_kg=1400; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+          "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+        ],
+        "dataRows": 4,
+        "manifestKeys": [
+          "manifest_schema",
+          "entry_point",
+          "model",
+          "csv_schema",
+          "model_version",
+          "options",
+          "events",
+          "step_s",
+          "integrator",
+          "seed",
+          "solver_threads",
+          "parameter_provenance",
+          "csv_file",
+          "csv_bytes",
+          "csv_sha256",
+          "execution_status",
+          "scientific_validation",
+          "replayable",
+          "replay_note"
+        ],
+        "manifest": {
+          "manifest_schema": "vehicle-experiment-manifest-1",
+          "entry_point": "cli",
+          "model": "legacy",
+          "csv_schema": "longitudinal-grade-demo-1",
+          "model_version": "assumed-1d-grade-v0.1",
+          "options": [
+            [
+              "--model",
+              "legacy"
+            ],
+            [
+              "--powertrain",
+              "combustion"
+            ],
+            [
+              "--mass-kg",
+              "1400"
+            ],
+            [
+              "--wheel-radius-m",
+              "0.31"
+            ],
+            [
+              "--drag-area-m2",
+              "0.65000000000000002"
+            ],
+            [
+              "--rolling-coefficient",
+              "0.012"
+            ],
+            [
+              "--friction-coefficient",
+              "0.90000000000000002"
+            ],
+            [
+              "--air-density-kg-m3",
+              "1.2250000000000001"
+            ],
+            [
+              "--initial-speed",
+              "0"
+            ],
+            [
+              "--duration",
+              "0.025000000000000001"
+            ],
+            [
+              "--step-s",
+              "0.01"
+            ],
+            [
+              "--throttle",
+              "0.69999999999999996"
+            ],
+            [
+              "--brake",
+              "0"
+            ],
+            [
+              "--wind",
+              "0"
+            ],
+            [
+              "--road-grade",
+              "0.050000000000000003"
+            ]
+          ],
+          "events": [],
+          "step_s": 0.01,
+          "integrator": "implicit-midpoint",
+          "seed": "none",
+          "solver_threads": 1,
+          "parameter_provenance": "assumed",
+          "csv_file": "result.csv",
+          "csv_bytes": 2962,
+          "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745",
+          "execution_status": "completed",
+          "scientific_validation": "unvalidated",
+          "replayable": true,
+          "replay_note": "deterministic headless run from frozen options"
+        }
+      }
+    ]
+  },
+  "root_reran_regressions": false,
+  "note": "Root inspected actual implementation receipts and verified all seven current product hashes against final-verification.json. Native binaries remain from the separately identified baseline; no C++ changes in R1-R3."
+}

@@ -1,0 +1,11 @@
+{
+  "name": "format",
+  "cmd": "$sdk='C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools'; $env:PATH=\"$sdk/qt/Tools/mingw1310_64/bin;$sdk/qt/6.8.3/mingw_64/bin;$env:PATH\"; & \"$sdk/.venv/Scripts/cmake.exe\" --build build/ten-rounds-baseline --target format-check",
+  "result": {
+    "chunk_id": "2d8ac1",
+    "wall_time_seconds": 1.7854304,
+    "exit_code": 0,
+    "original_token_count": 21,
+    "output": "[0/2] Re-checking globbed directories...\r\n[1/1] clang-format --dry-run (read-only)\r\n"
+  }
+}

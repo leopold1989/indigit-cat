@@ -1,0 +1,11 @@
+{
+  "name": "native",
+  "cmd": "$env:PYTHONDONTWRITEBYTECODE='1'; $sdk='C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools'; $env:PATH=\"$sdk/qt/Tools/mingw1310_64/bin;$sdk/qt/6.8.3/mingw_64/bin;$env:PATH\"; C:/Python312/python.exe -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/native 中文 study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+  "result": {
+    "chunk_id": "080895",
+    "wall_time_seconds": 0.6240397,
+    "exit_code": 0,
+    "original_token_count": 72,
+    "output": "{\"invocations_started\": 4, \"output\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\revision-1\\\\native \\u4e2d\\u6587 study\", \"scientific_validation\": \"unvalidated\", \"status\": \"completed\", \"study_identity\": \"b44e635919711f049b94d76b9fb1fb224a26a18781728dc46e2269ebeab0b0b2\"}\r\n"
+  }
+}

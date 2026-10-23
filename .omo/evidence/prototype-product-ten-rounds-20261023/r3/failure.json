@@ -1,0 +1,25 @@
+{
+  "candidate": "35781b63a63b335ec9294fa0dc137ee0bbbd5a7b",
+  "tree": "6d86549ceed8882a0a6d74889ba72c25c9d09989",
+  "native_source": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "swapped_build_result": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 'C:/Python312/python.exe' -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/root rejected output' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/swapped-build-receipt.json",
+    "exitCode": 2,
+    "stdout": "",
+    "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"$.commands.result\", \"reason\": \"result location differs from original phase association\"}}\r\n",
+    "timedOut": false
+  },
+  "rejected_output_exists": false,
+  "existing_output": {
+    "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"; PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 'C:/Python312/python.exe' -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/root corrected native 中文 study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "{\"error\": {\"code\": \"output_io\", \"path\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\revision-1\\\\root corrected native \\u4e2d\\u6587 study\", \"reason\": \"output directory already exists: .omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\revision-1\\\\root corrected native \\u4e2d\\u6587 study\"}}\r\n",
+    "timedOut": false
+  },
+  "all_29_files_unchanged": true,
+  "fault_receipts": "final-process-faults.json",
+  "fault_receipt_scope": "Unchanged process.py logic; historical candidate0de9de8 receipt retains exact identity. Final48/48 suite also reran process behavior on corrected build-receipt code."
+}

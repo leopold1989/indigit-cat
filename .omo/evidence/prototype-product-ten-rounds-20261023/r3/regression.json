@@ -1,0 +1,33 @@
+{
+  "candidate": "35781b63a63b335ec9294fa0dc137ee0bbbd5a7b",
+  "tree": "6d86549ceed8882a0a6d74889ba72c25c9d09989",
+  "native_source": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "python": {
+    "tests": 48,
+    "exit": 0,
+    "seconds": 10.883,
+    "artifact": "revision-1/full-python.json"
+  },
+  "targeted": {
+    "tests": 3,
+    "exit": 0,
+    "artifact": "revision-1/targeted.json"
+  },
+  "native": {
+    "tests": 266,
+    "exit": 0,
+    "seconds": 69.87,
+    "artifact": "ctest.json",
+    "scope": "Previously executed unchanged native baseline64b096e, not a rebuild of Python commit"
+  },
+  "format": {
+    "exit": 0,
+    "artifact": "format.json"
+  },
+  "source_binding": "revision-1/root-qa.json; source-final.json; all final hashes matched; only final test LF removal reconstructed explicitly",
+  "review": "revision-1/code-review.md",
+  "review_verdict": "SPEC PASS; QUALITY Approved; R3-H1 CLOSED",
+  "strict_type_check": "NOT-RUN"
+}

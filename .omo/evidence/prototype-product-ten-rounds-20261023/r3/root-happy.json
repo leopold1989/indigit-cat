@@ -1,0 +1,993 @@
+{
+  "candidate": "0de9de85637679a74f50f8959c6023d80fbe9bd4",
+  "tree": "d7de2dd234e4093ab943085860c739338520c6e7",
+  "native_source": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "native_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "run": {
+    "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"\nPYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 C:/Python312/python.exe -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/root native 中文 study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+    "exitCode": 0,
+    "stdout": "{\"invocations_started\": 4, \"output\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\root native \\u4e2d\\u6587 study\", \"scientific_validation\": \"unvalidated\", \"status\": \"completed\", \"study_identity\": \"b44e635919711f049b94d76b9fb1fb224a26a18781728dc46e2269ebeab0b0b2\"}\r\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "help": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 C:/Python312/python.exe -m tools.design_study run --help",
+    "exitCode": 0,
+    "stdout": "usage: __main__.py run [-h] --input INPUT --solver SOLVER --output OUTPUT\r\n                       --build-receipt BUILD_RECEIPT\r\n\r\noptions:\r\n  -h, --help            show this help message and exit\r\n  --input INPUT\r\n  --solver SOLVER       explicit trusted native vehicle_cli executable\r\n  --output OUTPUT       new exclusive study directory\r\n  --build-receipt BUILD_RECEIPT\r\n                        vehicle-cli-build-receipt-1 operator evidence JSON\r\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "observation": {
+    "receipt": {
+      "build_receipt_sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327",
+      "cases": [
+        {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "csv": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+          "manifest": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1600",
+              "--road-grade",
+              "0",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\root native 中文 study\\cases\\dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+            "elapsed_s": 0.014999999664723873,
+            "ended_at": "2026-10-23T12:11:19.922370+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 92588,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:11:19.903692+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+          "stdout": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log"
+        },
+        {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "csv": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+          "manifest": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1600",
+              "--road-grade",
+              "0.050000000000000003",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\root native 中文 study\\cases\\5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+            "elapsed_s": 0.031000000424683094,
+            "ended_at": "2026-10-23T12:11:19.958483+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 7516,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:11:19.937123+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+          "stdout": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log"
+        },
+        {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "csv": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+          "manifest": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1400",
+              "--road-grade",
+              "0",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\root native 中文 study\\cases\\326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+            "elapsed_s": 0.015999999828636646,
+            "ended_at": "2026-10-23T12:11:19.997654+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 77464,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:11:19.973397+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+          "stdout": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log"
+        },
+        {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "csv": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+          "manifest": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1400",
+              "--road-grade",
+              "0.050000000000000003",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\root native 中文 study\\cases\\f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+            "elapsed_s": 0.031000000424683094,
+            "ended_at": "2026-10-23T12:11:20.040573+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 47776,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:11:20.011666+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+          "stdout": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log"
+        }
+      ],
+      "elapsed_s": 0.1560000004246831,
+      "ended_at": "2026-10-23T12:11:20.043020+00:00",
+      "independent_review": "not_independently_reviewed",
+      "invocations_started": 4,
+      "replay_invocations_remaining": 4,
+      "replay_wall_s_remaining": 40,
+      "reservation": {
+        "invocation_timeout_s": 10,
+        "replay_invocations": 4,
+        "replay_wall_s": 40,
+        "run_invocations": 4,
+        "run_wall_s": 40
+      },
+      "schema": "longitudinal-design-execution-1",
+      "scientific_validation": "unvalidated",
+      "solver": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+      "solver_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+      "source_association": "local_git_native_diff_and_hashed_build_artifacts_operator_record_not_attestation",
+      "source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+      "source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+      "started_at": "2026-10-23T12:11:19.882631+00:00",
+      "status": "completed",
+      "study_identity": "b44e635919711f049b94d76b9fb1fb224a26a18781728dc46e2269ebeab0b0b2"
+    },
+    "files": [
+      {
+        "path": "build-receipt.json",
+        "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327",
+        "bytes": 3625
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+        "sha256": "12da3718f596dae02e51cd367467f5ebe502f76f455cc5c5d5cee175897d90b1",
+        "bytes": 4377
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+        "sha256": "3073204a8a0542ea416d6edecdf58d57e862f2cb5328e9cba71a504858a5d6ac",
+        "bytes": 903
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6",
+        "bytes": 2038
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054",
+        "bytes": 1089
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+        "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a",
+        "bytes": 131
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+        "sha256": "553d88a7c050cef0784d8eab244251be3b9038256cff392dcbf7e24031515e25",
+        "bytes": 4395
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+        "sha256": "e4cd10fd9f47fda739e97bcdd9bef6eedb96fe2ef84782ccfce9df75d87bf28c",
+        "bytes": 922
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8",
+        "bytes": 2970
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9",
+        "bytes": 1143
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+        "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d",
+        "bytes": 131
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+        "sha256": "9aec8fde6ecfb6a2953e0dcbabd2b9dcfb392275310bfe9b2bbc4724698b1c2e",
+        "bytes": 4377
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+        "sha256": "216fe4dafec983a9940b33acfc248c66ceb998f1dde233306dcb7fd516269139",
+        "bytes": 903
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16",
+        "bytes": 2035
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396",
+        "bytes": 1089
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+        "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d",
+        "bytes": 131
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+        "sha256": "1783c024111f2df3128ab54a0b14b12b83622975e9c54cb4402395ba6cf84670",
+        "bytes": 4396
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+        "sha256": "4342698939a1153329ddf5df52d6933a6c19b741635483921f9ef1f00b14a9fc",
+        "bytes": 922
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745",
+        "bytes": 2962
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd",
+        "bytes": 1143
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+        "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361",
+        "bytes": 131
+      },
+      {
+        "path": "definition.json",
+        "sha256": "0a79d0b477c88953e323a2d7445b5f413194946799bff15f8b7f4eac4b9530f2",
+        "bytes": 3272
+      },
+      {
+        "path": "execution-start.json",
+        "sha256": "036fa5fae1a35a137dbee23efc72b37234d46d26f7f1a6bf2b582a10d984d4b8",
+        "bytes": 3221
+      },
+      {
+        "path": "execution.json",
+        "sha256": "11cae6239683a57fd88e11775d1e757ac5645472171fcacd5fca77a2dae6540c",
+        "bytes": 20113
+      },
+      {
+        "path": "plan.json",
+        "sha256": "e336982d31a79ee5084c18a4ace70146266b288e449d6121ce0a4bd9189f06ce",
+        "bytes": 3933
+      }
+    ]
+  },
+  "native_records": [
+    {
+      "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+      "metadata": [
+        "# schema=longitudinal-demo-1; model=assumed-1d-v0.1; validation=unvalidated",
+        "# frame=world; X=forward,Y=left,Z=up; attitude=[1,0,0,0]; forces_at=CG",
+        "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+        "# powertrain=combustion; mass_kg=1600; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+        "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+      ],
+      "dataRows": 4,
+      "manifestKeys": [
+        "manifest_schema",
+        "entry_point",
+        "model",
+        "csv_schema",
+        "model_version",
+        "options",
+        "events",
+        "step_s",
+        "integrator",
+        "seed",
+        "solver_threads",
+        "parameter_provenance",
+        "csv_file",
+        "csv_bytes",
+        "csv_sha256",
+        "execution_status",
+        "scientific_validation",
+        "replayable",
+        "replay_note"
+      ],
+      "manifest": {
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "entry_point": "cli",
+        "model": "legacy",
+        "csv_schema": "longitudinal-demo-1",
+        "model_version": "assumed-1d-v0.1",
+        "options": [
+          [
+            "--model",
+            "legacy"
+          ],
+          [
+            "--powertrain",
+            "combustion"
+          ],
+          [
+            "--mass-kg",
+            "1600"
+          ],
+          [
+            "--wheel-radius-m",
+            "0.31"
+          ],
+          [
+            "--drag-area-m2",
+            "0.65000000000000002"
+          ],
+          [
+            "--rolling-coefficient",
+            "0.012"
+          ],
+          [
+            "--friction-coefficient",
+            "0.90000000000000002"
+          ],
+          [
+            "--air-density-kg-m3",
+            "1.2250000000000001"
+          ],
+          [
+            "--initial-speed",
+            "0"
+          ],
+          [
+            "--duration",
+            "0.025000000000000001"
+          ],
+          [
+            "--step-s",
+            "0.01"
+          ],
+          [
+            "--throttle",
+            "0.69999999999999996"
+          ],
+          [
+            "--brake",
+            "0"
+          ],
+          [
+            "--wind",
+            "0"
+          ]
+        ],
+        "events": [],
+        "step_s": 0.01,
+        "integrator": "implicit-midpoint",
+        "seed": "none",
+        "solver_threads": 1,
+        "parameter_provenance": "assumed",
+        "csv_file": "result.csv",
+        "csv_bytes": 2035,
+        "csv_sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16",
+        "execution_status": "completed",
+        "scientific_validation": "unvalidated",
+        "replayable": true,
+        "replay_note": "deterministic headless run from frozen options"
+      }
+    },
+    {
+      "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+      "metadata": [
+        "# schema=longitudinal-grade-demo-1; model=assumed-1d-grade-v0.1; validation=unvalidated",
+        "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=0.050000000000000003",
+        "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG; wind=air_velocity_along_road_tangent; potential=mg_delta_height; forward_only_domain_support_zero_work",
+        "# frame=road_tangent_and_normal; world_Z=up; attitude=rotation_about_Y_minus_atan_grade; contact=aggregate_unresolved",
+        "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+        "# powertrain=combustion; mass_kg=1600; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+        "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+      ],
+      "dataRows": 4,
+      "manifestKeys": [
+        "manifest_schema",
+        "entry_point",
+        "model",
+        "csv_schema",
+        "model_version",
+        "options",
+        "events",
+        "step_s",
+        "integrator",
+        "seed",
+        "solver_threads",
+        "parameter_provenance",
+        "csv_file",
+        "csv_bytes",
+        "csv_sha256",
+        "execution_status",
+        "scientific_validation",
+        "replayable",
+        "replay_note"
+      ],
+      "manifest": {
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "entry_point": "cli",
+        "model": "legacy",
+        "csv_schema": "longitudinal-grade-demo-1",
+        "model_version": "assumed-1d-grade-v0.1",
+        "options": [
+          [
+            "--model",
+            "legacy"
+          ],
+          [
+            "--powertrain",
+            "combustion"
+          ],
+          [
+            "--mass-kg",
+            "1600"
+          ],
+          [
+            "--wheel-radius-m",
+            "0.31"
+          ],
+          [
+            "--drag-area-m2",
+            "0.65000000000000002"
+          ],
+          [
+            "--rolling-coefficient",
+            "0.012"
+          ],
+          [
+            "--friction-coefficient",
+            "0.90000000000000002"
+          ],
+          [
+            "--air-density-kg-m3",
+            "1.2250000000000001"
+          ],
+          [
+            "--initial-speed",
+            "0"
+          ],
+          [
+            "--duration",
+            "0.025000000000000001"
+          ],
+          [
+            "--step-s",
+            "0.01"
+          ],
+          [
+            "--throttle",
+            "0.69999999999999996"
+          ],
+          [
+            "--brake",
+            "0"
+          ],
+          [
+            "--wind",
+            "0"
+          ],
+          [
+            "--road-grade",
+            "0.050000000000000003"
+          ]
+        ],
+        "events": [],
+        "step_s": 0.01,
+        "integrator": "implicit-midpoint",
+        "seed": "none",
+        "solver_threads": 1,
+        "parameter_provenance": "assumed",
+        "csv_file": "result.csv",
+        "csv_bytes": 2970,
+        "csv_sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8",
+        "execution_status": "completed",
+        "scientific_validation": "unvalidated",
+        "replayable": true,
+        "replay_note": "deterministic headless run from frozen options"
+      }
+    },
+    {
+      "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+      "metadata": [
+        "# schema=longitudinal-demo-1; model=assumed-1d-v0.1; validation=unvalidated",
+        "# frame=world; X=forward,Y=left,Z=up; attitude=[1,0,0,0]; forces_at=CG",
+        "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+        "# powertrain=combustion; mass_kg=1400; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+        "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+      ],
+      "dataRows": 4,
+      "manifestKeys": [
+        "manifest_schema",
+        "entry_point",
+        "model",
+        "csv_schema",
+        "model_version",
+        "options",
+        "events",
+        "step_s",
+        "integrator",
+        "seed",
+        "solver_threads",
+        "parameter_provenance",
+        "csv_file",
+        "csv_bytes",
+        "csv_sha256",
+        "execution_status",
+        "scientific_validation",
+        "replayable",
+        "replay_note"
+      ],
+      "manifest": {
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "entry_point": "cli",
+        "model": "legacy",
+        "csv_schema": "longitudinal-demo-1",
+        "model_version": "assumed-1d-v0.1",
+        "options": [
+          [
+            "--model",
+            "legacy"
+          ],
+          [
+            "--powertrain",
+            "combustion"
+          ],
+          [
+            "--mass-kg",
+            "1400"
+          ],
+          [
+            "--wheel-radius-m",
+            "0.31"
+          ],
+          [
+            "--drag-area-m2",
+            "0.65000000000000002"
+          ],
+          [
+            "--rolling-coefficient",
+            "0.012"
+          ],
+          [
+            "--friction-coefficient",
+            "0.90000000000000002"
+          ],
+          [
+            "--air-density-kg-m3",
+            "1.2250000000000001"
+          ],
+          [
+            "--initial-speed",
+            "0"
+          ],
+          [
+            "--duration",
+            "0.025000000000000001"
+          ],
+          [
+            "--step-s",
+            "0.01"
+          ],
+          [
+            "--throttle",
+            "0.69999999999999996"
+          ],
+          [
+            "--brake",
+            "0"
+          ],
+          [
+            "--wind",
+            "0"
+          ]
+        ],
+        "events": [],
+        "step_s": 0.01,
+        "integrator": "implicit-midpoint",
+        "seed": "none",
+        "solver_threads": 1,
+        "parameter_provenance": "assumed",
+        "csv_file": "result.csv",
+        "csv_bytes": 2038,
+        "csv_sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6",
+        "execution_status": "completed",
+        "scientific_validation": "unvalidated",
+        "replayable": true,
+        "replay_note": "deterministic headless run from frozen options"
+      }
+    },
+    {
+      "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+      "metadata": [
+        "# schema=longitudinal-grade-demo-1; model=assumed-1d-grade-v0.1; validation=unvalidated",
+        "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=0.050000000000000003",
+        "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG; wind=air_velocity_along_road_tangent; potential=mg_delta_height; forward_only_domain_support_zero_work",
+        "# frame=road_tangent_and_normal; world_Z=up; attitude=rotation_about_Y_minus_atan_grade; contact=aggregate_unresolved",
+        "# provenance=assumed; source=explicit demonstration configuration; not manufacturer data",
+        "# powertrain=combustion; mass_kg=1400; wheel_radius_m=0.31; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.69999999999999996; brake=0; initial_speed_m_s=0; duration_s=0.025000000000000001; step_s=0.01; integrator=implicit-midpoint; seed=none; solver_threads=1",
+        "# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable"
+      ],
+      "dataRows": 4,
+      "manifestKeys": [
+        "manifest_schema",
+        "entry_point",
+        "model",
+        "csv_schema",
+        "model_version",
+        "options",
+        "events",
+        "step_s",
+        "integrator",
+        "seed",
+        "solver_threads",
+        "parameter_provenance",
+        "csv_file",
+        "csv_bytes",
+        "csv_sha256",
+        "execution_status",
+        "scientific_validation",
+        "replayable",
+        "replay_note"
+      ],
+      "manifest": {
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "entry_point": "cli",
+        "model": "legacy",
+        "csv_schema": "longitudinal-grade-demo-1",
+        "model_version": "assumed-1d-grade-v0.1",
+        "options": [
+          [
+            "--model",
+            "legacy"
+          ],
+          [
+            "--powertrain",
+            "combustion"
+          ],
+          [
+            "--mass-kg",
+            "1400"
+          ],
+          [
+            "--wheel-radius-m",
+            "0.31"
+          ],
+          [
+            "--drag-area-m2",
+            "0.65000000000000002"
+          ],
+          [
+            "--rolling-coefficient",
+            "0.012"
+          ],
+          [
+            "--friction-coefficient",
+            "0.90000000000000002"
+          ],
+          [
+            "--air-density-kg-m3",
+            "1.2250000000000001"
+          ],
+          [
+            "--initial-speed",
+            "0"
+          ],
+          [
+            "--duration",
+            "0.025000000000000001"
+          ],
+          [
+            "--step-s",
+            "0.01"
+          ],
+          [
+            "--throttle",
+            "0.69999999999999996"
+          ],
+          [
+            "--brake",
+            "0"
+          ],
+          [
+            "--wind",
+            "0"
+          ],
+          [
+            "--road-grade",
+            "0.050000000000000003"
+          ]
+        ],
+        "events": [],
+        "step_s": 0.01,
+        "integrator": "implicit-midpoint",
+        "seed": "none",
+        "solver_threads": 1,
+        "parameter_provenance": "assumed",
+        "csv_file": "result.csv",
+        "csv_bytes": 2962,
+        "csv_sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745",
+        "execution_status": "completed",
+        "scientific_validation": "unvalidated",
+        "replayable": true,
+        "replay_note": "deterministic headless run from frozen options"
+      }
+    }
+  ]
+}

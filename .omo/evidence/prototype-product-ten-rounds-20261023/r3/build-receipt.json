@@ -1,0 +1,95 @@
+{
+  "commands": [
+    {
+      "phase": "configure",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "-S",
+        ".",
+        "-B",
+        "build/ten-rounds-baseline",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Debug",
+        "-DCMAKE_CXX_COMPILER=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+        "-DCMAKE_MAKE_PROGRAM=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ninja.exe",
+        "-DCMAKE_PREFIX_PATH=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64",
+        "-DCLANG_FORMAT_EXE=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/llvm/bin/clang-format.exe",
+        "-DCLANG_TIDY_EXE=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/llvm/bin/clang-tidy.exe",
+        "-DVEHICLE_DESKTOP=ON"
+      ],
+      "result": {
+        "sha256": "e093fb07ed8f49ea3fa862e83fbe30cc1fd4d9d8b59a5bb364a8c11c3df2de2d",
+        "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/baselineConfigure.json"
+      },
+      "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat"
+    },
+    {
+      "phase": "build",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "--build",
+        "build/ten-rounds-baseline",
+        "--parallel",
+        "4"
+      ],
+      "result": {
+        "sha256": "84df751f86f7578d1517e549b7d3bd55a3ec656606603b323bec1a4c299d4881",
+        "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/baselineBuild.json"
+      },
+      "cwd": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat"
+    }
+  ],
+  "invocation_record": {
+    "sha256": "6e59c929cb657a362089bf4ffb960bd2d938eaf04ccdbd00f47adde045d87630",
+    "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/baseline-invocations.json"
+  },
+  "provenance": "operator_record_not_attestation",
+  "build_directory": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline",
+  "source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "source_root": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat",
+  "tools": [
+    {
+      "path": "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+      "sha256": "c20cf81c58254e92f5457e4e7f47ba62ec864136dd0700712059df6cc6b552af",
+      "name": "cmake",
+      "version": "3.31.6",
+      "measurement": "current_measurement"
+    },
+    {
+      "path": "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ninja.exe",
+      "sha256": "818b9e765317e612647314c92066449665caea163655d9d14e98d2bbe8c76080",
+      "name": "ninja",
+      "version": "1.11.1.git.kitware.jobserver-1",
+      "measurement": "current_measurement"
+    },
+    {
+      "path": "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+      "sha256": "cd65c087ad69a877e5a105c607cc910abfabcc52ba7e9448572f36567b51698c",
+      "name": "cxx",
+      "version": "13.1.0",
+      "measurement": "current_measurement"
+    }
+  ],
+  "solver_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+  "artifacts": [
+    {
+      "sha256": "6e61c9be7beb4e1b9e91b69b42dda475668f892d2ba03d7548c9525cc80a5be4",
+      "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline/CMakeCache.txt"
+    },
+    {
+      "sha256": "d2027763b1dbd5368c99b19728d19b45a1697feb7c1c9a1f4ec3884c866f383b",
+      "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline/build.ninja"
+    },
+    {
+      "sha256": "0bfddac4215272f1a3f37ae508b52914883d12cde367db7388cba6f37780dfa5",
+      "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/.omo/evidence/prototype-product-ten-rounds-20261023/baseline.md"
+    },
+    {
+      "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline/vehicle_cli.exe",
+      "sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d"
+    }
+  ],
+  "schema": "vehicle-cli-build-receipt-1",
+  "source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13"
+}

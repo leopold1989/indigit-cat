@@ -1,0 +1,25 @@
+{
+  "after_sha256": "590b8314031a0c1d6e1c817d88581a887e2f932db9e0f7d0c30aece219186617",
+  "before_sha256": "590b8314031a0c1d6e1c817d88581a887e2f932db9e0f7d0c30aece219186617",
+  "command": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-m",
+      "tools.design_study",
+      "run",
+      "--input",
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\tests\\design_study\\fixtures\\four_cases.json",
+      "--solver",
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+      "--build-receipt",
+      "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\build-receipt.json",
+      "--output",
+      "C:\\Users\\leiwu\\AppData\\Local\\Temp\\study-r3-qa-_h90tuxb\\old \u4e2d\u6587 study"
+    ],
+    "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat",
+    "elapsed_s": 0.125,
+    "exit_code": 1,
+    "stderr": "{\"error\": {\"code\": \"output_io\", \"path\": \"C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Temp\\\\study-r3-qa-_h90tuxb\\\\old \\u4e2d\\u6587 study\", \"reason\": \"output directory already exists: C:\\\\Users\\\\leiwu\\\\AppData\\\\Local\\\\Temp\\\\study-r3-qa-_h90tuxb\\\\old \\u4e2d\\u6587 study\"}}\n",
+    "stdout": ""
+  }
+}

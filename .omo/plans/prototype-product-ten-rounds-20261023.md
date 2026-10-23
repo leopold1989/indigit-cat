@@ -80,10 +80,10 @@ Interfaces: `template --name NAME --output NEW_JSON`; four names legacy-ice, leg
 Files: execution.py, process.py, result_types.py; tests/design_study/test_execution.py; CLI/README.
 Interfaces: `run --input FILE --solver EXE --output NEW_DIR --build-receipt FILE`. Build receipt binds compiled source identity, executable hash, tools and actual commands; cannot self-certify arbitrary Git strings. Publish definition.json, plan.json, execution.json and per-case outputs/logs in the owned directory.
 
-- [ ] PIN current native single-run/replay behavior. RED timeout, existing-output sentinel, budget counting and shell-field rejection tests. Fakes belong only in tests and do not count as native solver evidence.
-- [ ] Execute argv without shell; bound wall/log/CSV/disk resources, preserve case failures and partial state, and account for invocation reservations/replay. Own/reap started processes on cancellation/timeout; no unrelated process termination.
-- [ ] Actual `run` of four_cases against new CLI produces native CSV/manifests. Run a path containing spaces/Chinese and observe correct files; existing directory rejects unchanged. Targeted tests pass with no leftover owned child.
-- [ ] Review, commit `feat(study): execute bounded native solver studies`, push. Evidence r3/.
+- [x] PIN current native single-run/replay behavior. RED timeout, existing-output sentinel, budget counting and shell-field rejection tests. Fakes belong only in tests and do not count as native solver evidence.
+- [x] Execute argv without shell; bound wall/log/CSV/disk resources, preserve case failures and partial state, and account for invocation reservations/replay. Own/reap started processes on cancellation/timeout; no unrelated process termination.
+- [x] Actual `run` of four_cases against new CLI produces native CSV/manifests. Run a path containing spaces/Chinese and observe correct files; existing directory rejects unchanged. Targeted tests pass with no leftover owned child.
+- [x] Review, commit `feat(study): execute bounded native solver studies`, push. Evidence r3/. Delivered0de9de8 plus35781b6; R3-H1 fixed and scoped re-review approved,48/48 Python and actual committed native positive/negative CLI proof. Remote SHA verified; science and cross-family gates unverified.
 
 ### Task 4: Integrity, replay and metrics
 

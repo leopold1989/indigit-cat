@@ -1,0 +1,745 @@
+{
+  "candidate": "35781b63a63b335ec9294fa0dc137ee0bbbd5a7b",
+  "tree": "6d86549ceed8882a0a6d74889ba72c25c9d09989",
+  "native_source": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "hashes": [
+    {
+      "path": "tests/design_study/test_execution.py",
+      "sha256": "3de5e52c590356d79d08c54b2fa4be8773d8114de4b8f5a25d1e69b71dbd43e2",
+      "matches": true
+    },
+    {
+      "path": "tools/design_study/build_receipt.py",
+      "sha256": "42b537ccabf4e9a9756d10d21089dafb7eca3c9ce42db252af234f6146492956",
+      "matches": true
+    },
+    {
+      "path": "tests/design_study/test_build_receipt.py",
+      "sha256": "f821dbd4ea70de92528ed35d498745cb0115303af660cbbc46fad2f15777cbfc",
+      "matches": true
+    },
+    {
+      "path": "tools/design_study/README.md",
+      "sha256": "b1ba7bc064e4eb44b8555b3e08cbc612d9f99109ddbd61769fa09ac360994d5c",
+      "matches": true
+    }
+  ],
+  "happy": {
+    "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"; PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 'C:/Python312/python.exe' -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/root corrected native 中文 study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+    "exitCode": 0,
+    "stdout": "{\"invocations_started\": 4, \"output\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\revision-1\\\\root corrected native \\u4e2d\\u6587 study\", \"scientific_validation\": \"unvalidated\", \"status\": \"completed\", \"study_identity\": \"b44e635919711f049b94d76b9fb1fb224a26a18781728dc46e2269ebeab0b0b2\"}\r\n",
+    "stderr": "",
+    "timedOut": false
+  },
+  "swapped_result_rejection": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 'C:/Python312/python.exe' -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/root rejected output' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/swapped-build-receipt.json",
+    "exitCode": 2,
+    "stdout": "",
+    "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"$.commands.result\", \"reason\": \"result location differs from original phase association\"}}\r\n",
+    "timedOut": false
+  },
+  "existing_output_rejection": {
+    "command": "export PATH=\"/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin:/c/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/6.8.3/mingw_64/bin:$PATH\" GCC_EXEC_PREFIX=\"C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/\" TMPDIR=\"C:/Users/leiwu/AppData/Local/Temp/indigit-ten-rounds.LQ77Yt\"; PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 'C:/Python312/python.exe' -m tools.design_study run --input tests/design_study/fixtures/four_cases.json --solver build/ten-rounds-baseline/vehicle_cli.exe --output '.omo/evidence/prototype-product-ten-rounds-20261023/r3/revision-1/root corrected native 中文 study' --build-receipt .omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "{\"error\": {\"code\": \"output_io\", \"path\": \".omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\revision-1\\\\root corrected native \\u4e2d\\u6587 study\", \"reason\": \"output directory already exists: .omo\\\\evidence\\\\prototype-product-ten-rounds-20261023\\\\r3\\\\revision-1\\\\root corrected native \\u4e2d\\u6587 study\"}}\r\n",
+    "timedOut": false
+  },
+  "observation": {
+    "final": {
+      "note": "After behavior validation only a trailing blank line in test_build_receipt.py was removed; source-and-cleanup.json preserves earlier measurement.",
+      "product_sha256": {
+        "tests/design_study/test_execution.py": "3de5e52c590356d79d08c54b2fa4be8773d8114de4b8f5a25d1e69b71dbd43e2",
+        "tools/design_study/build_receipt.py": "42b537ccabf4e9a9756d10d21089dafb7eca3c9ce42db252af234f6146492956",
+        "tests/design_study/test_build_receipt.py": "f821dbd4ea70de92528ed35d498745cb0115303af660cbbc46fad2f15777cbfc",
+        "tools/design_study/README.md": "b1ba7bc064e4eb44b8555b3e08cbc612d9f99109ddbd61769fa09ac360994d5c"
+      }
+    },
+    "matching_earlier": [
+      {
+        "path": "tests/design_study/test_execution.py",
+        "matches": true
+      },
+      {
+        "path": "tools/design_study/build_receipt.py",
+        "matches": true
+      },
+      {
+        "path": "tests/design_study/test_build_receipt.py",
+        "matches": false
+      },
+      {
+        "path": "tools/design_study/README.md",
+        "matches": true
+      }
+    ],
+    "test_only_removed_final_lf": true,
+    "receipt": {
+      "build_receipt_sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327",
+      "cases": [
+        {
+          "case_id": "dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+          "csv": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+          "manifest": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1600",
+              "--road-grade",
+              "0",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\revision-1\\root corrected native 中文 study\\cases\\dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701",
+            "elapsed_s": 0.015999999828636646,
+            "ended_at": "2026-10-23T12:30:49.983626+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 85916,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:30:49.964337+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+          "stdout": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log"
+        },
+        {
+          "case_id": "5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+          "csv": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+          "manifest": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1600",
+              "--road-grade",
+              "0.050000000000000003",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\revision-1\\root corrected native 中文 study\\cases\\5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235",
+            "elapsed_s": 0.014999999664723873,
+            "ended_at": "2026-10-23T12:30:50.019391+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 62568,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:30:49.997514+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+          "stdout": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log"
+        },
+        {
+          "case_id": "326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+          "csv": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+          "manifest": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1400",
+              "--road-grade",
+              "0",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\revision-1\\root corrected native 中文 study\\cases\\326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86",
+            "elapsed_s": 0.03099999949336052,
+            "ended_at": "2026-10-23T12:30:50.059511+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 83348,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:30:50.034401+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+          "stdout": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log"
+        },
+        {
+          "case_id": "f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+          "csv": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+          "manifest": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+          "process": {
+            "argv": [
+              "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+              "--model",
+              "legacy",
+              "--powertrain",
+              "combustion",
+              "--air-density-kg-m3",
+              "1.2250000000000001",
+              "--brake",
+              "0",
+              "--drag-area-m2",
+              "0.65000000000000002",
+              "--duration",
+              "0.025000000000000001",
+              "--friction-coefficient",
+              "0.90000000000000002",
+              "--initial-speed",
+              "0",
+              "--mass-kg",
+              "1400",
+              "--road-grade",
+              "0.050000000000000003",
+              "--rolling-coefficient",
+              "0.012",
+              "--step-s",
+              "0.01",
+              "--throttle",
+              "0.69999999999999996",
+              "--wheel-radius-m",
+              "0.31",
+              "--wind",
+              "0",
+              "--output",
+              "result.csv"
+            ],
+            "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r3\\revision-1\\root corrected native 中文 study\\cases\\f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265",
+            "elapsed_s": 0.031000000424683094,
+            "ended_at": "2026-10-23T12:30:50.102344+00:00",
+            "environment": [
+              [
+                "PATH",
+                "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+              ],
+              [
+                "SystemRoot",
+                "C:\\Windows"
+              ],
+              [
+                "WINDIR",
+                "C:\\Windows"
+              ],
+              [
+                "TEMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "TMP",
+                "C:\\Users\\leiwu\\AppData\\Local\\Temp"
+              ],
+              [
+                "GCC_EXEC_PREFIX",
+                "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/lib/gcc/"
+              ],
+              [
+                "LANG",
+                "zh_CN.UTF-8"
+              ]
+            ],
+            "exit_code": 0,
+            "pid": 60072,
+            "reaped": true,
+            "reason": "",
+            "started_at": "2026-10-23T12:30:50.074534+00:00",
+            "status": "completed"
+          },
+          "reason": "",
+          "status": "completed",
+          "stderr": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+          "stdout": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log"
+        }
+      ],
+      "elapsed_s": 0.1560000004246831,
+      "ended_at": "2026-10-23T12:30:50.105507+00:00",
+      "independent_review": "not_independently_reviewed",
+      "invocations_started": 4,
+      "replay_invocations_remaining": 4,
+      "replay_wall_s_remaining": 40,
+      "reservation": {
+        "invocation_timeout_s": 10,
+        "replay_invocations": 4,
+        "replay_wall_s": 40,
+        "run_invocations": 4,
+        "run_wall_s": 40
+      },
+      "schema": "longitudinal-design-execution-1",
+      "scientific_validation": "unvalidated",
+      "solver": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+      "solver_sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+      "source_association": "local_git_native_diff_and_hashed_build_artifacts_operator_record_not_attestation",
+      "source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+      "source_tree": "a686bb27c63ff2dd0d6bf1d5bd81caee4451ca13",
+      "started_at": "2026-10-23T12:30:49.945164+00:00",
+      "status": "completed",
+      "study_identity": "b44e635919711f049b94d76b9fb1fb224a26a18781728dc46e2269ebeab0b0b2"
+    },
+    "files": [
+      {
+        "path": "build-receipt.json",
+        "bytes": 3625,
+        "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+        "bytes": 4398,
+        "sha256": "95e8e985164a7cf71e0d656ea83b30aed7a8c902cc1514b4eb26157c7a5b4d0d"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+        "bytes": 925,
+        "sha256": "a84fe69fa855e81db2d26a949a7920d596099da58a2205a48c7300be768e99ba"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+        "bytes": 2038,
+        "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+        "bytes": 1089,
+        "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+        "bytes": 131,
+        "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+        "bytes": 4418,
+        "sha256": "6c59e3c9c79f66b71867008fe4a4a3e7f9f4b5e181030ab7dce9d07d0d602cf6"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+        "bytes": 944,
+        "sha256": "ab1f856817c9218dda5946f1d853a80248803a6ec523d072c7bd6758e52ec45b"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+        "bytes": 2970,
+        "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+        "bytes": 1143,
+        "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+        "bytes": 131,
+        "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+        "bytes": 4399,
+        "sha256": "568c8445c22ce40fdf2a7c70d3ce6c606529bf8f5c81d540487d61997aad552c"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+        "bytes": 925,
+        "sha256": "4d826e6d988617bb3478ed59a61271ed6f0122c95eb165fcbcc0bb539294b965"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+        "bytes": 2035,
+        "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+        "bytes": 1089,
+        "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+        "bytes": 131,
+        "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+        "bytes": 4418,
+        "sha256": "7a46c52ab1c322729301c2216dbfe5d288df950a16251d019009903cbecef702"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+        "bytes": 944,
+        "sha256": "ad12287a6159d54d0358b90520ec7881167f73e94135d4ea685b7b2acd85aa2a"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+        "bytes": 2962,
+        "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+        "bytes": 1143,
+        "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+        "bytes": 131,
+        "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361"
+      },
+      {
+        "path": "definition.json",
+        "bytes": 3272,
+        "sha256": "0a79d0b477c88953e323a2d7445b5f413194946799bff15f8b7f4eac4b9530f2"
+      },
+      {
+        "path": "execution-start.json",
+        "bytes": 3221,
+        "sha256": "27a78b6efe8aceab127f9bf15dce97a15894ffc2c704448a4bc6a6ff00c367ed"
+      },
+      {
+        "path": "execution.json",
+        "bytes": 20201,
+        "sha256": "ebdc498e136986b7311d445e5f62192f5041f0f375acea1e2d63d62be88a17c3"
+      },
+      {
+        "path": "plan.json",
+        "bytes": 3933,
+        "sha256": "e336982d31a79ee5084c18a4ace70146266b288e449d6121ce0a4bd9189f06ce"
+      }
+    ],
+    "rejected_output_exists": false
+  },
+  "output_files_after": [
+    {
+      "path": "build-receipt.json",
+      "bytes": 3625,
+      "sha256": "767778b696dd2e1b7a7182204ae241820a81c2ccf14086ffd0fcb5295befa327"
+    },
+    {
+      "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+      "bytes": 4398,
+      "sha256": "95e8e985164a7cf71e0d656ea83b30aed7a8c902cc1514b4eb26157c7a5b4d0d"
+    },
+    {
+      "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+      "bytes": 925,
+      "sha256": "a84fe69fa855e81db2d26a949a7920d596099da58a2205a48c7300be768e99ba"
+    },
+    {
+      "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+      "bytes": 2038,
+      "sha256": "c37f362191f3d507dadbd7ff933fdb70170cfd4e0049e17f42fa8d34059925f6"
+    },
+    {
+      "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+      "bytes": 1089,
+      "sha256": "bc0c5e4ae9d14b38db6d3e0d83af09d57d8703634a85b01438a5b11f2e913054"
+    },
+    {
+      "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+      "bytes": 131,
+      "sha256": "0601d3ea64d57fbd5454384e4d85055f53ee5106c42ee857f5c53b4fd2aaba6a"
+    },
+    {
+      "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+      "bytes": 4418,
+      "sha256": "6c59e3c9c79f66b71867008fe4a4a3e7f9f4b5e181030ab7dce9d07d0d602cf6"
+    },
+    {
+      "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+      "bytes": 944,
+      "sha256": "ab1f856817c9218dda5946f1d853a80248803a6ec523d072c7bd6758e52ec45b"
+    },
+    {
+      "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+      "bytes": 2970,
+      "sha256": "e4771c7d4f72041def39140b80e1035db8027491a4f8899e01e8af19633c6bc8"
+    },
+    {
+      "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+      "bytes": 1143,
+      "sha256": "50e4d357008ada7307dddc9c7b8bcb5faacf82a987ad17ffce1d0479449464c9"
+    },
+    {
+      "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+      "bytes": 131,
+      "sha256": "79bb5ccefab87873c86d707238fd98c51cb28bfb3c9bd8e73a5f8e7757d0c97d"
+    },
+    {
+      "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+      "bytes": 4399,
+      "sha256": "568c8445c22ce40fdf2a7c70d3ce6c606529bf8f5c81d540487d61997aad552c"
+    },
+    {
+      "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+      "bytes": 925,
+      "sha256": "4d826e6d988617bb3478ed59a61271ed6f0122c95eb165fcbcc0bb539294b965"
+    },
+    {
+      "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+      "bytes": 2035,
+      "sha256": "6d18ab873050d62d64b524f6368c3a4b090ec2aeaa45a5db0239baa91f01ff16"
+    },
+    {
+      "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+      "bytes": 1089,
+      "sha256": "d5a2430d2be475d0c26f2dd137531ebb720297709626c6a3ed56812778fa0396"
+    },
+    {
+      "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+      "bytes": 131,
+      "sha256": "d4397ad88ef9fe838878f71e689d050634b7a575f6e419f4bdb37a61e5f0bb5d"
+    },
+    {
+      "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+      "bytes": 4418,
+      "sha256": "7a46c52ab1c322729301c2216dbfe5d288df950a16251d019009903cbecef702"
+    },
+    {
+      "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+      "bytes": 944,
+      "sha256": "ad12287a6159d54d0358b90520ec7881167f73e94135d4ea685b7b2acd85aa2a"
+    },
+    {
+      "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+      "bytes": 2962,
+      "sha256": "782414fcf5b0138db944657adcc9dacec2ebc0fdc60f30c3db63700d54d67745"
+    },
+    {
+      "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+      "bytes": 1143,
+      "sha256": "290895ef6aff596243d7868e3dc6e0e3de9f6269901225fe8e5e316d792d5ffd"
+    },
+    {
+      "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+      "bytes": 131,
+      "sha256": "fabbe9200ea859d063a3905295baaec12fd21272faf4527a95d45453f021e361"
+    },
+    {
+      "path": "definition.json",
+      "bytes": 3272,
+      "sha256": "0a79d0b477c88953e323a2d7445b5f413194946799bff15f8b7f4eac4b9530f2"
+    },
+    {
+      "path": "execution-start.json",
+      "bytes": 3221,
+      "sha256": "27a78b6efe8aceab127f9bf15dce97a15894ffc2c704448a4bc6a6ff00c367ed"
+    },
+    {
+      "path": "execution.json",
+      "bytes": 20201,
+      "sha256": "ebdc498e136986b7311d445e5f62192f5041f0f375acea1e2d63d62be88a17c3"
+    },
+    {
+      "path": "plan.json",
+      "bytes": 3933,
+      "sha256": "e336982d31a79ee5084c18a4ace70146266b288e449d6121ce0a4bd9189f06ce"
+    }
+  ],
+  "unchanged": true,
+  "regression": "Inspected actual full-python.json:48/48,10.883s,exit0; targeted3/3; audit0. Current production bytes match execution receipts. The only test-byte change after those checks is one removed final LF, verified by hashing current file plus LF to its original measured hash. No new C++ rebuild/test claim."
+}
