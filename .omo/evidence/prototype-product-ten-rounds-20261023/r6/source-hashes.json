@@ -1,0 +1,31 @@
+{
+  "candidate": "854ee422b494016b048168f330650538bef45293",
+  "tree": "82fbb2b424be8b7b5cca6753fdf3fb5891d2a938",
+  "command": "PYTHONDONTWRITEBYTECODE=1 C:/Python312/python.exe -c 'import hashlib,json; from pathlib import Path; files=[\"tools/design_study/comparison.py\",\"tools/design_study/comparison_types.py\",\"tools/design_study/cli.py\",\"tools/design_study/README.md\",\"tests/design_study/test_comparison.py\",\"build/ten-rounds-baseline/vehicle_cli.exe\",\".omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json\"]; base=Path(\".omo/evidence/prototype-product-ten-rounds-20261023/r6\"); names=(\"comparison-red.json\",\"comparison-green.json\",\"empty-groups-red.json\",\"implementer-comparison-definition.json\",\"implementer-failure-definition.json\",\"implementer-qa-intent.json\",\"implementer-frozen-inputs.json\",\"implementer-native-run.json\",\"implementer-native-run-after-parent.json\",\"implementer-native-failure-study.json\",\"implementer-compare.json\",\"implementer-empty-front.json\",\"implementer-native-oracle.json\",\"implementer-readonly-snapshots.json\",\"final-verification.json\",\"final-cli.json\"); files.extend((base/name).as_posix() for name in names); print(json.dumps({name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in files},sort_keys=True,indent=2))'",
+  "sha256": {
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json": "d491d1a92b2de5a861fa1d5d4d90ae8256de9b5ed5e2231e80999c91e13738f6",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/comparison-green.json": "1da03917e9ee3a586b6c7c0004624a773077df22f416da28bcce4d6b47bf16a6",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/comparison-red.json": "c185eaf636a23a9fb5351b0ccf8476b0f17620454b3b69e0723100eb67c7b066",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/empty-groups-red.json": "45f4e019cde6979055a66a1d6cc92fe773314876180f30bdcbd949fdee052e6a",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/final-cli.json": "5689cd581ab2fb85058b54d068b3643e6584453fe6811ce9731b6c356696b401",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/final-verification.json": "bfed0d3d7e5a9ee6e05877a1c8dc1636566e92e7ada6130afc028b7c4ae342d0",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-compare.json": "568b76c3d14458fce7582b94fa5807dc2c8993487cbcfb77f99b15ad2a7dd5de",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-comparison-definition.json": "a649fea368a7026cf86982fdd665887ff2b32f29967369464e1d6a43f03501f8",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-empty-front.json": "5c8a6acffc7ebbca3236cbda764c3c36252d31f3af2ba0ea4b79936cd26daa8e",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-failure-definition.json": "aff74e628c5f3fc790cb9b1b5ab6c09f745671deef8d64a9c44159dd6abd189b",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-frozen-inputs.json": "d7cd0c3fbdfc93e9c6b3d74035dc301c0f523d268c544c2e7ac5c9f7611d6dc7",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-native-failure-study.json": "4e4d9f0165f77f25d604ac29c2bb62add9ebbbee7df4ac220f8b8629f0b09616",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-native-oracle.json": "28d5b6c642b7a55d5f851f1b2c3ed2961d5c0670503a6afa14938e735529c91e",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-native-run-after-parent.json": "3fa7abbcfa3fef5fe1ac4c0f3a8b96b27fc5fda8c0e4d29defafd4ce39b338a1",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-native-run.json": "c2b08cec143d9bfc1cafd4b2babcc454a55828c955e5142429452a0ec9a99b2f",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-qa-intent.json": "cb6dbbd99c07ebbbb7738ad37e85a25dc0e2b6baafb364dc5a0fc2b788179300",
+    ".omo/evidence/prototype-product-ten-rounds-20261023/r6/implementer-readonly-snapshots.json": "d5a600ca184d8a373cb199a5c7433613c17236f634182cdf4fe3685136c29222",
+    "build/ten-rounds-baseline/vehicle_cli.exe": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d",
+    "tests/design_study/test_comparison.py": "dfe623d553bbd4801a8646de6d3717c65c5d4dc1d1be7a3b1314cfb36e0e478f",
+    "tools/design_study/README.md": "ed47b56e3d9c5bedc5a6521530a6df8dd4979ec7cdef9f49264cb872068447fc",
+    "tools/design_study/cli.py": "fd8bfcfc2a696e64d40d17f196ffa40c03a0312041e1bc9336fe14fa5dcea23d",
+    "tools/design_study/comparison.py": "823cc451430339db80c72627032d779086b52122799d6edc80b757b10a876c06",
+    "tools/design_study/comparison_types.py": "45668725ae9a5ae13cdc5be1aba5c09b3c66d1f2d5064dbf3c6e65f42fb23f03"
+  },
+  "product_sources_match_tested_bytes": true
+}

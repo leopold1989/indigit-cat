@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "candidate_id": "base",
+      "case_id": "25121870415fbdc17920815a7db8b34224772d41b60584fa4e67f988e565b320",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 4,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 0.0003,
+        "friction-coefficient": 0.9,
+        "initial-speed": 10.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.0001,
+        "throttle": 0.0,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "flat"
+    },
+    {
+      "candidate_id": "light",
+      "case_id": "d71d879821c0c759e5bac02c1bdd2533188fb0374cfaa0729769a8f30772e031",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 4,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 0.0003,
+        "friction-coefficient": 0.9,
+        "initial-speed": 10.0,
+        "mass-kg": 1400.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.0001,
+        "throttle": 0.0,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "flat"
+    }
+  ],
+  "estimated_invocations": 4,
+  "estimated_rows": 8,
+  "limits": {
+    "case_timeout_s": 10.0,
+    "max_cases": 2,
+    "max_csv_bytes": 1048576,
+    "max_disk_bytes": 16777216,
+    "max_invocations": 4,
+    "total_timeout_s": 40.0
+  },
+  "model": "extended",
+  "native_defaults_reference": {
+    "binding": "each case's model_version; unselected native options are not wrapper parameters",
+    "limitations": "extended air-density-kg-m3 is compatibility input; native ambient/altitude atmosphere replaces it",
+    "reference": "src/simulation.cpp; include/vehicle/extended.hpp; src/extended.cpp assumedExtendedDemo",
+    "source": "assumed"
+  },
+  "powertrain": "electric",
+  "schema": "longitudinal-design-plan-1",
+  "study_id": "r6_ev_no_feasible",
+  "study_identity": "6eea6cfba1c719dc6389130d56f0d4ae2f844e426e76dd542d10fc9eda74aa59"
+}

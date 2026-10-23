@@ -1,0 +1,11 @@
+{
+  "base": "2073e795a71b8aa7a63e7ce016fc2cef4c229c5a",
+  "purpose": "Pre-run assumed exercise for finite same-scenario Pareto behavior, not scientific thresholds or optimization claims",
+  "cases": 6,
+  "targets": "Flat final speed >=0; uphill final speed >=1000. Both required and frozen before native execution.",
+  "objective": "Maximize final_speed_mps within each scenario in the declared mass group.",
+  "independent_oracle": "Read actual complete CSV final speed by column; select every eligible candidate with maximum speed, retain exact ties. Independently derive feasibility from frozen per-scenario target. Do not invoke production dominance code for expected answer.",
+  "expected_behavior": "Identical light/light_twin inputs retain ties. Uphill all-target-fail yields empty front. All-scenario candidate aggregation is nonfeasible, but must not erase the feasible flat comparison.",
+  "negative": "A separate owned copy can withhold one flat CSV without changing original; missing candidate cannot enter a front.",
+  "declared_before_execution": true
+}

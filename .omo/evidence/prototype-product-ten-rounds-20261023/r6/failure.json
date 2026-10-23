@@ -1,0 +1,20 @@
+{
+  "candidate": "854ee422b494016b048168f330650538bef45293",
+  "result": "observed",
+  "evidence": [
+    "root-qa.json",
+    "root-missing-result.json",
+    "root-empty-result.json",
+    "comparison-red.json",
+    "empty-groups-red.json",
+    "final-verification.json"
+  ],
+  "observations": [
+    "Native execution complete but all required targets fail yields no_feasible_candidates and empty front.",
+    "Missing frontier-member CSV is explicitly excluded; surviving tied member remains front.",
+    "Bad input exit2 names actual definition.json path.",
+    "Unit/method/frame/row/hash/endpoint mismatch, missing/nonfinite metrics and incompatible groups rejected by targeted tests.",
+    "No objectives/no groups explicitly distinguish no ranking."
+  ],
+  "preparation_error": "First implementer native attempt had missing owned parent, output_io and no solver; preserved in implementer-native-run.json, not a product regression. Inputs unchanged before successful fresh execution."
+}

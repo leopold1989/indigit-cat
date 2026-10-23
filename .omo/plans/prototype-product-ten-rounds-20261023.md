@@ -110,9 +110,9 @@ R5 accepted interpretation: registered metric names freeze within-record reducti
 Files: comparison.py, tests/design_study/test_comparison.py; CLI.
 Interfaces: `compare --study DIR`; deterministic fronts per scenario/comparison group using frozen objective directions and compatible result identities.
 
-- [ ] RED five hand-authored points with dominated/trade-off/tied cases plus all-infeasible/unknown/incompatible units.
-- [ ] Implement finite-set dominance, stable IDs and exclusion reasons. No global-optimum claim and no mixed model/powertrain/time/energy boundaries.
-- [ ] Actual compare report is traceable to real study values; failure-only study has empty front. Review, commit `feat(study): compare feasible design tradeoffs`, push. Evidence r6/.
+- [x] RED five hand-authored points with dominated/trade-off/tied cases plus all-infeasible/unknown/incompatible units.
+- [x] Implement finite-set dominance, stable IDs and exclusion reasons. No global-optimum claim and no mixed model/powertrain/time/energy boundaries.
+- [x] Actual compare report is traceable to real study values; failure-only study has empty front. Review, commit `feat(study): compare feasible design tradeoffs`, push. Evidence r6/. Delivered854ee422;98Python/14targeted,12fresh native cases, root7fronts/24observations independently matched,4study trees unchanged. Same-family SPEC PASS/QUALITY Approved; science/cross-family gates unverified.
 
 ### Task 7: One-factor sensitivity and ranking stability
 

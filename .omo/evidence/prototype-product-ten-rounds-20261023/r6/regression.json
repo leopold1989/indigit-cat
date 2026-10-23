@@ -1,0 +1,27 @@
+{
+  "candidate": "854ee422b494016b048168f330650538bef45293",
+  "source_binding": "source-hashes.json and final-verification.json; root independently matched all5product hashes",
+  "targeted": {
+    "passed": 14,
+    "seconds": 3.871,
+    "exit": 0
+  },
+  "full_python": {
+    "passed": 98,
+    "seconds": 33.131,
+    "exit": 0
+  },
+  "ruff_exit": 0,
+  "audit": {
+    "files": 39,
+    "exit": 0
+  },
+  "native_regression": "12actual fresh native runs through current comparison pipeline:6root legacy and6implementer extended-EV coast. No new C++ compilation/CTest/native numerical replay.",
+  "readonly": "Four root-observed study trees remain byte/directory-identical; expected counts41/29/17/41files and7/5/3/7directories.",
+  "limits": [
+    "Maximum200cases/20groups/output-boundary load not executed.",
+    "Scientific/cross-family gates remain open.",
+    "Original extended StepExhaustion unresolved.",
+    "No basedpyright/JSON LSP or dedicated security scan run."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "candidate": "854ee422b494016b048168f330650538bef45293",
+  "tree": "82fbb2b424be8b7b5cca6753fdf3fb5891d2a938",
+  "result": "observed",
+  "evidence": [
+    "root-qa.json",
+    "root-native-oracle.json",
+    "root-mixed-result.json",
+    "root-happy-result.json",
+    "root-aggregate-result.json",
+    "final-cli.json"
+  ],
+  "native_cases": {
+    "root": 6,
+    "implementer": 6
+  },
+  "frontier_checks": 7,
+  "metric_observations": 24,
+  "present_values": 23,
+  "explicit_missing": 1,
+  "observations": [
+    "Exact light/light_twin ties retained; base dominated in flat root study.",
+    "All-scenario target aggregates false do not erase feasible flat comparison.",
+    "Actual EV same-scenario fronts match original CSV values and frozen directions.",
+    "Stable finite case IDs and excluded/dominated evidence preserved."
+  ],
+  "limitation": "EV coast wheel work constant0; not observed multiobjective tradeoff or global optimum.",
+  "scientific_validation": "unvalidated",
+  "independent_review": "not_independently_reviewed"
+}
