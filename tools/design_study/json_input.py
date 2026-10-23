@@ -28,7 +28,7 @@ def _pairs(values: list[tuple[str, JsonNode]]) -> Pairs:
     return Pairs(tuple(values))
 
 
-def _normalize(value: JsonNode, path: str) -> JsonValue:
+def _normalize(value: JsonNode, path: str, allow_empty_strings: bool) -> JsonValue:
     match value:
         case Pairs(values=items):
             result: JsonObject = {}
@@ -37,10 +37,10 @@ def _normalize(value: JsonNode, path: str) -> JsonValue:
                 child_path = f"{path}.{key}"
                 if key in result:
                     raise StudyError(ErrorCode.DUPLICATE, child_path, "duplicate object key")
-                result[key] = _normalize(child, child_path)
+                result[key] = _normalize(child, child_path, allow_empty_strings)
             return result
         case list() as items:
-            return [_normalize(child, f"{path}[{index}]") for index, child in enumerate(items)]
+            return [_normalize(child, f"{path}[{index}]", allow_empty_strings) for index, child in enumerate(items)]
         case bool() | None:
             return value
         case float() as number:
@@ -48,19 +48,21 @@ def _normalize(value: JsonNode, path: str) -> JsonValue:
                 raise StudyError(ErrorCode.DOMAIN, path, "finite JSON number required")
             return 0.0 if number == 0 else number
         case str() as string:
+            if allow_empty_strings and string == "":
+                return string
             return text(string, path, 4096)
         case unreachable:
             assert_never(unreachable)
 
 
-def read_json(path: Path) -> JsonValue:
+def read_json(path: Path, *, max_bytes: int = MAX_INPUT_BYTES, allow_empty_strings: bool = False) -> JsonValue:
     try:
         with path.open("rb") as stream:
-            data = stream.read(MAX_INPUT_BYTES + 1)
+            data = stream.read(max_bytes + 1)
     except OSError as error:
         raise StudyError(ErrorCode.IO, "$", str(error)) from error
-    if len(data) > MAX_INPUT_BYTES:
-        raise StudyError(ErrorCode.BUDGET, "$", "input exceeds 256 KiB")
+    if len(data) > max_bytes:
+        raise StudyError(ErrorCode.BUDGET, "$", "input exceeds 256 KiB" if max_bytes == MAX_INPUT_BYTES else f"metadata exceeds {max_bytes} bytes")
     try:
         content = data.decode("utf-8")
         depth, quoted, escaped = 0, False, False
@@ -84,7 +86,7 @@ def read_json(path: Path) -> JsonValue:
                                        parse_float=float, parse_constant=float)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise StudyError(ErrorCode.JSON, "$", str(error)) from error
-    return _normalize(decoded, "$")
+    return _normalize(decoded, "$", allow_empty_strings)
 
 
 def object_at(value: JsonValue, path: str) -> JsonObject:

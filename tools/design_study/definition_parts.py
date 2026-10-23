@@ -2,13 +2,10 @@ from typing import Final
 
 from .errors import ErrorCode, StudyError
 from .json_input import JsonValue, array, boolean, enum_value, fields, identifier, number, text
+from .metrics import METRIC_UNITS as METRICS
 from .parameters import OPTION_NAMES, ParameterContext, parse_parameters
 from .schema import ComparisonGroup, Direction, Identifier, Limits, Objective, Operator, Target, Variant
 
-METRICS: Final = (
-    ("final_time_s", "s"), ("final_position_m", "m"), ("final_speed_mps", "m/s"),
-    ("peak_speed_mps", "m/s"), ("peak_acceleration_mps2", "m/s^2"),
-)
 LIMIT_BOUNDS: Final = (
     ("max_cases", 400), ("max_invocations", 400), ("case_timeout_s", 120),
     ("total_timeout_s", 1800), ("max_csv_bytes", 67108864), ("max_disk_bytes", 2147483648),
@@ -88,7 +85,7 @@ def targets(raw: JsonValue, scenarios: tuple[Variant, ...]) -> tuple[Target, ...
 
 def objectives(raw: JsonValue) -> tuple[Objective, ...]:
     result: list[Objective] = []
-    for index, value in enumerate(array(raw, "$.objectives", len(METRICS))):
+    for index, value in enumerate(array(raw, "$.objectives", 5)):
         path = f"$.objectives[{index}]"
         record = fields(value, ("metric", "direction"), path)
         name = metric(record["metric"], path + ".metric")

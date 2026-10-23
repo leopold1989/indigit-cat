@@ -30,7 +30,7 @@ def plan_document(plan: StudyPlan) -> str:
 
 
 def main() -> int:
-    parser = ArgumentParser(description="Create, plan or execute a bounded local uncalibrated longitudinal study.", allow_abbrev=False)
+    parser = ArgumentParser(description="Create, plan, execute or verify a bounded local uncalibrated longitudinal study.", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("validate", "plan"):
         subcommand = commands.add_parser(command, allow_abbrev=False)
@@ -43,11 +43,31 @@ def main() -> int:
     run.add_argument("--solver", required=True, type=Path, help="explicit trusted native vehicle_cli executable")
     run.add_argument("--output", required=True, type=Path, help="new exclusive study directory")
     run.add_argument("--build-receipt", required=True, type=Path, help="vehicle-cli-build-receipt-1 operator evidence JSON")
+    inspect = commands.add_parser("inspect", allow_abbrev=False, help="read local evidence and native metrics without original build paths")
+    inspect.add_argument("--study", required=True, type=Path)
+    inspect.add_argument("--seal", action="store_true", help="explicitly publish a new content-addressed immutable index")
+    replay = commands.add_parser("replay", allow_abbrev=False, help="consume durable reserved native numerical replay slots")
+    replay.add_argument("--study", required=True, type=Path)
+    replay.add_argument("--solver", required=True, type=Path, help="explicit trusted vehicle_cli matching archived SHA256")
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "inspect":
+                from .integrity import inspect_study, seal_index
+                io_path = str(args.study)
+                result = inspect_study(args.study)
+                if args.seal:
+                    seal_index(args.study.resolve(), result)
+                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                return 0 if result.complete else 1
+            case "replay":
+                from .replay import replay_study
+                io_path = str(args.study)
+                result = replay_study(args.study, args.solver)
+                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                return 0 if result.state == "reproduced" else 1
             case "run":
                 from .execution import run_study
                 io_path = str(args.output)

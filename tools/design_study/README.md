@@ -1,9 +1,10 @@
-# 纵向设计研究：模板、计划与有界执行（R1–R3）
+# 纵向设计研究：有界执行、记录校验与数值重放（R1–R4）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
 不提供科学精度、燃油、SOC、续航或方案可行性结论。
-记录校验、replay、指标、目标判定、报告和研究包尚未实现。
+`inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
+目标判定、报告和研究包尚未实现。
 
 使用已核实 Python 3.12.6 标准库，不安装第三方包。从仓库根目录执行：
 
@@ -71,7 +72,7 @@ run 当前需要显式本地源码、原始构建证据和已核实 Git。未来
 运行前冻结完整定义/计划、run/replay 调用与墙钟预留，当前不产生额外敏感度调用。
 每例预留两次 native 调用；每次有效秒数为
 `min(case_timeout_s,total_timeout_s/(2*case_count))`，run 与未来 replay 各预留
-`case_count*有效秒数`，本轮不能消耗 replay 预留。输入定义有256 KiB 上限，
+`case_count*有效秒数`，`run` 不能消耗 replay 预留。输入定义有256 KiB 上限，
 日志每次总上限1 MiB（stdout/stderr 各半），另预留定义/计划/构建收据及每例诊断空间；
 不足以保留诊断的磁盘预算在创建输出前拒绝。最大 CSV 及研究目录字节数在10 ms轮询和
 进程退出后实测，越界即停止并保留失败前缀。这是检测后停止的字节预算，可能有写入超量，
@@ -98,6 +99,87 @@ replay 消费者必须在其新收据中扣减保留的次数与墙钟，不能�
 写盘完全不可用时最终收据可能无法发布，CLI 明确 output_io/exit1，已有 intent/部分文件保留。
 run 成功 stdout 含 completed/调用数/unvalidated，退出0；执行失败退出1，stderr 为
 `execution_failed` 并指向 execution.json；准入错误退出2。已有输出路径总是拒绝且不修改。
+
+## 本地记录校验与指标（REQ-039.4）
+
+```powershell
+C:/Python312/python.exe -m tools.design_study inspect --study 'study 中文 run'
+C:/Python312/python.exe -m tools.design_study inspect --study 'study 中文 run' --seal
+C:/Python312/python.exe -m tools.design_study replay --study 'study 中文 run' --solver build/ten-rounds-baseline/vehicle_cli.exe
+```
+
+`inspect` 默认纯读；可在移动后的只读研究树上调用，不读取旧 source_root、build_directory、
+工具或 solver 绝对路径，不重新认证原构建供应链。它重建定义/计划，检查执行身份、算例顺序、
+调用参数/环境一致性与预留预算，并核验研究内相对 CSV/manifest。拒绝路径穿越、链接/reparse
+点、重复 JSON key、未知 native 身份、重复/未知/改变的 manifest options、非有限/缺失数值、
+错列序/行数/时间网格/终点、配置前导注释不一致、CSV 字节数/hash 不符。
+只支持 legacy/extended 的 flat/constant-grade 四个明确布局，dynamic/mapped 不在范围内。
+`hash_matches` 与 `semantic_matches` 分列；刷新 hash 不等于结构/选项正确，更不等于数值复现。
+
+stdout 为 `longitudinal-design-index-1`（`record_types.StudyIndex`）；含定义、计划、execution、
+execution-start、构建收据的相对路径/大小/hash 和逐例记录、指标。`complete=true` 要求执行完成
+且所有记录完成。逐例状态为 complete/partial/missing/invalid。有效接受步前缀的指标标 partial；
+缺失/无效指标为 unknown/null，不用零填补。能力不提供则为 inapplicable/null；extended EV 的
+七个引擎/挡位列必须原样为空，伪造零会使记录 invalid。数值 reproduction 初始 not_checked，
+科学状态固定 unvalidated。inspect 完整退出0；不完整但可报告的索引退出1；元数据准入错误退出2。
+
+定义仍限256 KiB；执行、计划和索引等元数据每文件限16 MiB，native manifest 限1 MiB，
+每字符串最多4096字符、JSON嵌套最多16层。16 MiB 覆盖最多200例重复进程/允许环境回执，
+同时受冻结研究总磁盘预算约束；不继承定义的256 KiB小限额，也不解除大小限制。
+CSV 还受每例 max_csv_bytes、预计行数和64 KiB行长约束。每次读取重新校验，不接受调用者缓存
+索引绕过当前字节验证。`--seal` 才发布 `indexes/<index字节SHA256>.json`，xb+flush+fsync；
+相同内容可复用，已有不同内容绝不覆盖。seal_index 先验证传入索引仍新鲜。
+
+所有指标保留 case、native column、SI单位、last_sample/sample_maximum、零起始数据行号
+（初始化行为0）、记录终点和 CSV SHA256；最大值取样本最大值而非绝对峰值，首次并列为准。
+位置/速度/加速度在 flat 为 world_X，在 grade 为 road_tangent，其余为 scalar。
+
+| 指标 | 原生列 / 单位 | 能力与含义 |
+|---|---|---|
+| final_time_s | time_s / s | 最后样本 |
+| final_position_m | position_x_m 或 road_distance_m / m | 最后样本 |
+| final_speed_mps、peak_speed_mps | speed_x_m_s 或 speed_t_m_s / m/s | 最后样本 / 样本最大值 |
+| peak_acceleration_mps2 | acceleration_x_m_s2 或 acceleration_t_m_s2 / m/s^2 | 样本最大值 |
+| final_legacy_work_j | work_J / J | 仅legacy；接受的驱动功加正向气动功，不是燃油/电能 |
+| final_delivered_wheel_work_j | source_work_J / J | 仅extended；已交付车轮驱动功，不是燃油/电能 |
+| peak_legacy_mechanical_power_w | mechanical_W / W | 仅legacy，样本最大值 |
+| peak_delivered_wheel_power_w | wheel_source_W / W | 仅extended，样本最大值 |
+| final_engine_temperature_k | engine_K / K | 仅extended combustion，最后样本；extended EV为inapplicable |
+
+共享指标注册表允许定义目标引用这些名称；本轮不计算目标 pass/fail、可行性或前沿。
+
+## Durable replay 合同
+
+`replay_study(root, solver)` 返回 `replay_types.ReplayReceipt`，不改历史 execution.json、CSV
+或 native manifest。solver 必须为显式信任的 vehicle_cli[.exe]，SHA256与归档执行相同，
+可为安装目录同字节副本；不执行任何收据中的命令。它不重新读取旧构建绝对路径。
+环境只传 R3允许字段，每字段最多4096字符；TEMP/TMP/TMPDIR覆盖到自有 attempt/scratch，
+使原生重算临时 CSV 留在预算监测树。成功由 native 删除临时文件，wrapper只rmdir空scratch；
+非空/无法清理保留诊断，不能报告 reproduced。各 attempt result记录清理状态。
+
+每研究树 `replays/lock` 独占 mkdir，冲突或中断遗留锁拒绝新请求。启动前发布并 fsync
+`replays/attempts/0001/attempt.json`；该槽立即保守扣掉一次调用及完整有效秒数，未启动、
+失败、崩溃或没有 result.json 都不退还。每例最多一个槽；后续请求扫描所有槽，不因日志缺失
+或进程未启动而重试。每次请求另用剩余总墙钟截止时间限制启动与进程，不给每例重新领取总预算。
+run和replay各最多case_count次；不存在未记账的探测调用。存储/锁/不明目录状态 fail closed。
+不会自动删锁或恢复崩溃进程；即便操作者在确认无活跃进程后手动移除锁，合法旧marker仍计费。
+损坏/不完整marker拒绝继续，不据其推断可用额度。保证针对同一保留研究树，不是防管理员删账、
+复制研究目录或断电文件系统回滚的安全控制。
+
+新 immutable `result.json` 记录实际process、原生数值结果、绑定的execution/index/CSV/manifest
+hash、整槽扣账、输入未变检查；`receipt-<SHA256>.json` 汇总本次尝试和累计剩余额度。
+索引封存显式发生在 replay 工作流中；日志和scratch沿用R3 no-shell直接进程的检测后停止预算，
+另保守预留 `65536*(case_count+1)` 字节给回执，空间不足拒绝。不是恶意程序沙箱或硬磁盘配额。
+
+仅解析唯一完整原生 Replay 行；exit、hash/structure、rows、差值、原生1e-6阈值与 verdict
+必须一致，timeout/IO/资源失败不能被正向stdout覆盖。缺失/矛盾结果为unknown；真实数值差异为
+mismatch。极端差值inf以JSON null保留且仍为mismatch，不伪造有限数。整研究只有完整且本次所有
+算例均 reproduced 才为reproduced。replay stdout为完整回执：reproduced退出0，mismatch/unknown
+退出1，准入/预算错误退出2，存储错误退出1；已有marker和日志保留。不同请求已完成的结果不被
+暗中当作本次完整复现；不可恢复的旧尝试保持unknown。以上均不是科学验证或跨环境精度保证。
+
+本轮真实schema夹具来自独立R4 native输出。原始extended加速输入出现StepExhaustion，原因
+未建立、未修复；独立冻结的coast输入仅验证布局/EV空列与replay，不代表修好了该失败输入。
 平路 manifest 由原生程序省略零 road-grade；未来 replay 仅允许 `vehicle_cli --replay manifest`。
 
 ## 受控双动力模板
