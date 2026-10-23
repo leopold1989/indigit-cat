@@ -6,9 +6,9 @@
 
 首批并行结果（2026-10-23）：
 
-- 策略分支 `codex/parallel-implementation-policy-20261023` 已推送，最新提交 `0c69c45`；包含并行协议、模型路由和分派登记。
-- TASK-009 已由 `deepseek-v4-flash` 工作单元完成并推送 `codex/task009-parallel-20261023`，提交 `dc32868`。五份方法原件在 `core.autocrlf=true` 的隔离检出中逐字节、字节数和 SHA-256 均匹配，`git diff --check` 退出 0。
-- 原型计划任务 3 已由 `deepseek-v4-flash` 工作单元完成并推送 `codex/prototype-evd030-parallel-20261023`，提交 `496a573`。EVD-030 固定六项上游来源和许可边界；HolisticPowertrain 缺根项目许可、T3CO/FASTSim 版本不交叠均判 no-go；上游运行仍 NOT-RUN。
+- 策略分支 `codex/parallel-implementation-policy-20261023` 已推送，并已合并 main `e4438fa`；后续 `15e038d` 仅补充派发标签说明。包含并行协议、模型路由和分派登记。
+- TASK-009 已由 `deepseek-v4-flash` 工作单元完成，分支 `codex/task009-parallel-20261023` 的 `dc32868` 已合并 main `e4438fa`。五份方法原件在 `core.autocrlf=true` 的隔离检出中逐字节、字节数和 SHA-256 均匹配，`git diff --check` 退出 0。
+- 原型计划任务 3 已由 `deepseek-v4-flash` 工作单元完成，分支 `codex/prototype-evd030-parallel-20261023` 的 `496a573` 已合并 main `e4438fa`。EVD-030 固定六项上游来源和许可边界；HolisticPowertrain 缺根项目许可、T3CO/FASTSim 版本不交叠均判 no-go；上游运行仍 NOT-RUN。
 - TASK-007 只读分层报告见 `.omo/evidence/task007-readonly-test-analysis-20261023/report.md`；它观察到 `mcp-task007-clean` 工作树已有 16 个测试文件、41 行 gate 接线，后续不得再开第二个同范围写者，应基于该工作树的实际增量收口。
 - 当前剩余任务卡为 TASK-006（最终增量复核）、TASK-008（响应结算/负例与最终复核）、TASK-007（测试分层实现收口）；TASK-009 已完成。两份大计划仍各自受独立复核和工具链前置约束。
 
