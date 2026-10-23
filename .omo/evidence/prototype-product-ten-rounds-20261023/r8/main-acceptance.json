@@ -1,0 +1,2498 @@
+{
+  "started": "2026-10-23T19:04:26.641Z",
+  "cwd": "C:\\Users\\leiwu\\indigit-cat",
+  "candidate": "f26afe794b000d54954a320079ede4595b882935",
+  "tree": "c32b7f3f869302ceb41833ff0f1e952dcc21f3a1",
+  "originalProduct": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "originalEvidence": "f176efea46196434ff5093de5e7bc388f0560f2b",
+  "before": {
+    "rawFiles": 105,
+    "rawBytes": 306013281,
+    "rawPathSizeMtimeDigest": "4a7564e2a6ed2c4f38c3cf202bc2dddad7f59ea7cb598ec36ffd3e3cf7dc0f83",
+    "rawDigestScope": "Path, size and mtime inventory, not content hashing",
+    "mainEvd030": "e87e284646976eca12502722d39999815e0685586f6f691034a309fb46bd410d",
+    "taskEvd030": "fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb"
+  },
+  "sourceBindings": [
+    {
+      "path": "tests/design_study/test_report.py",
+      "originalBlobSha256": "e2874122bda5309ee307e16b98f1c2752786cea8648aa6615baddbc872bf2ec0",
+      "mergedBlobSha256": "e2874122bda5309ee307e16b98f1c2752786cea8648aa6615baddbc872bf2ec0",
+      "workingBytesSha256": "6a2352133f1a8b492c45004fda7cb0366ea20d332b90fbefe34d18a122642543",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tests/design_study/test_report_cli.py",
+      "originalBlobSha256": "915cbf721e401ef5c8d4b533c59f3457e1c54bc116c5f6f9d9a62e41c5f9dd3f",
+      "mergedBlobSha256": "915cbf721e401ef5c8d4b533c59f3457e1c54bc116c5f6f9d9a62e41c5f9dd3f",
+      "workingBytesSha256": "b57a91be93d80174e73ee062c23d0b452a4bbc4d6cc9b71a65734cf6b38d3fa5",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tests/design_study/test_report_html.py",
+      "originalBlobSha256": "55b690cb3270e84fe0ed7b73c470e93fb4abe271699357fa437aff0b13c93913",
+      "mergedBlobSha256": "55b690cb3270e84fe0ed7b73c470e93fb4abe271699357fa437aff0b13c93913",
+      "workingBytesSha256": "e209e6d48eda2550b3e949c6fa58a67f3c530d3190116d63099a8be48512ffaa",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tests/design_study/test_report_support.py",
+      "originalBlobSha256": "dd1d055de524aad2b380f13b2d3c194a0321acd6cfda0cf37b25ebd0329d33f0",
+      "mergedBlobSha256": "dd1d055de524aad2b380f13b2d3c194a0321acd6cfda0cf37b25ebd0329d33f0",
+      "workingBytesSha256": "c3c72d61572bfd99f38a2e486827ce8603f4ed335bd52e659998745300d1a4a2",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/DESIGN.md",
+      "originalBlobSha256": "831c4741756a17f7c8ad860f01730bdbbbd61dab30873eb1f99cdd5fa4da26fe",
+      "mergedBlobSha256": "831c4741756a17f7c8ad860f01730bdbbbd61dab30873eb1f99cdd5fa4da26fe",
+      "workingBytesSha256": "8f1df3b079b2b034f199cb7f3ecfc9f419421a25074dd47c304ceaa7ced09588",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/README.md",
+      "originalBlobSha256": "9267c0e9e2a54a7c636659522fcb19b0952625a91a946c779708d01169c05e54",
+      "mergedBlobSha256": "9267c0e9e2a54a7c636659522fcb19b0952625a91a946c779708d01169c05e54",
+      "workingBytesSha256": "a0b59096bf4f91ca2afb1f486b93bf8fd461112619295a52ede511f9b9276a3d",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/cli.py",
+      "originalBlobSha256": "cd899cf4313134c054755c9a2d5fb1175d461fa7d99a79f41c8d74ddc04a7bcf",
+      "mergedBlobSha256": "cd899cf4313134c054755c9a2d5fb1175d461fa7d99a79f41c8d74ddc04a7bcf",
+      "workingBytesSha256": "5ed64ec5d54dff3546ea5f713f5981a6cb538cd9cf48563e2b07cd06524743f8",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/report.py",
+      "originalBlobSha256": "bffbdc747b09f2a4e5b13ea106b9df5e5b1a596f1e30a9f33944afe012198f28",
+      "mergedBlobSha256": "bffbdc747b09f2a4e5b13ea106b9df5e5b1a596f1e30a9f33944afe012198f28",
+      "workingBytesSha256": "66ee301fc21cb6bec82881c54b8bef93438b65666f07928316efff52824f71e0",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/report_analysis.py",
+      "originalBlobSha256": "2206e30c3854c9b2ef5f62732cba23e854809861745520f9e65b9eceafdf1764",
+      "mergedBlobSha256": "2206e30c3854c9b2ef5f62732cba23e854809861745520f9e65b9eceafdf1764",
+      "workingBytesSha256": "e6b715f15bf494347ef13a804ff49307618252f3e223b2b98248fe87e58bb30f",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/report_primitives.py",
+      "originalBlobSha256": "1ce6b77502287d02920642795965d00de9213de08c7c4f2ea6c1517828e1d1e3",
+      "mergedBlobSha256": "1ce6b77502287d02920642795965d00de9213de08c7c4f2ea6c1517828e1d1e3",
+      "workingBytesSha256": "3f3f5c9d57db197495d1de5e19f1c716fd7f2a6e400442cf5020cdc15b7b8836",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/report_render.py",
+      "originalBlobSha256": "8267b8ac476899b9a43469a7b1c813c1ca106031104e3d02095ad6987c383e6a",
+      "mergedBlobSha256": "8267b8ac476899b9a43469a7b1c813c1ca106031104e3d02095ad6987c383e6a",
+      "workingBytesSha256": "25bc52854f7fdfb27497afd7a394d40eda6f0eb7abc62500a57bfae8abfbac96",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/report_sections.py",
+      "originalBlobSha256": "14076be5022184dec693a681cb6ce05cd105ea30ef4dcc189488cf6c5c13981c",
+      "mergedBlobSha256": "14076be5022184dec693a681cb6ce05cd105ea30ef4dcc189488cf6c5c13981c",
+      "workingBytesSha256": "4b741db8b189c75c6d0c862b3f637eea7428fad9bf3384a46304b3faf555861b",
+      "sameProductBlob": true
+    },
+    {
+      "path": "tools/design_study/report_style.py",
+      "originalBlobSha256": "475f9fd68f85c321d4df63363dcd6f2cde7cf62666ad609b189513c31949cfd6",
+      "mergedBlobSha256": "475f9fd68f85c321d4df63363dcd6f2cde7cf62666ad609b189513c31949cfd6",
+      "workingBytesSha256": "9697fcb9984de3768137991e692cb778959d4907fd1f624fcfdfcd6bb4c3a71b",
+      "sameProductBlob": true
+    }
+  ],
+  "artifactBindings": [
+    {
+      "path": "report/audit-owned-qa.mjs",
+      "matches": true
+    },
+    {
+      "path": "report/blocked-handoff.md",
+      "matches": true
+    },
+    {
+      "path": "report/browser-client-cleanup.json",
+      "matches": true
+    },
+    {
+      "path": "report/code-review.md",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/review-v4.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer malicious text/review.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native ev 中文/review-v4.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer native legacy 中文/review-v4.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer tampered native/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-blocked-report.md",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-blocked-wip.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-browser-red.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-cli-red.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-commit-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-component-green.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-component-red.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-final-bindings.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-final-bindings.py",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-final-v4-verification.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-final-verification.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-first-targeted.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-native-cli.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-native-driver.py",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-native-v4-driver.py",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-nav-width-red.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-primitive-assert.cjs",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-primitive-showcase-utf8-v3.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-primitive-showcase-utf8-v4.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-primitive-showcase.html",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-primitive-source 中文.csv",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-red-corrected-oracle.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-red.json",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-showcase-v4.py",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-showcase.py",
+      "matches": true
+    },
+    {
+      "path": "report/implementer-utf8-v3-generation.json",
+      "matches": true
+    },
+    {
+      "path": "report/original-raw-captures.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-browser-diagnostics.md",
+      "matches": true
+    },
+    {
+      "path": "report/owned-browser-qa.mjs",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v2/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v2/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v3/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v3/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v3/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/desktop-dark-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/desktop-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/desktop-light-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/desktop-light-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/keyboard-first-focus.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/large-text-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/phone-dark-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/phone-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/phone-horizontal-keyboard.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/phone-light-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/phone-light-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/phone-touch-disclosure.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/summary-focus.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/summary-open.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/wide-dark-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/wide-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/wide-light-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-primitives-v4/wide-light-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-comparison-v1/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-comparison-v1/desktop-dark-section-5-sensitivity.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-comparison-v1/desktop-light-section-4-comparison.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-comparison-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-comparison-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-qa.mjs",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/ev-desktop-1440-lineage-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/ev-desktop-1440-lineage.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/ev-iphone-14-lineage-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/ev-iphone-14-lineage.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/legacy-desktop-1440-lineage-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/legacy-desktop-1440-lineage.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/legacy-iphone-14-lineage-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/legacy-iphone-14-lineage.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/missing-desktop-1440-lineage-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/missing-desktop-1440-lineage.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/missing-iphone-14-lineage-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/missing-iphone-14-lineage.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-details-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-diagnostic-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-diagnostic-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-ev-v1/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-ev-v1/phone-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-ev-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-ev-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-0-status.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-1-definition.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-2-records.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-3-targets.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-4-comparison.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-5-sensitivity.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-section-6-sources.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/desktop-light-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/keyboard-first-focus.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/large-text-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-dark-end.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-dark-section-2-records.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-dark-section-4-comparison.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-dark-section-6-sources.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-horizontal-keyboard.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-light-section-1-definition.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-light-section-3-targets.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-light-section-5-sensitivity.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-light-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/phone-touch-disclosure.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/source-link-opened.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-legacy-v1/wide-dark-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-malicious-v1/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-malicious-v1/desktop-dark-section-1-definition.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-malicious-v1/phone-light-top.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-malicious-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-malicious-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-missing-v1/audit.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-missing-v1/desktop-light-section-5-sensitivity.png",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-missing-v1/receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/owned-report-missing-v1/snapshot.json",
+      "matches": true
+    },
+    {
+      "path": "report/primitive-visual-proof.md",
+      "matches": true
+    },
+    {
+      "path": "report/root-check-and-native.cjs",
+      "matches": true
+    },
+    {
+      "path": "report/root-malicious-input.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-malicious-native-run.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-preparation-cleanup.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-preparation-diagnostics.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-prepare.cjs",
+      "matches": true
+    },
+    {
+      "path": "report/root-primitive-utf8.html",
+      "matches": true
+    },
+    {
+      "path": "report/root-qa-intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-qa.md",
+      "matches": true
+    },
+    {
+      "path": "report/root-report-cli-qa.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-report-cli-qa.mjs",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5349c2421701da879542d7351fe907ad647a2e0995f32168adc1cbbe2eefd079/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/60a1628a806fd22c7b45aa283219bc9cc873bf618f000060fbb0b61da4178849/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/comparison/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/17048d9130fbbb68d00cb324035a9228b11664e0ffaba62aced378d87434f054/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/1e18d736cbbb242bf945e1475194cc5ede2a2f742dc7f997fe667dbb09c97e32/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/3f4d25e0a5c157af0da336a2ef2ab372a88a49438e257486b880a88cd3bf3300/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/58b83593f2a638c500825e07c0cc2771ab73f31b6b88b3344986c058518da247/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/5c3f2f02bc07a7767e84f2bfd758db63902cd99661552022697585124bdc639b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/cases/c08b4093729720ac701c178cb66e2c0ba6a2d73b9a7d74a6fb773134ad78b3ba/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/ev/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/legacy/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/326151df73b8b0940438b090042cf861e27517f513958bcb0616824cecd65f86/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/5cf09928bc564035249bd272b557b6a7d348e43648ce14ec983420b18bfaa235/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/dc726b9094647c5569361fda7c43b7d27cacd6e3d16507bbcb40662d1af75701/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/cases/f0ae11a989aa03399e227d86ae4ab471935629af9c19ef6ba0c4686d23869265/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/malicious/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.withheld",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/missing/review 中文.html",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/tampered/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/build-receipt.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/72f99e5b7ffecd17472b932157aab919143a1afdb888987fb51a8456f2d224d2/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/8b7dd1e6fca183b6e3a6e54ec00671bc6eb83457808242cdea33526888667d7f/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/933315e0f5674d4408ecef18a0c5b58d76417e07c8461139cfeadbaae3263570/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/b672f8c4484e7066ce6b644a02f99ad51b7c30f07d4ea3304b64e89914d93dd4/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/bc79b94eb5527af249c31685debfa7b7a0583313cd5d64b711cb430352b36689/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/intent.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/result.csv.manifest.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stderr.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/cases/e631c1c02cdc4b7656245623aee5ed3ffe06bf4b31d9f1f22c0814f6ee3de84b/stdout.log",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/definition.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/execution-start.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/execution.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copies/unknown-schema/plan.json",
+      "matches": true
+    },
+    {
+      "path": "report/root-windows-copy-hashes.json",
+      "matches": true
+    },
+    {
+      "path": "report/vessel-blocker.json",
+      "matches": true
+    },
+    {
+      "path": "report/vessel-capture.cjs",
+      "matches": true
+    },
+    {
+      "path": "report/vessel-primitives-v1/receipt.json",
+      "matches": true
+    }
+  ],
+  "limits": "Full design_study Python regression on merged main; no new native build/CTest, browser run or scientific/cross-family acceptance. Browser acceptance is bound to unchanged report artifacts and product blobs, not claimed rerun here. R9/R10 remain pending.",
+  "test": {
+    "executable": "C:/Python312/python.exe",
+    "args": [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/design_study",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "environmentOverrides": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONIOENCODING": "utf-8"
+    },
+    "exitCode": 0,
+    "signal": null,
+    "elapsedMs": 49920,
+    "stdout": "",
+    "stderr": "test_arbitrary_git_string_cannot_self_certify_source (test_build_receipt.BuildReceiptTests.test_arbitrary_git_string_cannot_self_certify_source) ... ok\r\ntest_explicit_source_root_is_independent_of_wrapper_location (test_build_receipt.BuildReceiptTests.test_explicit_source_root_is_independent_of_wrapper_location) ... ok\r\ntest_phase_result_association_rejects_before_output_or_solver (test_build_receipt.BuildReceiptTests.test_phase_result_association_rejects_before_output_or_solver) ... ok\r\ntest_all_infeasible_and_no_required_never_enter_front (test_comparison.ComparisonTests.test_all_infeasible_and_no_required_never_enter_front) ... ok\r\ntest_cli_happy_unknown_and_missing_input (test_comparison.ComparisonTests.test_cli_happy_unknown_and_missing_input) ... ok\r\ntest_current_record_reads_ignore_cached_fronts_and_are_read_only (test_comparison.ComparisonTests.test_current_record_reads_ignore_cached_fronts_and_are_read_only) ... ok\r\ntest_differing_actual_endpoint_model_schema_or_powertrain_reject_whole_group (test_comparison.ComparisonTests.test_differing_actual_endpoint_model_schema_or_powertrain_reject_whole_group) ... ok\r\ntest_hand_selected_five_points_keep_tradeoffs_and_exact_ties (test_comparison.ComparisonTests.test_hand_selected_five_points_keep_tradeoffs_and_exact_ties) ... ok\r\ntest_no_groups_is_explicit_and_definition_byte_change_during_inspection_rejects (test_comparison.ComparisonTests.test_no_groups_is_explicit_and_definition_byte_change_during_inspection_rejects) ... ok\r\ntest_no_objectives_empty_scope_and_failed_record_are_distinct (test_comparison.ComparisonTests.test_no_objectives_empty_scope_and_failed_record_are_distinct) ... ok\r\ntest_per_case_feasibility_not_all_scenario_candidate_aggregate_filters_points (test_comparison.ComparisonTests.test_per_case_feasibility_not_all_scenario_candidate_aggregate_filters_points) ... ok\r\ntest_permutation_changes_neither_front_nor_serialized_entries (test_comparison.ComparisonTests.test_permutation_changes_neither_front_nor_serialized_entries) ... ok\r\ntest_post_run_objective_edit_rejected (test_comparison.ComparisonTests.test_post_run_objective_edit_rejected) ... ok\r\ntest_real_archive_uses_declared_objective_and_same_snapshot_binding (test_comparison.ComparisonTests.test_real_archive_uses_declared_objective_and_same_snapshot_binding) ... ok\r\ntest_registry_units_reduction_frame_column_and_hash_not_first_point_oracle (test_comparison.ComparisonTests.test_registry_units_reduction_frame_column_and_hash_not_first_point_oracle) ... ok\r\ntest_scenario_mismatch_is_excluded_and_distinct_model_cannot_be_normalized (test_comparison.ComparisonTests.test_scenario_mismatch_is_excluded_and_distinct_model_cannot_be_normalized) ... ok\r\ntest_unknown_partial_inapplicable_nonfinite_and_missing_objectives_excluded (test_comparison.ComparisonTests.test_unknown_partial_inapplicable_nonfinite_and_missing_objectives_excluded) ... ok\r\ntest_bounded_identifiers_strings_and_collection_counts (test_definition.DefinitionTests.test_bounded_identifiers_strings_and_collection_counts) ... ok\r\ntest_core_errors_survive_exception_context_managers (test_definition.DefinitionTests.test_core_errors_survive_exception_context_managers) ... ok\r\ntest_extended_bounds_are_narrower_than_legacy (test_definition.DefinitionTests.test_extended_bounds_are_narrower_than_legacy) ... ok\r\ntest_four_cases_when_two_candidates_cross_two_scenarios (test_definition.DefinitionTests.test_four_cases_when_two_candidates_cross_two_scenarios) ... ok\r\ntest_grade_domain_and_range_endpoints_reject (test_definition.DefinitionTests.test_grade_domain_and_range_endpoints_reject) ... ok\r\ntest_identity_when_a_physical_input_changes (test_definition.DefinitionTests.test_identity_when_a_physical_input_changes) ... ok\r\ntest_identity_when_key_order_or_number_notation_changes (test_definition.DefinitionTests.test_identity_when_key_order_or_number_notation_changes) ... ok\r\ntest_json_syntax_duplicate_keys_nesting_and_size_reject (test_definition.DefinitionTests.test_json_syntax_duplicate_keys_nesting_and_size_reject) ... ok\r\ntest_labels_change_study_identity_but_preserve_case_inputs (test_definition.DefinitionTests.test_labels_change_study_identity_but_preserve_case_inputs) ... ok\r\ntest_limits_reserve_run_and_replay_and_cap_rows (test_definition.DefinitionTests.test_limits_reserve_run_and_replay_and_cap_rows) ... ok\r\ntest_missing_baseline_and_metadata_reject (test_definition.DefinitionTests.test_missing_baseline_and_metadata_reject) ... ok\r\ntest_native_row_boundary_includes_initialization (test_definition.DefinitionTests.test_native_row_boundary_includes_initialization) ... ok\r\ntest_override_collision_and_undeclared_difference_reject (test_definition.DefinitionTests.test_override_collision_and_undeclared_difference_reject) ... ok\r\ntest_public_core_freezes_nested_parameters_and_options (test_definition.DefinitionTests.test_public_core_freezes_nested_parameters_and_options) ... ok\r\ntest_required_parameter_failures_have_precise_paths (test_definition.DefinitionTests.test_required_parameter_failures_have_precise_paths) ... ok\r\ntest_target_metric_unit_and_reference_reject (test_definition.DefinitionTests.test_target_metric_unit_and_reference_reject) ... ok\r\ntest_unknown_fields_schema_and_duplicate_ids_reject (test_definition.DefinitionTests.test_unknown_fields_schema_and_duplicate_ids_reject) ... ok\r\ntest_unsupported_options_and_units_reject (test_definition.DefinitionTests.test_unsupported_options_and_units_reject) ... ok\r\ntest_budget_reserves_replay_calls_and_wall_time (test_execution.ExecutionTests.test_budget_reserves_replay_calls_and_wall_time) ... ok\r\ntest_build_receipt_shell_field_is_rejected_as_data (test_execution.ExecutionTests.test_build_receipt_shell_field_is_rejected_as_data) ... ok\r\ntest_cancelled_before_first_invocation_records_all_not_started (test_execution.ExecutionTests.test_cancelled_before_first_invocation_records_all_not_started) ... ok\r\ntest_existing_directory_sentinel_is_unchanged (test_execution.ExecutionTests.test_existing_directory_sentinel_is_unchanged) ... ok\r\ntest_explicit_cancellation_reaps_process (test_execution.ExecutionTests.test_explicit_cancellation_reaps_process) ... ok\r\ntest_fake_native_output_presence_is_not_replay_validation (test_execution.ExecutionTests.test_fake_native_output_presence_is_not_replay_validation) ... ok\r\ntest_fake_zero_exit_missing_manifest_is_failed (test_execution.ExecutionTests.test_fake_zero_exit_missing_manifest_is_failed) ... ok\r\ntest_fast_exit_still_checks_csv_and_disk_limits (test_execution.ExecutionTests.test_fast_exit_still_checks_csv_and_disk_limits) ... ok\r\ntest_log_flood_is_bounded_and_fails (test_execution.ExecutionTests.test_log_flood_is_bounded_and_fails) ... ok\r\ntest_log_storage_failure_never_overwrites_or_reports_success (test_execution.ExecutionTests.test_log_storage_failure_never_overwrites_or_reports_success) ... ok\r\ntest_missing_solver_never_creates_output (test_execution.ExecutionTests.test_missing_solver_never_creates_output) ... ok\r\ntest_nonzero_exit_preserves_partial_files_and_stderr (test_execution.ExecutionTests.test_nonzero_exit_preserves_partial_files_and_stderr) ... ok\r\ntest_shell_field_rejects_before_any_output (test_execution.ExecutionTests.test_shell_field_rejects_before_any_output) ... ok\r\ntest_slow_intent_storage_cannot_start_after_reserved_run_deadline (test_execution.ExecutionTests.test_slow_intent_storage_cannot_start_after_reserved_run_deadline) ... ok\r\ntest_timeout_reaps_exact_started_process (test_execution.ExecutionTests.test_timeout_reaps_exact_started_process) ... ok\r\ntest_all_native_contracts_and_metrics_keep_columns_rows_and_units (test_records.RecordTests.test_all_native_contracts_and_metrics_keep_columns_rows_and_units) ... ok\r\ntest_csv_byte_tamper_is_invalid_not_a_default_metric (test_records.RecordTests.test_csv_byte_tamper_is_invalid_not_a_default_metric) ... ok\r\ntest_ev_engine_zero_is_rejected_instead_of_marked_available (test_records.RecordTests.test_ev_engine_zero_is_rejected_instead_of_marked_available) ... ok\r\ntest_execution_paths_must_stay_in_owned_relative_case_tree (test_records.RecordTests.test_execution_paths_must_stay_in_owned_relative_case_tree) ... ok\r\ntest_failed_execution_never_becomes_a_complete_study (test_records.RecordTests.test_failed_execution_never_becomes_a_complete_study) ... ok\r\ntest_inspect_does_not_dereference_source_or_solver_paths (test_records.RecordTests.test_inspect_does_not_dereference_source_or_solver_paths) ... ok\r\ntest_metadata_has_separate_bounded_limit_and_definition_keeps_256k (test_records.RecordTests.test_metadata_has_separate_bounded_limit_and_definition_keeps_256k) ... ok\r\ntest_missing_and_accepted_partial_do_not_become_complete (test_records.RecordTests.test_missing_and_accepted_partial_do_not_become_complete) ... ok\r\ntest_refreshed_hash_cannot_change_native_coordinate_frame (test_records.RecordTests.test_refreshed_hash_cannot_change_native_coordinate_frame) ... ok\r\ntest_refreshed_hash_does_not_hide_missing_cells_or_short_endpoint (test_records.RecordTests.test_refreshed_hash_does_not_hide_missing_cells_or_short_endpoint) ... ok\r\ntest_sealing_is_explicit_immutable_and_rejects_stale_index (test_records.RecordTests.test_sealing_is_explicit_immutable_and_rejects_stale_index) ... ok\r\ntest_semantic_failure_retains_matching_bytehash (test_records.RecordTests.test_semantic_failure_retains_matching_bytehash) ... ok\r\ntest_unknown_identity_duplicate_options_and_changed_defaults_reject (test_records.RecordTests.test_unknown_identity_duplicate_options_and_changed_defaults_reject) ... ok\r\ntest_crashed_attempt_is_not_refunded_or_retried (test_replay.ReplayTests.test_crashed_attempt_is_not_refunded_or_retried) ... ok\r\ntest_durable_markers_charge_full_slots_and_prevent_repeat (test_replay.ReplayTests.test_durable_markers_charge_full_slots_and_prevent_repeat) ... ok\r\ntest_incomplete_attempt_stays_charged_even_after_operator_removes_lock (test_replay.ReplayTests.test_incomplete_attempt_stays_charged_even_after_operator_removes_lock) ... ok\r\ntest_native_stdout_parser_distinguishes_reproduction_mismatch_and_unknown (test_replay.ReplayTests.test_native_stdout_parser_distinguishes_reproduction_mismatch_and_unknown) ... ok\r\ntest_process_failure_cannot_be_overruled_by_positive_stdout (test_replay.ReplayTests.test_process_failure_cannot_be_overruled_by_positive_stdout) ... ok\r\ntest_result_storage_failure_retains_marker_lock_and_never_reports_success (test_replay.ReplayTests.test_result_storage_failure_retains_marker_lock_and_never_reports_success) ... ok\r\ntest_slow_marker_publication_does_not_launch_after_request_deadline (test_replay.ReplayTests.test_slow_marker_publication_does_not_launch_after_request_deadline) ... ok\r\ntest_wrong_binary_concurrent_lock_and_marker_io_failure_never_spawn (test_replay.ReplayTests.test_wrong_binary_concurrent_lock_and_marker_io_failure_never_spawn) ... ok\r\ntest_destination_created_after_admission_is_preserved (test_report.ReportPublicationTests.test_destination_created_after_admission_is_preserved) ... ok\r\ntest_existing_destination_is_never_overwritten (test_report.ReportPublicationTests.test_existing_destination_is_never_overwritten) ... ok\r\ntest_existing_directory_is_rejected_without_changes (test_report.ReportPublicationTests.test_existing_directory_is_rejected_without_changes) ... ok\r\ntest_invalid_output_locations_leave_study_unchanged (test_report.ReportPublicationTests.test_invalid_output_locations_leave_study_unchanged) ... ok\r\ntest_new_direct_child_html_preserves_sources_and_reports_actual_artifact (test_report.ReportPublicationTests.test_new_direct_child_html_preserves_sources_and_reports_actual_artifact) ... ok\r\ntest_oversize_html_rejected_before_creation (test_report.ReportPublicationTests.test_oversize_html_rejected_before_creation) ... ok\r\ntest_reparse_output_is_rejected_before_existing_file_handling (test_report.ReportPublicationTests.test_reparse_output_is_rejected_before_existing_file_handling) ... ok\r\ntest_report_counts_against_frozen_disk_budget (test_report.ReportPublicationTests.test_report_counts_against_frozen_disk_budget) ... ok\r\ntest_source_change_during_render_rejects_publication (test_report.ReportPublicationTests.test_source_change_during_render_rejects_publication) ... ok\r\ntest_sync_failure_cleans_only_new_partial_output (test_report.ReportPublicationTests.test_sync_failure_cleans_only_new_partial_output) ... ok\r\ntest_tampered_csv_cannot_publish_html (test_report.ReportPublicationTests.test_tampered_csv_cannot_publish_html) ... ok\r\ntest_unknown_result_schema_cannot_publish_html (test_report.ReportPublicationTests.test_unknown_result_schema_cannot_publish_html) ... ok\r\ntest_report_cli_missing_record_can_generate_without_claiming_integrity (test_report_cli.ReportCliTests.test_report_cli_missing_record_can_generate_without_claiming_integrity) ... ok\r\ntest_report_cli_overwrite_returns_nonzero_preserving_user_bytes (test_report_cli.ReportCliTests.test_report_cli_overwrite_returns_nonzero_preserving_user_bytes) ... ok\r\ntest_report_cli_publishes_new_artifact_receipt (test_report_cli.ReportCliTests.test_report_cli_publishes_new_artifact_receipt) ... ok\r\ntest_report_cli_tamper_returns_input_error_without_output (test_report_cli.ReportCliTests.test_report_cli_tamper_returns_input_error_without_output) ... ok\r\ntest_source_anchor_activates_hit_target_primitive_outside_navigation (test_report_html.ArtifactPrimitiveTests.test_source_anchor_activates_hit_target_primitive_outside_navigation) ... ok\r\ntest_accepted_partial_prefix_remains_partial_and_unknown (test_report_html.ReportHtmlTests.test_accepted_partial_prefix_remains_partial_and_unknown) ... ok\r\ntest_all_sensitivity_declarations_and_actual_baselines_are_rendered (test_report_html.ReportHtmlTests.test_all_sensitivity_declarations_and_actual_baselines_are_rendered) ... ok\r\ntest_artifact_links_encode_spaces_unicode_and_scheme_characters (test_report_html.ReportHtmlTests.test_artifact_links_encode_spaces_unicode_and_scheme_characters) ... ok\r\ntest_artifact_links_reject_traversal_absolute_and_remote_paths (test_report_html.ReportHtmlTests.test_artifact_links_reject_traversal_absolute_and_remote_paths) ... ok\r\ntest_ev_engine_metrics_show_inapplicable_not_zero (test_report_html.ReportHtmlTests.test_ev_engine_metrics_show_inapplicable_not_zero) ... ok\r\ntest_external_text_remains_inert_and_only_local_artifacts_linked (test_report_html.ReportHtmlTests.test_external_text_remains_inert_and_only_local_artifacts_linked) ... ok\r\ntest_failed_and_inapplicable_required_targets_do_not_promote_science (test_report_html.ReportHtmlTests.test_failed_and_inapplicable_required_targets_do_not_promote_science) ... ok\r\ntest_missing_sources_and_absent_declarations_remain_explicit (test_report_html.ReportHtmlTests.test_missing_sources_and_absent_declarations_remain_explicit) ... ok\r\ntest_native_metric_lineage_and_separate_statuses_are_visible (test_report_html.ReportHtmlTests.test_native_metric_lineage_and_separate_statuses_are_visible) ... ok\r\ntest_absent_declarations_are_explicit_and_not_feasible_by_default (test_report_snapshot.ReportSnapshotTests.test_absent_declarations_are_explicit_and_not_feasible_by_default) ... ok\r\ntest_accepted_partial_prefix_is_described_but_not_front_input (test_report_snapshot.ReportSnapshotTests.test_accepted_partial_prefix_is_described_but_not_front_input) ... ok\r\ntest_cached_sections_ignored_and_archive_unchanged (test_report_snapshot.ReportSnapshotTests.test_cached_sections_ignored_and_archive_unchanged) ... ok\r\ntest_complete_native_archive_sections_share_metric_objects_and_bindings (test_report_snapshot.ReportSnapshotTests.test_complete_native_archive_sections_share_metric_objects_and_bindings) ... ok\r\ntest_ev_capability_remains_inapplicable_and_snapshot_size_is_bounded (test_report_snapshot.ReportSnapshotTests.test_ev_capability_remains_inapplicable_and_snapshot_size_is_bounded) ... ok\r\ntest_every_declared_sensitivity_uses_the_same_native_metric_set (test_report_snapshot.ReportSnapshotTests.test_every_declared_sensitivity_uses_the_same_native_metric_set) ... ok\r\ntest_hash_tamper_unknown_schema_and_refreshed_hash_semantic_tamper_reject (test_report_snapshot.ReportSnapshotTests.test_hash_tamper_unknown_schema_and_refreshed_hash_semantic_tamper_reject) ... ok\r\ntest_missing_and_failed_records_stay_explicit_without_promoting_targets (test_report_snapshot.ReportSnapshotTests.test_missing_and_failed_records_stay_explicit_without_promoting_targets) ... ok\r\ntest_opaque_external_provenance_stays_text_and_never_requires_original_paths (test_report_snapshot.ReportSnapshotTests.test_opaque_external_provenance_stays_text_and_never_requires_original_paths) ... ok\r\ntest_source_changes_after_section_computation_reject_not_mix_snapshots (test_report_snapshot.ReportSnapshotTests.test_source_changes_after_section_computation_reject_not_mix_snapshots) ... ok\r\ntest_actual_baselines_unequal_deltas_units_and_metric_lineage (test_sensitivity.SensitivityTests.test_actual_baselines_unequal_deltas_units_and_metric_lineage) ... ok\r\ntest_cli_help_and_missing_definition (test_sensitivity.SensitivityTests.test_cli_help_and_missing_definition) ... ok\r\ntest_exact_recorded_ties_have_no_invented_noise_threshold (test_sensitivity.SensitivityTests.test_exact_recorded_ties_have_no_invented_noise_threshold) ... ok\r\ntest_finite_difference_overflow_and_tiny_nonzero_quotient_overflow_explicit (test_sensitivity.SensitivityTests.test_finite_difference_overflow_and_tiny_nonzero_quotient_overflow_explicit) ... ok\r\ntest_matched_families_cross_and_front_membership_maps_to_family_ids (test_sensitivity.SensitivityTests.test_matched_families_cross_and_front_membership_maps_to_family_ids) ... ok\r\ntest_metric_need_not_be_target_metric (test_sensitivity.SensitivityTests.test_metric_need_not_be_target_metric) ... ok\r\ntest_missing_direction_and_incompatible_endpoint_are_undetermined (test_sensitivity.SensitivityTests.test_missing_direction_and_incompatible_endpoint_are_undetermined) ... ok\r\ntest_nonfeasible_complete_points_keep_responses_but_cannot_claim_matched_ranking (test_sensitivity.SensitivityTests.test_nonfeasible_complete_points_keep_responses_but_cannot_claim_matched_ranking) ... ok\r\ntest_nonmonotone_single_response_is_not_a_family_rank_reversal (test_sensitivity.SensitivityTests.test_nonmonotone_single_response_is_not_a_family_rank_reversal) ... ok\r\ntest_opposite_orders_in_different_scenarios_are_not_a_reversal (test_sensitivity.SensitivityTests.test_opposite_orders_in_different_scenarios_are_not_a_reversal) ... ok\r\ntest_selection_requires_unique_frozen_declaration_not_post_run_relationships (test_sensitivity.SensitivityTests.test_selection_requires_unique_frozen_declaration_not_post_run_relationships) ... ok\r\ntest_tie_transition_is_not_claimed_unchanged_or_a_strict_reversal (test_sensitivity.SensitivityTests.test_tie_transition_is_not_claimed_unchanged_or_a_strict_reversal) ... ok\r\ntest_zero_perturbation_and_failed_missing_or_partial_points_never_trusted_slopes (test_sensitivity.SensitivityTests.test_zero_perturbation_and_failed_missing_or_partial_points_never_trusted_slopes) ... ok\r\ntest_domain_and_budget_rejection_before_execution (test_sensitivity_definition.SensitivityDefinitionTests.test_domain_and_budget_rejection_before_execution) ... ok\r\ntest_explicit_baseline_and_complete_family_mapping_frozen_in_identity (test_sensitivity_definition.SensitivityDefinitionTests.test_explicit_baseline_and_complete_family_mapping_frozen_in_identity) ... ok\r\ntest_legacy_canonical_content_and_identity_have_no_injected_default (test_sensitivity_definition.SensitivityDefinitionTests.test_legacy_canonical_content_and_identity_have_no_injected_default) ... ok\r\ntest_one_factor_invariance_checked_after_scenario_expansion (test_sensitivity_definition.SensitivityDefinitionTests.test_one_factor_invariance_checked_after_scenario_expansion) ... ok\r\ntest_unknown_duplicate_missing_and_incomplete_mappings_reject (test_sensitivity_definition.SensitivityDefinitionTests.test_unknown_duplicate_missing_and_incomplete_mappings_reject) ... ok\r\ntest_zero_actual_perturbation_is_preserved_not_silently_adjusted (test_sensitivity_definition.SensitivityDefinitionTests.test_zero_actual_perturbation_is_preserved_not_silently_adjusted) ... ok\r\ntest_cli_emits_machine_readable_feasible_report (test_targets.TargetTests.test_cli_emits_machine_readable_feasible_report) ... ok\r\ntest_cli_missing_definition_diagnostic_names_actual_input (test_targets.TargetTests.test_cli_missing_definition_diagnostic_names_actual_input) ... ok\r\ntest_cli_returns_nonzero_for_mixed_known_and_unknown_required_results (test_targets.TargetTests.test_cli_returns_nonzero_for_mixed_known_and_unknown_required_results) ... ok\r\ntest_ev_engine_capability_inapplicable_cannot_satisfy_required_target (test_targets.TargetTests.test_ev_engine_capability_inapplicable_cannot_satisfy_required_target) ... ok\r\ntest_evaluate_reads_current_records_ignores_cache_and_is_read_only (test_targets.TargetTests.test_evaluate_reads_current_records_ignores_cache_and_is_read_only) ... ok\r\ntest_evaluation_separates_integrity_reproduction_and_science (test_targets.TargetTests.test_evaluation_separates_integrity_reproduction_and_science) ... ok\r\ntest_exact_inclusive_operators_and_failed_threshold (test_targets.TargetTests.test_exact_inclusive_operators_and_failed_threshold) ... ok\r\ntest_fixed_reductions_and_native_metric_lineage_are_expanded (test_targets.TargetTests.test_fixed_reductions_and_native_metric_lineage_are_expanded) ... ok\r\ntest_missing_partial_failed_and_invalid_records_remain_unknown (test_targets.TargetTests.test_missing_partial_failed_and_invalid_records_remain_unknown) ... ok\r\ntest_no_targets_and_optional_only_are_not_assessed (test_targets.TargetTests.test_no_targets_and_optional_only_are_not_assessed) ... ok\r\ntest_optional_failure_does_not_override_explicit_required_pass (test_targets.TargetTests.test_optional_failure_does_not_override_explicit_required_pass) ... ok\r\ntest_optional_only_candidate_never_becomes_vacuously_feasible (test_targets.TargetTests.test_optional_only_candidate_never_becomes_vacuously_feasible) ... ok\r\ntest_post_execution_target_edit_and_exact_unit_mismatch_reject (test_targets.TargetTests.test_post_execution_target_edit_and_exact_unit_mismatch_reject) ... ok\r\ntest_scenario_verdicts_are_separate_and_candidate_scope_is_explicit (test_targets.TargetTests.test_scenario_verdicts_are_separate_and_candidate_scope_is_explicit) ... ok\r\ntest_unassessed_scenario_blocks_full_candidate_feasibility (test_targets.TargetTests.test_unassessed_scenario_blocks_full_candidate_feasibility) ... ok\r\ntest_all_templates_expand_controlled_candidates_and_scenarios (test_templates.TemplateTests.test_all_templates_expand_controlled_candidates_and_scenarios) ... ok\r\ntest_declared_double_variation_is_admitted (test_templates.TemplateTests.test_declared_double_variation_is_admitted) ... ok\r\ntest_duplicate_candidate_scenario_override_rejects (test_templates.TemplateTests.test_duplicate_candidate_scenario_override_rejects) ... ok\r\ntest_duplicate_json_override_key_rejects (test_templates.TemplateTests.test_duplicate_json_override_key_rejects) ... ok\r\ntest_existing_output_rejects_without_changing_bytes (test_templates.TemplateTests.test_existing_output_rejects_without_changing_bytes) ... ok\r\ntest_incompatible_powertrain_rejects (test_templates.TemplateTests.test_incompatible_powertrain_rejects) ... ok\r\ntest_label_changes_preserve_plan_options_and_case_identity (test_templates.TemplateTests.test_label_changes_preserve_plan_options_and_case_identity) ... ok\r\ntest_missing_input_reports_actual_input_path (test_templates.TemplateTests.test_missing_input_reports_actual_input_path) ... ok\r\ntest_missing_output_parent_reports_file_failure (test_templates.TemplateTests.test_missing_output_parent_reports_file_failure) ... ok\r\ntest_template_source_identity_mismatch_rejects_before_creation (test_templates.TemplateTests.test_template_source_identity_mismatch_rejects_before_creation) ... ok\r\ntest_undeclared_second_variation_rejects (test_templates.TemplateTests.test_undeclared_second_variation_rejects) ... ok\r\ntest_unknown_template_rejects_before_output_creation (test_templates.TemplateTests.test_unknown_template_rejects_before_output_creation) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 153 tests in 49.627s\r\n\r\nOK\r\n",
+    "spawnError": null
+  },
+  "after": {
+    "rawFiles": 105,
+    "rawBytes": 306013281,
+    "rawPathSizeMtimeDigest": "4a7564e2a6ed2c4f38c3cf202bc2dddad7f59ea7cb598ec36ffd3e3cf7dc0f83",
+    "rawDigestScope": "Path, size and mtime inventory, not content hashing",
+    "mainEvd030": "e87e284646976eca12502722d39999815e0685586f6f691034a309fb46bd410d",
+    "taskEvd030": "fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb"
+  },
+  "preserved": true,
+  "passed": true,
+  "finished": "2026-10-23T19:05:17.962Z"
+}

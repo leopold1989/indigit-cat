@@ -9,3 +9,7 @@ Start with [root manual QA](report/root-qa.md), [supplementary engineering revie
 Final browser receipts cover five scenario matrices with63 captures/159 computed checks each. Those repeated matrices are not795 independent unit tests. Manual inspection was representative section/interaction coverage, not exhaustive pixel tiling. Chromium phone/DPR/touch emulation does not establish physical iPhone/Safari support. Real zoom, screen readers, print/PDF and Lighthouse were not run.
 
 Earlier diagnostics remain historical; only the final v4 primitives and final report matrices support the current interface verdict. The historical handoff parent typo is corrected in root-qa.md without rewriting its original evidence. Software/interface acceptance does not change `UNVALIDATED`, `not_independently_reviewed` or `not_assessed`. R9/R10 remain separate open work.
+
+## Verified main integration
+
+The normal merge `f26afe794b000d54954a320079ede4595b882935` was pushed and its remote SHA verified. [Merged-main acceptance](main-acceptance.json) records a fresh153/153 Python run,13 unchanged product Git blobs and588 unchanged published report artifacts. [Integration delivery](main-integration-delivery.json) records the exact merge/tree, preservation scope and normal G010 completion. Browser actions were not rerun after this source/evidence identity check. Native build/CTest/format and R9/R10 remain outside this interface handoff.

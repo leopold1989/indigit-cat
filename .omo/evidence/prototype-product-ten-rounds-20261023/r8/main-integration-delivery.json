@@ -1,0 +1,33 @@
+{
+  "main_before": "135108393883887306d4572b56b8b63f576daa2c",
+  "product": "2812e194c20cc85b342b8b2474f5cd6f07e32aa0",
+  "evidence": "f176efea46196434ff5093de5e7bc388f0560f2b",
+  "verified_main_merge": "f26afe794b000d54954a320079ede4595b882935",
+  "verified_main_tree": "c32b7f3f869302ceb41833ff0f1e952dcc21f3a1",
+  "acceptance": {
+    "path": "main-acceptance.json",
+    "sha256": "a27dbf006a3d33bbc4bedf90327d5337394ae4775dd983c292909c649fbd7245",
+    "observed": "153/153 Python tests,49.627s,exit0;13 original product Git blobs identical;588 published report artifacts byte/hash identical; both EVD-030 versions and105 raw files/306013281bytes preserved by the recorded checks."
+  },
+  "push": {
+    "command": "git push origin main && git ls-remote origin refs/heads/main",
+    "exitCode": 0,
+    "stdout": "f26afe794b000d54954a320079ede4595b882935\trefs/heads/main\n",
+    "stderr": "To https://github.com/leopold1989/indigit-cat\n   1351083..f26afe7  main -> main\n"
+  },
+  "loop": {
+    "session_id": "01a15c4f-92a8-7591-8630-41039aa40b62",
+    "goal": "G010",
+    "status": "complete",
+    "criteria": "C001-C003 pass, recorded through the normal CLI",
+    "authority": "C001 revised through normal steering for the user's explicitly authorized alternative browser; no real-surface acceptance requirement relaxed.",
+    "advance": false,
+    "remaining": "R9 and R10 pending; this handoff completes the latest interface-acceptance request, not the entire ten-round objective. Native driver status was not manually changed."
+  },
+  "scope": "Verified R8 product and evidence integrated with current main without conflicts. This receipt will be published in a documentation-only checkpoint after the tested merge; it does not claim that later receipt commit was separately tested.",
+  "scientific": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "commercial": "not_assessed",
+  "not_run": ["new native build/CTest/format gate", "physical Safari/iPhone", "screen reader", "print/PDF", "Lighthouse", "actual browser zoom", "fresh browser actions after merge"],
+  "retained": "Task branch/worktree and untracked EVD-030 draft remain for later work; Mean Results excluded from Git. No previous denied cleanup path or old Vessel blank tab was retried."
+}
