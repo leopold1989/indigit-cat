@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import NewType
 
+from .sensitivity_schema import SensitivityDeclaration
+
 Identifier = NewType("Identifier", str)
 ContentHash = NewType("ContentHash", str)
 
@@ -103,6 +105,7 @@ class StudyDefinition:
     limits: Limits
     canonical_json: str
     study_identity: ContentHash
+    sensitivities: tuple[SensitivityDeclaration, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

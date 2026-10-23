@@ -1,4 +1,4 @@
-# 纵向设计研究：有界执行、显式目标与有限前沿（R1–R6）
+# 纵向设计研究：有界执行、有限前沿与敏感度（R1–R7）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
@@ -6,7 +6,8 @@
 `inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
 `evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
 `compare` 在声明组/工况内计算满足显式工程目标的有限样本前沿。
-敏感度、审阅报告和研究包尚未实现。
+`sensitivity` 分析事前冻结的单因素匹配家族，不产生额外调用。
+审阅报告和研究包尚未实现。
 
 使用已核实 Python 3.12.6 标准库，不安装第三方包。从仓库根目录执行：
 
@@ -282,6 +283,69 @@ record_integrity_complete、execution_status、numerical_reproduction与scientif
 工程比较，不是全局最优、制造可行性、实车预测或科学验收。内部compare_points仅消费可信
 typed快照，不是可绕过归档验证的外部结果导入API。
 
+## 单因素敏感度与匹配排序（REQ-039.7）
+
+```powershell
+C:/Python312/python.exe -m tools.design_study validate --input tests/design_study/fixtures/sensitivity.json
+C:/Python312/python.exe -m tools.design_study sensitivity --study 'study 中文 run' --group designs --parameter mass-kg --metric final_speed_mps
+```
+
+该命令要求研究在run前包含可选顶层`sensitivities`，完整教学定义见
+[sensitivity.json](../../tests/design_study/fixtures/sensitivity.json)。声明格式如下：
+
+```json
+{"sensitivities":[{"id":"mass_speed","group_id":"designs","parameter":"mass-kg","metric":"final_speed_mps","baseline_level":"baseline","levels":["low","baseline","high"],"families":[{"id":"a","candidates":{"low":"a_low","baseline":"a_base","high":"a_high"}},{"id":"b","candidates":{"low":"b_low","baseline":"b_base","high":"b_high"}}]}]}
+```
+
+每个声明最多20个levels/families，全部映射总量仍被比较组最多20候选及既有case预算约束；
+最多20声明。levels至少2项、ID唯一且包含显式baseline_level；每family完整映射所有level，
+每个组内候选恰映射一次，不许重复、未知、缺baseline/level或额外字段。
+parameter必须是组varied_parameters中已支持的参数，metric引用完整既有registry。
+`make_plan`按展开后的每family×scenario核对：基准到每level除该parameter外都相同。
+不同family可保留冻结的设计差异。共享level标签只表示匹配关系，不保证x或delta相同。
+baseline参数向量不是一个已执行基准候选；不按列表顺序、标签或中间数值猜基准。
+
+缺sensitivities的旧定义仍有效，canonical JSON不注入空字段，study/case/plan身份保持不变。
+新声明参与study身份；运行后增加/改写映射或基准会与execution身份冲突，不允许追补到旧研究。
+已有四个模板仍无此声明，不默认为敏感度输入。CLI三个selector必须恰匹配一个冻结声明；
+有多个时用`--declaration ID`选已有声明，不建立新关系。无匹配或仍有歧义退出2。
+所有候选已经在candidate×scenario计划中逐例执行并保留run/replay预算；分析启动0次solver。
+
+`sensitivity.sensitivity_study(root, SensitivitySelection(...)) -> SensitivityReport`纯读当前定义、
+一个fresh R4索引及其实际记录，绑定definition/plan/execution Artifact和index SHA256。
+不读cached响应/判定，不引用旧绝对构建路径，不改CSV/manifest/ledger或索引。
+内部analyze_sensitivity/local_response消费可信typed快照，不是外部归档导入入口。
+每sample明确family/level/candidate/case、实际参数值/SI单位、CSV/manifest、完整Metric
+lineage、record/execution状态及同一记录的R5可行性。不同scenario分别分析，不跨工况推断翻转。
+
+每个非baseline level输出实际`dx=x-x0`、`dy=y-y0`与`dy/dx`，基准与点的完整证据都保留。
+单位显式为input_unit/output_unit/quotient_unit，例如`(m/s)/(kg)`；这是相对显式基准的
+有限差商，不是解析导数或严格区间界。不提供百分比/relative change，零参考不需要人为分母。
+零扰动保持dx=0、quotient=null/unavailable；不偷偷改变输入、加epsilon或推断有效斜率。
+失败/缺失/partial/能力不提供指标不生成可信差商；不同模型/schema/metric/frame/实际终点
+不兼容也不可用。完整但required失败的记录可显示局部响应，不冒充可行设计。
+即使原输入有限，dx/dy或差商也可能非有限：对应字段为null并给nonfinite_*原因，不输出
+Infinity、裁剪值、成功默认值或数值噪声阈值。输入/输出绝对差足够，不制造置信百分比。
+
+ranking使用所选metric在冻结objectives中的方向；缺方向、少于两个family、匹配不完整、
+任一需要的点不完整/不可行或跨level语义/终点不兼容时undetermined，绝不猜方向。
+对同scenario同一对family列出每个level的a_better/b_better/tie/undetermined。
+两种严格相反次序都出现才是reversal；全tie为tied；只有tie与单方向严格序转换为tie_changed；
+其余相同严格序为unchanged。单曲线非单调或不同scenario相反次序不是此处的家族翻转。
+三个以上family逐对保留结果，undetermined优先、其次reversal/tie_changed，再区分全tied与unchanged。
+这是明确的完整匹配、可行样本排序口径，不把缺失family从比较范围悄悄移除。
+
+每level用同一记录R5 feasibility和R6全部冻结objectives计算有限front，保留所有R6兼容性/
+excluded原因，并将case ID映射回family ID后比较成员集合，不能仅因level的candidate ID不同
+就称前沿变化。完整兼容证据下给changed/unchanged，否则undetermined；各level R6原结果保留。
+任何差商不可用、ranking/front不可判定使整体analysis.state=undetermined/exit1，仍输出全部
+响应及理由；完整有限分析为analyzed/exit0（无翻转也可成功）。准入/身份/预算/input_io退出2，
+未归类实际I/O退出1，help退出0。输出完整JSON最多16MiB，沿用既有输入与磁盘预算。
+
+numerical_robustness始终undetermined：精确记录并列与局部差分不等于数值/物理鲁棒性。
+native replay的1e-6是复现验收，不是解误差/参数不确定度界，不能充当敏感度噪声阈值。
+保留not_checked/unvalidated/未经独立复核；只描述已测试点，不作概率、全局稳定性或科学验收保证。
+
 ## 受控双动力模板
 
 `template --name NAME --output NEW_JSON` 提供四个 `controlled-template-v1` 示例：
@@ -343,6 +407,8 @@ typed快照，不是可绕过归档验证的外部结果导入API。
 | `targets` | 最多 64 项 `{id,metric,unit,operator,threshold,required,scenario_ids}` |
 | `objectives` | 最多 5 项 `{metric,direction}`，metric 唯一 |
 | `limits` | 全部六个工程资源上限，见后表 |
+
+另只允许可选`sensitivities`字段，严格结构与预算见REQ-039.7一节；缺字段不改变旧规范内容。
 
 所有命名 ID（包括比较组和目标）均使用上述 ID 规则；同一集合内唯一。
 `label` 为 1–512 字符。覆盖是参数名到完整参数记录的对象；可为空。

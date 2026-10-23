@@ -53,11 +53,28 @@ def main() -> int:
     evaluate.add_argument("--study", required=True, type=Path)
     compare = commands.add_parser("compare", allow_abbrev=False, help="compare finite feasible tradeoffs per declared group/scenario")
     compare.add_argument("--study", required=True, type=Path)
+    sensitivity = commands.add_parser("sensitivity", allow_abbrev=False, help="analyze frozen matched-family one-factor cases without new runs")
+    sensitivity.add_argument("--study", required=True, type=Path)
+    sensitivity.add_argument("--group", required=True)
+    sensitivity.add_argument("--parameter", required=True)
+    sensitivity.add_argument("--metric", required=True)
+    sensitivity.add_argument("--declaration", help="explicit frozen sensitivity ID when selectors match multiple declarations")
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "sensitivity":
+                from .record_io import MAX_METADATA_BYTES
+                from .sensitivity import SensitivitySelection, sensitivity_study
+                io_path = str(args.study)
+                input_path = str(args.study / "definition.json")
+                result = sensitivity_study(args.study, SensitivitySelection(args.group, args.parameter, args.metric, args.declaration))
+                payload = json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+                if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
+                    raise StudyError(ErrorCode.BUDGET, "$stdout", "sensitivity exceeds bounded metadata output")
+                print(payload)
+                return 0 if result.analysis.state == "analyzed" else 1
             case "compare":
                 from .comparison import compare_study
                 from .record_io import MAX_METADATA_BYTES

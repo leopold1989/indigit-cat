@@ -4,6 +4,7 @@ from typing import Final, assert_never
 from .errors import ErrorCode, StudyError
 from .json_input import canonical, identity
 from .schema import Model, ModelContract, Parameter, StudyCase, StudyDefinition, StudyPlan
+from .sensitivity_definition import validate_families
 
 NATIVE_ROW_LIMIT: Final = 200000
 
@@ -78,5 +79,6 @@ def make_plan(study: StudyDefinition) -> StudyPlan:
             }))
             cases.append(StudyCase(case_identity, candidate.id, scenario.id, tuple(sorted(options.items())),
                                    contract, _rows(options["duration"], options["step-s"], path + ".expected_rows")))
+    validate_families(study, tuple(cases))
     return StudyPlan(study.study_identity, study.study_id, study.model, study.powertrain,
                      tuple(cases), sum(case.expected_rows for case in cases), count * 2, study.limits)
