@@ -1,11 +1,12 @@
-# 纵向设计研究：有界执行、记录校验与显式目标（R1–R5）
+# 纵向设计研究：有界执行、显式目标与有限前沿（R1–R6）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
-不提供科学精度、燃油、SOC、续航或方案可行性结论。
+不提供科学精度、燃油、SOC、续航或制造可行性结论。
 `inspect` 校验本地记录并提取原生列指标；`replay` 消费预留调用进行原生数值重算。
 `evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
-可行前沿、敏感度、审阅报告和研究包尚未实现。
+`compare` 在声明组/工况内计算满足显式工程目标的有限样本前沿。
+敏感度、审阅报告和研究包尚未实现。
 
 使用已核实 Python 3.12.6 标准库，不安装第三方包。从仓库根目录执行：
 
@@ -147,7 +148,7 @@ CSV 还受每例 max_csv_bytes、预计行数和64 KiB行长约束。每次读�
 | peak_delivered_wheel_power_w | wheel_source_W / W | 仅extended，样本最大值 |
 | final_engine_temperature_k | engine_K / K | 仅extended combustion，最后样本；extended EV为inapplicable |
 
-共享指标注册表允许定义目标引用这些名称；目标判定见下文，不提供科学验收或前沿结论。
+共享指标注册表允许目标与objective引用这些名称；目标判定与有限前沿见下文，不提供科学验收。
 
 ## Durable replay 合同
 
@@ -235,6 +236,51 @@ required-inapplicable、无目标或optional-only退出1且仍输出逐项判定
 未由输入适配器归类的文件I/O失败退出1。重复evaluate不产生
 额外调用或覆写证据。未实现可选聚合模式、科学验收、目标反推输入或全局最优搜索。
 平路 manifest 由原生程序省略零 road-grade；未来 replay 仅允许 `vehicle_cli --replay manifest`。
+
+## 可行样本比较（REQ-039.6）
+
+```powershell
+C:/Python312/python.exe -m tools.design_study compare --study 'study 中文 run'
+```
+
+`comparison.compare_study(root) -> comparison_types.Comparison` 每次纯读当前定义及一个fresh
+R4索引，直接对同一CaseRecord调用R5 evaluate_case；objectives从该记录完整注册指标中取值，
+不要求它们也是target指标。不拼接两次独立检查中的feasibility/metrics，不读cached判定或front。
+输出 `longitudinal-design-comparison-1` 绑定definition/plan/execution Artifact与同一index SHA256。
+运行前冻结的objectives恰含metric和minimize/maximize方向；运行后编辑会因身份不符拒绝。
+
+每个声明comparison_group×scenario独立输出，逐例使用该工况R5 feasibility，不使用候选的
+全场景aggregate作为全局过滤器。别的工况失败不抹去本工况通过；本工况没有required目标则
+不能进front。全部声明候选保留case/candidate/scenario、CSV/manifest、可行性、objective的
+完整Metric evidence、disposition、reasons与dominated_by。不造零、不静默丢掉排除点。
+记录不完整/执行失败、required非pass、objective未知/部分/缺失/能力不适用/非有限均排除。
+
+每个objective先独立核对冻结registry的SI unit、原生column、fixed reduction和frame，以及
+case/CSV hash/row/实际终点lineage，不以第一个候选的值作为单位或含义标准。legacy work和
+extended已交付wheel work不能互换，也不是燃油/电能。合格点再共同检查model、model_version、
+csv_schema、powertrain、scenario、actual_endpoint_s和objective_semantics。只要存在多种
+不兼容fingerprint，保守拒绝整组、front为空，列出incompatible_fields且每个合格点标明
+incompatible_group；不挑一个cohort冒充整组。不使用终点epsilon或按时长自动归一化，
+较长案例不能仅因跑得久获胜。frame为world_X/road_tangent的不同工况不混排。
+
+严格Pareto dominance：所有objective不劣且至少一个严格更好。直接比较有限binary64值，
+无加权得分、epsilon、隐式偏好或打破同分的排序；相同向量都保留。group/scenario/case ID
+稳定排序，frontier与dominated_by为case ID。单个合格点也可成为有限集合front，不表示优越性。
+sample_maximum仍是记录内样本最大值，不是连续时间极值。
+
+逐组status明确区分compared、empty、no_objectives、no_feasible_candidates、
+no_comparable_candidates与incompatible，均给reason；除compared外front必为空。
+顶层没有比较组为no_groups、无objective为no_objectives，其余只有全部组/工况compared才
+为compared，否则not_compared。退出0表示每个声明组/工况都有可比较front，允许有被明确
+排除或dominated的点；部分组成功、空前沿、无组/无objective退出1且保留完整JSON。
+准入/身份/预算错误退出2，实际I/O失败沿用既有规则，help退出0。
+
+compare最多输出16MiB，保留定义256KiB、metadata16MiB及原有磁盘/CSV预算；不发布文件、
+不启动solver、不消耗run/replay槽，不改变历史execution/CSV/manifest/ledger。
+record_integrity_complete、execution_status、numerical_reproduction与scientific_validation
+独立保留；成员资格不提升not_checked/unvalidated或未经独立复核状态。这仅是有限声明样本
+工程比较，不是全局最优、制造可行性、实车预测或科学验收。内部compare_points仅消费可信
+typed快照，不是可绕过归档验证的外部结果导入API。
 
 ## 受控双动力模板
 
@@ -352,11 +398,10 @@ required-inapplicable、无目标或optional-only退出1且仍输出逐项判定
 | legacy | `assumed-1d-v0.1` / `longitudinal-demo-1` | `assumed-1d-grade-v0.1` / `longitudinal-grade-demo-1` |
 | extended | `assumed-fixed-split-slip-thermal-v0.8` / `longitudinal-slip-thermal-8` | `assumed-fixed-split-grade-slip-thermal-v0.5` / `longitudinal-grade-slip-thermal-5` |
 
-目标 metric/unit 注册表仅有 `final_time_s`(`s`)、`final_position_m`(`m`)、
-`final_speed_mps`(`m/s`)、`peak_speed_mps`(`m/s`)、`peak_acceleration_mps2`(`m/s^2`)。
+目标与objective共享上文10项metric/unit注册表，包含运动、明确机械边界和引擎温度能力。
 目标 operator 为 `>=` 或 `<=`，threshold 是有限数，required 必须为 JSON 布尔值，
 scenario_ids 非空、唯一且有效。目标函数 direction 为 `minimize` 或 `maximize`。
-这些是将来的摘要名称，当前尚不读取原生记录，也不输出目标结果。
+当前从校验的原生记录取值；能力不提供保持inapplicable，不能当作零参与目标或前沿。
 
 ## 规范身份与资源
 

@@ -51,11 +51,24 @@ def main() -> int:
     replay.add_argument("--solver", required=True, type=Path, help="explicit trusted vehicle_cli matching archived SHA256")
     evaluate = commands.add_parser("evaluate", allow_abbrev=False, help="evaluate pre-run engineering targets without native launches")
     evaluate.add_argument("--study", required=True, type=Path)
+    compare = commands.add_parser("compare", allow_abbrev=False, help="compare finite feasible tradeoffs per declared group/scenario")
+    compare.add_argument("--study", required=True, type=Path)
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "compare":
+                from .comparison import compare_study
+                from .record_io import MAX_METADATA_BYTES
+                io_path = str(args.study)
+                input_path = str(args.study / "definition.json")
+                result = compare_study(args.study)
+                payload = json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+                if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
+                    raise StudyError(ErrorCode.BUDGET, "$stdout", "comparison exceeds bounded metadata output")
+                print(payload)
+                return 0 if result.status == "compared" else 1
             case "evaluate":
                 from .record_io import MAX_METADATA_BYTES
                 from .targets import evaluate_study
