@@ -25,6 +25,13 @@ class BuildIdentity:
     canonical_receipt: str
 
 
+@dataclass(frozen=True, slots=True)
+class OriginalInvocation:
+    argv: tuple[str, ...]
+    result: Path
+    result_sha256: str | None
+
+
 def file_sha256(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -145,14 +152,21 @@ def _load_build_receipt(path: Path, solver: Path) -> BuildIdentity:
     invocations = object_at(read_json(invocation_path), "$.invocation_record")
     if invocations.get("source_commit") != commit or invocations.get("source_tree") != tree:
         raise StudyError(ErrorCode.INPUT, "$.invocation_record", "original invocation source identity mismatch")
-    actual: dict[str, tuple[str, ...]] = {}
+    actual: dict[str, OriginalInvocation] = {}
     for entry in array(invocations.get("resolved_argv"), "$.invocation_record.resolved_argv"):
         call = object_at(entry, "$.invocation_record.resolved_argv")
         phase = text(call.get("phase"), "$.invocation_record.phase")
         if phase in actual:
             raise StudyError(ErrorCode.INPUT, "$.invocation_record", "duplicate original phase")
-        actual[phase] = tuple(text(arg, "$.invocation_record.argv", 4096)
-                              for arg in array(call.get("argv"), "$.invocation_record.argv", 64))
+        result_reference = Path(text(call.get("result"), "$.invocation_record.result", 4096))
+        original_result = (invocation_path.parent / result_reference).resolve()
+        if result_reference.anchor or not original_result.is_relative_to(invocation_path.parent):
+            raise StudyError(ErrorCode.INPUT, "$.invocation_record.result", "relative result within invocation record directory required")
+        result_hash = (_hex(text(call["result_sha256"], "$.invocation_record.result_sha256"), 64,
+                            "$.invocation_record.result_sha256") if "result_sha256" in call else None)
+        actual[phase] = OriginalInvocation(tuple(text(arg, "$.invocation_record.argv", 4096)
+                                                 for arg in array(call.get("argv"), "$.invocation_record.argv", 64)),
+                                           original_result, result_hash)
     phases: set[str] = set()
     for i, item in enumerate(array(record["commands"], "$.commands")):
         command = fields(item, ("phase", "argv", "cwd", "result"), f"$.commands[{i}]")
@@ -163,9 +177,14 @@ def _load_build_receipt(path: Path, solver: Path) -> BuildIdentity:
         argv = tuple(text(arg, "$.commands.argv", 4096) for arg in array(command["argv"], "$.commands.argv", 64))
         if not argv or Path(text(command["cwd"], "$.commands.cwd", 4096)).resolve() != root:
             raise StudyError(ErrorCode.INPUT, "$.commands", "nonempty recorded argv and matching source cwd required")
-        if actual.get(phase) != argv:
+        invocation = actual.get(phase)
+        if invocation is None or invocation.argv != argv:
             raise StudyError(ErrorCode.INPUT, "$.commands.argv", "argv differs from hashed original invocation record")
         result_path = _artifact(command["result"], "$.commands.result")
+        if result_path != invocation.result:
+            raise StudyError(ErrorCode.INPUT, "$.commands.result", "result location differs from original phase association")
+        if invocation.result_sha256 is not None and file_sha256(result_path) != invocation.result_sha256:
+            raise StudyError(ErrorCode.INPUT, "$.commands.result", "result SHA256 differs from original phase association")
         _build_result(result_path)
     if phases != {"configure", "build"}:
         raise StudyError(ErrorCode.MISSING, "$.commands", "configure and build records required")

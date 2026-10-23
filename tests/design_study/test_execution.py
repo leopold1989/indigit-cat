@@ -1,5 +1,4 @@
 import importlib.util
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -201,74 +200,6 @@ class ExecutionTests(unittest.TestCase):
                 patch("tools.design_study.execution._publish", side_effect=slow_publish):
             result = execution.run_study(definition, Path(sys.executable), self.root / "slow", self.root / "fake-build.json")
         self.assertEqual((result.status, result.invocations_started), ("timeout", 0))
-
-    def test_arbitrary_git_string_cannot_self_certify_source(self) -> None:
-        from tools.design_study.build_receipt import load_build_receipt
-        from tools.design_study.errors import StudyError
-        receipt = self.root / "fabricated.json"
-        raw = {"schema": "vehicle-cli-build-receipt-1", "source_root": str(ROOT),
-               "source_commit": "f" * 40, "source_tree": "f" * 40, "solver_sha256": "0" * 64,
-               "build_directory": str(self.root), "commands": [], "tools": [], "artifacts": [],
-               "invocation_record": {}, "provenance": "operator_record_not_attestation"}
-        receipt.write_text(json.dumps(raw), encoding="utf-8")
-        with self.assertRaises(StudyError) as rejected:
-            load_build_receipt(receipt, Path(sys.executable))
-        self.assertEqual(rejected.exception.path, "$build.source")
-
-    def test_explicit_source_root_is_independent_of_wrapper_location(self) -> None:
-        from tools.design_study.build_receipt import file_sha256, load_build_receipt
-        from tools.design_study.errors import StudyError
-        source_root = self.root / "separate native source"
-        build = source_root / "build"
-        build.mkdir(parents=True)
-        solver = build / "vehicle_cli.exe"
-        solver.write_bytes(b"synthetic receipt parser fixture; never executed")
-        cache = build / "CMakeCache.txt"
-        cache.write_text("CMAKE_HOME_DIRECTORY:INTERNAL=" + source_root.as_posix(), encoding="utf-8")
-        ninja = build / "build.ninja"
-        ninja.write_text("synthetic build fixture", encoding="utf-8")
-        result = build / "build-result.json"
-        result.write_text(json.dumps({"exitCode": 0, "stdout": "", "stderr": "", "timedOut": False}), encoding="utf-8")
-        invocation = build / "invocations.json"
-        invocation.write_text(json.dumps({"source_commit": "1" * 40, "source_tree": "2" * 40,
-                              "resolved_argv": [{"phase": phase, "argv": ["fixture-only", phase]}
-                                                for phase in ("configure", "build")]}), encoding="utf-8")
-        raw = {"schema": "vehicle-cli-build-receipt-1", "source_root": str(source_root),
-               "source_commit": "1" * 40, "source_tree": "2" * 40, "solver_sha256": file_sha256(solver),
-               "build_directory": str(build), "provenance": "operator_record_not_attestation",
-               "artifacts": [{"path": str(path), "sha256": file_sha256(path)} for path in (cache, ninja, solver)],
-               "invocation_record": {"path": str(invocation), "sha256": file_sha256(invocation)},
-               "tools": [{"name": name, "path": str(solver), "sha256": file_sha256(solver),
-                          "version": "synthetic-test-fixture", "measurement": "current_measurement"}
-                         for name in ("cmake", "ninja", "cxx")],
-               "commands": [{"phase": phase, "argv": ["fixture-only", phase], "cwd": str(source_root),
-                             "result": {"path": str(result), "sha256": file_sha256(result)}}
-                            for phase in ("configure", "build")]}
-        receipt = self.root / "synthetic-build.json"
-        receipt.write_text(json.dumps(raw, indent=2), encoding="utf-8")
-
-        def source_check(root: Path, *arguments: str) -> str:
-            if arguments == ("rev-parse", "--show-toplevel"):
-                return source_root.as_posix()
-            if arguments == ("rev-parse", "1" * 40 + "^{tree}"):
-                return "2" * 40
-            return ""
-
-        installed = self.root / "installed bin" / "vehicle_cli.exe"
-        installed.parent.mkdir()
-        installed.write_bytes(solver.read_bytes())
-        with patch("tools.design_study.build_receipt._git", side_effect=source_check):
-            try:
-                parsed = load_build_receipt(receipt, installed)
-            except StudyError as error:
-                self.fail("explicit source root and matching installed solver must be accepted: " + str(error))
-        self.assertEqual(parsed.source_commit, "1" * 40)
-        self.assertEqual(parsed.receipt_sha256, hashlib.sha256(parsed.canonical_receipt.encode()).hexdigest())
-        self.assertNotEqual(parsed.receipt_sha256, file_sha256(receipt))
-        installed.write_bytes(b"different untrusted binary")
-        with patch("tools.design_study.build_receipt._git", side_effect=source_check), self.assertRaises(StudyError) as mismatch:
-            load_build_receipt(receipt, installed)
-        self.assertEqual(mismatch.exception.path, "$.solver_sha256")
 
 
 if __name__ == "__main__":

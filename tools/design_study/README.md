@@ -58,8 +58,8 @@ C:/Python312/python.exe -m tools.design_study run --input tests/design_study/fix
 | `solver_sha256`、`build_directory` | 64 位小写 SHA256、source_root 内实际原构建目录；显式 solver 为 `vehicle_cli[.exe]`，可为安装目录中的同字节副本，原构建 exe 和实际运行副本分别验 hash，每例启动前再次检查运行副本 |
 | `tools` | 至少 `cmake/ninja/cxx`，每项恰含 `name/version/path/sha256/measurement`；绝对现有文件，hash 实测匹配，`measurement` 固定 `current_measurement`，版本保留操作者记录；不会执行工具来推断历史版本 |
 | `artifacts` | `{path,sha256}` 数组，绝对现有文件及匹配 hash；至少含原构建的 `vehicle_cli[.exe]/CMakeCache.txt/build.ninja`，cache 的源码根路径须匹配 |
-| `invocation_record` | 一个 `{path,sha256}`，原始调用原件须含匹配的 `source_commit/source_tree` 与 `resolved_argv`（每项 `phase/argv/result`）；本机原件为 `baseline-invocations.json` |
-| `commands` | 恰两个 `{phase,argv,cwd,result}`，phase 为 `configure/build`，argv 为非空字符串数组且逐项匹配原始调用原件，cwd 为源码根目录；result 为 `{path,sha256}`，实际 JSON 含 `exitCode/stdout/stderr/timedOut`，必须 exit0 且 timedOut=false |
+| `invocation_record` | 一个 `{path,sha256}`，原始调用原件须含匹配的 `source_commit/source_tree` 与 `resolved_argv`（每项 `phase/argv/result`）；result 必须是相对原件所在目录的非空路径，解析后仍须在该目录内；可选 `result_sha256` 为原始结果的64位小写SHA256，有则必须匹配实际结果。本机原件为 `baseline-invocations.json`，其 result 为相邻结果文件名 |
+| `commands` | 恰两个 `{phase,argv,cwd,result}`，phase 为 `configure/build`，argv 为非空字符串数组且逐项匹配原始调用原件，cwd 为源码根目录；result 为 `{path,sha256}`，其绝对路径解析后必须等于同 phase 原始 result 的解析位置，不能以另一个成功阶段的结果替代。随后检查实际 JSON 的 `exitCode/stdout/stderr/timedOut`，必须 exit0 且 timedOut=false；缺失/不匹配关联在创建输出或启动 solver 前拒绝 |
 | `provenance` | 固定 `operator_record_not_attestation`：本地可核对的操作者证据，不是签名供应链证明或不可信程序认证 |
 
 收据输入至多256 KiB，制品/工具文件各至多64 MiB；构建 result 至多256 KiB。
