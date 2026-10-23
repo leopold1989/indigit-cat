@@ -727,11 +727,14 @@ class MainWindow : public QMainWindow {
                         parameterTabs->setTabText(i, query.trimmed().isEmpty() ? names[i] : names[i] + QStringLiteral(" (%1)").arg(counts[i]));
                     const int total = counts[0] + counts[1] + counts[2];
                     searchSummary->setText(query.trimmed().isEmpty() ? QString{} : total == 0 ? QStringLiteral("没有匹配参数。清空搜索可恢复全部；值未改变。")
-                                                                                          : QStringLiteral("匹配 %1 项；仅筛选显示，灰色项由模型限制。参数值未改变。").arg(total));
+                                                                                              : QStringLiteral("匹配 %1 项；仅筛选显示，灰色项由模型限制。参数值未改变。").arg(total));
                     searchSummary->setVisible(!query.trimmed().isEmpty());
                     if (total && !counts[parameterTabs->currentIndex()]) {
                         for (int i = 0; i < 3; ++i)
-                            if (counts[i]) { parameterTabs->setCurrentIndex(i); break; }
+                            if (counts[i]) {
+                                parameterTabs->setCurrentIndex(i);
+                                break;
+                            }
                     }
                 });
         searchSummary->hide();
@@ -1376,10 +1379,10 @@ class MainWindow : public QMainWindow {
         summaryRow->insertWidget(1, shortcutsHelp);
         connect(shortcutsHelp, &QPushButton::clicked, this, [this] {
             QMessageBox::information(this, QStringLiteral("工作台键盘操作"),
-                QStringLiteral("Ctrl+1 配置 · Ctrl+2 视图 · Ctrl+3 结果 · Ctrl+4 证据\n"
-                               "Ctrl+F 搜索参数；Tab / Shift+Tab 移动焦点；Enter 确认数值草稿。\n"
-                               "仅视口获焦时：1–6 视角，方向键旋转，+/− 缩放，R/Home 相机复位，F1 视口帮助。\n"
-                               "没有全局运行/重置快捷键，避免编辑数值时误启动实验。相机复位不重置实验。"));
+                                     QStringLiteral("Ctrl+1 配置 · Ctrl+2 视图 · Ctrl+3 结果 · Ctrl+4 证据\n"
+                                                    "Ctrl+F 搜索参数；Tab / Shift+Tab 移动焦点；Enter 确认数值草稿。\n"
+                                                    "仅视口获焦时：1–6 视角，方向键旋转，+/− 缩放，R/Home 相机复位，F1 视口帮助。\n"
+                                                    "没有全局运行/重置快捷键，避免编辑数值时误启动实验。相机复位不重置实验。"));
         });
         updateModelControls();
         wall_.start();
@@ -1974,7 +1977,8 @@ class MainWindow : public QMainWindow {
             int exitCode = 0;
             try {
                 const auto check = [](bool ok, const char* message) {
-                    if (!ok) throw std::runtime_error(message);
+                    if (!ok)
+                        throw std::runtime_error(message);
                 };
                 const auto waitFor = [](const auto& predicate) {
                     QElapsedTimer elapsed;
@@ -2706,9 +2710,9 @@ class MainWindow : public QMainWindow {
             return;
         const int changed = draft_.changedCount();
         const bool dynamic = session_->isDynamic();
-        draftStatus_->setText(dynamic ? QStringLiteral("已导入动态配置。演示草稿不参与求解；换配置请重新导入。")
-                                     : changed ? QStringLiteral("草稿：%1 项已修改、尚未应用。当前读数仍属于已冻结配置；灰色参数受模型限制。").arg(changed)
-                                               : QStringLiteral("草稿与最近已应用配置一致。运行时配置冻结；视图选项不参与求解。"));
+        draftStatus_->setText(dynamic   ? QStringLiteral("已导入动态配置。演示草稿不参与求解；换配置请重新导入。")
+                              : changed ? QStringLiteral("草稿：%1 项已修改、尚未应用。当前读数仍属于已冻结配置；灰色参数受模型限制。").arg(changed)
+                                        : QStringLiteral("草稿与最近已应用配置一致。运行时配置冻结；视图选项不参与求解。"));
         discardDraft_->setEnabled(!dynamic && changed && session_->stable() && session_->snapshot().status == RunStatus::Ready);
     }
     void advanceExperiment(SimulationSession::Command command) {
@@ -2955,20 +2959,21 @@ class MainWindow : public QMainWindow {
         const auto state = frame.motion;
         updateDraftStatus();
         capabilities_->setText(QStringLiteral("能力边界 · 不等于科学验证\n") +
-            (session_->isDynamic() ? QStringLiteral("已接线：导入动态后驱 / 固定挡；参数来源见原件。\n")
-                                  : frame.extended ? QStringLiteral("已接线：纵向滑移 / 热反馈 / 线性横摆（assumed）。\n")
-                                                   : QStringLiteral("已接线：旧版直线纵向模型（assumed）。\n")) +
-            QStringLiteral("未支持：悬架运动、俯仰 / 侧倾求解。显示姿态不是相应动力学结果。\n"
-                           "仅显示：车壳、结构、烟流、功率流。风洞非 CFD。\n"
-                           "局部压力：只读静态输入，不参与求解，不代表整车下压力。\n"
-                           "缺失：同身份实车验证、已验证整车气动 / Cp。\n"
-                           "可导出 ≠ 已科学验证；图中抽样 ≠ 全部记录。"));
+                               (session_->isDynamic() ? QStringLiteral("已接线：导入动态后驱 / 固定挡；参数来源见原件。\n")
+                                : frame.extended      ? QStringLiteral("已接线：纵向滑移 / 热反馈 / 线性横摆（assumed）。\n")
+                                                      : QStringLiteral("已接线：旧版直线纵向模型（assumed）。\n")) +
+                               QStringLiteral("未支持：悬架运动、俯仰 / 侧倾求解。显示姿态不是相应动力学结果。\n"
+                                              "仅显示：车壳、结构、烟流、功率流。风洞非 CFD。\n"
+                                              "局部压力：只读静态输入，不参与求解，不代表整车下压力。\n"
+                                              "缺失：同身份实车验证、已验证整车气动 / Cp。\n"
+                                              "可导出 ≠ 已科学验证；图中抽样 ≠ 全部记录。"));
         compareButton_->setEnabled(!session_->isDynamic());
         comparisonContext_->setText(session_->isDynamic()
-            ? QStringLiteral("当前动态导入不支持双车窗口或 manifest 1/2 报告；可另选已导出的 legacy / extended 记录生成报告。")
-            : QStringLiteral("A/B 从已应用配置建立独立实验：基础质量 %1 kg，油门 %2。只手动改变假设 CdA。%3")
-                  .arg(session_->config().massKg, 0, 'f', 0).arg(session_->config().throttle, 0, 'f', 2)
-                  .arg(draft_.changedCount() ? QStringLiteral("当前有未应用草稿；不会带入比较。") : QStringLiteral("外壳切换不推导 CdA。")));
+                                        ? QStringLiteral("当前动态导入不支持双车窗口或 manifest 1/2 报告；可另选已导出的 legacy / extended 记录生成报告。")
+                                        : QStringLiteral("A/B 从已应用配置建立独立实验：基础质量 %1 kg，油门 %2。只手动改变假设 CdA。%3")
+                                              .arg(session_->config().massKg, 0, 'f', 0)
+                                              .arg(session_->config().throttle, 0, 'f', 2)
+                                              .arg(draft_.changedCount() ? QStringLiteral("当前有未应用草稿；不会带入比较。") : QStringLiteral("外壳切换不推导 CdA。")));
         const auto error = session_->error();
         const auto now = wall_.elapsed();
         if (now > previousWall_ && state.status == RunStatus::Running)
@@ -2992,21 +2997,23 @@ class MainWindow : public QMainWindow {
         scene_->update();
         plot_->append(state, frame.extended, !scene_->electric && frame.extended && frame.extended->engineThermalAndBoostSupported);
         const auto available = vehicle::desktop::actionAvailability(state.status, session_->stable(), session_->isDynamic(),
-                                                                   frame.dynamic && frame.dynamic->recordingComplete);
+                                                                    frame.dynamic && frame.dynamic->recordingComplete);
         if (state.status != RunStatus::Running)
             pauseRequested_ = false;
         startButton_->setEnabled(available.advance);
         pauseButton_->setEnabled(available.pause && !pauseRequested_);
         stepButton_->setEnabled(available.advance);
         resetButton_->setEnabled(available.reset);
-        startButton_->setText(state.status == RunStatus::Paused ? QStringLiteral("继续冻结实验")
-                             : state.status == RunStatus::Running ? QStringLiteral("运行中")
-                             : state.status == RunStatus::Completed ? QStringLiteral("计算已完成")
-                             : state.status == RunStatus::Failed ? QStringLiteral("实验失败")
-                             : session_->isDynamic() ? QStringLiteral("运行导入配置") : QStringLiteral("应用并运行"));
+        startButton_->setText(state.status == RunStatus::Paused      ? QStringLiteral("继续冻结实验")
+                              : state.status == RunStatus::Running   ? QStringLiteral("运行中")
+                              : state.status == RunStatus::Completed ? QStringLiteral("计算已完成")
+                              : state.status == RunStatus::Failed    ? QStringLiteral("实验失败")
+                              : session_->isDynamic()                ? QStringLiteral("运行导入配置")
+                                                                     : QStringLiteral("应用并运行"));
         pauseButton_->setText(pauseRequested_ ? QStringLiteral("等待暂停确认…") : QStringLiteral("暂停"));
-        resetButton_->setText(session_->isDynamic() ? QStringLiteral("重置导入实验")
-                             : state.status == RunStatus::Ready ? QStringLiteral("应用草稿") : QStringLiteral("新实验 / 重置"));
+        resetButton_->setText(session_->isDynamic()              ? QStringLiteral("重置导入实验")
+                              : state.status == RunStatus::Ready ? QStringLiteral("应用草稿")
+                                                                 : QStringLiteral("新实验 / 重置"));
         startButton_->setToolTip(QStringLiteral("Ready：应用当前草稿后运行；Paused：继续原冻结实验。完成/失败后先重置；命令在途时不可重复提交。"));
         resetButton_->setToolTip(QStringLiteral("清除当前未导出的实验记录并回到 Ready。运行中请先暂停；动态导入保留原配置身份。"));
         bodyGroup_->setEnabled(available.edit);
@@ -3027,7 +3034,7 @@ class MainWindow : public QMainWindow {
                                  : QStringLiteral("单步 1 ms"));
         saveButton_->setEnabled(available.save);
         saveButton_->setToolTip(session_->isDynamic() ? QStringLiteral("动态仅 Completed + 完整记录 + 稳定边界；其它状态拒绝封存")
-                                                     : QStringLiteral("稳定的 Ready / Paused / Completed 可导出已接受步。运行中先暂停；失败记录不可冒充成功。"));
+                                                      : QStringLiteral("稳定的 Ready / Paused / Completed 可导出已接受步。运行中先暂停；失败记录不可冒充成功。"));
         fuelPanel_->setVisible(session_->isDynamic());
         speed_->setText(QStringLiteral("%1 km/h").arg(state.speedMps * 3.6, 0, 'f', 1));
         time_->setText(QStringLiteral("%1 s").arg(state.timeS, 0, 'f', 3));

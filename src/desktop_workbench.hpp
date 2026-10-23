@@ -152,7 +152,10 @@ inline void describeForm(QFormLayout& form) {
         if (auto* number = qobject_cast<QDoubleSpinBox*>(editor)) {
             number->setKeyboardTracking(false);
             const auto range = QStringLiteral("范围 %1 – %2%3；步长 %4%3。Enter 或离开输入框确认草稿；应用后参与求解。")
-                                   .arg(number->minimum()).arg(number->maximum()).arg(number->suffix()).arg(number->singleStep());
+                                   .arg(number->minimum())
+                                   .arg(number->maximum())
+                                   .arg(number->suffix())
+                                   .arg(number->singleStep());
             editor->setToolTip(editor->toolTip().isEmpty() ? range : editor->toolTip() + "\n" + range);
         }
     }
