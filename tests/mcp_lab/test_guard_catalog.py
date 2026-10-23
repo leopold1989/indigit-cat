@@ -13,9 +13,11 @@ from tools.mcp_lab.guard_capture import CaptureSpec, capture
 from tools.mcp_lab.guard_catalog import REGISTRATIONS, SLUGS, apply, check_ancestors, derive, verify
 from tools.mcp_lab.model_isolation import role_directory
 from tools.mcp_lab.store import uid
+from dependencies import CODEX_CLI, requires
 
 
 class CatalogTests(unittest.TestCase):
+    @requires(CODEX_CLI)
     def create(self, role):
         root = workspace(self)
         campaign, call = uid(), uid()

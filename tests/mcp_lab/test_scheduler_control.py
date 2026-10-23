@@ -12,9 +12,11 @@ from test_runner import change
 from tools.mcp_lab.batch_state import begin, end
 from tools.mcp_lab.contracts import canonical
 from tools.mcp_lab.examples_build import scenario
+from dependencies import VEHICLE_CLI, requires
 
 
 class ControlTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_status_running_stop_job_confirms_cancelled_then_service_stops(self):
         commands = Commands(workspace(self))
         config, store = create(commands)
@@ -36,6 +38,7 @@ class ControlTests(unittest.TestCase):
             self.assertEqual(final['executionStatus'], 'cancelled')
             self.assertEqual(final['recordingStatus'], 'partial')
 
+    @requires(VEHICLE_CLI)
     def test_overlap_conflict_and_live_gate_start_no_work(self):
         commands = Commands(workspace(self))
         config, store = create(commands)
@@ -55,6 +58,7 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(denied['error']['code'], 'isolation_failed')
         self.assertEqual(counts(store), before)
 
+    @requires(VEHICLE_CLI)
     def test_three_no_new_batches_pause_and_tick_cannot_clear(self):
         commands = Commands(workspace(self))
         config, store = create(commands)

@@ -11,8 +11,8 @@ from .model_contracts import output_schema, parse_output
 from .schema_build import PARAMETERS
 from .sources import SourceCatalog
 
-WIRE_SCHEMA_VERSION = 'model-wire-nullable-2'
-MAPPING_VERSION = 'model-wire-to-domain-1'
+WIRE_SCHEMA_VERSION = 'model-wire-nullable-3'
+MAPPING_VERSION = 'model-wire-to-domain-2'
 
 
 def omitted_constraint_paths(stage: str) -> tuple[str, ...]:
@@ -32,10 +32,15 @@ class Converted:
     wire_sha256: str
     domain_sha256: str
     omitted_parameters: tuple[str, ...]
+    omitted_templates: tuple[str, ...] = ()
 
 
 def wire_schema(stage: str, quota: int) -> JsonObject:
     schema = output_schema(stage, quota)
+    if stage == 'challenge':
+        item = schema['properties']['challenges']['items']
+        item['properties']['templateId'] = {'anyOf': [item['properties']['templateId'], {'type': 'null'}]}
+        item['required'].append('templateId')
     if stage in {'propose', 'challenge'}:
         collection = 'scenarios' if stage == 'propose' else 'challenges'
         parameters = schema['properties'][collection]['items']['properties']['parameters']
@@ -76,16 +81,20 @@ def parse_wire(raw: bytes, *, campaign_id: str, batch_no: int, role: str, stage:
     if next(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(data), None) is not None:
         raise LabError('schema_invalid', 'provider wire JSON violates the sealed strict schema')
     omitted = []
+    omitted_templates = []
     if stage in {'propose', 'challenge'}:
         collection = 'scenarios' if stage == 'propose' else 'challenges'
         for index, item in enumerate(data[collection]):
+            if stage == 'challenge' and item['templateId'] is None:
+                del item['templateId']
+                omitted_templates.append(f'/challenges/{index}/templateId')
             for name in PARAMETERS:
                 if item['parameters'][name] is None:
                     del item['parameters'][name]
                     omitted.append(f'/{collection}/{index}/parameters/{name}')
     document = parse_output(canonical(data), campaign_id=campaign_id, batch_no=batch_no, role=role,
         stage=stage, quota=quota, bundle_hash=bundle_hash, catalog=catalog)
-    return Converted(document, digest(raw), digest(document.canonical), tuple(sorted(omitted)))
+    return Converted(document, digest(raw), digest(document.canonical), tuple(sorted(omitted)), tuple(omitted_templates))
 
 
 def receipt(value: Converted, stage: str, quota: int, *, call_id: str, source_binding: str) -> JsonObject:
@@ -95,6 +104,7 @@ def receipt(value: Converted, stage: str, quota: int, *, call_id: str, source_bi
         'wireSchemaOmittedConstraints': [{'pointer': path, 'domainValue': True} for path in omitted_constraint_paths(stage)],
         'domainSchemaSha256': digest(canonical(output_schema(stage, quota))), 'wireOutputRawSha256': value.wire_sha256,
         'domainCanonicalSha256': value.domain_sha256, 'omittedParameters': list(value.omitted_parameters),
+        'omittedTemplateSelections': list(value.omitted_templates),
         'wireSchemaArtifact': 'schema.json', 'domainSchemaArtifact': 'domain-schema.json',
         'wireOutputArtifact': 'response.txt', 'domainOutputArtifact': 'domain-response.json',
-        'operation': 'only declared optional whole-parameter null maps to absence; every other value preserved'}
+        'operation': 'declared optional whole-parameter null and challenge templateId null map to absence; dynamic requires explicit d1/d2; every other value preserved'}

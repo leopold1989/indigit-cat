@@ -18,9 +18,11 @@ from tools.mcp_lab.model_wire import parse_wire, receipt, wire_schema
 from tools.mcp_lab.runtime_store import release
 from tools.mcp_lab.schema_build import PARAMETERS
 from tools.mcp_lab.store import Store, uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class LiveIntegrationTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_live_batch_artifacts_bind_wire_schema_and_bytes_separately_from_domain(self):
         root = workspace(self)
         candidate = Candidate.capture()

@@ -7,9 +7,11 @@ from cli_support import Commands
 from support import workspace
 from tools.mcp_lab.contracts import canonical
 from tools.mcp_lab.files import sha256
+from dependencies import VEHICLE_CLI, requires
 
 
 class ReportTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_rebuild_equivalent_facts_and_rejects_missing_or_forged(self):
         commands = Commands(workspace(self))
         config, store = create(commands)

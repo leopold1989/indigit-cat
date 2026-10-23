@@ -4,6 +4,7 @@ import unittest
 from support import workspace
 from tools.mcp_lab.doctor import codex_cli_probe, job_object_probe, packages, sqlite_probe, sdk_probe
 from tools.mcp_lab.errors import LabError
+from dependencies import CODEX_CLI, requires
 
 
 class DoctorTests(unittest.TestCase):
@@ -43,6 +44,7 @@ class DoctorTests(unittest.TestCase):
         self.assertTrue(all(item["creationFileTime"] > 0 and item["exitConfirmed"] and len(item["executableHash"]) == 64
                             for item in result["identities"]))
 
+    @requires(CODEX_CLI)
     def test_reject_wrong_cli_version(self):
         root = workspace(self)
         from tools.mcp_lab.doctor import ROOT

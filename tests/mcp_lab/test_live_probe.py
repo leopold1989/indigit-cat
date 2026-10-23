@@ -12,9 +12,11 @@ from tools.mcp_lab.model_contracts import output_schema
 from tools.mcp_lab.native_process import run_managed
 from tools.mcp_lab.runtime_store import release
 from tools.mcp_lab.store_types import uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class LiveProbeTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_original_native_auth_is_observed_without_generation_or_fake_provider(self):
         root, store, campaign = prepared(self)
         lease = store.acquire('batch', campaign, uid(), uid())

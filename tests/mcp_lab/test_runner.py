@@ -10,6 +10,7 @@ from tools.mcp_lab.runtime_store import job, release
 from tools.mcp_lab.schema_build import CHECKS
 from tools.mcp_lab.store import Store
 from tools.mcp_lab.store_types import uid
+from dependencies import VEHICLE_CLI, requires
 
 
 def change(data, **values):
@@ -20,6 +21,7 @@ def change(data, **values):
     return data
 
 
+@requires(VEHICLE_CLI)
 def runtime(testcase):
     root = workspace(testcase)
     store = Store(root / "state.sqlite")

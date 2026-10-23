@@ -14,9 +14,11 @@ from tools.mcp_lab.live_worker import run
 from tools.mcp_lab.model_preflight import local_admission, require_preflight_ready
 from tools.mcp_lab.runtime_store import release
 from tools.mcp_lab.store import Store, uid
+from dependencies import VEHICLE_CLI, requires
 
 
 class LivePreflightTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def prepared(self):
         root = workspace(self)
         candidate = Candidate.capture()

@@ -48,8 +48,8 @@ def crashed_owner(path, campaign_id, gate):
 def atomic_crash_owner(path, campaign_id, channel):
     import tools.mcp_lab.native_process as native
     original = native.create_suspended
-    def hard_crash(argv, directory, handles, job_handle):
-        process, thread, pid = original(argv, directory, handles, job_handle)
+    def hard_crash(argv, directory, handles, job_handle, *, environment=None):
+        process, thread, pid = original(argv, directory, handles, job_handle, environment=environment)
         identity = process_identity(pid, int(process))
         identity.update(atomicMember=win32job.IsProcessInJob(process, job_handle),
                         activeBeforeCrash=win32job.QueryInformationJobObject(job_handle, win32job.JobObjectBasicAccountingInformation)["ActiveProcesses"])

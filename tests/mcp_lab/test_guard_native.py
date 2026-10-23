@@ -13,9 +13,11 @@ from tools.mcp_lab.guard_evidence import freeze_inputs
 from tools.mcp_lab.native_process import run_managed
 from tools.mcp_lab.runtime_store import release
 from tools.mcp_lab.store import uid
+from dependencies import CODEX_CLI, VEHICLE_CLI, requires
 
 
 class GuardNativeTests(unittest.TestCase):
+    @requires(CODEX_CLI, VEHICLE_CLI)
     def run_case(self, mode, stage='assessment'):
         root, store, campaign = prepared(self)
         lease = store.acquire('batch', campaign, uid(), uid())

@@ -6,9 +6,11 @@ from cli_support import Commands
 from support import workspace
 from tools.mcp_lab.candidate import ROOT
 from tools.mcp_lab.contracts import canonical
+from dependencies import CODEX_CLI, VEHICLE_CLI, requires
 
 
 class HostNativeTests(unittest.TestCase):
+    @requires(CODEX_CLI, VEHICLE_CLI)
     def test_real_fixed_codex_project_config_stdio_tools_cpp_and_replay(self):
         root = workspace(self)
         commands = Commands(root)

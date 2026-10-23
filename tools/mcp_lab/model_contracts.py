@@ -1,4 +1,4 @@
-"""Strict model envelopes; the five public lab schemas remain unchanged."""
+"""Strict model envelopes; dynamic challenges explicitly select frozen d1/d2."""
 import hashlib
 import json
 from pathlib import Path

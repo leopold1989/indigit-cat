@@ -8,9 +8,11 @@ from batch_support import create, batch_argv, counts
 from cli_support import Commands
 from support import workspace
 from tools.mcp_lab.contracts import canonical
+from dependencies import VEHICLE_CLI, requires
 
 
 class BatchRequestTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_same_key_rejects_changed_limits_and_frozen_content(self):
         commands = Commands(workspace(self))
         config, store = create(commands)
@@ -43,6 +45,7 @@ class BatchRequestTests(unittest.TestCase):
         self.assertEqual([item['runId'] for item in result['batches']], [item['runId'] for item in repeated['batches']])
         self.assertEqual(counts(store), after)
 
+    @requires(VEHICLE_CLI)
     def test_restart_latest_is_selected_once_for_repeated_resume_key(self):
         commands = Commands(workspace(self))
         config, store = create(commands)

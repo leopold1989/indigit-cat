@@ -9,9 +9,11 @@ from cli_support import Commands
 from support import workspace
 from tools.mcp_lab.batch_state import begin, load_checkpoint
 from tools.mcp_lab.errors import LabError
+from dependencies import VEHICLE_CLI, requires
 
 
 class PublicationTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_completed_cli_exposes_as_of_report_and_terminal_rebuild(self):
         commands = Commands(workspace(self))
         config, store = create(commands)
@@ -36,6 +38,7 @@ class PublicationTests(unittest.TestCase):
         duplicate = commands.run(*batch_argv(config, 'publication', 2))
         self.assertEqual(duplicate['report'], receipt)
 
+    @requires(VEHICLE_CLI)
     def test_resume_cannot_change_frozen_fixture_backend(self):
         commands = Commands(workspace(self))
         config, store = create(commands)

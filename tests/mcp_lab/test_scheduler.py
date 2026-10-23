@@ -10,9 +10,11 @@ from support import workspace
 from tools.mcp_lab.candidate import ROOT
 from tools.mcp_lab.batch_state import load_checkpoint
 from batch_support import create, counts, batch_argv, persistent_service
+from dependencies import VEHICLE_CLI, requires
 
 
 class SchedulerTests(unittest.TestCase):
+    @requires(VEHICLE_CLI)
     def test_complete_batch_cli_fixture_real_cpp(self):
         # Given: a frozen campaign created through the public CLI.
         commands = Commands(workspace(self))
@@ -48,6 +50,7 @@ class SchedulerTests(unittest.TestCase):
             sealed_seq = db.execute("SELECT seq FROM events WHERE entityId=? AND type='checkpoint' AND json_extract(bodyJson,'$.stage')='sealed'", (batch['runId'],)).fetchone()[0]
             self.assertGreater(db.execute("SELECT min(seq) FROM events WHERE type='claimed'").fetchone()[0], sealed_seq)
 
+    @requires(VEHICLE_CLI)
     def test_two_batches_share_backend_and_distinct_quota(self):
         commands = Commands(workspace(self))
         config, store = create(commands)
@@ -73,6 +76,7 @@ class SchedulerTests(unittest.TestCase):
             commands.run(*batch_argv(config, 'cannot-restart-stopped'), expected=6)
             self.assertEqual(counts(store), before)
 
+    @requires(VEHICLE_CLI)
     def test_restart_full_resume_twice_no_dispatch(self):
         commands = Commands(workspace(self))
         config, store = create(commands)
@@ -90,6 +94,7 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(after['model_calls'], 4)
         self.assertEqual(after['attempts'], 20)
 
+    @requires(VEHICLE_CLI)
     def test_n1_keeps_unexecuted_blind_challenge(self):
         commands = Commands(workspace(self))
         config, store = create(commands)

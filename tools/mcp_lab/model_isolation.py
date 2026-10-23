@@ -11,6 +11,8 @@ from .json_types import JsonObject
 def fixed_cli() -> tuple[Path, JsonObject]:
     identity = json.loads((Path(__file__).parent / 'codex-cli.json').read_bytes())
     path = Path(os.environ['LOCALAPPDATA']) / identity['localAppDataRelativePath']
+    if not path.is_file():
+        raise LabError('dependency_missing', 'fixed CLI executable missing; explicit re-registration required')
     if sha256(path) != identity['sha256']:
         raise LabError('identity_mismatch', 'fixed CLI executable hash changed')
     return path, identity
