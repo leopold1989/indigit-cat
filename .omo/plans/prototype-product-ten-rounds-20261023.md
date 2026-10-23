@@ -1,0 +1,159 @@
+# Longitudinal design study: ten-round implementation plan
+
+> For agentic workers: use subagent-driven-development, one cpp-implementer at a time. User explicitly authorized plan and execution, per-round push and verified main integration.
+
+**Goal:** Deliver a reproducible local workflow from declared scalar design variants through existing C++ longitudinal simulation to target evaluation, trade-offs and an auditable portable report.
+
+**Architecture:** Python 3.12.6 standard-library tooling orchestrates existing vehicle_cli, which remains the sole physical solver. Immutable typed definitions and plans cross into a bounded sequential executor; downstream analyses consume integrity-checked records, never invented physical outputs. No Qt or solver ownership change.
+
+**Tech stack:** C++20 existing core, Python 3.12.6 stdlib, existing pinned CMake 3.31.6/MinGW 13.1/Qt 6.8.3/LLVM 23.1.3. No new mandatory dependencies.
+
+**Spec:** [REQ-039](../../docs/requirements/REQ-039.md). Existing [REQ-038](../../docs/requirements/REQ-038.md) and the 36-task automotive-prototype plan remain outstanding in their original scope. This is not general component placement, integrated thermal/SOC or scientific validation.
+
+## Global constraints
+
+- Preserve C++20/SI, frozen PRD/ACCEPTANCE thresholds and existing CLI modes. Five source kinds only: official_spec, measured, calibrated, estimated, assumed. Source and validation status are independent.
+- Stdlib Python takes precedence over programming-skill default third-party packages. Use typed dataclasses/enums, narrow boundary errors, argparse/json/unittest. Do not install uv/pytest/Pydantic/linters as implicit prerequisites.
+- User data remains local. No shell invocation, network runtime, autonomous outreach or manufacturer CAD. Raw Mean Results is never staged.
+- Complete only actual observed behavior. Same-family review is development review, not the repository's cross-family gate; record 未经独立复核 where applicable.
+- Only one product-code writer. Requirements author owns REQ-039; lead owns plan/business/status. Retain EVD-030 and REQ-038 drafts unchanged until their own review.
+- Each round includes failing-first behavior test, real CLI happy/failure proof, review, atomic commit and push. Plan/document commits do not count as product rounds.
+
+## Review focus
+
+1. Equal-looking configurations with different numeric notation or object-key order must have documented deterministic identities (R1).
+2. Partial, failed, tampered or unsupported results cannot become feasible or win a frontier (R3–R6).
+3. Labels, paths and schema fields are untrusted; malformed JSON, command injection, traversal and HTML injection must fail safely (R1/R3/R8/R9).
+4. Comparison must preserve model, powertrain, scenario, time, units and mechanical-energy meaning (R4–R7).
+5. Existing outputs, unrelated worktrees and user processes must survive cancellation, timeout and repeat invocation (R3/R9/R10).
+
+## Source baseline and execution
+
+Base is 64b096ecff7ff7f79b0549c781a0a4fd67de9eb5. Main was pulled ff-only. Branch: codex/prototype-product-10rounds-20261023, worktree C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat.
+
+Pinned SDK is borrowed read-only from sibling f671/tools. Baseline build directory is build/ten-rounds-baseline. Source/SDK paths are ASCII; do not remap V:. Record explicit configure command/tool versions and actual outcomes under .omo/evidence/prototype-product-ten-rounds-20261023/.
+
+Commands below use `PY=C:/Python312/python.exe` and `CLI=build/ten-rounds-baseline/vehicle_cli.exe`; run from worktree root with the pinned MinGW/Qt bin paths present. These variable names are explanatory; real transcripts must show resolved commands. All new files below are planned, not pre-existing evidence.
+
+Dependency chain is R1 → R2 → R3 → R4 → R5 → R6 → R7 → R8 → R9 → R10. The same package CLI/contracts are shared, so implementations are serial; baseline build, requirement review and commercial research may proceed independently. A single native writer is a project constraint, not an invitation to dispatch ten conflicting writers.
+
+## Schema and module decisions
+
+R1 freezes `longitudinal-design-study-1` and documents its actual JSON in tools/design_study/README.md. Top-level fields: schema, study_id, title, model, powertrain, baseline, candidates, scenarios, comparison_groups, targets, objectives, limits. IDs are nonempty ASCII letters/digits/underscore/hyphen (max64), unique in their collection. Human labels support Unicode and are bounded. Model is legacy or extended; powertrain combustion or electric.
+
+Parameter records contain value (finite JSON number or explicit null), unit, source, reference, range (two finite SI bounds), calibration_status. Missing required physical values reject planning; null must never become zero. Values and both endpoints must satisfy exact unit and model-option domains. JSON rejects duplicate keys, unknown fields, nonfinite numbers, booleans as numbers, excessive nesting and input over256KiB. Canonical form sorts object keys, preserves list order and documents normalization of equivalent numeric representations and negative zero.
+
+Parameter names match existing CLI option names without leading `--`: mass-kg, wheel-radius-m, drag-area-m2, rolling-coefficient, friction-coefficient, air-density-kg-m3, initial-speed, duration, step-s, throttle, brake, wind, road-grade. All are explicit in the baseline; no wrapper-invented physical defaults. Extended nonselected defaults come from the pinned model contract and must be identified, not fabricated as official parameters. Unsupported steer/crosswind/aeromap/dynamic/prototype fields reject.
+
+Each candidate/scenario has id, label and parameter-record overrides. Case is candidate × scenario. A field cannot be overridden by both candidate and scenario. comparison_groups declare id, candidate_ids, scenario_ids, varied_parameters; only declared candidate fields may differ within a group. Expected sample count includes initialization and the final partial step; enforce native replay row limit200000 and input/model bounds from src/simulation.cpp, include/vehicle/model_identity.hpp and src/recording_limits.hpp.
+
+Targets use id, metric, unit, operator (`>=`/`<=`), threshold, required, scenario_ids. Objectives use metric and direction (`minimize`/`maximize`). Registry initially describes final_time_s(s), final_position_m(m), final_speed_mps(m/s), peak_speed_mps(m/s), peak_acceleration_mps2(m/s^2), and optional native mechanical/temperature metrics only when their current schema semantics are inspected. Unknown metrics/units reject; absence of actual output remains unknown. Do not infer fuel/SOC/range.
+
+Limits are max_cases, max_invocations, case_timeout_s, total_timeout_s, max_csv_bytes, max_disk_bytes: positive, bounded by400/400/120/1800/67108864/2147483648 respectively. Candidate/scenario counts each at most20. Reserve native run plus replay invocations before execution. Resource defaults are engineering limits, never scientific tolerances. R3 must explicitly document the supported trusted native-process model and enforce the limits it advertises; no claim of arbitrary hostile-program sandboxing.
+
+Public core interfaces: `load_definition(path: Path) -> StudyDefinition`; `make_plan(study: StudyDefinition) -> StudyPlan`; `StudyError` carries stable code, field path and reason. Domain containers are frozen typed values. JSON serialization stays at adapters. Stable IDs bind case inputs and scenario, not process timing. CLI returns0 on successful operation,2 for invalid input and1 for execution/integrity failure, with structured diagnostic JSON on stderr.
+
+## Todos
+
+### Task 1: Strict study definition and planning CLI
+
+Files: create tools/design_study/{__init__,__main__,cli,definition,parameters,planning,errors}.py, tools/design_study/README.md, tests/design_study/test_definition.py and tests/design_study/fixtures/four_cases.json. Split parsing by responsibility if a file exceeds250 noncomment lines; no unrelated refactor.
+
+Interfaces: the three public core interfaces above; `validate --input FILE` emits study identity and valid status; `plan --input FILE` emits deterministic JSON to stdout and never executes a solver. Freeze documented schema and help before implementing the later rounds.
+
+- [ ] Write assertions for exactly four expanded cases and deterministic key-order identity; malformed/duplicate/missing/null required values, nonfinite/bool, out-of-domain and over-budget cases fail with typed paths. Capture meaningful RED before implementation.
+- [ ] Implement immutable parser, allowlisted SI option metadata, bounded expansion and CLI. Include study/case identities, fully expanded scalar options and estimated rows/invocations in output.
+- [ ] Run `PY -m unittest discover -s tests/design_study -p test_definition.py -v`; real `PY -m tools.design_study validate --input tests/design_study/fixtures/four_cases.json` and `plan` twice must exit0 and yield four cases with identical identities. A supplied invalid-grade fixture must exit2 and create no solver outputs.
+- [ ] Review, commit `feat(study): add strict longitudinal study planning`, push branch. Evidence: .omo/evidence/prototype-product-ten-rounds-20261023/r1/.
+
+### Task 2: Controlled ICE/EV templates
+
+Files: tools/design_study/templates.py, examples/*.json, tests/design_study/test_templates.py; extend cli.py and README.
+Interfaces: `template --name NAME --output NEW_JSON`; four names legacy-ice, legacy-ev, extended-ice, extended-ev. Explicit assumed mass/CdA variants and acceleration/coast-or-brake/grade scenarios; use actual supported model versions. Never overwrite.
+
+- [ ] RED tests distinguish declared from undeclared varied fields, duplicate overrides, incompatible powertrain and an existing output sentinel.
+- [ ] Implement templates and controlled-group validation reusing R1 typed records. Generate all four templates and validate/plan each through the actual CLI; compare identical inputs under different labels at the plan-option level, not fabricated solver results.
+- [ ] Run `PY -m unittest discover -s tests/design_study -p test_templates.py -v`; review, commit `feat(study): add controlled ICE and EV templates`, push. Evidence r2/.
+
+### Task 3: Bounded native solver execution
+
+Files: execution.py, process.py, result_types.py; tests/design_study/test_execution.py; CLI/README.
+Interfaces: `run --input FILE --solver EXE --output NEW_DIR --build-receipt FILE`. Build receipt binds compiled source identity, executable hash, tools and actual commands; cannot self-certify arbitrary Git strings. Publish definition.json, plan.json, execution.json and per-case outputs/logs in the owned directory.
+
+- [ ] PIN current native single-run/replay behavior. RED timeout, existing-output sentinel, budget counting and shell-field rejection tests. Fakes belong only in tests and do not count as native solver evidence.
+- [ ] Execute argv without shell; bound wall/log/CSV/disk resources, preserve case failures and partial state, and account for invocation reservations/replay. Own/reap started processes on cancellation/timeout; no unrelated process termination.
+- [ ] Actual `run` of four_cases against new CLI produces native CSV/manifests. Run a path containing spaces/Chinese and observe correct files; existing directory rejects unchanged. Targeted tests pass with no leftover owned child.
+- [ ] Review, commit `feat(study): execute bounded native solver studies`, push. Evidence r3/.
+
+### Task 4: Integrity, replay and metrics
+
+Files: records.py, metrics.py, integrity.py; tests/design_study/test_records.py; CLI.
+Interfaces: `inspect --study DIR`; `replay --study DIR --solver EXE`; verified result records retain schema, column, unit, row and method. Replay consumes remaining frozen invocation/wall budget and never treats hash match as numerical validation.
+
+- [ ] RED real native CSV tamper, updated-hash semantic tamper, truncated/missing cells, unsupported schema and incomplete-endpoint tests.
+- [ ] Validate all identities/paths/counts/hash and planned effective options before summarizing native columns. Mark partial metrics as non-complete; missing remains unknown.
+- [ ] Run actual native replay for baseline cases and the tampered-copy negative. Targeted tests plus original native replay regression pass. Review, commit `feat(study): verify native records and summarize metrics`, push. Evidence r4/.
+
+### Task 5: Four-state design targets
+
+Files: targets.py, tests/design_study/test_targets.py; CLI.
+Interfaces: `evaluate --study DIR`; typed TargetResult contains status/evidence/reason. Evaluate only definitions frozen before run and verified result records.
+
+- [ ] RED hand-selected pass/fail/unknown/inapplicable targets and required-unknown/no-target cases. Exact unit mismatch rejects.
+- [ ] Implement statuses and strict feasibility aggregation; no-target and any required non-pass are never feasible. Genuine capability-inapplicable reason required.
+- [ ] Run evaluate on real small study and missing-output copy; inspect explicit states. Review, commit `feat(study): evaluate explicit engineering targets`, push. Evidence r5/.
+
+### Task 6: Feasible-only Pareto comparison
+
+Files: comparison.py, tests/design_study/test_comparison.py; CLI.
+Interfaces: `compare --study DIR`; deterministic fronts per scenario/comparison group using frozen objective directions and compatible result identities.
+
+- [ ] RED five hand-authored points with dominated/trade-off/tied cases plus all-infeasible/unknown/incompatible units.
+- [ ] Implement finite-set dominance, stable IDs and exclusion reasons. No global-optimum claim and no mixed model/powertrain/time/energy boundaries.
+- [ ] Actual compare report is traceable to real study values; failure-only study has empty front. Review, commit `feat(study): compare feasible design tradeoffs`, push. Evidence r6/.
+
+### Task 7: One-factor sensitivity and ranking stability
+
+Files: sensitivity.py, tests/design_study/test_sensitivity.py; CLI/templates.
+Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`. It analyzes actual predeclared candidate perturbations already in the frozen study; it never starts unbudgeted new runs.
+
+- [ ] RED one-variable invariance, zero perturbation, failed point and hand-constructed ranking-flip tests.
+- [ ] Implement differences/units and meaningful nonzero-input difference quotient. Only tested local points are described; numerical-noise ambiguity is retained and no confidence interval invented.
+- [ ] Run baseline/low/high study through C++ and sensitivity command; ensure every point has case/column/hash evidence. Review, commit `feat(study): analyze controlled parameter sensitivity`, push. Evidence r7/.
+
+### Task 8: Offline review report
+
+Files: report.py, tests/design_study/test_report.py; CLI/README. Load frontend/visual-QA skills before styling.
+Interfaces: `report --study DIR --output NEW_HTML`; single self-contained escaped HTML with limits and separate engineering/scientific/commercial status.
+
+- [ ] RED malicious text, stale/tampered records, missing optional results and overwrite tests; assert actual output behavior, not implementation source strings.
+- [ ] Build readable tables for cases, metrics, targets, fronts and sensitivity with source links inside the bundle; no external scripts/fonts/network.
+- [ ] Open actual generated file using user-preferred Vessel, inspect values at desktop/narrow width, capture screenshot/action evidence and confirm script text inert. Browser QA cannot be replaced by HTML parsing alone.
+- [ ] Review, commit `feat(study): export offline engineering review reports`, push. Evidence r8/.
+
+### Task 9: Portable authorized study bundle
+
+Files: bundle.py, paths.py, tests/design_study/test_bundle.py; CLI/README.
+Interfaces: `bundle --study DIR --output NEW_DIR`; `verify --bundle DIR`. File allowlist, relative references, byte/hash manifest, explicit rights metadata. Do not execute bundled content or include native binaries/raw external data without authority.
+
+- [ ] RED traversal, absolute paths, symlink/reparse, missing CSV, tamper, existing output and unauthorized-source tests.
+- [ ] Implement bounded safe copy and nonexecuting verification. Package records, report, definitions, logs, identities and reconstruction instructions; external solver dependency is explicit.
+- [ ] Move only an owned bundle to a fresh path and verify without its original directory; use matching external CLI for replay. Review, commit `feat(study): package verifiable portable design studies`, push. Evidence r9/.
+
+### Task 10: Installed end-to-end handoff
+
+Files: CMakeLists.txt, tools/design_study/README.md, tests/design_study/test_end_to_end.py, appropriate installed documentation. Do not make Python an implicit requirement for existing C++-only builds.
+Interfaces: optional explicit verified Python test entry in CMake, installed tooling/examples and README; direct unittest remains available with Python3.12.6.
+
+- [ ] RED installed-location/module discovery and wrong solver/missing file failures; then install a new owned package and run README literally with ICE/EV cases.
+- [ ] Full current CTest and fixed-version format-check exit0; run complete design_study unittest suite and real installed chain through bundle/verify/replay. Capture source tree, executable, package hashes, test counts and limits.
+- [ ] Obtain development review, cross-family status evidence, and actual GUI report inspection. Do not label scientific validation or independent review as passed without its gate.
+- [ ] Commit `feat(study): ship reproducible longitudinal study workflow`, push branch; refresh origin/main, integrate verified commits without overwriting unrelated changes and push main. Verify remote SHA. Evidence r10/ and final-delivery.md.
+
+## Final verification wave
+
+- [ ] F1. Every REQ-039 round has an actual artifact, happy/failure proof, review disposition and pushed commit; old36-task scope is not relabeled complete.
+- [ ] F2. Same frozen candidate's native regression, Python suite, installed CLI chain, browser report and portable bundle verification are recorded; runtime resources are cleaned.
+- [ ] F3. Main and task branch remote identities are verified; raw data and earlier drafts preserved; remaining scientific/cross-family/commercial gaps disclosed.
+
+Stop immediately when all ten requested outcomes and delivery evidence are satisfied. No unrelated bonus refactor or auto outreach.
