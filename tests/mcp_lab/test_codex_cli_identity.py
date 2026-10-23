@@ -33,7 +33,7 @@ class CodexCliIdentityTests(unittest.TestCase):
         path, identity = model_isolation.fixed_cli()
         self.assertTrue(path.is_file())
         self.assertEqual(sha256(path), identity['sha256'])
-        self.assertEqual(identity['versionOutput'], 'codex-cli 0.163.0-alpha.11.1')
+        self.assertEqual(identity['versionOutput'], 'codex-cli 0.163.0-alpha.11.2')
 
     def test_missing_exe_rejected_as_dependency_missing(self):
         with patch.dict(os.environ, {'LOCALAPPDATA': str(self._tempdir())}):
