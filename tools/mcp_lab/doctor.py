@@ -231,6 +231,8 @@ def cli_probe() -> JsonObject:
 def codex_cli_probe(identity_path: Path | None = None) -> JsonObject:
     identity = json.loads((identity_path or Path(__file__).with_name("codex-cli.json")).read_bytes())
     cli = Path(os.environ["LOCALAPPDATA"]) / identity["localAppDataRelativePath"]
+    if not cli.is_file():
+        raise LabError("dependency_missing", "native Codex CLI executable missing")
     digest = hashlib.sha256(cli.read_bytes()).hexdigest()
     if digest != identity["sha256"]:
         raise LabError("dependency_missing", "native Codex CLI hash changed; explicit re-verification required")
