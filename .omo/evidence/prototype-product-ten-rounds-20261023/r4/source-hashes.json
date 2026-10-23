@@ -1,0 +1,102 @@
+{
+  "measurement": "current_worktree_bytes_after_product_commit",
+  "measured_at": "2026-10-23 13:21:03 UTC",
+  "base": "796c11692e60db8e3417eb79b1650dea9b51c133",
+  "commit": "0daea88c9f3e3f73c03c1a470e882793be02e248",
+  "tree": "27a299414b05f109ba8e2ba007ac85bdb72db6a9",
+  "files": [
+    {
+      "path": "tools/design_study/README.md",
+      "sha256": "c08c7365e67c8eacd5a10066a9fcb9969ad8a4b06054f371e16112456658cdff"
+    },
+    {
+      "path": "tools/design_study/cli.py",
+      "sha256": "1b1b909bc5568f20c3705267cf736ce75191d6e2ced7250a14c3cde1a3569b5e"
+    },
+    {
+      "path": "tools/design_study/definition_parts.py",
+      "sha256": "76465b75e71a58d19207bb565fd04dc9f0cddbfd8ec8708d899a9378b3962197"
+    },
+    {
+      "path": "tools/design_study/json_input.py",
+      "sha256": "c8fd047f9720ab032c205a9409dc20aecc933ba1ff42848aa34efc035b0d51e9"
+    },
+    {
+      "path": "tools/design_study/csv_headers.py",
+      "sha256": "096622ae81be82d073eac296347f95101ca34fe4bbc30e7c343d0e1690d85370"
+    },
+    {
+      "path": "tools/design_study/execution_evidence.py",
+      "sha256": "6730d33ba3ecf0956799bdd534117c021cfe8f16db57b1e23abc8832713ee171"
+    },
+    {
+      "path": "tools/design_study/integrity.py",
+      "sha256": "5cf1b9da9a3db792d1caf9d6fee6596648fb24dffd0f29e271ccb1f82dd902d8"
+    },
+    {
+      "path": "tools/design_study/metrics.py",
+      "sha256": "3df37846ae50ae62041a58361d81e7b14f7020b1986b5b63726507e352f81862"
+    },
+    {
+      "path": "tools/design_study/native_contracts.py",
+      "sha256": "42694e8c5c4c5e259af1dd30d18a8072749bb98285335256b4777c030def43fa"
+    },
+    {
+      "path": "tools/design_study/record_io.py",
+      "sha256": "bed5b761eff37bc853979a769766ea595cdf49dc62ea78d3274d4efcaa9eff81"
+    },
+    {
+      "path": "tools/design_study/record_types.py",
+      "sha256": "c0eee0cef8a4a76aabbe9b4240e53edac461df49af9d587fc44fdb81b1548e6f"
+    },
+    {
+      "path": "tools/design_study/records.py",
+      "sha256": "993065013686006067bd474a91a5f68bdf1d8bad4da3b2a2cb2fe979916fd80e"
+    },
+    {
+      "path": "tools/design_study/replay.py",
+      "sha256": "72b3be57582217977fcee8e2b1febd3c93309616fb81579c7b12e8ee0c8a0560"
+    },
+    {
+      "path": "tools/design_study/replay_ledger.py",
+      "sha256": "d52dab0ccae79600a18b645edc91ce8e5c1a351379157fcfb6d9fc678572cb59"
+    },
+    {
+      "path": "tools/design_study/replay_output.py",
+      "sha256": "5942c6277412ef527e737a19720935d27880abcd9bc1b65d19f376452d72611d"
+    },
+    {
+      "path": "tools/design_study/replay_types.py",
+      "sha256": "c8ea83b423a51fea7c0535f18d9c599d19818405fc72a545d0a2ff66cac41f06"
+    },
+    {
+      "path": "tests/design_study/test_records.py",
+      "sha256": "ac88f65fb31484c6141d1fd604ed0f7e28f076b5ccc38947c352fa6bfcdd5c24"
+    },
+    {
+      "path": "tests/design_study/test_replay.py",
+      "sha256": "3711b5ba9cf2ffca2fe49bd0f03a9989de62d72b80bf122a418b0851601610a1"
+    },
+    {
+      "path": "tests/design_study/fixtures/native_legacy.json",
+      "sha256": "c1e1aafd8c9f02ee06f94243850722f6d4c22da6393f8cae335b4db5c5d08561"
+    },
+    {
+      "path": "tests/design_study/fixtures/native_extended_ice.json",
+      "sha256": "86f83b97c9c916d2a2f1ceea5462e7f56c35a6358ddf63681d64764d0ec29695"
+    },
+    {
+      "path": "tests/design_study/fixtures/native_extended_ev.json",
+      "sha256": "85859f50ceb516e8140fdd6bf13a9d49ee38837aa889a887f69e912afbdea24f"
+    },
+    {
+      "path": "build/ten-rounds-baseline/vehicle_cli.exe",
+      "sha256": "a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d"
+    },
+    {
+      "path": ".omo/evidence/prototype-product-ten-rounds-20261023/r3/build-receipt.json",
+      "sha256": "d491d1a92b2de5a861fa1d5d4d90ae8256de9b5ed5e2231e80999c91e13738f6"
+    }
+  ],
+  "notes": "Git normalizes text LF/CRLF in committed blobs; these SHA256 values bind actual working-tree bytes. Native binary is the unchanged baseline build, not compiled at this Python commit."
+}

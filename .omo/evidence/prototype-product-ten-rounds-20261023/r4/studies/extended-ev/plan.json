@@ -1,0 +1,129 @@
+{
+  "cases": [
+    {
+      "candidate_id": "base",
+      "case_id": "a16d4889797e14e01feb10f3e769c4690ec0e750ced6d3ed741581bc10fde249",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 4,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 0.025,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "flat"
+    },
+    {
+      "candidate_id": "base",
+      "case_id": "fd048b2b921c6ff4d29af1ebe56156b937835ecce4b94f04e5a66e22b797845c",
+      "contract": {
+        "csv_schema": "longitudinal-grade-slip-thermal-5",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-grade-slip-thermal-v0.5"
+      },
+      "expected_rows": 4,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 0.025,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1600.0,
+        "road-grade": 0.05,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "uphill"
+    },
+    {
+      "candidate_id": "light",
+      "case_id": "0973e470b34fc9c26c39a06dfd7c708bdf5af8acba30f0b08626d765643a63eb",
+      "contract": {
+        "csv_schema": "longitudinal-slip-thermal-8",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-slip-thermal-v0.8"
+      },
+      "expected_rows": 4,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 0.025,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1400.0,
+        "road-grade": 0.0,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "flat"
+    },
+    {
+      "candidate_id": "light",
+      "case_id": "bb84d926a4140463ccad67bbdc583128ba2478646b3004725eddad0df3fb09ca",
+      "contract": {
+        "csv_schema": "longitudinal-grade-slip-thermal-5",
+        "manifest_schema": "vehicle-experiment-manifest-1",
+        "model_version": "assumed-fixed-split-grade-slip-thermal-v0.5"
+      },
+      "expected_rows": 4,
+      "options": {
+        "air-density-kg-m3": 1.225,
+        "brake": 0.0,
+        "drag-area-m2": 0.65,
+        "duration": 0.025,
+        "friction-coefficient": 0.9,
+        "initial-speed": 0.0,
+        "mass-kg": 1400.0,
+        "road-grade": 0.05,
+        "rolling-coefficient": 0.012,
+        "step-s": 0.01,
+        "throttle": 0.7,
+        "wheel-radius-m": 0.31,
+        "wind": 0.0
+      },
+      "scenario_id": "uphill"
+    }
+  ],
+  "estimated_invocations": 8,
+  "estimated_rows": 16,
+  "limits": {
+    "case_timeout_s": 10.0,
+    "max_cases": 4,
+    "max_csv_bytes": 1048576,
+    "max_disk_bytes": 16777216,
+    "max_invocations": 8,
+    "total_timeout_s": 80.0
+  },
+  "model": "extended",
+  "native_defaults_reference": {
+    "binding": "each case's model_version; unselected native options are not wrapper parameters",
+    "limitations": "extended air-density-kg-m3 is compatibility input; native ambient/altitude atmosphere replaces it",
+    "reference": "src/simulation.cpp; include/vehicle/extended.hpp; src/extended.cpp assumedExtendedDemo",
+    "source": "assumed"
+  },
+  "powertrain": "electric",
+  "schema": "longitudinal-design-plan-1",
+  "study_id": "r4-extended-ev",
+  "study_identity": "765cc198fa90e3b5ef48602c174cfac0457d230d09fa0244de475796bb824903"
+}

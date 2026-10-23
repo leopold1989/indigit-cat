@@ -1,0 +1,323 @@
+{
+  "attempts": [
+    {
+      "case_id": "eafaad9be38aa2024e6921fb3a47ba413e7889ca6859c89afe0b2f71eacdfae7",
+      "csv": {
+        "path": "cases/eafaad9be38aa2024e6921fb3a47ba413e7889ca6859c89afe0b2f71eacdfae7/result.csv",
+        "sha256": "11162d3a9849180e6cd22df7fc722ff7a67ff808d8be6f22856a17672793200f",
+        "size_bytes": 8594
+      },
+      "execution_sha256": "c5e2a329ca64bfe10fe6127921483232ad034062b17c525ddd3ad4c558be16a2",
+      "index_sha256": "5edb3c238a1c0455ca6c5413495d4ff4a3d7b94a1348bc78a87e5bdf465208f5",
+      "inputs_unchanged": true,
+      "manifest": {
+        "path": "cases/eafaad9be38aa2024e6921fb3a47ba413e7889ca6859c89afe0b2f71eacdfae7/result.csv.manifest.json",
+        "sha256": "2998a1676b6b834023c9531fab0dba58e81896a0d06980e51041401d2e303b41",
+        "size_bytes": 2988
+      },
+      "outcome": {
+        "hash_matches": true,
+        "max_normalized_difference": 0.0,
+        "reason": "",
+        "rows": 4,
+        "state": "reproduced",
+        "structure_matches": true,
+        "tolerance": 1e-06,
+        "worst_column": null
+      },
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--replay",
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\cases\\eafaad9be38aa2024e6921fb3a47ba413e7889ca6859c89afe0b2f71eacdfae7\\result.csv.manifest.json"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0001",
+        "elapsed_s": 0.031000000424683094,
+        "ended_at": "2026-10-23T13:09:08.609857+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0001\\scratch"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0001\\scratch"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ],
+          [
+            "TMPDIR",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0001\\scratch"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 65688,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T13:09:08.571102+00:00",
+        "status": "completed"
+      },
+      "schema": "longitudinal-replay-result-1",
+      "scratch_bytes_after": 0,
+      "scratch_cleanup": "native_removed_temporary_csv",
+      "sequence": 1,
+      "wall_s_charged": 10.0
+    },
+    {
+      "case_id": "bb0062e9e66e4c88f53c23cf3a52224c91129aa70e303f77839a6802e274c16e",
+      "csv": {
+        "path": "cases/bb0062e9e66e4c88f53c23cf3a52224c91129aa70e303f77839a6802e274c16e/result.csv",
+        "sha256": "92b9ca5962bc33e64291bf58cb2a16541e659b074f96cb11ed07bff1443f8224",
+        "size_bytes": 9261
+      },
+      "execution_sha256": "c5e2a329ca64bfe10fe6127921483232ad034062b17c525ddd3ad4c558be16a2",
+      "index_sha256": "5edb3c238a1c0455ca6c5413495d4ff4a3d7b94a1348bc78a87e5bdf465208f5",
+      "inputs_unchanged": true,
+      "manifest": {
+        "path": "cases/bb0062e9e66e4c88f53c23cf3a52224c91129aa70e303f77839a6802e274c16e/result.csv.manifest.json",
+        "sha256": "dd38fc5bfba0b0aae384c5c8d9663647739f82157dd02293f19501fff7a91475",
+        "size_bytes": 3042
+      },
+      "outcome": {
+        "hash_matches": true,
+        "max_normalized_difference": 0.0,
+        "reason": "",
+        "rows": 4,
+        "state": "reproduced",
+        "structure_matches": true,
+        "tolerance": 1e-06,
+        "worst_column": null
+      },
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--replay",
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\cases\\bb0062e9e66e4c88f53c23cf3a52224c91129aa70e303f77839a6802e274c16e\\result.csv.manifest.json"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0002",
+        "elapsed_s": 0.046999999321997166,
+        "ended_at": "2026-10-23T13:09:08.882829+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0002\\scratch"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0002\\scratch"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ],
+          [
+            "TMPDIR",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0002\\scratch"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 12432,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T13:09:08.838076+00:00",
+        "status": "completed"
+      },
+      "schema": "longitudinal-replay-result-1",
+      "scratch_bytes_after": 0,
+      "scratch_cleanup": "native_removed_temporary_csv",
+      "sequence": 2,
+      "wall_s_charged": 10.0
+    },
+    {
+      "case_id": "d23e025ee2fe4661b1ac627fcb5a1f003877e6461c9b78472e41fc605d6ea71d",
+      "csv": {
+        "path": "cases/d23e025ee2fe4661b1ac627fcb5a1f003877e6461c9b78472e41fc605d6ea71d/result.csv",
+        "sha256": "45aa083cfe2aeed85289730ea55db9a242b7a7d08a6b9339a5dfef52ae607abc",
+        "size_bytes": 8595
+      },
+      "execution_sha256": "c5e2a329ca64bfe10fe6127921483232ad034062b17c525ddd3ad4c558be16a2",
+      "index_sha256": "5edb3c238a1c0455ca6c5413495d4ff4a3d7b94a1348bc78a87e5bdf465208f5",
+      "inputs_unchanged": true,
+      "manifest": {
+        "path": "cases/d23e025ee2fe4661b1ac627fcb5a1f003877e6461c9b78472e41fc605d6ea71d/result.csv.manifest.json",
+        "sha256": "4dac1e80fdb7daf1f0d4dfaa718fcc8d731e42760c9d30d7d92041c08aff8a0a",
+        "size_bytes": 2988
+      },
+      "outcome": {
+        "hash_matches": true,
+        "max_normalized_difference": 0.0,
+        "reason": "",
+        "rows": 4,
+        "state": "reproduced",
+        "structure_matches": true,
+        "tolerance": 1e-06,
+        "worst_column": null
+      },
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--replay",
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\cases\\d23e025ee2fe4661b1ac627fcb5a1f003877e6461c9b78472e41fc605d6ea71d\\result.csv.manifest.json"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0003",
+        "elapsed_s": 0.04700000025331974,
+        "ended_at": "2026-10-23T13:09:09.158929+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0003\\scratch"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0003\\scratch"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ],
+          [
+            "TMPDIR",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0003\\scratch"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 65384,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T13:09:09.113093+00:00",
+        "status": "completed"
+      },
+      "schema": "longitudinal-replay-result-1",
+      "scratch_bytes_after": 0,
+      "scratch_cleanup": "native_removed_temporary_csv",
+      "sequence": 3,
+      "wall_s_charged": 10.0
+    },
+    {
+      "case_id": "2b1edc5ffc420c19974834e9b55c3776e6c5b8ead87ec7d3c3edef77fd0effc7",
+      "csv": {
+        "path": "cases/2b1edc5ffc420c19974834e9b55c3776e6c5b8ead87ec7d3c3edef77fd0effc7/result.csv",
+        "sha256": "3f933f58d27189970e8b456ad5cd4ab926b47d1792c4819c75792ac9e68ed112",
+        "size_bytes": 9243
+      },
+      "execution_sha256": "c5e2a329ca64bfe10fe6127921483232ad034062b17c525ddd3ad4c558be16a2",
+      "index_sha256": "5edb3c238a1c0455ca6c5413495d4ff4a3d7b94a1348bc78a87e5bdf465208f5",
+      "inputs_unchanged": true,
+      "manifest": {
+        "path": "cases/2b1edc5ffc420c19974834e9b55c3776e6c5b8ead87ec7d3c3edef77fd0effc7/result.csv.manifest.json",
+        "sha256": "583d34c4f1778a288c9d9f1948cf4cf571ef66a8856ba0650606fa3d54898872",
+        "size_bytes": 3042
+      },
+      "outcome": {
+        "hash_matches": true,
+        "max_normalized_difference": 0.0,
+        "reason": "",
+        "rows": 4,
+        "state": "reproduced",
+        "structure_matches": true,
+        "tolerance": 1e-06,
+        "worst_column": null
+      },
+      "process": {
+        "argv": [
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\build\\ten-rounds-baseline\\vehicle_cli.exe",
+          "--replay",
+          "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\cases\\2b1edc5ffc420c19974834e9b55c3776e6c5b8ead87ec7d3c3edef77fd0effc7\\result.csv.manifest.json"
+        ],
+        "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0004",
+        "elapsed_s": 0.04700000025331974,
+        "ended_at": "2026-10-23T13:09:09.406792+00:00",
+        "environment": [
+          [
+            "PATH",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\Tools\\mingw1310_64\\bin;C:\\Users\\leiwu\\.codex\\worktrees\\f671\\indigit-cat\\tools\\qt\\6.8.3\\mingw_64\\bin;C:\\Users\\leiwu\\.local\\bin;C:\\Users\\leiwu\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\leiwu\\bin;C:\\Users\\leiwu\\.codex\\tmp\\arg0\\codex-arg0CtK6mQ;C:\\Users\\leiwu\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\codex-path;C:\\Python314\\Scripts;C:\\Python314;C:\\Python312\\Scripts;C:\\Python312;C:\\Program Files\\Eclipse Adoptium\\jdk-8.0.412.8-hotspot\\bin;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\dotnet;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Git\\cmd;C:\\ProgramData\\chocolatey\\bin;C:\\Users\\leiwu\\apache-maven-3.9.9\\bin;C:\\Program Files\\QGIS 3.32.3\\bin;C:\\Program Files (x86)\\VRV\\CEMS;C:\\Program Files\\Go\\bin;C:\\ProgramData\\mingw64\\mingw64\\bin;C:\\Program Files\\LLVM\\bin;C:\\Program Files\\nodejs;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Python\\Python310;C:\\Windows\\system32\\config\\systemprofile\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Windows\\system32\\config\\systemprofile\\go\\bin;C:\\Program Files\\Lens\\resources\\cli\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\leiwu\\go\\bin;C:\\Users\\leiwu\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin;C:\\Users\\leiwu\\AppData\\Roaming\\npm;C:\\Users\\leiwu\\AppData\\Local\\Kingsoft\\WPS Office\\12.1.0.27458\\clitool;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl"
+          ],
+          [
+            "SystemRoot",
+            "C:\\Windows"
+          ],
+          [
+            "WINDIR",
+            "C:\\Windows"
+          ],
+          [
+            "TEMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0004\\scratch"
+          ],
+          [
+            "TMP",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0004\\scratch"
+          ],
+          [
+            "LANG",
+            "zh_CN.UTF-8"
+          ],
+          [
+            "TMPDIR",
+            "C:\\Users\\leiwu\\.codex\\worktrees\\72c1\\indigit-cat\\.omo\\evidence\\prototype-product-ten-rounds-20261023\\r4\\studies\\extended-ice-coast\\replays\\attempts\\0004\\scratch"
+          ]
+        ],
+        "exit_code": 0,
+        "pid": 3936,
+        "reaped": true,
+        "reason": "",
+        "started_at": "2026-10-23T13:09:09.362283+00:00",
+        "status": "completed"
+      },
+      "schema": "longitudinal-replay-result-1",
+      "scratch_bytes_after": 0,
+      "scratch_cleanup": "native_removed_temporary_csv",
+      "sequence": 4,
+      "wall_s_charged": 10.0
+    }
+  ],
+  "execution_sha256": "c5e2a329ca64bfe10fe6127921483232ad034062b17c525ddd3ad4c558be16a2",
+  "independent_review": "not_independently_reviewed",
+  "index_sha256": "5edb3c238a1c0455ca6c5413495d4ff4a3d7b94a1348bc78a87e5bdf465208f5",
+  "invocations_consumed": 4,
+  "invocations_remaining": 0,
+  "schema": "longitudinal-design-replay-1",
+  "scientific_validation": "unvalidated",
+  "state": "reproduced",
+  "study_identity": "0258d078bf0888e3f74576edf959d5fc8908f5ed3a7e9338a07207f6e78fb25c",
+  "wall_s_charged": 40.0,
+  "wall_s_remaining": 0.0
+}

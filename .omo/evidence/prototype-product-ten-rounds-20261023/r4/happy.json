@@ -1,0 +1,25 @@
+{
+  "commit": "0daea88c9f3e3f73c03c1a470e882793be02e248",
+  "tree": "27a299414b05f109ba8e2ba007ac85bdb72db6a9",
+  "native_source_commit": "64b096ecff7ff7f79b0549c781a0a4fd67de9eb5",
+  "scientific_validation": "UNVALIDATED",
+  "independent_review": "未经独立复核",
+  "status": "pass",
+  "evidence": [
+    "root-qa.json",
+    "root-qa.md",
+    "source-hashes.json",
+    "implementer-report.md"
+  ],
+  "observations": {
+    "postcommit_native_run_cases": 4,
+    "postcommit_native_replay_reproduced": 4,
+    "independently_crosschecked_metrics": 28,
+    "pure_inspection_original_files_unchanged": 29,
+    "replay_original_files_unchanged": 29,
+    "per_study_replay_slots": 4,
+    "wall_s_charged": 40,
+    "replay_slots_remaining": 0
+  },
+  "scope": "Root committed CLI legacy flat/grade proof; earlier extended native replay and final extended inspection coverage are separately labelled in reports. Not scientific validation."
+}

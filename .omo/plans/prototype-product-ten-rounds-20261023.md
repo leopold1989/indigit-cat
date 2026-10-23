@@ -90,9 +90,9 @@ Interfaces: `run --input FILE --solver EXE --output NEW_DIR --build-receipt FILE
 Files: records.py, metrics.py, integrity.py; tests/design_study/test_records.py; CLI.
 Interfaces: `inspect --study DIR`; `replay --study DIR --solver EXE`; verified result records retain schema, column, unit, row and method. Replay consumes remaining frozen invocation/wall budget and never treats hash match as numerical validation.
 
-- [ ] RED real native CSV tamper, updated-hash semantic tamper, truncated/missing cells, unsupported schema and incomplete-endpoint tests.
-- [ ] Validate all identities/paths/counts/hash and planned effective options before summarizing native columns. Mark partial metrics as non-complete; missing remains unknown.
-- [ ] Run actual native replay for baseline cases and the tampered-copy negative. Targeted tests plus original native replay regression pass. Review, commit `feat(study): verify native records and summarize metrics`, push. Evidence r4/.
+- [x] RED real native CSV tamper, updated-hash semantic tamper, truncated/missing cells, unsupported schema and incomplete-endpoint tests.
+- [x] Validate all identities/paths/counts/hash and planned effective options before summarizing native columns. Mark partial metrics as non-complete; missing remains unknown.
+- [x] Run actual native replay for baseline cases and the tampered-copy negative. Targeted tests plus original native replay regression pass. Review, commit `feat(study): verify native records and summarize metrics`, push. Evidence r4/. Delivered0daea88;69Python/9native, committed root4positive+4negative replay attempts, same-family review approved; scientific/cross-family unverified.
 
 ### Task 5: Four-state design targets
 
@@ -114,9 +114,10 @@ Interfaces: `compare --study DIR`; deterministic fronts per scenario/comparison 
 
 ### Task 7: One-factor sensitivity and ranking stability
 
-Files: sensitivity.py, tests/design_study/test_sensitivity.py; CLI/templates.
-Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`. It analyzes actual predeclared candidate perturbations already in the frozen study; it never starts unbudgeted new runs.
+Files: sensitivity.py, tests/design_study/test_sensitivity.py; directly related definition/schema/planning validation, CLI/templates.
+Interfaces: `sensitivity --study DIR --group ID --parameter NAME --metric NAME`. It selects an unambiguous pre-run declaration of baseline level and matched design-family/perturbation-level candidate IDs, bound to the frozen study identity. It analyzes actual predeclared candidate perturbations already in the study; it never starts unbudgeted new runs. Existing definitions without sensitivity declarations remain valid with unchanged canonical identities, but cannot claim undeclared ranking stability.
 
+- [ ] Freeze minimal explicit sensitivity declarations, validate complete matched families and within-family one-parameter invariance, and reject missing/ambiguous baseline or post-run inferred mappings. No first/middle/label heuristic.
 - [ ] RED one-variable invariance, zero perturbation, failed point and hand-constructed ranking-flip tests.
 - [ ] Implement differences/units and meaningful nonzero-input difference quotient. Only tested local points are described; numerical-noise ambiguity is retained and no confidence interval invented.
 - [ ] Run baseline/low/high study through C++ and sensitivity command; ensure every point has case/column/hash evidence. Review, commit `feat(study): analyze controlled parameter sensitivity`, push. Evidence r7/.
