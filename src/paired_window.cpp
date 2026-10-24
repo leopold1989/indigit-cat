@@ -410,11 +410,12 @@ struct PairedWindow::Impl {
         window->setStyleSheet(vehicle::desktop::theme());
         auto* outer = new QVBoxLayout(window);
         outer->setContentsMargins(12, 8, 12, 8);
-        outer->setSpacing(5);
+        // Keep the existing 760x640 comparison viewport share with 11 pt text.
+        outer->setSpacing(3);
         auto* content = new QWidget;
         auto* layout = new QVBoxLayout(content);
         layout->setContentsMargins(4, 4, 4, 4);
-        layout->setSpacing(5);
+        layout->setSpacing(3);
         auto* title = new QLabel(QStringLiteral("双车对比  /  并排实验台"));
         title->setObjectName("pairTitle");
         auto* heading = new QHBoxLayout;
