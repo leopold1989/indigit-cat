@@ -118,7 +118,6 @@ class BudgetTests(unittest.TestCase):
                     value['budget'].update(solverCalls=cap, cumulativeSolverCalls=actual)
                     parsed = contracts.parse_document(contracts.encoded(value), root)
                     self.assertEqual((parsed['budget']['solverCalls'], parsed['budget']['cumulativeSolverCalls']), (cap, actual))
-                    self.assertEqual(value['budget']['cumulativeSolverCalls'], actual)
 
     def test_invalid_budget_ranges_still_fail(self):
         with temporary_root() as directory:
@@ -143,6 +142,34 @@ class DeclarationTests(unittest.TestCase):
                 self.assertEqual(parsed['nodes'][0]['coefficients'], [-0.5, -0.1, -0.2, 0.02, 0.03, -0.04])
                 self.assertFalse(parsed['mapEligible'])
                 self.assertEqual(parsed['scientificState'], 'unvalidated')
+
+    def test_distinct_approval_artifacts_retained(self) -> None:
+        with temporary_root() as directory:
+            root = Path(directory)
+            value = example()
+            materialize(value, root)
+            for index, record in enumerate([value, *(n['evidence'] for n in value['nodes'])]):
+                record.update(sourceType='CFD', provenance='estimated', synthetic=False)
+                if 'source' in record:
+                    record['source']['provenance'] = 'estimated'
+                    record['run'].update(execution='complete', recording='sealed')
+                for gate in record['quality'].values():
+                    gate.update(state='pass', evidenceRefs=['license'])
+                raw = f'approval evidence {index}\n'.encode('utf-8')
+                relative = f'approval-{index}.dat'
+                (root / relative).write_bytes(raw)
+                record['artifacts'].append({
+                    'id': 'approval', 'path': relative, 'inlineUtf8': None,
+                    'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+                    'role': 'quality profile approval',
+                })
+                record['qualityProfile'].update(status='approved', approvalRef='approval')
+            value['mapEligible'] = True
+            parsed = contracts.parse_document(contracts.encoded(value), root)
+            self.assertTrue(parsed['mapEligible'])
+            self.assertEqual(parsed['qualityProfile']['approvalRef'], 'approval')
+            self.assertEqual(parsed['nodes'][0]['evidence']['qualityProfile']['approvalRef'], 'approval')
+            self.assertEqual(parsed['scientificState'], 'unvalidated')
 
     def test_approval_cannot_borrow_license_artifact(self):
         for target in ('map', 'node'):
@@ -187,7 +214,75 @@ class DeclarationTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, code)
 
 
+def two_axis_grid() -> contracts.Record:
+    value = example('valid-scan-cell.json')
+    value['domain']['axes']['beta'].update(mode='active', values=[0, 5])
+    nodes = []
+    for speed, base in zip((10, 20), value['nodes']):
+        for beta in (0, 5):
+            node = copy.deepcopy(base)
+            node['id'] = f'grid-U{speed}-B{beta}'
+            node['condition']['beta'] = beta
+            node['evidence']['id'] = node['id']
+            node['evidence']['condition'] = copy.deepcopy(node['condition'])
+            nodes.append(node)
+    value['nodes'] = nodes
+    value['cells'][0].update(id='grid-cell', nodeIds=[
+        'grid-U10-B0', 'grid-U10-B5', 'grid-U20-B0', 'grid-U20-B5',
+    ])
+    value['cells'][0]['bounds']['beta'] = [0, 5]
+    return value
+
+
+class TwoAxisLatticeTests(unittest.TestCase):
+    def test_complete_four_node_grid_retains_canonical_order(self) -> None:
+        parsed = contracts.parse_document(contracts.encoded(two_axis_grid()), EXAMPLES)
+        self.assertEqual([(n['condition']['U'], n['condition']['beta']) for n in parsed['nodes']],
+                         [(10, 0), (10, 5), (20, 0), (20, 5)])
+        self.assertEqual(len(parsed['cells']), 1)
+        self.assertEqual(parsed['cells'][0]['nodeIds'],
+                         ['grid-U10-B0', 'grid-U10-B5', 'grid-U20-B0', 'grid-U20-B5'])
+
+    def test_reordered_four_node_corners_rejected(self) -> None:
+        value = two_axis_grid()
+        value['cells'][0]['nodeIds'] = ['grid-U10-B0', 'grid-U20-B0', 'grid-U10-B5', 'grid-U20-B5']
+        with self.assertRaises(contracts.ContractError) as caught:
+            contracts.parse_document(contracts.encoded(value), EXAMPLES)
+        self.assertEqual((caught.exception.code, caught.exception.pointer), ('OutsideCell', '/cells/0/nodeIds'))
+
+    def test_missing_four_node_corner_rejected(self) -> None:
+        value = two_axis_grid()
+        value['nodes'].pop()
+        with self.assertRaises(contracts.ContractError) as caught:
+            contracts.parse_document(contracts.encoded(value), EXAMPLES)
+        self.assertEqual((caught.exception.code, caught.exception.pointer), ('OutsideCell', '/nodes'))
+
+
 class ArtifactReaderTests(unittest.TestCase):
+    def test_exact_one_mib_retains_structured_bytes(self) -> None:
+        with temporary_root() as directory:
+            root = Path(directory)
+            raw = b'x' * 1048576
+            (root / 'exact.bin').write_bytes(raw)
+            captured = contracts.read_artifact(root, 'exact.bin')
+            self.assertEqual(captured.bytes, 1048576)
+            self.assertEqual(captured.sha256, hashlib.sha256(raw).hexdigest())
+            self.assertEqual(captured.structured, raw)
+            self.assertEqual(contracts.read_bytes(root, 'exact.bin'), raw)
+
+    def test_one_byte_over_one_mib_is_opaque(self) -> None:
+        with temporary_root() as directory:
+            root = Path(directory)
+            raw = b'x' * 1048577
+            (root / 'above.bin').write_bytes(raw)
+            captured = contracts.read_artifact(root, 'above.bin')
+            self.assertEqual(captured.bytes, 1048577)
+            self.assertEqual(captured.sha256, hashlib.sha256(raw).hexdigest())
+            self.assertIsNone(captured.structured)
+            with self.assertRaises(contracts.ContractError) as caught:
+                contracts.read_bytes(root, 'above.bin')
+            self.assertEqual(caught.exception.code, 'InvalidType')
+
     def test_large_opaque_bytes_and_hash_without_structured_payload(self):
         with temporary_root() as directory:
             root = Path(directory)
@@ -201,20 +296,22 @@ class ArtifactReaderTests(unittest.TestCase):
                 contracts.read_bytes(root, 'opaque.bin')
 
     def test_large_opaque_tamper_rejected_by_document_reader(self):
-        with temporary_root() as directory:
-            root = Path(directory)
-            value = job_record(root)
-            raw = b'x' * 1048577
-            (root / 'case.dat').write_bytes(raw)
-            value['inputArtifacts'][0].update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
-            parsed = contracts.parse_document(contracts.encoded(value), root)
-            self.assertEqual(parsed['inputArtifacts'][0]['bytes'], 1048577)
-            with (root / 'case.dat').open('r+b') as stream:
-                stream.seek(1048576)
-                stream.write(b'y')
-            with self.assertRaises(contracts.ContractError) as caught:
-                contracts.parse_document(contracts.encoded(value), root)
-            self.assertEqual(caught.exception.code, 'HashMismatch')
+        for size in (1048576, 1048577):
+            with self.subTest(size=size), temporary_root() as directory:
+                root = Path(directory)
+                value = job_record(root)
+                raw = b'x' * size
+                (root / 'case.dat').write_bytes(raw)
+                value['inputArtifacts'][0].update(bytes=size, sha256=hashlib.sha256(raw).hexdigest())
+                parsed = contracts.parse_document(contracts.encoded(value), root)
+                self.assertEqual(parsed['inputArtifacts'][0]['bytes'], size)
+                with (root / 'case.dat').open('r+b') as stream:
+                    stream.seek(size - 1)
+                    stream.write(b'y')
+                self.assertEqual((root / 'case.dat').stat().st_size, size)
+                with self.assertRaises(contracts.ContractError) as caught:
+                    contracts.parse_document(contracts.encoded(value), root)
+                self.assertEqual(caught.exception.code, 'HashMismatch')
 
 
 if __name__ == '__main__':
