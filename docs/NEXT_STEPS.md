@@ -1,5 +1,18 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+## 2026-10-25：DrivAer 接入与 REQ-040 布局并入 main
+
+用户要求收口 main：把已完成的 DrivAer 本地实测基准接入与 REQ-040 Qt 布局增量提交、合并并验证。本次实际完成：
+
+- DrivAer 接入：`bea4431`（只读资料生成器 + Qt 证据页入口 + 说明/专项测试）、`cad9e64`（EVD-032 与 CFD-BENCHMARK-CANDIDATES-001 证据卡）。数据/派生 HTML 仍在 ignored `external-cfd/`，不进 Git/发行包；科学状态保持 unvalidated / map_eligible=false。
+- REQ-040：批准需求 `843e67e`，实现分支 `codex/req040-qt-layout` 以合并提交 `d8550c6` 并入（冲突解决同时保留 `sceneDetails_`/`thermalScale_` 与 DrivAer 按钮）；`eb8ecc7` 按 REQ-040 §1.3 把本机无法兑现的客户区尺寸登记为受限而非通过。
+- 本次验证（同一候选，MinGW 13.1/Qt 6.8.3 Debug，`W:\build`）：增量编译通过；完整 CTest **263/266 Passed**，`desktop.ui_layout`、`desktop.ui_layout_dpi125`、`desktop.ui_layout_dpi150` 依 REQ-040 §1.3 标 **Skipped（环境受限）**——本机屏幕 2560×1080，125%/150% 下的可用逻辑工作区仅 2048×864 / 1707×720，1920×1080 与 999/800 逻辑高度无法兑现；可兑现帧的全部断言（精确尺寸、比例≥60%、侧栏 360、四工作区/滚动、分隔条、对比度、字体 11 pt、语义不变）仍逐项检查。`format-check` 退出 0。未运行性能实测与干净机验证。
+- 复核：`REV-073`（把关 1）无 Critical，2 项 Important 均已在 `eb8ecc7` 处理（DrivAer 就绪判定残余已写入 `tools/cfd/drive-integration.md`；合并只提交已暂存内容）；`EVD-032-INTEGRATION-001`（把关 2）确认无超出 EVD-032 的宣称、状态列不变。两关同属 DeepSeek 家族，结论仍为**未经独立复核**；第三审计模型 disabled/reserved。
+
+仍不能宣称：REQ-040 高 DPI 矩阵在本机为 NOT-RUN（需足够工作区的显示器重测，不得放宽断言或缩小字体）；DrivAer 仍为 unvalidated、不得作 BMW 330i/Model 3 或原创车壳证据；Qt 入口只检查 index.html/COMPLETE 存在、不校验哈希，按本地可信文件管理；`external-cfd/drivaer/execution-receipt.json` 属本地未入库回执，其 `independentReview` 字段措辞不准确，勿对外引用。
+
+本次**未包含** main 工作树中其他未提交改动：`docs/MODEL_ROUTING.md`、`GATE-INDEPENDENCE-001.md`、`tools/mcp_lab/*`、`tests/mcp_lab/*`（被拒模型响应安全取证相关），保持原样不扫入本次提交；未跟踪的 `build-qt-*`/`build-qt-review` 构建目录与 `.codex/config.toml`、`ulw_status.json` 也未提交。
+
 ## 2026-10-24：路由恢复 GPT 生产链
 
 用户决定：现行允许模型为 `gpt-6.1-sol`（需求、设计、实现）与 `deepseek/deepseek-v4-flash`（复核、证据、资料研究与只读定位）；生产链难题可显式升级到 `gpt-6-astra` high。`gpt-6-astra` 属 GPT 家族，只用于生产链，不用于把关 1/2。`deepseek-v4-pro` 与 GLM 家族停用，禁止派发、路由或静默回退。第三审计模型保持 `disabled / reserved`；两关仍同属 DeepSeek 家族，结论继续标“未经独立复核”。配置同步见 [MODEL_ROUTING](MODEL_ROUTING.md) 与 [角色矩阵](agents/ROLE_MODEL_MATRIX.md)。
