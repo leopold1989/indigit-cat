@@ -2413,10 +2413,14 @@ class MainWindow : public QMainWindow {
                 scene_->importPressure(pressureFile.fileName());
                 settle();
                 const auto faceColor = scene_->pressureFaceColor(0);
-                passed = passed && faceColor.has_value() && grab().save(QDir(directory).filePath("pressure-with-smoke.png"));
+                capture("pressure-with-smoke.png");
+                const bool pressureAvailable = faceColor.has_value();
+                passed = pressureAvailable && passed;
                 scene_->showAirflow = false;
                 settle();
-                passed = passed && scene_->pressureFaceColor(0) == faceColor && grab().save(QDir(directory).filePath("pressure-without-smoke.png"));
+                capture("pressure-without-smoke.png");
+                const bool pressureColorPreserved = scene_->pressureFaceColor(0) == faceColor;
+                passed = pressureColorPreserved && passed;
                 scene_->showAirflow = true;
                 settle();
                 auto* smokeOnly = findChild<QCheckBox*>(QStringLiteral("smokeOnly"));
@@ -2465,10 +2469,13 @@ class MainWindow : public QMainWindow {
                                                 grab().save(QDir(directory).filePath("viewport-focus.png"));
                 passed = passed && viewportAccessible;
                 auto* help = findChild<QPushButton*>(QStringLiteral("cameraHelp"));
+                bool cameraHelpVerified = false;
                 if (help) {
                     help->click();
                     settle();
-                    passed = passed && scene_->showCameraHelp && grab().save(QDir(directory).filePath("camera-help.png"));
+                    capture("camera-help.png");
+                    cameraHelpVerified = scene_->showCameraHelp;
+                    passed = cameraHelpVerified && passed;
                     help->click();
                 } else
                     passed = false;
@@ -2478,10 +2485,12 @@ class MainWindow : public QMainWindow {
                 refresh();
                 settle();
                 const auto paused = session_->snapshot();
-                passed = passed && paused.status == RunStatus::Paused && paused.timeS > 0 &&
-                         grab().save(QDir(directory).filePath("paused.png"));
+                capture("paused.png");
+                const bool pausedStepVerified = paused.status == RunStatus::Paused && paused.timeS > 0;
+                passed = pausedStepVerified && passed;
                 settle();
-                passed = passed && session_->snapshot().timeS == paused.timeS;
+                const bool pausedFrozenVerified = session_->snapshot().timeS == paused.timeS;
+                passed = pausedFrozenVerified && passed;
                 const auto identity = [this] {
                     const auto recording = session_->recording();
                     const auto& s = recording.frame.motion;
@@ -2535,8 +2544,9 @@ class MainWindow : public QMainWindow {
                 refresh();
                 settle();
                 const auto reset = session_->snapshot();
-                passed = passed && reset.status == RunStatus::Ready && reset.timeS == 0 &&
-                         grab().save(QDir(directory).filePath("reset.png"));
+                capture("reset.png");
+                const bool resetVerified = reset.status == RunStatus::Ready && reset.timeS == 0;
+                passed = resetVerified && passed;
                 namespace ui = vehicle::desktop::tokens;
                 const auto luminance = [](QColor color) {
                     const auto linear = [](double c) { return c <= .04045 ? c / 12.92 : std::pow((c + .055) / 1.055, 2.4); };
@@ -2580,7 +2590,7 @@ class MainWindow : public QMainWindow {
                 settle();
                 capture("state-focus-and-disabled.png");
                 QSaveFile file(QDir(directory).filePath("ui-layout.json"));
-                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"minimumConstraint", minimumCheck}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"viewportAccessible", viewportAccessible}, {"pausedLayoutPreserved", pausedLayoutPreserved}, {"runningLayoutPreserved", runningLayoutPreserved}, {"beforeLayout", beforeLayout}, {"afterLayout", afterLayout}, {"afterRunning", afterRunning}, {"contrasts", contrasts}, {"contrastPassed", contrastPassed}, {"fontFamily", font().family()}, {"fontPt", font().pointSizeF()}, {"qtVersion", qVersion()}, {"validation", "unvalidated"}}).toJson();
+                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"minimumConstraint", minimumCheck}, {"pressureAvailable", pressureAvailable}, {"pressureColorPreserved", pressureColorPreserved}, {"cameraHelpVerified", cameraHelpVerified}, {"pausedStepVerified", pausedStepVerified}, {"pausedFrozenVerified", pausedFrozenVerified}, {"resetVerified", resetVerified}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"viewportAccessible", viewportAccessible}, {"pausedLayoutPreserved", pausedLayoutPreserved}, {"runningLayoutPreserved", runningLayoutPreserved}, {"beforeLayout", beforeLayout}, {"afterLayout", afterLayout}, {"afterRunning", afterRunning}, {"contrasts", contrasts}, {"contrastPassed", contrastPassed}, {"fontFamily", font().family()}, {"fontPt", font().pointSizeF()}, {"qtVersion", qVersion()}, {"validation", "unvalidated"}}).toJson();
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
                     throw std::runtime_error("UI QA JSON write failed");
                 QApplication::exit(passed ? 0 : 4);
