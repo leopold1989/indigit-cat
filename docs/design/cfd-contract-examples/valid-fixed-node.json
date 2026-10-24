@@ -1,0 +1,597 @@
+{
+  "schema": "aeromap-component-cell-2",
+  "id": "fixed-W",
+  "synthetic": true,
+  "provenance": "assumed",
+  "sourceType": "synthetic_fixture",
+  "geometryId": "8df2545ac05d209b0ee565c699d8ac6f3b5da899cd5d77e3439539ee0c05bf3e",
+  "configId": "8157c2c1181295a71c8fa2cd716ff0c430c6e0dffe6763593113839a883b03d0",
+  "reference": {
+    "frame": "BODY_X_FORWARD_Y_LEFT_Z_UP",
+    "origin": "O",
+    "referencePointBodyFromO_m": [
+      0.5,
+      -0.2,
+      0.8
+    ],
+    "referenceArea_m2": 2,
+    "referenceLength_m": 2
+  },
+  "fluid": {
+    "rho_kg_m3": 1.2,
+    "nu_m2_s": 1.5e-05,
+    "provenance": "assumed",
+    "sourceRef": "math"
+  },
+  "coefficientOrder": [
+    "Cx",
+    "Cy",
+    "Cz",
+    "CMx",
+    "CMy",
+    "CMz"
+  ],
+  "domain": {
+    "axes": {
+      "U": {
+        "mode": "fixed",
+        "unit": "m/s",
+        "values": [
+          20
+        ]
+      },
+      "beta": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0
+        ]
+      },
+      "h": {
+        "mode": "fixed",
+        "unit": "m",
+        "values": [
+          0.2
+        ]
+      },
+      "theta": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0
+        ]
+      },
+      "phi": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0
+        ]
+      },
+      "alpha": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0
+        ]
+      }
+    },
+    "height": {
+      "pointBodyFromO_m": [
+        0,
+        0,
+        0
+      ],
+      "pointMeaning": "O datum of synthetic body; h from O to fixed ground",
+      "groundNormalWorld": [
+        0,
+        0,
+        1
+      ],
+      "groundPointWorld_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "attitudeConvention": "R_WB=Rz(psi)*Ry(theta)*Rx(phi)",
+    "relativeVelocityPoint": "Q",
+    "wind": "uniform_translation",
+    "rate": "zero_only",
+    "staticExtension": false
+  },
+  "nodes": [
+    {
+      "id": "fixed-W-node-0",
+      "condition": {
+        "U": 20,
+        "beta": 0,
+        "h": 0.2,
+        "theta": 0,
+        "phi": 0,
+        "alpha": 0
+      },
+      "coefficients": [
+        -0.5,
+        -0.1,
+        -0.2,
+        0.02,
+        0.03,
+        -0.04
+      ],
+      "evidence": {
+        "schema": "cfd-sixwrench-evidence-1",
+        "id": "fixed-W-evidence-0",
+        "synthetic": true,
+        "provenance": "assumed",
+        "sourceType": "synthetic_fixture",
+        "geometryId": "8df2545ac05d209b0ee565c699d8ac6f3b5da899cd5d77e3439539ee0c05bf3e",
+        "configId": "8157c2c1181295a71c8fa2cd716ff0c430c6e0dffe6763593113839a883b03d0",
+        "condition": {
+          "U": 20,
+          "beta": 0,
+          "h": 0.2,
+          "theta": 0,
+          "phi": 0,
+          "alpha": 0
+        },
+        "reference": {
+          "frame": "BODY_X_FORWARD_Y_LEFT_Z_UP",
+          "origin": "O",
+          "referencePointBodyFromO_m": [
+            0.5,
+            -0.2,
+            0.8
+          ],
+          "referenceArea_m2": 2,
+          "referenceLength_m": 2
+        },
+        "fluid": {
+          "rho_kg_m3": 1.2,
+          "nu_m2_s": 1.5e-05,
+          "provenance": "assumed",
+          "sourceRef": "math"
+        },
+        "source": {
+          "organization": "Original mathematical fixture",
+          "revision": "DES-036-section8-W",
+          "url": "urn:synthetic:DES036-W",
+          "acquiredUtc": "2026-10-24T00:00:00Z",
+          "licenseRef": "license",
+          "rawRef": "raw",
+          "provenance": "assumed",
+          "frame": "SAE_X_FORWARD_Y_RIGHT_Z_DOWN",
+          "rotationBodyFromSource": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ],
+          "originOffsetBody_m": [
+            0,
+            0,
+            0
+          ],
+          "momentReferenceSource_m": [
+            0.5,
+            0.2,
+            -0.8
+          ],
+          "forceOn": "vehicle",
+          "normalizationRef": "math"
+        },
+        "run": {
+          "jobId": "fixed-W-job",
+          "runId": "fixed-W-run-0",
+          "caseId": "fixed-W-case-0",
+          "gridId": "synthetic-fine",
+          "generation": 0,
+          "execution": "complete",
+          "recording": "sealed",
+          "flowRegime": "steady",
+          "solverVersion": "NONE: synthetic fixture; no CFD executed",
+          "solverReceiptRef": "math",
+          "settingsRef": "config",
+          "meshRef": "math",
+          "historyRef": "math",
+          "residualRef": "math",
+          "massFluxRef": "math",
+          "budgetPolicyId": "cfd-offline-budget-1",
+          "statistics": {
+            "indexKind": "outer_iteration",
+            "first": 1801,
+            "last": 2000,
+            "count": 200,
+            "method": "handwritten synthetic steady window only",
+            "transientDiscard_s": null,
+            "autocorrelationRef": null
+          }
+        },
+        "boundary": {
+          "ground": "fixed",
+          "wheels": "absent",
+          "cooling": "sealed synthetic body",
+          "turbulenceModel": "synthetic; not solved",
+          "wallTreatment": "synthetic; not solved",
+          "geometryRef": "geometry",
+          "configRef": "config",
+          "surfaceSet": [
+            "synthetic-body"
+          ],
+          "coverage": "closed_declared_body"
+        },
+        "pressure": {
+          "representation": "Pa",
+          "dimensions": "[1 -1 -2 0 0 0 0]",
+          "referencePressure_Pa": 0,
+          "density_kg_m3": 1.2,
+          "qRef_Pa": null,
+          "hydrostatic": "not_applicable",
+          "conversion": "identity",
+          "evidenceRef": "math"
+        },
+        "fields": {
+          "associationRef": "association",
+          "pRef": "math",
+          "uRef": "math",
+          "wallShearRef": "math",
+          "volumeRef": "math"
+        },
+        "loads": {
+          "forceUnit": "N",
+          "momentUnit": "N*m",
+          "authority": "raw_forces",
+          "pressure": {
+            "force": [
+              -216.0,
+              43.2,
+              86.4
+            ],
+            "moment": [
+              17.28,
+              -25.919999999999998,
+              34.56
+            ]
+          },
+          "viscous": {
+            "force": [
+              -24.0,
+              4.800000000000001,
+              9.600000000000001
+            ],
+            "moment": [
+              1.92,
+              -2.88,
+              3.84
+            ]
+          },
+          "porous": {
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "moment": [
+              0,
+              0,
+              0
+            ]
+          },
+          "total": {
+            "force": [
+              -240.0,
+              48.0,
+              96.0
+            ],
+            "moment": [
+              19.2,
+              -28.799999999999997,
+              38.4
+            ]
+          },
+          "forceCoeffsRef": null
+        },
+        "canonical": {
+          "forceBody_N": [
+            -240.0,
+            -48.0,
+            -96.0
+          ],
+          "momentAtQBody_Nm": [
+            19.2,
+            28.799999999999997,
+            -38.4
+          ],
+          "coefficients": [
+            -0.5,
+            -0.1,
+            -0.2,
+            0.02,
+            0.03,
+            -0.04
+          ],
+          "conversionRef": "math"
+        },
+        "qualityProfile": {
+          "profileId": "DES036-math-fixture-only",
+          "status": "fixture_only",
+          "approvalRef": null,
+          "reason": "仅结构和手算QA；不批准真实profile或map"
+        },
+        "quality": {
+          "raw_available": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "traceable": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "mesh_valid": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "iteration_established": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "grid_qualified": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "cell_covered": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "consumer_compatible": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          },
+          "scientific_validated": {
+            "state": "unknown",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "缺失独立holdout；仅数学夹具"
+          },
+          "redistribution_allowed": {
+            "state": "pass",
+            "evidenceRefs": [
+              "math"
+            ],
+            "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+          }
+        },
+        "artifacts": [
+          {
+            "id": "geometry",
+            "path": null,
+            "inlineUtf8": "synthetic original mathematical body; O fixed; not vehicle CAD\n",
+            "bytes": 63,
+            "sha256": "8df2545ac05d209b0ee565c699d8ac6f3b5da899cd5d77e3439539ee0c05bf3e",
+            "role": "synthetic assumed geometry"
+          },
+          {
+            "id": "config",
+            "path": null,
+            "inlineUtf8": "synthetic fixed ground; no wheels; sealed body; no cooling\n",
+            "bytes": 59,
+            "sha256": "8157c2c1181295a71c8fa2cd716ff0c430c6e0dffe6763593113839a883b03d0",
+            "role": "synthetic assumed config"
+          },
+          {
+            "id": "math",
+            "path": null,
+            "inlineUtf8": "DES-036 section8 handwritten fixture; assumed; no solver, no science\n",
+            "bytes": 69,
+            "sha256": "a3dc1501c06e437187a22479f76c2874122689a99e44c12ce146c1212551e0f9",
+            "role": "synthetic assumed math"
+          },
+          {
+            "id": "license",
+            "path": null,
+            "inlineUtf8": "Original synthetic fixture authored for this repository; redistribution permitted.\n",
+            "bytes": 83,
+            "sha256": "eabea9fda8e6f18646bb0cdca5fb4239eaf57bbeba5fb4a3a3bbb2b3719812a1",
+            "role": "synthetic assumed license"
+          },
+          {
+            "id": "raw",
+            "path": null,
+            "inlineUtf8": "{\"authority\": \"raw_forces\", \"forceCoeffsRef\": null, \"forceUnit\": \"N\", \"momentUnit\": \"N*m\", \"porous\": {\"force\": [0, 0, 0], \"moment\": [0, 0, 0]}, \"pressure\": {\"force\": [-216.0, 43.2, 86.4], \"moment\": [17.28, -25.919999999999998, 34.56]}, \"total\": {\"force\": [-240.0, 48.0, 96.0], \"moment\": [19.2, -28.799999999999997, 38.4]}, \"viscous\": {\"force\": [-24.0, 4.800000000000001, 9.600000000000001], \"moment\": [1.92, -2.88, 3.84]}}\n",
+            "bytes": 423,
+            "sha256": "4fd269ea0f86e330918fe08413ab96cd44cdfa36945d01cf38458b4a7203943b",
+            "role": "synthetic assumed raw"
+          },
+          {
+            "id": "association",
+            "path": null,
+            "inlineUtf8": "{\"runId\": \"fixed-W-run-0\", \"caseId\": \"fixed-W-case-0\", \"gridId\": \"synthetic-fine\", \"geometryId\": \"8df2545ac05d209b0ee565c699d8ac6f3b5da899cd5d77e3439539ee0c05bf3e\", \"configId\": \"8157c2c1181295a71c8fa2cd716ff0c430c6e0dffe6763593113839a883b03d0\", \"units\": {\"p\": \"Pa\", \"U\": \"m/s\", \"wallShear\": \"Pa\", \"volume\": \"m3\"}, \"interval\": [1801, 2000], \"nature\": \"synthetic placeholders; no real fields\"}\n",
+            "bytes": 392,
+            "sha256": "4ac1509ec68adb05a5bcf88232f9efd4f41aa7cf69599ee13559b22a2c74eee5",
+            "role": "synthetic assumed association"
+          }
+        ]
+      }
+    }
+  ],
+  "cells": [
+    {
+      "id": "fixed-W-cell",
+      "bounds": {
+        "U": [
+          20,
+          20
+        ],
+        "beta": [
+          0,
+          0
+        ],
+        "h": [
+          0.2,
+          0.2
+        ],
+        "theta": [
+          0,
+          0
+        ],
+        "phi": [
+          0,
+          0
+        ],
+        "alpha": [
+          0,
+          0
+        ]
+      },
+      "nodeIds": [
+        "fixed-W-node-0"
+      ]
+    }
+  ],
+  "qualityProfile": {
+    "profileId": "DES036-math-fixture-only",
+    "status": "fixture_only",
+    "approvalRef": null,
+    "reason": "仅结构和手算QA；不批准真实profile或map"
+  },
+  "quality": {
+    "raw_available": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "traceable": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "mesh_valid": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "iteration_established": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "grid_qualified": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "cell_covered": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "consumer_compatible": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    },
+    "scientific_validated": {
+      "state": "unknown",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "缺失独立holdout；仅数学夹具"
+    },
+    "redistribution_allowed": {
+      "state": "pass",
+      "evidenceRefs": [
+        "math"
+      ],
+      "reason": "仅合成数学元数据，不是真实CFD或准入证明"
+    }
+  },
+  "mapEligible": false,
+  "scientificState": "unvalidated",
+  "rights": {
+    "localUse": "allowed",
+    "redistribute": "allowed",
+    "evidenceRef": "license"
+  },
+  "artifacts": [
+    {
+      "id": "geometry",
+      "path": null,
+      "inlineUtf8": "synthetic original mathematical body; O fixed; not vehicle CAD\n",
+      "bytes": 63,
+      "sha256": "8df2545ac05d209b0ee565c699d8ac6f3b5da899cd5d77e3439539ee0c05bf3e",
+      "role": "synthetic assumed geometry"
+    },
+    {
+      "id": "config",
+      "path": null,
+      "inlineUtf8": "synthetic fixed ground; no wheels; sealed body; no cooling\n",
+      "bytes": 59,
+      "sha256": "8157c2c1181295a71c8fa2cd716ff0c430c6e0dffe6763593113839a883b03d0",
+      "role": "synthetic assumed config"
+    },
+    {
+      "id": "math",
+      "path": null,
+      "inlineUtf8": "DES-036 section8 handwritten fixture; assumed; no solver, no science\n",
+      "bytes": 69,
+      "sha256": "a3dc1501c06e437187a22479f76c2874122689a99e44c12ce146c1212551e0f9",
+      "role": "synthetic assumed math"
+    },
+    {
+      "id": "license",
+      "path": null,
+      "inlineUtf8": "Original synthetic fixture authored for this repository; redistribution permitted.\n",
+      "bytes": 83,
+      "sha256": "eabea9fda8e6f18646bb0cdca5fb4239eaf57bbeba5fb4a3a3bbb2b3719812a1",
+      "role": "synthetic assumed license"
+    }
+  ],
+  "consumerContract": "ComponentAeroStageProvider"
+}
