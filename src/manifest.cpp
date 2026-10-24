@@ -898,6 +898,19 @@ Manifest readManifest(const std::filesystem::path& path) {
         };
         if (a.stageAxes.size() != 6 || !a.hasQPoint || !hex64(a.sourceSha256) || !hex64(a.evidenceSha256))
             throw std::runtime_error("Stage AeroMap manifest incomplete");
+        static constexpr std::array<const char*, 6> names{"U", "beta", "h", "theta", "phi", "alpha"};
+        for (std::size_t axis = 0; axis < names.size(); ++axis) {
+            const auto& declared = a.stageAxes[axis];
+            if (declared.name != names[axis])
+                throw std::runtime_error("Stage AeroMap manifest axes must be U,beta,h,theta,phi,alpha");
+            if (declared.active ? declared.values.size() < 2 : declared.values.size() != 1)
+                throw std::runtime_error("Stage AeroMap manifest axis mode/value count mismatch");
+            for (std::size_t i = 1; i < declared.values.size(); ++i)
+                if (!(declared.values[i] > declared.values[i - 1]))
+                    throw std::runtime_error("Stage AeroMap manifest axis values must be strictly increasing");
+        }
+        if (a.policy != (a.stageMapEligible ? "scientific" : "exploratory"))
+            throw std::runtime_error("Stage AeroMap manifest policy disagrees with stageMapEligible");
     } else if (m.aeromap && !m.aeromap->stageAxes.empty()) {
         throw std::runtime_error("Legacy AeroMap manifest cannot carry stage axes");
     }

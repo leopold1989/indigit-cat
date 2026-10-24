@@ -262,6 +262,22 @@ void stageReject() {
                                   "validated scientific state");
     throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "synthetic_fixture", "assumed", false, "fixture_only", "unvalidated", 2, 6, 1)); },
                                   "active axis with one value");
+    auto wrongUnit = stageText();
+    const std::string unit = "\"unit\":\"m/s\"";
+    wrongUnit.replace(wrongUnit.find(unit), unit.size(), "\"unit\":\"km/h\"");
+    throws<std::invalid_argument>([&] { parseStageAeromap(wrongUnit); }, "axis unit mismatch");
+    auto wrongOrder = stageText();
+    const std::string order = "\"Cx\",\"Cy\",\"Cz\",\"CMx\",\"CMy\",\"CMz\"";
+    wrongOrder.replace(wrongOrder.find(order), order.size(), "\"Cx\",\"Cz\",\"Cy\",\"CMx\",\"CMy\",\"CMz\"");
+    throws<std::invalid_argument>([&] { parseStageAeromap(wrongOrder); }, "coefficient order mismatch");
+    auto negativeRho = stageText();
+    const std::string rho = "\"rho_kg_m3\":1.225";
+    negativeRho.replace(negativeRho.find(rho), rho.size(), "\"rho_kg_m3\":-1.225");
+    throws<std::invalid_argument>([&] { parseStageAeromap(negativeRho); }, "negative fluid density");
+    auto duplicateArtifact = stageText();
+    const std::string raw1 = "\"raw_1\"";
+    duplicateArtifact.replace(duplicateArtifact.find(raw1), raw1.size(), "\"map\"");
+    throws<std::invalid_argument>([&] { parseStageAeromap(duplicateArtifact); }, "duplicate artifact id");
 }
 
 void stageLookup() {
@@ -275,6 +291,8 @@ void stageLookup() {
     const auto clamped = lookupStage(map, {21, 0.5, 0.15, 0, 0, 0}, LookupPolicy::Exploratory);
     require(clamped.warnings == (FixedAxisMismatch | BetaClamped), "exploratory stage warnings");
     near(clamped.coefficients.cx, 0.20, 1e-12, 1, "exploratory clamps to boundary node");
+    throws<std::domain_error>([&] { lookupStage(map, {std::nan(""), 0, 0.15, 0, 0, 0}, LookupPolicy::Exploratory); },
+                              "stage non-finite query");
 }
 
 struct Case {

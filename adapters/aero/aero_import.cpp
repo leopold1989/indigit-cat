@@ -256,6 +256,27 @@ StageAeroMap parseStageAeromap(std::string_view text) {
     map.mapEligible = root.at("mapEligible").bit();
     map.scientificState = textAt(root, "scientificState", "stage map");
     map.sourceFrame = "BODY_X_FORWARD_Y_LEFT_Z_UP";
+    const Json& order = root.at("coefficientOrder");
+    if (order.kind != Json::Kind::Array || order.array.size() != 6)
+        reject("stage map: exact six-entry coefficientOrder required");
+    constexpr std::array<std::string_view, 6> expectedOrder{"Cx", "Cy", "Cz", "CMx", "CMy", "CMz"};
+    for (std::size_t i = 0; i < 6; ++i)
+        if (order.array[i].kind != Json::Kind::String || order.array[i].text != expectedOrder[i])
+            reject("stage map: coefficientOrder must be Cx,Cy,Cz,CMx,CMy,CMz");
+    const Json& fluid = root.at("fluid");
+    for (const char* key : {"rho_kg_m3", "nu_m2_s"}) {
+        const Json& value = fluid.at(key);
+        if (value.kind != Json::Kind::Number || !(value.real() > 0) || !std::isfinite(value.real()))
+            reject("stage map: positive finite fluid properties required");
+    }
+    const Json& rights = root.at("rights");
+    for (const char* key : {"localUse", "redistribute"}) {
+        const std::string value = textAt(rights, key, "stage map rights");
+        if (value != "allowed" && value != "unknown" && value != "denied")
+            reject("stage map: rights values must be allowed|unknown|denied");
+    }
+    if (root.at("quality").kind != Json::Kind::Object)
+        reject("stage map: quality object required");
     const Json& domain = root.at("domain");
     const Json& axes = domain.at("axes");
     constexpr std::array<std::string_view, 6> names{"U", "beta", "h", "theta", "phi", "alpha"};
@@ -309,6 +330,8 @@ StageAeroMap parseStageAeromap(std::string_view text) {
         const std::string sha = artifact.at("sha256").str();
         if (id.empty() || sha.size() != 64)
             reject("stage map: invalid artifact declaration");
+        if (map.artifactSha256.contains(id))
+            reject("stage map: duplicate artifact id " + id);
         map.artifactSha256[id] = sha;
     };
     for (const auto& artifact : artifacts.array)

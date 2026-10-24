@@ -158,8 +158,9 @@ void validateStage(const StageAeroMap& m) {
     for (double v : m.momentReferencePointBodyM)
         if (!std::isfinite(v))
             throw std::invalid_argument("stage aeromap: non-finite moment reference point");
-    const double positiveAxes[] = {m.axes[0].values.front(), m.axes[2].values.front()};
-    if (m.axes[0].values.empty() || m.axes[2].values.empty() || positiveAxes[0] <= 0 || positiveAxes[1] <= 0)
+    if (m.axes[0].values.empty() || m.axes[2].values.empty())
+        throw std::invalid_argument("stage aeromap: U and h axes must declare values");
+    if (m.axes[0].values.front() <= 0 || m.axes[2].values.front() <= 0)
         throw std::invalid_argument("stage aeromap: U and h axes must be positive");
     std::size_t expectedCount = 1, active = 0;
     for (std::size_t axis = 0; axis < stageAxisCount; ++axis) {

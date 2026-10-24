@@ -332,13 +332,14 @@ if(BUILD_TESTING)
         target_compile_definitions(${target} PRIVATE
             VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap"
             VEHICLE_STAGE_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage.aeromap.json"
+            VEHICLE_STAGE_APPROVED_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage-approved.aeromap.json"
             VEHICLE_SIX_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
     endforeach()
     foreach(name a1_analytic a2_domain a3_ownership a4_default_preservation a5_atomicity
                  a9_zero_air a10_unsupported split_convergence applied_vs_sampled)
         add_test(NAME aeromap_integration.${name} COMMAND vehicle_aeromap_integration_tests ${name})
     endforeach()
-    foreach(name a6_replay a7_tamper a11_records a12_unvalidated a13_stage_freeze a14_stage_format_conflict a15_stage_cli_unsupported a16_stage_replay_unsupported)
+    foreach(name a6_replay a7_tamper a11_records a12_unvalidated a13_stage_freeze a14_stage_format_conflict a15_stage_cli_unsupported a16_stage_replay_unsupported a17_stage_approved_policy)
         add_test(NAME aeromap_manifest.${name} COMMAND vehicle_aeromap_manifest_tests ${name})
     endforeach()
     add_test(NAME cli.aeromap-a8-config COMMAND "${CMAKE_COMMAND}"

@@ -455,6 +455,13 @@ void a16() {
     require(rejects<std::runtime_error>([&] { replay(path); }).find("Stage AeroMap") != std::string::npos,
             "stage manifest replay is typed unsupported");
 }
+void a17() {
+    const auto frozen = freezeStageAeromap(VEHICLE_STAGE_APPROVED_MAP);
+    require(frozen.stageMapEligible && frozen.policy == "scientific" && !frozen.format.empty(),
+            "approved eligible map freezes with scientific policy");
+    require(frozen.sourceSha256.size() == 64 && frozen.evidenceSha256.size() == 64 && frozen.stageAxes.size() == 6,
+            "approved stage record hashes/axes");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -476,6 +483,8 @@ int main(int argc, char** argv) {
             a15();
         else if (name == "a16_stage_replay_unsupported")
             a16();
+        else if (name == "a17_stage_approved_policy")
+            a17();
         else
             throw std::invalid_argument("unknown case " + name);
         std::cout << name << " passed (UNVALIDATED vehicle)\n";
