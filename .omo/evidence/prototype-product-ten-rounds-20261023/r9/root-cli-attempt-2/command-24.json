@@ -1,0 +1,19 @@
+{
+  "label": "ev-interrupted-replay-rejected",
+  "argv": [
+    "C:/Python312/python.exe",
+    "-m",
+    "tools.design_study",
+    "replay",
+    "--study",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS\\ev-locked-bundle",
+    "--solver",
+    "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/build/ten-rounds-baseline/vehicle_cli.exe"
+  ],
+  "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS",
+  "emptyPath": false,
+  "exitCode": 2,
+  "timedOut": false,
+  "stdout": "",
+  "stderr": "{\"error\": {\"code\": \"resource_budget\", \"path\": \"replays/lock\", \"reason\": \"replay active or interrupted; automatic lock recovery forbidden\"}}\r\n"
+}

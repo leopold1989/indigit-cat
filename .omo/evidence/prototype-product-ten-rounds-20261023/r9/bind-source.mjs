@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+
+const root = process.cwd();
+const evidence = path.join(root, '.omo/evidence/prototype-product-ten-rounds-20261023/r9');
+const source = 'C:/Users/leiwu/AppData/Local/Temp/indigit-r9-r10.e4jFYJ/r9-implementer.Vt0Jc3';
+const hash = data => crypto.createHash('sha256').update(data).digest('hex');
+const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const expected = read(path.join(source, 'revision-1-source-hashes.json'));
+for (const [file, digest] of Object.entries(expected.files)) assert.equal(hash(fs.readFileSync(path.join(root, file))), digest, file);
+assert.equal(hash(JSON.stringify(expected.files)), expected.aggregate_sha256);
+const verification = read(path.join(evidence, 'final-verification-1/receipt.json'));
+assert.equal(verification.passed, true);
+for (const [file, digest] of Object.entries(expected.files)) assert.equal(verification.sources[file], digest, 'tested identity: ' + file);
+for (const attempt of ['root-cli-attempt-2', 'browser-attempt-3']) assert.equal(read(path.join(evidence, attempt, 'receipt.json')).passed, true);
+const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', windowsHide: true}).trim();
+const result = {capturedAt: new Date().toISOString(), head: git('rev-parse', 'HEAD'), tree: git('rev-parse', 'HEAD^{tree}'), aggregate_sha256: expected.aggregate_sha256, files: expected.files, verification: {path: 'final-verification-1/receipt.json', sha256: hash(fs.readFileSync(path.join(evidence, 'final-verification-1/receipt.json')))}, status: git('status', '--short'), passed: true};
+const output = path.join(evidence, process.argv[2] || 'source-binding.json');
+fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n', {flag: 'wx'});
+console.log(JSON.stringify({output, head: result.head, tree: result.tree, files: Object.keys(result.files).length, aggregate_sha256: result.aggregate_sha256, passed: result.passed}));

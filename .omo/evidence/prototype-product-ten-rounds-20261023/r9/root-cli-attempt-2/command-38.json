@@ -1,0 +1,17 @@
+{
+  "label": "tampered-.log",
+  "argv": [
+    "C:/Python312/python.exe",
+    "-m",
+    "tools.design_study",
+    "verify",
+    "--bundle",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS\\tamper-log"
+  ],
+  "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat",
+  "emptyPath": false,
+  "exitCode": 2,
+  "timedOut": false,
+  "stdout": "",
+  "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"rights.artifacts\", \"reason\": \"each included source artifact needs an exact current path/byte/hash grant; no extras\"}}\r\n"
+}

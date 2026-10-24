@@ -1,0 +1,17 @@
+{
+  "label": "manifest-traversal",
+  "argv": [
+    "C:/Python312/python.exe",
+    "-m",
+    "tools.design_study",
+    "verify",
+    "--bundle",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS\\manifest-traversal"
+  ],
+  "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat",
+  "emptyPath": false,
+  "exitCode": 2,
+  "timedOut": false,
+  "stdout": "",
+  "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"../outside.json\", \"reason\": \"portable relative path without traversal, devices or alternate streams required\"}}\r\n"
+}

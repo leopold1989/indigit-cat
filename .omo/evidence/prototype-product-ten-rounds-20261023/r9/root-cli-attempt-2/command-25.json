@@ -1,0 +1,21 @@
+{
+  "label": "denied-rights",
+  "argv": [
+    "C:/Python312/python.exe",
+    "-m",
+    "tools.design_study",
+    "bundle",
+    "--study",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS\\denied-rights",
+    "--output",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS\\denied-rights-bundle",
+    "--rights",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r9-root-KQIpwS\\denied-rights-rights.json"
+  ],
+  "cwd": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat",
+  "emptyPath": false,
+  "exitCode": 2,
+  "timedOut": false,
+  "stdout": "",
+  "stderr": "{\"error\": {\"code\": \"invalid_input\", \"path\": \"rights.artifacts[0].redistribution\", \"reason\": \"explicit operator redistribution grant required\"}}\r\n"
+}

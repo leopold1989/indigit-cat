@@ -1,0 +1,44 @@
+{
+  "candidate": "fcbf4c0721ecf09f78083a8f0fafc4067a7fb9d1",
+  "tree": "6d067ac76330cc19b644111241b382e6c45bea8b",
+  "sourceAggregate": "825dee9553b2acb362619d78ed7552ddab5fe1078a38ff7382939d9ceef25a94",
+  "scientificValidation": "unvalidated",
+  "independentReview": "not_independently_reviewed",
+  "verdict": "pass",
+  "cli": {
+    "path": "root-cli-attempt-2/receipt.json",
+    "sha256": "7d8a286d4d82ed9ab9b9a73168f04141c9a6b1febd934739b850e9ab165a424e"
+  },
+  "browser": {
+    "path": "browser-attempt-3/receipt.json",
+    "sha256": "20a4c2ec0bcb4b25625163efa9f1e8e0bdfc11a94c1b44fd5d0b7da92966119b"
+  },
+  "manual": {
+    "path": "manual-qa.md",
+    "sha256": "93149795bd8579b95d3c6396b8d705afbad24270789050df5e74ccb75ce81112"
+  },
+  "movedStudies": [
+    {
+      "name": "legacy",
+      "verifyStatus": "verified",
+      "nativeReplay": "reproduced",
+      "consumed": 6,
+      "remaining": 0,
+      "emptyLockPreserved": {
+        "directory": true
+      }
+    },
+    {
+      "name": "ev",
+      "verifyStatus": "verified",
+      "nativeReplay": "reproduced",
+      "consumed": 6,
+      "remaining": 0,
+      "emptyLockPreserved": {
+        "directory": true
+      }
+    }
+  ],
+  "observedCommands": 44,
+  "browserCaptures": 44
+}

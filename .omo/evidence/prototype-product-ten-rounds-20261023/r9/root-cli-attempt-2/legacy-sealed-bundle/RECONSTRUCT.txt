@@ -1,0 +1,16 @@
+Portable longitudinal design study bundle 1
+UNVALIDATED / uncalibrated research prototype. Operator rights declarations are not legal attestation.
+Wrapper format: longitudinal-design-bundle-1; Python stdlib 3.12.6 and the design_study tools are external requirements.
+No solver binary, raw external data or manufacturer CAD is included.
+Verify first: python -m tools.design_study verify --bundle BUNDLE_DIR
+Offline report: open any root .html file locally; keep the relative study tree intact.
+Optional numerical replay: python -m tools.design_study replay --study BUNDLE_DIR --solver TRUSTED_EXTERNAL_VEHICLE_CLI
+External solver SHA256: a40a0e46252cfc92485fb51ec270f9d7da452cdff6958a2f912bd7023ffa6b5d
+External runtime must match the recorded platform/toolchain/environment requirements in execution-start.json and build-receipt.json.
+Archived source/build/tool/executable paths are historical inert text; pure verify never consults them.
+Replay has side effects, consumes retained durable slots and never upgrades scientific status.
+An empty replays/lock means active/interrupted: no automatic recovery or refund.
+After replay, the static bundle manifest normally fails on new/changed files or directories. Never rewrite it in place.
+For redistribution create NEW_RIGHTS.json for the current study artifacts, then:
+python -m tools.design_study bundle --study BUNDLE_DIR --rights NEW_RIGHTS.json --output NEW_BUNDLE_DIR
+Known complete wrapper files bundle.json/bundle-rights.json/RECONSTRUCT.txt are excluded and regenerated; all ledger state remains.
