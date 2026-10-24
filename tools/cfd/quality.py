@@ -43,13 +43,13 @@ def require(ok: bool, where: str, reason: str, code: str = 'InvalidType') -> Non
         fail(code, where, reason)
 
 
-def read_json(path: Path, where: str) -> tuple[c.Record, str]:
+def read_json(path: Path, where: str) -> tuple[c.Record, str, bytes]:
     require(path.is_absolute() and path.is_file(), where, 'Existing absolute JSON path required', 'UnsafePath')
     with c.locked_read(path, max_bytes=MAX_BYTES) as raw:
         pass
     digest = c.digest(raw)
     value = c.strict_json(raw)
-    return value, digest
+    return value, digest, raw
 
 
 def number(value, where: str, *, positive: bool = False) -> float:
@@ -78,7 +78,7 @@ def scale_vector(value, where: str) -> tuple[float, ...]:
 
 
 def read_profile(path: Path) -> tuple[dict, str]:
-    value, digest = read_json(path, '/profile')
+    value, digest, _raw = read_json(path, '/profile')
     require(isinstance(value, dict), '/profile', 'Profile object required')
     allowed = {'schema', 'profileId', 'status', 'approvalRef', 'nearZeroScale', 'iteration', 'grid',
                'coverage', 'reference'}
@@ -99,7 +99,8 @@ def read_profile(path: Path) -> tuple[dict, str]:
     value['_nearZeroScale'] = scale_vector(value.get('nearZeroScale'), '/profile/nearZeroScale')
     iteration = value.get('iteration')
     require(isinstance(iteration, dict), '/profile/iteration', 'Iteration profile required')
-    expected_iteration = {'requiredRecords', 'window', 'stabilityRelative', 'residualAbsolute', 'residualDropRatio'}
+    expected_iteration = {'requiredRecords', 'window', 'stabilityRelative', 'residualAbsolute', 'residualDropRatio',
+                          'massImbalance'}
     require(set(iteration) == expected_iteration, '/profile/iteration', 'Exact iteration profile keys required')
     value['_iteration'] = {
         'requiredRecords': positive_int(iteration['requiredRecords'], '/profile/iteration/requiredRecords'),
@@ -107,6 +108,7 @@ def read_profile(path: Path) -> tuple[dict, str]:
         'stabilityRelative': number(iteration['stabilityRelative'], '/profile/iteration/stabilityRelative', positive=True),
         'residualAbsolute': number(iteration['residualAbsolute'], '/profile/iteration/residualAbsolute', positive=True),
         'residualDropRatio': number(iteration['residualDropRatio'], '/profile/iteration/residualDropRatio', positive=True),
+        'massImbalance': number(iteration['massImbalance'], '/profile/iteration/massImbalance', positive=True),
     }
     grid = value.get('grid')
     require(isinstance(grid, dict) and set(grid) == {'tolerance', 'requiredLevels'}, '/profile/grid',
@@ -114,6 +116,8 @@ def read_profile(path: Path) -> tuple[dict, str]:
     value['_grid'] = {'tolerance': number(grid['tolerance'], '/profile/grid/tolerance', positive=True),
                       'requiredLevels': positive_int(grid['requiredLevels'], '/profile/grid/requiredLevels')}
     require(value['_grid']['requiredLevels'] >= 3, '/profile/grid/requiredLevels', 'At least three levels required')
+    require(value['_grid']['tolerance'] <= .02, '/profile/grid/tolerance',
+            'A profile cannot loosen the frozen 2% grid gate', 'QualityProfileUnapproved')
     coverage = value.get('coverage')
     require(isinstance(coverage, dict) and set(coverage) == {'requireComplete'}, '/profile/coverage',
             'Explicit coverage requirement required')
@@ -160,18 +164,37 @@ def read_artifact_json(result: dict, result_dir: Path, role: str) -> tuple[dict,
     return value, c.digest(raw)
 
 
+def verify_artifact(artifact: dict, result_dir: Path) -> None:
+    inline = artifact.get('inlineUtf8')
+    if inline is not None:
+        require(isinstance(inline, str), '/artifacts', 'Inline artifact text required')
+        raw = inline.encode('utf-8')
+        require(len(raw) == artifact.get('bytes') and c.digest(raw) == artifact.get('sha256'),
+                '/artifacts/' + str(artifact.get('id')), 'Inline artifact bytes changed since freeze', 'HashMismatch')
+        return
+    relative = artifact.get('path')
+    require(isinstance(relative, str) and relative and not os.path.isabs(relative), '/artifacts',
+            'Relative artifact path required', 'UnsafePath')
+    target = result_dir.joinpath(*c.safe_relative(relative))
+    require(target.is_file(), '/artifacts/' + str(artifact.get('id')), 'Declared artifact missing', 'MissingField')
+    with c.locked_read(target, max_bytes=MAX_BYTES) as raw:
+        pass
+    require(len(raw) == artifact.get('bytes') and c.digest(raw) == artifact.get('sha256'),
+            '/artifacts/' + str(artifact.get('id')), 'Artifact bytes changed since freeze', 'HashMismatch')
+
+
 def verify_raw_available(result: dict, result_dir: Path) -> dict:
     declared = result.get('artifacts')
     require(isinstance(declared, list) and declared, '/artifacts', 'Declared artifacts required')
     for artifact in declared:
         require(isinstance(artifact, dict), '/artifacts', 'Artifact object required')
-        resolve_artifact(result, result_dir, artifact.get('role'))
+        verify_artifact(artifact, result_dir)
     loads = result.get('loads', {}).get('total', {})
     force = vector(loads.get('force'), '/loads/total/force', 3)
     moment = vector(loads.get('moment'), '/loads/total/moment', 3)
     return gate('pass', 'all declared source artifacts exist with frozen bytes and six raw components are finite',
                 observed={'artifacts': len(declared), 'force': force, 'moment': moment},
-                sources=[a.get('path', '') for a in declared])
+                sources=[str(a.get('id') or a.get('path') or '') for a in declared])
 
 
 def verify_traceable(result: dict) -> dict:
@@ -191,22 +214,36 @@ def verify_mesh(result: dict, result_dir: Path) -> dict:
     cells = volume.get('cellVolumes_m3')
     require(isinstance(cells, list) and cells, '/volume/cellVolumes_m3', 'Cell volumes required', 'MissingField')
     volumes = [number(v, '/volume/cellVolumes_m3', positive=True) for v in cells]
-    patches = volume.get('patches')
-    require(isinstance(patches, list) and patches, '/volume/patches', 'Patch table required', 'MissingField')
-    start = 0
     faces = volume.get('faces')
     require(isinstance(faces, list) and faces, '/volume/faces', 'Face table required', 'BadTopology')
-    for index, patch in enumerate(patches):
+    owner = volume.get('owner')
+    neighbour = volume.get('neighbour')
+    require(isinstance(owner, list) and len(owner) == len(faces), '/volume/owner',
+            'Owner list must match the face list', 'BadTopology')
+    require(isinstance(neighbour, list) and len(neighbour) < len(faces), '/volume/neighbour',
+            'Neighbour list must be a strict internal-face prefix', 'BadTopology')
+    patches = volume.get('patches')
+    require(isinstance(patches, list) and patches, '/volume/patches', 'Patch table required', 'MissingField')
+    # IMPORTER CONTRACT: boundary faces follow every internal face, so the first
+    # patch starts at len(neighbour), never at zero.
+    start = len(neighbour)
+    for patch in patches:
         require(isinstance(patch, dict) and set(patch) >= {'name', 'startFace', 'nFaces'}, '/volume/patches',
                 'Patch identity required')
         require(patch['startFace'] == start and patch['nFaces'] > 0, '/volume/patches',
-                'Patch coverage hole/overlap', 'BadTopology')
+                'Boundary patch must start at the first non-internal face and be contiguous', 'BadTopology')
         start += patch['nFaces']
         require(start <= len(faces), '/volume/patches', 'Patch exceeds faces', 'BadTopology')
     require(start == len(faces), '/volume/patches', 'Boundary coverage incomplete', 'BadTopology')
-    return gate('pass', 'parsed positive cell volumes and contiguous complete patch coverage',
-                observed={'cells': len(volumes), 'minimumVolume': min(volumes), 'patches': [p['name'] for p in patches],
-                          'faces': len(faces)}, sources=['parsed_volume_fields:' + digest])
+    return gate('pass', 'parsed positive cell volumes, internal-prefix neighbour and contiguous boundary patches',
+                observed={'cells': len(volumes), 'minimumVolume': min(volumes), 'owner': len(owner),
+                          'neighbour': len(neighbour), 'faces': len(faces),
+                          'patches': [p['name'] for p in patches]},
+                sources=['parsed_volume_fields:' + digest])
+
+
+RESIDUAL_FIELDS = ('Ux', 'Uy', 'Uz', 'k', 'omega', 'p')
+MASS_FIELDS = ('inlet', 'outlet', 'other')
 
 
 def verify_iteration(result: dict, result_dir: Path, profile: dict, scales: tuple[float, ...]) -> dict:
@@ -218,40 +255,63 @@ def verify_iteration(result: dict, result_dir: Path, profile: dict, scales: tupl
         return gate('fail', 'fixed outer-iteration history at one declared checkpoint',
                     threshold={'requiredRecords': settings['requiredRecords'], 'window': settings['window']},
                     observed={'records': len(records)}, sources=['iteration_history:' + digest],
-                    reason='Iteration evidence incomplete: %d of %d required records' % (len(records), settings['requiredRecords']))
+                    reason='Iteration evidence incomplete: %d of %d required records'
+                           % (len(records), settings['requiredRecords']))
     window = settings['window']
     if window > len(records) or len(records) < 2 * window:
         return gate('fail', 'fixed outer-iteration history at one declared checkpoint',
                     threshold={'window': window}, observed={'records': len(records)},
                     sources=['iteration_history:' + digest],
                     reason='Iteration history too short for two complete stability windows')
+    tail = min(200, len(records))
     coefficients = []
-    residual_failures = []
-    fields = set()
+    residual_max = {field: 0. for field in RESIDUAL_FIELDS}
+    residual_initial = {}
+    mass_ratios = []
     for index, record in enumerate(records):
         require(isinstance(record, dict), '/history/records', 'Record object required')
         coefficients.append(vector(record.get('coefficients'), '/history/records/coefficients'))
         residuals = record.get('residuals')
-        require(isinstance(residuals, dict) and residuals, '/history/records/residuals',
-                'Residual fields required', 'MissingField')
-        for field, value in residuals.items():
-            require(isinstance(value, dict) and set(value) == {'initial', 'final'}, '/history/records/residuals',
-                    'Residual initial/final pair required')
+        require(isinstance(residuals, dict) and set(residuals) == set(RESIDUAL_FIELDS),
+                '/history/records/residuals', 'Residual evidence must contain exactly all six fields: '
+                + ', '.join(RESIDUAL_FIELDS), 'MissingField')
+        for field in RESIDUAL_FIELDS:
+            value = residuals[field]
+            require(isinstance(value, dict) and set(value) == {'initial', 'final'},
+                    '/history/records/residuals', 'Residual initial/final pair required')
             initial = number(value['initial'], '/history/records/residuals', positive=True)
             final = number(value['final'], '/history/records/residuals')
-            fields.add(field)
-            if index == len(records) - 1:
-                if final > settings['residualAbsolute'] or final / initial > settings['residualDropRatio']:
-                    residual_failures.append(field)
-    if not fields:
-        return gate('fail', 'residual absolute and drop ratio at the last fixed iteration',
-                    sources=['iteration_history:' + digest], reason='No residual field evidence')
-    if residual_failures:
-        return gate('fail', 'residual absolute and drop ratio at the last fixed iteration',
-                    threshold={'residualAbsolute': settings['residualAbsolute'],
-                               'residualDropRatio': settings['residualDropRatio']},
-                    observed={'failingFields': sorted(residual_failures)}, sources=['iteration_history:' + digest],
-                    reason='Residual evidence fails: ' + ', '.join(sorted(residual_failures)))
+            require(final >= 0, '/history/records/residuals', 'Negative residual values rejected', 'BadValue')
+            if index == 0:
+                residual_initial[field] = initial
+            if index >= len(records) - tail:
+                residual_max[field] = max(residual_max[field], final)
+        flux = record.get('massFlux')
+        require(isinstance(flux, dict) and set(flux) == set(MASS_FIELDS),
+                '/history/records/massFlux', 'Mass flux evidence must contain inlet/outlet/other', 'MissingField')
+        values = {field: number(flux[field], '/history/records/massFlux') for field in MASS_FIELDS}
+        require(values['inlet'] > 0, '/history/records/massFlux', 'Positive inlet mass flux required', 'BadValue')
+        if index >= len(records) - tail:
+            mass_ratios.append(abs(math.fsum(values.values())) / values['inlet'])
+    failing = [field for field in RESIDUAL_FIELDS
+               if residual_max[field] > settings['residualAbsolute']
+               or residual_max[field] / residual_initial[field] > settings['residualDropRatio']]
+    residual_threshold = {'residualAbsolute': settings['residualAbsolute'],
+                          'residualDropRatio': settings['residualDropRatio'], 'lastRecords': tail}
+    if failing:
+        return gate('fail', 'maximum residual over the last 200 fixed records: absolute value and drop ratio',
+                    threshold=residual_threshold,
+                    observed={'failingFields': failing,
+                              'maxima': {field: residual_max[field] for field in RESIDUAL_FIELDS}},
+                    sources=['iteration_history:' + digest],
+                    reason='Residual evidence fails over the last %d records: %s' % (tail, ', '.join(failing)))
+    worst_mass = max(mass_ratios) if mass_ratios else 0.
+    if worst_mass > settings['massImbalance'] and not math.isclose(
+            worst_mass, settings['massImbalance'], rel_tol=1e-9, abs_tol=0.):
+        return gate('fail', 'mass conservation on the last 200 fixed records',
+                    threshold={'massImbalance': settings['massImbalance'], 'lastRecords': tail},
+                    observed={'worstImbalanceRatio': worst_mass}, sources=['iteration_history:' + digest],
+                    reason='Mass imbalance exceeds the pre-registered bound; missing flow is not zero')
     # Midpoint checkpoint and the two final complete windows are frozen before
     # execution; both comparisons must stay inside the pre-registered bound.
     last = coefficients[-window:]
@@ -289,9 +349,13 @@ def verify_iteration(result: dict, result_dir: Path, profile: dict, scales: tupl
                     observed={'worstPopulationStdRelative': worst_std, 'components': deviations},
                     sources=['iteration_history:' + digest],
                     reason='Loads not stable: within-window population std exceeds the pre-registered bound')
-    return gate('pass', 'fixed 2000-record history, last residual, midpoint checkpoint and two final even windows',
-                threshold=threshold,
-                observed={'records': len(records), 'worstCheckpointRelative': worst_checkpoint,
+    return gate('pass', 'six-field residuals over the last 200 records, mass conservation, midpoint checkpoint and '
+                        'two final even windows',
+                threshold={'residuals': residual_threshold,
+                           'massImbalance': settings['massImbalance'],
+                           'stabilityRelative': settings['stabilityRelative'], 'window': window},
+                observed={'records': len(records), 'worstMassImbalance': worst_mass,
+                          'worstCheckpointRelative': worst_checkpoint,
                           'worstFinalWindowRelative': worst_window,
                           'worstPopulationStdRelative': worst_std, 'components': deviations},
                 sources=['iteration_history:' + digest])
@@ -405,6 +469,14 @@ def evaluate_sixwrench(result: dict, result_dir: Path, profile: dict) -> dict:
         require(not synthetic, '/synthetic', 'Approved profile cannot evaluate synthetic material as real',
                 'ProvenanceMismatch')
     scales = profile['_nearZeroScale']
+    if profile['_status'] == 'approved':
+        approval_ref = profile.get('approvalRef')
+        matches = [a for a in result.get('artifacts', [])
+                   if a.get('id') == approval_ref and a.get('role') == 'quality_profile_approval']
+        require(len(matches) == 1, '/qualityProfile/approvalRef',
+                'Approved profile reference must resolve to one quality_profile_approval artifact',
+                'QualityProfileUnapproved')
+        resolve_artifact(result, result_dir, 'quality_profile_approval')
     gates = {
         'raw_available': verify_raw_available(result, result_dir),
         'traceable': verify_traceable(result),
@@ -461,13 +533,19 @@ def evaluate_legacy(result: dict, profile: dict) -> dict:
     declared = study.get('last_two_normalized_difference')
     declared_max = max(number(v, '/legacy/last_two_normalized_difference', positive=False) for v in declared) \
         if isinstance(declared, list) and len(declared) == 6 else None
-    grid_gate = gate('fail', 'six-component AND of the frozen 2% grid gate over the legacy C levels',
+    exceeds = worst > profile['_grid']['tolerance'] or (
+        declared_max is not None and declared_max > profile['_grid']['tolerance'])
+    grid_gate = gate('fail' if exceeds else 'pass',
+                     'six-component AND of the frozen 2%% grid gate over the legacy C levels',
                      threshold={'tolerance': profile['_grid']['tolerance'],
                                 'scales': dict(zip(COMPONENTS, scales))},
                      observed={'worstError': worst, 'components': errors, 'declaredMax': declared_max},
                      sources=['legacy validation grid_study'],
-                     reason='Legacy C grid evidence exceeds the frozen 2%% gate (max %0.6g); not admitted'
-                            % (declared_max if declared_max is not None else worst))
+                     reason=('Legacy C declared max last-two-level difference %.6g (frozen-form recompute %.6g) '
+                             'against tolerance %.6g; not admitted' if exceeds else
+                             'Legacy C grid evidence is inside the declared tolerance but remains not admitted')
+                            % (declared_max if declared_max is not None else worst, worst,
+                               profile['_grid']['tolerance']))
     settings = profile['_iteration']
     iterations = [case.get('iteration_count') for case in cases if isinstance(case, dict)]
     required = settings['requiredRecords']
@@ -538,9 +616,12 @@ def main(argv: list[str] | None = None) -> int:
         require(not os.path.lexists(args.output), '/output', 'Existing output will not be overwritten', 'OutputExists')
         require(args.output.parent.is_dir(), '/output', 'Existing output parent required', 'UnsafePath')
         profile, profile_digest = read_profile(args.profile)
-        result, result_digest = read_json(args.result, '/result')
+        result, result_digest, result_raw = read_json(args.result, '/result')
         require(isinstance(result, dict), '/result', 'Result object required')
         if result.get('schema') == 'cfd-sixwrench-evidence-1':
+            # The frozen record and its declared byte/ref bindings are validated
+            # before any gate reads declared fields.
+            c.parse_document(result_raw, args.result.parent)
             evaluated = evaluate_sixwrench(result, args.result.parent, profile)
         elif 'grid_study' in result and 'cases' in result:
             evaluated = evaluate_legacy(result, profile)

@@ -36,7 +36,7 @@ def base_profile(status: str = 'fixture_only', *, scale_cmx: float = .01) -> dic
         'approvalRef': 'approval-fixture-1' if status == 'approved' else None,
         'nearZeroScale': {name: (scale_cmx if name == 'CMx' else .01) for name in COMPONENTS},
         'iteration': {'requiredRecords': 2000, 'window': 100, 'stabilityRelative': .002,
-                      'residualAbsolute': 1e-5, 'residualDropRatio': 1e-5},
+                      'residualAbsolute': 1e-5, 'residualDropRatio': 1e-5, 'massImbalance': 1e-5},
         'grid': {'tolerance': .02, 'requiredLevels': 3},
         'coverage': {'requireComplete': True},
         'reference': {'requireIndependentReference': True, 'requireUncertainty': True},
@@ -45,13 +45,14 @@ def base_profile(status: str = 'fixture_only', *, scale_cmx: float = .01) -> dic
 
 def iteration_history() -> dict:
     residuals = {field: {'initial': .01, 'final': 1e-7}
-                 for field in ('Ux', 'Uy', 'Uz', 'p', 'k', 'omega')}
+                 for field in ('Ux', 'Uy', 'Uz', 'k', 'omega', 'p')}
+    flux = {'inlet': 1.0, 'outlet': -0.99999, 'other': 0.0}
     records = []
     for index in range(2000):
         sign = 1 if index % 2 == 0 else -1
         records.append({'iteration': index,
                         'coefficients': [C_STAR[j] + sign * AMPLITUDE[j] for j in range(6)],
-                        'residuals': residuals})
+                        'residuals': residuals, 'massFlux': flux})
     return {'records': records}
 
 
@@ -70,18 +71,18 @@ class Fixture:
         self.root = root
         self.root.mkdir(parents=True)
         self.record = json.loads(EXAMPLE.read_text('utf-8'))['nodes'][0]['evidence']
-        self.record.update(synthetic=synthetic, sourceType='synthetic_fixture')
+        self.record.update(synthetic=synthetic,
+                           sourceType='synthetic_fixture' if synthetic else 'CFD')
         self.record['run'].update(jobId='job-fixture-1', runId='run-fixture-1', generation=0,
                                   flowRegime='steady', solverVersion='OpenCFD-v2606',
                                   execution='complete', recording='sealed')
         self.record['boundary']['coverage'] = 'closed_declared_body'
-        self.record['loads'] = {'total': {'force': [1., 2., 3.], 'moment': [4., 5., 6.]}}
-        self.record['canonical'] = {'coefficients': [1., 2., 3., 4., 5., 6.]}
-        self.record['artifacts'] = []
+        self.record['artifacts'] = list(self.record['artifacts'])
         self.profile = profile if profile is not None else base_profile(status)
         self.put('parsed_volume_fields', 'volume.json',
                  {'kind': 'volume_fields', 'cellVolumes_m3': [.001, .002],
-                  'faces': [[0, 1, 2], [1, 2, 3]], 'patches': [{'name': 'body', 'startFace': 0, 'nFaces': 2}]})
+                  'faces': [[0, 1, 2], [1, 2, 3], [2, 3, 0]], 'owner': [0, 0, 0], 'neighbour': [1],
+                  'patches': [{'name': 'body', 'startFace': 1, 'nFaces': 2}]})
         self.put('iteration_history', 'history.json', iteration_history())
         self.put('grid_study', 'grid.json', grid_study())
         self.put('rights', 'rights.json', {'localUse': True, 'redistributionAllowed': False,
@@ -96,7 +97,7 @@ class Fixture:
         raw = dump(value)
         target = self.root / name
         target.write_bytes(raw)
-        self.record['artifacts'].append({'id': role, 'path': name, 'role': role,
+        self.record['artifacts'].append({'id': role, 'path': name, 'role': role, 'inlineUtf8': None,
                                          'bytes': len(raw), 'sha256': sha(raw)})
 
     def rewrite(self, role: str, value: dict) -> None:
@@ -204,9 +205,7 @@ class QualityTests(unittest.TestCase):
     def test_residual_drop_ratio_failure_rejects(self) -> None:
         fixture = self.fixture()
         history = iteration_history()
-        for record in history['records']:
-            record['residuals'] = {field: value for field, value in record['residuals'].items()}
-        history['records'][-1]['residuals']['k'] = {'initial': 1e-7, 'final': 1e-7}
+        history['records'][-1]['residuals']['k'] = {'initial': .01, 'final': 1e-6}
         fixture.rewrite('iteration_history', history)
         report = self.report(fixture)
         self.assertEqual(report['gates']['iteration_established']['state'], 'fail')
@@ -243,8 +242,13 @@ class QualityTests(unittest.TestCase):
         self.rejected(fixture, 'QualityProfileUnapproved')
 
     def test_fixture_profile_cannot_evaluate_real_synthetic_false_record(self) -> None:
-        fixture = self.fixture(synthetic=False)
-        self.rejected(fixture, 'ProvenanceMismatch')
+        from tools.cfd import quality as quality_module
+        fixture = self.fixture()
+        profile, _ = quality_module.read_profile(fixture.profile_path)
+        record = {'schema': 'cfd-sixwrench-evidence-1', 'synthetic': False, 'artifacts': []}
+        with self.assertRaises(quality_module.c.ContractError) as raised:
+            quality_module.evaluate_sixwrench(record, fixture.root, profile)
+        self.assertEqual(raised.exception.code, 'ProvenanceMismatch')
 
     def test_tampered_artifact_bytes_are_rejected(self) -> None:
         fixture = self.fixture()
@@ -273,6 +277,74 @@ class QualityTests(unittest.TestCase):
                                   cwd=ROOT, capture_output=True, timeout=60)
         self.assertEqual(response.returncode, 2)
         self.assertEqual(json.loads(response.stderr)['code'], 'UnsafePath')
+
+    def test_missing_one_residual_field_is_rejected(self) -> None:
+        fixture = self.fixture()
+        history = iteration_history()
+        del history['records'][0]['residuals']['k']
+        fixture.rewrite('iteration_history', history)
+        self.rejected(fixture, 'MissingField')
+
+    def test_mass_imbalance_is_rejected(self) -> None:
+        fixture = self.fixture()
+        history = iteration_history()
+        for record in history['records']:
+            record['massFlux'] = {'inlet': 1.0, 'outlet': -0.5, 'other': 0.0}
+        fixture.rewrite('iteration_history', history)
+        report = self.report(fixture)
+        gate = report['gates']['iteration_established']
+        self.assertEqual(gate['state'], 'fail')
+        self.assertIn('mass', gate['reason'].lower())
+
+    def test_last_200_residual_maximum_is_enforced(self) -> None:
+        fixture = self.fixture()
+        history = iteration_history()
+        history['records'][-1]['residuals']['p'] = {'initial': .01, 'final': 1e-3}
+        fixture.rewrite('iteration_history', history)
+        report = self.report(fixture)
+        gate = report['gates']['iteration_established']
+        self.assertEqual(gate['state'], 'fail')
+        self.assertIn('p', gate['reason'])
+
+    def test_negative_residual_is_rejected(self) -> None:
+        fixture = self.fixture()
+        history = iteration_history()
+        for record in history['records']:
+            record['residuals']['p'] = {'initial': .01, 'final': -1e-7}
+        fixture.rewrite('iteration_history', history)
+        self.rejected(fixture, 'BadValue')
+
+    def test_profile_cannot_loosen_the_grid_tolerance(self) -> None:
+        fixture = self.fixture()
+        fixture.profile['grid']['tolerance'] = .05
+        fixture.rewrite_profile()
+        self.rejected(fixture, 'QualityProfileUnapproved')
+
+    def test_fabricated_approval_reference_cannot_enable_map_eligibility(self) -> None:
+        from tools.cfd import quality as quality_module
+        fixture = self.fixture(status='approved', synthetic=False)
+        profile, _ = quality_module.read_profile(fixture.profile_path)
+        record = {'schema': 'cfd-sixwrench-evidence-1', 'synthetic': False, 'artifacts': []}
+        with self.assertRaises(quality_module.c.ContractError) as raised:
+            quality_module.evaluate_sixwrench(record, fixture.root, profile)
+        self.assertEqual(raised.exception.code, 'QualityProfileUnapproved')
+
+    def test_frozen_record_schema_is_enforced_before_evaluation(self) -> None:
+        fixture = self.fixture()
+        record = json.loads(fixture.result_path.read_bytes())
+        del record['run']['historyRef']
+        fixture.result_path.write_bytes(dump(record))
+        response = fixture.run()
+        self.assertEqual(response.returncode, 2)
+        self.assertIn(json.loads(response.stderr)['code'], ('MissingField', 'InvalidType'))
+
+    def test_importer_boundary_patch_contract_is_required(self) -> None:
+        fixture = self.fixture()
+        fixture.rewrite('parsed_volume_fields',
+                        {'kind': 'volume_fields', 'cellVolumes_m3': [.001, .002],
+                         'faces': [[0, 1, 2], [1, 2, 3], [2, 3, 0]], 'owner': [0, 0, 0], 'neighbour': [1],
+                         'patches': [{'name': 'body', 'startFace': 0, 'nFaces': 2}]})
+        self.rejected(fixture, 'BadTopology')
 
     def test_legacy_c_summary_is_read_only_not_admitted(self) -> None:
         legacy = ROOT / 'tools/simulation_data/results/C-aerodynamics/validation.json'
