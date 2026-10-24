@@ -535,17 +535,21 @@ def evaluate_legacy(result: dict, profile: dict) -> dict:
         if isinstance(declared, list) and len(declared) == 6 else None
     exceeds = worst > profile['_grid']['tolerance'] or (
         declared_max is not None and declared_max > profile['_grid']['tolerance'])
+    declared_for_reason = declared_max if declared_max is not None else worst
+    tolerance = profile['_grid']['tolerance']
+    if exceeds:
+        grid_reason = ('Legacy C declared max last-two-level difference %.6g (frozen-form recompute %.6g) '
+                       'against tolerance %.6g; not admitted' % (declared_for_reason, worst, tolerance))
+    else:
+        grid_reason = ('Legacy C grid evidence is inside the declared tolerance (declared %.6g, '
+                       'frozen-form recompute %.6g, tolerance %.6g) but remains not admitted because '
+                       'other gates are not established' % (declared_for_reason, worst, tolerance))
     grid_gate = gate('fail' if exceeds else 'pass',
-                     'six-component AND of the frozen 2%% grid gate over the legacy C levels',
-                     threshold={'tolerance': profile['_grid']['tolerance'],
+                     'six-component AND of the frozen 2% grid gate over the legacy C levels',
+                     threshold={'tolerance': tolerance,
                                 'scales': dict(zip(COMPONENTS, scales))},
                      observed={'worstError': worst, 'components': errors, 'declaredMax': declared_max},
-                     sources=['legacy validation grid_study'],
-                     reason=('Legacy C declared max last-two-level difference %.6g (frozen-form recompute %.6g) '
-                             'against tolerance %.6g; not admitted' if exceeds else
-                             'Legacy C grid evidence is inside the declared tolerance but remains not admitted')
-                            % (declared_max if declared_max is not None else worst, worst,
-                               profile['_grid']['tolerance']))
+                     sources=['legacy validation grid_study'], reason=grid_reason)
     settings = profile['_iteration']
     iterations = [case.get('iteration_count') for case in cases if isinstance(case, dict)]
     required = settings['requiredRecords']

@@ -346,6 +346,25 @@ class QualityTests(unittest.TestCase):
                          'patches': [{'name': 'body', 'startFace': 0, 'nFaces': 2}]})
         self.rejected(fixture, 'BadTopology')
 
+    def test_legacy_grid_inside_tolerance_is_computed_without_traceback(self) -> None:
+        levels = [{'gridId': name, 'h': h, 'iteration_established': True, 'coefficients': [.5] * 6}
+                  for h, name in ((.04, 'coarse'), (.02, 'mid'), (.01, 'fine'))]
+        legacy = {'grid_study': {'levels': levels, 'last_two_normalized_difference': [0.] * 6},
+                  'cases': [{'case': 'legacy-inside', 'iteration_count': 2000,
+                             'last_residuals': {field: {'initial': .01, 'final': 1e-7}
+                                                for field in ('Ux', 'Uy', 'Uz', 'k', 'omega', 'p')}}]}
+        path = self.root / 'legacy-inside.json'
+        path.write_bytes(dump(legacy))
+        fixture = self.fixture()
+        response = fixture.run(result=path)
+        self.assertEqual(response.returncode, 0, response.stderr)
+        report = json.loads(fixture.output.read_bytes())
+        self.assertEqual(report['gates']['grid_qualified']['state'], 'pass')
+        self.assertEqual(report['gates']['grid_qualified']['observed']['declaredMax'], 0.)
+        self.assertEqual(report['admission']['engineering'], 'not_admitted')
+        self.assertFalse(report['admission']['mapEligible'])
+        self.assertNotIn('2%%', report['gates']['grid_qualified']['method'])
+
     def test_legacy_c_summary_is_read_only_not_admitted(self) -> None:
         legacy = ROOT / 'tools/simulation_data/results/C-aerodynamics/validation.json'
         self.assertTrue(legacy.is_file())
