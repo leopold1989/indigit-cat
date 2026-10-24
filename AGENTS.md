@@ -50,6 +50,7 @@
 3. 每个实例从最新 main 创建独立分支；完成一个可独立验收的增量就提交并推送。集成者按依赖顺序合并，冲突由后合并者解决，不覆盖他人改动。
 4. 并行不改变验证门槛：每个增量仍跑自己的针对性测试；跨文件集成后跑受影响测试；最终跨家族复核仍按 §5 执行。
 5. 物理/数值核心、能量账本、记录兼容和冻结门槛变更交给 `opencode-go/glm-5.3-flash` high（实现与设计链）；独立复核与证据链交给 `deepseek/deepseek-v4-flash` high。GPT 家族与 `deepseek/deepseek-v4-pro` 已停用，禁止派发、路由或静默回退；两关同族的结论须标为未经独立复核，待 GPT 额度恢复后补做跨家族复核。
+6. **需要更大推理深度时不再申请 `deepseek-v4-pro`**，一律改派 `deepseek/deepseek-v4-flash` 并显式传 `reasoning_effort=high`（该模型支持 `low`/`high`，不支持 `medium`）。派发前逐条核对：模型 slug 与 effort 必须在 `docs/MODEL_ROUTING.md` §2 的现行表内，退休 slug（含 `deepseek-v4-pro` 与 GPT 家族）出现在任何任务卡、提示词或子代理调用中即视为违规派发，须当场改为 `deepseek-v4-flash` + `high` 或 `low`。
 
 ## 3. 交接物（只通过文件交接，不依赖对话记忆）
 
