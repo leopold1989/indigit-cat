@@ -63,11 +63,29 @@ def main() -> int:
     report.add_argument("--study", required=True, type=Path)
     report.add_argument("--output", required=True, type=Path,
                         help="NEW direct-child .html file inside --study; no overwrite, outside path or parent creation")
+    bundle = commands.add_parser("bundle", allow_abbrev=False, help="copy explicitly licensed artifacts into a new bounded portable bundle")
+    bundle.add_argument("--study", required=True, type=Path)
+    bundle.add_argument("--output", required=True, type=Path)
+    bundle.add_argument("--rights", required=True, type=Path, help="longitudinal-design-rights-1 content-bound operator grants")
+    verify = commands.add_parser("verify", allow_abbrev=False, help="verify portable bundle bytes and structure without executing archived commands")
+    verify.add_argument("--bundle", required=True, type=Path)
     io_path = "$stdout"
     input_path = "$"
     try:
         args = parser.parse_args()
         match args.command:
+            case "bundle":
+                from .bundle import create_bundle
+                io_path, input_path = str(args.output), str(args.rights)
+                result = create_bundle(args.study, args.output, args.rights)
+                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                return 0
+            case "verify":
+                from .bundle_verify import verify_bundle
+                io_path, input_path = str(args.bundle), str(args.bundle / "bundle.json")
+                result = verify_bundle(args.bundle)
+                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                return 0
             case "report":
                 from .report import write_report
                 io_path = str(args.output)

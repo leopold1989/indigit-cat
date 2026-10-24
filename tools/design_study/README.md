@@ -1,4 +1,4 @@
-# 纵向设计研究：有界执行、有限前沿、敏感度与离线报告（R1–R8）
+# 纵向设计研究：有界执行、有限前沿、敏感度、离线报告与便携包（R1–R9）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
@@ -7,7 +7,8 @@
 `evaluate` 从运行前冻结的目标与当前校验记录产生四态工程判定。
 `compare` 在声明组/工况内计算满足显式工程目标的有限样本前沿。
 `sensitivity` 分析事前冻结的单因素匹配家族，不产生额外调用。
-`report` 从同一当前校验快照生成有界离线 HTML，不增加原生调用。研究包尚未实现。
+`report` 从同一当前校验快照生成有界离线 HTML，不增加原生调用。
+`bundle` 封装有明确再分发声明的研究记录；`verify` 非执行地校验便携包。
 
 使用已核实 Python 3.12.6 标准库，不安装第三方包。从仓库根目录执行：
 
@@ -589,3 +590,60 @@ R3 的 `run_study(input_path,solver,output,build_receipt,cancel=None) -> Executi
 `build_receipt.py` 核对本地构建证据，`process.py` 拥有每个直接原生进程与有界日志，
 `result_types.py` 定义不可变的总收据、案例、进程与 run/replay 预留类型。
 调用方可传 `threading.Event` 取消；CLI 的键盘中断同样保留取消状态和部分输出。
+# R9：有明确再分发声明的便携研究包
+
+```text
+python -m tools.design_study bundle --study STUDY_DIR --output NEW_BUNDLE_DIR --rights RIGHTS.json
+python -m tools.design_study verify --bundle NEW_BUNDLE_DIR
+```
+
+`RIGHTS.json` 放在研究树外。没有授权输入不会封装；`official_spec`、`measured` 等参数来源不是许可证。授权是操作者的声明（`operator_declared_not_independently_verified`），不是独立法律鉴证、签名或供应链证明。操作者必须检查内容及日志的再分发权和隐私；工具不提供通用凭据检测或法律判断。
+
+授权 JSON 的严格 schema 为 `longitudinal-design-rights-1`，字段必须恰好为：
+
+```json
+{
+  "schema": "longitudinal-design-rights-1",
+  "study_identity": "64位小写十六进制研究身份",
+  "operator": "实际作出声明的操作者",
+  "metadata_rights": {
+    "redistribution": "granted",
+    "basis": "original_content",
+    "authority": "有权声明的作者或许可来源",
+    "terms": "实际适用的再分发条款"
+  },
+  "artifacts": [{
+    "path": "definition.json",
+    "size_bytes": 123,
+    "sha256": "该文件实际64位小写SHA256",
+    "redistribution": "granted",
+    "basis": "original_content",
+    "authority": "有权声明的作者或许可来源",
+    "terms": "实际适用的再分发条款"
+  }]
+}
+```
+
+示例中的身份/hash/长度只是字段说明，必须替换为实际值，并为每个被封装的研究文件提供一项。`basis` 仅允许 `original_content` 或 `explicit_permission`；`redistribution` 必须明确为 `granted`。不接受默认同意、缺项、多余项、未知字段、重复或大小写/Unicode 别名路径、过期长度/hash。`operator` 最多128字符，`authority` 1024、`terms` 2048。`metadata_rights` 单独覆盖新生成的封装元数据；它不替代各原始文件的授权。
+
+包根目录保留原研究相对结构，新增 `bundle.json`、原样的 `bundle-rights.json` 和 `RECONSTRUCT.txt`。manifest schema 为 `longitudinal-design-bundle-1`：列出文件相对路径、字节长度、SHA256、全部目录（包括空目录）、研究/index/外部 solver 身份及已消费/剩余 replay 槽位和中断锁状态。自描述 manifest 不包含自身 hash；CLI 回执另给 `bundle_manifest_sha256`，回执的 `file_count` 和 `total_bytes` 则包括 manifest 自身。 这些 hash 是完整性绑定，不是签名，不能阻止有写权限者连同授权和记录一起改写历史。
+
+白名单只包括五个顶层定义/计划/执行/构建收据文件、每个 planned case 的 CSV、native manifest、stdout/stderr、intent 与逐案例 execution 收据、当前内容寻址 index、连续 replay marker/result/log/receipt，以及1–32份根目录 `.html`。HTML 必须与当前已验证记录的 R8 renderer 字节完全一致，不接受任意或陈旧页面。逐案例收据与顶层执行对象、intent 与进程及预算必须关联一致。未知文件/目录不会被静默遗漏，而是拒绝整个封装；不包含原生可执行文件、原始 Mean Results、下载数据、厂家 CAD、凭据文件或任意文件系统内容。原始研究缺任何 planned CSV/manifest 时拒绝；被现有记录校验接受的 partial 仍保持 partial，绝不变成完整或科学通过。
+
+所有路径必须是无穿越的便携相对名；在 `resolve()` 前检查 root 及每级祖先，并拒绝链接、Windows reparse/junction 和非普通文件。路径最多16层/4096字符，拒绝 Windows 设备名、流名及大小写/Unicode 别名。总树最多8192条目、4096文件（含生成元数据），授权/封装 metadata 每份最多16MiB、native manifest 1MiB、日志1MiB、marker64KiB，CSV 使用研究冻结上限。所有文件（包括新增 metadata）计入冻结 `max_disk_bytes`。输出必须为父目录已存在的新独占目录，且不在源树内；不覆盖、不建立任意父目录。普通复制/源变更失败会清理仅本次创建的输出；清理异常仍失败。范围是可信本地存储、受信任 native solver，不是恶意管理员沙箱或硬 OS 磁盘配额。
+
+`verify` 仅重新读取包内有限字节与结构、验证完整清单/授权/当前 native 记录和关联，不执行归档命令、不启动 solver/git，不访问历史 `source_root`、`build_directory`、tool 或 executable 绝对路径。包可移位、原源目录可不可用，离线 HTML 保留相对链接。运行需要外部 Python 3.12.6 标准库及本工具；数值重放另需同平台运行环境和与归档 SHA256 相同的受信任 `vehicle_cli`（不随包分发）。纯 verify 成功不等于重建旧构建、实际数值复现、科学验收或商业许可；`scientific_validation` 始终 `unvalidated`，本回执 `numerical_reproduction` 为 `not_checked`，不由历史 replay 文本自动升级。
+
+先 verify，再明确选择有副作用的现有命令：
+
+```text
+python -m tools.design_study replay --study BUNDLE_DIR --solver TRUSTED_EXTERNAL_VEHICLE_CLI
+```
+
+replay 不会自动验证 bundle manifest；上述先验步骤不可省略。复制保留全部连续 marker 和空 `replays/lock`/scratch 目录，崩溃/未完成 attempt 也消费完整槽位；有锁时自动恢复/退款被禁止。重放新增文件后旧静态 manifest 通常验证失败，这是预期行为，不会偷偷重签或删除账本。需要再分发时，在树外为当前全部研究文件及新 replay 字节创建新授权，再执行：
+
+```text
+python -m tools.design_study bundle --study BUNDLE_DIR --rights UPDATED_RIGHTS.json --output NEW_BUNDLE_DIR
+```
+
+这条命令直接支持已重放的包：仅完整、已知 schema 的旧 `bundle.json` / `bundle-rights.json` / `RECONSTRUCT.txt` 三件套作为封装元数据排除并重建；不要求已失效的旧 manifest 继续通过，也不继承旧授权。其余记录、空目录、已消费账本全部重新验证并原样保留。部分三件套、未知封装版本、残留未批准 scratch 文件会拒绝，不提供版本迁移或自动删文件。CLI 成功返回0；输入/权限/完整性/预算拒绝返回2，输出 I/O 失败返回1；返回0只表示该操作的工程结果。
