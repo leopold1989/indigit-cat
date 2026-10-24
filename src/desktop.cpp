@@ -2604,8 +2604,8 @@ class MainWindow : public QMainWindow {
         const bool fixture = qEnvironmentVariableIsSet("VEHICLE_CFD_QA_FIXTURE");
         QTimer::singleShot(400, this, [this, directory, fieldPath, invalidPath, loadsPath, fixture] {
             QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"},
-                               {"solverRun", false}, {"wrenchApplied", false}, {"fixture", fixture},
-                               {"nativeSolverLaunches", 0}};
+                               {"solverRun", false}, {"wrenchApplied", false}, {"fixture", false},
+                               {"fixtureDeclared", fixture}, {"nativeSolverLaunches", 0}};
             QJsonArray checks, samples, actions;
             int exitCode = 0;
             try {
@@ -2653,6 +2653,15 @@ class MainWindow : public QMainWindow {
                                                                   qRound(painted->blue * 255)}}});
                 }
                 scene_->setInspectionView(2);
+                const auto provenance = QString::fromStdString(field->field.provenance);
+                const auto sourceReference = QString::fromStdString(field->field.sourceReference);
+                const bool fixtureDerived =
+                    provenance == "assumed" || provenance == "estimated" ||
+                    sourceReference.contains("synthetic", Qt::CaseInsensitive) ||
+                    sourceReference.contains("fixture", Qt::CaseInsensitive);
+                report["fixtureDerived"] = fixtureDerived;
+                report["fixture"] = fixture || fixtureDerived;
+                check(grab().save(QDir(directory).filePath("cfd-field-valid.png")), "valid field capture");
                 samples.append(QJsonObject{{"kind", "surface"},
                                            {"fileName", field->fileName},
                                            {"sha256", field->sha256},
@@ -2671,12 +2680,13 @@ class MainWindow : public QMainWindow {
                 if (!loadsPath.isEmpty()) {
                     QFile loads(loadsPath);
                     check(loads.open(QIODevice::ReadOnly), "frozen load history opens");
-                    const auto lines = QString::fromUtf8(loads.readAll()).split('\n', Qt::SkipEmptyParts);
+                    auto lines = QString::fromUtf8(loads.readAll()).split('\n', Qt::SkipEmptyParts);
+                    lines.replaceInStrings(QStringLiteral("\r"), QString());
                     check(lines.size() >= 2, "load history has a header and rows");
                     const auto header = lines.front().split(',');
                     check(header.size() >= 2, "load history columns present");
                     QJsonArray rows;
-                    for (const int index : {1, int(lines.size()) - 1}) {
+                    for (int index = 1; index < lines.size(); ++index) {
                         const auto cells = lines[index].split(',');
                         check(cells.size() == header.size(), "load history row width matches header");
                         QJsonArray row;
@@ -2686,7 +2696,8 @@ class MainWindow : public QMainWindow {
                             check(ok && std::isfinite(value), "load history numeric finite values");
                             row.append(value);
                         }
-                        rows.append(row);
+                        if (index == 1 || index == lines.size() - 1)
+                            rows.append(row);
                     }
                     check(!rows.isEmpty(), "load history sampled");
                     samples.append(QJsonObject{{"kind", "loadHistory"}, {"path", loadsPath},
@@ -2697,12 +2708,14 @@ class MainWindow : public QMainWindow {
                     report["loadHistory"] = "NOT-RUN";
                 }
                 const auto frozenSha = field->sha256;
+                const auto summaryBeforeMask = scene_->pressureSummary();
                 scene_->showPressure = false;
                 scene_->update();
                 check(scene_->pressureField() && scene_->pressureField()->sha256 == frozenSha,
                       "mask toggle keeps the frozen field");
-                check(scene_->pressureSummary().contains(frozenSha),
+                check(scene_->pressureSummary() == summaryBeforeMask,
                       "mask toggle cannot alter loads or provenance");
+                report["maskSummaryUnchanged"] = true;
                 scene_->showPressure = true;
                 actions.append(QJsonObject{{"action", "toggle_pressure_mask"}, {"appliedForce", false}});
                 scene_->bodyProfile = vehicle::display::BodyProfile::Coupe;
@@ -2714,15 +2727,20 @@ class MainWindow : public QMainWindow {
                       "re-import after geometry switch restores the exact frozen surface");
                 actions.append(QJsonObject{{"action", "switch_geometry_and_reimport"}, {"appliedForce", false}});
                 if (!invalidPath.isEmpty()) {
+                    const int samplesBeforeInvalid = samples.size();
                     scene_->importPressure(invalidPath);
                     check(!scene_->pressureField(), "invalid surface leaves no stale field");
                     check(!scene_->pressureSummary().contains(frozenSha),
                           "invalid import does not keep old surface values");
                     check(!scene_->pressureScale(), "invalid values are not drawn");
                     report["invalidFieldRejected"] = true;
+                    report["samplesBeforeInvalid"] = samplesBeforeInvalid;
+                    report["staleSurfaceShaAbsent"] = true;
+                    samples = QJsonArray{};
                     actions.append(QJsonObject{{"action", "reject_invalid_surface"}, {"appliedForce", false}});
+                    check(grab().save(QDir(directory).filePath("cfd-field-invalid.png")),
+                          "invalid field capture");
                 }
-                check(grab().save(QDir(directory).filePath("cfd-field.png")), "field viewport capture");
                 report["checks"] = checks;
                 report["samples"] = samples;
                 report["actions"] = actions;
