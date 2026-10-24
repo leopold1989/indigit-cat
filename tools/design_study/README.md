@@ -1,4 +1,4 @@
-# 纵向设计研究：有界执行、有限前沿、敏感度、离线报告与便携包（R1–R9）
+# 纵向设计研究：有界执行、有限前沿、敏感度、离线报告与便携包（R1–R10）
 
 本地、未校准研究原型。`template`、`validate`、`plan` 不调用求解器；
 `run` 在新独占目录顺序调用显式信任的本地原生 `vehicle_cli`。
@@ -647,3 +647,100 @@ python -m tools.design_study bundle --study BUNDLE_DIR --rights UPDATED_RIGHTS.j
 ```
 
 这条命令直接支持已重放的包：仅完整、已知 schema 的旧 `bundle.json` / `bundle-rights.json` / `RECONSTRUCT.txt` 三件套作为封装元数据排除并重建；不要求已失效的旧 manifest 继续通过，也不继承旧授权。其余记录、空目录、已消费账本全部重新验证并原样保留。部分三件套、未知封装版本、残留未批准 scratch 文件会拒绝，不提供版本迁移或自动删文件。CLI 成功返回0；输入/权限/完整性/预算拒绝返回2，输出 I/O 失败返回1；返回0只表示该操作的工程结果。
+
+## R10：显式可选安装与完整练习链
+
+两个 CMake 开关均默认 **OFF**，不会让既有 native-only configure/build/install 依赖 Python：
+
+| 开关 | ON 时的行为 |
+| --- | --- |
+| `VEHICLE_INSTALL_DESIGN_STUDY` | 只复制显式清单内的工具/文档/六份JSON到 `PREFIX/share/vehicle/tools/design_study`；安装本身不查找或执行Python |
+| `VEHICLE_ENABLE_DESIGN_STUDY_TESTS` | 要求 `BUILD_TESTING=ON`，显式查找 **Python3 3.12.6 EXACT Interpreter**，注册 `design_study.python` 完整 unittest discovery（300s超时） |
+
+安装不含第三方Python依赖、Python解释器、源码Git库或编译证据；解释器仍是外部前提。native CLI与其既有运行时布局仍为 `PREFIX/bin/vehicle_cli[.exe]`。Python目录只包含当前显式列举的`.py`、README.md、DESIGN.md和四份旧模板加 `examples/workflow-ice.json`、`workflow-ev.json`；不安装测试、原始数据、构建目录或任意glob命中的新文件。`package.install_layout` 保持精确非runtime白名单，并逐文件比较这些安装字节与源码SHA256。
+
+参考Windows构建机配置示例（所有输出目录须为本次新拥有的目录；`$sdk`只读，禁止V:映射）：
+
+```powershell
+$src = (Resolve-Path 'C:/path/to/indigit-cat').Path
+$sdk = 'C:/path/to/verified/tools' # ENVIRONMENT中已核实的SDK；本机任务使用f671只读tools
+$build = Join-Path $src 'build/r10-owned' # 源码根内本次新独占构建目录
+$prefix = 'C:/owned/r10-installed'
+$python = 'C:/Python312/python.exe'
+$cmake = "$sdk/.venv/Scripts/cmake.exe"
+$ctest = "$sdk/.venv/Scripts/ctest.exe"
+$env:PATH = "$sdk/qt/Tools/mingw1310_64/bin;$env:PATH"
+$env:GCC_EXEC_PREFIX = "$sdk/qt/Tools/mingw1310_64/lib/gcc/"
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+& $cmake -S $src -B $build -G Ninja -DVEHICLE_DESKTOP=OFF -DVEHICLE_INSTALL_DESIGN_STUDY=ON -DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON -DPython3_EXECUTABLE=$python -DCMAKE_CXX_COMPILER="$sdk/qt/Tools/mingw1310_64/bin/g++.exe" -DCMAKE_MAKE_PROGRAM="$sdk/.venv/Scripts/ninja.exe" -DCLANG_FORMAT_EXE="$sdk/llvm/bin/clang-format.exe"
+& $cmake --build $build --parallel 2
+& $ctest --test-dir $build --output-on-failure
+& $cmake --build $build --target format-check
+& $cmake --install $build --prefix $prefix
+```
+
+逐条检查原生命令退出码；注册测试不是测试通过。这段命令不自动生成合格build receipt。运行研究前还必须按R3契约提供操作者记录：当前冻结native Git commit/tree、一次实际configure与一次build的原始argv/cwd/零退出结果及关联、工具版本/hash、Cache/ninja/source与原构建/安装solver字节。保留本地源码/Git/构建文件；原native构建目录及证据必须留在源码根内，安装目录则可位于源外。不要把`source_root`改成安装模块目录，也不要伪造“当前HEAD已编译”。CMake/native输入修改后旧构建证据无效，需重新构建/记录。纯bundle verify不要求这些旧绝对位置可用。
+
+以下在**源码树外**新工作目录执行；覆盖旧PYTHONPATH为安装根，不能意外从源码cwd导入。两份workflow是明确assumed/unvalidated的legacy机械滑行练习：10m/s初速、throttle0、0.025s、0.01s步长；两家族各baseline/low/high质量，共6例/12次run+replay预留、120s总墙钟、16MiB磁盘/每CSV1MiB。固定required速度目标≥0仅用于练习，不是科学门槛；objective最大final_speed，sensitivity `designs / mass-kg / final_speed_mps / mass_speed`。不替换四份旧template，不推断真实发动机、电池、燃油/SOC或科学/商业结论。
+
+```powershell
+$work = 'C:/owned/r10-workflow' # 新目录，在源码树和安装前缀之外
+New-Item -ItemType Directory -Path $work | Out-Null
+Set-Location $work
+$env:PYTHONPATH = "$prefix/share/vehicle"
+$solver = "$prefix/bin/vehicle_cli.exe" # 非Windows为vehicle_cli
+$receipt = 'C:/owned/verified-build-receipt.json' # 上述真实本地构建证据；必须已存在
+& $python -c "import tools.design_study.cli as c; print(c.__file__)"
+# 输出必须为PREFIX/share/vehicle/tools/design_study/cli.py，而不是源码位置。
+function Study {
+    & $python -m tools.design_study @args
+    if ($LASTEXITCODE -ne 0) { throw "Study CLI failed: $LASTEXITCODE" }
+}
+```
+
+先核实你确实有权再分发下面自编synthetic练习的每个文件，包括日志与构建收据；不是对外来研究的自动授权。只有能诚实作出original_content声明时才填写以下三个明确输入；否则按R9许可来源提供explicit_permission，不得继续照抄grant。UTF8无BOM适配PowerShell5.1：
+
+```powershell
+$operator = Read-Host 'Actual operator making the redistribution declaration'
+$authority = Read-Host 'Actual authorship/authority for these synthetic artifacts'
+$terms = Read-Host 'Actual redistribution terms you authorize'
+function WriteStudyRights($study, $rights) {
+    $grant = @{ redistribution='granted'; basis='original_content'; authority=$authority; terms=$terms }
+    $artifacts = @(Get-ChildItem -LiteralPath $study -Recurse -File | ForEach-Object {
+        $relative = $_.FullName.Substring($study.Length + 1).Replace('\','/')
+        if ($relative -notin @('bundle.json','bundle-rights.json','RECONSTRUCT.txt')) {
+            @{ path=$relative; size_bytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(); redistribution=$grant.redistribution; basis=$grant.basis; authority=$grant.authority; terms=$grant.terms }
+        }
+    })
+    $execution = Get-Content -LiteralPath "$study/execution.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    $document = @{ schema='longitudinal-design-rights-1'; study_identity=$execution.study_identity; operator=$operator; metadata_rights=$grant; artifacts=$artifacts }
+    [IO.File]::WriteAllText($rights, ($document | ConvertTo-Json -Depth 12), (New-Object Text.UTF8Encoding($false)))
+}
+foreach ($kind in @('ice','ev')) {
+    $inputFile = "$prefix/share/vehicle/tools/design_study/examples/workflow-$kind.json"
+    $study = "$work/study-$kind"
+    $bundle = "$work/bundle-$kind"
+    Study validate --input $inputFile
+    Study plan --input $inputFile
+    Study run --input $inputFile --solver $solver --output $study --build-receipt $receipt
+    Study inspect --study $study --seal
+    Study evaluate --study $study
+    Study compare --study $study
+    Study sensitivity --study $study --group designs --parameter mass-kg --metric final_speed_mps --declaration mass_speed
+    Study report --study $study --output "$study/review.html"
+    WriteStudyRights $study "$work/rights-$kind.json"
+    Study bundle --study $study --output $bundle --rights "$work/rights-$kind.json"
+    Study verify --bundle $bundle
+    # 可先将自有bundle移到新路径，再verify；保留相对目录及全部账本。
+    Study replay --study $bundle --solver $solver
+    # replay后旧静态manifest预期失效；不把verify的非零当作重新封装成功。
+    WriteStudyRights $bundle "$work/updated-rights-$kind.json"
+    Study bundle --study $bundle --output "$work/repacked-$kind" --rights "$work/updated-rights-$kind.json"
+    Study verify --bundle "$work/repacked-$kind"
+}
+```
+
+每次研究的原始CSV/执行收据不变；重放后的新包保留6个已消费槽位，不能再次获得预算。打开各自`review.html`做实际离线浏览器检查，CLI成功不代替浏览器或科学验收。wrong solver/missing file必须非零且不启动solver；外部receipt缺本地Git/build证据时run应拒绝，不回退旧原生构建。可仅安装Python工具组件（不安装native binary）用于纯verify：`cmake --install BUILD --prefix NEW_PREFIX --component design_study`，前提仍是显式安装开关已ON。
+
+直接Python测试仍可用：`python -m unittest discover -s tests/design_study -v`。安装集成测试仅在显式设置`VEHICLE_STUDY_CMAKE`时启用，另可指定`VEHICLE_STUDY_CMAKE_CXX_COMPILER`、`VEHICLE_STUDY_CMAKE_MAKE_PROGRAM`；可选CTest入口会传入当前已核实CMake/toolchain，运行真实Python-only组件安装和源外模块来源检查，不冒称已执行新native产品链。完整安装ICE/EV链、native CTest/format及浏览器证据须按实际冻结候选另记。

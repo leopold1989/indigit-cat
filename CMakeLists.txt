@@ -7,6 +7,8 @@ option(VEHICLE_DESKTOP "Build Qt desktop prototype" ON)
 option(VEHICLE_INTERNAL_ORIGINAL_BODY "Include internal original display body (not for distribution)" ON)
 set(VEHICLE_QT_MIN_VERSION 6.8 CACHE STRING "Minimum Qt version (6.8 for the supported desktop)")
 option(VEHICLE_ENABLE_GTEST "Build GoogleTest-based tests (requires tools/thirdparty/gtest-install)" OFF)
+option(VEHICLE_ENABLE_DESIGN_STUDY_TESTS "Register the optional Python 3.12.6 design-study test suite" OFF)
+option(VEHICLE_INSTALL_DESIGN_STUDY "Install the optional stdlib-only longitudinal design-study tools" OFF)
 # Infrastructure and formats do not depend on application or domain models.
 add_library(vehicle_common src/common/sha256.cpp src/common/io.cpp)
 target_include_directories(vehicle_common PUBLIC include)
@@ -76,6 +78,27 @@ if(VEHICLE_DESKTOP)
 endif()
 
 # Portable beta layout. Documentation may be supplied after configuration.
+set(VEHICLE_DESIGN_STUDY_MODULES
+    __init__ __main__ build_receipt bundle bundle_archive bundle_inventory bundle_replay bundle_rights
+    bundle_types bundle_verify cli comparison comparison_types csv_headers definition definition_parts
+    errors execution execution_evidence integrity json_input metrics native_contracts parameters paths
+    planning process record_io record_types records replay replay_ledger replay_output replay_types
+    report report_analysis report_data report_primitives report_render report_sections report_snapshot
+    report_style result_types schema sensitivity sensitivity_definition sensitivity_ranking
+    sensitivity_response sensitivity_schema sensitivity_types target_types targets templates)
+set(VEHICLE_DESIGN_STUDY_FILES README.md DESIGN.md
+    examples/legacy-ice.json examples/legacy-ev.json examples/extended-ice.json examples/extended-ev.json
+    examples/workflow-ice.json examples/workflow-ev.json)
+foreach(module IN LISTS VEHICLE_DESIGN_STUDY_MODULES)
+    list(APPEND VEHICLE_DESIGN_STUDY_FILES "${module}.py")
+endforeach()
+if(VEHICLE_INSTALL_DESIGN_STUDY)
+    foreach(path IN LISTS VEHICLE_DESIGN_STUDY_FILES)
+        get_filename_component(directory "${path}" DIRECTORY)
+        install(FILES "tools/design_study/${path}"
+            DESTINATION "share/vehicle/tools/design_study/${directory}" COMPONENT design_study)
+    endforeach()
+endif()
 install(TARGETS vehicle_cli RUNTIME DESTINATION bin)
 if(MINGW AND NOT VEHICLE_DESKTOP)
     # The headless Windows package has no windeployqt step. Use the runtime
@@ -528,8 +551,24 @@ if(BUILD_TESTING)
         "-DPREFIX=${CMAKE_CURRENT_BINARY_DIR}/install-layout"
         "-DCONFIG=$<CONFIG>"
         "-DCLI_NAME=$<TARGET_FILE_NAME:vehicle_cli>"
+        "-DSTUDY_INSTALL=${VEHICLE_INSTALL_DESIGN_STUDY}"
+        "-DSTUDY_FILES=${VEHICLE_DESIGN_STUDY_FILES}"
         "-DDESKTOP_NAME=$<IF:$<BOOL:${VEHICLE_DESKTOP}>,vehicle_desktop${CMAKE_EXECUTABLE_SUFFIX},>"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_install_test.cmake")
+endif()
+if(VEHICLE_ENABLE_DESIGN_STUDY_TESTS)
+    if(NOT BUILD_TESTING)
+        message(FATAL_ERROR "VEHICLE_ENABLE_DESIGN_STUDY_TESTS requires BUILD_TESTING=ON")
+    endif()
+    find_package(Python3 3.12.6 EXACT REQUIRED COMPONENTS Interpreter)
+    add_test(NAME design_study.python COMMAND "${CMAKE_COMMAND}" -E env
+        "PYTHONDONTWRITEBYTECODE=1" "PYTHONIOENCODING=utf-8"
+        "VEHICLE_STUDY_CMAKE=${CMAKE_COMMAND}"
+        "VEHICLE_STUDY_CMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+        "VEHICLE_STUDY_CMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+        "${Python3_EXECUTABLE}" -m unittest discover -s tests/design_study -v)
+    set_tests_properties(design_study.python PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 300)
 endif()
 if(BUILD_TESTING AND VEHICLE_ENABLE_GTEST)
     find_package(GTest CONFIG REQUIRED)
