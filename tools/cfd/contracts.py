@@ -255,6 +255,9 @@ def _shape(value: Json, spec: Record, path: str) -> None:
             for key in sorted(item):
                 _shape(item[key], spec['properties'][key], pointer(path, key))
         case 'array':
+            if (isinstance(value, list) and len(value) < spec['minItems']
+                    and re.search(r'/(?:coefficients|forceBody_N|momentAtQBody_Nm|force|moment)$', path)):
+                raise ContractError('MissingWrenchComponent', path, 'All wrench components required; missing is not zero')
             if not isinstance(value, list) or not spec['minItems'] <= len(value) <= spec['maxItems']:
                 raise ContractError('InvalidType', path, 'Invalid array length/type')
             for i, child in enumerate(value):
@@ -371,6 +374,74 @@ def validate_job(value: Record, blobs: dict[str, ArtifactBytes]) -> None:
     # Requested solverCalls is a cap, not usage. History monotonicity needs the WAL.
     if (value['parentRunId'] is None) != (value['generation'] == 0):
         raise ContractError('IdentityMismatch', '/generation', 'Parent/generation mismatch')
+    if value['parentRunId'] == value['runId']:
+        raise ContractError('IdentityMismatch', '/parentRunId', 'A new run cannot be its own parent')
+
+
+def _check_math(actual: float, expected: float, path: str) -> None:
+    """Frozen DES-026/036 math QA: unit scale 1, normalized error <= 1e-10."""
+    if not math.isfinite(actual) or not math.isfinite(expected):
+        raise ContractError('NonFinite', path, 'Transcription arithmetic must remain finite')
+    if abs(actual - expected) / max(1.0, abs(expected)) > 1e-10:
+        raise ContractError('IdentityMismatch', path, 'Transcription exceeds frozen normalized math tolerance')
+
+
+def _validate_wrench(value: Record) -> None:
+    """Bind raw source-Q N/N*m to canonical body-Q loads, exactly once."""
+    source = value['source']
+    rotation = [[float(x) for x in row] for row in source['rotationBodyFromSource']]
+    rotation_path = '/source/rotationBodyFromSource'
+    for i in range(3):
+        for j in range(3):
+            _check_math(sum(rotation[k][i] * rotation[k][j] for k in range(3)), float(i == j), rotation_path)
+    a, b, c = rotation
+    determinant = (a[0] * (b[1] * c[2] - b[2] * c[1])
+                   - a[1] * (b[0] * c[2] - b[2] * c[0])
+                   + a[2] * (b[0] * c[1] - b[1] * c[0]))
+    _check_math(determinant, 1.0, rotation_path)
+    match source['frame']:
+        case 'BODY_X_FORWARD_Y_LEFT_Z_UP':
+            named_rotation = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+        case 'SAE_X_FORWARD_Y_RIGHT_Z_DOWN':
+            named_rotation = ((1, 0, 0), (0, -1, 0), (0, 0, -1))
+        case 'DECLARED_RIGHT_HANDED':
+            named_rotation = rotation
+        case unsupported:
+            raise ContractError('UnknownFrame', '/source/frame', f'Unsupported source frame: {unsupported}')
+    for i in range(3):
+        for j in range(3):
+            _check_math(rotation[i][j], named_rotation[i][j], rotation_path)
+    for i, expected_q in enumerate(value['reference']['referencePointBodyFromO_m']):
+        actual_q = source['originOffsetBody_m'][i] + sum(
+            a * float(b) for a, b in zip(rotation[i], source['momentReferenceSource_m']))
+        if (not math.isfinite(actual_q)
+                or abs(actual_q - expected_q) > 1e-10 * max(1.0, abs(actual_q), abs(expected_q))):
+            raise ContractError('MissingWrenchMetadata', '/source/momentReferenceSource_m',
+                                'Source reference transformed into body frame must equal declared Q')
+    loads = value['loads']
+    for kind in ('force', 'moment'):
+        for i in range(3):
+            subtotal = sum(float(loads[name][kind][i]) for name in ('pressure', 'viscous', 'porous'))
+            _check_math(subtotal, float(loads['total'][kind][i]), f'/loads/total/{kind}/{i}')
+    reference = value['reference']
+    speed = float(value['condition']['U'])
+    qa = .5 * float(value['fluid']['rho_kg_m3']) * speed * speed * float(reference['referenceArea_m2'])
+    qal = qa * float(reference['referenceLength_m'])
+    if not math.isfinite(qa) or not math.isfinite(qal):
+        raise ContractError('NonFinite', '/canonical/coefficients', 'qA in N and qAL in N*m must remain finite')
+    if qa == 0 or qal == 0:
+        raise ContractError('MissingWrenchMetadata', '/canonical/coefficients', 'Nonzero qA and qAL required for conversion')
+    for kind, field, offset, denominator in (('force', 'forceBody_N', 0, qa),
+                                            ('moment', 'momentAtQBody_Nm', 3, qal)):
+        for i in range(3):
+            expected = sum(a * float(b) for a, b in zip(rotation[i], loads['total'][kind]))
+            _check_math(float(value['canonical'][field][i]), expected, f'/canonical/{field}/{i}')
+            path = f'/canonical/coefficients/{offset + i}'
+            if not math.isfinite(expected / denominator):
+                raise ContractError('NonFinite', path, 'Force/qA or moment/qAL coefficient must remain finite')
+            # Compare coefficients in N/N*m using the frozen 1 N/1 N*m scale.
+            # This is the inverse of dividing by qA/qAL, with no new near-zero coefficient scale.
+            _check_math(float(value['canonical']['coefficients'][offset + i]) * denominator, expected, path)
 
 
 def _validate_result_records(value: Record, blobs: dict[str, ArtifactBytes], root: Path) -> None:
@@ -398,14 +469,7 @@ def _validate_result_records(value: Record, blobs: dict[str, ArtifactBytes], roo
     if value['schema'] == 'cfd-sixwrench-evidence-1':
         if value['source']['provenance'] != expected:
             raise ContractError('ProvenanceMismatch','/source/provenance','Raw source provenance contradicts its source type')
-        source = value['source']
-        for i, expected_q in enumerate(value['reference']['referencePointBodyFromO_m']):
-            actual_q = source['originOffsetBody_m'][i] + sum(
-                a * b for a, b in zip(source['rotationBodyFromSource'][i], source['momentReferenceSource_m']))
-            if (not math.isfinite(actual_q)
-                    or abs(actual_q - expected_q) > 1e-10 * max(1.0, abs(actual_q), abs(expected_q))):
-                raise ContractError('MissingWrenchMetadata', '/source/momentReferenceSource_m',
-                                    'Source reference transformed into body frame must equal declared Q')
+        _validate_wrench(value)
         pressure = value['pressure']
         dimensions, conversion = {'Pa': ('[1 -1 -2 0 0 0 0]', 'identity'),
                                   'kinematic': ('[0 2 -2 0 0 0 0]', 'multiply_rho_once'),
@@ -426,6 +490,10 @@ def _validate_result_records(value: Record, blobs: dict[str, ArtifactBytes], roo
                 or stats['autocorrelationRef'] is not None
                 or any(type(stats[k]) is not int for k in ('first', 'last'))):
             raise ContractError('InvalidType', '/run/statistics', 'Steady iteration statistics required')
+        if value['run']['flowRegime'] == 'unsteady' and (
+                stats['indexKind'] != 'time_s' or stats['transientDiscard_s'] is None
+                or stats['autocorrelationRef'] is None):
+            raise ContractError('InvalidType', '/run/statistics', 'Unsteady time/discard/autocorrelation statistics required')
     else:
         for key, axis in value['domain']['axes'].items():
             values = axis['values']
@@ -457,6 +525,8 @@ def _validate_result_records(value: Record, blobs: dict[str, ArtifactBytes], roo
             qualified=all(value['quality'][key]['state']=='pass' for key in QUALITY_LAYERS[:7])
             for node in value['nodes']:
                 evidence=node['evidence']
+                if evidence['run']['flowRegime'] == 'unsteady':
+                    raise ContractError('QualityGateFailed', '/mapEligible', 'Unsteady evidence is archival only in this version')
                 qualified=qualified and evidence['qualityProfile']['status']=='approved' and evidence['run']['execution']=='complete' and evidence['run']['recording']=='sealed' and all(evidence['quality'][key]['state']=='pass' for key in QUALITY_LAYERS[:7])
             if not qualified:
                 raise ContractError('QualityGateFailed','/mapEligible','Declared admission contradicts parsed quality/run metadata')
