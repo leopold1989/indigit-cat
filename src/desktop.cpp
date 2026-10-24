@@ -2460,6 +2460,18 @@ class MainWindow : public QMainWindow {
                 check(preflight.value("exit").toInt() == 3 &&
                           preflight.value("report").toObject().value("status").toString() == "blocked",
                       "preflight blocked through the real button");
+                bool preflightStartedAudited = false, preflightSettledAudited = false;
+                for (const auto& value : capture->audit) {
+                    const auto entry = value.toObject();
+                    if (entry.value("requestId").toInteger() != preflight.value("requestId").toInteger())
+                        continue;
+                    preflightStartedAudited =
+                        preflightStartedAudited || entry.value("phase").toString() == "started";
+                    preflightSettledAudited =
+                        preflightSettledAudited || entry.value("phase").toString() == "settled";
+                }
+                check(preflightStartedAudited && preflightSettledAudited,
+                      "button-driven preflight reply bound to its request id");
                 const auto startReply = run(panel, Action::Start, "start");
                 check(startReply.value("exit").toInt() == 3 &&
                           startReply.value("report").toObject().value("status").toString() == "blocked",
