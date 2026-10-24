@@ -1,0 +1,66 @@
+{
+  "observedAt": "2026-10-24T05:25:54.177Z",
+  "candidate": "ff7057020cd8f61e64359f4044afd3abb85f6d1e",
+  "deliveredCommit": "86c5794d1133a7f3036c62697fd932a07a427f51",
+  "remote": "86c5794d1133a7f3036c62697fd932a07a427f51\trefs/heads/codex/prototype-product-r9-r10-20261024\n86c5794d1133a7f3036c62697fd932a07a427f51\trefs/heads/main",
+  "branch": "codex/prototype-product-r9-r10-20261024",
+  "main": "C:/Users/leiwu/indigit-cat",
+  "productGitTreeUnchanged": true,
+  "commands": [
+    {
+      "label": "help",
+      "artifact": "main-delivery-1/help.json",
+      "sha256": "59653bb962478aff559b8ed326455c35a567ff26bf3a51bc508c99a7df045ca6",
+      "exitCode": 0
+    },
+    {
+      "label": "ice-sealed",
+      "artifact": "main-delivery-1/ice-sealed.json",
+      "sha256": "9ba9bdd914c4c3031a8cea2b0cdc33cda51de4a24d580257efa7589257cfca0b",
+      "exitCode": 0
+    },
+    {
+      "label": "ev-sealed",
+      "artifact": "main-delivery-1/ev-sealed.json",
+      "sha256": "85eb7fcc97e1f0dca4936fcdad8005d51ce0e664033774f3872140f420adecdf",
+      "exitCode": 0
+    },
+    {
+      "label": "ice-repacked",
+      "artifact": "main-delivery-1/ice-repacked.json",
+      "sha256": "6caf72f84421a4913c44a6d5f3837c78e42cb17aec0a74eb445114e8c022a0f8",
+      "exitCode": 0
+    },
+    {
+      "label": "ev-repacked",
+      "artifact": "main-delivery-1/ev-repacked.json",
+      "sha256": "704670675c01127f63833045defc2f78e30a4e33df645098b150a05575373b1e",
+      "exitCode": 0
+    }
+  ],
+  "preservation": {
+    "oldDraft": {
+      "path": "C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/docs/evidence/EVD-030.md",
+      "sha256": "fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb",
+      "unchanged": true
+    },
+    "mainEvidence": {
+      "path": "C:/Users/leiwu/indigit-cat/docs/evidence/EVD-030.md",
+      "sha256": "e87e284646976eca12502722d39999815e0685586f6f691034a309fb46bd410d",
+      "unchanged": true
+    },
+    "rawData": {
+      "path": "C:\\Users\\leiwu\\indigit-cat\\car-data\\Mean Results",
+      "files": 105,
+      "bytes": 306013281,
+      "untracked": true,
+      "neverStaged": true,
+      "comparison": "same count and total bytes as initial preservation inventory; no content-equality claim beyond untouched scope"
+    }
+  },
+  "verified": true,
+  "mainStatus": "?? \"car-data/Mean Results/\"",
+  "finished": "2026-10-24T05:25:58.985Z",
+  "independentReview": "not_independently_reviewed",
+  "scientificValidation": "unvalidated"
+}
