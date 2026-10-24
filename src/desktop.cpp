@@ -16,6 +16,7 @@
 #include <QClipboard>
 #include <QDateTime>
 #include <QDialog>
+#include <QDesktopServices>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
@@ -51,6 +52,7 @@
 #include <QTextEdit>
 #include <QFileInfo>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <GL/gl.h>
@@ -620,6 +622,23 @@ class MainWindow : public QMainWindow {
         capabilities_->setTextInteractionFlags(Qt::TextSelectableByMouse);
         capabilities_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         data->addWidget(capabilities_);
+        auto* drivaerReference = new QPushButton(QStringLiteral("DrivAer 实测基准 · 独立查看"));
+        drivaerReference->setObjectName("drivaerReference");
+        drivaerReference->setToolTip(QStringLiteral("EVD-032：非商业 DrivAer 载荷/二维平均尾流，不改变当前车辆参数或求解。"));
+        data->addWidget(drivaerReference);
+        connect(drivaerReference, &QPushButton::clicked, this, [this] {
+            const QDir review(QDir::current().filePath("external-cfd/drivaer/review"));
+            const auto index = review.filePath("index.html");
+            if (!QFileInfo::exists(index) || !QFileInfo::exists(review.filePath("COMPLETE"))) {
+                notice_->setText(QStringLiteral("DrivAer 本地资料未就绪：请按 tools/cfd/drive-integration.md 完成 EVD-032 接入；当前会话保持。"));
+                return;
+            }
+            if (!QDesktopServices::openUrl(QUrl::fromLocalFile(index))) {
+                notice_->setText(QStringLiteral("无法打开 DrivAer 本地基准页面；当前会话保持。"));
+                return;
+            }
+            notice_->setText(QStringLiteral("已打开独立 DrivAer 基准：measured 来源 / unvalidated / CC BY-NC；不参与当前车辆求解。"));
+        });
         draftStatus_ = new QLabel;
         draftStatus_->setObjectName("draftStatus");
         draftStatus_->setWordWrap(true);
