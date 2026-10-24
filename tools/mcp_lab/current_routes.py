@@ -1,13 +1,17 @@
 """Single source of truth for the currently approved model routes.
 
-The GPT family is unavailable and ``deepseek-v4-pro`` is retired by user
-decision (2026-10-24).  Every module that pins a model slug, family,
+By user decision (2026-10-24) the allowed agent models are ``gpt-6.1-sol``,
+``gpt-6-astra`` (production hard problems only) and
+``deepseek/deepseek-v4-flash``.  ``deepseek-v4-pro`` and the GLM family are
+retired for agent dispatch.  Every module that pins a model slug, family,
 provider, adapter, reasoning effort or identity expectation reads it from
 here so a stale reference cannot survive in one corner of the lab.
 
-``CURRENT_ROUTES`` describes the two live campaign roles.  ``ROLE_PROFILES``
-describes the repository agent routing table that the Codex TOML cards, the
-Copilot CLI profiles and the routing documents all mirror.
+``CURRENT_ROUTES`` describes the optional lab's two live campaign roles, whose
+provider/adapter/effort contracts were verified against its own gateway; it is
+not the agent dispatch table.  ``ROLE_PROFILES`` describes the repository
+agent routing table that the Codex TOML cards, the Copilot CLI profiles and
+the routing documents all mirror.
 """
 
 from .json_types import JsonObject
@@ -18,10 +22,12 @@ EFFORT = 'high'
 EFFORT_LOW = 'low'
 
 #: Slugs that must never be dispatched, routed to, or silently fallen back to.
-RETIRED_SLUGS = ('gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-astra', 'gpt-6-luna', 'gpt-5.6-sol',
+RETIRED_SLUGS = ('gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol',
                  'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'deepseek/deepseek-v4-pro',
                  'deepseek/deepseek-reasoner', 'deepseek/deepseek-v4-flash-vision-exp')
 
+#: Optional lab campaign routes.  These stay pinned to the gateway contracts
+#: verified for the lab; they are not the agent dispatch table below.
 CURRENT_ROUTES: JsonObject = {
     'A': {
         'slug': 'opencode-go/glm-5.3-flash',
@@ -57,11 +63,11 @@ ROLES = ('A', 'B')
 #: Codex TOML cards use the provider-qualified slug; Copilot CLI profiles use
 #: the bare model name of the same entry.
 ROLE_PROFILES: JsonObject = {
-    'vehicle-lead': ('opencode-go/glm-5.3-flash', EFFORT),
-    'requirements-analyst': ('opencode-go/glm-5.3-flash', EFFORT),
-    'physics-architect': ('opencode-go/glm-5.3-flash', EFFORT),
-    'cpp-implementer': ('opencode-go/glm-5.3-flash', EFFORT),
-    'ux-designer': ('opencode-go/glm-5.3-flash', EFFORT),
+    'vehicle-lead': ('gpt-6.1-sol', EFFORT),
+    'requirements-analyst': ('gpt-6.1-sol', EFFORT),
+    'physics-architect': ('gpt-6.1-sol', EFFORT),
+    'cpp-implementer': ('gpt-6.1-sol', EFFORT),
+    'ux-designer': ('gpt-6.1-sol', EFFORT),
     'simulation-reviewer': ('deepseek/deepseek-v4-flash', EFFORT),
     'twin-validation-pm': ('deepseek/deepseek-v4-flash', EFFORT),
     'reference-researcher': ('deepseek/deepseek-v4-flash', EFFORT),

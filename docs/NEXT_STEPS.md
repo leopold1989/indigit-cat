@@ -1,10 +1,16 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+## 2026-10-24：路由恢复 GPT 生产链
+
+用户决定：现行允许模型为 `gpt-6.1-sol`（需求、设计、实现）与 `deepseek/deepseek-v4-flash`（复核、证据、资料研究与只读定位）；生产链难题可显式升级到 `gpt-6-astra` high。`gpt-6-astra` 属 GPT 家族，只用于生产链，不用于把关 1/2。`deepseek-v4-pro` 与 GLM 家族停用，禁止派发、路由或静默回退。第三审计模型保持 `disabled / reserved`；两关仍同属 DeepSeek 家族，结论继续标“未经独立复核”。配置同步见 [MODEL_ROUTING](MODEL_ROUTING.md) 与 [角色矩阵](agents/ROLE_MODEL_MATRIX.md)。
+
 ## 2026-10-24：低耗模式模型路由迁移
 
 GPT 家族额度当前不可用，`deepseek-v4-pro` 按用户决定停用。现行路由改为：实现与设计链 `opencode-go/glm-5.3-flash` high，复核与证据链 `deepseek/deepseek-v4-flash` high；只读定位与构建仍为 low。第三审计模型保持 `disabled / reserved`，不参与现行链路。GPT 与 `deepseek-v4-pro` 禁止派发、路由或静默回退。
 
 两关（`simulation-reviewer` 与 `twin-validation-pm`）同属 DeepSeek 家族，与设计/实现链不同族但彼此同族。GPT 额度恢复前，所有结论只能标“待 GPT 复核 / 未经独立复核”。科学状态仍为 `unvalidated`；fixture 与 live 证据严格分列；本轮验证上限为 2 个 fixture case 与 1 个 live batch。路由集中定义在 `tools/mcp_lab/current_routes.py`，现行列表明细见 [MODEL_ROUTING](MODEL_ROUTING.md)。
+
+> 2026-10-24 更新：本段已被上方“路由恢复 GPT 生产链”取代；GPT-6.1 Sol 与 gpt-6-astra 现为允许模型，GLM 与 `deepseek-v4-pro` 停用。
 
 ## 2026-10-24：按用户要求提前集成已有研究成果
 
