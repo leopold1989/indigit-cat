@@ -338,7 +338,7 @@ if(BUILD_TESTING)
                  a9_zero_air a10_unsupported split_convergence applied_vs_sampled)
         add_test(NAME aeromap_integration.${name} COMMAND vehicle_aeromap_integration_tests ${name})
     endforeach()
-    foreach(name a6_replay a7_tamper a11_records a12_unvalidated a13_stage_freeze a14_stage_format_conflict)
+    foreach(name a6_replay a7_tamper a11_records a12_unvalidated a13_stage_freeze a14_stage_format_conflict a15_stage_cli_unsupported a16_stage_replay_unsupported)
         add_test(NAME aeromap_manifest.${name} COMMAND vehicle_aeromap_manifest_tests ${name})
     endforeach()
     add_test(NAME cli.aeromap-a8-config COMMAND "${CMAKE_COMMAND}"

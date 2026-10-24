@@ -364,6 +364,9 @@ RunRequest parseOptions(const Options& options) {
         }
         if (recognized)
             continue;
+        if (option == "--stage-aeromap")
+            throw std::invalid_argument(
+                "--stage-aeromap: versioned stage AeroMap has no complete consumer in this build (typed unsupported)");
         if (option != "--ambient" && option != "--tire-pressure" && option != "--steer")
             throw std::invalid_argument("Unknown option: " + option);
         const double value_ = number(option, value);
@@ -928,6 +931,8 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
         }
     }
     const auto manifest = readManifest(manifestPath);
+    if (manifest.aeromap && manifest.aeromap->format != "aeromap-1")
+        throw std::runtime_error("Stage AeroMap manifest cannot be replayed by this build (typed unsupported)");
     if (!manifest.replayable)
         throw std::runtime_error("Manifest is not replayable: " + manifest.replayNote);
     if (manifest.csvFile.empty() || utf8Path(manifest.csvFile).has_parent_path())

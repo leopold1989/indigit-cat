@@ -433,6 +433,28 @@ void a14() {
     require(rejects<std::runtime_error>([&] { readManifest(path); }).find("Legacy AeroMap") != std::string::npos,
             "legacy manifest cannot carry stage axes");
 }
+void a15() {
+    require(rejects<std::invalid_argument>([&] {
+                parseOptions({{"--stage-aeromap", VEHICLE_STAGE_MAP}});
+            }).find("typed unsupported") != std::string::npos,
+            "stage AeroMap CLI is explicitly typed unsupported");
+    const auto legacyStage = rejects<std::invalid_argument>([&] {
+        parseOptions({{"--aeromap", VEHICLE_STAGE_MAP}, {"--aero-policy", "exploratory"},
+                      {"--ride-height-m", "0.15"}, {"--model", "extended"}});
+    });
+    require(legacyStage.find("aeromap import") != std::string::npos,
+            "legacy aeromap reader rejects the stage schema instead of guessing");
+}
+
+void a16() {
+    const auto dir = scratch("a16");
+    const auto path = record(dir, options(VEHICLE_PLANAR_MAP));
+    auto m = readManifest(path);
+    m.aeromap = freezeStageAeromap(VEHICLE_STAGE_MAP);
+    writeManifest(m, path);
+    require(rejects<std::runtime_error>([&] { replay(path); }).find("Stage AeroMap") != std::string::npos,
+            "stage manifest replay is typed unsupported");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -450,6 +472,10 @@ int main(int argc, char** argv) {
             a13();
         else if (name == "a14_stage_format_conflict")
             a14();
+        else if (name == "a15_stage_cli_unsupported")
+            a15();
+        else if (name == "a16_stage_replay_unsupported")
+            a16();
         else
             throw std::invalid_argument("unknown case " + name);
         std::cout << name << " passed (UNVALIDATED vehicle)\n";
