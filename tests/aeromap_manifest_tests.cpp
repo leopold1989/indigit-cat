@@ -389,6 +389,50 @@ void a12() {
     domain.step();
     require(domain.snapshot().motion.status != RunStatus::Failed, "domain permission is distinct from app source authorization");
 }
+void a13() {
+    const auto frozen = freezeStageAeromap(VEHICLE_STAGE_MAP);
+    require(frozen.format == "aeromap-component-cell-2" && frozen.schema == "aeromap-component-cell-2" &&
+                frozen.policy == "exploratory" && !frozen.stageMapEligible,
+            "stage freeze header");
+    require(frozen.sourceSha256.size() == 64 && frozen.sha256 == frozen.sourceSha256 &&
+                frozen.evidenceSha256.size() == 64,
+            "stage source/evidence hashes");
+    require(frozen.stageAxes.size() == 6 && frozen.stageAxes[0].name == "U" && !frozen.stageAxes[0].active &&
+                frozen.stageAxes[1].name == "beta" && frozen.stageAxes[1].active &&
+                frozen.stageAxes[1].values.size() == 2,
+            "six explicit axes");
+    require(frozen.hasQPoint && frozen.qPointBodyM[0] == 0.5 && frozen.qPointBodyM[1] == -0.2 &&
+                frozen.rideHeightM && *frozen.rideHeightM == 0.15,
+            "Q point and fixed ride height");
+    const auto dir = scratch("a13");
+    const auto path = record(dir, options(VEHICLE_PLANAR_MAP));
+    auto m = readManifest(path);
+    m.aeromap = frozen;
+    writeManifest(m, path);
+    const auto back = readManifest(path);
+    const auto& a = *back.aeromap;
+    require(a.format == frozen.format && a.sha256 == frozen.sha256 && a.sourceSha256 == frozen.sourceSha256 &&
+                a.evidenceSha256 == frozen.evidenceSha256 && a.stageAxes.size() == 6 &&
+                a.stageAxes[1].active && a.stageAxes[1].values.size() == 2 && a.hasQPoint &&
+                a.qPointBodyM[2] == 0.8 && !a.stageMapEligible,
+            "stage freeze write/read roundtrip");
+}
+
+void a14() {
+    const auto dir = scratch("a14");
+    const auto path = record(dir, options(VEHICLE_PLANAR_MAP));
+    auto m = readManifest(path);
+    m.aeromap = freezeStageAeromap(VEHICLE_STAGE_MAP);
+    writeManifest(m, path);
+    auto bytes = read(path);
+    const std::string stage = "\"aeromap_format\": \"aeromap-component-cell-2\"";
+    const auto at = bytes.find(stage);
+    require(at != std::string::npos, "stage format present");
+    bytes.replace(at, stage.size(), "\"aeromap_format\": \"aeromap-1\"");
+    write(path, bytes);
+    require(rejects<std::runtime_error>([&] { readManifest(path); }).find("Legacy AeroMap") != std::string::npos,
+            "legacy manifest cannot carry stage axes");
+}
 } // namespace
 int main(int argc, char** argv) {
     try {
@@ -402,6 +446,10 @@ int main(int argc, char** argv) {
             a11();
         else if (name == "a12_unvalidated")
             a12();
+        else if (name == "a13_stage_freeze")
+            a13();
+        else if (name == "a14_stage_format_conflict")
+            a14();
         else
             throw std::invalid_argument("unknown case " + name);
         std::cout << name << " passed (UNVALIDATED vehicle)\n";
