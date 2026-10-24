@@ -58,11 +58,15 @@ def _attempt(root: Path, solver: Path, evidence: ExecutionEvidence, index: Study
         outcome = NumericalOutcome(ReplayState.UNKNOWN, reason="input or solver bytes changed during replay")
     scratch_bytes, violation = measured_bytes(scratch, evidence.plan.limits.max_csv_bytes)
     cleanup = "native_removed_temporary_csv"
-    if violation or scratch_bytes:
+    try:
+        if violation or scratch_bytes or any(scratch.iterdir()):
+            cleanup = "retained_native_scratch"
+            outcome = replace(outcome, state=ReplayState.UNKNOWN, reason=violation or "native scratch remains; retained for diagnosis")
+        else:
+            scratch.rmdir()
+    except OSError as error:
         cleanup = "retained_native_scratch"
-        outcome = replace(outcome, state=ReplayState.UNKNOWN, reason=violation or "native scratch remains; retained for diagnosis")
-    else:
-        scratch.rmdir()
+        outcome = replace(outcome, state=ReplayState.UNKNOWN, reason="native scratch cleanup failed: " + str(error))
     result = ReplayAttempt("longitudinal-replay-result-1", sequence, case.case_id, index.execution.sha256,
                            index_hash, case.csv, case.manifest, wall_s, process, outcome,
                            scratch_bytes, cleanup, unchanged)

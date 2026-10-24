@@ -35,7 +35,10 @@ def measured_bytes(root: Path, csv_limit: int) -> tuple[int, str]:
     for directory, dirs, files in os.walk(root, followlinks=False):
         for name in (*dirs, *files):
             path = Path(directory) / name
-            info = path.lstat()
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
             if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
                 return total, "link/reparse point in owned output"
             if stat.S_ISREG(info.st_mode):

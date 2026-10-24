@@ -163,6 +163,31 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(receipt.invocations_consumed, 1)
         self.assertEqual(receipt.attempts[0].process.status, "not_started")
 
+    def test_empty_native_scratch_directory_preserves_unknown_result_and_budget(self) -> None:
+        module = self.replay_module()
+        def retained_directory(*args, **kwargs):
+            receipt = self.fake_process(*args, **kwargs)
+            (args[1] / "scratch" / ".vehicle-scratch-test-empty").mkdir()
+            return receipt
+        expected = json.loads((self.study / "execution.json").read_text())["solver_sha256"]
+        with patch.object(module, "file_sha256", return_value=expected), \
+                patch.object(module, "run_process", side_effect=retained_directory) as run:
+            receipt = module.replay_study(self.study, self.solver)
+            self.assertEqual(receipt.state, "unknown")
+            self.assertEqual((receipt.invocations_consumed, receipt.invocations_remaining), (4, 0))
+            for attempt in receipt.attempts:
+                directory = self.study / f"replays/attempts/{attempt.sequence:04d}"
+                self.assertTrue((directory / "result.json").is_file())
+                self.assertTrue((directory / "scratch/.vehicle-scratch-test-empty").is_dir())
+                self.assertEqual(attempt.process.status, "completed")
+                self.assertEqual(attempt.scratch_bytes_after, 0)
+                self.assertEqual(attempt.scratch_cleanup, "retained_native_scratch")
+                self.assertEqual(attempt.outcome.state, "unknown")
+                self.assertIn("scratch", attempt.outcome.reason)
+            with self.assertRaises(StudyError):
+                module.replay_study(self.study, self.solver)
+            self.assertEqual(run.call_count, 4)
+
 
 if __name__ == "__main__":
     unittest.main()
