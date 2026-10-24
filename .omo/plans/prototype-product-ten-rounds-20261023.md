@@ -141,24 +141,26 @@ Partial prerequisite R8A delivered at e2446bba2ad8f40d20918c50c4c852629da805bf, 
 Files: bundle.py, paths.py, tests/design_study/test_bundle.py; CLI/README.
 Interfaces: `bundle --study DIR --output NEW_DIR`; `verify --bundle DIR`. File allowlist, relative references, byte/hash manifest, explicit rights metadata. Do not execute bundled content or include native binaries/raw external data without authority.
 
-- [ ] RED traversal, absolute paths, symlink/reparse, missing CSV, tamper, existing output and unauthorized-source tests.
-- [ ] Implement bounded safe copy and nonexecuting verification. Package records, report, definitions, logs, identities and reconstruction instructions; external solver dependency is explicit.
-- [ ] Move only an owned bundle to a fresh path and verify without its original directory; use matching external CLI for replay. Review, commit `feat(study): package verifiable portable design studies`, push. Evidence r9/.
+- [x] RED traversal, absolute paths, symlink/reparse, missing CSV, tamper, existing output and unauthorized-source tests.
+- [x] Implement bounded safe copy and nonexecuting verification. Package records, report, definitions, logs, identities and reconstruction instructions; external solver dependency is explicit.
+- [x] Move only an owned bundle to a fresh path and verify without its original directory; use matching external CLI for replay. Review, commit `feat(study): package verifiable portable design studies`, push. Evidence r9/. Delivered fcbf4c0; evidence/push checkpoint 910e97c, 180 Python tests, 44 real commands / 186 checks and 226 browser checks. Same-family review approved; independent/scientific gates remain unverified.
 
 ### Task 10: Installed end-to-end handoff
 
 Files: CMakeLists.txt, tools/design_study/README.md, tests/design_study/test_end_to_end.py, appropriate installed documentation. Do not make Python an implicit requirement for existing C++-only builds.
 Interfaces: optional explicit verified Python test entry in CMake, installed tooling/examples and README; direct unittest remains available with Python3.12.6.
 
-- [ ] RED installed-location/module discovery and wrong solver/missing file failures; then install a new owned package and run README literally with ICE/EV cases.
-- [ ] Full current CTest and fixed-version format-check exit0; run complete design_study unittest suite and real installed chain through bundle/verify/replay. Capture source tree, executable, package hashes, test counts and limits.
-- [ ] Obtain development review, cross-family status evidence, and actual GUI report inspection. Do not label scientific validation or independent review as passed without its gate.
-- [ ] Commit `feat(study): ship reproducible longitudinal study workflow`, push branch; refresh origin/main, integrate verified commits without overwriting unrelated changes and push main. Verify remote SHA. Evidence r10/ and final-delivery.md.
+- [x] RED installed-location/module discovery and wrong solver/missing file failures; then install a new owned package and run the complete README command sequence with ICE/EV cases. Actual resolved paths, explicit Debug/jobs and additional negative checks are recorded; this is not a claim of running an unedited snippet.
+- [x] Full current CTest and fixed-version format-check exit0; run complete design_study unittest suite and real installed chain through bundle/verify/replay. Capture source tree, executable, package hashes, test counts and limits. Frozen candidate ff705702: 250/250 CTest including 185/185 Python, 35 installed commands / 74 checks, default native-only build/install without Python discovery.
+- [x] Obtain development review, cross-family status evidence, and actual GUI report inspection. Same-family APPROVE with nonblocking WATCH (R10-L1 CMake warning); 226 browser checks / 44 captures with 20 manually viewed. Scientific validation and independent review remain unverified.
+- [x] Commit `feat(study): ship reproducible longitudinal study workflow`, push branch; refresh origin/main, integrate verified commits without overwriting unrelated changes and push main. Verified both remote refs at 86c5794d1133a7f3036c62697fd932a07a427f51. Product commit 78e3974; upstream integration/test candidate ff705702. Evidence r10/ and final-delivery.md.
 
 ## Final verification wave
 
-- [ ] F1. Every REQ-039 round has an actual artifact, happy/failure proof, review disposition and pushed commit; old36-task scope is not relabeled complete.
-- [ ] F2. Same frozen candidate's native regression, Python suite, installed CLI chain, browser report and portable bundle verification are recorded; runtime resources are cleaned.
-- [ ] F3. Main and task branch remote identities are verified; raw data and earlier drafts preserved; remaining scientific/cross-family/commercial gaps disclosed.
+- [x] F1. Every REQ-039 round has an actual artifact, happy/failure proof, review disposition and pushed commit; old36-task scope is not relabeled complete. See final-delivery.md and r1/ through r10/ evidence.
+- [x] F2. Same frozen candidate's native regression, Python suite, installed CLI chain, browser report and portable bundle verification are recorded; owned browser/profile and seven R9/R10 temporary directories are cleaned. Native build/install trees are retained for receipt validity; previously denied cleanup targets are unchanged, not falsely recorded as removed.
+- [x] F3. Main and task branch remote identities are verified; raw data and earlier drafts preserved; remaining scientific/cross-family/commercial gaps disclosed. Main checkout help and four portable packages verified after push; r10/delivery.json records both EVD hashes and raw-data inventory, r10/cleanup.json records actual cleanup.
+
+Final worktree note: R9/R10 used `C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat` on `codex/prototype-product-r9-r10-20261024`, preserving the earlier 72c1 worktree and its untracked EVD-030 draft. Final native evidence binds the newly built ff705702 candidate, not the historical R1-R9 executable. Delivery-record-only commits after 86c5794 do not change that tested product tree.
 
 Stop immediately when all ten requested outcomes and delivery evidence are satisfied. No unrelated bonus refactor or auto outreach.
