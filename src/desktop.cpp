@@ -731,6 +731,9 @@ class MainWindow : public QMainWindow {
         environment->addRow(QStringLiteral("恒坡（上坡为正）"), grade_);
         form->addRow(QStringLiteral("初速"), initial_);
         form->addRow(QStringLiteral("前轮转角（左正，非方向盘角）"), steer_);
+        // Qt's wrapped size hint rounds one pixel short for this two-line
+        // CJK label on the reference font. Reserve both full glyph boxes.
+        form->labelForField(steer_)->setMinimumHeight(steer_->fontMetrics().height() * 2 + 4);
         environment->addRow(QStringLiteral("侧风 +Y"), crosswind_);
         environment->addRow(QStringLiteral("路面附着"), road_);
         thermalForm->addRow(QStringLiteral("载荷"), payload_);
@@ -963,10 +966,10 @@ class MainWindow : public QMainWindow {
         explodeValue->setObjectName("inspectionValue");
         explodeValue->setMinimumWidth(explodeValue->fontMetrics().horizontalAdvance(QStringLiteral("100%")) + 8);
         explodeValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        explodeRow->addWidget(explodeValue);
         connect(explodeSlider_, &QSlider::valueChanged, explodeValue,
                 [explodeValue](int value) { explodeValue->setText(QString::number(value) + QStringLiteral("%")); });
         inspection->addLayout(explodeRow);
+        inspection->addWidget(explodeValue);
         auto* sectionRow = new QHBoxLayout;
         sectionToggle_ = new QCheckBox(QStringLiteral("剖切面"));
         sectionToggle_->setObjectName("sectionPlane");
