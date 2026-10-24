@@ -1,0 +1,41 @@
+{
+  "schema": "vehicle-cli-build-invocations-1",
+  "source_commit": "ff7057020cd8f61e64359f4044afd3abb85f6d1e",
+  "source_tree": "7dc654699e8184e9b31e0056b46fd2510f729c1f",
+  "resolved_argv": [
+    {
+      "phase": "configure",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "-S",
+        "C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat",
+        "-B",
+        "C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat/build/r10-final-20261024",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Debug",
+        "-DVEHICLE_DESKTOP=OFF",
+        "-DCMAKE_CXX_COMPILER=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+        "-DCMAKE_MAKE_PROGRAM=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ninja.exe",
+        "-DCLANG_FORMAT_EXE=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/llvm/bin/clang-format.exe",
+        "-DVEHICLE_INSTALL_DESIGN_STUDY=ON",
+        "-DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON",
+        "-DPython3_EXECUTABLE=C:/Python312/python.exe"
+      ],
+      "result": "configure-result.json",
+      "result_sha256": "69cadad5c3fe80ca282052cde93cf1c06438d5232480905c76dcf7c939cd076f"
+    },
+    {
+      "phase": "build",
+      "argv": [
+        "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+        "--build",
+        "C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat/build/r10-final-20261024",
+        "--parallel",
+        "4"
+      ],
+      "result": "build-result.json",
+      "result_sha256": "27234879891d9650d394ff5069f72b91b6cb41b3cb3e554e5c2c22a38b52bdc1"
+    }
+  ]
+}

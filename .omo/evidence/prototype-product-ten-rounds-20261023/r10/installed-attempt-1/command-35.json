@@ -1,0 +1,24 @@
+{
+  "label": "missing-artifact-rejected",
+  "argv": [
+    "C:/Python312/python.exe",
+    "-m",
+    "tools.design_study",
+    "verify",
+    "--bundle",
+    "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10\\missing-artifact-bundle"
+  ],
+  "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10",
+  "environment": {
+    "PATH": "",
+    "PYTHONPATH": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-final-20261024\\installed-root-qa\\share\\vehicle",
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "started": "2026-10-24T05:08:29.693Z",
+  "finished": "2026-10-24T05:08:30.362Z",
+  "exitCode": 2,
+  "stdout": "",
+  "stderr": "{\"error\": {\"code\": \"missing_input\", \"path\": \"2be1035f3a8f5d7f8e563a129a87e066d2a63209234c354da8643f7d5d6354d5\", \"reason\": \"bundle requires every planned native CSV and manifest; invalid/missing records cannot be omitted\"}}\r\n",
+  "timedOut": false
+}

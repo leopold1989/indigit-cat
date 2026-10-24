@@ -1,0 +1,58 @@
+{
+  "candidate": "ff7057020cd8f61e64359f4044afd3abb85f6d1e",
+  "tree": "7dc654699e8184e9b31e0056b46fd2510f729c1f",
+  "sourceAggregate": "fca3b4db6aa79ba8cd510f4790210ae2031a78066adcc2e2edf7eccdbf1716b5",
+  "scientificValidation": "unvalidated",
+  "independentReview": "not_independently_reviewed",
+  "commercialReadiness": "not_assessed",
+  "verdict": "pass",
+  "receipt": {
+    "path": "installed-attempt-1/receipt.json",
+    "sha256": "ad07973f08fa4504d07367efeec9ff02331e12d8d6b57e2580874f2eabdbc4d0"
+  },
+  "negativeCommands": [
+    {
+      "label": "ice-stale-seal-rejected",
+      "exitCode": 2,
+      "artifact": "command-14.json"
+    },
+    {
+      "label": "ice-report-overwrite-rejected",
+      "exitCode": 1,
+      "artifact": "command-17.json"
+    },
+    {
+      "label": "ev-stale-seal-rejected",
+      "exitCode": 2,
+      "artifact": "command-29.json"
+    },
+    {
+      "label": "ev-report-overwrite-rejected",
+      "exitCode": 1,
+      "artifact": "command-32.json"
+    },
+    {
+      "label": "wrong-solver-rejected",
+      "exitCode": 2,
+      "artifact": "command-33.json"
+    },
+    {
+      "label": "existing-study-rejected",
+      "exitCode": 1,
+      "artifact": "command-34.json"
+    },
+    {
+      "label": "missing-artifact-rejected",
+      "exitCode": 2,
+      "artifact": "command-35.json"
+    }
+  ],
+  "deterministicRedGreen": {
+    "path": "implementation/implementer-verification.json",
+    "sha256": "2420d5d57b83ba6b1c03cbf1368a58b51dbcfc59416f04e62cff7af7988a55bf"
+  },
+  "notes": {
+    "path": "preparation-notes.md",
+    "sha256": "b613c76ccf847d6dfedc2ee3f4606e50838217e94bb512f5faa6c0e9dcbd1b93"
+  }
+}

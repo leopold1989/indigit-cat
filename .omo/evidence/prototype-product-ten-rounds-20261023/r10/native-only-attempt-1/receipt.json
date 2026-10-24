@@ -1,0 +1,46 @@
+{
+  "started": "2026-10-24T05:07:32.689Z",
+  "candidate": "ff7057020cd8f61e64359f4044afd3abb85f6d1e",
+  "build": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-default-20261024",
+  "installed": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-default-20261024\\installed-native-only",
+  "commands": [
+    {
+      "phase": "configure",
+      "exitCode": 0,
+      "artifact": "configure.json",
+      "sha256": "aa10dd9a64471a8ceb427ac7d655be8166801d0b2700e9713f623638bcac31c2"
+    },
+    {
+      "phase": "build",
+      "exitCode": 0,
+      "artifact": "build.json",
+      "sha256": "c0bd6e7f67edb2e27a1e23af1b3a6356df7da2716fb8adf46b649621f8d22a81"
+    },
+    {
+      "phase": "install",
+      "exitCode": 0,
+      "artifact": "install.json",
+      "sha256": "78fe42d3844efeaf889c3e17e04b97ff5d0585c73cd795c778982b4b0ae85bb2"
+    },
+    {
+      "phase": "installed-help",
+      "exitCode": 0,
+      "artifact": "installed-help.json",
+      "sha256": "3ecc423663cecf63b0717e58ec14d7ec2266e7607ab3cdbd227e0e30ddbdb3ce"
+    }
+  ],
+  "passed": true,
+  "scope": "Explicitly disabled Python discovery, optional study flags left at their OFF defaults; fresh native CLI configure/build/install.",
+  "optionalFlags": "both defaults OFF",
+  "solver": {
+    "path": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-default-20261024\\installed-native-only\\bin\\vehicle_cli.exe",
+    "sha256": "3ccfda90347990a3e3314c24bc3f457caedce86852b14e26c90feda8a33677bd"
+  },
+  "finished": "2026-10-24T05:07:52.775Z",
+  "cleanup": {
+    "ownedBuildRetained": "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-default-20261024",
+    "sharedSdkModified": false,
+    "mappedDriveModified": false,
+    "synchronousChildrenFinished": true
+  }
+}

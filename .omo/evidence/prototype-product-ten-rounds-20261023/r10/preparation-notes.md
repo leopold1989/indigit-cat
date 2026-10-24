@@ -1,0 +1,13 @@
+# R10 preparation observations
+
+The first candidate-freeze helper exited 1 before writing any configuration or running any product command. Git's default quoted `--name-only` output represented the Chinese report filename with octal escapes, so the helper failed to exclude that evidence path before hashing. The helper now reads NUL-delimited Git paths (`--name-only -z`), preserving real filenames. This was an orchestration failure, not a product test result.
+
+The implementation handoff initially used an out-of-source build directory in the README recipe. Root compared it with the existing build-receipt admission guard, which requires the original native build beneath the explicit source root. The implementer corrected only the example path and explanation before the R10 product commit. Its targeted test result belongs to the unchanged executable code; final installation verification includes the corrected documentation bytes.
+
+The first implementation-evidence copy rejected a changed report hash before copying any file. The implementer had appended the newly observed product and merged candidate identities after supplying the prior report hash. The final terminal handoff supplied the new report SHA256 `f6113e23debcea36de79e33d4909a7d087910498b8566c335fe3842abeb28527`; the copy script now pins that exact final report and permits reuse only of its own still-empty preparation directory. Product bytes were unchanged.
+
+The long Git Bash MCP build call returned a tool-call transport error instead of its normal JSON envelope. The root dispatcher therefore failed to parse that response. It did not restart the native build or CTest. The original synchronous native harness continued, completed all five phases with exit 0, and wrote its own timestamped result files and final receipt. Root recovered those actual files through the Windows-native command surface while the MCP queue was occupied. The final receipt, original outputs and compressed CTest log, not the failed outer transport, provide the execution evidence.
+
+The second queued native-default lane had not produced its new output directory/receipt, and a scoped Windows process check found no remaining R10 harness process after the first dispatcher's failure. Root then dispatched that guarded new-directory lane separately. This did not repeat the completed full build, CTest or Python suite. Short Git Bash calls subsequently completed normally.
+
+CMake emitted a developer warning when resolving the not-yet-created package-test prefix. The test still checked the exact owned build/install-layout path before recursive removal and passed; the warning was retained, not suppressed.

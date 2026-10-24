@@ -1,0 +1,43 @@
+{
+  "candidate": "ff7057020cd8f61e64359f4044afd3abb85f6d1e",
+  "tree": "7dc654699e8184e9b31e0056b46fd2510f729c1f",
+  "sourceAggregate": "fca3b4db6aa79ba8cd510f4790210ae2031a78066adcc2e2edf7eccdbf1716b5",
+  "scientificValidation": "unvalidated",
+  "independentReview": "not_independently_reviewed",
+  "commercialReadiness": "not_assessed",
+  "verdict": "pass",
+  "native": {
+    "path": "native-attempt-1/receipt.json",
+    "sha256": "edf607c67b834995170c0be35921dad84938c3c3c1dc367c361e359f489e1df1"
+  },
+  "nativeOnly": {
+    "path": "native-only-attempt-1/receipt.json",
+    "sha256": "540833a7b2a526d2c4a824c34a01bb732809d3d16388e23366354aa0156e1896"
+  },
+  "ctestEntries": 250,
+  "pythonTests": 185,
+  "pythonSeconds": 128.673,
+  "ctestLog": {
+    "path": "native-attempt-1/LastTest.log.gz",
+    "sha256": "0c9c137bae102d02e3811be98f5eafb2356e984b42bda62b7a34a18227f01f3b"
+  },
+  "freshNativeBuild": true,
+  "solver": {
+    "path": "C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat/build/r10-final-20261024/installed-root-qa/bin/vehicle_cli.exe",
+    "sha256": "a84bd608419a8766796f29ec776622d481360057f88f804318befcc88f16547d"
+  },
+  "review": {
+    "path": "review.md",
+    "sha256": "7e5d09df2e0bef093c81497c764ebb4db648d70d0e1d5805308d588cf3b17fee"
+  },
+  "codeQualityStatus": "WATCH",
+  "nonblockingFinding": "R10-L1: retained fresh-prefix CMake developer warning; no product change required by reviewer",
+  "browserCleanup": {
+    "browserClosed": true,
+    "profileRemoved": true
+  },
+  "manual": {
+    "path": "qa-lane.json",
+    "sha256": "71a159038f860ec25d98206b426d6bb623d9268e16bfdfbf3cffbd5b3731b6a8"
+  }
+}

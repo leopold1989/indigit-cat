@@ -1,0 +1,77 @@
+{
+  "case_id": "870a971125b39900158535dba4defa3d348abf008ff9d13587e71e4b1a116c31",
+  "csv": {
+    "path": "cases/870a971125b39900158535dba4defa3d348abf008ff9d13587e71e4b1a116c31/result.csv",
+    "sha256": "64079691c942bf817929b2b8559d697dae2dc57570fa7dbf57e3264eeb4bc157",
+    "size_bytes": 1795
+  },
+  "execution_sha256": "967359d7331df729845b676b5c926266500a6ae620e89bc33594a41661142309",
+  "index_sha256": "611de15144f8b706a61c559101d63a3b6f1b4a6c59b724581633cce3717cbf8a",
+  "inputs_unchanged": true,
+  "manifest": {
+    "path": "cases/870a971125b39900158535dba4defa3d348abf008ff9d13587e71e4b1a116c31/result.csv.manifest.json",
+    "sha256": "2a5ad150add252a62c5f431aab24a79f8887762a2b2efccbf6d143c18663c413",
+    "size_bytes": 1072
+  },
+  "outcome": {
+    "hash_matches": true,
+    "max_normalized_difference": 0.0,
+    "reason": "",
+    "rows": 4,
+    "state": "reproduced",
+    "structure_matches": true,
+    "tolerance": 1e-06,
+    "worst_column": null
+  },
+  "process": {
+    "argv": [
+      "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-final-20261024\\installed-root-qa\\bin\\vehicle_cli.exe",
+      "--replay",
+      "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10\\ice-moved\\cases\\870a971125b39900158535dba4defa3d348abf008ff9d13587e71e4b1a116c31\\result.csv.manifest.json"
+    ],
+    "cwd": "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10\\ice-moved\\replays\\attempts\\0005",
+    "elapsed_s": 0.031000000424683094,
+    "ended_at": "2026-10-24T05:08:04.864757+00:00",
+    "environment": [
+      [
+        "PATH",
+        "C:/Windows/System32;C:/Windows;C:/Program Files/Git/cmd"
+      ],
+      [
+        "SystemRoot",
+        "C:\\Windows"
+      ],
+      [
+        "WINDIR",
+        "C:\\Windows"
+      ],
+      [
+        "TEMP",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10\\ice-moved\\replays\\attempts\\0005\\scratch"
+      ],
+      [
+        "TMP",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10\\ice-moved\\replays\\attempts\\0005\\scratch"
+      ],
+      [
+        "LANG",
+        "zh_CN.UTF-8"
+      ],
+      [
+        "TMPDIR",
+        "C:\\Users\\leiwu\\AppData\\Local\\Temp\\indigit-r9-r10.e4jFYJ\\r10-installed-kxdR10\\ice-moved\\replays\\attempts\\0005\\scratch"
+      ]
+    ],
+    "exit_code": 0,
+    "pid": 80180,
+    "reaped": true,
+    "reason": "",
+    "started_at": "2026-10-24T05:08:04.837741+00:00",
+    "status": "completed"
+  },
+  "schema": "longitudinal-replay-result-1",
+  "scratch_bytes_after": 0,
+  "scratch_cleanup": "native_removed_temporary_csv",
+  "sequence": 5,
+  "wall_s_charged": 10.0
+}

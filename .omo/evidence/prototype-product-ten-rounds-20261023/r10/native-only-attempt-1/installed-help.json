@@ -1,0 +1,11 @@
+{
+  "phase": "installed-help",
+  "argv": [
+    "C:\\Users\\leiwu\\.codex\\worktrees\\e28d\\indigit-cat\\build\\r10-default-20261024\\installed-native-only\\bin\\vehicle_cli.exe",
+    "--help"
+  ],
+  "exitCode": 0,
+  "stdout": "vehicle_cli --output file.csv [--powertrain electric|combustion] [--model legacy|extended] [--duration seconds] [--throttle 0..1] [--brake 0..1] [--initial-speed m/s] [--wind m/s] [--road-grade rise/run (-0.30..0.30)] [--ambient degC] [--payload kg] [--altitude m] [--accessory W] [--tire-pressure kPa] [--road dry|wet|snow|ice] [--steer deg] [--crosswind m/s] (extended lateral layer, assumed) [--aeromap path --aero-policy scientific|exploratory --ride-height-m m] (extended only) [--mass-kg kg] [--initial-engine-temperature-k K] [--initial-tire-temperature-k K] [--ambient-k K] [--road-temperature-k K] [--tire-pressure-pa Pa] [--steer-rad rad] [--step-s seconds] [--stop-after-steps N] [--perf-report file.json]\r\n  writes <output>.manifest.json next to the CSV\r\nvehicle_cli --replay file.csv.manifest.json  (recompute and compare, max normalized difference <= 1e-6)\r\nvehicle_cli --cycle-energy cycle.txt --road-load A,B,C --mass kg\r\nvehicle_cli --model dynamic --dynamic-config synthetic.json --output new.csv\r\nvehicle_cli --report-a A.csv.manifest.json [--report-b B.csv.manifest.json] --report-html new.html\r\nvehicle_cli --compare-dir NEW_DIR --model legacy|extended --cda-a-m2 A --cda-b-m2 B [--duration seconds] [--body-a coupe|fastback|track] [--body-b coupe|fastback|track]\r\n  offline record display only; no recomputation or scientific validation; manifest1/2 only\r\n  wheel-end energy, SI coefficients; no efficiency/regeneration/5-cycle adjustment;\r\n  scientific_validation=unvalidated; cannot combine with simulation/replay options\r\n",
+  "stderr": "",
+  "timedOut": false
+}

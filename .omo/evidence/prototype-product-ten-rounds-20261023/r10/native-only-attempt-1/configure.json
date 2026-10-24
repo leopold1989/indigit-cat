@@ -1,0 +1,22 @@
+{
+  "phase": "configure",
+  "argv": [
+    "C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/cmake.exe",
+    "-S",
+    "C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat",
+    "-B",
+    "C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat/build/r10-default-20261024",
+    "-G",
+    "Ninja",
+    "-DCMAKE_BUILD_TYPE=Debug",
+    "-DVEHICLE_DESKTOP=OFF",
+    "-DBUILD_TESTING=OFF",
+    "-DCMAKE_CXX_COMPILER=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+    "-DCMAKE_MAKE_PROGRAM=C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/.venv/Scripts/ninja.exe",
+    "-DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE"
+  ],
+  "exitCode": 0,
+  "stdout": "-- The CXX compiler identification is GNU 13.1.0\n-- Detecting CXX compiler ABI info\n-- Detecting CXX compiler ABI info - done\n-- Check for working CXX compiler: C:/Users/leiwu/.codex/worktrees/f671/indigit-cat/tools/qt/Tools/mingw1310_64/bin/g++.exe - skipped\n-- Detecting CXX compile features\n-- Detecting CXX compile features - done\n-- Configuring done (1.0s)\n-- Generating done (0.1s)\n-- Build files have been written to: C:/Users/leiwu/.codex/worktrees/e28d/indigit-cat/build/r10-default-20261024\n",
+  "stderr": "CMake Warning:\n  Manually-specified variables were not used by the project:\n\n    CMAKE_DISABLE_FIND_PACKAGE_Python3\n\n\n",
+  "timedOut": false
+}

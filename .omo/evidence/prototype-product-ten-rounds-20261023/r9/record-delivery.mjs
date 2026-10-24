@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+
+const branch = 'codex/prototype-product-r9-r10-20261024';
+const expected = '910e97cd96fa9ee88baa2ea633bc0aa5a13f2b3f';
+const git = (...args) => execFileSync('git', args, {encoding:'utf8', windowsHide:true}).trim();
+assert.equal(git('branch','--show-current'), branch);
+assert.equal(git('rev-parse','HEAD'), expected);
+const remote = git('ls-remote','--heads','origin',branch);
+assert.equal(remote.split(/\s+/)[0], expected);
+const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const oldDraft = 'C:/Users/leiwu/.codex/worktrees/72c1/indigit-cat/docs/evidence/EVD-030.md';
+const mainEvidence = 'C:/Users/leiwu/indigit-cat/docs/evidence/EVD-030.md';
+assert.equal(hash(oldDraft),'fc0bb227b7e802b5a209a629f9ad2529a9955314379414c472f8ec8e07b6efdb');
+assert.equal(hash(mainEvidence),'e87e284646976eca12502722d39999815e0685586f6f691034a309fb46bd410d');
+const record = {observedAt:new Date().toISOString(), branch, remoteResult:remote, deliveredCommit:expected, productCommit:'fcbf4c0721ecf09f78083a8f0fafc4067a7fb9d1', productTree:'6d067ac76330cc19b644111241b382e6c45bea8b', verified:true, statusAfterR9Push:'clean before R10 implementation dispatch; current R10 work is separate', publicationManifestSha256:hash('.omo/evidence/prototype-product-ten-rounds-20261023/r9/publication-manifest.json'), preservation:{oldDraft:{path:oldDraft,sha256:hash(oldDraft)},mainEvidence:{path:mainEvidence,sha256:hash(mainEvidence)},rawData:'Mean Results remains untracked and was never staged by the exact R9 pathspec'}, cleanup:{browsersClosed:true,profilesRemoved:true,testJunctionsRemoved:true,ownedFixtureTrees:'retained temporarily for final R10 evidence handoff; not user data',sharedSdkModified:false,userBrowserModified:false}, independentReview:'not_independently_reviewed', scientificValidation:'unvalidated'};
+fs.writeFileSync('.omo/evidence/prototype-product-ten-rounds-20261023/r9/delivery.json',JSON.stringify(record,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({branch,deliveredCommit:expected,verified:true}));

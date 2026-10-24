@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+
+const expected = process.argv[2];
+assert(/^[a-f0-9]{40}$/.test(expected));
+const project = fs.realpathSync(process.cwd());
+const base = '.omo/evidence/prototype-product-ten-rounds-20261023/r10';
+const git = (...args) => execFileSync('git',args,{encoding:'utf8',windowsHide:true}).trim();
+const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const write = (file,value) => fs.writeFileSync(path.join(project,base,file),JSON.stringify(value,null,2)+'\n',{flag:'wx'});
+assert.equal(git('rev-parse','HEAD'),expected);
+assert.equal(git('status','--porcelain'),'');
+const paths = git('diff','--name-only','-z','d3137c8cdc000f442c7ba0e4cc6cc9a987eab228',expected).split('\0').filter(file=>file&&!file.startsWith('.omo/')).sort();
+const files = Object.fromEntries(paths.map(file=>[file,hash(file)]));
+const aggregate = crypto.createHash('sha256').update(JSON.stringify(files)).digest('hex');
+write('source-binding.json',{candidate:expected,tree:git('rev-parse','HEAD^{tree}'),upstream:'d3137c8cdc000f442c7ba0e4cc6cc9a987eab228',project,files,aggregateSha256:aggregate,created:new Date().toISOString(),scientificValidation:'unvalidated',independentReview:'not_independently_reviewed'});
+write('native-config.json',{expectedCommit:expected,buildDirectory:'build/r10-final-20261024',evidenceDirectory:base+'/native-attempt-1',extraConfigureArgs:['-DVEHICLE_INSTALL_DESIGN_STUDY=ON','-DVEHICLE_ENABLE_DESIGN_STUDY_TESTS=ON','-DPython3_EXECUTABLE=C:/Python312/python.exe']});
+write('native-only-config.json',{expectedCommit:expected,buildDirectory:'build/r10-default-20261024',evidenceDirectory:base+'/native-only-attempt-1'});
+write('installed-config.json',{expectedCommit:expected,installedRoot:path.join(project,'build/r10-final-20261024/installed-root-qa'),buildReceipt:path.join(project,base,'native-attempt-1/build-receipt.json'),evidenceDirectory:base+'/installed-attempt-1',examples:[{name:'ice',file:'workflow-ice.json'},{name:'ev',file:'workflow-ev.json'}]});
+console.log(JSON.stringify({candidate:expected,productFiles:paths.length,aggregateSha256:aggregate,configsCreated:3}));

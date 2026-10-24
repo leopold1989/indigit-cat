@@ -1,0 +1,42 @@
+{
+  "candidate": "ff7057020cd8f61e64359f4044afd3abb85f6d1e",
+  "tree": "7dc654699e8184e9b31e0056b46fd2510f729c1f",
+  "sourceAggregate": "fca3b4db6aa79ba8cd510f4790210ae2031a78066adcc2e2edf7eccdbf1716b5",
+  "scientificValidation": "unvalidated",
+  "independentReview": "not_independently_reviewed",
+  "commercialReadiness": "not_assessed",
+  "verdict": "pass",
+  "installed": {
+    "path": "installed-attempt-1/receipt.json",
+    "sha256": "ad07973f08fa4504d07367efeec9ff02331e12d8d6b57e2580874f2eabdbc4d0"
+  },
+  "manual": {
+    "path": "manual-qa.md",
+    "sha256": "77779900f14339675892ba7cb524f5193a07e0546e4cdbc35f1a4b98ce9f5b38"
+  },
+  "browser": {
+    "path": "browser-attempt-1/receipt.json",
+    "sha256": "7348eccd0f506c7600ef0f30ed8118e6fa34c87d490db57bc16f38426a933851"
+  },
+  "actualNativeRunCases": 12,
+  "actualNativeReplays": 12,
+  "commands": 35,
+  "checks": 74,
+  "bundles": [
+    {
+      "name": "ice",
+      "status": "verified",
+      "replay": "reproduced",
+      "consumed": 6,
+      "remaining": 0
+    },
+    {
+      "name": "ev",
+      "status": "verified",
+      "replay": "reproduced",
+      "consumed": 6,
+      "remaining": 0
+    }
+  ],
+  "delivery": "Separate delivery.json records observed remote publication; not presumed here."
+}
