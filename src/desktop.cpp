@@ -2632,6 +2632,26 @@ class MainWindow : public QMainWindow {
                 check(scale.has_value(), "pressure color scale available");
                 const auto color = scene_->pressureFaceColor(0);
                 check(color.has_value(), "selected face painted");
+                const auto lastFace = field->field.triangles.size() - 1;
+                const auto lastColor = scene_->pressureFaceColor(lastFace);
+                check(lastColor.has_value(), "last face painted");
+                for (const std::size_t face : {std::size_t(0), lastFace}) {
+                    const auto expected = vehicle::display::scientific::map(
+                        field->field.triangles[face].pressurePa, *scale);
+                    const auto painted = scene_->pressureFaceColor(face);
+                    check(painted && painted->red == expected.color.red && painted->green == expected.color.green &&
+                              painted->blue == expected.color.blue,
+                          "per-face color matches the frozen Pa value");
+                    samples.append(QJsonObject{{"kind", "face"},
+                                               {"faceIndex", qint64(face)},
+                                               {"pressurePa", field->field.triangles[face].pressurePa},
+                                               {"legendFraction", vehicle::pressure::colorFraction(
+                                                                      field->field.triangles[face].pressurePa,
+                                                                      field->result)},
+                                               {"rgb", QJsonArray{qRound(painted->red * 255),
+                                                                  qRound(painted->green * 255),
+                                                                  qRound(painted->blue * 255)}}});
+                }
                 scene_->setInspectionView(2);
                 samples.append(QJsonObject{{"kind", "surface"},
                                            {"fileName", field->fileName},
@@ -2676,10 +2696,27 @@ class MainWindow : public QMainWindow {
                 } else {
                     report["loadHistory"] = "NOT-RUN";
                 }
+                const auto frozenSha = field->sha256;
+                scene_->showPressure = false;
+                scene_->update();
+                check(scene_->pressureField() && scene_->pressureField()->sha256 == frozenSha,
+                      "mask toggle keeps the frozen field");
+                check(scene_->pressureSummary().contains(frozenSha),
+                      "mask toggle cannot alter loads or provenance");
+                scene_->showPressure = true;
+                actions.append(QJsonObject{{"action", "toggle_pressure_mask"}, {"appliedForce", false}});
+                scene_->bodyProfile = vehicle::display::BodyProfile::Coupe;
+                check(!scene_->pressureScale() && !scene_->pressureFaceColor(0),
+                      "geometry switch discards the old display generation");
+                scene_->bodyProfile = vehicle::display::BodyProfile::Fastback;
+                scene_->importPressure(fieldPath);
+                check(scene_->pressureField() && scene_->pressureField()->sha256 == frozenSha,
+                      "re-import after geometry switch restores the exact frozen surface");
+                actions.append(QJsonObject{{"action", "switch_geometry_and_reimport"}, {"appliedForce", false}});
                 if (!invalidPath.isEmpty()) {
                     scene_->importPressure(invalidPath);
                     check(!scene_->pressureField(), "invalid surface leaves no stale field");
-                    check(!scene_->pressureSummary().contains(field->sha256),
+                    check(!scene_->pressureSummary().contains(frozenSha),
                           "invalid import does not keep old surface values");
                     check(!scene_->pressureScale(), "invalid values are not drawn");
                     report["invalidFieldRejected"] = true;
