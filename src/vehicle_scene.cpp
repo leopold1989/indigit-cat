@@ -1465,11 +1465,6 @@ QString statusText(vehicle::RunStatus status) {
     }
     return QStringLiteral("INVALID STATUS");
 }
-void panel(QPainter& p, QRectF rect) {
-    p.setPen(QPen(QColor(145, 181, 205, 65), 1));
-    p.setBrush(QColor(9, 17, 25, 215));
-    p.drawRoundedRect(rect, 8, 8);
-}
 QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
                 int width, int height) {
     const double input[]{v.x, v.y, v.z, 1};
@@ -1484,132 +1479,73 @@ QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
         return {-10000, -10000};
     return {(clip[0] / clip[3] + 1) * width * .5, (1 - clip[1] / clip[3]) * height * .5};
 }
-void drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
-             const std::optional<vehicle::ExtendedSnapshot>& ext, bool electric,
-             bool thermal, bool airflow, bool structure, double relativeSpeed,
-             bool validMotion, bool neutralBody, bool tunnel, double flowY, const GLdouble* model, const GLdouble* projection, bool inspector, bool pressure, bool annotations) {
+int drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
+            const std::optional<vehicle::ExtendedSnapshot>& ext, bool airflow,
+            double relativeSpeed, bool validMotion, bool tunnel, double flowY,
+            bool annotations, bool pressure, QJsonArray* evidence) {
+    namespace ui = vehicle::desktop::tokens;
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
-    font.setPointSizeF(10);
+    font.setPointSizeF(11);
     p.setFont(font);
-    if (w < 650 || h < 460 || (pressure && h < 580)) {
-        namespace ui = vehicle::desktop::tokens;
-        p.save();
-        p.setClipRect(QRect(12, 12, std::max(1, w - 24), 78));
-        p.fillRect(QRect(12, 12, std::max(1, w - 24), 78), ui::hudBackground.color());
-        p.setPen(ui::hudText.color());
-        p.drawText(20, 32, statusText(s.status) + QStringLiteral(" | %1 km/h | t=%2 s").arg(s.speedMps * 3.6, 0, 'g', 5).arg(s.timeS, 0, 'g', 5));
-        p.setPen(ui::hudWarning.color());
-        p.drawText(20, 55, QStringLiteral("未验证 / 非 CFD · 下压力 / Cp：缺失"));
-        p.setPen(validMotion ? ui::hudText.color() : QColor("#ff867a"));
-        const auto detail = validMotion ? QStringLiteral("受力 / 热 / 压力 / 模型限制 → 数据侧栏")
-                                        : QStringLiteral("无效运动输入：气流与力箭头已隐藏");
-        p.drawText(20, 78, p.fontMetrics().elidedText(detail, Qt::ElideRight, w - 40));
-        p.restore();
-        return;
-    }
-    panel(p, {12, 12, static_cast<double>(w - 24), 73});
-    p.setPen(QColor("#d9eaf5"));
-    QFont title = font;
-    title.setPointSizeF(11);
-    title.setBold(true);
-    p.setFont(title);
-#if VEHICLE_INTERNAL_ORIGINAL_BODY
-    p.drawText(QRectF(24, 18, w - 264, 24), Qt::AlignLeft, neutralBody ? (electric ? QStringLiteral("AERO STUDIO / EV CONCEPT") : QStringLiteral("AERO STUDIO / ICE CONCEPT")) : QStringLiteral("内部原创外形（非商业）"));
-#else
-    (void)neutralBody;
-    p.drawText(QRectF(24, 18, w - 264, 24), Qt::AlignLeft, electric ? QStringLiteral("AERO STUDIO / EV CONCEPT") : QStringLiteral("AERO STUDIO / ICE CONCEPT"));
-#endif
-    p.setFont(font);
-    p.setPen(QColor("#9eb9ce"));
-    p.drawText(24, 56, QStringLiteral("参数化气流 / 非 CFD / 未验证 · 整车下压力 / Cp：缺失"));
-    p.setPen(QColor("#f3c47b"));
-    p.drawText(24, 74, s.roadGrade != 0 ? QStringLiteral("assumed / unvalidated · 恒坡 %1% · 前向域约束，不模拟倒溜；沿坡 t / 法向 n / 世界 Z").arg(s.roadGrade * 100, 0, 'f', 1) : ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
-                                                                                                                                                                                        : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上"));
-    p.setPen(s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : QColor("#d9eaf5"));
-    p.drawText(QRectF(w - 238, 18, 213, 24), Qt::AlignRight, statusText(s.status));
+    const int line = p.fontMetrics().lineSpacing();
+    const int textWidth = std::max(1, w - 48);
+    int y = 12;
+    const auto textBand = [&](const QString& text, const QColor& color) {
+        const QRect bounds = p.fontMetrics().boundingRect(QRect(0, 0, textWidth, 1000),
+                                                          Qt::TextWordWrap, text);
+        const QRect box(12, y, w - 24, bounds.height() + 16);
+        p.fillRect(box, ui::hudBackground.color());
+        p.setPen(color);
+        const QRect ink = box.adjusted(12, 8, -12, -8);
+        p.drawText(ink, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text);
+        if (evidence)
+            evidence->append(QJsonObject{{"text", text}, {"x", box.x()}, {"y", box.y()}, {"width", box.width()}, {"height", box.height()}, {"fontPt", font.pointSizeF()}, {"fontHeight", p.fontMetrics().height()}, {"foreground", color.name()}, {"background", ui::hudBackground.color().name()}, {"fits", QRect(0, 0, w, h).contains(box)}});
+        y = box.bottom() + 1;
+    };
+    textBand(statusText(s.status) + QStringLiteral(" · %1 km/h · t=%2 s")
+                                        .arg(s.speedMps * 3.6, 0, 'g', 5)
+                                        .arg(s.timeS, 0, 'g', 5),
+             s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : ui::hudText.color());
+    textBand(QStringLiteral("assumed / 未校准 · 未验证 / 非 CFD · 整车下压力 / Cp：缺失"),
+             ui::hudWarning.color());
     if (!validMotion) {
-        p.setPen(QColor("#ff867a"));
-        p.drawText(24, 103, QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"));
+        textBand(QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"),
+                 QColor("#ff867a"));
     } else if (airflow) {
-        p.setPen(QColor("#b5e4f1"));
-        const QString flow = !std::isfinite(relativeSpeed) ? QStringLiteral("INVALID / unavailable") : std::hypot(relativeSpeed, flowY) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
-                                                                                                                                               : number(-relativeSpeed) + QStringLiteral(" m/s");
-        p.drawText(24, 103, (tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) + QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1));
+        const QString flow = !std::isfinite(relativeSpeed)             ? QStringLiteral("INVALID / unavailable")
+                             : std::hypot(relativeSpeed, flowY) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
+                                                                       : number(-relativeSpeed) + QStringLiteral(" m/s");
+        textBand((tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) +
+                     QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1),
+                 ui::secondaryText.color());
     }
-    p.setPen(QColor("#92abba"));
-    p.drawText(24, 119, QStringLiteral("烟丝为显示几何 · 局部压力输入见工况面板"));
-    if (structure && !inspector) {
-        p.setPen(QColor("#f3c47b"));
-        const bool dynamicMechanical = ext && !ext->gearIndexApplicable &&
-                                       !std::holds_alternative<vehicle::FuelNotSelected>(ext->fuel);
-        p.drawText(QRectF(24, 133, 280, 82), Qt::TextWordWrap, dynamicMechanical ? QStringLiteral("假设机械源 / 固定后驱示意\n无发动机热 / boost；非直六或涡轮模型\n右舵座舱 / 悬架几何非工程数据") : electric                      ? QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据")
-                                                                                                                                                                                                  : ext && ext->gearIndexApplicable ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数")
-                                                                                                                                                                                                                                    : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据"));
-    }
-
-    const int legendY = h - (pressure ? 244 : 139);
     if (annotations) {
-        const int legendWidth = std::min(w - 24, 650);
-        panel(p, {12, static_cast<double>(legendY), static_cast<double>(legendWidth), 101});
-        p.setPen(QColor("#afc7d9"));
-        p.drawText(24, legendY + 19, QStringLiteral("沿坡 t / 支承 n / 重力世界 Z，N · 锚点仅示意，无力臂"));
         const auto glyphs = forces(s, ext);
-        const int column = (legendWidth - 24) / 2;
+        const int height = line * (static_cast<int>((glyphs.size() + 1) / 2) + 3) + 16;
+        const int bottom = h - (pressure ? line * 5 + 46 : 36);
+        const QRect box(12, bottom - height, w - 24, height);
+        // Dense detail text lives in the scrollable evidence page. This band
+        // owns only accepted force readouts; scalar maps/forces are unchanged.
+        p.fillRect(box, ui::hudBackground.color());
+        p.setPen(ui::secondaryText.color());
+        p.drawText(box.adjusted(12, 8, -12, -8), Qt::AlignTop,
+                   QStringLiteral("沿坡 t / 支承 n / 重力世界 Z，N · 锚点仅示意，无力臂"));
         for (std::size_t i = 0; i < glyphs.size(); ++i) {
             const auto& f = glyphs[i];
-            p.setPen(qcolor(f.tint));
-            p.drawText(24 + static_cast<int>(i % 2) * column, legendY + 39 + static_cast<int>(i / 2) * 18,
+            p.setPen(ui::hudText.color());
+            p.drawText(box.x() + 12 + static_cast<int>(i % 2) * (box.width() - 24) / 2,
+                       box.y() + 8 + line * (2 + static_cast<int>(i / 2)),
                        QString::fromLatin1(f.name) + QStringLiteral("  ") + number(f.force, 0) + QStringLiteral(" N"));
         }
-        p.setPen(QColor("#d0dce6"));
-        p.drawText(24, legendY + 94, QStringLiteral("1 m = 5 kN，±15 kN 截断；数值不截断。扭矩 ") + number(ext ? ext->driveTorqueNm : s.shaftTorqueNm, 0) + QStringLiteral(" N·m (标量)"));
+        p.setPen(ui::secondaryText.color());
+        p.drawText(box.adjusted(12, height - line * 2 - 8, -12, -8), Qt::TextWordWrap,
+                   QStringLiteral("1 m = 5 kN，±15 kN 截断；数值不截断。扭矩 ") +
+                       number(ext ? ext->driveTorqueNm : s.shaftTorqueNm, 0) + QStringLiteral(" N·m (标量)"));
+        if (evidence)
+            evidence->append(QJsonObject{{"text", "accepted-force-readouts"}, {"x", box.x()}, {"y", box.y()}, {"width", box.width()}, {"height", box.height()}, {"fontPt", 11}, {"fits", box.top() >= y && QRect(0, 0, w, h).contains(box)}});
     }
-
-    if (thermal) {
-        const int tw = 240;
-        const int ty = inspector ? 148 : 114;
-        const int tx = inspector ? 24 : w - tw;
-        panel(p, {static_cast<double>(tx - 12), static_cast<double>(ty),
-                  static_cast<double>(tw), 130});
-        p.setPen(QColor("#d9eaf5"));
-        p.drawText(tx, ty + 19, QStringLiteral("THERMAL · 快照读数 / 教学色标"));
-        p.drawText(tx, ty + 40, QStringLiteral("前轴轮胎  ") + (ext ? temperatureText(ext->axles[0].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
-        p.drawText(tx, ty + 60, QStringLiteral("后轴轮胎  ") + (ext ? temperatureText(ext->axles[1].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")));
-        p.drawText(tx, ty + 80, QStringLiteral("发动机  ") + (ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("不支持 / 固定地图非热解") : electric ? QStringLiteral("不可用 / EV (无 ICE)")
-                                                                                                                                                    : ext        ? temperatureText(ext->engineTemperatureK)
-                                                                                                                                                                 : QStringLiteral("不可用 / no thermal model")));
-        for (int i = 0; i < 70; ++i) {
-            const double k = 293.15 + 80. * i / 69;
-            p.fillRect(QRectF(tx + i * 3, ty + 90, 3, 5), qcolor(temperatureColor(k)));
-        }
-        p.setPen(QColor("#b7cddd"));
-        p.drawText(tx, ty + 110, ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("胎 20 / 60 / 100 °C · 无发动机热解") : QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C"));
-        p.drawText(tx, ty + 124, QStringLiteral("色环/等值线非发光、烟气或安全阈值"));
-        if (validMotion && ext) {
-            for (std::size_t axle = 0; axle < 2; ++axle) {
-                const double x = axle == 0 ? wheelX : -wheelX;
-                const double k = ext->axles[axle].tireTemperatureK;
-                if (!validTemperature(k))
-                    continue;
-                for (double side : {-1., 1.}) {
-                    const QPointF point = project({x, side * 1.23, .71}, model, projection, w, h);
-                    if (point.x() < 20 || point.x() > w - 100 || point.y() < 260 || point.y() > legendY - 20)
-                        continue;
-                    const QRectF label(point.x() - 5, point.y() - 14, 90, 21);
-                    p.fillRect(label, QColor(10, 23, 36, 195));
-                    p.setPen(qcolor(temperatureColor(k)));
-                    p.drawText(point, QString(axle == 0 ? "F " : "R ") + temperatureText(k));
-                }
-            }
-        }
-    }
-    if (!pressure) {
-        p.setPen(QColor("#d2e1eb"));
-        p.drawText(18, h - 20, QStringLiteral("Focus viewport: R/Home reset | 1-6 views | arrows orbit | +/- zoom"));
-        p.setPen(QColor("#9bb3c5"));
-        p.drawText(18, h - 5, QStringLiteral("展示尺寸与照明均为示意，不用于车辆参数、接触载荷或科研验收"));
-    }
+    return y;
 }
 
 QJsonObject lifecycleSnapshot(const vehicle::Snapshot& s) {
@@ -1945,6 +1881,41 @@ std::optional<vehicle::display::scientific::Color> VehicleScene::pressureFaceCol
     const auto& v = pressureVertices_[face * 3];
     return vehicle::display::scientific::Color{v.r, v.g, v.b};
 }
+QString VehicleScene::displayDetailsText() const {
+    const auto& ext = extendedState;
+    const bool dynamicMechanical = ext && !ext->gearIndexApplicable &&
+                                   !std::holds_alternative<vehicle::FuelNotSelected>(ext->fuel);
+    const QString model = state.roadGrade != 0
+                              ? QStringLiteral("assumed / unvalidated · 恒坡 %1% · 前向域约束，不模拟倒溜；沿坡 t / 法向 n / 世界 Z").arg(state.roadGrade * 100, 0, 'f', 1)
+                          : ext ? QStringLiteral("assumed / 未校准 · 平路纵向 + 线性横向 · 橙线=已接受轨迹 · 世界 X 前 / Y 左 / Z 上")
+                                : QStringLiteral("assumed / 未校准 · 平路 1D · 侧向仅扩展模型 · 世界 X 前 / Y 左 / Z 上");
+    const QString structure = dynamicMechanical
+                                  ? QStringLiteral("假设机械源 / 固定后驱示意\n无发动机热 / boost；非直六或涡轮模型\n右舵座舱 / 悬架几何非工程数据")
+                              : electric                        ? QStringLiteral("RWD EV 示意：电池托盘 / 后电驱\n右舵座舱 / 悬架几何非工程数据")
+                              : ext && ext->gearIndexApplicable ? QStringLiteral("assumed AWD 示意：纵向直六 / 双涡轮\n分动 / 前后差速器 / 半轴；非真实中差\n右舵座舱 · 未验证；不定义物理参数")
+                                                                : QStringLiteral("legacy RWD 示意：纵向直六 / 双涡轮\n后传动轴 / 后差速器；不声称 AWD\n右舵座舱 / 悬架几何非工程数据");
+    const QString engine = ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("不支持 / 固定地图非热解")
+                           : electric                                  ? QStringLiteral("不可用 / EV (无 ICE)")
+                           : ext                                       ? temperatureText(ext->engineTemperatureK)
+                                                                       : QStringLiteral("不可用 / no thermal model");
+    return model + QStringLiteral("\n\n") + structure +
+           QStringLiteral("\n\n烟丝为显示几何 · 局部压力输入见工况面板\n展示尺寸与照明均为示意，不用于车辆参数、接触载荷或科研验收\n\nTHERMAL · 快照读数 / 教学色标\n前轴轮胎  ") +
+           (ext ? temperatureText(ext->axles[0].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")) +
+           QStringLiteral("\n后轴轮胎  ") + (ext ? temperatureText(ext->axles[1].tireTemperatureK) : QStringLiteral("不可用 / no thermal model")) +
+           QStringLiteral("\n发动机  ") + engine + QStringLiteral("\n") +
+           (ext && !ext->engineThermalAndBoostSupported ? QStringLiteral("胎 20 / 60 / 100 °C · 无发动机热解")
+                                                        : QStringLiteral("胎 20 / 60 / 100 °C · 发动机 40–120 °C")) +
+           QStringLiteral("\n色环/等值线非发光、烟气或安全阈值\n下方教学色标与原温度映射一致。\n\nFocus viewport: R/Home reset | 1-6 views | arrows orbit | +/- zoom");
+}
+QImage VehicleScene::thermalLegendImage() const {
+    QImage image(210, 8, QImage::Format_RGB32);
+    for (int x = 0; x < image.width(); ++x) {
+        const double k = 293.15 + 80. * (x / 3) / 69.;
+        for (int y = 0; y < image.height(); ++y)
+            image.setPixelColor(x, y, qcolor(temperatureColor(k)));
+    }
+    return image;
+}
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
     if (!showPressure || !pressure_)
         return;
@@ -1952,18 +1923,20 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
     namespace ui = vehicle::desktop::tokens;
     painter.save();
     const int margin = ui::hudMargin;
-    const QRect box(margin, height() - 132, std::max(1, std::min(560, width() - 2 * margin)), 120);
+    const int line = painter.fontMetrics().lineSpacing();
+    const int legendHeight = line * 4 + 40;
+    const QRect box(margin, height() - margin - legendHeight, std::max(1, std::min(600, width() - 190)), legendHeight);
     painter.setClipRect(box);
     painter.fillRect(box, ui::hudBackground.color());
     painter.setPen(ui::hudText.color());
-    const QRect title = box.adjusted(8, 3, -8, -96);
+    const QRect title(box.left() + 8, box.top() + 4, box.width() - 16, line);
     painter.drawText(title, Qt::AlignVCenter, QStringLiteral("局部差压 / Pa · 静态 / 未验证"));
     painter.setPen(ui::hudWarning.color());
     const QString range = pressureScale_.constant()     ? QStringLiteral("恒值 %1 Pa · 中性色 / 无变化").arg(pressureScale_.minimum, 0, 'g', 6)
                           : pressureScale_.zeroCentered ? QStringLiteral("自动范围（仅此视口）· 0 Pa 居中")
                                                         : QStringLiteral("自动范围（仅此视口）· 线性 / 中点");
-    painter.drawText(box.adjusted(8, 25, -8, -72), Qt::AlignVCenter, range);
-    const QRect bar(box.left() + 8, box.top() + 54, std::max(1, box.width() - 16), 10);
+    painter.drawText(QRect(box.left() + 8, box.top() + line + 8, box.width() - 16, line), Qt::AlignVCenter, range);
+    const QRect bar(box.left() + 8, box.top() + line * 2 + 12, std::max(1, box.width() - 16), 10);
     // Sample each logical pixel through the same scale/map used by faces.
     // Constants call map(actualValue), producing a single neutral strip.
     for (int x = 0; x < bar.width(); ++x) {
@@ -1974,7 +1947,7 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
     painter.setPen(ui::hudText.color());
     for (int i = 0; i < 3; ++i) {
         const int column = std::max(1, bar.width() / 3);
-        const QRect label(bar.left() + column * i, bar.bottom() + 3, column, 20);
+        const QRect label(bar.left() + column * i, bar.bottom() + 3, column, line);
         const auto value = scalar::valueAt(pressureScale_, i / 2.);
         painter.drawText(label, (i == 0 ? Qt::AlignLeft : i == 1 ? Qt::AlignHCenter
                                                                  : Qt::AlignRight) |
@@ -1982,11 +1955,11 @@ void VehicleScene::drawPressureLegend(QPainter& painter) const {
                          QString::number(value, 'g', 6));
     }
     painter.setPen(ui::mutedText.color());
-    painter.drawText(box.adjusted(8, 90, -8, -3), Qt::AlignVCenter,
+    painter.drawText(QRect(box.left() + 8, box.bottom() - line - 5, box.width() - 16, line), Qt::AlignVCenter,
                      QStringLiteral("assumed 色标 · 力 / 力矩 / 来源见数据"));
     painter.restore();
 }
-void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h) const {
+void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int top) const {
     namespace ui = vehicle::desktop::tokens;
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
@@ -2041,28 +2014,30 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h) const 
     if (showPartHotspots && selectedHotspot_ >= 0) {
         const auto& hotspot = hotspots_[static_cast<std::size_t>(selectedHotspot_)];
         if (w >= 820 && h >= 620) {
-            const QRectF card(w - 374, h - 178, 350, 112);
+            const int line = painter.fontMetrics().lineSpacing();
+            const auto bodyBounds = painter.fontMetrics().boundingRect(QRect(0, 0, 326, 1000), Qt::TextWordWrap, hotspot.detail);
+            const int cardHeight = bodyBounds.height() + line * 2 + 32;
+            const QRectF card(w - 374, h - cardHeight - 60, 350, cardHeight);
             painter.setPen(QPen(QColor(255, 193, 91, 170), 1));
-            painter.setBrush(QColor(9, 19, 28, 232));
+            painter.setBrush(ui::hudBackground.color());
             painter.drawRoundedRect(card, 8, 8);
             QFont title = painter.font();
             title.setBold(true);
-            title.setPointSizeF(10.5);
+            title.setPointSizeF(11);
             painter.setFont(title);
             painter.setPen(QColor("#ffd58a"));
-            painter.drawText(card.adjusted(12, 6, -12, -78), Qt::AlignVCenter, hotspot.label);
-            painter.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
+            painter.drawText(QRectF(card.left() + 12, card.top() + 8, 326, line), Qt::AlignVCenter, hotspot.label);
+            painter.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
             painter.setPen(QColor("#c9deea"));
-            painter.drawText(card.adjusted(12, 34, -12, -8), Qt::TextWordWrap, hotspot.detail);
+            painter.drawText(QRectF(card.left() + 12, card.top() + line + 16, 326, bodyBounds.height()), Qt::TextWordWrap, hotspot.detail);
             painter.setPen(QColor("#8fa9bb"));
-            painter.drawText(card.adjusted(12, 92, -12, -4), Qt::AlignRight, QStringLiteral("显示检查 · 非物理量"));
+            painter.drawText(QRectF(card.left() + 12, card.bottom() - line - 8, 326, line), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("显示检查 · 非物理量"));
         } else {
-            const QRectF line(12, 96, std::min(w - 24, 520), 30);
-            painter.fillRect(line, QColor(9, 19, 28, 225));
+            const QRectF line(12, top, w - 24, painter.fontMetrics().lineSpacing() * 2 + 16);
+            painter.fillRect(line, ui::hudBackground.color());
             painter.setPen(QColor("#ffd58a"));
-            painter.drawText(line.adjusted(8, 0, -8, 0), Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(hotspot.label + QStringLiteral(" · ") + hotspot.detail,
-                                                              Qt::ElideRight, static_cast<int>(line.width()) - 16));
+            painter.drawText(line.adjusted(8, 4, -8, -4), Qt::TextWordWrap,
+                             hotspot.label + QStringLiteral(" · ") + hotspot.detail);
         }
     }
     if (measureMode || measureA_ || measureB_) {
@@ -2087,13 +2062,14 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h) const 
     if (turntable_)
         modes << QStringLiteral("自动环绕");
     if (!modes.isEmpty() && h >= 420) {
-        const QRectF badge(w - 18 - std::min(430, w - 36), 94, std::min(430, w - 36), 24);
-        painter.fillRect(badge, QColor(9, 19, 28, 220));
+        const QRectF badge(12, top + painter.fontMetrics().lineSpacing() * 2 + 20, w - 24, painter.fontMetrics().lineSpacing() * 2 + 8);
+        painter.fillRect(badge, ui::hudBackground.color());
         painter.setPen(QColor("#9fdff0"));
-        painter.drawText(badge.adjusted(8, 0, -8, 0), Qt::AlignVCenter | Qt::AlignRight, modes.join(QStringLiteral(" · ")));
+        painter.drawText(badge.adjusted(8, 0, -8, 0), Qt::AlignVCenter | Qt::TextWordWrap, modes.join(QStringLiteral(" · ")));
     }
     if (showOrientation && w >= 620 && h >= 420) {
-        const QPointF center(w - 46, h - 42);
+        const int line = painter.fontMetrics().lineSpacing();
+        const QPointF center(w - 56, h - line - 46);
         const double az = azimuthDeg_ * pi / 180., el = elevationDeg_ * pi / 180.;
         const Vec eyeDirection{std::cos(el) * std::cos(az), std::cos(el) * std::sin(az), std::sin(el)};
         const Vec forward = eyeDirection * -1.;
@@ -2106,18 +2082,20 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h) const 
             const QPointF end(center.x() + dot(axis, right) * 28., center.y() - dot(axis, up) * 28.);
             painter.setPen(QPen(color, 2));
             painter.drawLine(center, end);
-            painter.drawText(QRectF(end.x() - 7, end.y() - 8, 14, 16), Qt::AlignCenter, label);
+            painter.drawText(QRectF(end.x() - line / 2., end.y() - line / 2., line, line), Qt::AlignCenter, label);
         };
         drawAxis({1, 0, 0}, QColor("#ff887a"), QStringLiteral("X"));
         drawAxis({0, 1, 0}, QColor("#8fe4a8"), QStringLiteral("Y"));
         drawAxis({0, 0, 1}, QColor("#8fc8ff"), QStringLiteral("Z"));
         painter.setPen(QColor("#8fa9bb"));
-        painter.drawText(QRectF(w - 102, h - 8, 94, 14), Qt::AlignRight, QStringLiteral("X前 · Y左 · Z上"));
+        const QRect axisLabel(w - 164, h - line - 6, 152, line);
+        painter.fillRect(axisLabel, ui::hudBackground.color());
+        painter.drawText(axisLabel, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("X前 · Y左 · Z上"));
     }
     if (!showHud) {
         painter.save();
         QFont compactFont = painter.font();
-        compactFont.setPointSizeF(10);
+        compactFont.setPointSizeF(11);
         painter.setFont(compactFont);
         const QString caption = QStringLiteral("未验证 / 非 CFD\n整车下压力 / Cp：缺失");
         const QRect textBounds = painter.fontMetrics().boundingRect(QRect(0, 0, std::max(1, w - 48), h), Qt::TextWordWrap, caption);
@@ -4765,29 +4743,30 @@ void VehicleScene::paintGL() {
             painter.restore();
         }
         const bool isolated = windTunnel && smokeOnly;
+        QFont hudFont = painter.font();
+        hudFont.setPointSizeF(11);
+        painter.setFont(hudFont);
+        QJsonArray hudEvidence;
+        int hudBottom = 88;
         if (showHud)
-            drawHud(painter, width(), height(), s, ext, electric, showThermal && !isolated && !exploded, showAirflow && !exploded,
-                    showStructure && !isolated, relativeSpeed, validMotion, neutralBody, windTunnel, flowY, modelCopy.data(), projectionCopy.data(), !powerInspectorRect().isEmpty(), pressure_ && showPressure && !isolated, showForces && !isolated && !exploded);
-        drawInspectionOverlay(painter, width(), height());
+            hudBottom = drawHud(painter, width(), height(), s, ext, showAirflow && !exploded,
+                                relativeSpeed, validMotion, windTunnel, flowY, showForces && !isolated && !exploded,
+                                pressure_ && showPressure && !isolated,
+                                property("uiQaDiagnostics").toBool() ? &hudEvidence : nullptr);
+        if (property("uiQaDiagnostics").toBool())
+            setProperty("hudLayout", hudEvidence.toVariantList());
         if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
-            if (pressure_ && showPressure && (width() < 650 || height() < 580)) {
-                // Keep failure identity and actual reason visible in the compact
-                // status band; the separate scalar legend starts at h-132.
-                namespace ui = vehicle::desktop::tokens;
-                const QRect notice(12, 64, width() - 24, 46);
-                painter.fillRect(notice, ui::hudBackground.color());
-                painter.setPen(ui::hudWarning.color());
-                painter.drawText(notice.adjusted(8, 0, -8, -23), Qt::AlignVCenter,
-                                 smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines") : QStringLiteral("Smoke unavailable / cleared"));
-                painter.drawText(notice.adjusted(8, 23, -8, 0), Qt::AlignVCenter,
-                                 painter.fontMetrics().elidedText(smoke_->reason.simplified(), Qt::ElideRight, notice.width() - 16));
-            } else {
-                painter.fillRect(QRect(18, 130, width() - 36, 60), vehicle::desktop::tokens::hudBackground.color());
-                painter.setPen(vehicle::desktop::tokens::hudWarning.color());
-                painter.drawText(QRect(26, 134, width() - 52, 52), Qt::TextWordWrap,
-                                 (smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines: ") : QStringLiteral("Smoke unavailable / cleared: ")) + smoke_->reason);
-            }
+            const QString text = (smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines: ")
+                                                   : QStringLiteral("Smoke unavailable / cleared: ")) +
+                                 smoke_->reason;
+            const auto bounds = painter.fontMetrics().boundingRect(QRect(0, 0, width() - 48, 1000), Qt::TextWordWrap, text);
+            const QRect notice(12, hudBottom + 8, width() - 24, bounds.height() + 16);
+            painter.fillRect(notice, vehicle::desktop::tokens::hudBackground.color());
+            painter.setPen(vehicle::desktop::tokens::hudWarning.color());
+            painter.drawText(notice.adjusted(12, 8, -12, -8), Qt::TextWordWrap, text);
+            hudBottom = notice.bottom() + 1;
         }
+        drawInspectionOverlay(painter, width(), height(), hudBottom + 8);
         if (const QRect r = powerInspectorRect(); !r.isEmpty()) {
             painter.save();
             painter.setBrush(Qt::NoBrush);
@@ -4800,11 +4779,12 @@ void VehicleScene::paintGL() {
         if (!(windTunnel && smokeOnly) && !explodedView)
             drawPressureLegend(painter);
         if (showCameraHelp) {
-            const QRect help(16, 100, std::max(1, std::min(490, width() - 32)), 142);
+            const QString text = QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nE 分解 · C 剖切 · H 热点 · M 测量 · P 功率流\nT 自动环绕 · F2 精简 HUD · F1 / 帮助：收起此说明\n相机与检查操作不改变实验；输入框内快捷键保持原用途。");
+            const auto bounds = painter.fontMetrics().boundingRect(QRect(0, 0, width() - 56, 1000), Qt::TextWordWrap, text);
+            const QRect help(16, hudBottom + 8, width() - 32, bounds.height() + 24);
             painter.fillRect(help, vehicle::desktop::tokens::hudBackground.color());
             painter.setPen(vehicle::desktop::tokens::hudText.color());
-            painter.drawText(help.adjusted(12, 8, -12, -8), Qt::TextWordWrap,
-                             QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nE 分解 · C 剖切 · H 热点 · M 测量 · P 功率流\nT 自动环绕 · F2 精简 HUD · F1 / 帮助：收起此说明\n相机与检查操作不改变实验；输入框内快捷键保持原用途。"));
+            painter.drawText(help.adjusted(12, 8, -12, -8), Qt::TextWordWrap, text);
         }
     };
     overlay->raise();

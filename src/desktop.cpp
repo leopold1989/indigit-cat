@@ -20,6 +20,7 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
+#include <QEnterEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFormLayout>
@@ -42,6 +43,9 @@
 #include <QSaveFile>
 #include <QResizeEvent>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QScreen>
+#include <QStyle>
 #include <QSignalBlocker>
 #include <QShortcut>
 #include <QSlider>
@@ -445,7 +449,9 @@ class SpeedPlot : public QWidget {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillRect(rect(), vehicle::desktop::tokens::panelBackground.color());
-        const QRectF area(52, 48, width() - 104, height() - 80);
+        const int lineHeight = painter.fontMetrics().lineSpacing();
+        const int labelWidth = painter.fontMetrics().horizontalAdvance(QStringLiteral("−180")) + 8;
+        const QRectF area(labelWidth, lineHeight * 3, width() - labelWidth * 2, height() - lineHeight * 5);
         if (area.width() <= 0 || area.height() <= 0)
             return;
         const double left = samples.empty() ? 0 : std::max(0.0, samples.back().x() - windowS);
@@ -458,12 +464,12 @@ class SpeedPlot : public QWidget {
             const double y = area.bottom() - area.height() * i / 4;
             painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
             painter.setPen(vehicle::desktop::tokens::mutedText.color());
-            painter.drawText(QRectF(0, y - 9, 44, 18), Qt::AlignRight, QString::number(maximum * i / 4, 'f', 0));
+            painter.drawText(QRectF(0, y - lineHeight / 2., labelWidth - 8, lineHeight), Qt::AlignRight | Qt::AlignVCenter, QString::number(maximum * i / 4, 'f', 0));
             painter.setPen(vehicle::desktop::tokens::chartGrid.color());
         }
         painter.setPen(vehicle::desktop::tokens::secondaryText.color());
-        painter.drawText(12, 18, QStringLiteral("显示抽样 · 最多 600 点"));
-        painter.drawText(12, 36, QStringLiteral("左 km/h · 右 °C · 时间 s"));
+        painter.drawText(8, painter.fontMetrics().ascent() + 4, QStringLiteral("显示抽样 · 最多 600 点"));
+        painter.drawText(8, painter.fontMetrics().ascent() + lineHeight + 4, QStringLiteral("左 km/h · 右 °C · 时间 s"));
         if (!showSpeed && !showTemperature) {
             painter.drawText(area, Qt::AlignCenter, QStringLiteral("请选择显示通道"));
             return;
@@ -498,11 +504,11 @@ class SpeedPlot : public QWidget {
                 }
                 painter.setPen(vehicle::desktop::tokens::chartSecondaryAxis.color());
                 for (int i = 0; i <= 4; ++i)
-                    painter.drawText(QRectF(area.right() + 5, area.bottom() - area.height() * i / 4 - 9, 42, 18),
-                                     Qt::AlignLeft, QString::number(tempMinimum + (tempMaximum - tempMinimum) * i / 4, 'f', 0));
+                    painter.drawText(QRectF(area.right() + 5, area.bottom() - area.height() * i / 4 - lineHeight / 2., labelWidth - 5, lineHeight),
+                                     Qt::AlignLeft | Qt::AlignVCenter, QString::number(tempMinimum + (tempMaximum - tempMinimum) * i / 4, 'f', 0));
             }
             painter.setPen(vehicle::desktop::tokens::mutedText.color());
-            painter.drawText(52, height() - 8, QStringLiteral("%1 – %2 s").arg(left, 0, 'f', 1).arg(left + windowS, 0, 'f', 1));
+            painter.drawText(labelWidth, height() - 8, QStringLiteral("%1 – %2 s").arg(left, 0, 'f', 1).arg(left + windowS, 0, 'f', 1));
         }
     }
 };
@@ -513,7 +519,8 @@ class MainWindow : public QMainWindow {
   public:
     MainWindow() {
         setWindowTitle(QStringLiteral("数字汽车 / VEHICLE LAB · 未校准研究原型"));
-        resize(1480, 960);
+        setMinimumSize(1200, 760);
+        resize(1496, 999);
         auto* root = new QWidget;
         setCentralWidget(root);
         auto* layout = new QVBoxLayout(root);
@@ -528,7 +535,7 @@ class MainWindow : public QMainWindow {
         panelToggle_->setObjectName("toggleSidePanel");
         panelToggle_->setCheckable(true);
         panelToggle_->setChecked(true);
-        panelToggle_->setToolTip(QStringLiteral("展开配置与数据侧栏；窄窗口默认收起，所有参数和导入工具仍可访问。"));
+        panelToggle_->setToolTip(QStringLiteral("折叠 / 恢复工作区；保留宽度、草稿与冻结实验。也可拖动分隔条调整宽度。"));
         brand->addWidget(panelToggle_);
         auto* validation = new QLabel(QStringLiteral("研究原型 · 未验证 / UNVALIDATED"));
         validation->setObjectName("validationBadge");
@@ -537,6 +544,7 @@ class MainWindow : public QMainWindow {
         auto* summaryRow = new QHBoxLayout;
         auto* summary = new QLabel(QStringLiteral("未验证 / 非 CFD · 整车下压力 / Cp / 实车数据：缺失"));
         summary->setObjectName("validationSummary");
+        summary->setWordWrap(true);
         summaryRow->addWidget(summary, 1);
         auto* details = new QPushButton(QStringLiteral("详情"));
         details->setObjectName("validationDetails");
@@ -566,6 +574,7 @@ class MainWindow : public QMainWindow {
         layout->addWidget(notice_);
 
         auto* body = new QSplitter(Qt::Horizontal);
+        body->setObjectName("mainContent");
         bodySplitter_ = body;
         body->setChildrenCollapsible(false);
         body->setHandleWidth(8);
@@ -580,7 +589,7 @@ class MainWindow : public QMainWindow {
         scroll->setWidget(leftPanel);
         sidePanel_ = new QTabWidget;
         sidePanel_->setObjectName("workbenchPages");
-        sidePanel_->setMinimumWidth(300);
+        sidePanel_->setMinimumWidth(320);
         sidePanel_->setMaximumWidth(420);
         sidePanel_->addTab(scroll, QStringLiteral("配置"));
         const auto workspacePage = [this](const QString& title) {
@@ -606,7 +615,19 @@ class MainWindow : public QMainWindow {
         dataScroll->setWidget(dataPanel);
         sidePanel_->addTab(dataScroll, QStringLiteral("证据"));
         body->addWidget(sidePanel_);
-        connect(panelToggle_, &QPushButton::toggled, sidePanel_, &QWidget::setVisible);
+        connect(panelToggle_, &QPushButton::toggled, this, [this](bool visible) {
+            if (!visible && sidePanel_->isVisible())
+                sidebarWidth_ = sidePanel_->width();
+            sidePanel_->setVisible(visible);
+            if (visible)
+                fitSidebar(true);
+            panelToggle_->setAccessibleName(visible ? QStringLiteral("折叠工作区") : QStringLiteral("恢复工作区"));
+        });
+        connect(body, &QSplitter::splitterMoved, this, [this] {
+            fitSidebar(false);
+            if (sidePanel_->isVisible())
+                sidebarWidth_ = sidePanel_->width();
+        });
         connect(details, &QPushButton::clicked, this, [this, dataScroll] {
             panelToggle_->setChecked(true);
             sidePanel_->setCurrentIndex(evidencePage);
@@ -622,6 +643,17 @@ class MainWindow : public QMainWindow {
         capabilities_->setTextInteractionFlags(Qt::TextSelectableByMouse);
         capabilities_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         data->addWidget(capabilities_);
+        sceneDetails_ = new QLabel;
+        sceneDetails_->setObjectName("sceneDisplayDetails");
+        sceneDetails_->setTextFormat(Qt::PlainText);
+        sceneDetails_->setWordWrap(true);
+        sceneDetails_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        sceneDetails_->hide();
+        data->addWidget(sceneDetails_);
+        thermalScale_ = new QLabel;
+        thermalScale_->setObjectName("thermalTeachingScale");
+        thermalScale_->hide();
+        data->addWidget(thermalScale_);
         auto* drivaerReference = new QPushButton(QStringLiteral("DrivAer 实测基准 · 独立查看"));
         drivaerReference->setObjectName("drivaerReference");
         drivaerReference->setToolTip(QStringLiteral("EVD-032：非商业 DrivAer 载荷/二维平均尾流，不改变当前车辆参数或求解。"));
@@ -671,7 +703,7 @@ class MainWindow : public QMainWindow {
         const auto parameterPage = [parameterTabs](const QString& name) {
             auto* page = new QWidget;
             auto* pageLayout = new QFormLayout(page);
-            pageLayout->setRowWrapPolicy(QFormLayout::WrapLongRows);
+            pageLayout->setRowWrapPolicy(QFormLayout::WrapAllRows);
             pageLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
             pageLayout->setVerticalSpacing(12);
             parameterTabs->addTab(page, name);
@@ -681,7 +713,9 @@ class MainWindow : public QMainWindow {
         auto* environment = parameterPage(QStringLiteral("环境"));
         auto* thermalForm = parameterPage(QStringLiteral("热 / 载荷"));
         powertrain_ = new QComboBox;
-        powertrain_->addItems({QStringLiteral("电动 · 假设恒扭矩/恒功率"), QStringLiteral("燃油 · 假设直六/增压响应")});
+        powertrain_->addItems({QStringLiteral("电动 · 假设扭矩/功率"), QStringLiteral("燃油 · 假设直六/增压")});
+        powertrain_->setItemData(0, QStringLiteral("电动 · 假设恒扭矩/恒功率"), Qt::ToolTipRole);
+        powertrain_->setItemData(1, QStringLiteral("燃油 · 假设直六/增压响应"), Qt::ToolTipRole);
         powertrain_->setCurrentIndex(1);
         model_ = new QComboBox;
         model_->addItems({QStringLiteral("扩展：滑移 / 热反馈 / 换挡"), QStringLiteral("旧版：固定挡 / 无热状态")});
@@ -716,6 +750,9 @@ class MainWindow : public QMainWindow {
         environment->addRow(QStringLiteral("恒坡（上坡为正）"), grade_);
         form->addRow(QStringLiteral("初速"), initial_);
         form->addRow(QStringLiteral("前轮转角（左正，非方向盘角）"), steer_);
+        // Qt's wrapped size hint rounds one pixel short for this two-line
+        // CJK label on the reference font. Reserve both full glyph boxes.
+        form->labelForField(steer_)->setMinimumHeight(steer_->fontMetrics().height() * 2 + 4);
         environment->addRow(QStringLiteral("侧风 +Y"), crosswind_);
         environment->addRow(QStringLiteral("路面附着"), road_);
         thermalForm->addRow(QStringLiteral("载荷"), payload_);
@@ -766,7 +803,7 @@ class MainWindow : public QMainWindow {
         auto* save = saveButton_ = new QPushButton(QStringLiteral("导出 CSV"));
         start->setObjectName("primaryAction");
         for (auto* button : {start, pause, step, reset, save}) {
-            button->setMinimumHeight(42);
+            button->setMinimumHeight(button->fontMetrics().height() + 20);
         }
         auto* actions = new vehicle::desktop::ActionBar({start, pause, step, reset, save});
         actions->setObjectName("experimentActions");
@@ -808,7 +845,7 @@ class MainWindow : public QMainWindow {
             }
         });
         auto* import = new QPushButton(QStringLiteral("打开合成动态 JSON…"));
-        auto* demo = new QPushButton(QStringLiteral("显式返回演示（保留原控件配置）"));
+        auto* demo = new QPushButton(QStringLiteral("返回演示 · 保留控件配置"));
         left->addWidget(import);
         left->addWidget(demo);
         connect(import, &QPushButton::clicked, this, [this] {
@@ -904,7 +941,7 @@ class MainWindow : public QMainWindow {
         body->addWidget(rightPanel);
         body->setStretchFactor(0, 0);
         body->setStretchFactor(1, 1);
-        body->setSizes({340, 1080});
+        body->setSizes({360, 1080});
         auto* cards = new QVBoxLayout;
         speed_ = new QLabel;
         time_ = new QLabel;
@@ -942,16 +979,16 @@ class MainWindow : public QMainWindow {
         explodeSlider_->setValue(65);
         explodeSlider_->setEnabled(false);
         explodeSlider_->setAccessibleName(QStringLiteral("分解距离百分比"));
-        explodeRow->addWidget(explodedToggle_);
+        inspection->addWidget(explodedToggle_);
         explodeRow->addWidget(explodeSlider_, 1);
         auto* explodeValue = new QLabel(QStringLiteral("65%"));
         explodeValue->setObjectName("inspectionValue");
         explodeValue->setMinimumWidth(explodeValue->fontMetrics().horizontalAdvance(QStringLiteral("100%")) + 8);
         explodeValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        explodeRow->addWidget(explodeValue);
         connect(explodeSlider_, &QSlider::valueChanged, explodeValue,
                 [explodeValue](int value) { explodeValue->setText(QString::number(value) + QStringLiteral("%")); });
         inspection->addLayout(explodeRow);
+        inspection->addWidget(explodeValue);
         auto* sectionRow = new QHBoxLayout;
         sectionToggle_ = new QCheckBox(QStringLiteral("剖切面"));
         sectionToggle_->setObjectName("sectionPlane");
@@ -1209,6 +1246,25 @@ class MainWindow : public QMainWindow {
         cameraButton(QStringLiteral("全景"), "cameraOverview", QStringLiteral("全风洞与下游尾迹 · 停止自动环绕"), [this] { scene_->setCameraState({-38, 22, 14.8}, true); });
         cameraButton(QStringLiteral("复位"), "cameraReset", QStringLiteral("相机复位 · R / Home；不重置实验"), [this] { scene_->setInspectionView(0); });
         cameraButton(QStringLiteral("帮助"), "cameraHelp", QStringLiteral("显示 / 隐藏视口快捷键帮助"), [this] { scene_->showCameraHelp=!scene_->showCameraHelp;scene_->update(); });
+        auto* displayDetails = new QPushButton(QStringLiteral("显示详情"));
+        displayDetails->setObjectName("displayDetails");
+        displayDetails->setProperty("cameraControl", true);
+        displayDetails->setCheckable(true);
+        displayDetails->setToolTip(QStringLiteral("展开模型、气流与热读数说明；未验证 / 非 CFD / 数据缺失摘要始终保留。仅改变显示。"));
+        cameraBar->addWidget(displayDetails);
+        thermalScale_->setPixmap(QPixmap::fromImage(scene_->thermalLegendImage()));
+        connect(displayDetails, &QPushButton::toggled, this, [this, dataScroll](bool shown) {
+            scene_->showDisplayDetails = shown;
+            sceneDetails_->setText(scene_->displayDetailsText());
+            sceneDetails_->setVisible(shown);
+            thermalScale_->setVisible(shown);
+            if (shown) {
+                panelToggle_->setChecked(true);
+                sidePanel_->setCurrentIndex(evidencePage);
+                dataScroll->ensureWidgetVisible(sceneDetails_);
+            }
+            scene_->update();
+        });
         cameraBar->addStretch();
         stageLayout->addLayout(cameraBar);
         // The scene owns the central stretch. Only side-panel contents scroll.
@@ -1295,6 +1351,7 @@ class MainWindow : public QMainWindow {
         status_->setWordWrap(false);
         status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         status_->setObjectName("statusLine");
+        status_->setMinimumHeight(status_->fontMetrics().height() + 12);
         layout->addWidget(status_);
         connect(start, &QPushButton::clicked, this, [this] {
             guarded([this] { advanceExperiment(SimulationSession::Command::Start); });
@@ -1404,8 +1461,23 @@ class MainWindow : public QMainWindow {
                                                     "没有全局运行/重置快捷键，避免编辑数值时误启动实验。相机复位不重置实验。"));
         });
         updateModelControls();
+        for (auto* label : sidePanel_->findChildren<QLabel*>()) {
+            label->setWordWrap(true);
+            // QFormLayout uses label size hints to allocate its label column,
+            // including WrapAllRows. Ignored would allocate a zero-width label.
+            label->setSizePolicy(qobject_cast<QFormLayout*>(label->parentWidget()->layout())
+                                     ? QSizePolicy::Preferred
+                                     : QSizePolicy::Ignored,
+                                 QSizePolicy::Preferred);
+        }
+        for (auto* combo : sidePanel_->findChildren<QComboBox*>()) {
+            combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+            combo->setMinimumContentsLength(1);
+            combo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        }
         wall_.start();
         resetSession();
+        QTimer::singleShot(0, this, [this] { fitSidebar(true); });
         auto* timer = new QTimer(this);
         connect(timer, &QTimer::timeout, this, [this] { refresh(); });
         timer->start(33);
@@ -2088,29 +2160,93 @@ class MainWindow : public QMainWindow {
                 QJsonArray frames;
                 bool passed = true;
                 bool detailsAccessible = false, noticeVisible = false;
-                for (const QSize size : {QSize(900, 495), QSize(1200, 800), QSize(1920, 1080)}) {
+                scene_->setProperty("uiQaDiagnostics", true);
+                const auto geometry = [this](const QWidget* widget) {
+                    const auto origin = widget->mapTo(this, QPoint{});
+                    return QJsonObject{{"x", origin.x()}, {"y", origin.y()}, {"width", widget->width()}, {"height", widget->height()}};
+                };
+                const auto capture = [this, &directory](const QString& name) {
+                    if (!grab().save(QDir(directory).filePath(name)))
+                        throw std::runtime_error("UI QA screenshot failed");
+                };
+                const auto contentChecks = [this](QStringList& failures) {
+                    QJsonArray controls;
+                    const auto widgets = sidePanel_->findChildren<QWidget*>();
+                    for (auto* widget : widgets) {
+                        if (!widget->isVisibleTo(sidePanel_))
+                            continue;
+                        const bool label = qobject_cast<QLabel*>(widget);
+                        const bool button = qobject_cast<QPushButton*>(widget);
+                        const bool check = qobject_cast<QCheckBox*>(widget);
+                        const bool combo = qobject_cast<QComboBox*>(widget);
+                        const bool spin = qobject_cast<QDoubleSpinBox*>(widget);
+                        const bool input = qobject_cast<QLineEdit*>(widget) &&
+                                           !qobject_cast<QAbstractSpinBox*>(widget->parentWidget());
+                        if (!label && !button && !check && !combo && !spin && !input)
+                            continue;
+                        QString text = widget->accessibleName();
+                        if (auto* item = qobject_cast<QLabel*>(widget))
+                            text = item->text();
+                        else if (auto* item = qobject_cast<QAbstractButton*>(widget))
+                            text = item->text();
+                        else if (auto* item = qobject_cast<QComboBox*>(widget))
+                            text = item->currentText();
+                        else if (auto* item = qobject_cast<QLineEdit*>(widget))
+                            text = item->text().isEmpty() ? item->placeholderText() : item->text();
+                        else if (auto* item = qobject_cast<QDoubleSpinBox*>(widget))
+                            text = item->text();
+                        const auto id = widget->objectName().isEmpty() ? text : widget->objectName();
+                        const double pt = widget->font().pointSizeF();
+                        if (pt != (widget->objectName() == "metricValue" ? 17 : 11))
+                            failures << "font: " + id;
+                        bool fits = widget->height() >= widget->fontMetrics().height();
+                        if (auto* item = qobject_cast<QLabel*>(widget)) {
+                            if (item->text().isEmpty())
+                                fits = true;
+                            else if (item->hasHeightForWidth())
+                                fits = item->height() >= item->heightForWidth(item->width());
+                        } else if (button || check)
+                            fits = fits && widget->width() >= widget->minimumSizeHint().width();
+                        else if (combo || spin)
+                            fits = fits && widget->fontMetrics().horizontalAdvance(text) + (combo ? 32 : 28) <= widget->width();
+                        if (!fits)
+                            failures << "text-clipping: " + id;
+                        if (widget->geometry().left() < 0 || widget->geometry().right() >= widget->parentWidget()->width())
+                            failures << "horizontal-bounds: " + id;
+                        controls.append(QJsonObject{{"id", id}, {"text", text}, {"fontFamily", widget->font().family()}, {"fontPt", pt}, {"fontHeight", widget->fontMetrics().height()}, {"lineSpacing", widget->fontMetrics().lineSpacing()}, {"width", widget->width()}, {"height", widget->height()}, {"enabled", widget->isEnabled()}, {"textFits", fits}});
+                    }
+                    for (int a = 0; a < widgets.size(); ++a) {
+                        auto* first = widgets[a];
+                        if (!first->isVisibleTo(sidePanel_) ||
+                            !(qobject_cast<QAbstractButton*>(first) || qobject_cast<QLabel*>(first) ||
+                              qobject_cast<QComboBox*>(first) || qobject_cast<QDoubleSpinBox*>(first)))
+                            continue;
+                        for (int b = a + 1; b < widgets.size(); ++b) {
+                            auto* second = widgets[b];
+                            if (second->parentWidget() == first->parentWidget() && second->isVisibleTo(sidePanel_) &&
+                                (qobject_cast<QAbstractButton*>(second) || qobject_cast<QLabel*>(second) ||
+                                 qobject_cast<QComboBox*>(second) || qobject_cast<QDoubleSpinBox*>(second)) &&
+                                first->geometry().intersects(second->geometry()))
+                                failures << "control-overlap: " + first->objectName() + " / " + second->objectName();
+                        }
+                    }
+                    return controls;
+                };
+                resize(900, 495);
+                settle();
+                const bool minimumEnforced = minimumSize() == QSize(1200, 760) &&
+                                             width() >= 1200 && height() >= 760;
+                passed = passed && minimumEnforced;
+                const QJsonObject minimumCheck{{"requestedWidth", 900}, {"requestedHeight", 495}, {"actualWidth", width()}, {"actualHeight", height()}, {"minimumWidth", minimumWidth()}, {"minimumHeight", minimumHeight()}, {"passed", minimumEnforced}};
+                for (const QSize size : {QSize(1496, 999), QSize(1280, 800), QSize(1200, 760), QSize(1200, 800), QSize(1920, 1080)}) {
                     sidePanel_->setCurrentIndex(0);
-                    // The 150% 1920x1080 case exceeds this host's desktop.
-                    // An explicit native minimum bypasses Windows' tracking
-                    // size cap; no layout constraints or checks are relaxed.
-                    // grab() captures the whole window, including off-screen
-                    // pixels. This is layout evidence, not monitor coverage.
-                    if (devicePixelRatioF() > 1)
-                        setMinimumSize(size);
+                    panelToggle_->setChecked(true);
+                    sidebarWidth_ = 360;
                     resize(size);
                     settle();
-                    QSize actual = this->size();
-                    bool verticalCapped = false;
-                    if (actual.width() == size.width() && actual.height() != size.height()) {
-                        resize(size.width(), 4096);
-                        settle();
-                        const QSize maximum = this->size();
-                        resize(size);
-                        settle();
-                        verticalCapped = maximum.width() == size.width() && maximum.height() < 4096 &&
-                                         maximum.height() == this->height();
-                        actual = this->size();
-                    }
+                    fitSidebar(true);
+                    settle();
+                    const QSize actual = this->size();
                     scene_->setInspectionView(0);
                     scene_->repaint();
                     const auto image = grab().toImage();
@@ -2123,16 +2259,121 @@ class MainWindow : public QMainWindow {
                     const bool horizontalHonored = actual.width() == size.width();
                     const bool verticalHonored = actual.height() == size.height();
                     const bool exactSize = horizontalHonored && verticalHonored;
-                    const bool sizeCapped = horizontalHonored && verticalCapped;
-                    const bool sizeOk = horizontalHonored && (verticalHonored || verticalCapped);
+                    const bool sizeCapped = !exactSize;
+                    const bool sizeOk = exactSize;
                     const bool pixelsMatchDpr = image.size() == QSize(qRound(width() * devicePixelRatioF()), qRound(height() * devicePixelRatioF()));
                     const auto name = QStringLiteral("window-%1x%2.png").arg(size.width()).arg(size.height());
                     if (image.isNull() || !image.save(QDir(directory).filePath(name)))
                         throw std::runtime_error("UI QA screenshot failed");
-                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", width()}, {"windowHeight", height()}, {"pixelWidth", image.width()}, {"pixelHeight", image.height()}, {"pixelsMatchDpr", pixelsMatchDpr}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", scene_->width()}, {"sceneHeight", scene_->height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}, {"sizeCapped", sizeCapped}});
-                    passed = passed && visibleViewport && sizeOk && pixelsMatchDpr;
-                    if (size.width() == 900) {
-                        panelToggle_->click();
+                    QStringList failures;
+                    const double sceneFraction = double(scene_->width()) / bodySplitter_->width();
+                    if (!sizeOk)
+                        failures << "requested-client-size-not-honored";
+                    if (!visibleViewport)
+                        failures << "viewport-not-fully-visible";
+                    if (!pixelsMatchDpr)
+                        failures << "capture-size-vs-DPR";
+                    if (sidePanel_->width() != 360)
+                        failures << "initial-sidebar-width";
+                    if (sceneFraction < .6)
+                        failures << "scene-width-below-60-percent";
+                    const int actionHeight = findChild<QWidget*>("experimentActions")->height();
+                    const int statusHeight = status_->height();
+                    const auto topHud = QJsonArray::fromVariantList(scene_->property("hudLayout").toList());
+                    if (topHud.isEmpty())
+                        failures << "missing-hud-evidence";
+                    for (const auto& band : topHud)
+                        if (!band.toObject().value("fits").toBool())
+                            failures << "hud-text-overflow";
+                    QJsonArray workspaces;
+                    for (int page = configPage; page <= evidencePage; ++page) {
+                        sidePanel_->setCurrentIndex(page);
+                        auto* area = qobject_cast<QScrollArea*>(sidePanel_->widget(page));
+                        for (const bool bottom : {false, true}) {
+                            area->verticalScrollBar()->setValue(bottom ? area->verticalScrollBar()->maximum() : 0);
+                            settle();
+                            const auto png = QStringLiteral("window-%1x%2-workspace-%3-%4.png")
+                                                 .arg(size.width())
+                                                 .arg(size.height())
+                                                 .arg(page)
+                                                 .arg(bottom ? "bottom" : "top");
+                            capture(png);
+                            QStringList contentFailures;
+                            const auto controls = contentChecks(contentFailures);
+                            const int horizontalRange = area->horizontalScrollBar()->maximum() - area->horizontalScrollBar()->minimum();
+                            if (horizontalRange != 0)
+                                contentFailures << "sidebar-horizontal-scroll";
+                            if (findChild<QWidget*>("experimentActions")->height() != actionHeight || status_->height() != statusHeight)
+                                contentFailures << "fixed-bars-changed-height";
+                            for (auto* button : {startButton_, pauseButton_, stepButton_, resetButton_, saveButton_}) {
+                                const QRect r(button->mapTo(this, QPoint{}), button->size());
+                                if (!button->isVisible() || !rect().contains(r) || button->focusPolicy() == Qt::NoFocus ||
+                                    button->font().pointSizeF() != 11 || button->height() < button->fontMetrics().height() + 18)
+                                    contentFailures << "operation-unreachable: " + button->text();
+                            }
+                            workspaces.append(QJsonObject{{"page", page}, {"scroll", bottom ? "bottom" : "top"}, {"png", png}, {"horizontalRange", horizontalRange}, {"controls", controls}, {"failures", QJsonArray::fromStringList(contentFailures)}, {"passed", contentFailures.isEmpty()}});
+                            failures.append(contentFailures);
+                        }
+                    }
+                    sidePanel_->setCurrentIndex(configPage);
+                    auto* area = qobject_cast<QScrollArea*>(sidePanel_->widget(configPage));
+                    area->verticalScrollBar()->setValue(0);
+                    panelToggle_->setChecked(false);
+                    settle();
+                    const bool collapsed = !sidePanel_->isVisible() && panelToggle_->isVisible() &&
+                                           findChild<QLabel*>("validationSummary")->isVisible() && double(scene_->width()) / bodySplitter_->width() >= .6;
+                    capture(QStringLiteral("window-%1x%2-collapsed.png").arg(size.width()).arg(size.height()));
+                    panelToggle_->setChecked(true);
+                    settle();
+                    const int restoredDefault = sidePanel_->width();
+                    QJsonArray drag;
+                    for (int target : {320, 10000}) {
+                        auto* handle = bodySplitter_->handle(1);
+                        const QPointF local(handle->width() / 2., handle->height() / 2.);
+                        const QPointF global = handle->mapToGlobal(local.toPoint());
+                        QMouseEvent down(QEvent::MouseButtonPress, local, global, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                        QApplication::sendEvent(handle, &down);
+                        const int delta = target - sidePanel_->width();
+                        const QPointF nextGlobal = global + QPointF(delta, 0);
+                        QMouseEvent move(QEvent::MouseMove, local + QPointF(delta, 0), nextGlobal, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+                        QApplication::sendEvent(handle, &move);
+                        QMouseEvent up(QEvent::MouseButtonRelease, local, nextGlobal, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+                        QApplication::sendEvent(handle, &up);
+                        settle();
+                        const int adjusted = sidePanel_->width();
+                        panelToggle_->setChecked(false);
+                        panelToggle_->setChecked(true);
+                        settle();
+                        const double fraction = double(scene_->width()) / bodySplitter_->width();
+                        const bool ok = adjusted == sidePanel_->width() && fraction >= .6 &&
+                                        (target == 320 ? adjusted == 320 : adjusted == sidePanel_->maximumWidth());
+                        drag.append(QJsonObject{{"target", target}, {"adjustedWidth", adjusted}, {"restoredWidth", sidePanel_->width()}, {"sceneWidthFraction", fraction}, {"passed", ok}});
+                        if (!ok)
+                            failures << "drag-or-restoration";
+                    }
+                    if (!collapsed || restoredDefault != 360)
+                        failures << "collapse-default-restoration";
+                    sidebarWidth_ = 360;
+                    fitSidebar(true);
+                    auto* displayDetails = findChild<QPushButton*>("displayDetails");
+                    displayDetails->setChecked(true);
+                    settle();
+                    QStringList detailFailures;
+                    contentChecks(detailFailures);
+                    if (!sceneDetails_->isVisible() || !sceneDetails_->text().contains(QStringLiteral("色环/等值线非发光")) ||
+                        !sceneDetails_->text().contains(QStringLiteral("不用于车辆参数、接触载荷或科研验收")))
+                        detailFailures << "display-details-missing";
+                    capture(QStringLiteral("window-%1x%2-display-details.png").arg(size.width()).arg(size.height()));
+                    displayDetails->setChecked(false);
+                    sidePanel_->setCurrentIndex(configPage);
+                    area->verticalScrollBar()->setValue(0);
+                    settle();
+                    failures.append(detailFailures);
+                    const bool monitorContains = screen()->availableGeometry().contains(frameGeometry());
+                    frames.append(QJsonObject{{"png", name}, {"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"windowWidth", actual.width()}, {"windowHeight", actual.height()}, {"pixelWidth", image.width()}, {"pixelHeight", image.height()}, {"pixelsMatchDpr", pixelsMatchDpr}, {"sceneX", origin.x()}, {"sceneY", origin.y()}, {"sceneWidth", sceneRect.width()}, {"sceneHeight", sceneRect.height()}, {"dpr", devicePixelRatioF()}, {"openglValid", scene_->isValid()}, {"viewportVisible", visibleViewport}, {"exactSize", exactSize}, {"sizeCapped", sizeCapped}, {"sceneWidthFraction", sceneFraction}, {"sidebarInitialWidth", restoredDefault}, {"contentRect", geometry(bodySplitter_)}, {"sidebarRect", geometry(sidePanel_)}, {"sceneRect", geometry(scene_)}, {"splitterRect", geometry(bodySplitter_->handle(1))}, {"actionRect", geometry(findChild<QWidget*>("experimentActions"))}, {"statusRect", geometry(status_)}, {"workspaces", workspaces}, {"drag", drag}, {"collapsed", collapsed}, {"hud", topHud}, {"nativeMonitorOperation", monitorContains ? "available" : "NOT-RUN: window exceeds available monitor"}, {"screenWidth", screen()->geometry().width()}, {"screenHeight", screen()->geometry().height()}, {"availableWidth", screen()->availableGeometry().width()}, {"availableHeight", screen()->availableGeometry().height()}, {"failures", QJsonArray::fromStringList(failures)}, {"passed", failures.isEmpty()}});
+                    passed = passed && failures.isEmpty();
+                    if (size == QSize(1200, 760)) {
+                        panelToggle_->setChecked(true);
                         settle();
                         const double frozenMass = session_->config().massKg;
                         const double editedMass = mass_->value();
@@ -2142,7 +2383,7 @@ class MainWindow : public QMainWindow {
                         mass_->setValue(editedMass);
                         sidePanel_->setCurrentIndex(evidencePage);
                         settle();
-                        if (!grab().save(QDir(directory).filePath("window-900x495-data-panel.png")))
+                        if (!grab().save(QDir(directory).filePath("window-1200x760-data-panel.png")))
                             throw std::runtime_error("Expanded panel screenshot failed");
                         passed = passed && controls && pressureReadout_->isVisible();
                         sidePanel_->setCurrentIndex(0);
@@ -2180,7 +2421,7 @@ class MainWindow : public QMainWindow {
                         refresh();
                     }
                 }
-                setMinimumSize(0, 0);
+                panelToggle_->setChecked(true);
                 // A synthetic local patch exercises loaded-data preservation;
                 // it is explicitly not vehicle validation or a pressure solve.
                 QJsonObject pressureFixture{{"schema", "vehicle.pressure-surface.v1"}, {"bodyId", "original-fastback"}, {"geometryVersion", "modular-body-2"}, {"coverage", "partial_surface"}, {"frame", "body_display_datum_x_forward_y_left_z_up"}, {"lengthUnit", "m"}, {"pressureUnit", "Pa"}, {"pressureDefinition", "gauge"}, {"gaugeReferencePa", 101325}, {"normalConvention", "solid_outward_winding"}, {"provenance", "assumed"}, {"sourceReference", "synthetic native UI QA patch, not vehicle data"}, {"case", QJsonObject{{"flowXMps", -20}, {"flowYMps", 0}, {"recordedTimeS", 0}, {"roadGrade", 0}}}, {"applicability", "fixed_imported_case_only"}, {"momentReferencePointM", QJsonArray{0, 1, 0}}, {"triangles", QJsonArray{QJsonObject{{"a", QJsonArray{0, 0, 1}}, {"b", QJsonArray{1, 0, 1}}, {"c", QJsonArray{0, 1, 1}}, {"pressurePa", 100}}}}};
@@ -2191,10 +2432,14 @@ class MainWindow : public QMainWindow {
                 scene_->importPressure(pressureFile.fileName());
                 settle();
                 const auto faceColor = scene_->pressureFaceColor(0);
-                passed = passed && faceColor.has_value() && grab().save(QDir(directory).filePath("pressure-with-smoke.png"));
+                capture("pressure-with-smoke.png");
+                const bool pressureAvailable = faceColor.has_value();
+                passed = pressureAvailable && passed;
                 scene_->showAirflow = false;
                 settle();
-                passed = passed && scene_->pressureFaceColor(0) == faceColor && grab().save(QDir(directory).filePath("pressure-without-smoke.png"));
+                capture("pressure-without-smoke.png");
+                const bool pressureColorPreserved = scene_->pressureFaceColor(0) == faceColor;
+                passed = pressureColorPreserved && passed;
                 scene_->showAirflow = true;
                 settle();
                 auto* smokeOnly = findChild<QCheckBox*>(QStringLiteral("smokeOnly"));
@@ -2243,10 +2488,13 @@ class MainWindow : public QMainWindow {
                                                 grab().save(QDir(directory).filePath("viewport-focus.png"));
                 passed = passed && viewportAccessible;
                 auto* help = findChild<QPushButton*>(QStringLiteral("cameraHelp"));
+                bool cameraHelpVerified = false;
                 if (help) {
                     help->click();
                     settle();
-                    passed = passed && scene_->showCameraHelp && grab().save(QDir(directory).filePath("camera-help.png"));
+                    capture("camera-help.png");
+                    cameraHelpVerified = scene_->showCameraHelp;
+                    passed = cameraHelpVerified && passed;
                     help->click();
                 } else
                     passed = false;
@@ -2256,20 +2504,112 @@ class MainWindow : public QMainWindow {
                 refresh();
                 settle();
                 const auto paused = session_->snapshot();
-                passed = passed && paused.status == RunStatus::Paused && paused.timeS > 0 &&
-                         grab().save(QDir(directory).filePath("paused.png"));
+                capture("paused.png");
+                const bool pausedStepVerified = paused.status == RunStatus::Paused && paused.timeS > 0;
+                passed = pausedStepVerified && passed;
                 settle();
-                passed = passed && session_->snapshot().timeS == paused.timeS;
+                const bool pausedFrozenVerified = session_->snapshot().timeS == paused.timeS;
+                passed = pausedFrozenVerified && passed;
+                const auto identity = [this] {
+                    const auto recording = session_->recording();
+                    const auto& s = recording.frame.motion;
+                    QJsonArray events;
+                    for (const auto& e : recording.events)
+                        events.append(QJsonObject{{"command", QString::fromStdString(e.command)}, {"timeS", e.simTimeS}, {"step", static_cast<double>(e.acceptedStep)}});
+                    return QJsonObject{{"frozen", provenanceLedger()}, {"events", events}, {"records", static_cast<double>(recording.records.size())}, {"extendedRecords", static_cast<double>(recording.extendedRecords.size())}, {"snapshot", QJsonArray{s.timeS, s.positionM, s.speedMps, s.accelerationMps2, s.driveForceN, s.brakeForceN, s.aeroForceN, s.rollingForceN, s.normalForceN, s.gravityForceN, s.shaftSpeedRadS, s.shaftTorqueNm, s.wheelAngleRad, s.mechanicalPowerW, s.kineticEnergyJ, s.workJ, s.dissipatedEnergyJ, s.energyResidualJ, s.roadGrade, s.roadAngleRad, s.worldXPositionM, s.worldZPositionM, s.gravityAlongRoadForceN, s.potentialEnergyJ, s.domainReactionN, static_cast<int>(s.status)}}};
+                };
+                const auto beforeLayout = identity();
+                const auto layoutInteractions = [this, &settle] {
+                    for (const QSize size : {QSize(1496, 999), QSize(1280, 800), QSize(1200, 760)}) {
+                        resize(size);
+                        settle();
+                        panelToggle_->setChecked(false);
+                        panelToggle_->setChecked(true);
+                        for (int page = configPage; page <= evidencePage; ++page) {
+                            sidePanel_->setCurrentIndex(page);
+                            auto* area = qobject_cast<QScrollArea*>(sidePanel_->widget(page));
+                            area->verticalScrollBar()->setValue(area->verticalScrollBar()->maximum());
+                            area->verticalScrollBar()->setValue(0);
+                        }
+                        auto* details = findChild<QPushButton*>("displayDetails");
+                        details->setChecked(true);
+                        details->setChecked(false);
+                    }
+                };
+                layoutInteractions();
+                const auto afterLayout = identity();
+                const bool pausedLayoutPreserved = beforeLayout == afterLayout;
+                passed = passed && pausedLayoutPreserved;
+                startButton_->click();
+                settle();
+                const bool runningObserved = session_->snapshot().status == RunStatus::Running;
+                layoutInteractions();
+                pauseButton_->click();
+                for (int attempt = 0; attempt < 40 && !session_->stable(); ++attempt)
+                    settle();
+                refresh();
+                const auto afterRunning = identity();
+                const auto beforeEvents = afterLayout.value("events").toArray();
+                const auto afterEvents = afterRunning.value("events").toArray();
+                const bool runningLayoutPreserved = runningObserved && session_->snapshot().status == RunStatus::Paused &&
+                                                    afterRunning.value("frozen") == afterLayout.value("frozen") &&
+                                                    afterEvents.size() == beforeEvents.size() + 2 &&
+                                                    afterEvents[beforeEvents.size()].toObject().value("command") == "Start" &&
+                                                    afterEvents[beforeEvents.size() + 1].toObject().value("command") == "Pause";
+                passed = passed && runningLayoutPreserved;
                 resetButton_->click();
                 for (int attempt = 0; attempt < 40 && !session_->stable(); ++attempt)
                     settle();
                 refresh();
                 settle();
                 const auto reset = session_->snapshot();
-                passed = passed && reset.status == RunStatus::Ready && reset.timeS == 0 &&
-                         grab().save(QDir(directory).filePath("reset.png"));
+                capture("reset.png");
+                const bool resetVerified = reset.status == RunStatus::Ready && reset.timeS == 0;
+                passed = resetVerified && passed;
+                namespace ui = vehicle::desktop::tokens;
+                const auto luminance = [](QColor color) {
+                    const auto linear = [](double c) { return c <= .04045 ? c / 12.92 : std::pow((c + .055) / 1.055, 2.4); };
+                    return .2126 * linear(color.redF()) + .7152 * linear(color.greenF()) + .0722 * linear(color.blueF());
+                };
+                QJsonArray contrasts;
+                bool contrastPassed = true;
+                const auto colorPair = [&](const QString& name, QColor foreground, QColor background, const QString& source) {
+                    const double fg = luminance(foreground), bg = luminance(background);
+                    const double ratio = (std::max(fg, bg) + .05) / (std::min(fg, bg) + .05);
+                    const bool ok = ratio >= 4.5;
+                    contrastPassed = contrastPassed && ok;
+                    contrasts.append(QJsonObject{{"name", name}, {"foreground", foreground.name()}, {"background", background.name()}, {"source", source}, {"fontPt", 11}, {"ratio", ratio}, {"required", 4.5}, {"passed", ok}});
+                };
+                colorPair("input", mass_->palette().color(QPalette::Active, QPalette::Text), mass_->palette().color(QPalette::Active, QPalette::Base), "actual-QPalette");
+                colorPair("placeholder", parameterSearch_->palette().color(QPalette::PlaceholderText), parameterSearch_->palette().color(QPalette::Base), "actual-QPalette");
+                colorPair("warning", warning_->palette().color(QPalette::WindowText), warning_->palette().color(QPalette::Window), "actual-QPalette");
+                colorPair("primary", startButton_->palette().color(QPalette::Active, QPalette::ButtonText), startButton_->palette().color(QPalette::Active, QPalette::Button), "actual-QPalette");
+                struct Pair {
+                    const char* name;
+                    vehicle::desktop::Rgb foreground, background;
+                };
+                for (const Pair pair : {
+                         Pair{"body", ui::text, ui::background}, {"panel", ui::text, ui::panelBackground}, {"secondary", ui::secondaryText, ui::panelBackground}, {"muted", ui::mutedText, ui::panelBackground}, {"warning-badge", ui::warningText, ui::badgeBackground}, {"warning", ui::warningText, ui::warningBackground}, {"notice", ui::noticeText, ui::noticeBackground}, {"button", ui::text, ui::buttonBackground}, {"hover", ui::text, ui::buttonHover}, {"pressed", ui::text, ui::buttonPressed}, {"primary", ui::accentText, ui::accent}, {"primary-hover", ui::accentText, ui::accentHover}, {"disabled", ui::disabledText, ui::disabledBackground}, {"disabled-input", ui::disabledInputText, ui::disabledInputBackground}, {"tab", ui::tabText, ui::inputBackground}, {"selected-tab", ui::accent, ui::selectedTab}, {"hover-tab", ui::tabText, ui::tabHover}, {"tooltip", ui::text, ui::tooltipBackground}, {"hud", ui::hudText, ui::hudBackground}, {"hud-warning", ui::hudWarning, ui::hudBackground}, {"hud-secondary", ui::secondaryText, ui::hudBackground}, {"group-title", ui::groupTitle, ui::panelBackground}})
+                    colorPair(QString::fromLatin1(pair.name), pair.foreground.color(), pair.background.color(), "resolved-QSS-or-opaque-painter-token");
+                passed = passed && contrastPassed;
+                sidePanel_->setCurrentIndex(configPage);
+                qobject_cast<QScrollArea*>(sidePanel_->widget(configPage))->verticalScrollBar()->setValue(0);
+                capture("state-default.png");
+                const QPointF local(startButton_->rect().center());
+                QEnterEvent enter(local, local, startButton_->mapToGlobal(local.toPoint()));
+                QApplication::sendEvent(startButton_, &enter);
+                settle();
+                capture("state-hover.png");
+                startButton_->setDown(true);
+                capture("state-pressed.png");
+                startButton_->setDown(false);
+                QEvent leave(QEvent::Leave);
+                QApplication::sendEvent(startButton_, &leave);
+                startButton_->setFocus(Qt::TabFocusReason);
+                settle();
+                capture("state-focus-and-disabled.png");
                 QSaveFile file(QDir(directory).filePath("ui-layout.json"));
-                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"viewportAccessible", viewportAccessible}, {"validation", "unvalidated"}}).toJson();
+                const auto bytes = QJsonDocument(QJsonObject{{"passed", passed}, {"frames", frames}, {"minimumConstraint", minimumCheck}, {"pressureAvailable", pressureAvailable}, {"pressureColorPreserved", pressureColorPreserved}, {"cameraHelpVerified", cameraHelpVerified}, {"pausedStepVerified", pausedStepVerified}, {"pausedFrozenVerified", pausedFrozenVerified}, {"resetVerified", resetVerified}, {"smokeOnlyPreservesState", smokeOnlyPreservesState}, {"detailsAccessible", detailsAccessible}, {"noticeVisible", noticeVisible}, {"cameraControls", cameraControls}, {"viewportAccessible", viewportAccessible}, {"pausedLayoutPreserved", pausedLayoutPreserved}, {"runningLayoutPreserved", runningLayoutPreserved}, {"beforeLayout", beforeLayout}, {"afterLayout", afterLayout}, {"afterRunning", afterRunning}, {"contrasts", contrasts}, {"contrastPassed", contrastPassed}, {"fontFamily", font().family()}, {"fontPt", font().pointSizeF()}, {"qtVersion", qVersion()}, {"validation", "unvalidated"}}).toJson();
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
                     throw std::runtime_error("UI QA JSON write failed");
                 QApplication::exit(passed ? 0 : 4);
@@ -2278,7 +2618,7 @@ class MainWindow : public QMainWindow {
                 QApplication::exit(4);
             }
         });
-        QTimer::singleShot(60000, this, [] { QApplication::exit(5); });
+        QTimer::singleShot(180000, this, [] { QApplication::exit(5); });
     }
     // Application-scene frame budget (PRD 6.1 method). Renders the live scene
     // and records the CPU wall time of VehicleScene::paintGL per frame, then
@@ -2675,16 +3015,23 @@ class MainWindow : public QMainWindow {
         QMainWindow::resizeEvent(event);
         if (!sidePanel_)
             return;
-        const bool compact = width() < 1080;
-        if (!layoutInitialized_ || compact != compactLayout_) {
-            layoutInitialized_ = true;
-            compactLayout_ = compact;
-            panelToggle_->setChecked(!compact);
-            sidePanel_->setVisible(!compact);
-        }
+        fitSidebar(true);
     }
 
   private:
+    void fitSidebar(bool restore) {
+        if (!sidePanel_ || !scene_ || !bodySplitter_ || !sidePanel_->isVisible())
+            return;
+        // Reserve the actual scene surface, including its enclosing frame and
+        // margins, rather than counting the stage's outer width as viewport.
+        const int chrome = bodySplitter_->widget(1)->width() - scene_->width();
+        const int limit = std::clamp(static_cast<int>(std::floor(bodySplitter_->width() * .4)) -
+                                         bodySplitter_->handleWidth() - std::max(0, chrome),
+                                     320, 420);
+        sidePanel_->setMaximumWidth(limit);
+        const int desired = std::clamp(restore ? sidebarWidth_ : sidePanel_->width(), 320, limit);
+        bodySplitter_->setSizes({desired, std::max(1, bodySplitter_->width() - desired - bodySplitter_->handleWidth())});
+    }
     bool dynamicExportAllowed() const {
         const auto f = session_->frame();
         return f.motion.status == RunStatus::Completed && f.dynamic &&
@@ -3003,6 +3350,8 @@ class MainWindow : public QMainWindow {
         scene_->electric = !session_->isDynamic() && session_->config().powertrain == vehicle::Powertrain::Electric;
         scene_->windMps = session_->isDynamic() ? session_->dynamicConfig().chassis.base.windMps : session_->config().windMps;
         scene_->extendedState = frame.extended;
+        if (scene_->showDisplayDetails)
+            sceneDetails_->setText(scene_->displayDetailsText());
         pressureReadout_->setText(scene_->pressureSummary());
         const auto frozenExtended = session_->extendedConfig();
         scene_->crossWindMps = session_->isDynamic() ? session_->dynamicConfig().chassis.crossWindMps : frozenExtended ? frozenExtended->crossWindMps
@@ -3218,7 +3567,7 @@ class MainWindow : public QMainWindow {
     QPushButton* compareButton_ = nullptr;
     QPushButton* panelToggle_ = nullptr;
     QSplitter* bodySplitter_ = nullptr;
-    bool compactLayout_ = false, layoutInitialized_ = false;
+    int sidebarWidth_ = 360;
     std::unique_ptr<SimulationSession> session_;
     QComboBox *powertrain_, *scenario_, *model_, *road_;
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
@@ -3227,6 +3576,7 @@ class MainWindow : public QMainWindow {
     QComboBox* sceneMode_;
     QComboBox* bodyProfile_;
     QLabel* pressureReadout_;
+    QLabel *sceneDetails_ = nullptr, *thermalScale_ = nullptr;
     QComboBox* flowDensity_;
     QCheckBox *explodedToggle_, *sectionToggle_, *partHotspotsToggle_, *measureToggle_;
     QCheckBox *powerFlowToggle_, *turntableToggle_, *orientationToggle_, *hideHudToggle_;
@@ -3242,7 +3592,7 @@ class MainWindow : public QMainWindow {
     QLabel *speed_, *time_, *distance_, *detail_, *forces_, *status_, *fuelPanel_, *frozen_, *notice_, *warning_, *structureLegend_;
     QString demoWarning_;
     QPushButton *startButton_, *pauseButton_, *stepButton_, *resetButton_, *saveButton_;
-    VehicleScene* scene_;
+    VehicleScene* scene_ = nullptr;
     SpeedPlot* plot_;
     std::string lastError_;
     Snapshot smokePaused_;
@@ -3264,7 +3614,12 @@ int main(int argc, char** argv) {
     format.setDepthBufferSize(24);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc, argv);
-    app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
+    app.setStyle("Fusion");
+    auto palette = app.palette();
+    palette.setColor(QPalette::Highlight, vehicle::desktop::tokens::accent.color());
+    palette.setColor(QPalette::HighlightedText, vehicle::desktop::tokens::accentText.color());
+    app.setPalette(palette);
+    app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
     app.setStyleSheet(vehicle::desktop::theme());
     if (app.arguments().contains("--tunnel-qa-dir") || app.arguments().contains("--tunnel-qa-case"))
         return VehicleScene::tunnelQa(app.arguments());
