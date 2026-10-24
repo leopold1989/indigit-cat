@@ -1,11 +1,11 @@
 # 角色卡、模型与技能矩阵
 
-更新：2026-10-24。适用于当前仅可使用 GLM 与 DeepSeek 两家族的环境（GPT 家族额度不可用，`deepseek-v4-pro` 已停用）。本文记录配置设计及第 6.3 节列明的实际验证范围；未执行的角色任务不视为通过。`parallel-implementer` 仅表示可并行处理互不重叠的文件范围，不改变两道独立复核。
+更新：2026-10-24。现行允许模型为 GPT（`gpt-6.1-sol`，生产链难题 `gpt-6-astra`）与 DeepSeek（`deepseek-v4-flash`）；`deepseek-v4-pro` 与 GLM 已停用。本文记录配置设计及第 6.3 节列明的实际验证范围；未执行的角色任务不视为通过。`parallel-implementer` 仅表示可并行处理互不重叠的文件范围，不改变两道独立复核。
 
 ## 1. 设计原则
 
-- 生产链（需求、设计、实现）统一使用 GLM Flash，复核链（代码复核、证据把关）统一使用 DeepSeek Flash，使两道把关与设计者、实现者分属不同家族。
-- 只读、低风险、高频任务使用 `deepseek-v4-flash` low；需要物理/数值判断的复核同样使用 `deepseek-v4-flash` high（`deepseek-v4-pro` 已停用，GPT 家族不可用）。
+- 生产链（需求、设计、实现）统一使用 `gpt-6.1-sol`，复核链（代码复核、证据把关）统一使用 `deepseek-v4-flash`，使两道把关与设计者、实现者分属不同家族。生产链难题可显式升级到 `gpt-6-astra`。
+- 只读、低风险、高频任务使用 `deepseek-v4-flash` low；需要物理/数值判断的复核同样使用 `deepseek-v4-flash` high（`deepseek-v4-pro` 与 GLM 已停用）。
 - 每个角色只加载与职责直接相关的技能；构建执行和代码定位不加载领域技能，避免把专业判断带进只读执行角色。
 - 角色卡的 `model` 是声明；每次派发仍须显式传兼容的 `reasoning_effort`，并核对实际模型，不能依赖继承或 Auto。
 
@@ -13,17 +13,19 @@
 
 | 角色 | 职责 | 模型 | effort | 加载技能 | 写入范围 |
 |---|---|---|---|---|---|
-| `vehicle-lead` | 范围、依赖、派发、集成与最终报告 | `glm-5.3-flash` | high | `simulation-project-delivery` | `docs/AGENTS`/战略/流程类文件；不写代码 |
-| `requirements-analyst` | 编号需求、验收引用、排除项与依赖 | `glm-5.3-flash` | high | `simulation-project-delivery`；`parameter-calibration`；`unit-dimensional-analysis` | `docs/requirements/*` |
-| `physics-architect` | 物理假设、模型边界、数值方法与验收设计 | `glm-5.3-flash` | high | `vehicle-aero`；`tire-model-pacejka`；`ode-integrator-selection`；`numerical-stability`；`linear-algebra-solvers`；`convergence-study` | `docs/design/*` |
-| `cpp-implementer` | 有界 C++ 实现与直接相关测试 | `glm-5.3-flash` | high | `tire-model-pacejka`；`ode-integrator-selection`；`numerical-stability`；`linear-algebra-solvers`；`unit-dimensional-analysis` | `src/`、`include/`、`tests/`、`adapters/`、`CMakeLists.txt`、`tools/` |
-| `parallel-implementer` | 独立文件范围内的适配器、测试、脚本与机械改动 | `glm-5.3-flash` | high | `unit-dimensional-analysis`；`parameter-calibration` | 仅限派发时登记的文件/目录；不得与其它实例重叠 |
+| `vehicle-lead` | 范围、依赖、派发、集成与最终报告 | `gpt-6.1-sol` | high | `simulation-project-delivery` | `docs/AGENTS`/战略/流程类文件；不写代码 |
+| `requirements-analyst` | 编号需求、验收引用、排除项与依赖 | `gpt-6.1-sol` | high | `simulation-project-delivery`；`parameter-calibration`；`unit-dimensional-analysis` | `docs/requirements/*` |
+| `physics-architect` | 物理假设、模型边界、数值方法与验收设计 | `gpt-6.1-sol` | high | `vehicle-aero`；`tire-model-pacejka`；`ode-integrator-selection`；`numerical-stability`；`linear-algebra-solvers`；`convergence-study` | `docs/design/*` |
+| `cpp-implementer` | 有界 C++ 实现与直接相关测试 | `gpt-6.1-sol` | high | `tire-model-pacejka`；`ode-integrator-selection`；`numerical-stability`；`linear-algebra-solvers`；`unit-dimensional-analysis` | `src/`、`include/`、`tests/`、`adapters/`、`CMakeLists.txt`、`tools/` |
+| `parallel-implementer` | 独立文件范围内的适配器、测试、脚本与机械改动 | `gpt-6.1-sol` | high | `unit-dimensional-analysis`；`parameter-calibration` | 仅限派发时登记的文件/目录；不得与其它实例重叠 |
 | `simulation-reviewer` | 把关 1：独立检查代码与科学正确性 | `deepseek-v4-flash` | high | `convergence-study`；`numerical-stability`；`linear-algebra-solvers`；`tire-model-pacejka`；`vehicle-aero`；`unit-dimensional-analysis` | `docs/reviews/*` 或 PR 评论 |
 | `twin-validation-pm` | 把关 2：参数来源、证据卡与状态草案 | `deepseek-v4-flash` | high | `parameter-calibration`；`uncertainty-propagation`；`convergence-study`；`spectral-analysis`；`simulation-project-delivery` | `docs/evidence/*`、`docs/BASELINE_PARAMETERS.md` |
 | `reference-researcher` | 官方文档与可追溯车辆/模型资料 | `deepseek-v4-flash` | high | `vehicle-aero`；`unit-dimensional-analysis`；`parameter-calibration` | 无（交给 twin-validation-pm 落盘） |
 | `code-explorer` | 代码位置与跨文件关系 | `deepseek-v4-flash` | low | 无 | 无 |
 | `build-runner` | 执行既有构建、测试、格式检查并回报事实 | `deepseek-v4-flash` | low | 无 | 构建目录、测量输出 |
-| `ux-designer` | 预留角色，尚未启用 | `glm-5.3-flash` | high | 启用时另定 | `docs/ux/*` |
+| `ux-designer` | 预留角色，尚未启用 | `gpt-6.1-sol` | high | 启用时另定 | `docs/ux/*` |
+
+生产链难题升级使用 `gpt-6-astra` high；它属 GPT 家族，不用于把关 1/2。
 
 `ux-designer` 按 AGENTS 仍为阶段 C 预留，本文不构成启用授权。
 
@@ -40,9 +42,9 @@
 
 ## 4. 独立性与已知限制
 
-- 设计者（`physics-architect`）与实现者（`cpp-implementer`）均为 GLM 家族；把关 1（`simulation-reviewer`）与把关 2（`twin-validation-pm`）均为 DeepSeek 家族。两个把关都与生产链不同家族，满足“不得与设计者/实现者同族”。
+- 设计者（`physics-architect`）与实现者（`cpp-implementer`）均为 GPT 家族（难题可用 `gpt-6-astra`）；把关 1（`simulation-reviewer`）与把关 2（`twin-validation-pm`）均为 DeepSeek 家族。两个把关都与生产链不同家族，满足“不得与设计者/实现者同族”。
 - 两个把关彼此同属 DeepSeek 家族。当前只有两家族可选，这一点无法消除。评审与证据记录必须明确写“两关同族”，不得声称两关相互独立。
-- GPT 家族额度不可用、`deepseek-v4-pro` 已停用，禁止派发、路由或静默回退；第三审计模型保持 `disabled / reserved`。GPT 额度恢复后应优先把把关 2 迁到 GPT 家族，使两关也彼此独立；在此之前，所有结论标“待 GPT 复核 / 未经独立复核”，不得用“两个不同角色”冒充“两个不同家族”。
+- `deepseek-v4-pro` 与 GLM 已停用，禁止派发、路由或静默回退；`gpt-6-astra` 属 GPT 家族，只用于生产链难题，不用于把关 1/2。第三审计模型保持 `disabled / reserved`。引入第三家族后应优先把把关 2 迁到该家族，使两关也彼此独立；在此之前，所有结论标“未经独立复核”，不得用“两个不同角色”冒充“两个不同家族”。
 - 模型共识、CTest、截图和重放一致都不等于科学验收。
 
 ## 5. 派发约定
@@ -51,7 +53,7 @@
 
 ```text
 agent: cpp-implementer
-model: opencode-go/glm-5.3-flash
+model: gpt-6.1-sol
 reasoning_effort: high
 skills: tire-model-pacejka, ode-integrator-selection, numerical-stability,
         linear-algebra-solvers, unit-dimensional-analysis

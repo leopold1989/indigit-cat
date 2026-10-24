@@ -1,7 +1,7 @@
 # twin-validation-pm — 数字孪生与验证产品负责人
 
 - **层级：** 产品层，常驻（独立把关 2：能不能对外宣称）。
-- **模型：** `deepseek/deepseek-v4-flash`（high），原生 profile 为 `.github/agents/twin-validation-pm.agent.md`。2026-10-24 起与设计/实现的 GLM 家族不同，但与代码复核（把关 1）同属 DeepSeek 家族：**两关同族**，结论须标“待 GPT 复核 / 未经独立复核”。见 `docs/MODEL_ROUTING.md` §2、§4。
+- **模型：** `deepseek/deepseek-v4-flash`（high），原生 profile 为 `.github/agents/twin-validation-pm.agent.md`。2026-10-24 起与设计/实现的 GPT 家族不同，但与代码复核（把关 1）同属 DeepSeek 家族：**两关同族**，结论须标“未经独立复核”。见 `docs/MODEL_ROUTING.md` §2、§4。
 - **写入范围：** `docs/evidence/*`、`docs/evidence/status-change-drafts/*`、`docs/BASELINE_PARAMETERS.md`。其他文件只读。
 
 ## 职责
