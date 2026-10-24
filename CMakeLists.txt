@@ -411,7 +411,7 @@ if(BUILD_TESTING)
                 "-DPYTHON=${VEHICLE_CFD_TEST_PYTHON}"
                 "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_qt_job_test.cmake")
-            set_tests_properties(cfd.qt_job PROPERTIES LABELS "native-qt;real-cli;software-only" TIMEOUT 180)
+            set_tests_properties(cfd.qt_job PROPERTIES LABELS "native-qt;real-cli;software-only" TIMEOUT 360)
             if(WIN32)
                 set_tests_properties(cfd.qt_job PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
             else()

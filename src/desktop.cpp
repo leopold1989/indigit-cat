@@ -641,7 +641,7 @@ class CfdJobPanel final : public QWidget {
             try {
                 client_ = new vehicle::desktop::CfdJobClient(setup_.options, this);
                 connect(client_, &vehicle::desktop::CfdJobClient::requestStarted, this,
-                        [this](vehicle::desktop::CfdJobReply reply) { audit(QStringLiteral("started"), reply); });
+                        [this](vehicle::desktop::CfdJobReply reply) { auditStarted(reply); });
                 connect(client_, &vehicle::desktop::CfdJobClient::requestSettled, this,
                         [this](vehicle::desktop::CfdJobReply reply) { audit(QStringLiteral("settled"), reply); });
                 connect(client_, &vehicle::desktop::CfdJobClient::replyReady, this,
@@ -731,6 +731,14 @@ class CfdJobPanel final : public QWidget {
         const bool enabled = client_ != nullptr && !jobFile_.isEmpty();
         for (auto* button : {preflight_, start_, statusButton_, cancel_, continue_})
             button->setEnabled(enabled);
+    }
+    void auditStarted(const vehicle::desktop::CfdJobReply& reply) {
+        // Started is an in-flight observation: exit/outcome defaults are not results.
+        log_->appendPlainText(QStringLiteral("started #%1 %2 stale=%3 pid=%4 (in flight)")
+                                  .arg(reply.requestId)
+                                  .arg(cfdActionText(reply.action))
+                                  .arg(reply.stale ? QStringLiteral("true") : QStringLiteral("false"))
+                                  .arg(reply.processId));
     }
     void audit(const QString& phase, const vehicle::desktop::CfdJobReply& reply) {
         log_->appendPlainText(QStringLiteral("%1 #%2 %3 stale=%4 pid=%5 exit=%6 outcome=%7")
@@ -2440,10 +2448,18 @@ class MainWindow : public QMainWindow {
                     return reply;
                 };
                 using Action = vehicle::desktop::CfdJobAction;
-                const auto preflight = run(panel, Action::Preflight, "preflight");
+                auto* preflightButton = panel->findChild<QPushButton*>(QStringLiteral("cfdJobPreflight"));
+                check(preflightButton != nullptr, "preflight button found");
+                const int preflightBefore = capture->actions.size();
+                preflightButton->click();
+                check(waitFor([capture, preflightBefore] { return capture->actions.size() > preflightBefore; }, 40000),
+                      "preflight button reply delivered");
+                const auto preflight = capture->actions.last().toObject();
+                check(preflight.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
+                      "preflight report outcome");
                 check(preflight.value("exit").toInt() == 3 &&
                           preflight.value("report").toObject().value("status").toString() == "blocked",
-                      "preflight blocked without owned environment");
+                      "preflight blocked through the real button");
                 const auto startReply = run(panel, Action::Start, "start");
                 check(startReply.value("exit").toInt() == 3 &&
                           startReply.value("report").toObject().value("status").toString() == "blocked",
@@ -2497,6 +2513,7 @@ class MainWindow : public QMainWindow {
                 check(panel->selectJobFile(first, &error), "reselect first job for case switch");
                 check(panel->request(Action::Preflight) != 0, "case-switch request submitted");
                 check(panel->selectJobFile(second, &error), "switch to second job");
+                const auto secondBytes = readBytes(second);
                 check(waitFor([capture, switchSettledStart] { return capture->settled >= switchSettledStart + 1; }, 30000),
                       "old-case request settles");
                 check(capture->ready == switchReadyStart, "stale old-case reply never reaches the panel");
@@ -2511,6 +2528,7 @@ class MainWindow : public QMainWindow {
                 const auto reopenedReply = run(reopened, Action::Status, "reopened status");
                 check(reopenedReply.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
                       "reopened panel still issues real requests");
+                check(readBytes(second) == secondBytes, "second job bytes preserved across reopened actions");
                 CfdJobPanelSetup missingSetup;
                 missingSetup.diagnostic = QStringLiteral("CFD 作业环境未就绪：缺少或无效 VEHICLE_CFD_PYTHON。");
                 CfdJobPanel missingPanel(missingSetup);
