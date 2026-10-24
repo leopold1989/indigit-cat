@@ -49,8 +49,16 @@ def xyz(value) -> str:
 
 
 def foam_header(kind: str, name: str, location: str = 'constant/polyMesh') -> str:
-    return ('/* OpenFOAM: www.openfoam.com\n   Version: v2606\n*/\n'
-            f'FoamFile {{ version 2.0; format ascii; class {kind}; location "{location}"; object {name}; }}\n')
+    # Real v2606 solver writers emit 'Version:  2606' in the standard banner;
+    # user-authored dictionaries may spell it 'v2606'. Both normalize to 2606.
+    banner = ('/*--------------------------------*- C++ -*----------------------------------*\\\n'
+              '| =========                 |                                                 |\n'
+              '| \\\\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |\n'
+              '|  \\\\    /   O peration     | Version:  2606                                  |\n'
+              '|   \\\\  /    A nd           | Website:  www.openfoam.com                      |\n'
+              '|    \\\\/     M anipulation  |                                                 |\n'
+              '\\*---------------------------------------------------------------------------*/\n')
+    return banner + f'FoamFile {{ version 2.0; format ascii; class {kind}; location "{location}"; object {name}; }}\n'
 
 
 def oracle() -> dict:
@@ -73,11 +81,11 @@ def oracle() -> dict:
 class Fixture:
     """Writes original software-generated files, with no solver execution claim."""
 
-    def __init__(self, root: Path, pressure: str = 'Pa', shear: str = 'kinematic'):
+    def __init__(self, root: Path, pressure: str = 'Pa', shear: str | None = None):
         self.root = root
         root.mkdir(parents=True)
         self.pressure_kind = pressure
-        self.shear_kind = shear
+        self.shear_kind = pressure if shear is None else shear
         self.files: dict[str, tuple[str, str]] = {}
         self.record = json.loads(EXAMPLE.read_text('utf-8'))['nodes'][0]['evidence']
         self.job_id, self.run_id = str(uuid.uuid4()), str(uuid.uuid4())
@@ -190,8 +198,9 @@ class Fixture:
         raw = foam_header('polyBoundaryMesh', 'boundary') + str(len(values)) + '\n(\n' + '\n'.join(values) + '\n)\n'
         self.put('boundary', 'constant/polyMesh/boundary', raw.encode('ascii'), 'openfoam.boundary')
 
-    def write_settings(self, *, coefficients: bool = False, porous: bool = False) -> None:
-        common = (f'p p; U U; rho rhoInf; rhoInf {RHO}; pRef 50; CofR {xyz(Q)}; '
+    def write_settings(self, *, coefficients: bool = False, porous: bool = False, precision: int = 17) -> None:
+        p_ref = 50 / (RHO if self.pressure_kind == 'kinematic' else 1)
+        common = (f'p p; U U; rho rhoInf; rhoInf {RHO}; pRef {p_ref:g}; writePrecision {precision}; CofR {xyz(Q)}; '
                   f'patches ({" ".join(self.record["boundary"]["surfaceSet"])}); porosity {str(porous).lower()};')
         funcs = 'f { type forces; libs ("libforces.so"); ' + common + ' }'
         if coefficients:
@@ -234,7 +243,8 @@ class Fixture:
             ref = 'shear' if name == 'wallShearStress' else name
             self.put(ref, '100/' + name, raw.encode('ascii'), 'openfoam.' + name)
 
-    def write_loads(self, *, porous: bool = False, coefficients: bool = False, coefficient_bias: float = 0.) -> None:
+    def write_loads(self, *, porous: bool = False, coefficients: bool = False, coefficient_bias: float = 0.,
+                    precision: int = 17) -> None:
         loads = copy.deepcopy(self.analytic)
         if porous:
             loads['porous'] = {'force': [1., -2., 3.], 'moment': [.5, .75, -1.]}
@@ -245,7 +255,7 @@ class Fixture:
             columns = ['Time', *(n+'_'+a for n in names for a in 'xyz')]
             raw = f'# {kind.title()}\n# CofR : {xyz(Q)}\n# ' + ' '.join(columns) + '\n'
             for index, factor in ((99, .9), (100, 1.)):
-                raw += str(index) + ' ' + ' '.join(format(v*factor, '.17g') for n in names for v in loads[n][kind]) + '\n'
+                raw += str(index) + ' ' + ' '.join(format(v*factor, f'.{precision}g') for n in names for v in loads[n][kind]) + '\n'
             self.put(kind, 'postProcessing/forces/0/' + kind + '.dat', raw.encode('ascii'), 'openfoam.' + kind)
         if coefficients:
             columns = ('Cd', 'Cl', 'CmPitch', 'CmRoll', 'CmYaw', 'Cs')
@@ -381,13 +391,65 @@ class ResultImportTests(unittest.TestCase):
             published = next(a for a in document['artifacts'] if a['id'] == art['id'])
             self.assertEqual(published['sha256'], art['sha256'])
 
-    def test_kinematic_pressure_and_pa_shear_each_convert_once(self) -> None:
-        fixture = self.make(pressure='kinematic', shear='Pa')
+    def test_kinematic_pressure_and_shear_each_convert_once(self) -> None:
+        fixture = self.make(pressure='kinematic')
         imported = importer.import_job(fixture.root/'job.json')
         for name in ('pressure', 'viscous'):
             for kind in ('force', 'moment'):
                 self.assert_vec(imported.integration[name][kind], fixture.analytic[name][kind])
         self.assert_vec(imported.record['loads']['total']['force'], fixture.analytic['total']['force'])
+
+    def test_kinematic_reference_pressure_on_one_face_converts_to_pa(self) -> None:
+        # Given: rho=2, source pRef=25 m2/s2, physical reference=50 Pa.
+        fixture = self.make(pressure='kinematic')
+        fixture.record['boundary']['surfaceSet'] = ['body_x1']
+        fixture.write_settings()
+        fixture.freeze()
+        # When: integrate an open face, where reference pressure cannot cancel.
+        result = importer.import_job(fixture.root/'job.json')
+        # Then: p=141.5 Pa at x=3, area vector=(-12,0,0), Q=(.25,-.5,1.25).
+        self.assertFalse(result.integration['closed'])
+        self.assert_vec(result.integration['pressure']['force'], [-1098., 0., 0.])
+        self.assert_vec(result.integration['pressure']['moment'], [0., -4117.5, 4392.])
+        response = self.cli(fixture)
+        self.assertEqual(response.returncode, 0, response.stderr)
+
+    def test_kinematic_reference_pressure_wrong_source_units_rejected(self) -> None:
+        fixture = self.make(pressure='kinematic')
+        fixture.replace('settings', 'pRef 25;', 'pRef 50;')
+        fixture.freeze()
+        self.assert_rejected(fixture, 'MissingWrenchMetadata')
+
+    def test_six_digit_load_writer_rejected_before_frozen_identity(self) -> None:
+        # Given: independently rounded components whose sum differs by 1e-5.
+        fixture = self.make()
+        fixture.analytic['pressure']['force'][0] = 1.234567891234567
+        fixture.analytic['viscous']['force'][0] = 2.345678912345678
+        fixture.analytic['total']['force'][0] = 3.580246803580245
+        fixture.write_settings(precision=6)
+        fixture.write_loads(precision=6)
+        fixture.freeze()
+        # When/Then: identify the inadequate source precision, not a physics failure.
+        self.assert_rejected(fixture, 'InsufficientSourcePrecision')
+        diagnostic = json.loads((self.root/'cli-0.stderr').read_bytes())
+        self.assertIn('6', diagnostic['reason'])
+        self.assertIn('17', diagnostic['reason'])
+
+    def test_seventeen_digit_load_writer_preserves_frozen_identity(self) -> None:
+        fixture = self.make()
+        fixture.analytic['pressure']['force'][0] = 1.234567891234567
+        fixture.analytic['viscous']['force'][0] = 2.345678912345678
+        fixture.analytic['total']['force'][0] = 3.580246803580245
+        fixture.write_loads()
+        fixture.freeze()
+        result = importer.import_job(fixture.root/'job.json')
+        self.assert_vec(result.record['loads']['total']['force'], fixture.analytic['total']['force'])
+
+    def test_load_writer_missing_precision_rejected(self) -> None:
+        fixture = self.make()
+        fixture.replace('settings', 'writePrecision 17;', '')
+        fixture.freeze()
+        self.assert_rejected(fixture, 'InsufficientSourcePrecision')
 
     def test_sae_rotation_origin_and_q_are_applied_once(self) -> None:
         fixture = self.make()
@@ -464,7 +526,7 @@ class ResultImportTests(unittest.TestCase):
 
     def test_missing_shear_value_is_incomplete_and_no_valid_node(self) -> None:
         fixture = self.make()
-        fixture.replace('shear', 'body_x1 { type calculated; value nonuniform List<vector> 1 ( (-0 -1 1.5) ); }',
+        fixture.replace('shear', 'body_x1 { type calculated; value nonuniform List<vector> 1 ( (-0 -2 3) ); }',
                         'body_x1 { type calculated; }')
         fixture.freeze()
         self.assert_rejected(fixture, 'MissingField')
@@ -562,7 +624,7 @@ class ResultImportTests(unittest.TestCase):
                 else:
                     old, new = {'binary': ('format ascii;', 'format binary;'),
                         'stream-version': ('version 2.0;', 'version 9.0;'),
-                        'release': ('Version: v2606', 'Version: v1912')}[mode]
+                        'release': ('Version:  2606', 'Version:  v1912')}[mode]
                     fixture.replace('points', old, new)
                 fixture.freeze()
                 self.assert_rejected(fixture, 'UnsupportedFormat')
@@ -658,6 +720,37 @@ class ResultImportTests(unittest.TestCase):
         fixture.record['source']['provenance'] = 'estimated'
         fixture.freeze()
         self.assert_rejected(fixture, 'ProvenanceMismatch')
+
+    def test_renamed_fixture_receipt_cannot_be_promoted_to_cfd(self) -> None:
+        # Given: the original receipt bytes with only the artifact role changed.
+        fixture = self.make()
+        path, _ = fixture.files['receipt']
+        fixture.files['receipt'] = path, 'solver_log'
+        fixture.record.update(sourceType='CFD', synthetic=False, provenance='estimated')
+        fixture.record['source']['provenance'] = 'estimated'
+        fixture.freeze()
+        # When/Then: role renaming cannot create solver identity or output evidence.
+        self.assert_rejected(fixture, 'ProvenanceMismatch')
+
+    def test_mixed_pressure_shear_representation_rejected(self) -> None:
+        for pressure, shear in (('kinematic', 'Pa'), ('Pa', 'kinematic')):
+            with self.subTest(pressure=pressure):
+                fixture = Fixture(self.root/pressure, pressure=pressure, shear=shear)
+                self.assert_rejected(fixture, 'BadUnit')
+
+    def test_missing_release_banner_rejected(self) -> None:
+        fixture = self.make()
+        fixture.replace('points', 'Version:  2606', '')
+        fixture.freeze()
+        self.assert_rejected(fixture, 'UnsupportedFormat')
+
+    def test_v_prefixed_release_banner_accepted(self) -> None:
+        # Real v2606 user dictionaries may spell the release as 'v2606'.
+        fixture = self.make()
+        fixture.replace('points', 'Version:  2606', 'Version:  v2606')
+        fixture.freeze()
+        result = importer.import_job(fixture.root/'job.json')
+        self.assert_vec(result.record['loads']['total']['force'], fixture.analytic['total']['force'])
 
     def test_zero_face_selected_patch_cannot_manufacture_zero_integral(self) -> None:
         fixture = self.make()

@@ -25,6 +25,14 @@ openfoam/-/blob/OpenFOAM-v2606/src/functionObjects/forces/forces/forces.C,
 forces/forceCoeffs/forceCoeffs.C, field/wallShearStress/wallShearStress.C;
 src/OpenFOAM/db/functionObjects/writeFile/writeFileTemplates.C.
 The separate integration includes pressure/viscous only; porous stays raw.
+
+Sources are bounded (64 MiB/file, 256 MiB total, 200000 labels/elements) and
+every ASCII source must carry the OpenFOAM banner; the banner release field may
+be '2606' (real v2606 solver output) or 'v2606' (user dictionaries), and both
+normalize to 2606. The forces dictionary must declare writePrecision >= 17:
+the frozen 1e-10 total/component identity cannot be proven from coarser ASCII
+output, so a lower or missing value is reported as InsufficientSourcePrecision
+instead of being silently accepted.
 """
 from __future__ import annotations
 
@@ -292,8 +300,10 @@ class Sources:
     def ascii(self, name: str) -> Tokens:
         text = self.text(name)
         release = re.search(r'\bVersion:\s*(\S+)', text)
-        require(release is None or release[1] == 'v2606', '/artifacts/' + name,
-                'Unsupported OpenCFD release banner', 'UnsupportedFormat')
+        # Real v2606 solver output writes 'Version:  2606'; user dictionaries may
+        # write 'v2606'. Both normalize to 2606; any other/missing release is rejected.
+        require(release is not None and release[1].lstrip('vV') == '2606', '/artifacts/' + name,
+                'Missing or unsupported OpenCFD release banner', 'UnsupportedFormat')
         return Tokens(text.encode('ascii'), '/artifacts/' + name)
 
     def text(self, name: str) -> str:
@@ -480,7 +490,7 @@ def header_vector(table: Table, key: str) -> Vec:
     return result
 
 
-def raw_loads(tables: tuple[Table, Table], porous: bool) -> c.Record:
+def raw_loads(tables: tuple[Table, Table], porous: bool, precision: int) -> c.Record:
     require([r[0] for r in tables[0].rows] == [r[0] for r in tables[1].rows],
             '/history', 'Force and moment observation indices differ', 'IdentityMismatch')
     names = ('total', 'pressure', 'viscous', 'porous') if porous else ('total', 'pressure', 'viscous')
@@ -491,8 +501,12 @@ def raw_loads(tables: tuple[Table, Table], porous: bool) -> c.Record:
         for row in table.rows:
             for i in range(3):
                 subtotal = math.fsum(row[1+3*j+i] for j in range(1, len(names)))
-                require(abs(subtotal-row[1+i]) <= 1e-10*max(1., abs(row[1+i])),
-                        '/history/total', 'Raw total/component sum mismatch', 'IdentityMismatch')
+                if abs(subtotal-row[1+i]) > 1e-10*max(1., abs(row[1+i])):
+                    if precision < 17:
+                        fail('InsufficientSourcePrecision', '/history/total',
+                             f'Source writePrecision {precision} cannot satisfy the frozen 1e-10 '
+                             'total/component identity; 17 significant digits are required')
+                    fail('IdentityMismatch', '/history/total', 'Raw total/component sum mismatch')
         for j, name in enumerate(names):
             result.setdefault(name, {})[kind] = list(table.rows[-1][1+3*j:4+3*j])
         if not porous:
@@ -501,7 +515,7 @@ def raw_loads(tables: tuple[Table, Table], porous: bool) -> c.Record:
     return result
 
 
-def validate_settings(sources: Sources, record: c.Record) -> tuple[bool, dict[str, Foam] | None]:
+def validate_settings(sources: Sources, record: c.Record) -> tuple[bool, dict[str, Foam] | None, int]:
     reader = sources.ascii(record['run']['settingsRef'])
     reader.header(('dictionary', 'controlDict'))
     settings = reader.dictionary()
@@ -525,9 +539,21 @@ def validate_settings(sources: Sources, record: c.Record) -> tuple[bool, dict[st
     require(one(force, 'p', reader.where) == 'p' and one(force, 'U', reader.where) == 'U'
             and one(force, 'rho', reader.where) == 'rhoInf', reader.where,
             'Only explicit p/U/constant rhoInf supported', 'UnsupportedFormat')
+    density = record['pressure']['density_kg_m3']
+    observed_ref = scalar(one(force, 'pRef', reader.where), reader.where)
+    if record['pressure']['representation'] == 'kinematic':
+        # pRef is kinematic (m2/s2) when p is kinematic; the declaration owns Pa.
+        observed_ref *= density
     require(scalar(one(force, 'rhoInf', reader.where), reader.where) == record['fluid']['rho_kg_m3']
-            and scalar(one(force, 'pRef', reader.where), reader.where) == record['pressure']['referencePressure_Pa'],
+            and math.isclose(observed_ref, record['pressure']['referencePressure_Pa'], rel_tol=1e-12, abs_tol=0.),
             reader.where, 'Force density/pressure reference mismatch', 'MissingWrenchMetadata')
+    if 'writePrecision' not in force:
+        fail('InsufficientSourcePrecision', reader.where,
+             'Forces source writePrecision must be declared; frozen 1e-10 identity requires 17 significant digits')
+    precision = int(scalar(one(force, 'writePrecision', reader.where), reader.where))
+    require(precision >= 17, reader.where,
+            f'Source writePrecision {precision} cannot satisfy the frozen 1e-10 total/component identity; '
+            '17 significant digits are required', 'InsufficientSourcePrecision')
     require(vector(one(force, 'CofR', reader.where), reader.where) == tuple(record['source']['momentReferenceSource_m']),
             reader.where, 'Force Q mismatch', 'MissingWrenchMetadata')
     require(one(force, 'patches', reader.where) == record['boundary']['surfaceSet'],
@@ -549,7 +575,7 @@ def validate_settings(sources: Sources, record: c.Record) -> tuple[bool, dict[st
         require(vector(one(coef, 'dragDir', reader.where), reader.where) == (1., 0., 0.)
                 and vector(one(coef, 'liftDir', reader.where), reader.where) == (0., 0., 1.), reader.where,
                 'Only source Cartesian coefficient axes supported', 'UnknownFrame')
-    return porous == 'true', coeffs[0] if coeffs else None
+    return porous == 'true', coeffs[0] if coeffs else None, precision
 
 
 def integrate(mesh: Mesh, fields: dict[str, Field], record: c.Record) -> c.Record:
@@ -647,6 +673,10 @@ def import_job(path: Path) -> Imported:
         require(record['run'][key] == job[key], '/run/' + key, 'Job identity mismatch', 'IdentityMismatch')
     require(record['synthetic'] or sources.declarations[record['run']['solverReceiptRef']]['role'] != 'fixture_receipt',
             '/sourceType', 'Software fixture receipt cannot be relabelled as native CFD', 'ProvenanceMismatch')
+    receipt = sources.note(record['run']['solverReceiptRef'])
+    require(record['synthetic'] or receipt.get('kind') != 'software_fixture',
+            '/run/solverReceiptRef', 'Receipt content still declares a software fixture; role renaming cannot create native CFD',
+            'ProvenanceMismatch')
     require(record['run']['flowRegime'] == 'steady' and record['run']['solverVersion'] == VERSION,
             '/run', 'Only explicitly selected steady OpenCFD-v2606 snapshots supported', 'UnsupportedFormat')
     require(record['run']['execution'] == job['execution'] and record['run']['recording'] == job['recording'],
@@ -660,7 +690,7 @@ def import_job(path: Path) -> Imported:
             '/pressure', 'p_rgh/Cp reconstruction unsupported; whole_vehicle rejected', 'UnsupportedFormat')
     require(record['pressure']['density_kg_m3'] == record['fluid']['rho_kg_m3'],
             '/pressure/density_kg_m3', 'Pressure and fluid density differ', 'MissingWrenchMetadata')
-    porous, coeff_settings = validate_settings(sources, record)
+    porous, coeff_settings, precision = validate_settings(sources, record)
     mesh = read_mesh(sources)
     fields = {name: read_field(sources, (record['fields'][key], name, width), mesh)
               for name, key, width in (('p', 'pRef', 1), ('U', 'uRef', 3), ('wallShearStress', 'wallShearRef', 3))}
@@ -701,9 +731,11 @@ def import_job(path: Path) -> Imported:
     require(association.get('nature') == 'volume_fields' and association.get('interval') == [observation, observation],
             '/fields/association', '2D/point/unsynchronised association cannot become a volume field', 'IdentityMismatch')
     shear_unit = 'Pa' if fields['wallShearStress'].dimensions[0] == 1 else 'm2/s2'
+    require(shear_unit == ('Pa' if record['pressure']['representation'] == 'Pa' else 'm2/s2'),
+            '/fields/wallShearStress', 'Pressure and wall shear representations must match; mixed kinematic/Pa rejected', 'BadUnit')
     require(association.get('units') == {'p': 'Pa' if record['pressure']['representation'] == 'Pa' else 'm2/s2',
             'U': 'm/s', 'wallShear': shear_unit, 'volume': 'm3'}, '/fields/association/units', 'Association unit mismatch', 'BadUnit')
-    record['loads'] = raw_loads((force, moment), porous)
+    record['loads'] = raw_loads((force, moment), porous, precision)
     record['run']['statistics'] = {'indexKind': 'outer_iteration', 'first': int(observation), 'last': int(observation),
         'count': 1, 'method': 'last synchronous snapshot only; full raw history retained; not convergence',
         'transientDiscard_s': None, 'autocorrelationRef': None}
