@@ -957,7 +957,7 @@ class MainWindow : public QMainWindow {
         explodeSlider_->setValue(65);
         explodeSlider_->setEnabled(false);
         explodeSlider_->setAccessibleName(QStringLiteral("分解距离百分比"));
-        explodeRow->addWidget(explodedToggle_);
+        inspection->addWidget(explodedToggle_);
         explodeRow->addWidget(explodeSlider_, 1);
         auto* explodeValue = new QLabel(QStringLiteral("65%"));
         explodeValue->setObjectName("inspectionValue");
@@ -1441,7 +1441,12 @@ class MainWindow : public QMainWindow {
         updateModelControls();
         for (auto* label : sidePanel_->findChildren<QLabel*>()) {
             label->setWordWrap(true);
-            label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            // QFormLayout uses label size hints to allocate its label column,
+            // including WrapAllRows. Ignored would allocate a zero-width label.
+            label->setSizePolicy(qobject_cast<QFormLayout*>(label->parentWidget()->layout())
+                                     ? QSizePolicy::Preferred
+                                     : QSizePolicy::Ignored,
+                                 QSizePolicy::Preferred);
         }
         for (auto* combo : sidePanel_->findChildren<QComboBox*>()) {
             combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -3577,6 +3582,11 @@ int main(int argc, char** argv) {
     format.setDepthBufferSize(24);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc, argv);
+    app.setStyle("Fusion");
+    auto palette = app.palette();
+    palette.setColor(QPalette::Highlight, vehicle::desktop::tokens::accent.color());
+    palette.setColor(QPalette::HighlightedText, vehicle::desktop::tokens::accentText.color());
+    app.setPalette(palette);
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
     app.setStyleSheet(vehicle::desktop::theme());
     if (app.arguments().contains("--tunnel-qa-dir") || app.arguments().contains("--tunnel-qa-case"))
