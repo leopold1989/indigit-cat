@@ -10,6 +10,7 @@
 - Qt证据页提供“DrivAer 实测基准 · 独立查看”；从仓库根目录启动Qt后打开标准位置的已完成资料页，缺失/打开失败明确诊断。
 - 科学状态保持unvalidated/map_eligible=false，原参数与求解不变；数据/派生报告仅留ignored的external-cfd，不进入Git/发行包。
 - 已有目录不覆盖；失败可能保留本次新建的部分目录（含index.html/COMPLETE.tmp），但根COMPLETE只在完整写入并读回后原子发布。无根COMPLETE不得当作就绪；检查诊断后选择新输出目录。
+- 残余限制：Qt 入口只检查 index.html 与根 COMPLETE 是否存在，不校验 COMPLETE 首行是否等于 index.html 的实算哈希，也不认证任意本地篡改。资料目录按本地可信文件管理；伪造/陈旧 COMPLETE 的防护不在本工具范围。生成器自身失败路径不会发布根 COMPLETE。
 
 ## 已核验本地输入
 
