@@ -169,3 +169,13 @@
 2. 对合并候选重跑受影响构建、`desktop.ui_layout*`、按钮缺失/打开失败诊断、集成 CTest 与 format-check，保存逐项结果（不能用合并前回执代替）。
 3. 把关 1（simulation-reviewer）对合并候选出结论；把关 2 需在可运行其他家族的环境重跑，方可改标「已独立复核」。
 4. 如要升级任何状态列，须由 `twin-validation-pm` 新出证据卡、`vehicle-lead` 落盘，并经用户审核；本卡不授权。
+
+## 12. 收口更新（2026-10-25，仅追加；前文不改）
+
+- 合并已提交（核实时 HEAD `155f745`）：DrivAer 代码 `bea4431` + 证据 `cad9e64`；REQ-040 合并提交 `d8550c6`（冲突解决同时保留 DrivAer 按钮与 `sceneDetails_`/`thermalScale_`，其 `desktop.cpp` 内容与 REV-073 审阅的工作树版本一致：LF blob `8dae0e10…` / CRLF 变体 `90f814a2…`）；测试登记 `eb8ecc7`；把关 1 记录 `REV-073`=`99a259e`；本草案 `bd74728`；vehicle-lead 状态记录 `155f745`（仅 `NEXT_STEPS.md`）。**F1 已解决**；核对时 `main` 仍领先 origin、未 push。
+- 实际验证（由 lead 报告，本卡只读佐证）：`W:\build` 构建通过；完整 CTest **263/266 Passed**；`desktop.ui_layout`、`desktop.ui_layout_dpi125`、`desktop.ui_layout_dpi150` 依 REQ-040 §1.3 以 `REQ-040_LIMITED_ENVIRONMENT` 标 **Skipped（环境受限）**；`format-check` 退出 0（无落盘回执，按 lead 报告记录）。佐证：`build/Testing/Temporary/LastTest.log` 显示三项按该正则跳过，`LastTestsFailed.log` 恰只列这 3 项、无其他失败；`ui-layout.json` 显示 100% 可用 2560×1080（帧 4/1920×1080 受限）、125% 2048×864（帧 0、4 受限）、150% 1707×720（帧 0、1、4 受限）；受限帧唯一失败为 `requested-client-size-not-honored` 且 `sizeCapped=true`，可兑现帧的布局断言通过，`nativeMonitorOperation` 均标 NOT-RUN。
+- 因此只能称「合并候选构建通过、263 项 CTest 通过、3 项 UI 矩阵因环境原因 NOT-RUN/Skipped」，**不能**称 REQ-040 §1.3 矩阵全部通过（高 DPI 矩阵仍未运行）。`ui-layout.json`（150% 报告）证据页含 `drivaerReference` 控件（enabled、11 pt、`textFits=true`），说明合并保留了按钮且布局容纳其文案；但点击/缺失/失败诊断无自动化断言、合并后未重新手测，不得称「DrivAer Qt 入口已合入并验证」。
+- F2/F3 不因合并改变：`execution-receipt.json` 仍是本地未入库回执，其 `independentReview` 措辞不准确，勿对外引用；根 `COMPLETE` 只绑定 `index.html`、Qt 只查存在性。`eb8ecc7` 已把该残余写入 `tools/cfd/drive-integration.md`，按本地可信文件管理。
+- F7 确认：`d8550c6`（8 个代码/说明文件）、`eb8ecc7`（3 个文件）、`155f745`（仅 `NEXT_STEPS.md`）均未扫入 `MODEL_ROUTING`、`GATE-INDEPENDENCE-001`、`tests|tools/mcp_lab/*` 等无关未提交改动，也未提交 `build-qt-*`、`.codex/config.toml`、`ulw_status.json`。
+- 状态与独立性不变：`ACCEPTANCE_CONDITIONS` / `PHYSICS_AERO_STATUS` / `BASELINE_PARAMETERS` / `PRD` 无改动；EVD-032 与 CFD-BENCHMARK-CANDIDATES-001 仍「未验证 / 未经独立复核」；两关同属 DeepSeek 家族不变。
+- push 风险评估：**没有新的阻止 push 的声明风险**，前提是 push 后口径保持——(1) 三项 `desktop.ui_layout*` 写 Skipped/NOT-RUN，不写「矩阵通过」；(2) 不引用 `execution-receipt.json` 的 `independentReview` 字段作为独立复核；(3) 不称 DrivAer Qt 入口经自动化验证或科学状态升级；(4) 不把 `external-cfd`/生成 HTML 纳入发行。上述前提已由 `155f745` 与 `eb8ecc7` 文本满足。本段为追加，尚未提交。
