@@ -6,9 +6,10 @@ from uuid import UUID, uuid5
 
 from .candidate import Candidate
 from .contracts import Document, canonical
+from .current_routes import family as route_family, slug as route_slug
 from .errors import LabError
 from .files import seal, sha256
-from .guard_catalog import REGISTRATIONS, SLUGS
+from .guard_catalog import LIVE_REGISTRATIONS, REGISTRATIONS, SLUGS
 from .guard_wire import digest
 from .live_gateway import GatewayRegistration
 from .live_launch import environment
@@ -23,7 +24,7 @@ def local_admission(campaign: Document, store: Store):
     if not config['liveEnabled'] or any(config['models'][role]['adapter'] != 'codex-exec' for role in ('A', 'B')):
         raise LabError('config_invalid', 'fixture campaign cannot claim live preflight; no calls dispatched')
     if config['models']['audit']['enabled'] or any(config['models'][role]['alias'] != SLUGS[role] or
-            config['models'][role]['effort'] != 'high' or config['models'][role]['family'] != {'A': 'GPT', 'B': 'DeepSeek'}[role]
+            config['models'][role]['effort'] != 'high' or config['models'][role]['family'] != route_family(role)
             for role in ('A', 'B')):
         raise LabError('config_invalid', 'exact A/B models and high with audit disabled required')
     candidate_path = store.path.parent / 'candidate.json'
@@ -41,8 +42,8 @@ def local_admission(campaign: Document, store: Store):
             raise LabError('billing_unknown', 'unresolved generation prevents preflight and resend')
     source = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex'))) / 'models.json'
     raw_hash = sha256(source)
-    if raw_hash not in REGISTRATIONS:
-        raise LabError('isolation_failed', 'catalog does not match an explicitly registered original')
+    if raw_hash not in LIVE_REGISTRATIONS:
+        raise LabError('isolation_failed', 'catalog does not match the registered live original')
     _, fixed = fixed_cli()
     gateway = GatewayRegistration.capture()
     binding = {'candidateId': candidate.digest, 'campaignHash': campaign.sha256, 'cliSha256': fixed['sha256'],

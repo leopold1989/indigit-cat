@@ -1,6 +1,6 @@
 # Agent 模型路由与配置边界
 
-更新：2026-10-23，新增按文件范围并行的 `parallel-implementer` 路由；角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
+更新：2026-10-24，GPT 家族额度不可用、`deepseek-v4-pro` 按用户决定停用；现行路由收敛为 `opencode-go/glm-5.3-flash`（实现与设计链）与 `deepseek/deepseek-v4-flash`（复核与证据链），均 `high` effort。角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
 
 ## 1. 仓库声明的配置
 
@@ -8,7 +8,7 @@
 
 | 入口 | 管理内容 |
 |---|---|
-| [settings.json](../.github/copilot/settings.json) | 主模型 `gpt-6.1-sol`、`effortLevel: medium`、`contextTier: default` |
+| [settings.json](../.github/copilot/settings.json) | 主模型 `glm-5.3-flash`、`effortLevel: high`、`contextTier: default` |
 | [原生 profiles](../.github/agents/) | 各角色的 model、`modelPolicy: required`、`reasoningEffort`、工具边界与 `include-custom-instructions: true` |
 | [vehicle-lead profile](../.github/agents/vehicle-lead.agent.md) | 实际协调和派发协议 |
 | [项目指令](../.github/copilot-instructions.md) | 项目契约、显式 effort 与独立复核要求 |
@@ -21,25 +21,25 @@
 
 | Agent ID | 声明模型 | effort |
 |---|---|---|
-| `vehicle-lead` | `gpt-6.1-sol` | medium |
-| `requirements-analyst` | `gpt-6.1-sol` | high |
-| `physics-architect` | `gpt-6.1-sol` | high |
-| `cpp-implementer` | `gpt-6.1-sol` | high |
-| `parallel-implementer`（派发标签） | `deepseek-v4-flash` | high |
+| `vehicle-lead` | `glm-5.3-flash` | high |
+| `requirements-analyst` | `glm-5.3-flash` | high |
+| `physics-architect` | `glm-5.3-flash` | high |
+| `cpp-implementer` | `glm-5.3-flash` | high |
+| `parallel-implementer`（派发标签） | `glm-5.3-flash` | high |
 | `reference-researcher` | `deepseek-v4-flash` | high |
 | `code-explorer` | `deepseek-v4-flash` | low |
-| `simulation-reviewer` | `deepseek-v4-pro` | high |
+| `simulation-reviewer` | `deepseek-v4-flash` | high |
 | `build-runner` | `deepseek-v4-flash` | low |
-| `twin-validation-pm` | `deepseek-v4-pro` | high |
+| `twin-validation-pm` | `deepseek-v4-flash` | high |
 
 `ux-designer` 仍为预留角色；启用条件见 AGENTS，届时选择支持图像输入且已核实的模型，原计划 effort 为 high。不能因存在角色提示词就派发。
 
 ## 3. 每次派发必须显式选择兼容 effort
 
 - 每次 task 都传 `reasoning_effort`，包括通用 agent 和带 `model` 覆盖的调用；不能依赖 profile 或父会话继承。
-- 并行实现不是角色替换：`parallel-implementer` 只处理登记过的独立文件范围；物理/数值核心仍由 `cpp-implementer` 或 `deepseek-v4-pro` high 负责。每个并行实例都必须声明 worktree、分支和互不重叠的写入范围。
-- `parallel-implementer` 当前是派发标签，不是已注册的仓库原生 `agent_type`。在 Codex 中使用可用的 worker 角色并显式传 `model=deepseek/deepseek-v4-flash`、`reasoning_effort=high`；宿主拒绝该组合时记录实际错误，不静默改回 GPT。
-- 定位/命令用 low；当前 DeepSeek V4 Flash 资料研究用 high，需求/设计/实现/复核/证据用 high；委派只用目标模型支持的 low/medium/high，不传 xhigh/max。
+- 并行实现不是角色替换：`parallel-implementer` 只处理登记过的独立文件范围；物理/数值核心仍由 `cpp-implementer`（GLM Flash high）负责。每个并行实例都必须声明 worktree、分支和互不重叠的写入范围。
+- `parallel-implementer` 当前是派发标签，不是已注册的仓库原生 `agent_type`。在 Codex 中使用可用的 worker 角色并显式传 `model=opencode-go/glm-5.3-flash`、`reasoning_effort=high`；宿主拒绝该组合时记录实际错误，不静默改回已停用的 GPT 家族。
+- 定位/命令用 low；资料研究、需求/设计/实现/复核/证据一律 high；委派只用目标模型支持的 low/medium/high，不传 xhigh/max。当前 Flash 目录只支持 low/high，不支持 medium。
 - 默认使用 profile 模型，不静默替换。模型不可用或 effort 被拒绝时，记录实际错误；有意换模须有当前入口的可用性/兼容性证据，显式传 `model` 和兼容 effort，并保持家族独立性。
 - 切换模型时同时核对 effort；旧日志支持列表不能保证当前入口兼容。显式兼容值仍被运行时覆盖时保留证据，不重复重试同一失败组合，也不省略 effort。
 - 核对代理发现、实际 selected/configured 模型、effort 和权限；仅查看 Markdown 或选择 persona 不足以证明派发生效。
@@ -48,9 +48,9 @@
 
 ## 4. 模型家族与最终把关
 
-现行设计/实现为 GPT 家族，把关 1 与把关 2 均为 DeepSeek 家族。两道把关均与设计者和实现者不同家族，但当前只具备 GPT/DeepSeek 两家族，两个把关之间无法做到跨家族；评审记录必须写明“两关同族”，不得宣称两关彼此独立。实际模型身份与输入证据决定独立性，角色名或 provider 前缀不能替代核查。
+现行设计/实现为 GLM 家族，把关 1 与把关 2 均为 DeepSeek 家族。两道把关均与设计者和实现者不同家族，但把关 1 与把关 2 彼此同族；评审记录必须写明“两关同族”，不得宣称两关彼此独立。实际模型身份与输入证据决定独立性，角色名或 provider 前缀不能替代核查。
 
-若 Codex 等入口只能使用 GPT 家族，可完成开发，但两道最终结论须到能选择其他家族的环境重新执行并写入 PR；否则保持“未经独立复核”，不得报告为完成。模型共识、路由冒烟和 CTest 均不等于科学验收；对外精度表述仍须适用证据卡。
+GPT 家族当前额度不可用，`deepseek-v4-pro` 已按用户决定停用；两者都禁止派发、路由或静默回退。第三审计模型保持 `disabled / reserved`，不参与现行链路。因此两道最终结论在 GPT 额度恢复前无法做到三家族互不相关，保持“待 GPT 复核 / 未经独立复核”，不得报告为完成。模型共识、路由冒烟和 CTest 均不等于科学验收；对外精度表述仍须适用证据卡。
 
 `vehicle-lead` 写的战略、AGENTS、角色流程及本文件由用户审核，不以编排者自检批准。此次整理不构成新的模型路由批准。
 
@@ -59,7 +59,7 @@
 以下保留现有启动形式；先按 [ENVIRONMENT](ENVIRONMENT.md) 核对实际 CLI，再检查当前账号目录、模型/effort 兼容性和权限，本次未重跑：
 
 ```powershell
-copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort medium
+copilot --agent vehicle-lead --model glm-5.3-flash --reasoning-effort high
 ```
 
 新会话加载项目配置；既有会话按该 CLI 支持的重载/角色选择方式操作，再核对实际模型。保持明确主模型，不假定 Auto 能保留逐角色模型分工；专项启动也应显式指定对应模型和 effort。本文件不要求修改用户级配置或安装特定插件。

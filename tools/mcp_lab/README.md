@@ -6,6 +6,23 @@
 heartbeat 属后续 G004/G005，未实现或 not_run。软件测试不构成科学验收。
 REV-035 复核的是固定 parent snapshot；本轮 CLI/回执增量仍需父线程 delta 复核。
 
+## 现行模型路由（2026-10-24）
+
+路由的单一事实来源是 `tools/mcp_lab/current_routes.py`，所有固定 slug、family、provider、adapter、
+effort 与身份期望的模块都从那里读取：
+
+| 角色 | 模型 | provider | adapter | effort | effort 合同 |
+|---|---|---|---|---|---|
+| A | `opencode-go/glm-5.3-flash` | `opencode-go` | `openai-chat` | high | requested-and-effective |
+| B | `deepseek/deepseek-v4-flash` | `deepseek` | `openai-responses` | high | requested-only |
+
+- GPT 家族（`gpt-6.1-sol` 等）与 `deepseek/deepseek-v4-pro` 已停用：禁止派发、路由或静默回退。
+- 第三审计模型保持 `disabled / reserved`，不参与现行 A/B 链路。
+- 首跳兼容接口的 `openai` provider 与最终模型 provider 是两件事：回执里分别记 `firstHopProviderId` 与
+  `roleProvider`，不得用首跳 `openai` 冒充模型真实 provider。
+- fixture 与 live 证据严格分列：fixture 不生成 live `RouteReceipt`，不写 `tokens=0`，不预留供应商费用。
+- 科学状态保持 `unvalidated`；模型一致、CTest 与 fixture/live 成功都不等于科学验收。
+
 ## 环境与运行
 
 目标为 Windows x64 / 项目 Python 3.12.6。第一次解析在 ENVIRONMENT 登记候选之后执行：

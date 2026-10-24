@@ -1,5 +1,11 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+## 2026-10-24：低耗模式模型路由迁移
+
+GPT 家族额度当前不可用，`deepseek-v4-pro` 按用户决定停用。现行路由改为：实现与设计链 `opencode-go/glm-5.3-flash` high，复核与证据链 `deepseek/deepseek-v4-flash` high；只读定位与构建仍为 low。第三审计模型保持 `disabled / reserved`，不参与现行链路。GPT 与 `deepseek-v4-pro` 禁止派发、路由或静默回退。
+
+两关（`simulation-reviewer` 与 `twin-validation-pm`）同属 DeepSeek 家族，与设计/实现链不同族但彼此同族。GPT 额度恢复前，所有结论只能标“待 GPT 复核 / 未经独立复核”。科学状态仍为 `unvalidated`；fixture 与 live 证据严格分列；本轮验证上限为 2 个 fixture case 与 1 个 live batch。路由集中定义在 `tools/mcp_lab/current_routes.py`，现行列表明细见 [MODEL_ROUTING](MODEL_ROUTING.md)。
+
 ## 2026-10-24：按用户要求提前集成已有研究成果
 
 用户要求“之前的成果推送到main”。本次以远端main `503d49a` 为基线，合并已验证任务分支 `bf6c131`，合并提交为 `4a834d6`。保留上游MCP、并行协议和已入库EVD-030；唯一冲突为本文件顶部新增段落，双方内容均保留。原任务工作树的未提交EVD-030草稿和本地Mean Results不进入本次提交。
@@ -11,6 +17,8 @@
 ## 2026-10-23：按文件范围并行实现
 
 用户明确要求取消“单一 cpp-implementer”瓶颈，用 `deepseek-v4-flash` 加速。项目契约已改为：多个实现者可以并行，但每个实例必须独占独立 worktree 和互不重叠的写入范围；`CMakeLists.txt`、公共头文件、中央 schema、共享测试夹具和状态文档由指定实例串行修改。物理/数值核心、能量账本、记录兼容和冻结门槛仍优先使用 `gpt-6.1-sol` 或 `deepseek-v4-pro` high；flash 用于边界清楚的适配器、测试、文档、脚本和机械改动。并行不改变测试、证据卡和跨家族复核门槛。
+
+> 2026-10-24 更新：上段的 `gpt-6.1-sol` / `deepseek-v4-pro` 路由已被本文件顶部“低耗模式模型路由迁移”取代，两者现均停用；此处保留 2026-10-23 当时的原文记录。
 
 首批并行结果（2026-10-23）：
 

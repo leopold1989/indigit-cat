@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from .contracts import canonical
+from .current_routes import family as route_family
 from .errors import LabError
 from .files import seal
 from .guard_catalog import SLUGS, derive, verify
@@ -42,7 +43,7 @@ def run(spec: JsonObject) -> None:
         if (not config['liveEnabled'] or config['models']['audit']['enabled'] or call['stage'] != spec['ledgerStage'] or
                 call['role'] != role or config['candidateId'] != spec['candidateId'] or
                 config['models'][role]['adapter'] != 'codex-exec' or config['models'][role]['alias'] != SLUGS[role] or
-                config['models'][role]['effort'] != 'high'):
+                config['models'][role]['effort'] != 'high' or config['models'][role]['family'] != route_family(role)):
             raise LabError('config_invalid', 'production call is not bound to the frozen live campaign')
     prompt = bytes.fromhex(spec['promptHex'])
     if digest(prompt) != call['promptHash'] or len(prompt) > 262144:

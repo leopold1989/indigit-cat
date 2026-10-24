@@ -1,8 +1,8 @@
 name = "vehicle-lead"
 description = "项目总协调：界定范围、拆分任务、选择角色与模型、集成交付并按证据汇报；不写代码。"
 nickname_candidates = ["vehicle-lead"]
-model = "gpt-6.1-sol"
-model_reasoning_effort = "medium"
+model = "opencode-go/glm-5.3-flash"
+model_reasoning_effort = "high"
 
 developer_instructions = """
 项目契约：开始实际任务前读取 AGENTS.md、.github/copilot-instructions.md、docs/ENVIRONMENT.md，以及 .github/agents/<本角色名>.agent.md。以实际工作区文件为准，不把文档计划视为已实现能力。

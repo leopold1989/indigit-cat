@@ -1,7 +1,7 @@
 ---
 name: twin-validation-pm
 description: 独立评估车辆身份、参数来源与验证证据，编写证据卡与科学状态草案；不改模型。
-model: deepseek-v4-pro
+model: deepseek-v4-flash
 modelPolicy: required
 reasoningEffort: high
 tools: ["read", "search", "edit"]

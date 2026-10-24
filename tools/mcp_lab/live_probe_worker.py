@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from .contracts import canonical
+from .current_routes import provider as role_provider
 from .errors import LabError
 from .files import seal
 from .guard_catalog import SLUGS, derive, verify
@@ -36,7 +37,8 @@ def run(spec: JsonObject) -> None:
     guard = Guard(GuardConfig(journal, ProbeBinding(SLUGS[role], prompt.decode(), digest(canonical(format_value))),
                              None, os.urandom(32).hex(), b'{"models":[]}', evidence, time.monotonic() + 295,
                              local_ws_fallback=True, original_auth_required=True))
-    guard.receipt.update(offlineOnly=False, providerId='openai', nonGenerationProbe=True,
+    guard.receipt.update(offlineOnly=False, firstHopProviderId='openai', roleProvider=role_provider(role),
+                         nonGenerationProbe=True,
                          originalGateway=gateway.projection())
     base_url = f'http://127.0.0.1:{guard.port}/{guard.config.nonce}/v1'
     argv, env = arguments(role, folder, base_url), environment()
@@ -49,7 +51,8 @@ def run(spec: JsonObject) -> None:
         guard.receipt['catalogReplaySha256'] = digest(guard.config.catalog)
         journal.begin({'campaignId': spec['campaign'], 'role': role, 'model': SLUGS[role], 'stage': spec['stage'],
             'promptHash': digest(prompt), 'schemaHash': digest(canonical(schema)), 'candidateId': spec['candidateId'],
-            'providerId': 'openai', 'generationAllowed': False, 'catalogPolicyHashes': list(policy.hashes),
+            'firstHopProviderId': 'openai', 'roleProvider': role_provider(role),
+            'generationAllowed': False, 'catalogPolicyHashes': list(policy.hashes),
             'argvHash': digest(canonical(argv)), 'envHash': digest(canonical(env)), 'gateway': gateway.projection()})
     except BaseException:
         guard.server.server_close()

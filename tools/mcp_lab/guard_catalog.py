@@ -5,22 +5,49 @@ from pathlib import Path
 from dataclasses import dataclass
 
 from .contracts import canonical
+from .current_routes import CURRENT_ROUTES, ROLES
 from .errors import LabError
 from .files import seal, sha256
 from .guard_wire import digest, strict
+from .json_types import JsonObject
 from .model_isolation import fixed_cli, role_directory
 from .store_types import utc
 
-SOURCE_HASH = 'e4e0e85a01087070d810670da860907ffe9947ca532ba486cbb4a9d9258b5142'
-REGISTRATIONS = {SOURCE_HASH: 'R-e4',
-    '8094a10035a76704bbc6039f2b6f8c50819ab9136e6455ef16eff6333670bb3e': 'R-809'}
-SLUGS = {'A': 'gpt-6.1-sol', 'B': 'deepseek/deepseek-v4-pro'}
+#: Registered hash of the live catalog.  A live derivation accepts only this
+#: exact installed original.
+SOURCE_HASH = '64847d99f0330eac73d9e3017ef44fa33e48560afcd843eaff3db5456d5a0053'
+
+#: Registration ids of the historical 13-model catalogs.  They stay valid only
+#: for verifying archived evidence; they are never accepted for a live run.
+HISTORICAL_REGISTRATIONS = {
+    'e4e0e85a01087070d810670da860907ffe9947ca532ba486cbb4a9d9258b5142': 'R-13a',
+    '8094a10035a76704bbc6039f2b6f8c50819ab9136e6455ef16eff6333670bb3e': 'R-13b'}
+REGISTRATIONS = {SOURCE_HASH: 'R-17a', **HISTORICAL_REGISTRATIONS}
+
+#: Registration ids a live derivation may use.
+LIVE_REGISTRATIONS = (SOURCE_HASH,)
+
+SLUGS = {role: CURRENT_ROUTES[role]['slug'] for role in ROLES}
+
+#: Model count of the live registered catalog.
+CATALOG_MODEL_COUNT = 17
+
+#: Model count of the archived catalogs.
+HISTORICAL_MODEL_COUNT = 13
+
+#: Slugs the archived catalogs used.  They exist only to read archived
+#: evidence; they are never dispatched, routed to, or fallen back to.
+HISTORICAL_SLUGS = {'A': 'gpt-6.1-sol', 'B': 'deepseek/deepseek-v4-pro'}
+
 UTILITY_OFF = ('features.code_mode', 'features.code_mode_only', 'tools.experimental_request_user_input.enabled',
     'tools.update_plan.enabled', 'features.current_time_reminder', 'features.sleep_tool', 'features.view_image',
     'features.deferred_executor', 'features.request_permissions_tool', 'features.token_budget',
     'features.send_message_to_user_async', 'features.image_generation', 'features.tool_suggest', 'features.goals',
     'features.skill_search', 'features.system_proxy_fallback', 'features.respect_system_proxy',
     'agents.enabled', 'features.multi_agent_v2')
+
+TOOL_FIELD_OVERRIDES = {'tool_mode': 'direct', 'experimental_supported_tools': [],
+    'apply_patch_tool_type': None, 'supports_search_tool': False}
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,29 +72,43 @@ def check_ancestors(path: Path, boundary: Path) -> None:
         current = current.parent
 
 
+def _installed_source() -> Path:
+    return Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex'))) / 'models.json'
+
+
+def _differences(original: JsonObject, index: int) -> list:
+    return [{'pointer': f'/models/{index}/{field}', 'oldPresent': field in original['models'][index],
+             'old': original['models'][index].get(field), 'new': value}
+            for field, value in TOOL_FIELD_OVERRIDES.items()]
+
+
 def derive(directory: Path, context, *, launch_config_hash: str) -> CatalogPolicy:
+    """Derive the sealed live catalog policy for one role directory.
+
+    Only the currently registered live catalog may be derived.  Archived
+    catalogs are readable evidence, never a live source.
+    """
     campaign, call, role, stage = (context[k] for k in ('campaign', 'call', 'role', 'stage'))
     if role not in SLUGS or stage not in {'propose', 'challenge', 'assessment'}:
         raise LabError('isolation_failed', 'unregistered catalog role or stage')
     if directory.resolve() != role_directory(campaign, call).resolve() or directory.is_symlink() or directory.is_junction():
         raise LabError('path_forbidden', 'catalog escaped owned role directory')
     check_ancestors(directory, Path(os.environ['LOCALAPPDATA']))
-    source = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex'))) / 'models.json'
+    source = _installed_source()
     raw = source.read_bytes()
-    if digest(raw) not in REGISTRATIONS:
-        raise LabError('isolation_failed', 'registered original catalog changed')
+    if digest(raw) not in LIVE_REGISTRATIONS:
+        raise LabError('isolation_failed', 'registered live catalog changed')
     original = strict(raw)
-    if set(original) != {'models'} or not isinstance(original['models'], list) or len(original['models']) != 13:
+    if (set(original) != {'models'} or not isinstance(original['models'], list) or
+            len(original['models']) != CATALOG_MODEL_COUNT):
         raise LabError('isolation_failed', 'registered catalog structure changed')
     slugs = [item.get('slug') for item in original['models']]
     if len(set(slugs)) != len(slugs) or any(slug not in slugs for slug in SLUGS.values()):
         raise LabError('isolation_failed', 'catalog slug missing or duplicated')
     index = slugs.index(SLUGS[role])
     effective = copy.deepcopy(original)
-    differences = []
-    for field, value in {'tool_mode': 'direct', 'experimental_supported_tools': [], 'apply_patch_tool_type': None, 'supports_search_tool': False}.items():
-        differences.append({'pointer': f'/models/{index}/{field}', 'oldPresent': field in original['models'][index],
-                            'old': original['models'][index].get(field), 'new': value})
+    differences = _differences(original, index)
+    for field, value in TOOL_FIELD_OVERRIDES.items():
         effective['models'][index][field] = value
     policy = directory / 'catalog-policy'
     policy.mkdir(exist_ok=False)
@@ -91,7 +132,7 @@ def derive(directory: Path, context, *, launch_config_hash: str) -> CatalogPolic
     return sealed
 
 
-def verify(sealed: CatalogPolicy) -> None:
+def _verify_common(sealed: CatalogPolicy):
     policy, directory = sealed.directory, sealed.directory.parent
     check_ancestors(policy, Path(os.environ['LOCALAPPDATA']))
     if policy.is_symlink() or policy.is_junction() or policy.resolve().parent != directory.resolve():
@@ -102,23 +143,57 @@ def verify(sealed: CatalogPolicy) -> None:
     if tuple(sha256(path) for path in files) != sealed.hashes:
         raise LabError('artifact_corrupt', 'sealed catalog or complete sidecar changed')
     original, effective, sidecar = [strict(path.read_bytes()) for path in files]
-    source = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex'))) / 'models.json'
     actual_source = sha256(files[0])
-    if (sidecar['sourcePath'] != str(source) or actual_source not in REGISTRATIONS or
+    if (actual_source not in REGISTRATIONS or
             sidecar.get('sourceRegistrationVersion') != REGISTRATIONS.get(actual_source) or
-            actual_source != sidecar['sourceRawHash'] or sha256(files[1]) != sidecar['effectiveRawHash'] or
-            sha256(Path(sidecar['sourcePath'])) != actual_source):
+            actual_source != sidecar['sourceRawHash'] or sha256(files[1]) != sidecar['effectiveRawHash']):
         raise LabError('artifact_corrupt', 'catalog source or effective hash changed')
     index = sidecar['entryIndex']
-    if original['models'][index]['slug'] != SLUGS[sidecar['role']] or sidecar['slug'] != SLUGS[sidecar['role']]:
-        raise LabError('isolation_failed', 'catalog role slug mismatch')
     expected = copy.deepcopy(original)
-    expected['models'][index].update(tool_mode='direct', experimental_supported_tools=[], apply_patch_tool_type=None, supports_search_tool=False)
-    differences = [{'pointer': f'/models/{index}/{key}', 'oldPresent': key in original['models'][index],
-                    'old': original['models'][index].get(key), 'new': value}
-        for key, value in {'tool_mode': 'direct', 'experimental_supported_tools': [], 'apply_patch_tool_type': None, 'supports_search_tool': False}.items()]
+    expected['models'][index].update(TOOL_FIELD_OVERRIDES)
+    differences = _differences(original, index)
     if effective != expected or sidecar['differences'] != differences:
         raise LabError('isolation_failed', 'catalog contains changes beyond authorized tool fields')
+    return original, effective, sidecar
+
+
+def verify(sealed: CatalogPolicy) -> None:
+    """Verify a live catalog policy against the currently registered catalog."""
+    original, _, sidecar = _verify_common(sealed)
+    actual_source = sha256(sealed.directory / 'catalog.original.json')
+    if actual_source not in LIVE_REGISTRATIONS:
+        raise LabError('isolation_failed', 'archived catalog is not a live catalog policy')
+    if len(original.get('models', [])) != CATALOG_MODEL_COUNT:
+        raise LabError('isolation_failed', 'live catalog model count changed')
+    source = _installed_source()
+    if sidecar['sourcePath'] != str(source):
+        raise LabError('artifact_corrupt', 'installed catalog is not the registered live original')
+    if sha256(source) != actual_source:
+        raise LabError('artifact_corrupt', 'installed catalog is not the registered live original')
+    role = sidecar['role']
+    if (role not in SLUGS or original['models'][sidecar['entryIndex']]['slug'] != SLUGS[role] or
+            sidecar['slug'] != SLUGS[role]):
+        raise LabError('isolation_failed', 'catalog role slug mismatch')
+
+
+def verify_historical(sealed: CatalogPolicy) -> None:
+    """Verify an archived catalog policy.
+
+    Archived policies keep their own sealed original.  The installed catalog
+    may have advanced since; it only has to remain a registered original.
+    """
+    original, _, sidecar = _verify_common(sealed)
+    actual_source = sha256(sealed.directory / 'catalog.original.json')
+    if actual_source not in HISTORICAL_REGISTRATIONS:
+        raise LabError('isolation_failed', 'catalog is not an archived historical policy')
+    if len(original.get('models', [])) != HISTORICAL_MODEL_COUNT:
+        raise LabError('isolation_failed', 'archived catalog model count changed')
+    historical_source = Path(sidecar['sourcePath'])
+    if historical_source.is_file() and sha256(historical_source) not in REGISTRATIONS:
+        raise LabError('artifact_corrupt', 'archived catalog source is not a registered original')
+    role = sidecar['role']
+    if role not in HISTORICAL_SLUGS or original['models'][sidecar['entryIndex']]['slug'] != HISTORICAL_SLUGS[role]:
+        raise LabError('isolation_failed', 'archived catalog role slug mismatch')
 
 
 def apply(argv: list[str], effective: Path) -> list[str]:

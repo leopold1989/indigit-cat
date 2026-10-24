@@ -10,7 +10,7 @@ from tools.mcp_lab.contracts import canonical
 from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.files import sha256
 from tools.mcp_lab.guard_capture import CaptureSpec, capture
-from tools.mcp_lab.guard_catalog import REGISTRATIONS, SLUGS, apply, check_ancestors, derive, verify
+from tools.mcp_lab.guard_catalog import CATALOG_MODEL_COUNT, REGISTRATIONS, SLUGS, apply, check_ancestors, derive, verify
 from tools.mcp_lab.model_isolation import role_directory
 from tools.mcp_lab.store import uid
 from dependencies import CODEX_CLI, requires
@@ -48,7 +48,7 @@ class CatalogTests(unittest.TestCase):
         index = [item['slug'] for item in source['models']].index(SLUGS[role])
         expected['models'][index].update(tool_mode='direct', experimental_supported_tools=[], apply_patch_tool_type=None, supports_search_tool=False)
         self.assertEqual(effective, expected)
-        self.assertEqual(len(effective['models']), 13)
+        self.assertEqual(len(effective['models']), CATALOG_MODEL_COUNT)
         actual = sha256(policy.directory / 'catalog.original.json')
         self.assertIn(actual, REGISTRATIONS)
         self.assertEqual(json.loads((policy.directory / 'override.json').read_bytes())['sourceRegistrationVersion'], REGISTRATIONS[actual])

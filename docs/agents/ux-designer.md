@@ -1,7 +1,7 @@
 # ux-designer — 用户体验设计经理
 
 - **状态：预留。历史分支的提前启用建议不取代AGENTS.md的启用条件，本次合并不派发此角色。**
-- **模型候选：** `gemini-3.8-flash`；启用时核实入口可用性和图像输入能力（见 `docs/MODEL_ROUTING.md` §7）。不看截图做界面评审等于盲审。
+- **模型候选：** 预留，启用时再定；现行低耗路由（`glm-5.3-flash` / `deepseek-v4-flash`）均未经图像输入核实，启用前必须确认入口支持图像输入（见 `docs/MODEL_ROUTING.md` §2）。不看截图做界面评审等于盲审。
 - **本阶段职责：** 审查 smoke 截图的可读性与文字口径（下列清单），结论写入 `docs/ux/UX-xxx.md`；不发起外观迭代（STRATEGY §5 外观冻结）。
 - **写入范围（启用后）：** `docs/ux/*`。界面代码仍由 `cpp-implementer` 实现。
 

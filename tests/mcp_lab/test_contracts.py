@@ -114,7 +114,7 @@ class ContractsTests(unittest.TestCase):
         value["models"]["audit"]["enabled"] = True
         self.reject(value, "campaign-1")
         value = campaign()
-        value["models"]["B"]["family"] = "GPT"
+        value["models"]["B"]["family"] = "GLM"
         self.reject(value, "campaign-1")
 
     def test_assessment_body_reject_jobid(self):

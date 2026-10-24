@@ -62,7 +62,7 @@ def definitions() -> JsonObject:
                      "missingReason": {"type": ["null", "string"], "minLength": 1}})
     policy = obj({"mode": {"const": "unlimited"}, "currencyLimit": NULL, "launchLimit": NULL,
                   "authorizationSource": TEXT, "authorizedAt": {"const": "2026-10-20"}, "scope": TEXT})
-    model = obj({"alias": TEXT, "family": {"enum": ["GPT", "DeepSeek"]}, "effort": {"const": "high"},
+    model = obj({"alias": TEXT, "family": {"enum": ["GLM", "DeepSeek"]}, "effort": {"const": "high"},
                  "adapter": {"enum": ["fixture", "codex-exec"]}, "routeReceiptId": {"anyOf": [UUID, NULL]}})
     artifact_ref = obj({"artifactId": UUID, "sha256": HASH})
     artifact = obj({**artifact_ref["properties"], "jobId": UUID, "attemptId": UUID, "kind": TEXT,

@@ -8,6 +8,7 @@ from pathlib import Path
 import h11
 
 from .contracts import canonical
+from .current_routes import CURRENT_ROUTES, ROLES
 from .errors import LabError
 from .files import seal, sha256
 from .guard_http import deadline_check, receive, send
@@ -57,8 +58,9 @@ def observe(directory: Path) -> None:
     catalog_path = codex_root / 'models.json'
     catalog = json.loads(catalog_path.read_bytes())
     models = catalog.get('models', []) if isinstance(catalog, dict) else catalog
+    targets = {CURRENT_ROUTES[role]['slug'] for role in ROLES}
     selected = [{key: item.get(key) for key in ('slug', 'tool_mode', 'experimental_supported_tools', 'default_reasoning_level')}
-                for item in models if item.get('slug') in {'gpt-6.1-sol', 'deepseek/deepseek-v4-pro'}]
+                for item in models if item.get('slug') in targets]
     seal(directory / 'original-metadata.json', canonical({'configuration': projection, 'listenerBefore': before,
         'listenerAfter': after, 'health': health_projection, 'healthStatus': 200, 'healthRequest': 'GET /healthz; no auth',
         'package': {key: package.get(key) for key in ('name', 'version', 'license')}, 'scriptSha256': sha256(script),

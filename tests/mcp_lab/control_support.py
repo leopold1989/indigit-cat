@@ -1,10 +1,14 @@
-def prelude():
+from tools.mcp_lab.current_routes import selected_model
+
+
+def prelude(model: str | None = None):
+    model = model or selected_model('A')
     return [{'type': 'codex.rate_limits', 'plan_type': 'plus',
         'rate_limits': {'allowed': True, 'limit_reached': False, 'primary': {'used_percent': 0,
             'window_minutes': 300, 'reset_after_seconds': 10, 'reset_at': 10}, 'secondary': None},
         'code_review_rate_limits': None, 'additional_rate_limits': None,
         'credits': {'has_credits': False, 'unlimited': False, 'balance': '0'}, 'promo': None},
-        {'type': 'codex.response.metadata', 'headers': {'openai-model': 'gpt-6.1-sol',
+        {'type': 'codex.response.metadata', 'headers': {'openai-model': model,
             'x-request-id': 'fake-upstream-request-id', 'x-codex-turn-state': 'fake-turn-state'}}]
 
 

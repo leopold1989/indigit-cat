@@ -7,6 +7,7 @@ from pathlib import Path
 from support import prepared
 from tools.mcp_lab.candidate import ROOT
 from tools.mcp_lab.contracts import canonical
+from tools.mcp_lab.current_routes import slug as route_slug
 from tools.mcp_lab.examples_build import scenario
 from tools.mcp_lab.files import seal
 from tools.mcp_lab.guard_evidence import freeze_inputs
@@ -90,7 +91,7 @@ class GuardNativeTests(unittest.TestCase):
         self.assertEqual(result['nativeToolEvents'], [])
         self.assertEqual(result['transport']['firstHopDispatches'], 1)
         self.assertEqual(result['transport']['encodedRawSha256'], result['transport']['releasedSha256'])
-        self.assertEqual(result['transport']['outbound']['model'], 'deepseek/deepseek-v4-pro' if stage == 'challenge' else 'gpt-6.1-sol')
+        self.assertEqual(result['transport']['outbound']['model'], route_slug('B' if stage == 'challenge' else 'A'))
 
     def test_guard_fixed_native_shell_never_reaches_dispatcher(self):
         self.attack('shell')

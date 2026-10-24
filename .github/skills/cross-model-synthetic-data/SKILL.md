@@ -1,8 +1,8 @@
 ---
 name: cross-model-synthetic-data
 description: |-
-  Use when the user asks to generate simulated or missing vehicle data by running multiple models (gpt-6.1-sol, deepseek-v4-flash, deepseek-v4-pro, optionally opus 5.5) as independent estimators plus one adversarial cross-checker. Produces clearly-labelled assumed/estimated values with ranges and sensitivity. Never promotes generated data to measured/official_spec, never uses it for scientific acceptance, and keeps missing values as 缺失.
-  中文：用于用户要求用多个模型（gpt-6.1-sol、deepseek-v4-flash、deepseek-v4-pro，可选 opus 5.5）交叉生成或估计车辆仿真缺失数据。三个模型各自独立估计，再由一个对抗复核模型做分歧分析与区间聚合；结果只能标 assumed/estimated 并带区间，绝不升级为 measured/official_spec，绝不用于科学验收，缺失仍写缺失。触发词：多模型生成、交叉生成、模拟数据、假设数据、缺失数据估计、三模型、合成数据。
+  Use when the user asks to generate simulated or missing vehicle data by running independent estimator models (currently opencode-go/glm-5.3-flash as A and deepseek/deepseek-v4-flash as B) plus a reserved third adversarial cross-checker. Produces clearly-labelled assumed/estimated values with ranges and sensitivity. Never promotes generated data to measured/official_spec, never uses it for scientific acceptance, keeps missing values as 缺失, and marks the aggregate step 未经独立复核 while the third audit model stays disabled.
+  中文：用于用户要求用多个模型（现行 A=glm-5.3-flash、B=deepseek-v4-flash，第三审计模型预留禁用）交叉生成或估计车辆仿真缺失数据。两个模型各自独立估计，第三审计模型启用后再做分歧分析与区间聚合；结果只能标 assumed/estimated 并带区间，绝不升级为 measured/official_spec，绝不用于科学验收，缺失仍写缺失，聚合结论在 GPT 复核前标“未经独立复核”。触发词：多模型生成、交叉生成、模拟数据、假设数据、缺失数据估计、多模型、合成数据。
 metadata:
   unit-system: SI
   status: active
@@ -26,26 +26,27 @@ Purpose: 为拿不到真实数据的量生成「有来源等级 + 有区间」�
 - 来源等级与验证状态分开记录；任何操作都不升级来源等级。
 - 引用本 skill 时必须同时遵守 `parameter-calibration` 和 `uncertainty-propagation` skill。
 
-## 3. 三模型分工
+## 3. 模型分工（现行）
 
-| 模型 | 角色 | 交付物 |
-|---|---|---|
-| gpt-6.1-sol | 独立估计者 A（工程第一性原理 + 公开规格/文献） | 方法 A、中心值、区间、依据 |
-| deepseek-v4-flash | 独立估计者 B（替代经验/统计/回归/量纲缩放路线） | 方法 B、中心值、区间、依据 |
-| deepseek-v4-pro | 对抗复核 + 区间聚合（只读 A/B） | 一致性判定、分歧根因、最终卡 |
-| opus 5.5（后续可选） | 高努力集成复核 | 复核 A/B/C，冻结最终区间与置信 |
+| 角色 | 模型 | 状态 | 交付物 |
+|---|---|---|---|
+| 独立估计者 A | `opencode-go/glm-5.3-flash`（high） | 启用 | 方法 A、中心值、区间、依据 |
+| 独立估计者 B | `deepseek/deepseek-v4-flash`（high） | 启用 | 方法 B、中心值、区间、依据 |
+| 对抗复核 + 区间聚合（C） | 第三审计模型 | **预留 / 禁用** | 启用后输出：一致性判定、分歧根因、最终卡 |
+
+GPT 家族当前额度不可用，`deepseek-v4-pro` 已按用户决定停用：两者禁止派发、路由或静默回退。第三审计模型在启用前不得派发；此期间 A/B 的输出只能作为“未经独立复核”的双模型估计使用，聚合区间写为两模型并集并显式标注“未做第三方对抗复核”。
 
 ## 4. 流程
 
 1. 冻结要估的量：名称、SI 单位、口径、适用工况、能否取得真实参考（先登记已有 `official_spec`/`measured`）。
 2. A、B 各自独立估计，互不见对方结果，也不见 C 的结论。
-3. C 只读 A/B 两份 JSON：判定一致/分歧，找出根因，合成区间（一致→交叠或加权；分歧→取并集并标「低置信」）。
+3. 第三方对抗复核（C）只读 A/B 两份 JSON：判定一致/分歧，找出根因，合成区间（一致→交叠或加权；分歧→取并集并标「低置信」）。C 未启用时，区间取 A/B 并集并标「低置信 / 未经独立复核」。
 4. 输出 provenance card（见 §5）。
 5. 用 `uncertainty-propagation` skill 做敏感性（RSS / 蒙特卡洛 / 角点枚举）。
 
 ## 5. 输出卡格式
 
-每张卡必填：`quantity, unit, provenanceClass(assumed|estimated), methodA, methodB, center, range[lo,hi], crossModelAgreement(high|medium|low|disagree), sensitivity, purpose(display|dev|prior|robustness only), sourceBasis, date, notFor(validation)`。
+每张卡必填：`quantity, unit, provenanceClass(assumed|estimated), methodA, methodB, center, range[lo,hi], crossModelAgreement(high|medium|low|disagree), sensitivity, purpose(display|dev|prior|robustness only), sourceBasis, date, notFor(validation)`。第三审计模型未启用时，`crossModelAgreement` 最高只能填 `low`，并在卡上写明“未经独立复核 / 待 GPT 复核”。
 
 ## 6. 可直接复制的各模型提示词
 

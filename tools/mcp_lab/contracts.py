@@ -182,6 +182,6 @@ def parse(raw: bytes, kind: str, *, catalog: SourceCatalog | None = None, input_
         if data["executionStatus"] == "succeeded" and (data["recordingStatus"] != "complete" or data["error"] is not None):
             raise LabError("schema_invalid", "success requires complete recording without error")
     if kind == "campaign-1":
-        if data["models"]["A"]["family"] != "GPT" or data["models"]["B"]["family"] != "DeepSeek":
+        if data["models"]["A"]["family"] != "GLM" or data["models"]["B"]["family"] != "DeepSeek":
             raise LabError("schema_invalid", "role model families mismatch")
     return Document(kind, canonical(data), hashlib.sha256(raw).hexdigest(), catalog.sha256 if catalog else None)

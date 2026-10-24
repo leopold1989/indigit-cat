@@ -1,7 +1,7 @@
 ---
 name: simulation-reviewer
 description: 独立复核仿真改动的 C++ 正确性与科学有效性；只报告问题，不修代码。
-model: deepseek-v4-pro
+model: deepseek-v4-flash
 modelPolicy: required
 reasoningEffort: high
 tools: ["read", "search", "web"]

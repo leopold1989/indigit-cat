@@ -7,8 +7,8 @@
 
 ## 1. 现状（已经有的部分）
 
-- `.github/agents/simulation-reviewer.agent.md`：`model: kimi-k3`，只读、`reasoningEffort: high`。
-  实现角色 `cpp-implementer` 用 `gpt-6.1-sol`。**跨模型家族复核已配置好**。
+- `.github/agents/simulation-reviewer.agent.md`：`model: deepseek-v4-flash`，只读、`reasoningEffort: high`。
+  实现角色 `cpp-implementer` 用 `glm-5.3-flash`（2026-10-24 起，GPT 家族额度不可用、`deepseek-v4-pro` 已停用）。**跨模型家族复核已配置好**：把关与实现分属 GLM/DeepSeek 两族。
 - `.github/copilot-instructions.md`：项目契约 + 原生角色路由。
 - 角色不会"自己启动"：原生 Copilot CLI **没有任务结束钩子**，复核必须被**显式派发**。
 
@@ -56,9 +56,9 @@ description: 对当前改动做独立跨模型复核
 
 ```powershell
 # run-task.ps1 —— 全自动 maker-checker
-copilot --agent cpp-implementer --model gpt-6.1-sol --reasoning-effort high -p $Task
+copilot --agent cpp-implementer --model glm-5.3-flash --reasoning-effort high -p $Task
 $diff = git --no-pager diff
-copilot --agent simulation-reviewer --model kimi-k3 --reasoning-effort high -p "复核以下改动：`n$diff" > review.md
+copilot --agent simulation-reviewer --model deepseek-v4-flash --reasoning-effort high -p "复核以下改动：`n$diff" > review.md
 # 若 review.md 含高置信问题，则阻断合并 / 重新进入实现
 ```
 
@@ -96,3 +96,9 @@ permission:
 2. 加 `review.prompt.md`（方案二）便于一键复核。
 3. 需要强保证时再加 CI 包装（方案三）。
 4. 关键结论仍以解析测试/收敛/实测数据为准；跨模型一致**不**等于科学验证。
+
+## 7. 现行独立性与复核限制（2026-10-24）
+
+- 把关 1（`simulation-reviewer`）与把关 2（`twin-validation-pm`）当前同为 `deepseek/deepseek-v4-flash` high，**两关同族**。设计与实现链为 `opencode-go/glm-5.3-flash` high，与两关分属不同家族。
+- GPT 家族当前额度不可用，`deepseek-v4-pro` 已按用户决定停用；两者禁止派发、路由或静默回退。第三审计模型保持 `disabled / reserved`。
+- 因此复核记录必须写明“两关同族”与“待 GPT 复核 / 未经独立复核”，不得宣称两关彼此独立，也不得据模型一致、CTest 或截图宣称科学验收。

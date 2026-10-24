@@ -3,6 +3,7 @@ from pathlib import Path
 from collections.abc import Callable
 
 from .contracts import canonical
+from .current_routes import family as route_family, provider as route_provider
 from .errors import LabError
 from .files import seal, sha256
 from .guard_catalog import CatalogPolicy, verify
@@ -82,9 +83,9 @@ class RouteCollector:
             raise LabError('identity_unknown', 'registered route collector has no accepted response')
         _, fixed = fixed_cli()
         scope = self.scope
-        return RouteReceipt(uid(), self.call_id, fixed['sha256'], fixed['versionOutput'], 'openai',
+        return RouteReceipt(uid(), self.call_id, fixed['sha256'], fixed['versionOutput'], route_provider(self.role),
             self.outbound['model'], scope['selectedModel'], scope['returnedModel'],
-            {'A': 'GPT', 'B': 'DeepSeek'}[self.role], 'high', scope['effectiveEffort'],
+            route_family(self.role), 'high', scope['effectiveEffort'],
             (scope['requestId'],), sha256(events), self.row_hash,
             digest(canonical({'root': [], 'nested': [], 'total': 0})), self.config_hash, utc(),
             'registered-original-gateway-canonical-1')

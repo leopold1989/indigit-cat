@@ -1,7 +1,7 @@
 ---
 name: physics-architect
 description: 只读的车辆动力学、多体/CFD 耦合、能量核算、数值收敛与科学模型设计专家。
-model: gpt-6.1-sol
+model: glm-5.3-flash
 modelPolicy: required
 reasoningEffort: high
 tools: ["read", "search", "web"]

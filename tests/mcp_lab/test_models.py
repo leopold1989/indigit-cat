@@ -97,8 +97,8 @@ class ModelContractTests(unittest.TestCase):
     def test_model_body_and_loopback_identity_are_not_trusted_routes(self):
         for source in ('assistant-body', 'fixture', 'loopback'):
             with self.subTest(source=source), self.assertRaises(LabError):
-                verify_route({'source': source, 'selectedModel': 'gpt-6.1-sol',
-                              'returnedModel': 'gpt-6.1-sol', 'family': 'GPT',
+                verify_route({'source': source, 'selectedModel': 'opencode-go/glm-5.3-flash',
+                              'returnedModel': 'glm-5.3-flash', 'family': 'GLM',
                               'effectiveEffort': 'high', 'tools': []})
 
 
@@ -324,10 +324,10 @@ class ModelRetryAndAliasTests(unittest.TestCase):
         self.assertEqual(result['native']['activeAfterCleanup'],0)
 
     @requires(CODEX_CLI)
-    def test_fixture_deepseek_alias_reaches_only_loopback_without_identity_promotion(self):
+    def test_fixture_deepseek_flash_alias_reaches_only_loopback_without_identity_promotion(self):
         from model_probe_support import probe
         root,store,campaign_id=prepared(self)
-        alias='deepseek/deepseek-v4-pro'
+        alias='deepseek/deepseek-v4-flash'
         result=probe(store,campaign_id,root,'deepseek-alias',alias=alias,role='B')
         self.assertEqual(result['requests'][0]['configuredModel'],alias)
         self.assertEqual(result['requests'][0]['requestedReasoning']['effort'],'high')

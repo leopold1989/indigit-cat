@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import LabError
+from .current_routes import ROLES, provider as role_provider, selected_model
 from .files import sha256
 from .guard_identity import listener, tcp_rows
 from .json_types import JsonObject
@@ -19,15 +20,14 @@ def route_projection() -> JsonObject:
     config = json.loads((Path.home() / '.opencodex/config.json').read_bytes())
     providers = config['providers']
     result = {}
-    for name in ('openai', 'deepseek'):
+    for name in ('opencode-go', 'deepseek'):
         provider = providers[name]
         result[name] = {key: provider.get(key) for key in ('adapter', 'authMode', 'baseUrl', 'responsesPath')}
-    result['deepseek']['modelAlias'] = providers['deepseek'].get('modelAliases', {}).get('deepseek-v4-pro')
     del providers, config
-    expected = {'openai': {'adapter': 'openai-responses', 'authMode': 'forward',
-        'baseUrl': 'https://chatgpt.com/backend-api/codex', 'responsesPath': None},
+    expected = {'opencode-go': {'adapter': 'openai-chat', 'authMode': 'key',
+        'baseUrl': 'https://opencode.ai/zen/go/v1', 'responsesPath': None},
         'deepseek': {'adapter': 'openai-responses', 'authMode': 'key', 'baseUrl': 'https://api.deepseek.com',
-        'responsesPath': '/responses', 'modelAlias': 'ds-pro'}}
+        'responsesPath': '/responses'}}
     if result != expected:
         raise LabError('identity_mismatch', 'registered non-secret gateway route changed')
     return result
@@ -78,10 +78,17 @@ class GatewayRegistration:
             raise LabError('identity_mismatch', 'original gateway route registration changed')
 
     def selected_model(self, role: str) -> str:
-        return {'A': 'gpt-6.1-sol', 'B': self.routes['deepseek']['modelAlias']}[role]
+        if role not in ROLES:
+            raise LabError('identity_unknown', 'unregistered live role')
+        return selected_model(role)
 
     def projection(self) -> JsonObject:
-        return {'providerId': 'openai', 'firstHop': 'http://127.0.0.1:10100/v1',
+        # The CLI's first hop is the registered local gateway on the openai
+        # compatible interface.  That is not the identity of the model that
+        # finally answers: each role has its own upstream provider, and the
+        # two must never be conflated in a receipt or a projection.
+        return {'firstHopProviderId': 'openai', 'firstHop': 'http://127.0.0.1:10100/v1',
+                'roleProviders': {role: role_provider(role) for role in ROLES},
                 'listener': self.identity, 'packageRoot': str(self.package_root),
                 'sourceHashes': dict(self.source_hashes), 'canonicalUsagePath': str(self.usage_path),
                 'canonicalUsageContentsRead': False, 'gatewayOwnedByTask': False, 'routes': self.routes}

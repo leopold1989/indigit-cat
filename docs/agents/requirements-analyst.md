@@ -1,7 +1,7 @@
 # requirements-analyst — 产品需求分析经理
 
 - **层级：** 产品层，常驻。
-- **模型：** `grok-4.7`（high），原生 profile 为 `.github/agents/requirements-analyst.agent.md`。2026-10-13 目录仍无 Opus，所有者已授权替代；当前模型与实现者（GPT 家族）不同家族。见 `docs/MODEL_ROUTING.md` §7–§8。
+- **模型：** `opencode-go/glm-5.3-flash`（high），原生 profile 为 `.github/agents/requirements-analyst.agent.md`。2026-10-24 起 GPT 家族不可用、`deepseek-v4-pro` 已停用；本角色与实现者同属 GLM 家族。见 `docs/MODEL_ROUTING.md` §2、§4。
 - **写入范围：** `docs/requirements/*`、`docs/requirements/prd-revision-drafts/*`。其他文件只读。
 
 ## 职责
