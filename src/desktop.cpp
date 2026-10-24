@@ -659,6 +659,7 @@ class CfdJobPanel final : public QWidget {
     QString environmentText() const { return environment_->text(); }
     vehicle::desktop::CfdJobClient* client() const { return client_; }
     QString jobPath() const { return jobFile_; }
+    quint64 lastRequestId() const { return lastRequestId_; }
     bool selectJobFile(const QString& path, QString* error = nullptr) {
         const auto fail = [error](const QString& message) {
             if (error)
@@ -698,6 +699,7 @@ class CfdJobPanel final : public QWidget {
         }
         QString error;
         const auto id = client_->request(action, &error);
+        lastRequestId_ = id;
         if (id == 0) {
             log_->appendPlainText(QStringLiteral("%1 请求被拒绝：%2").arg(cfdActionText(action), error));
             return 0;
@@ -762,6 +764,7 @@ class CfdJobPanel final : public QWidget {
     CfdJobPanelSetup setup_;
     vehicle::desktop::CfdJobClient* client_ = nullptr;
     QString jobFile_;
+    quint64 lastRequestId_ = 0;
     QLineEdit* jobPath_ = nullptr;
     QLabel* identity_ = nullptr;
     QLabel* environment_ = nullptr;
@@ -2455,6 +2458,9 @@ class MainWindow : public QMainWindow {
                 check(waitFor([capture, preflightBefore] { return capture->actions.size() > preflightBefore; }, 40000),
                       "preflight button reply delivered");
                 const auto preflight = capture->actions.last().toObject();
+                check(panel->lastRequestId() != 0 &&
+                          preflight.value("requestId").toInteger() == qint64(panel->lastRequestId()),
+                      "button reply equals the request id returned by request()");
                 check(preflight.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
                       "preflight report outcome");
                 check(preflight.value("exit").toInt() == 3 &&
