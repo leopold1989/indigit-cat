@@ -1,0 +1,1325 @@
+{
+  "audit_kind": "current-candidate-full-joint-CFD-dependency-audit",
+  "fixture_only": false,
+  "candidate": {
+    "sourceRoot": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车",
+    "branch": "codex/cfd-design-20261024",
+    "observedHead": "2842140f7c8d0fc822de2ebe00d3343b66458b02",
+    "sourceReceipt": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source-receipts.json",
+    "sidecarNotUsedAsQA": true
+  },
+  "ports": {
+    "F_B": {
+      "unit": "N",
+      "definition": "Air-on-declared-sprung-body force [Fx,Fy,Fz] in right-handed B x-forward/y-left/z-up; six-wrench source owns each physical surface once.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section2-and7"
+      },
+      "producer": {
+        "required": "mapped-stage-provider",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "joint RHS JQ^T R_WB F_B",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "F_B-full-stage"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "M_Q_B": {
+      "unit": "N*m",
+      "definition": "Air-on-body moment [Mx,My,Mz] in B about fixed sprung-body Q, not a total-CG moment; use Q directly or one Q-to-S transfer.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section2-and7"
+      },
+      "producer": {
+        "required": "mapped-stage-provider",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "joint RHS BOmega^T R_WB M_Q_B",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "M_Q_B-full-stage"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "referencePointBodyFromO_m": {
+      "unit": "m",
+      "definition": "Constant Q coordinates relative to geometry datum O, solidly attached to sprung body. Never reinterpret legacy point-from-CG as this O-based point.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section2.1-and7.1"
+      },
+      "producer": {
+        "required": "frozen geometry/map definition",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "joint stage Q kinematics and mapped provider",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "body-fixed-Q-from-O"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "alpha": {
+      "unit": "rad",
+      "definition": "Aero alpha=atan2(uQ_B.z,hypot(uQ_B.x,uQ_B.y)), uQ_B=R_WB^T(vQ_W-wQ_W); preserve vertical component, U=0 has no defined angle. Not tire slip angle.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section2.1-and6"
+      },
+      "producer": {
+        "required": "same-stage Q relative-wind evaluator",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "mapped provider fixed/active alpha domain check",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "alpha-and-relative-wind-at-Q"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "v_Q": {
+      "unit": "m/s",
+      "definition": "World-frame instantaneous inertial velocity of fixed body point Q at the same joint RHS stage; vQ=vS+Omega_W cross(xQ-xS). Relative air velocity is separate.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section7.1"
+      },
+      "producer": {
+        "required": "full joint geometry velocity Jacobian",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "mapped relative wind and Pbody=F_W dot vQ_W+MQ_W dot Omega_W",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "v_Q-and-OmegaBody-kinematics"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "OmegaBody": {
+      "unit": "rad/s",
+      "definition": "Angular velocity of sprung body expressed in W for the world-frame power port. Name denotes moving body, not a switch of expression frame; rotate explicitly when B representation is needed.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section7.1"
+      },
+      "producer": {
+        "required": "same full-stage angular velocity Jacobian",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "joint generalized-force and aero power/rotation-domain evaluation",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "v_Q-and-OmegaBody-kinematics"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "wheel_normal_loads": {
+      "unit": "N",
+      "definition": "Same-stage solved state/contact/suspension normal loads [FL,FR,RL,RR]; not arbitrary prescribed supports and not a second distributed aerodynamic downforce.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section7.1;DES-037.md"
+      },
+      "producer": {
+        "required": "full joint suspension/contact stage",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "same-stage stateless wheel contact and immutable output",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "wheel-normal-loads-joint-feedback"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    },
+    "accepted_journal": {
+      "unit": "accepted_steps",
+      "definition": "Owned sequence of complete accepted joint public-step records, bound to configuration/map/evidence/run/stage/time. Reject/failure/cancel rolls back state, integrals and journal atomically; caller test vectors/legacy snapshots are not this port.",
+      "definition_ref": {
+        "path": "docs/design/DES-036.md",
+        "sections": "section7.3;REQ-038.12/.13"
+      },
+      "producer": {
+        "required": "single shared joint solver/application acceptance boundary",
+        "qualified_current_candidate": false
+      },
+      "consumer": {
+        "required": "CLI/Qt frozen recording/replay and scientific evidence audit",
+        "qualified_current_candidate": false
+      },
+      "dependency_ids": [
+        "accepted-journal-and-atomic-rollback"
+      ],
+      "status": "missing_qualified_full_joint_production_port"
+    }
+  },
+  "dependencies": [
+    {
+      "id": "DES-038-joint-contract-and-owner-handoff",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\docs\\requirements\\REQ-038.md",
+          "scope": "candidate",
+          "sha256": "d3d0ed8998d4eb12175d61dd328bdda970a9d30952c68dbafae9ece70b9cbdc5",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--docs--requirements--REQ-038.md.txt",
+          "ranges": [
+            [
+              133,
+              153
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\docs\\design\\DES-037.md",
+          "scope": "candidate",
+          "sha256": "657281ac136618ad6a5d2804362fa41d42252a21035260135ea3e518682b4cb3",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--docs--design--DES-037.md.txt",
+          "ranges": [
+            [
+              1,
+              24
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\docs\\design\\DES-038.md",
+          "scope": "upstream",
+          "sha256": "b347131e031e84913674f2564a489593170732732de33fc6e179a6f8a6087898",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--docs--design--DES-038.md.txt",
+          "ranges": [
+            [
+              1,
+              32
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\docs\\reviews\\REV-072.md",
+          "scope": "upstream",
+          "sha256": "bd20c3118ba086adc0d84087c3fbbf9d192c2a8e80f3c0632c1629f8329375be",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--docs--reviews--REV-072.md.txt",
+          "ranges": [
+            [
+              1,
+              18
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\docs\\design\\DES-038.md"
+      ],
+      "why_unavailable": "Candidate DES-038 is absent. REQ038 reserves general assembly/joint design; upstream untracked DES-038 is task12 exact-derivative optimization and REV072 addresses that optimization only. Number/purpose collision; ownership/handoff unknown.",
+      "restore_requires": [
+        "Coordinator and original physics-architect owner resolve numbering/purpose and exact sole-writer claim without this task editing or renumbering upstream files.",
+        "Hand off a reviewed joint heave/roll/pitch/contact/CG/inertia/stage/wind/full-power/rollback/journal contract applicable to REQ038 and DES036; land approved dependencies in this candidate."
+      ],
+      "owner": {
+        "required_role": "physics-architect/coordinator",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "joint-stage-heave-roll-pitch",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+          "scope": "candidate",
+          "sha256": "77732d41f3af40d84dee188dceebbd2929b8ead60ac371d169f819b37af4265d",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_dynamics.hpp.txt",
+          "ranges": [
+            [
+              76,
+              86
+            ],
+            [
+              124,
+              177
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\tests\\component_suspension_tests.cpp",
+          "scope": "candidate",
+          "sha256": "abdcc0c42bf21800041c7758019237e5e5efa7ca43287bb03363bc9907ee21df",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--tests--component_suspension_tests.cpp.txt",
+          "ranges": [
+            [
+              1,
+              34
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt",
+          "scope": "candidate",
+          "sha256": "a0438669ab87f0c3ca2008e4dcfdabe4c247b4a44a9fc44867bdc4487d31325e",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--CMakeLists.txt.txt",
+          "ranges": [
+            [
+              15,
+              20
+            ],
+            [
+              165,
+              186
+            ],
+            [
+              246,
+              255
+            ],
+            [
+              320,
+              342
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\src\\component_suspension.cpp",
+          "scope": "upstream",
+          "sha256": "b32864362c2720460f806ab33be2ce491641dfceb6e525ef91b4c2af900fc954",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--src--component_suspension.cpp.txt",
+          "ranges": [
+            [
+              829,
+              847
+            ],
+            [
+              1550,
+              1570
+            ],
+            [
+              1680,
+              1695
+            ],
+            [
+              1740,
+              1750
+            ],
+            [
+              1950,
+              1965
+            ],
+            [
+              2003,
+              2015
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Candidate FourWheelPlanar has19 states and verticalDynamics=false. Candidate suspension tests are independent oracle only with no vehicle_core link. Upstream FullState has38 states/14q and full stage but source/header are untracked, not a handed-off candidate implementation.",
+      "restore_requires": [
+        "Review and land the complete mechanical implementation, CMake integration and affected production-linked test evidence under the original owner.",
+        "Verify same-stage attitude, four-wheel contacts and load feedback through the actual shared application consumer."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "mapped-stage-provider",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\docs\\design\\DES-036.md",
+          "scope": "candidate",
+          "sha256": "3014634f62dc7a0097a7bbdb33583b110e7ea2cb1b8d029e436425393b609ea4",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--docs--design--DES-036.md.txt",
+          "ranges": [
+            [
+              178,
+              215
+            ],
+            [
+              216,
+              238
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+          "scope": "candidate",
+          "sha256": "77732d41f3af40d84dee188dceebbd2929b8ead60ac371d169f819b37af4265d",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_dynamics.hpp.txt",
+          "ranges": [
+            [
+              76,
+              86
+            ],
+            [
+              124,
+              177
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "commandReceipt": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\commands\\candidate-required-symbols.json",
+          "observable": "rg exit1, no provider/named-port matches in include/src/adapters/tests"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp"
+      ],
+      "why_unavailable": "ComponentAeroStageProvider/MappedComponentAeroStageProvider have no candidate production declaration/definition/caller; DES036 is a contract only. Upstream has PrescribedBodyFixedWrench, not mapped relative-wind/alpha consumption.",
+      "restore_requires": [
+        "Implement and review the single DES036 pure ComponentAeroStageProvider against approved contracts, with alpha/domain and map/evidence identity checks.",
+        "Wire the actual full joint RHS through the shared application; show source caller and production tests; do not add a second planar/prototype map consumer."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "F_B-full-stage",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\aero.hpp",
+          "scope": "candidate",
+          "sha256": "0a654accaa5a8b59344288b17325104b327561eb26803718ecee119714ffc83c",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--aero.hpp.txt",
+          "ranges": [
+            [
+              1,
+              12
+            ],
+            [
+              35,
+              77
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\aero.cpp",
+          "scope": "candidate",
+          "sha256": "2b177e7f092a40e4290b7e78d3f6aa81a3336c5f3876bbab4deff7dbedc7d255",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--aero.cpp.txt",
+          "ranges": [
+            [
+              78,
+              102
+            ],
+            [
+              121,
+              133
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+          "scope": "candidate",
+          "sha256": "77732d41f3af40d84dee188dceebbd2929b8ead60ac371d169f819b37af4265d",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_dynamics.hpp.txt",
+          "ranges": [
+            [
+              76,
+              86
+            ],
+            [
+              124,
+              177
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp",
+          "scope": "candidate",
+          "sha256": "900cdff20a6ebe811da2cd06f1d113468333b6ca526af37b951b84020f87f925",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--component_dynamics.cpp.txt",
+          "ranges": [
+            [
+              310,
+              360
+            ],
+            [
+              550,
+              610
+            ],
+            [
+              710,
+              775
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\tests\\aero_tests.cpp",
+          "scope": "candidate",
+          "sha256": "5d09edebd9f777acf91c7b5372c87257a81e7a3bb6fd399f7c19ececdc512ec4",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--tests--aero_tests.cpp.txt",
+          "ranges": [
+            [
+              110,
+              150
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Real candidate BodyWrench.forceN exists and prescribed AeroAtReference.forceB is consumed, but no qualified mapped full-joint stage producer/caller exists. Never infer full feedback from planar Fx/Fy or an isolated wrench fixture.",
+      "restore_requires": [
+        "Land mapped provider and joint stage; test independent nonzero Fx/Fy/Fz effects and unique surface ownership in production."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "M_Q_B-full-stage",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\aero.hpp",
+          "scope": "candidate",
+          "sha256": "0a654accaa5a8b59344288b17325104b327561eb26803718ecee119714ffc83c",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--aero.hpp.txt",
+          "ranges": [
+            [
+              1,
+              12
+            ],
+            [
+              35,
+              77
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp",
+          "scope": "candidate",
+          "sha256": "900cdff20a6ebe811da2cd06f1d113468333b6ca526af37b951b84020f87f925",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--component_dynamics.cpp.txt",
+          "ranges": [
+            [
+              310,
+              360
+            ],
+            [
+              550,
+              610
+            ],
+            [
+              710,
+              775
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\tests\\component_dynamics_tests.cpp",
+          "scope": "candidate",
+          "sha256": "4530b0e18e5b6cfd076ddafe1a245a2dc3df5188454a9d18a0f87f72a3e12735",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--tests--component_dynamics_tests.cpp.txt",
+          "ranges": [
+            [
+              410,
+              445
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Candidate map BodyWrench returns momentAtCgNm; planar prescribed momentAtPointBNm is transferred to G for yaw. No full-joint mapped moment-at-Q producer/consumer is present.",
+      "restore_requires": [
+        "Provide fixed-Q six-component moment and exactly one Q-to-S transfer/Jacobian assembly; test Mx/My/Mz and Q/S/G-slip power."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "body-fixed-Q-from-O",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\aero.hpp",
+          "scope": "candidate",
+          "sha256": "0a654accaa5a8b59344288b17325104b327561eb26803718ecee119714ffc83c",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--aero.hpp.txt",
+          "ranges": [
+            [
+              1,
+              12
+            ],
+            [
+              35,
+              77
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+          "scope": "candidate",
+          "sha256": "77732d41f3af40d84dee188dceebbd2929b8ead60ac371d169f819b37af4265d",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_dynamics.hpp.txt",
+          "ranges": [
+            [
+              76,
+              86
+            ],
+            [
+              124,
+              177
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Legacy AeroMap point is explicitly relative to static CG, not fixed O. Candidate planar named point is input-only. Upstream PointMotion Q/pointBFromO_m is unlanded and has no mapped provider caller.",
+      "restore_requires": [
+        "Hand off O/S/G/Q geometry and same-stage kinematics; freeze referencePointBodyFromO_m and test reference transform without duplicate shift."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "alpha-and-relative-wind-at-Q",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\aero.hpp",
+          "scope": "candidate",
+          "sha256": "0a654accaa5a8b59344288b17325104b327561eb26803718ecee119714ffc83c",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--aero.hpp.txt",
+          "ranges": [
+            [
+              1,
+              12
+            ],
+            [
+              35,
+              77
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\wheel_contact.hpp",
+          "scope": "candidate",
+          "sha256": "dc0d7f671e98c0c1f9eb5b057ff5e092029b5b97c9bfe77a76a3dd9e59796bb1",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--wheel_contact.hpp.txt",
+          "ranges": [
+            [
+              100,
+              138
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\extended.cpp",
+          "scope": "candidate",
+          "sha256": "db42a4f54a21dd30a0b0e1418c0e19b4406f3d8561ac73fb4cc7fe98c130b186",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--extended.cpp.txt",
+          "ranges": [
+            [
+              880,
+              915
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\src\\component_suspension.cpp",
+          "scope": "upstream",
+          "sha256": "b32864362c2720460f806ab33be2ce491641dfceb6e525ef91b4c2af900fc954",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--src--component_suspension.cpp.txt",
+          "ranges": [
+            [
+              829,
+              847
+            ],
+            [
+              1550,
+              1570
+            ],
+            [
+              1680,
+              1695
+            ],
+            [
+              1740,
+              1750
+            ],
+            [
+              1950,
+              1965
+            ],
+            [
+              2003,
+              2015
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "commandReceipt": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\commands\\upstream-provider-wind-test-references.json",
+          "observable": "wind declaration/validation and prescribed inputs visible, no mapped producer/test chain"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\aero.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\aero.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp"
+      ],
+      "why_unavailable": "Candidate aero Query has no alpha; tire alphaPublicRad is a different slip angle. Extended computes only planar relativeX/Y and beta. Upstream uniformWindWorldMps is declared/canonicalized but the sampled prescribed force path does not consume it; no aero alpha exists.",
+      "restore_requires": [
+        "Use uQ_B=R_WB^T(vQ_W-wQ_W), U/beta/alpha with explicit vertical-wind and rate domain checks at current full stage.",
+        "Land mapped caller and targeted production tests for supported alpha and unsupported vertical/rate/wind; no silently zeroing uz."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "v_Q-and-OmegaBody-kinematics",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+          "scope": "candidate",
+          "sha256": "77732d41f3af40d84dee188dceebbd2929b8ead60ac371d169f819b37af4265d",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_dynamics.hpp.txt",
+          "ranges": [
+            [
+              76,
+              86
+            ],
+            [
+              124,
+              177
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\src\\component_suspension.cpp",
+          "scope": "upstream",
+          "sha256": "b32864362c2720460f806ab33be2ce491641dfceb6e525ef91b4c2af900fc954",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--src--component_suspension.cpp.txt",
+          "ranges": [
+            [
+              829,
+              847
+            ],
+            [
+              1550,
+              1570
+            ],
+            [
+              1680,
+              1695
+            ],
+            [
+              1740,
+              1750
+            ],
+            [
+              1950,
+              1965
+            ],
+            [
+              2003,
+              2015
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Candidate PlanarStage has no named full Q velocity/angular-velocity port. Upstream FullKinematics Q/world angular motion exists only in unlanded source, without mapped-aero production tests.",
+      "restore_requires": [
+        "Land and review full geometry velocity Jacobians including prescribed steering columns; export same-stage vQ/Omega/R and retain frame labels."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "wheel-normal-loads-joint-feedback",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\wheel_contact.hpp",
+          "scope": "candidate",
+          "sha256": "dc0d7f671e98c0c1f9eb5b057ff5e092029b5b97c9bfe77a76a3dd9e59796bb1",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--wheel_contact.hpp.txt",
+          "ranges": [
+            [
+              100,
+              138
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp",
+          "scope": "candidate",
+          "sha256": "900cdff20a6ebe811da2cd06f1d113468333b6ca526af37b951b84020f87f925",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--component_dynamics.cpp.txt",
+          "ranges": [
+            [
+              310,
+              360
+            ],
+            [
+              550,
+              610
+            ],
+            [
+              710,
+              775
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt",
+          "scope": "candidate",
+          "sha256": "a0438669ab87f0c3ca2008e4dcfdabe4c247b4a44a9fc44867bdc4487d31325e",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--CMakeLists.txt.txt",
+          "ranges": [
+            [
+              15,
+              20
+            ],
+            [
+              165,
+              186
+            ],
+            [
+              246,
+              255
+            ],
+            [
+              320,
+              342
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Candidate FourWheelContact is real production but normalLoadN is input_only/prescribed_reference_support. It is not a solved heave/roll/pitch/suspension load-feedback port. Upstream FullStage state_radial loads are unlanded.",
+      "restore_requires": [
+        "Land full suspension/contact stage and actual state-radial loads FL/FR/RL/RR; prove aero-induced attitude/load response without separate downforce allocation."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "CG-inertia-and-generalized-force-projection",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_vehicle.hpp",
+          "scope": "candidate",
+          "sha256": "fc68a0429b525f3e88fc36b899edb14231dede5c602d658eb5413e2b4896d312",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_vehicle.hpp.txt",
+          "ranges": [
+            [
+              145,
+              176
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp",
+          "scope": "candidate",
+          "sha256": "900cdff20a6ebe811da2cd06f1d113468333b6ca526af37b951b84020f87f925",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--component_dynamics.cpp.txt",
+          "ranges": [
+            [
+              310,
+              360
+            ],
+            [
+              550,
+              610
+            ],
+            [
+              710,
+              775
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Candidate ComponentVehicle mass/full locked inertia primitives are real, but planar solver uses yaw iz and fixed support. The current full joint mass/Jacobian/CG drift projection consumer is absent; upstream matrix source is unlanded.",
+      "restore_requires": [
+        "Hand off O/S/G geometry, inertia and complete mechanical M/J mapping; land production projection Qaero=JQ^T F+Bomega^T MQ and an independent power oracle."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "full-power-and-G-slip",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp",
+          "scope": "candidate",
+          "sha256": "900cdff20a6ebe811da2cd06f1d113468333b6ca526af37b951b84020f87f925",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--src--component_dynamics.cpp.txt",
+          "ranges": [
+            [
+              310,
+              360
+            ],
+            [
+              550,
+              610
+            ],
+            [
+              710,
+              775
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\tests\\component_dynamics_tests.cpp",
+          "scope": "candidate",
+          "sha256": "4530b0e18e5b6cfd076ddafe1a245a2dc3df5188454a9d18a0f87f72a3e12735",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--tests--component_dynamics_tests.cpp.txt",
+          "ranges": [
+            [
+              410,
+              445
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\src\\component_suspension.cpp",
+          "scope": "upstream",
+          "sha256": "b32864362c2720460f806ab33be2ce491641dfceb6e525ef91b4c2af900fc954",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--src--component_suspension.cpp.txt",
+          "ranges": [
+            [
+              829,
+              847
+            ],
+            [
+              1550,
+              1570
+            ],
+            [
+              1680,
+              1695
+            ],
+            [
+              1740,
+              1750
+            ],
+            [
+              1950,
+              1965
+            ],
+            [
+              2003,
+              2015
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\tests\\component_suspension_tests.cpp",
+          "scope": "upstream",
+          "sha256": "33ee8c6d3ab6bdf037773b599fa1c7fbf7a9bd7489c17ed30c18e8ffc5c4707a",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--tests--component_suspension_tests.cpp.txt",
+          "ranges": [
+            [
+              606,
+              616
+            ],
+            [
+              1056,
+              1086
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_suspension.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\CMakeLists.txt"
+      ],
+      "why_unavailable": "Candidate aero power is F dot(u,v,0)+MGz*r, a planar reduction. Upstream prescribed F dot vQ+MQ dot Omega exists but is unlanded, not a mapped provider, and its full test fixture disables aero.",
+      "restore_requires": [
+        "Land mapped full-body power and Q/S equivalence; preserve F dot vG_slip in G reporting and wind-power decomposition with no double ledger entry."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    },
+    {
+      "id": "accepted-journal-and-atomic-rollback",
+      "available": false,
+      "evidence": [
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\dynamic_application.hpp",
+          "scope": "candidate",
+          "sha256": "fa9f3406d5f90ba2eab9adb39304f879679e51ecc3105d13a3ee79d9ca3ef7b9",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--dynamic_application.hpp.txt",
+          "ranges": [
+            [
+              1,
+              25
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\dynamic_recording.hpp",
+          "scope": "candidate",
+          "sha256": "2c18df7a51ee3d762fa18026ae4bcedaba787d3986a6b95f3aca146eec657754",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--dynamic_recording.hpp.txt",
+          "ranges": [
+            [
+              28,
+              50
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+          "scope": "candidate",
+          "sha256": "77732d41f3af40d84dee188dceebbd2929b8ead60ac371d169f819b37af4265d",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\candidate--include--vehicle--component_dynamics.hpp.txt",
+          "ranges": [
+            [
+              76,
+              86
+            ],
+            [
+              124,
+              177
+            ]
+          ],
+          "qualification": "candidate adjacent/design/test evidence only"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\include\\vehicle\\component_suspension.hpp",
+          "scope": "upstream",
+          "sha256": "3c727e8ad3a282edfba9d52775d67292df8c17d2b715c3ec8e5cc50d348b421f",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--include--vehicle--component_suspension.hpp.txt",
+          "ranges": [
+            [
+              110,
+              128
+            ],
+            [
+              200,
+              284
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        },
+        {
+          "path": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\tests\\component_suspension_tests.cpp",
+          "scope": "upstream",
+          "sha256": "33ee8c6d3ab6bdf037773b599fa1c7fbf7a9bd7489c17ed30c18e8ffc5c4707a",
+          "capturedArtifact": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车\\.omo\\evidence\\cfd-integration-20261024\\a001\\task-5\\source\\upstream_unlanded_snapshot--tests--component_suspension_tests.cpp.txt",
+          "ranges": [
+            [
+              606,
+              616
+            ],
+            [
+              1056,
+              1086
+            ]
+          ],
+          "qualification": "unlanded moving source snapshot; no upstream QA performed"
+        }
+      ],
+      "production_paths": [],
+      "required_production_paths": [
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\component_dynamics.hpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\src\\component_dynamics.cpp",
+        "C:\\Users\\94720\\.codex\\worktrees\\cfd-design\\数字汽车\\include\\vehicle\\dynamic_application.hpp"
+      ],
+      "why_unavailable": "Candidate legacy journal stores ExtendedSnapshot only; PlanarAdvance returns final state/counters. Upstream FullAdvance also exposes final state/counters but no owned accepted-step journal; caller-created vector in tests is not a production accepted_journal.",
+      "restore_requires": [
+        "Implement reviewed full-joint accepted state/energy/map-identity journal in shared application, with public-step atomic commit and rejected-stage/failure/cancel rollback.",
+        "Provide production linked test evidence for late failure, unchanged accepted journal and CLI/Qt shared recording; no test-only vector substitute."
+      ],
+      "owner": {
+        "required_role": "cpp-implementer",
+        "specific_writer_claim": "unknown/not handed off to this candidate",
+        "upstream_worktree_observed": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车",
+        "upstream_files_not_owned_by_this_task": true,
+        "handoff_state": "no accepted landed full-joint CFD dependency handoff"
+      },
+      "readiness_scope": "required current-candidate full-joint CFD consumer; neighboring primitives do not qualify"
+    }
+  ],
+  "task13": "blocked",
+  "productionConsumerAvailable": false,
+  "DES038": {
+    "candidateExists": false,
+    "ownerClaimState": "unknown/no accepted joint-CFD handoff",
+    "numberCollision": true,
+    "observedUpstreamPath": "C:\\Users\\94720\\.codex\\worktrees\\component-dynamics-wave-b\\数字汽车\\docs\\design\\DES-038.md",
+    "observedPurpose": "untracked task12 exact-derivative optimization, not the reserved joint CFD contract",
+    "thisTaskRenamesClaimsOrEditsDES038": false
+  },
+  "limitations": {
+    "noBuildOrSolverOrUpstreamQA": true,
+    "noScienceAdmission": true,
+    "DES036Profile": "PROPOSED_UNFROZEN",
+    "provenanceEnums": [
+      "official_spec",
+      "measured",
+      "calibrated",
+      "estimated",
+      "assumed"
+    ],
+    "finalGates": "DSFlash/high same-family 两关同族／未经独立复核",
+    "thirdAuditor": "disabled/reserved",
+    "overallCleanup": "NotDone; no retry of task1 policy-blocked emptydir"
+  },
+  "engineeringConclusion": "Dependency audit may be reviewed as delivered while required production dependencies remain false; neither task13 nor full plan is complete."
+}
