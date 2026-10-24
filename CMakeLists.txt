@@ -418,6 +418,16 @@ if(BUILD_TESTING)
                 set_tests_properties(cfd.qt_job PROPERTIES DISABLED TRUE)
             endif()
         endif()
+        add_test(NAME cfd.qt_fields COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cfd-field-qa"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_field_view_test.cmake")
+        set_tests_properties(cfd.qt_fields PROPERTIES LABELS "native-qt;software-only" TIMEOUT 180)
+        if(WIN32)
+            set_tests_properties(cfd.qt_fields PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(cfd.qt_fields PROPERTIES DISABLED TRUE)
+        endif()
         add_executable(vehicle_desktop_workbench_tests tests/desktop_workbench_tests.cpp)
         target_include_directories(vehicle_desktop_workbench_tests PRIVATE src include)
         target_link_libraries(vehicle_desktop_workbench_tests PRIVATE Qt6::Widgets)

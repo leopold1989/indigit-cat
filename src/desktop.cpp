@@ -2595,6 +2595,116 @@ class MainWindow : public QMainWindow {
             QApplication::exit(exitCode);
         });
     }
+    void cfdFieldQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("CFD field QA requires a new output directory");
+        const auto fieldPath = qEnvironmentVariable("VEHICLE_CFD_QA_FIELD");
+        const auto invalidPath = qEnvironmentVariable("VEHICLE_CFD_QA_INVALID");
+        const auto loadsPath = qEnvironmentVariable("VEHICLE_CFD_QA_LOADS");
+        const bool fixture = qEnvironmentVariableIsSet("VEHICLE_CFD_QA_FIXTURE");
+        QTimer::singleShot(400, this, [this, directory, fieldPath, invalidPath, loadsPath, fixture] {
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"},
+                               {"solverRun", false}, {"wrenchApplied", false}, {"fixture", fixture},
+                               {"nativeSolverLaunches", 0}};
+            QJsonArray checks, samples, actions;
+            int exitCode = 0;
+            try {
+                const auto check = [&checks](bool ok, const QString& name) {
+                    checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                    if (!ok)
+                        throw std::runtime_error(name.toStdString());
+                };
+                check(!fieldPath.isEmpty(), "VEHICLE_CFD_QA_FIELD frozen surface path required");
+                scene_->importPressure(fieldPath);
+                const auto field = scene_->pressureField();
+                check(field != nullptr && !field->field.triangles.empty(), "frozen pressure surface loaded");
+                check(!field->sha256.isEmpty() && !field->fileName.isEmpty(), "surface file name/SHA256 present");
+                check(vehicle::pressure::matches(field->field, scene_->bodyProfile, false),
+                      "surface geometry matches the displayed shell");
+                check(field->field.provenance == "assumed" || field->field.provenance == "estimated" ||
+                          field->field.provenance == "calibrated" || field->field.provenance == "measured" ||
+                          field->field.provenance == "official_spec",
+                      "declared provenance known");
+                check(std::isfinite(field->field.triangles.front().pressurePa) &&
+                          field->result.minimumPa <= field->result.maximumPa,
+                      "finite ordered pressure range");
+                const auto scale = scene_->pressureScale();
+                check(scale.has_value(), "pressure color scale available");
+                const auto color = scene_->pressureFaceColor(0);
+                check(color.has_value(), "selected face painted");
+                scene_->setInspectionView(2);
+                samples.append(QJsonObject{{"kind", "surface"},
+                                           {"fileName", field->fileName},
+                                           {"sha256", field->sha256},
+                                           {"bodyId", QString::fromStdString(field->field.bodyId)},
+                                           {"geometryVersion", QString::fromStdString(field->field.geometryVersion)},
+                                           {"provenance", QString::fromStdString(field->field.provenance)},
+                                           {"faceCount", qint64(field->field.triangles.size())},
+                                           {"faceIndex", 0},
+                                           {"facePressurePa", field->field.triangles.front().pressurePa},
+                                           {"minimumPa", field->result.minimumPa},
+                                           {"maximumPa", field->result.maximumPa},
+                                           {"legendFraction", vehicle::pressure::colorFraction(
+                                                                 field->field.triangles.front().pressurePa, field->result)}});
+                actions.append(QJsonObject{{"action", "import_frozen_surface"}, {"mask", "partial_surface"},
+                                           {"appliedForce", false}});
+                if (!loadsPath.isEmpty()) {
+                    QFile loads(loadsPath);
+                    check(loads.open(QIODevice::ReadOnly), "frozen load history opens");
+                    const auto lines = QString::fromUtf8(loads.readAll()).split('\n', Qt::SkipEmptyParts);
+                    check(lines.size() >= 2, "load history has a header and rows");
+                    const auto header = lines.front().split(',');
+                    check(header.size() >= 2, "load history columns present");
+                    QJsonArray rows;
+                    for (const int index : {1, int(lines.size()) - 1}) {
+                        const auto cells = lines[index].split(',');
+                        check(cells.size() == header.size(), "load history row width matches header");
+                        QJsonArray row;
+                        for (const auto& cell : cells) {
+                            bool ok = false;
+                            const double value = cell.toDouble(&ok);
+                            check(ok && std::isfinite(value), "load history numeric finite values");
+                            row.append(value);
+                        }
+                        rows.append(row);
+                    }
+                    check(!rows.isEmpty(), "load history sampled");
+                    samples.append(QJsonObject{{"kind", "loadHistory"}, {"path", loadsPath},
+                                               {"columns", QJsonArray::fromStringList(header)},
+                                               {"firstRow", rows.first()}, {"lastRow", rows.last()}});
+                    actions.append(QJsonObject{{"action", "inspect_load_history"}, {"appliedForce", false}});
+                } else {
+                    report["loadHistory"] = "NOT-RUN";
+                }
+                if (!invalidPath.isEmpty()) {
+                    scene_->importPressure(invalidPath);
+                    check(!scene_->pressureField(), "invalid surface leaves no stale field");
+                    check(!scene_->pressureSummary().contains(field->sha256),
+                          "invalid import does not keep old surface values");
+                    check(!scene_->pressureScale(), "invalid values are not drawn");
+                    report["invalidFieldRejected"] = true;
+                    actions.append(QJsonObject{{"action", "reject_invalid_surface"}, {"appliedForce", false}});
+                }
+                check(grab().save(QDir(directory).filePath("cfd-field.png")), "field viewport capture");
+                report["checks"] = checks;
+                report["samples"] = samples;
+                report["actions"] = actions;
+                report["passed"] = true;
+                report["note"] = "Qt inspection of frozen pressure/load artifacts only; no solver, no force application, scientific unvalidated";
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                report["checks"] = checks;
+                report["samples"] = samples;
+                qCritical("CFD field QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("cfd-field-qa.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
@@ -3824,6 +3934,13 @@ int main(int argc, char** argv) {
             if (cfdJobQaArg + 1 >= arguments.size())
                 throw std::invalid_argument("--cfd-job-qa-dir requires a NEW output directory");
             window.cfdJobQa(arguments[cfdJobQaArg + 1]);
+            return app.exec();
+        }
+        const int cfdFieldQaArg = arguments.indexOf("--cfd-field-qa-dir");
+        if (cfdFieldQaArg >= 0) {
+            if (cfdFieldQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--cfd-field-qa-dir requires a NEW output directory");
+            window.cfdFieldQa(arguments[cfdFieldQaArg + 1]);
             return app.exec();
         }
         const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");

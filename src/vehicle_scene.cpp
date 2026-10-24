@@ -1945,6 +1945,9 @@ std::optional<vehicle::display::scientific::Color> VehicleScene::pressureFaceCol
     const auto& v = pressureVertices_[face * 3];
     return vehicle::display::scientific::Color{v.r, v.g, v.b};
 }
+std::shared_ptr<const ImportedPressure> VehicleScene::pressureField() const {
+    return pressure_;
+}
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
     if (!showPressure || !pressure_)
         return;

@@ -77,6 +77,8 @@ class VehicleScene : public QOpenGLWidget {
     // Never exposes or changes solver state; compatibility is checked first.
     std::optional<vehicle::display::scientific::Scale> pressureScale();
     std::optional<vehicle::display::scientific::Color> pressureFaceColor(std::size_t face);
+    // Read-only access to the frozen imported surface for QA/provenance views.
+    std::shared_ptr<const ImportedPressure> pressureField() const;
 
     bool windTunnel = false; // display mode only; accepted solver state unchanged
     bool smokeOnly = false;  // isolate smoke; retain its original obstacles and input data
