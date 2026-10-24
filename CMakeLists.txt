@@ -405,6 +405,18 @@ if(BUILD_TESTING)
             add_test(NAME cfd.qt_client COMMAND vehicle_cfd_job_client_tests
                 "${VEHICLE_CFD_TEST_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}" "${VEHICLE_CFD_TEST_EVIDENCE}")
             set_tests_properties(cfd.qt_client PROPERTIES LABELS "qt-core;real-cli;software-only" TIMEOUT 90)
+            add_test(NAME cfd.qt_job COMMAND "${CMAKE_COMMAND}"
+                "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+                "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+                "-DPYTHON=${VEHICLE_CFD_TEST_PYTHON}"
+                "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_qt_job_test.cmake")
+            set_tests_properties(cfd.qt_job PROPERTIES LABELS "native-qt;real-cli;software-only" TIMEOUT 180)
+            if(WIN32)
+                set_tests_properties(cfd.qt_job PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            else()
+                set_tests_properties(cfd.qt_job PROPERTIES DISABLED TRUE)
+            endif()
         endif()
         add_executable(vehicle_desktop_workbench_tests tests/desktop_workbench_tests.cpp)
         target_include_directories(vehicle_desktop_workbench_tests PRIVATE src include)

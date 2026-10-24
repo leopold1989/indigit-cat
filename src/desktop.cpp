@@ -9,6 +9,7 @@
 #include "baseline_params.hpp"
 #include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
+#include "cfd_job_client.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -35,6 +36,8 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
+#include <QPlainTextEdit>
+#include <QPointer>
 #include <QWindow>
 #include <QPainter>
 #include <QPushButton>
@@ -505,6 +508,261 @@ class SpeedPlot : public QWidget {
     }
 };
 
+namespace {
+struct CfdJobPanelSetup {
+    bool ready = false;
+    QString diagnostic;
+    vehicle::desktop::CfdJobClientOptions options;
+};
+
+CfdJobPanelSetup resolveCfdJobSetup() {
+    CfdJobPanelSetup setup;
+    const QString python = qEnvironmentVariable("VEHICLE_CFD_PYTHON");
+    const QString service = qEnvironmentVariable("VEHICLE_CFD_SERVICE_DIR");
+    QStringList missing;
+    if (python.isEmpty() || !QFileInfo(python).isAbsolute() || !QFileInfo(python).isFile())
+        missing << QStringLiteral("VEHICLE_CFD_PYTHON");
+    if (service.isEmpty() || !QFileInfo(service).isAbsolute() || !QFileInfo(service).isDir())
+        missing << QStringLiteral("VEHICLE_CFD_SERVICE_DIR");
+    if (!missing.isEmpty()) {
+        setup.diagnostic = QStringLiteral("CFD 作业环境未就绪：缺少或无效 %1。不会启动求解器，须配置显式 Python 与本地服务目录。")
+                               .arg(missing.join(QStringLiteral("、")));
+        return setup;
+    }
+    setup.options.pythonExecutable = python;
+    setup.options.serviceDirectory = service;
+    setup.options.requestTimeoutMs = 30000;
+    setup.options.stdoutLimitBytes = 1024 * 1024;
+    setup.options.stderrLimitBytes = 1024 * 1024;
+    setup.ready = true;
+    setup.diagnostic = QStringLiteral("环境就绪：请求只读取本地服务的 CLI 报告，不启动求解器。");
+    return setup;
+}
+
+QString cfdActionText(vehicle::desktop::CfdJobAction action) {
+    switch (action) {
+    case vehicle::desktop::CfdJobAction::Preflight:
+        return QStringLiteral("预检");
+    case vehicle::desktop::CfdJobAction::Start:
+        return QStringLiteral("启动");
+    case vehicle::desktop::CfdJobAction::Status:
+        return QStringLiteral("状态");
+    case vehicle::desktop::CfdJobAction::Cancel:
+        return QStringLiteral("取消");
+    case vehicle::desktop::CfdJobAction::Continue:
+        return QStringLiteral("继续");
+    }
+    return {};
+}
+
+QString cfdOutcomeText(vehicle::desktop::CfdJobReply::Outcome outcome) {
+    using Outcome = vehicle::desktop::CfdJobReply::Outcome;
+    switch (outcome) {
+    case Outcome::Report:
+        return QStringLiteral("报告");
+    case Outcome::FailedToStart:
+        return QStringLiteral("无法启动");
+    case Outcome::ProcessFailure:
+        return QStringLiteral("进程失败");
+    case Outcome::OutputLimit:
+        return QStringLiteral("输出超限");
+    case Outcome::Timeout:
+        return QStringLiteral("观察超时");
+    case Outcome::MalformedProtocol:
+        return QStringLiteral("协议错误");
+    case Outcome::IdentityMismatch:
+        return QStringLiteral("身份不匹配");
+    }
+    return {};
+}
+} // namespace
+
+// Presentation-only panel: it starts the explicit Python CLI through CfdJobClient
+// and never launches a solver, WSL or cleanup. A Report is an observation.
+class CfdJobPanel final : public QWidget {
+  public:
+    explicit CfdJobPanel(CfdJobPanelSetup setup, QWidget* parent = nullptr)
+        : QWidget(parent), setup_(std::move(setup)) {
+        setObjectName(QStringLiteral("cfdJobPanel"));
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(8, 8, 8, 8);
+        layout->setSpacing(8);
+        auto* jobRow = new QHBoxLayout;
+        jobPath_ = new QLineEdit;
+        jobPath_->setObjectName(QStringLiteral("cfdJobPath"));
+        jobPath_->setReadOnly(true);
+        jobPath_->setPlaceholderText(QStringLiteral("选择 cfd-job-2 JSON"));
+        choose_ = new QPushButton(QStringLiteral("选择作业文件…"));
+        choose_->setObjectName(QStringLiteral("cfdJobChoose"));
+        jobRow->addWidget(jobPath_, 1);
+        jobRow->addWidget(choose_);
+        layout->addLayout(jobRow);
+        identity_ = new QLabel(QStringLiteral("未选择作业"));
+        identity_->setObjectName(QStringLiteral("cfdJobIdentity"));
+        identity_->setWordWrap(true);
+        layout->addWidget(identity_);
+        auto* actionRow = new QHBoxLayout;
+        preflight_ = addAction(actionRow, QStringLiteral("预检"), QStringLiteral("cfdJobPreflight"));
+        start_ = addAction(actionRow, QStringLiteral("启动"), QStringLiteral("cfdJobStart"));
+        statusButton_ = addAction(actionRow, QStringLiteral("状态"), QStringLiteral("cfdJobStatusRequest"));
+        cancel_ = addAction(actionRow, QStringLiteral("取消"), QStringLiteral("cfdJobCancel"));
+        continue_ = addAction(actionRow, QStringLiteral("继续"), QStringLiteral("cfdJobContinue"));
+        layout->addLayout(actionRow);
+        statusLabel_ = new QLabel(QStringLiteral("无请求"));
+        statusLabel_->setObjectName(QStringLiteral("cfdJobStatus"));
+        statusLabel_->setWordWrap(true);
+        layout->addWidget(statusLabel_);
+        log_ = new QPlainTextEdit;
+        log_->setObjectName(QStringLiteral("cfdJobLog"));
+        log_->setReadOnly(true);
+        log_->setMaximumBlockCount(200);
+        layout->addWidget(log_, 1);
+        environment_ = new QLabel(setup_.diagnostic);
+        environment_->setObjectName(QStringLiteral("cfdJobEnvironment"));
+        environment_->setWordWrap(true);
+        layout->addWidget(environment_);
+        connect(choose_, &QPushButton::clicked, this, [this] {
+            const auto path = QFileDialog::getOpenFileName(
+                this, QStringLiteral("选择 cfd-job-2 JSON"),
+                jobFile_.isEmpty() ? QDir::currentPath() : QFileInfo(jobFile_).absolutePath(),
+                QStringLiteral("JSON (*.json)"));
+            if (!path.isEmpty()) {
+                QString error;
+                if (!selectJobFile(path, &error))
+                    log_->appendPlainText(QStringLiteral("选择失败：%1").arg(error));
+            }
+        });
+        connect(preflight_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Preflight); });
+        connect(start_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Start); });
+        connect(statusButton_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Status); });
+        connect(cancel_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Cancel); });
+        connect(continue_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Continue); });
+        if (setup_.ready) {
+            try {
+                client_ = new vehicle::desktop::CfdJobClient(setup_.options, this);
+                connect(client_, &vehicle::desktop::CfdJobClient::requestStarted, this,
+                        [this](vehicle::desktop::CfdJobReply reply) { audit(QStringLiteral("started"), reply); });
+                connect(client_, &vehicle::desktop::CfdJobClient::requestSettled, this,
+                        [this](vehicle::desktop::CfdJobReply reply) { audit(QStringLiteral("settled"), reply); });
+                connect(client_, &vehicle::desktop::CfdJobClient::replyReady, this,
+                        [this](vehicle::desktop::CfdJobReply reply) { showReply(reply); });
+            } catch (const std::exception& error) {
+                setup_.ready = false;
+                setup_.diagnostic = QStringLiteral("CFD 作业客户端未就绪：%1").arg(QString::fromUtf8(error.what()));
+                environment_->setText(setup_.diagnostic);
+            }
+        }
+        updateActions();
+    }
+    ~CfdJobPanel() override { closeClient(); }
+    bool environmentReady() const { return client_ != nullptr; }
+    QString environmentText() const { return environment_->text(); }
+    vehicle::desktop::CfdJobClient* client() const { return client_; }
+    QString jobPath() const { return jobFile_; }
+    bool selectJobFile(const QString& path, QString* error = nullptr) {
+        const auto fail = [error](const QString& message) {
+            if (error)
+                *error = message;
+            return false;
+        };
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            return fail(QStringLiteral("无法读取作业文件"));
+        QJsonParseError parse{};
+        const auto document = QJsonDocument::fromJson(file.readAll(), &parse);
+        if (parse.error != QJsonParseError::NoError || !document.isObject())
+            return fail(QStringLiteral("作业文件不是 JSON 对象"));
+        const auto job = document.object();
+        const auto jobId = job.value(QStringLiteral("jobId")).toString();
+        const auto runId = job.value(QStringLiteral("runId")).toString();
+        const auto generation = job.value(QStringLiteral("generation")).toInteger(-1);
+        if (job.value(QStringLiteral("schema")).toString() != QStringLiteral("cfd-job-2") || jobId.isEmpty() ||
+            runId.isEmpty() || generation < 0)
+            return fail(QStringLiteral("需要 cfd-job-2 且含 jobId/runId/generation"));
+        if (client_) {
+            QString selectError;
+            if (!client_->selectJob(vehicle::desktop::CfdJobSelection{path, jobId, runId, generation}, &selectError))
+                return fail(selectError);
+        }
+        jobFile_ = path;
+        jobPath_->setText(path);
+        identity_->setText(QStringLiteral("jobId %1 · runId %2 · generation %3").arg(jobId, runId).arg(generation));
+        log_->appendPlainText(QStringLiteral("已选择作业：%1").arg(path));
+        updateActions();
+        return true;
+    }
+    quint64 request(vehicle::desktop::CfdJobAction action) {
+        if (!client_) {
+            log_->appendPlainText(QStringLiteral("环境未就绪，拒绝请求：%1").arg(setup_.diagnostic));
+            return 0;
+        }
+        QString error;
+        const auto id = client_->request(action, &error);
+        if (id == 0) {
+            log_->appendPlainText(QStringLiteral("%1 请求被拒绝：%2").arg(cfdActionText(action), error));
+            return 0;
+        }
+        log_->appendPlainText(QStringLiteral("请求 #%1 %2 已提交").arg(id).arg(cfdActionText(action)));
+        return id;
+    }
+    void closeClient() {
+        if (!client_)
+            return;
+        client_->close();
+        QElapsedTimer timer;
+        timer.start();
+        while (client_->pendingRequests() > 0 && timer.elapsed() < 5000) {
+            QEventLoop loop;
+            QTimer::singleShot(10, &loop, &QEventLoop::quit);
+            loop.exec();
+        }
+        client_ = nullptr;
+    }
+
+  private:
+    QPushButton* addAction(QHBoxLayout* row, const QString& text, const QString& name) {
+        auto* button = new QPushButton(text);
+        button->setObjectName(name);
+        button->setEnabled(false);
+        row->addWidget(button);
+        return button;
+    }
+    void updateActions() {
+        const bool enabled = client_ != nullptr && !jobFile_.isEmpty();
+        for (auto* button : {preflight_, start_, statusButton_, cancel_, continue_})
+            button->setEnabled(enabled);
+    }
+    void audit(const QString& phase, const vehicle::desktop::CfdJobReply& reply) {
+        log_->appendPlainText(QStringLiteral("%1 #%2 %3 stale=%4 pid=%5 exit=%6 outcome=%7")
+                                  .arg(phase)
+                                  .arg(reply.requestId)
+                                  .arg(cfdActionText(reply.action))
+                                  .arg(reply.stale ? QStringLiteral("true") : QStringLiteral("false"))
+                                  .arg(reply.processId)
+                                  .arg(reply.exitCode)
+                                  .arg(cfdOutcomeText(reply.outcome)));
+    }
+    void showReply(const vehicle::desktop::CfdJobReply& reply) {
+        statusLabel_->setText(QStringLiteral("最新：%1 #%2 · exit %3 · %4")
+                                  .arg(cfdActionText(reply.action))
+                                  .arg(reply.requestId)
+                                  .arg(reply.exitCode)
+                                  .arg(cfdOutcomeText(reply.outcome)));
+        const auto report = QJsonDocument(reply.report).toJson(QJsonDocument::Compact);
+        log_->appendPlainText(QStringLiteral("reply #%1：%2").arg(reply.requestId).arg(QString::fromUtf8(report.left(1200))));
+    }
+    CfdJobPanelSetup setup_;
+    vehicle::desktop::CfdJobClient* client_ = nullptr;
+    QString jobFile_;
+    QLineEdit* jobPath_ = nullptr;
+    QLabel* identity_ = nullptr;
+    QLabel* environment_ = nullptr;
+    QLabel* statusLabel_ = nullptr;
+    QPlainTextEdit* log_ = nullptr;
+    QPushButton *choose_ = nullptr, *preflight_ = nullptr, *start_ = nullptr, *statusButton_ = nullptr, *cancel_ = nullptr,
+                *continue_ = nullptr;
+};
+
 class MainWindow : public QMainWindow {
     static constexpr int configPage = 0, viewPage = 1, resultPage = 2, evidencePage = 3;
 
@@ -620,6 +878,11 @@ class MainWindow : public QMainWindow {
         capabilities_->setTextInteractionFlags(Qt::TextSelectableByMouse);
         capabilities_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         data->addWidget(capabilities_);
+        auto* cfdJobOpen = new QPushButton(QStringLiteral("CFD 作业（本地服务）…"));
+        cfdJobOpen->setObjectName("cfdJobOpen");
+        cfdJobOpen->setToolTip(QStringLiteral("只启动显式 Python CLI 的本地服务请求；不启动求解器，不替代科学验证。"));
+        data->addWidget(cfdJobOpen);
+        connect(cfdJobOpen, &QPushButton::clicked, this, [this] { showCfdJobPanel(); });
         draftStatus_ = new QLabel;
         draftStatus_->setObjectName("draftStatus");
         draftStatus_->setWordWrap(true);
@@ -2052,6 +2315,250 @@ class MainWindow : public QMainWindow {
             QApplication::exit(exitCode);
         });
     }
+    CfdJobPanel* showCfdJobPanel() {
+        if (cfdJobPanel_) {
+            if (cfdJobPanel_->environmentReady()) {
+                if (cfdJobDialog_) {
+                    cfdJobDialog_->show();
+                    cfdJobDialog_->raise();
+                }
+                return cfdJobPanel_;
+            }
+            // A closed panel is replaced explicitly; pending deletions are safe
+            // because QPointer clears on destruction.
+            if (cfdJobDialog_) {
+                cfdJobDialog_->close();
+                cfdJobDialog_->deleteLater();
+            }
+            cfdJobDialog_.clear();
+            cfdJobPanel_.clear();
+        }
+        auto* dialog = new QDialog(this);
+        dialog->setObjectName(QStringLiteral("cfdJobDialog"));
+        dialog->setWindowTitle(QStringLiteral("CFD 作业（本地服务）"));
+        dialog->resize(780, 580);
+        auto* layout = new QVBoxLayout(dialog);
+        auto* panel = new CfdJobPanel(resolveCfdJobSetup(), dialog);
+        layout->addWidget(panel);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        cfdJobDialog_ = dialog;
+        cfdJobPanel_ = panel;
+        dialog->show();
+        return panel;
+    }
+    void cfdJobQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("CFD job QA requires a new output directory");
+        const auto first = qEnvironmentVariable("VEHICLE_CFD_QA_JOB");
+        const auto second = qEnvironmentVariable("VEHICLE_CFD_QA_JOB2");
+        if (first.isEmpty() || second.isEmpty())
+            throw std::runtime_error("CFD job QA requires VEHICLE_CFD_QA_JOB and VEHICLE_CFD_QA_JOB2");
+        QTimer::singleShot(400, this, [this, directory, first, second] {
+            struct Capture {
+                QJsonArray actions, audit;
+                int started = 0, settled = 0, ready = 0, ticks = 0;
+            };
+            const auto capture = std::make_shared<Capture>();
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"nativeSolverLaunches", 0}, {"externalTools", "explicit python -m tools.cfd.job; no solver/WSL"}};
+            QJsonArray checks;
+            int exitCode = 0;
+            try {
+                const auto check = [&checks](bool ok, const QString& name) {
+                    checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                    if (!ok)
+                        throw std::runtime_error(name.toStdString());
+                };
+                const auto pump = [](int ms) {
+                    QEventLoop loop;
+                    QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+                    loop.exec();
+                };
+                const auto waitFor = [&pump](const auto& predicate, int limitMs) {
+                    QElapsedTimer timer;
+                    timer.start();
+                    while (!predicate()) {
+                        if (timer.elapsed() > limitMs)
+                            return false;
+                        pump(5);
+                    }
+                    return true;
+                };
+                const auto readBytes = [](const QString& path) {
+                    QFile file(path);
+                    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+                };
+                QTimer heartbeat;
+                connect(&heartbeat, &QTimer::timeout, this, [capture] { ++capture->ticks; });
+                heartbeat.start(10);
+                const auto attach = [this, capture](CfdJobPanel* target) {
+                    auto* client = target->client();
+                    connect(client, &vehicle::desktop::CfdJobClient::requestStarted, this,
+                            [capture](vehicle::desktop::CfdJobReply reply) {
+                                ++capture->started;
+                                capture->audit.append(QJsonObject{{"phase", "started"},
+                                                                  {"requestId", qint64(reply.requestId)},
+                                                                  {"action", int(reply.action)},
+                                                                  {"stale", reply.stale}});
+                            });
+                    connect(client, &vehicle::desktop::CfdJobClient::requestSettled, this,
+                            [capture](vehicle::desktop::CfdJobReply reply) {
+                                ++capture->settled;
+                                capture->audit.append(QJsonObject{{"phase", "settled"},
+                                                                  {"requestId", qint64(reply.requestId)},
+                                                                  {"action", int(reply.action)},
+                                                                  {"stale", reply.stale},
+                                                                  {"exit", reply.exitCode},
+                                                                  {"outcome", int(reply.outcome)}});
+                            });
+                    connect(client, &vehicle::desktop::CfdJobClient::replyReady, this,
+                            [capture](vehicle::desktop::CfdJobReply reply) {
+                                ++capture->ready;
+                                capture->actions.append(QJsonObject{{"requestId", qint64(reply.requestId)},
+                                                                    {"action", int(reply.action)},
+                                                                    {"exit", reply.exitCode},
+                                                                    {"outcome", int(reply.outcome)},
+                                                                    {"report", reply.report}});
+                            });
+                };
+                auto* panel = showCfdJobPanel();
+                check(panel != nullptr, "cfd-job panel opened");
+                check(panel->environmentReady(), "explicit python/service environment ready");
+                attach(panel);
+                QString error;
+                check(panel->selectJobFile(first, &error), QStringLiteral("select first job: %1").arg(error));
+                const auto firstBytes = readBytes(first);
+                const auto run = [&](CfdJobPanel* target, vehicle::desktop::CfdJobAction action, const QString& label) {
+                    const int before = capture->actions.size();
+                    const auto id = target->request(action);
+                    check(id != 0, label + QStringLiteral(" request accepted"));
+                    check(waitFor([capture, before] { return capture->actions.size() > before; }, 40000),
+                          label + QStringLiteral(" reply delivered"));
+                    const auto reply = capture->actions.last().toObject();
+                    check(reply.value("requestId").toInteger() == qint64(id), label + QStringLiteral(" reply bound to id"));
+                    check(reply.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
+                          label + QStringLiteral(" report outcome"));
+                    return reply;
+                };
+                using Action = vehicle::desktop::CfdJobAction;
+                const auto preflight = run(panel, Action::Preflight, "preflight");
+                check(preflight.value("exit").toInt() == 3 &&
+                          preflight.value("report").toObject().value("status").toString() == "blocked",
+                      "preflight blocked without owned environment");
+                const auto startReply = run(panel, Action::Start, "start");
+                check(startReply.value("exit").toInt() == 3 &&
+                          startReply.value("report").toObject().value("status").toString() == "blocked",
+                      "start cannot bypass authority gate");
+                const auto statusReply = run(panel, Action::Status, "status");
+                check(statusReply.value("report").toObject().contains("execution") &&
+                          statusReply.value("report").toObject().contains("recording"),
+                      "status reports execution/recording separately");
+                const auto cancelReply = run(panel, Action::Cancel, "cancel");
+                if (auto* dialog = qobject_cast<QDialog*>(panel->window()))
+                    check(dialog->grab().save(QDir(directory).filePath("cfd-job-panel-after-cancel.png")),
+                          "cancel-state capture");
+                const auto cancelReport = cancelReply.value("report").toObject();
+                check(cancelReply.value("exit").toInt() == 8 && cancelReport.value("execution").toString() == "unknown" &&
+                          cancelReport.value("signalsSent").toInt(-1) == 0 && !cancelReport.contains("cleanupConfirmed"),
+                      "cancel stays unknown without owned cleanup proof");
+                const auto continueReply = run(panel, Action::Continue, "continue");
+                check(continueReply.value("exit").toInt() == 3 &&
+                          continueReply.value("report").toObject().value("newRunCreated").toBool(true) == false,
+                      "continue does not create an unauthorized run");
+                check(readBytes(first) == firstBytes, "frozen job bytes preserved by all actions");
+                check(capture->ticks > 0, "event loop responsive while CLI children ran");
+                const auto rapidSettledStart = capture->settled;
+                const auto rapidActionsStart = capture->actions.size();
+                check(panel->request(Action::Status) != 0 && panel->request(Action::Cancel) != 0,
+                      "rapid same-run requests accepted");
+                check(waitFor([capture, rapidSettledStart] {
+                          return capture->settled >= rapidSettledStart + 2 && capture->ready >= 1;
+                      },
+                              30000),
+                      "rapid requests settle");
+                QJsonObject statusSettled, cancelSettled;
+                for (const auto& value : capture->audit) {
+                    const auto entry = value.toObject();
+                    if (entry.value("phase").toString() == "settled" && entry.value("requestId").toInteger() > 0) {
+                        if (entry.value("action").toInt() == int(Action::Status))
+                            statusSettled = entry;
+                        if (entry.value("action").toInt() == int(Action::Cancel))
+                            cancelSettled = entry;
+                    }
+                }
+                check(statusSettled.value("stale").toBool(false) && cancelSettled.contains("stale") &&
+                          !cancelSettled.value("stale").toBool(true),
+                      "superseded status is stale; newest cancel is current");
+                check(capture->actions.size() == rapidActionsStart + 1,
+                      "only newest rapid reply is delivered to the panel");
+                check(capture->actions.last().toObject().value("action").toInt() == int(Action::Cancel),
+                      "newest rapid reply is the cancel");
+                const auto switchSettledStart = capture->settled;
+                const auto switchReadyStart = capture->ready;
+                check(panel->selectJobFile(first, &error), "reselect first job for case switch");
+                check(panel->request(Action::Preflight) != 0, "case-switch request submitted");
+                check(panel->selectJobFile(second, &error), "switch to second job");
+                check(waitFor([capture, switchSettledStart] { return capture->settled >= switchSettledStart + 1; }, 30000),
+                      "old-case request settles");
+                check(capture->ready == switchReadyStart, "stale old-case reply never reaches the panel");
+                panel->closeClient();
+                if (auto* dialog = qobject_cast<QDialog*>(panel->window()))
+                    dialog->close();
+                pump(150);
+                auto* reopened = showCfdJobPanel();
+                check(reopened != nullptr && reopened->environmentReady(), "panel reopens with a fresh client");
+                attach(reopened);
+                check(reopened->selectJobFile(second, &error), "select second job after reopen");
+                const auto reopenedReply = run(reopened, Action::Status, "reopened status");
+                check(reopenedReply.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
+                      "reopened panel still issues real requests");
+                CfdJobPanelSetup missingSetup;
+                missingSetup.diagnostic = QStringLiteral("CFD 作业环境未就绪：缺少或无效 VEHICLE_CFD_PYTHON。");
+                CfdJobPanel missingPanel(missingSetup);
+                missingPanel.resize(720, 320);
+                missingPanel.show();
+                pump(80);
+                check(!missingPanel.environmentReady(), "missing environment panel is disabled");
+                check(missingPanel.request(Action::Status) == 0, "missing environment refuses requests");
+                check(missingPanel.grab().save(QDir(directory).filePath("cfd-job-missing-environment.png")),
+                      "missing environment capture");
+                const auto malformed = QDir(directory).filePath("malformed-job.json");
+                {
+                    QFile file(malformed);
+                    check(file.open(QIODevice::WriteOnly) && file.write("{not json") == 9 && file.flush(),
+                          "malformed job fixture written");
+                }
+                QString malformedError;
+                check(!reopened->selectJobFile(malformed, &malformedError) && !malformedError.isEmpty(),
+                      "malformed job rejected by panel");
+                const double beforeStep = session_->snapshot().timeS;
+                stepButton_->click();
+                check(waitFor([this, beforeStep] { return session_->stable() && session_->snapshot().timeS > beforeStep; }, 15000),
+                      "simulation session remains usable after CFD panel");
+                if (auto* dialog = qobject_cast<QDialog*>(reopened->window())) {
+                    check(dialog->grab().save(QDir(directory).filePath("cfd-job-panel.png")), "panel capture");
+                    reopened->closeClient();
+                    dialog->close();
+                    pump(100);
+                }
+                report["checks"] = checks;
+                report["actions"] = capture->actions;
+                report["audit"] = capture->audit;
+                report["timerTicksWhileChildrenRunning"] = capture->ticks;
+                report["passed"] = true;
+                report["note"] = "software Qt panel + real local CLI reports only; no solver, no science admission";
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                report["checks"] = checks;
+                qCritical("CFD job QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("cfd-job.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
@@ -3191,6 +3698,8 @@ class MainWindow : public QMainWindow {
         }
     }
     QTabWidget* sidePanel_ = nullptr;
+    QPointer<CfdJobPanel> cfdJobPanel_;
+    QPointer<QDialog> cfdJobDialog_;
     QLineEdit* parameterSearch_ = nullptr;
     vehicle::desktop::DraftValues draft_;
     QLabel* draftStatus_ = nullptr;
@@ -3272,6 +3781,13 @@ int main(int argc, char** argv) {
             if (inspectionQaArg + 1 >= arguments.size())
                 throw std::invalid_argument("--inspection-qa-dir requires a directory");
             window.inspectionQa(arguments[inspectionQaArg + 1]);
+            return app.exec();
+        }
+        const int cfdJobQaArg = arguments.indexOf("--cfd-job-qa-dir");
+        if (cfdJobQaArg >= 0) {
+            if (cfdJobQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--cfd-job-qa-dir requires a NEW output directory");
+            window.cfdJobQa(arguments[cfdJobQaArg + 1]);
             return app.exec();
         }
         const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");
