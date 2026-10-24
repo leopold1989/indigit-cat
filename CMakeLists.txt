@@ -24,7 +24,7 @@ else()
 endif()
 # Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
 add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
-target_link_libraries(vehicle_aero_import PUBLIC vehicle_core vehicle_common)
+target_link_libraries(vehicle_aero_import PUBLIC vehicle_core vehicle_common vehicle_json)
 target_include_directories(vehicle_aero_import PUBLIC adapters/aero)
 # Configuration, recording/replay and orchestration have distinct link boundaries.
 add_library(vehicle_dynamic_config adapters/dynamic/dynamic_config.cpp)
@@ -322,7 +322,7 @@ if(BUILD_TESTING)
     target_link_libraries(vehicle_aero_tests PRIVATE vehicle_aero_import)
     target_compile_definitions(vehicle_aero_tests PRIVATE
         VEHICLE_AERO_EXAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
-    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain)
+    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain stage_parse stage_reject stage_lookup)
         add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
     endforeach()
     add_executable(vehicle_aeromap_integration_tests tests/aeromap_integration_tests.cpp)

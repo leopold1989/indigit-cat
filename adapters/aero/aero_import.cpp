@@ -1,6 +1,9 @@
 #include "aero_import.hpp"
+#include "strict_json.hpp"
 #include "vehicle/common/io.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -216,6 +219,153 @@ AeroMap importAeroMap(const std::filesystem::path& path, std::string& rawBytes) 
         throw std::invalid_argument(name + ": " + error.what());
     }
     map.fileHashFnv1a64 = fnv1a64(bytes);
+    rawBytes = bytes;
+    return map;
+}
+
+StageAeroMap parseStageAeromap(std::string_view text) {
+    using namespace vehicle::dynamic_io;
+    const Json root = parse(text);
+    const auto numberAt = [](const Json& object, std::string_view key, const std::string& where) {
+        const Json& value = object.at(key);
+        if (value.kind != Json::Kind::Number || !std::isfinite(value.real()))
+            reject(where + ": finite number required");
+        return value.real();
+    };
+    const auto textAt = [](const Json& object, std::string_view key, const std::string& where) {
+        const Json& value = object.at(key);
+        if (value.kind != Json::Kind::String)
+            reject(where + ": string required");
+        return value.text;
+    };
+    if (root.kind != Json::Kind::Object)
+        reject("stage map: JSON object required");
+    keys(root, {"schema", "id", "synthetic", "provenance", "sourceType", "geometryId", "configId",
+                "coefficientOrder", "reference", "fluid", "domain", "nodes", "cells", "qualityProfile",
+                "quality", "mapEligible", "scientificState", "rights", "artifacts", "consumerContract"});
+    StageAeroMap map;
+    map.sourceSchema = map.schema = textAt(root, "schema", "stage map");
+    if (map.schema != "aeromap-component-cell-2")
+        reject("stage map: unknown schema " + map.schema);
+    map.consumerContract = textAt(root, "consumerContract", "stage map");
+    map.provenance = textAt(root, "provenance", "stage map");
+    map.sourceType = textAt(root, "sourceType", "stage map");
+    map.geometryId = textAt(root, "geometryId", "stage map");
+    map.configId = textAt(root, "configId", "stage map");
+    map.synthetic = root.at("synthetic").bit();
+    map.mapEligible = root.at("mapEligible").bit();
+    map.scientificState = textAt(root, "scientificState", "stage map");
+    map.sourceFrame = "BODY_X_FORWARD_Y_LEFT_Z_UP";
+    const Json& domain = root.at("domain");
+    const Json& axes = domain.at("axes");
+    constexpr std::array<std::string_view, 6> names{"U", "beta", "h", "theta", "phi", "alpha"};
+    constexpr std::array<std::string_view, 6> units{"m/s", "rad", "m", "rad", "rad", "rad"};
+    std::size_t expected = 1;
+    for (std::size_t axis = 0; axis < 6; ++axis) {
+        const std::string key(names[axis]);
+        const Json& declared = axes.at(key);
+        const std::string mode = textAt(declared, "mode", "axis " + key);
+        if (textAt(declared, "unit", "axis " + key) != units[axis])
+            reject("stage map: unexpected unit on axis " + key);
+        auto& target = map.axes[axis];
+        target.active = mode == "active";
+        if (!target.active && mode != "fixed")
+            reject("stage map: axis " + key + " mode must be fixed|active");
+        const Json& values = declared.at("values");
+        if (values.kind != Json::Kind::Array || values.array.empty())
+            reject("stage map: axis " + key + " needs values");
+        for (const auto& value : values.array) {
+            if (value.kind != Json::Kind::Number || !std::isfinite(value.real()))
+                reject("stage map: axis " + key + " needs finite numbers");
+            target.values.push_back(value.real());
+        }
+        expected *= target.values.size();
+    }
+    const Json& reference = root.at("reference");
+    map.referenceAreaM2 = numberAt(reference, "referenceArea_m2", "stage map reference");
+    map.referenceLengthM = numberAt(reference, "referenceLength_m", "stage map reference");
+    const Json& point = reference.at("referencePointBodyFromO_m");
+    if (point.kind != Json::Kind::Array || point.array.size() != 3)
+        reject("stage map: reference point must have three components");
+    for (std::size_t i = 0; i < 3; ++i) {
+        if (point.array[i].kind != Json::Kind::Number || !std::isfinite(point.array[i].real()))
+            reject("stage map: finite reference point required");
+        map.momentReferencePointBodyM[i] = point.array[i].real();
+    }
+    const Json& profile = root.at("qualityProfile");
+    map.qualityProfileId = textAt(profile, "profileId", "stage map profile");
+    map.qualityStatus = textAt(profile, "status", "stage map profile");
+    const Json& nodes = root.at("nodes");
+    if (nodes.kind != Json::Kind::Array || nodes.array.size() != expected)
+        reject("stage map: node count does not match the declared lattice");
+    const Json& cells = root.at("cells");
+    if (cells.kind != Json::Kind::Array || cells.array.empty())
+        reject("stage map: cells required");
+    const Json& artifacts = root.at("artifacts");
+    if (artifacts.kind != Json::Kind::Array || artifacts.array.empty())
+        reject("stage map: artifacts required");
+    const auto collect = [&map](const Json& artifact) {
+        const std::string id = artifact.at("id").str();
+        const std::string sha = artifact.at("sha256").str();
+        if (id.empty() || sha.size() != 64)
+            reject("stage map: invalid artifact declaration");
+        map.artifactSha256[id] = sha;
+    };
+    for (const auto& artifact : artifacts.array)
+        collect(artifact);
+    for (std::size_t index = 0; index < nodes.array.size(); ++index) {
+        const Json& node = nodes.array[index];
+        const Json& condition = node.at("condition");
+        StagePoint pointNode;
+        for (std::size_t axis = 0; axis < 6; ++axis)
+            pointNode.condition[axis] = numberAt(condition, names[axis], "stage map node condition");
+        const Json& coefficients = node.at("coefficients");
+        if (coefficients.kind != Json::Kind::Array || coefficients.array.size() != 6)
+            reject("stage map: six coefficients required per node");
+        std::array<double, 6> values{};
+        for (std::size_t i = 0; i < 6; ++i) {
+            if (coefficients.array[i].kind != Json::Kind::Number ||
+                !std::isfinite(coefficients.array[i].real()))
+                reject("stage map: finite coefficients required");
+            values[i] = coefficients.array[i].real();
+        }
+        pointNode.coefficients = {values[0], values[1], values[2], values[3], values[4], values[5]};
+        const Json& evidence = node.at("evidence");
+        if (textAt(evidence, "schema", "stage map evidence") != "cfd-sixwrench-evidence-1")
+            reject("stage map: node evidence must be cfd-sixwrench-evidence-1");
+        pointNode.evidenceId = textAt(evidence, "id", "stage map evidence");
+        if (evidence.at("synthetic").bit() != map.synthetic)
+            reject("stage map: node synthetic flag disagrees with the map");
+        const Json& nodeCondition = evidence.at("condition");
+        for (std::size_t axis = 0; axis < 6; ++axis)
+            if (numberAt(nodeCondition, names[axis], "stage map evidence condition") != pointNode.condition[axis])
+                reject("stage map: node condition disagrees with its evidence record");
+        const Json& nodeArtifacts = evidence.at("artifacts");
+        if (nodeArtifacts.kind != Json::Kind::Array || nodeArtifacts.array.empty())
+            reject("stage map: node evidence artifacts required");
+        for (const auto& artifact : nodeArtifacts.array)
+            collect(artifact);
+        map.nodes.push_back(std::move(pointNode));
+    }
+    validateStage(map);
+    return map;
+}
+
+StageAeroMap importStageAeromap(const std::filesystem::path& path) {
+    std::string bytes;
+    return importStageAeromap(path, bytes);
+}
+
+StageAeroMap importStageAeromap(const std::filesystem::path& path, std::string& rawBytes) {
+    const auto utf8 = path.u8string();
+    const std::string name(utf8.begin(), utf8.end());
+    const auto bytes = common::readFileBounded(path, common::tableByteLimit);
+    StageAeroMap map;
+    try {
+        map = parseStageAeromap(bytes);
+    } catch (const std::invalid_argument& error) {
+        throw std::invalid_argument(name + ": " + error.what());
+    }
     rawBytes = bytes;
     return map;
 }
