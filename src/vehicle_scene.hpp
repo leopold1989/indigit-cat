@@ -58,6 +58,7 @@ class VehicleScene : public QOpenGLWidget {
     bool showAirflow = true, showThermal = true, showStructure = false;
     bool showPowerInspector = false, showPressure = true;
     bool showForces = false, showCameraHelp = false; // display annotations only
+    bool showDisplayDetails = false;                 // verbose HUD only; validity summary stays visible
     bool explodedView = false;
     double explodeFraction = 0.65;
     bool sectionEnabled = false;
@@ -73,6 +74,8 @@ class VehicleScene : public QOpenGLWidget {
     void importPressure(const QString& path);
     void clearPressure(const QString& reason = QStringLiteral("局部压力：缺失"));
     QString pressureSummary();
+    QString displayDetailsText() const;
+    QImage thermalLegendImage() const;
     // Read-only display inspection, including the actual cached per-face color.
     // Never exposes or changes solver state; compatibility is checked first.
     std::optional<vehicle::display::scientific::Scale> pressureScale();
@@ -162,7 +165,7 @@ class VehicleScene : public QOpenGLWidget {
     std::array<Hotspot, 6> hotspots_{};
     int selectedHotspot_ = -1;
     void rebuildHotspots(const double* model, const double* projection);
-    void drawInspectionOverlay(QPainter& painter, int width, int height) const;
+    void drawInspectionOverlay(QPainter& painter, int width, int height, int top) const;
     bool pickBodyPoint(const QPointF& position, std::array<double, 3>& point);
     void refreshMeasurementState();
     std::optional<std::array<double, 3>> measureA_, measureB_;
