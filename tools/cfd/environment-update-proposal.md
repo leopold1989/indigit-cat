@@ -1,4 +1,8 @@
-# 可选 CFD runtime 清单更新提案（task 2）
+# 可选 CFD runtime 清单更新提案（Task25 superseding Task19）
+
+**当前唯一配置候选见文末 Task25：PROPOSED conditional / RuntimeEnabled=false / NOT EXECUTION READY / NOT APPLY READY。** Task2及Task19以下正文是历史调查/候选快照；其中固定 `User=1000`、未选存储后端及待gate19措辞不再表示当前设计选择，其argv不得用于当前审批或执行。Task25仅替代配置方向，不回写旧19已封存证据、审批历史或原始失败；23/24的接受是设计接受，不是部署授权。
+
+## 历史 Task2：只读清单调查（原事实保留）
 
 状态：本机事实已探测，**runtime blocked**；待有授权的清单维护者审阅。本提案不修改 `docs/ENVIRONMENT.md`，不授权安装或环境配置变更，不构成应用接入、数值准入或科学验收。
 
@@ -53,7 +57,7 @@
 
 默认 Qt/C++ 构建无新增依赖。五来源枚举、PRD/ACC 冻结门、DES-036 `PROPOSED/UNFROZEN`、科学与准入阻塞保持。两道最终 DeepSeek 复核仍须记录“两关同族／未经独立复核”；第三审计 disabled/reserved，本提案不替代独立复核。
 
-## Task 19：最小解除方案调查（2026-10-24，只读，D20确认后的单次提案修订，待gate19）
+## 历史 Task19：最小解除方案调查（原候选及待审措辞保留，由Task25替代当前配置方向）
 
 **结论：提案可交gate19，runtime 继续 blocked，尚无可提交人批准的完整应用命令。** 采用已确认D20的 Windows `software_logical_byte_ledger` 契约，Linux native writer仍须实际硬限制及逻辑上界证明；已有systemd/cgroup-v2只提供CPU/内存候选。Code7监督者路径/hash、writer证明和Linux存储证明尚未就绪。不给出安装或扩大权限的猜测命令，不要求新增setup脚本。以下未来操作全部 **NOT EXECUTED / 固定前置齐备并经提案复核后才申请环境写入授权**；root调查不是默认用户就绪、运行回退或配置批准。
 
@@ -129,3 +133,87 @@ ENVIRONMENT有权维护者须登记本机可选systemd/cgroup及最终所选存�
 未来回滚：只定位原nonce/boot/PID/start/manager cgroup身份的该service；停止其stage/采样、确认成员退出、冻结资源和partial记录；在所有唯一raw已安全保留后才由manager释放该service及新owned顶层slice，不stop/reconfigure根/system.slice，不递归chown/删除共享组、不关闭WSL。Windows账本不因停止而释放未决预扣，只按显式reconcile证明结算；存储后端未选定，不能承诺其应用/回滚。若将来选择r2保留型mount，先完成已验证导出/partial seal再只卸载精确owned mountID/namespace/root inode；不明、busy或唯一原件未保留就停并保留占用，不强卸载、不删除腾空间。当前无unit/cgroup/mount资源被创建，无回滚执行。
 
 本轮仅这一次产品提案修订，新QA/输入/实际模型回执/最终diff-status追加在F，原22项QA及R的19项只读补充回执保留，不重跑冒充新结果、不改其捕获时标签。F核已接受D20的不可变source、原数值预算、原件/hash/调用和唯一产品文件范围；文字含义由source-based QA核对，不做镜像prose测试。gate19仍待父协调者fresh复核；不改变task7/17 live阻塞、机械交接、科学profile未批准或硬2%门。两道最终DS门仍“两关同族／未经独立复核”，第三审计disabled/reserved，整体cleanup仍NotDone，既有空目录不重试删除。
+
+## Task25：唯一条件配置候选与有限维护交接（2026-10-24）
+
+**PROPOSED conditional；RuntimeEnabled=false；NOT EXECUTION READY；NOT APPLY READY。** 这是独立文档后续，不是Task7重排队或继续实现。Task25首次派发19:00，4h截止23:00（均+08:00）不变；Task7原截止19:17:21.4536506不因本提案延后。当前修改根D=`C:/Users/94720/.codex/worktrees/cfd-design/数字汽车`，分支`codex/cfd-environment-followup-20261024`，基线HEAD=`9fd9ef0852fe85eafb6497f42852550e1e32a412`；唯一产品文件为本文。E25=`C:/Users/94720/.codex/worktrees/cfd-a/数字汽车/.omo/evidence/cfd-integration-20261024/a001/task-25/repair-r1`；原Task25部分E保留，本次只使用一次harness repair。
+
+### 25.1 已接受输入、旧方案的替代范围
+
+以下原字节在D直接重算并快照到E25；接受范围按协调者交接及对应既有设计复核记录，本文不重新批准它们。
+
+| 当前设计依据 | 长度 / SHA256 | 本提案使用范围 |
+| --- | --- | --- |
+| [Task23 持久存储提案](../../docs/design/cfd-persistent-storage-proposal.md) | 54932 bytes / `7445b272df4402c1b62226196d295af686432abef1ab7f20f39b271ccc6b5ed4` | §8.2–8.7候选2及repair-r2；§1–7的固定UID候选1仍为历史 |
+| [Task24 binding/事务提案](../../docs/design/cfd-runtime-binding-proposal.md) | 34845 bytes / `7eaafbbf5519284ecaab11e88e83d3e03819b0661a921e3b636803ed350b8560` | §2保护登记、§4原deadline/安全动作、§5 continue、§6 seal；其中旧代码行号、D24-01及“23修订中”均是其冻结时点，不能外推当前B |
+
+唯一候选为23候选2的 **fresh DynamicUser + root私有持久有限ext4镜像 + 全写者hard FSIZE + 目录上限**，接24既有binding/registry和事务路径。DesignSelected仅为条件设计选择；实际backendSelection=null，未部署、未验证限额。旧19 `User=1000`及tmpfs草案不再是可选执行回退，不保留另一套当前service配置；动态凭据与固定User不得并用。
+
+Task7按本次协调者交接：private B短HEAD `5309868`已包含reviewed deltas，既有全集217项中214 pass、3项OS blocked，**full Task7 NOT_DONE**。这是既有软件证据的有限上下文，本轮未重跑全集、未读取移动B源码，未生成/猜测其完整commit或helper hash。已接受23/24文档内的旧软件缺陷与行号只用来定位历史问题，不再断言它们在B仍未修复；也不能从补丁或217项结果推定root manager/权限/全写者/native storage/deadline/cleanup/seal已经实现可用。待实现者另给冻结身份与实际证明后才能逐项核销缺项。
+
+Task19/22既有工具版本、hash、许可、手册事实沿用原件，不重新盘点：systemd255（255.4-1ubuntu8.17）、util-linux2.39.3（2.39.3-9ubuntu6.6）、e2fsprogs1.47.0（1.47.0-2.4~exp1ubuntu4.1）、Linux Python3.12.3及kernel6.18.40.1-microsoft-standard-WSL2均为当次捕获。Task22 `probe.stdout.bin` SHA256=`6288808d0f9242695707c92741e8952db95ab9ee839c28c0972a0ae746b71a12`、固定stdin脚本=`5dc11beb39641b4d5ca8577278cc7e7328f84ea617c7037e42c99801ae8c9195`；各工具全hash及混合许可见23 §1/原22 §3–9，Task19手册与23 §8主源不作新研究。它们不是当前安装状态或能力重验；没有新安装命令、工具、程序或隐式依赖。
+
+### 25.2 单一owned资源与身份方案
+
+沿Task19的新owned顶层slice/service，仅作用本job子树；根/system.slice/shared `/non-systemd`及父兄弟控制器必须不变。CPU quota按实际workers计算，period100ms；M≤32GiB、swap.max=0、oom.group=1及全部后代覆盖仍须实现和读回证明，不能从root access或systemd-run exit0推断。沿23 §8.5的非执行参数结构，采用DynamicUser、空cap/ambient、NoNewPrivileges及既定sandbox；不复制成一套可套用的apply脚本。24的固定manager只是Task19启动helper的有界分相职责，不引入新常驻manager框架。
+
+H为fresh、root-owned0700的持久外父目录，image保持root-owned0600、nlink=1；其实际授权父路径、dev/inode/ACL目前缺失。24拟定的`/var/lib/vehicle-cfd-owned/<runId>/payload.img`及`payload.fs`只是待冻结位置，不是已创建路径。`RootDirectory=H/controller-root`只读bootstrap，内部`/`可遍历但不可写；`BindPaths=H/fs:/job:norbind`、`ReadWritePaths=+/job`，固定解释器/Code7/库/资源保持原绝对路径的只读映射；/tmp、/var/tmp、/dev/shm、/run及DrvFs/外部服务不得成为额外写根。PrivateMounts本身不阻止传播，须冻结映射并核所有实际FD/namespace/IPC接口。
+
+交权只按23 §8.7：专有继承控制pipe、只传指定0/1/2端点；固定只读控制器HELLO并等ready，在此之前不打开/job写FD、不建payload、不启动stage/rank。manager从system manager实读MainPID/InvocationID，持pidfd核boot、startTicks、实际UID/GID、cgroup/inode及端点归属；拒静态user/group碰撞、UID1000、旧nonce/进程复用，不能信自报PID/UID。只从已持H目录FD打开本次fresh FS根FD，核UUID/mountID/loop/backing身份；仅对此根`fchown`/`fchmod(0700)`，fstat/fsync重核后发一次ready。不得递归改owner，不改H/image/旧raw，不随HELLO提供的路径操作。
+
+native全部supervisor/stage/rank/写helper使用同一受限动态凭据、首次写前soft=hard=f；root初始化/只读导出分别限相、预算归属明确，root绝不运行solver或代写native payload。服务退出后原cgroup、后代、所有FD/namespace/绑定入口须证明解除；旧H仍root私有。新job只映射fresh根；即使数值UID回收，也不得映射、chown或凭UID认领旧raw。只有可信reconcile按旧owner tuple只读打开旧原件；退出/归属未知保留占用，禁止启动下一job。
+
+### 25.3 存储与聚合日志：一个总账、一次预扣
+
+沿23 §8.3，实际N=f_files（不是-N请求或空闲inode）；P为完整image逻辑长，b为实际块字节，`d=k*1024`，要求非零有效k、d≥b且d%b=0。**全部初始目录**（含root/lost+found）必须同时size≤d及size%b=0，已有普通文件≤f；只允许已冻结的按块目录append和受FSIZE限制的增长。未知增长API、symlink/hardlink/FIFO/device/文件socket/外部FD、跨根/resize/remount/别名均须在内核/权限边界禁止，不靠事后轮询；其他落盘类型o=0须有实际禁建证明。
+
+```text
+m=max(f,d,o); L_bound=P+N*m+C_linux <= L
+B <= loop.sizelimit=P
+L+W <= requestedOutput <= 53687091200
+W_committed + W_pending + W_unused_diagnostic_reserve <= W
+```
+
+C_linux包含外部owned目录、初始化/manager spool/控制/临时/诊断的有限清单与执行界，不能任填16MiB等算例。P及内部可见logical分别计，内部FS metadata/journal归有限B；guest块capacity不是host NTFS/VHD/COW物理quota。实际P/N/f/k/b/C_linux、有效mkfs features与配置hash、全增长过滤/程序兼容性、所有根/FD、flush链均缺失；不得将公式上界填成实际usage或把hardLimitVerified/logicalBoundVerified置true。
+
+Windows仍为D20 `trusted_bounded_writer` / `software_logical_byte_ledger`，不是FS quota。唯一LogicalWriter在同journal先持久预扣数据、journal自身、claim、partial/final并存、manifest/receipt及reserve再写；unknown长度逐chunk预扣，副本与L中的image/raw同时收费。取消/崩溃/失败/重开不退款不归零，只有显式reconcile逐文件及原writer退出证明才能释放已证未写部分。全Windows job writer清单、独占/alias/卷file-id/外部句柄及计量证明尚缺。
+
+聚合日志严格按23 §8.7与24 §3：从冻结requested.log_bytes、usage.log_bytes和同control.journalRef未决日志预扣得剩额R；在任何初始化helper、launcher或首个stdio前，计算有限编码清单G_manager并一次持久登记，G_native=R-G_manager，满足`已用+未决+G_manager+G_native<=requested.log_bytes<=67108864`。ready只交付同一次G_native，不重发；没有manager/native各64MiB或按rank重开、重启退款、第二账本。
+
+manager捕获器跨初始化/root/systemd-run/控制器/查询/安全清理/导出/封存共享G_manager，native sink跨全部stage/rank/采样/helper双stream共享G_native，锁内写前计精确编码字节。marker实长在相应grant内预留；native日志按f分段且inode计N，不unlink轮换。显式`--quiet --pipe --wait`只规定路由；--quiet不是限长。native stdout/stderr只接本地sink；manager外部stdio置null、诊断走有界spool，helper接同捕获器或null，不保留journald/syslog raw副本或tee回显。6workers×2streams×8MiB=96MiB必须被聚合cap拒绝；导出原raw只计存储copy重叠，不echo成第二日志。bridge死亡本地spool及持久image仍保留。超额停止新stage，保留cap内marker/raw/pending及partial；无法证明退出为unknown，不产生COMPLETE。
+
+### 25.4 受保护登记、原deadline及事务顺序
+
+24 §2唯一可信registry候选为`/etc/vehicle-cfd/runtime-policy.json`，root-owned普通文件nlink=1、无symlink/group/world/ACL写权，祖先不可由非维护者替换；同打开句柄核身份/字节hash，精确匹配该run的binding/approval/evidence。它仍未安装/核验，维护者未指派。job只引用既有Artifact，`approved/verified=true`、自算hash、nonce及job JSON均无维护授权；不会新增schema、认证框架或默认批准。Windows全job writer范围和可信root/host诚实边界仍按24，不承诺对恶意管理员硬限制。
+
+24 §4：Hstart是显式start/continue解析前起点，DH=Hstart+requested.wall_s；guest只用其单调clock。sample握手后R=DH-H1、DG=G0+R-e，传输/manager启动/ACK/导出/seal均消耗原剩额，不可在接收处now+R重开7200s或比较host/guest epoch。时钟误差e、WSL暂停/调度、manager启停含grace界及实际守卫代码/hash缺失；不任填安全秒数。Dsolve=min(GsolveStart+solverWall_s,DG-stopSealReserve)，slot先持久预扣且manager核原solver deadline ACK后才exec；host/guest/原manager三方看守同owner组，不能从systemd进程退出推断资源已空。
+
+活动取消按首次HC固定，停止加核退出不晚于min(HC+grace,DH)，lease检测加停止加证明合计≤5s；ACK accepted只确认收请求，必须另有原invocation递归cgroup空/全部PID birth退出及线程join证明。status/preflight按24独立动作DA作只读观察，不能因旧DH过期拒绝读取，也不新建case/刷新lease/重置日志；迟到cancel只在其DA内停止/核空，记录原case超时，不追认旧run通过或继续计算/导出/full seal。封存直到S6提交锁仍检查同一cancel入口。
+
+continue仅24 §5 C0–C4：先核父链、所有Artifact hash、父最终usage/cleanup/journal连续性与未决收费；同exclusive claim真实持句柄，生成fresh runId/nonce、generation+1及parentRunId；准备intent、同FS no-replace发布新run目录且父目录durability确认是唯一commit点。新run须fresh preflight/独立授权登记，继承真实wall/solver/CPU/output累计，准备也消耗本次原deadline；未知累计不填0或满预算。父封存记录不改，提交后崩溃不自动求解，同opId返回同child，未决reservation不退款。
+
+完整记录仅24 §6 S0–S6：停写并最终资源读取→核原native/全部后代/线程退出→按冻结inventory完整接收并核长度/hash无漏多→Windows cleanup receipt引用实际原件→冻结control(sealing,sealRef=null)、journal截点、所有输入/原场/资源→manifest及package.partial→sealed同FS no-replace、目录同步→外部receipt hash精确manifest字节，最终读回。manifest不列自己/外部receipt；包外live journal尾账及claim/receipt仍计W，不反写冻结包形成hash环。native exit0、cancel ACK、wsl exit0、一次重读均不足；full+全部资源/退出/原件/发布能力通过才可能complete，partial不得COMPLETE。文件、目录、image/loop、WSL/VHD/NTFS/设备flush错误传播及崩溃证明尚缺，不声称断电durable。
+
+### 25.5 有限owned candidate action manifest（未来职责，不是可执行命令）
+
+每行都限于已接受23/24的既有路径。当前只有文档交付写者I-env25；**ENVIRONMENT writer仍unassigned**。下表owner为未来须明确登记的职责，不代表已派发或已有权限；不新增gate/框架/中央schema。所有实值/hash/代码/原生证明齐备后，由已指定维护者准备精确有限清单，环境写入授权才是最后一步；当前没有可批准apply对象，不请求配置许可。
+
+| 顺序 / owner职责 | 有限动作与owned范围 | 必须读回 / STOP |
+| --- | --- | --- |
+| A0 协调者 / 冻结实现交付者 | 给出现有root启动helper、只读Code7控制器、解释器/库/程序全部固定路径/hash/允许argv、软件连接及23/24实际证明；任务号/写范围另登记 | 缺一个真实身份、ready/计量/时限/退出连接或native证明就STOP；不从B短HEAD推演hash，不修本任务外代码 |
+| A1 被指定的清单维护者（当前unassigned） | 登记现有工具用途/固定版本/来源/逐包许可、精确H父目录/registry/owned slice/service及回滚范围；冻结C_linux/P/N/f/d/L/W/余量和case需求 | 同19/22原件核身份；未来当前目标读回由获权任务承担。参数、实际能力、可信边界或授权未知即STOP；不写ENV或job自批 |
+| A2 获明确授权的root配置维护者 | 只初始化fresh H/image/mountpoint/有限FS与controller-root，使用23 §5/§8.5既有结构、配置锁和新owner tuple；按24维护精确registry entry | image普通/nlink1/owner/dev/ino、无既有loop，UUID/mountID/实际N/P/b/k/features及L_bound；任何别名、共享组变化、超界、舍入失败即STOP，保留原件；不得格式化设备/共享文件或装工具 |
+| A3 原启动helper的受信manager / 非root控制器 | 同一原动作先预扣manager/native日志，再建新owned slice/service；核24登记/deadline及23 HELLO→单根FD→ready；之后受限native阶段 | 实际动态UID/InvocationID/PID birth/cgroup/FD/单写根、全后代CPU/memory/oom/FSIZE/filter、原DG及stop界、总日志grant；任一失败不发ready、不启动stage，按原owner停止核空 |
+| A4 原OwnedSupervisor / Windows唯一writer | 在同块内执行获准case阶段、边界限额/取消/bridge故障/ENOSPC等23/24已定义的未来验收场景，最后停写/读资源/只读导出 | 全writer实测与账务、L/W副本重叠、raw完整性、所有进程/FD/线程退出及flush原件；无时间/空间/证明则partial/failed/unknown，禁止扩额/静默降workers/自动重跑 |
+| A5 原host协调器 / 既有seal checker | 只按24 S0–S6及C0–C4核读取/显式continue或seal，所有receipt/manifest/journal收费 | 原件逐项hash、no-replace/父目录durability/取消最后检查；陈旧generation、缺项、发布不确定即unknown/保留claim，不覆盖原包/伪full |
+| A6 原资源owner / 配置维护者 | 停止精确原invocation自有成员，核退出、保全raw/partial与账务，再释放原新service/slice和owned mount/loop | 下段回滚读回全部满足才能释放；任何busy/身份/flush/唯一raw未知即STOP并保留占用，不触共享root/system.slice或全WSL |
+
+回滚严格沿23 §5/§8.4及24原owner流程：按nonce/run/generation、boot/InvocationID、PID birth、cgroup inode、mountID/namespace/backing dev/inode定位，先停新stage/采样并证明全部自有成员与FD退出，冻结资源/partial/journal，验证唯一raw持久保全及已计费导出；再普通卸载精确owned mount、仅detach同一backing loop并读回引用释放，最后释放该新service/slice。不得force/lazy卸载、detach-all、扫描UID/PID/名字杀进程、递归chown/删旧raw、删除pending账或关闭WSL。registry如须撤销只限本次已授权entry并保留维护前原件/hash及追加撤销回执，不整文件回滚覆盖其他run；缺旧字节/entry归属即STOP。image及原始日志不因回滚、导出或UID回收删除，未知收费留待显式reconcile。当前未创建这些资源，未执行回滚。
+
+### 25.6 明确缺项与本次DoneClaim边界
+
+当前缺失事实逐项为：root helper及Code7实际冻结路径/源码或binary hash/允许argv与只读依赖闭包；HELLO/ready/单根FD交权和旧UID隔离实现证明；manager/native同journal聚合日志、所有Windows/native writer/FD/filter/增长路径证明；真实H/registry安装/ACL/维护者；P/N/f/k/b/C_linux和case容量、实际CPU/memory/oom/存储硬限制；时钟e、manager启停/lease/取消含核空界、线程退出；continue一次发布/累计核验、完整接收/no-replace/seal与全链持久化及三类崩溃原件；明确环境维护授权。以上不是只差点击授权，更不由设计hash或软件测试补足。23/24的条件设计接受保留，实际证明缺失分列；本次不创建新的放行门。
+
+冻结值不变：内存32GiB（34359738368B）、输出50GiB（53687091200B）、workers≤6、并发1、1case/solver启动≤1/LLM=0、block≤7200s、solver≤1800s、总日志64MiB（67108864B）、取消宽限≤5s；不推出最低空闲32/50GiB。B3、CFD三级网格末两级硬2%、DES-036科学profile PROPOSED/UNFROZEN、厂家/实验/profile缺失不变；标定与验证数据分离，科学状态unvalidated。SI/坐标/力矩唯一施加/能量及拒绝步原子性沿合同，本次无物理代码或科学实验。
+
+本次仅交付此一提案的条件配置一致性、定向设计QA/原字节hash/真实diff/status及E25 REPORT/DoneClaim；19/22工具事实只复用，旧19封存E及原25部分E不回写。未执行root/WSL/安装/配置/求解器或Task7全集，不更改ENVIRONMENT/合同/schema/代码，不声称registry已安装、native capacity/all-writer/auth ready或运行完成。Task25新提案待root安排DeepSeek复核，当前**未经独立复核**；既有23/24设计接受不替代本delta审阅。后续两道DS门仍须标两关同族，第三审计disabled/reserved。到此仅一次harness修复停止，若provider429复发则如实harness-blocked并STOP，不换模、不重试派发。
