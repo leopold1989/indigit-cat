@@ -26,6 +26,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
 
@@ -157,10 +158,11 @@ def load_pair(result_path: Path, quality_path: Path, declared_sha: str) -> dict:
         require(isinstance(profile_decl.get('approvalRef'), str) and profile_decl['approvalRef'],
                 '/sample/quality/profile/approvalRef', 'Approved profile requires an approval reference',
                 'QualityProfileUnapproved')
-    return {'result': result_path, 'quality': quality_path, 'record': record,
+    require(profile.get('approvalRef') == profile_decl.get('approvalRef'), '/sample/quality/profile/approvalRef',
+            'Profile file approval reference disagrees with the quality declaration', 'IdentityMismatch')
+    return {'result': result_path, 'qualityPath': quality_path, 'profilePath': profile_path, 'record': record,
             'resultSha256': result_sha, 'qualitySha256': c.digest(quality_raw),
-            'profileSha256': c.digest(profile_raw), 'profile': profile_decl, 'gates': gates,
-            'quality': quality}
+            'profileSha256': c.digest(profile_raw), 'profile': profile_decl, 'gates': gates}
 
 
 def copy_artifacts(record: dict, source_root: Path, artifact_root: Path, prefix: str) -> dict:
@@ -193,17 +195,26 @@ def copy_artifacts(record: dict, source_root: Path, artifact_root: Path, prefix:
     return evidence
 
 
-def artifact(identifier: str, role: str, payload: dict, artifact_root: Path, synthetic: bool) -> dict:
+SAFE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z')
+
+
+def artifact(identifier: str, role: str, payload: dict, artifact_root: Path, synthetic: bool,
+             filename: str | None = None) -> dict:
+    require(isinstance(identifier, str) and SAFE_ID.fullmatch(identifier) is not None, '/artifacts',
+            'Artifact id must be a safe identifier', 'InvalidType')
     text = json.dumps(payload, allow_nan=False, sort_keys=True, ensure_ascii=False)
     raw = text.encode('utf-8')
     entry = {'id': identifier, 'role': role, 'bytes': len(raw), 'sha256': c.digest(raw)}
     if synthetic:
         entry.update(path=None, inlineUtf8=text)
     else:
-        destination = artifact_root / 'map' / (identifier + '.json')
+        safe_name = filename or identifier
+        require(SAFE_ID.fullmatch(safe_name) is not None, '/artifacts', 'Safe artifact filename required',
+                'InvalidType')
+        destination = artifact_root / 'map' / (safe_name + '.json')
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(raw)
-        entry.update(path=str(Path(artifact_root.name) / 'map' / (identifier + '.json')).replace(os.sep, '/'),
+        entry.update(path=str(Path(artifact_root.name) / 'map' / (safe_name + '.json')).replace(os.sep, '/'),
                      inlineUtf8=None)
     return entry
 
@@ -211,7 +222,6 @@ def artifact(identifier: str, role: str, payload: dict, artifact_root: Path, syn
 def build(axes: dict[str, list[float]], height: dict, samples: list[dict], output: Path, map_id: str | None) -> dict:
     artifact_root = output.parent / (output.stem + '.artifacts')
     require(not artifact_root.exists(), '/output', 'Map artifact directory already exists', 'OutputExists')
-    artifact_root.mkdir()
     coordinate_space = [axes[axis] for axis in AXES]
     expected = list(product(*coordinate_space))
     by_coordinate: dict[tuple[float, ...], dict] = {}
@@ -246,6 +256,12 @@ def build(axes: dict[str, list[float]], height: dict, samples: list[dict], outpu
     require(len(statuses) == 1, '/qualityProfile', 'Mixed profile statuses rejected', 'QualityProfileUnapproved')
     status = statuses.pop()
     synthetic = status == 'fixture_only'
+    approval_ref = ordered[0]['profile'].get('approvalRef')
+    if status == 'approved':
+        require(isinstance(approval_ref, str) and SAFE_ID.fullmatch(approval_ref) is not None,
+                '/qualityProfile/approvalRef', 'Approved approval reference must be a safe artifact id',
+                'QualityProfileUnapproved')
+    artifact_root.mkdir()
     nodes = []
     node_artifacts = []
     for index, sample in enumerate(ordered):
@@ -259,8 +275,9 @@ def build(axes: dict[str, list[float]], height: dict, samples: list[dict], outpu
                                        {'nodeId': node_id,
                                         'resultPath': str(sample['result']),
                                         'resultSha256': sample['resultSha256'],
-                                        'qualityPath': str(sample['quality']),
+                                        'qualityPath': str(sample['qualityPath']),
                                         'qualitySha256': sample['qualitySha256'],
+                                        'profilePath': str(sample['profilePath']),
                                         'profileSha256': sample['profileSha256']},
                                        artifact_root, synthetic))
     intervals = [[(value[0], value[0])] if len(value) == 1 else list(zip(value, value[1:]))
@@ -294,7 +311,8 @@ def build(axes: dict[str, list[float]], height: dict, samples: list[dict], outpu
                               artifact_root, synthetic)] + node_artifacts
     if status == 'approved' and isinstance(profile.get('approvalRef'), str):
         top_artifacts.append(artifact(profile['approvalRef'], 'quality_profile_approval',
-                                      {'approval': profile['approvalRef']}, artifact_root, synthetic))
+                                      {'approval': profile['approvalRef']}, artifact_root, synthetic,
+                                      filename='quality_profile_approval'))
     document = {
         'schema': 'aeromap-component-cell-2',
         'id': map_id or 'cfd-map-fixture',
@@ -342,6 +360,7 @@ def parse(args: list[str]) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse(sys.argv[1:] if argv is None else argv)
     artifact_root = args.output.parent / (args.output.stem + '.artifacts')
+    preexisting_artifacts = artifact_root.exists()
     try:
         require(args.output.is_absolute(), '/output', 'Absolute output path required', 'UnsafePath')
         require(not os.path.lexists(args.output), '/output', 'Existing output will not be overwritten', 'OutputExists')
@@ -356,12 +375,12 @@ def main(argv: list[str] | None = None) -> int:
             stream.write(encoded)
         return 0
     except c.ContractError as error:
-        if artifact_root.exists():
+        if not preexisting_artifacts and artifact_root.exists():
             shutil.rmtree(artifact_root, ignore_errors=True)
         sys.stderr.buffer.write(c.encoded(error.diagnostic()))
         return 2
     except (OSError, TypeError, ValueError) as error:
-        if artifact_root.exists():
+        if not preexisting_artifacts and artifact_root.exists():
             shutil.rmtree(artifact_root, ignore_errors=True)
         diagnostic = c.ContractError('AeromapIO', '', str(error)).diagnostic()
         sys.stderr.buffer.write(c.encoded(diagnostic))

@@ -152,9 +152,12 @@ class BuildAeromapTests(unittest.TestCase):
         self.assertEqual(document['nodes'][0]['coefficients'], evidence['canonical']['coefficients'])
         node_artifact = next(item for item in document['artifacts'] if item['id'] == 'node_0')
         payload = json.loads(node_artifact['inlineUtf8'])
-        for key in ('resultSha256', 'qualitySha256', 'profileSha256', 'resultPath', 'qualityPath'):
+        for key in ('resultSha256', 'qualitySha256', 'profileSha256', 'resultPath', 'qualityPath', 'profilePath'):
             self.assertIn(key, payload)
         self.assertEqual(payload['resultSha256'], fixture.samples[0][2])
+        self.assertEqual(payload['qualityPath'], fixture.samples[0][1])
+        profile_path = json.loads(Path(fixture.samples[0][1]).read_bytes())['profile']['path']
+        self.assertEqual(payload['profilePath'], profile_path)
 
     def test_complete_two_level_scan_builds_one_cell(self) -> None:
         fixture = self.fixture()
@@ -169,6 +172,64 @@ class BuildAeromapTests(unittest.TestCase):
         self.assertEqual(document['cells'][0]['bounds']['beta'], [-.1, .1])
         self.assertEqual(document['cells'][0]['nodeIds'], ['node_0', 'node_1'])
         self.assertFalse(document['mapEligible'])
+
+    def test_preexisting_artifact_directory_is_not_deleted(self) -> None:
+        fixture = self.fixture()
+        fixture.add_sample('one', condition())
+        fixture.write_results()
+        artifacts = fixture.root / 'map.artifacts'
+        artifacts.mkdir()
+        sentinel = artifacts / 'sentinel.txt'
+        sentinel.write_text('keep', encoding='utf-8')
+        response = fixture.run()
+        self.assertEqual(response.returncode, 2)
+        self.assertEqual(json.loads(response.stderr)['code'], 'OutputExists')
+        self.assertEqual(sentinel.read_text(encoding='utf-8'), 'keep')
+        self.assertTrue(artifacts.is_dir())
+
+    def test_preexisting_map_and_artifacts_are_preserved(self) -> None:
+        fixture = self.fixture()
+        fixture.add_sample('one', condition())
+        fixture.write_results()
+        fixture.output.write_text('old map', encoding='utf-8')
+        artifacts = fixture.root / 'map.artifacts'
+        artifacts.mkdir()
+        (artifacts / 'sentinel.txt').write_text('keep', encoding='utf-8')
+        response = fixture.run()
+        self.assertEqual(response.returncode, 2)
+        self.assertEqual(fixture.output.read_text(encoding='utf-8'), 'old map')
+        self.assertEqual((artifacts / 'sentinel.txt').read_text(encoding='utf-8'), 'keep')
+
+    def test_approval_reference_path_traversal_is_rejected_before_writes(self) -> None:
+        fixture = self.fixture()
+        approved = fixture.add_sample('approved', condition(), approved=True)
+        profile_path = approved.root / 'quality-profile.json'
+        profile = json.loads(profile_path.read_bytes())
+        profile['approvalRef'] = '../../escaped'
+        profile_path.write_bytes(dump(profile))
+        quality_path = Path(fixture.samples[0][1])
+        quality = json.loads(quality_path.read_bytes())
+        quality['profile']['sha256'] = sha(profile_path.read_bytes())
+        quality['profile']['approvalRef'] = '../../escaped'
+        quality_path.write_bytes(dump(quality))
+        response = fixture.run()
+        self.assertNotEqual(response.returncode, 0)
+        self.assertFalse((fixture.root / 'escaped.json').exists())
+        self.assertFalse((fixture.output.parent / 'escaped.json').exists())
+        self.assertFalse((fixture.root / 'map.artifacts').exists())
+
+    def test_profile_approval_reference_must_match_declaration(self) -> None:
+        fixture = self.fixture()
+        approved = fixture.add_sample('approved', condition(), approved=True)
+        profile_path = approved.root / 'quality-profile.json'
+        profile = json.loads(profile_path.read_bytes())
+        profile['approvalRef'] = 'declared_but_absent'
+        profile_path.write_bytes(dump(profile))
+        quality_path = Path(fixture.samples[0][1])
+        quality = json.loads(quality_path.read_bytes())
+        quality['profile']['sha256'] = sha(profile_path.read_bytes())
+        quality_path.write_bytes(dump(quality))
+        self.rejected(fixture, 'IdentityMismatch')
 
     def test_approved_sample_produces_eligible_map_with_file_artifacts(self) -> None:
         fixture = self.fixture()
