@@ -24,7 +24,7 @@ else()
 endif()
 # Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
 add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
-target_link_libraries(vehicle_aero_import PUBLIC vehicle_core vehicle_common)
+target_link_libraries(vehicle_aero_import PUBLIC vehicle_core vehicle_common vehicle_json)
 target_include_directories(vehicle_aero_import PUBLIC adapters/aero)
 # Configuration, recording/replay and orchestration have distinct link boundaries.
 add_library(vehicle_dynamic_config adapters/dynamic/dynamic_config.cpp)
@@ -427,6 +427,18 @@ if(BUILD_TESTING)
             set_tests_properties(cfd.qt_fields PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
         else()
             set_tests_properties(cfd.qt_fields PROPERTIES DISABLED TRUE)
+        endif()
+        add_test(NAME cfd.qt_map_replay COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DCLI=$<TARGET_FILE:vehicle_cli>"
+            "-DMAP=${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage.aeromap.json"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cfd-map-replay-qa"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_qt_map_replay_test.cmake")
+        set_tests_properties(cfd.qt_map_replay PROPERTIES LABELS "native-qt;software-only" TIMEOUT 180)
+        if(WIN32)
+            set_tests_properties(cfd.qt_map_replay PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(cfd.qt_map_replay PROPERTIES DISABLED TRUE)
         endif()
         add_executable(vehicle_desktop_workbench_tests tests/desktop_workbench_tests.cpp)
         target_include_directories(vehicle_desktop_workbench_tests PRIVATE src include)

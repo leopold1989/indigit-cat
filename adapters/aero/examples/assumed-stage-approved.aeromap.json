@@ -1,0 +1,258 @@
+{
+  "schema": "aeromap-component-cell-2",
+  "id": "stage-fixture-1",
+  "synthetic": false,
+  "provenance": "estimated",
+  "sourceType": "CFD",
+  "geometryId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "configId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "coefficientOrder": [
+    "Cx",
+    "Cy",
+    "Cz",
+    "CMx",
+    "CMy",
+    "CMz"
+  ],
+  "reference": {
+    "frame": "BODY_X_FORWARD_Y_LEFT_Z_UP",
+    "origin": "O",
+    "referenceArea_m2": 2.2,
+    "referenceLength_m": 2.85,
+    "referencePointBodyFromO_m": [
+      0.5,
+      -0.2,
+      0.8
+    ]
+  },
+  "fluid": {
+    "rho_kg_m3": 1.225,
+    "nu_m2_s": 1.5e-05,
+    "provenance": "assumed",
+    "sourceRef": "fluid_source"
+  },
+  "domain": {
+    "axes": {
+      "U": {
+        "mode": "fixed",
+        "unit": "m/s",
+        "values": [
+          20.0
+        ]
+      },
+      "beta": {
+        "mode": "active",
+        "unit": "rad",
+        "values": [
+          -0.1,
+          0.1
+        ]
+      },
+      "h": {
+        "mode": "fixed",
+        "unit": "m",
+        "values": [
+          0.15
+        ]
+      },
+      "theta": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0.0
+        ]
+      },
+      "phi": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0.0
+        ]
+      },
+      "alpha": {
+        "mode": "fixed",
+        "unit": "rad",
+        "values": [
+          0.0
+        ]
+      }
+    },
+    "height": {
+      "groundPointWorld_m": [
+        0,
+        0,
+        0
+      ],
+      "groundNormalWorld": [
+        0,
+        0,
+        1
+      ],
+      "pointBodyFromO_m": [
+        0.5,
+        -0.2,
+        0.8
+      ],
+      "pointMeaning": "Q"
+    },
+    "attitudeConvention": "R_WB=Rz(psi)*Ry(theta)*Rx(phi)",
+    "relativeVelocityPoint": "Q",
+    "wind": "uniform_translation",
+    "rate": "zero_only",
+    "staticExtension": false
+  },
+  "nodes": [
+    {
+      "id": "node_0",
+      "condition": {
+        "U": 20,
+        "beta": -0.1,
+        "h": 0.15,
+        "theta": 0,
+        "phi": 0,
+        "alpha": 0
+      },
+      "coefficients": [
+        0.1,
+        0.11,
+        0.12,
+        0.13,
+        0.14,
+        0.15
+      ],
+      "evidence": {
+        "schema": "cfd-sixwrench-evidence-1",
+        "id": "ev_0",
+        "synthetic": false,
+        "condition": {
+          "U": 20,
+          "beta": -0.1,
+          "h": 0.15,
+          "theta": 0,
+          "phi": 0,
+          "alpha": 0
+        },
+        "artifacts": [
+          {
+            "id": "raw_0",
+            "path": null,
+            "inlineUtf8": "{}",
+            "bytes": 2,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "role": "raw"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node_1",
+      "condition": {
+        "U": 20,
+        "beta": 0.1,
+        "h": 0.15,
+        "theta": 0,
+        "phi": 0,
+        "alpha": 0
+      },
+      "coefficients": [
+        0.2,
+        0.21,
+        0.22,
+        0.23,
+        0.24,
+        0.25
+      ],
+      "evidence": {
+        "schema": "cfd-sixwrench-evidence-1",
+        "id": "ev_1",
+        "synthetic": false,
+        "condition": {
+          "U": 20,
+          "beta": 0.1,
+          "h": 0.15,
+          "theta": 0,
+          "phi": 0,
+          "alpha": 0
+        },
+        "artifacts": [
+          {
+            "id": "raw_1",
+            "path": null,
+            "inlineUtf8": "{}",
+            "bytes": 2,
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "role": "raw"
+          }
+        ]
+      }
+    }
+  ],
+  "cells": [
+    {
+      "id": "cell_0",
+      "bounds": {
+        "U": [
+          20,
+          20
+        ],
+        "beta": [
+          -0.1,
+          0.1
+        ],
+        "h": [
+          0.15,
+          0.15
+        ],
+        "theta": [
+          0,
+          0
+        ],
+        "phi": [
+          0,
+          0
+        ],
+        "alpha": [
+          0,
+          0
+        ]
+      },
+      "nodeIds": [
+        "node_0",
+        "node_1"
+      ]
+    }
+  ],
+  "qualityProfile": {
+    "profileId": "approved-fixture-1",
+    "status": "approved",
+    "approvalRef": "approval_ref",
+    "reason": "fixture approval evidence"
+  },
+  "quality": {},
+  "mapEligible": true,
+  "scientificState": "unvalidated",
+  "rights": {
+    "localUse": "unknown",
+    "redistribute": "unknown",
+    "evidenceRef": "rights_source"
+  },
+  "artifacts": [
+    {
+      "id": "fluid_source",
+      "path": null,
+      "inlineUtf8": "{}",
+      "bytes": 2,
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "role": "fluid"
+    },
+    {
+      "id": "rights_source",
+      "path": null,
+      "inlineUtf8": "{}",
+      "bytes": 2,
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "role": "rights"
+    }
+  ],
+  "consumerContract": "ComponentAeroStageProvider"
+}

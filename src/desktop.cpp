@@ -2760,6 +2760,92 @@ class MainWindow : public QMainWindow {
             QApplication::exit(exitCode);
         });
     }
+    void cfdMapQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("CFD map QA requires a new output directory");
+        const auto mapPath = qEnvironmentVariable("VEHICLE_CFD_QA_MAP");
+        QTimer::singleShot(400, this, [this, directory, mapPath] {
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"},
+                               {"completeMapReplay", "NOT-RUN"},
+                               {"reason", "G-PORTS/DES-038 handoff missing: no complete mechanical consumer"},
+                               {"nativeSolverLaunches", 0}};
+            QJsonArray checks, actions;
+            int exitCode = 0;
+            try {
+                const auto check = [&checks](bool ok, const QString& name) {
+                    checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                    if (!ok)
+                        throw std::runtime_error(name.toStdString());
+                };
+                check(!mapPath.isEmpty(), "VEHICLE_CFD_QA_MAP frozen stage map path required");
+                const std::filesystem::path source(mapPath.toUtf8().constData());
+                const auto frozen = vehicle::app::freezeStageAeromap(source);
+                check(frozen.format == "aeromap-component-cell-2", "stage map format frozen");
+                check(frozen.sourceSha256.size() == 64 && frozen.evidenceSha256.size() == 64 &&
+                          frozen.sha256 == frozen.sourceSha256,
+                      "frozen source/evidence SHA256 identity");
+                check(frozen.stageAxes.size() == 6, "six explicit axes frozen");
+                check(frozen.hasQPoint, "Q reference point frozen");
+                check(!frozen.stageMapEligible && frozen.policy == "exploratory",
+                      "fixture stage map cannot claim scientific eligibility");
+                actions.append(QJsonObject{{"action", "freeze_stage_map"}, {"completeConsumer", false}});
+                vehicle::app::Manifest record;
+                record.manifestSchema = vehicle::identity::manifest2;
+                record.entryPoint = "cli";
+                record.model = "extended";
+                record.modelVersion = vehicle::identity::mapped.version;
+                record.csvSchema = vehicle::identity::mapped.csvSchema;
+                record.integrator = vehicle::identity::mapped.integrator;
+                record.stepS = 0.01;
+                record.csvFile = "missing.csv";
+                record.csvBytes = 0;
+                record.csvSha256 = std::string(64, '0');
+                record.executionStatus = "completed";
+                record.scientificValidation = "unvalidated";
+                record.replayable = false;
+                record.aeromap = frozen;
+                const auto recordPath = QDir(directory).filePath("stage-record.json");
+                vehicle::app::writeManifest(record, std::filesystem::path(recordPath.toUtf8().constData()));
+                actions.append(QJsonObject{{"action", "export_stage_record"}, {"path", recordPath}});
+                QJsonArray axes;
+                for (const auto& axis : frozen.stageAxes)
+                    axes.append(QJsonObject{{"name", QString::fromStdString(axis.name)},
+                                            {"active", axis.active},
+                                            {"values", QJsonArray::fromVariantList(
+                                                           [&axis] {
+                                                               QVariantList values;
+                                                               for (double value : axis.values)
+                                                                   values.append(value);
+                                                               return values;
+                                                           }())}});
+                report["map"] = QJsonObject{{"format", QString::fromStdString(frozen.format)},
+                                            {"sourceSha256", QString::fromStdString(frozen.sourceSha256)},
+                                            {"evidenceSha256", QString::fromStdString(frozen.evidenceSha256)},
+                                            {"policy", QString::fromStdString(frozen.policy)},
+                                            {"mapEligible", frozen.stageMapEligible},
+                                            {"qPointBodyM", QJsonArray{frozen.qPointBodyM[0], frozen.qPointBodyM[1],
+                                                                      frozen.qPointBodyM[2]}},
+                                            {"axes", axes}};
+                report["record"] = recordPath;
+                check(grab().save(QDir(directory).filePath("cfd-map.png")), "map viewport capture");
+                report["checks"] = checks;
+                report["actions"] = actions;
+                report["passed"] = true;
+                report["note"] = "versioned map freeze/export only; complete mechanical replay (G-PORTS/DES-038) and real solver are NOT-RUN";
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                report["checks"] = checks;
+                report["actions"] = actions;
+                qCritical("CFD map QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("cfd-map-qa.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
@@ -3996,6 +4082,13 @@ int main(int argc, char** argv) {
             if (cfdFieldQaArg + 1 >= arguments.size())
                 throw std::invalid_argument("--cfd-field-qa-dir requires a NEW output directory");
             window.cfdFieldQa(arguments[cfdFieldQaArg + 1]);
+            return app.exec();
+        }
+        const int cfdMapQaArg = arguments.indexOf("--cfd-map-qa-dir");
+        if (cfdMapQaArg >= 0) {
+            if (cfdMapQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--cfd-map-qa-dir requires a NEW output directory");
+            window.cfdMapQa(arguments[cfdMapQaArg + 1]);
             return app.exec();
         }
         const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");

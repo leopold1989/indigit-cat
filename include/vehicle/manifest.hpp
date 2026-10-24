@@ -2,6 +2,7 @@
 
 #include "vehicle/extended.hpp"
 #include "vehicle/simulation.hpp"
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -19,10 +20,28 @@ namespace vehicle::app {
 
 using Options = std::vector<std::pair<std::string, std::string>>;
 
+struct FrozenStageAxis {
+    std::string name; // U, beta, h, theta, phi, alpha
+    bool active = false;
+    std::vector<double> values;
+};
 struct FrozenAeroMap {
     std::string path, sha256, fnv1a64, schema, policy, provenance;
-    std::optional<double> rideHeightM; // absence is an error, never default height
+    std::optional<double> rideHeightM; // absence is an error for legacy maps, never a default
+    // Versioned six-axis record (`aeromap-component-cell-2`); legacy `aeromap-1`
+    // manifests leave these empty/default and keep their old meaning.
+    std::string format = "aeromap-1";
+    std::vector<FrozenStageAxis> stageAxes;
+    std::array<double, 3> qPointBodyM{};
+    bool hasQPoint = false;
+    std::string sourceSha256;   // SHA-256 of the frozen map bytes
+    std::string evidenceSha256; // SHA-256 over the sorted artifact id:sha declarations
+    bool stageMapEligible = false;
 };
+// Parses and freezes a six-axis map without running any solver. The caller-owned
+// record keeps the exact source/evidence hashes and the declared active/fixed
+// axes; no admission is re-issued. Throws on any structural/contract violation.
+FrozenAeroMap freezeStageAeromap(const std::filesystem::path& mapPath);
 struct RunRequest {
     bool extendedModel = false;
     Config config;
