@@ -2014,7 +2014,10 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
     if (showPartHotspots && selectedHotspot_ >= 0) {
         const auto& hotspot = hotspots_[static_cast<std::size_t>(selectedHotspot_)];
         if (w >= 820 && h >= 620) {
-            const QRectF card(w - 374, h - 178, 350, 112);
+            const int line = painter.fontMetrics().lineSpacing();
+            const auto bodyBounds = painter.fontMetrics().boundingRect(QRect(0, 0, 326, 1000), Qt::TextWordWrap, hotspot.detail);
+            const int cardHeight = bodyBounds.height() + line * 2 + 32;
+            const QRectF card(w - 374, h - cardHeight - 60, 350, cardHeight);
             painter.setPen(QPen(QColor(255, 193, 91, 170), 1));
             painter.setBrush(ui::hudBackground.color());
             painter.drawRoundedRect(card, 8, 8);
@@ -2023,12 +2026,12 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
             title.setPointSizeF(11);
             painter.setFont(title);
             painter.setPen(QColor("#ffd58a"));
-            painter.drawText(card.adjusted(12, 6, -12, -78), Qt::AlignVCenter, hotspot.label);
+            painter.drawText(QRectF(card.left() + 12, card.top() + 8, 326, line), Qt::AlignVCenter, hotspot.label);
             painter.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
             painter.setPen(QColor("#c9deea"));
-            painter.drawText(card.adjusted(12, 34, -12, -8), Qt::TextWordWrap, hotspot.detail);
+            painter.drawText(QRectF(card.left() + 12, card.top() + line + 16, 326, bodyBounds.height()), Qt::TextWordWrap, hotspot.detail);
             painter.setPen(QColor("#8fa9bb"));
-            painter.drawText(card.adjusted(12, 92, -12, -4), Qt::AlignRight, QStringLiteral("显示检查 · 非物理量"));
+            painter.drawText(QRectF(card.left() + 12, card.bottom() - line - 8, 326, line), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("显示检查 · 非物理量"));
         } else {
             const QRectF line(12, top, w - 24, painter.fontMetrics().lineSpacing() * 2 + 16);
             painter.fillRect(line, ui::hudBackground.color());
