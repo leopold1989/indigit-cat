@@ -73,7 +73,9 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+#if VEHICLE_DESKTOP_NATIVE_QA
 #include <QtTest/QTest>
+#endif
 #include <GL/gl.h>
 
 #include <algorithm>
@@ -1855,6 +1857,7 @@ class MainWindow : public QMainWindow {
         delete takeCentralWidget();
         scene_ = nullptr;
     }
+#if VEHICLE_DESKTOP_NATIVE_QA
     void cardUiQa(const QString& directory, bool explode, bool expectFallback, const QString& dynamicPath) {
         if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
             throw std::runtime_error("Card QA requires a NEW output directory");
@@ -2079,6 +2082,7 @@ class MainWindow : public QMainWindow {
             QApplication::exit(result);
         });
     }
+#endif
     bool loadDynamic(const QString& path, std::size_t capacity = 60002,
                      const vehicle::app::testing::DynamicJournalHook& hook = {}) {
         try {
@@ -4131,6 +4135,7 @@ class MainWindow : public QMainWindow {
     }
 
   private:
+#if VEHICLE_DESKTOP_NATIVE_QA
     static QString fileSha256(const QString& path) {
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly))
@@ -4219,6 +4224,7 @@ class MainWindow : public QMainWindow {
                 colors.insert(image.pixel(x, y));
         return colors.size();
     }
+#endif
     void cardFallback(const QString& message) {
         cardError_ = message;
         qWarning("%s", qPrintable(message));
@@ -4878,6 +4884,14 @@ int main(int argc, char** argv) {
     app.setPalette(palette);
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
     app.setStyleSheet(vehicle::desktop::theme());
+#if !VEHICLE_DESKTOP_NATIVE_QA
+    for (const auto& flag : {"--card-ui-qa-dir", "--card-ui-fail-source", "--explode-qa-dir", "--card-ui-dynamic-config"}) {
+        if (app.arguments().contains(QString::fromLatin1(flag))) {
+            qCritical("Native card/explode QA unavailable: build with BUILD_TESTING=ON and VEHICLE_DESKTOP_NATIVE_QA=1");
+            return 4;
+        }
+    }
+#endif
     if (app.arguments().contains("--tunnel-qa-dir") || app.arguments().contains("--tunnel-qa-case"))
         return VehicleScene::tunnelQa(app.arguments());
     try {
@@ -4889,6 +4903,7 @@ int main(int argc, char** argv) {
                                arguments.contains("--bench-dir") || arguments.contains("--latency-dir") || arguments.contains("--shot");
         MainWindow window(classicQa, arguments.contains("--card-ui-fail-source"));
         window.show();
+#if VEHICLE_DESKTOP_NATIVE_QA
         const int cardQa = arguments.indexOf("--card-ui-qa-dir");
         const int explodeQa = arguments.indexOf("--explode-qa-dir");
         if (cardQa >= 0 || explodeQa >= 0) {
@@ -4908,6 +4923,7 @@ int main(int argc, char** argv) {
             }
             return app.exec();
         }
+#endif
         const int workbenchQa = arguments.indexOf("--workbench-qa-dir");
         if (workbenchQa >= 0) {
             if (workbenchQa + 1 >= arguments.size())
