@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QPointF>
 #include <QStringList>
+#include <QVariantMap>
 #include <array>
 #include <chrono>
 #include <deque>
@@ -121,6 +122,10 @@ class VehicleScene : public QOpenGLWidget {
     bool saveViewportImage(const QString& path, QString* error = nullptr);
     QJsonArray partHotspots() const;
     QJsonObject inspectionState() const;
+    QJsonObject partStateJson() const;
+    bool selectDisplayPart(const QString& id);
+    bool displayPartCommand(const QString& action, const QString& id, const QVariantMap& values);
+    void advanceDisplayParts(double seconds);
     std::function<void(bool)> turntableChanged;
     std::function<void()> inspectionStateChanged;
 
