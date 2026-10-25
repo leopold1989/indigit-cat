@@ -463,7 +463,7 @@ class CardPanelBridgeTests : public QObject {
     void realWidgetReadbackArtifact() {
         const auto path = qEnvironmentVariable("CARD_BRIDGE_READBACK");
         if (path.isEmpty())
-            return; // Ordinary CTest needs no shared artifact path.
+            QSKIP("Set CARD_BRIDGE_READBACK to an output file path to run the real-widget readback artifact scenario.");
         Workbench w;
         const auto before = w.bridge->ui();
         QVERIFY(w.bridge->number("mass", 2050));
