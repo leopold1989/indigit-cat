@@ -26,6 +26,7 @@
 #include <QPointer>
 #include <QSaveFile>
 #include <QTimer>
+#include <QThread>
 #include <QFont>
 #include <QKeyEvent>
 #include <QMatrix4x4>
@@ -60,6 +61,9 @@ constexpr double wheelX = 1.40;
 constexpr double wheelY = 1.00;
 constexpr double wheelZ = 0.35;
 constexpr double tireRadius = 0.35;
+QString partText(std::string_view text);
+QJsonArray partVector(const std::array<double, 3>& p);
+std::pair<QString, QString> hotspotPart(const QString& id);
 
 struct Vec {
     double x, y, z;
@@ -898,11 +902,19 @@ void drawCabin() {
         lineStrip(tick, 3, {.37f, .75f, .82f});
     }
 }
-void drawStructure(bool electric, bool awd) {
-    box({0, 0, .29}, {1.82, .69, .045}, {.17f, .21f, .25f});
-    for (double y : {-.64, .64})
-        box({0, y, .38}, {1.87, .035, .055}, metal);
-    if (electric) {
+enum class StructurePart { All,
+                           Engine,
+                           Drivetrain,
+                           Suspension };
+void drawStructure(bool electric, bool awd, StructurePart part = StructurePart::All) {
+    const bool engine = part == StructurePart::All || part == StructurePart::Engine;
+    const bool drive = part == StructurePart::All || part == StructurePart::Drivetrain;
+    if (drive) {
+        box({0, 0, .29}, {1.82, .69, .045}, {.17f, .21f, .25f});
+        for (double y : {-.64, .64})
+            box({0, y, .38}, {1.87, .035, .055}, metal);
+    }
+    if (electric && engine) {
         box({-.10, 0, .38}, {1.28, .56, .065}, {.20f, .39f, .45f});
         cylinder({-1.39, -.28, .43}, {-1.39, .28, .43}, .16, {.29f, .46f, .54f}, 24);
         for (int module = 0; module < 8; ++module) {
@@ -919,101 +931,108 @@ void drawStructure(bool electric, bool awd) {
             roundedHousing({-1.05, side * .54, .58}, {.045, .030, .030}, dark);
             hose({{-1.33, side * .30, .47}, {-1.50, side * .48, .48}, {.8, side * .57, .44}}, .013, {.10f, .42f, .54f});
         }
-    } else {
-        // Longitudinal inline-six crankcase + cylinder bank and layered cover.
-        roundedHousing({1.11, 0, .60}, {.54, .215, .135}, {.40f, .46f, .49f});
-        for (int i = 0; i < 6; ++i) {
-            const double x = .66 + i * .18;
-            cylinder({x, 0, .62}, {x, 0, .80}, .080, {.47f, .52f, .55f}, 20);
-            // Curved intake runners and six warm-metal exhaust branches.
-            hose({{x, .14, .79}, {x, .28, .86}, {x, .39, .80}, {x, .43, .70}},
-                 .028, {.29f, .36f, .40f});
-            hose({{x, -.15, .73}, {x, -.28, .67}, {x, -.36, .61}},
-                 .023, {.48f, .39f, .29f});
-        }
-        roundedHousing({1.11, .43, .70}, {.51, .090, .080}, {.22f, .28f, .32f});
-        roundedHousing({1.11, 0, .835}, {.555, .224, .065}, dark);
-        roundedHousing({1.11, 0, .892}, {.495, .183, .028}, {.29f, .35f, .40f});
-        for (double y : {-.085, 0., .085})
-            cylinder({.72, y, .924}, {1.48, y, .924}, .008, metal, 12);
-        // Cached original harness/coil connectors, rail clips and service bolts.
-        hose({{.55, .24, .86}, {.66, .26, .94}, {1.55, .26, .94}, {1.68, .43, .80}}, .012, {.14f, .18f, .21f});
-        for (int i = 0; i < 6; ++i) {
-            const double x = .66 + i * .18;
-            roundedHousing({x, .13, .938}, {.038, .032, .018}, dark);
-            hose({{x, .25, .94}, {x, .20, .955}, {x, .13, .955}}, .008, {.22f, .35f, .39f});
-            box({x, .26, .948}, {.009, .023, .009}, metal);
-            for (double y : {-.18, .18})
-                cylinder({x, y, .923}, {x, y, .940}, .012, metal, 6);
-        }
-        for (double side : {-1., 1.}) {
-            box({1.65, side * .57, .45}, {.11, .042, .024}, metal);
-            for (double x : {1.58, 1.72})
-                cylinder({x, side * .57, .47}, {x, side * .57, .485}, .015, dark, 6);
-            torus({1.73, side * .58, .81}, {1, 0, 0}, .043, .005, metal, 20, 6);
-        }
-        cylinder({1.50, .11, .927}, {1.50, .11, .942}, .030, dark, 16);
-        for (double x : {.86, 1.39}) {
-            torus({x, -.435, .68}, {0, 1, 0}, .080, .036, {.51f, .47f, .42f}, 32, 12);
-            ellipsoid({x, -.445, .73}, {.105, .100, .081}, metal, 16, 24);
-            cylinder({x, -.52, .73}, {x, -.555, .73}, .062, dark, 24);
-            torus({x, -.557, .73}, {0, 1, 0}, .059, .010, metal, 32, 8);
-            for (int blade = 0; blade < 7; ++blade) {
-                const double a = 2 * pi * blade / 7;
-                cylinder({x, -.558, .73}, {x + .047 * std::cos(a), -.558, .73 + .047 * std::sin(a)},
-                         .006, metal, 8);
+    } else if (!electric) {
+        if (engine) {
+            // Longitudinal inline-six crankcase + cylinder bank and layered cover.
+            roundedHousing({1.11, 0, .60}, {.54, .215, .135}, {.40f, .46f, .49f});
+            for (int i = 0; i < 6; ++i) {
+                const double x = .66 + i * .18;
+                cylinder({x, 0, .62}, {x, 0, .80}, .080, {.47f, .52f, .55f}, 20);
+                // Curved intake runners and six warm-metal exhaust branches.
+                hose({{x, .14, .79}, {x, .28, .86}, {x, .39, .80}, {x, .43, .70}},
+                     .028, {.29f, .36f, .40f});
+                hose({{x, -.15, .73}, {x, -.28, .67}, {x, -.36, .61}},
+                     .023, {.48f, .39f, .29f});
             }
-            hose({{x, -.46, .64}, {x + .15, -.57, .59}, {x + .26, -.51, .48}},
-                 .031, {.46f, .40f, .32f});
-        }
-        // Radiator/fan, airbox, bent boost/coolant hoses and strut braces.
-        roundedHousing({1.88, 0, .685}, {.055, .63, .22}, dark);
-        for (int rib = 0; rib < 23; ++rib)
-            cylinder({1.943, -.575 + rib * .052, .49}, {1.943, -.575 + rib * .052, .88},
-                     .006, {.36f, .43f, .46f}, 8);
-        for (double y : {-.30, .30}) {
-            torus({1.809, y, .685}, {1, 0, 0}, .174, .012, metal, 40, 8);
-            cylinder({1.80, y, .685}, {1.78, y, .685}, .037, dark, 16);
-            for (int blade = 0; blade < 8; ++blade) {
-                const double a = 2 * pi * blade / 8;
-                cylinder({1.791, y, .685}, {1.791, y + .15 * std::cos(a), .685 + .15 * std::sin(a)},
-                         .014, {.25f, .31f, .34f}, 8);
+            roundedHousing({1.11, .43, .70}, {.51, .090, .080}, {.22f, .28f, .32f});
+            roundedHousing({1.11, 0, .835}, {.555, .224, .065}, dark);
+            roundedHousing({1.11, 0, .892}, {.495, .183, .028}, {.29f, .35f, .40f});
+            for (double y : {-.085, 0., .085})
+                cylinder({.72, y, .924}, {1.48, y, .924}, .008, metal, 12);
+            // Cached original harness/coil connectors, rail clips and service bolts.
+            hose({{.55, .24, .86}, {.66, .26, .94}, {1.55, .26, .94}, {1.68, .43, .80}}, .012, {.14f, .18f, .21f});
+            for (int i = 0; i < 6; ++i) {
+                const double x = .66 + i * .18;
+                roundedHousing({x, .13, .938}, {.038, .032, .018}, dark);
+                hose({{x, .25, .94}, {x, .20, .955}, {x, .13, .955}}, .008, {.22f, .35f, .39f});
+                box({x, .26, .948}, {.009, .023, .009}, metal);
+                for (double y : {-.18, .18})
+                    cylinder({x, y, .923}, {x, y, .940}, .012, metal, 6);
             }
-        }
-        roundedHousing({1.59, .66, .73}, {.23, .13, .095}, dark);
-        hose({{1.63, .56, .79}, {1.78, .42, .82}, {1.69, .23, .81}, {1.55, .18, .83}}, .048, dark);
-        hose({{1.55, -.48, .77}, {1.73, -.58, .81}, {1.93, -.50, .69}}, .042, {.23f, .29f, .33f});
-        hose({{1.82, .49, .59}, {1.65, .53, .52}, {1.46, .24, .55}}, .026, dark);
-        for (double s : {-1., 1.}) {
-            cylinder({wheelX, s * .69, .94}, {.68, 0, .97}, .017, metal, 16);
-            cylinder({wheelX, s * .69, .94}, {1.01, s * .27, .98}, .016, metal, 16);
-            torus({wheelX, s * .69, .936}, {0, 0, 1}, .074, .014, metal, 24, 8);
-        }
-        // Bellhousing, tapered gearbox, rear shaft with universal joints.
-        roundedHousing({.45, 0, .57}, {.15, .14, .12}, {.40f, .46f, .50f}, .70);
-        roundedHousing({.13, 0, .51}, {.20, .115, .090}, {.31f, .38f, .44f}, .70);
-        cylinder({-.10, 0, .44}, {-1.39, 0, .44}, .032, metal, 20);
-        for (double x : {-.16, -.66, -1.20})
-            torus({x, 0, .44}, {1, 0, 0}, .042, .009, metal, 20, 8);
-        if (awd) {
-            roundedHousing({-.08, -.13, .46}, {.105, .16, .080}, {.40f, .45f, .48f}, .70);
-            cylinder({-.04, -.23, .44}, {wheelX, -.23, .44}, .027, metal, 20);
-            roundedHousing({wheelX, 0, .43}, {.11, .19, .090}, {.35f, .42f, .46f}, .70);
-            cylinder({wheelX, -.23, .44}, {wheelX, -.13, .43}, .039, metal, 16);
+            for (double side : {-1., 1.}) {
+                box({1.65, side * .57, .45}, {.11, .042, .024}, metal);
+                for (double x : {1.58, 1.72})
+                    cylinder({x, side * .57, .47}, {x, side * .57, .485}, .015, dark, 6);
+                torus({1.73, side * .58, .81}, {1, 0, 0}, .043, .005, metal, 20, 6);
+            }
+            cylinder({1.50, .11, .927}, {1.50, .11, .942}, .030, dark, 16);
+            for (double x : {.86, 1.39}) {
+                torus({x, -.435, .68}, {0, 1, 0}, .080, .036, {.51f, .47f, .42f}, 32, 12);
+                ellipsoid({x, -.445, .73}, {.105, .100, .081}, metal, 16, 24);
+                cylinder({x, -.52, .73}, {x, -.555, .73}, .062, dark, 24);
+                torus({x, -.557, .73}, {0, 1, 0}, .059, .010, metal, 32, 8);
+                for (int blade = 0; blade < 7; ++blade) {
+                    const double a = 2 * pi * blade / 7;
+                    cylinder({x, -.558, .73}, {x + .047 * std::cos(a), -.558, .73 + .047 * std::sin(a)},
+                             .006, metal, 8);
+                }
+                hose({{x, -.46, .64}, {x + .15, -.57, .59}, {x + .26, -.51, .48}},
+                     .031, {.46f, .40f, .32f});
+            }
+            // Radiator/fan, airbox, bent boost/coolant hoses and strut braces.
+            roundedHousing({1.88, 0, .685}, {.055, .63, .22}, dark);
+            for (int rib = 0; rib < 23; ++rib)
+                cylinder({1.943, -.575 + rib * .052, .49}, {1.943, -.575 + rib * .052, .88},
+                         .006, {.36f, .43f, .46f}, 8);
+            for (double y : {-.30, .30}) {
+                torus({1.809, y, .685}, {1, 0, 0}, .174, .012, metal, 40, 8);
+                cylinder({1.80, y, .685}, {1.78, y, .685}, .037, dark, 16);
+                for (int blade = 0; blade < 8; ++blade) {
+                    const double a = 2 * pi * blade / 8;
+                    cylinder({1.791, y, .685}, {1.791, y + .15 * std::cos(a), .685 + .15 * std::sin(a)},
+                             .014, {.25f, .31f, .34f}, 8);
+                }
+            }
+            roundedHousing({1.59, .66, .73}, {.23, .13, .095}, dark);
+            hose({{1.63, .56, .79}, {1.78, .42, .82}, {1.69, .23, .81}, {1.55, .18, .83}}, .048, dark);
+            hose({{1.55, -.48, .77}, {1.73, -.58, .81}, {1.93, -.50, .69}}, .042, {.23f, .29f, .33f});
+            hose({{1.82, .49, .59}, {1.65, .53, .52}, {1.46, .24, .55}}, .026, dark);
             for (double s : {-1., 1.}) {
-                cylinder({wheelX, s * .15, .43}, {wheelX, s * .89, wheelZ}, .031, metal, 16);
-                for (double y : {.28, .78})
-                    cylinder({wheelX, s * (y - .035), .39}, {wheelX, s * (y + .035), .39},
-                             .049, dark, 16);
+                cylinder({wheelX, s * .69, .94}, {.68, 0, .97}, .017, metal, 16);
+                cylinder({wheelX, s * .69, .94}, {1.01, s * .27, .98}, .016, metal, 16);
+                torus({wheelX, s * .69, .936}, {0, 0, 1}, .074, .014, metal, 24, 8);
+            }
+        }
+        if (drive) {
+            // Bellhousing, tapered gearbox, rear shaft with universal joints.
+            roundedHousing({.45, 0, .57}, {.15, .14, .12}, {.40f, .46f, .50f}, .70);
+            roundedHousing({.13, 0, .51}, {.20, .115, .090}, {.31f, .38f, .44f}, .70);
+            cylinder({-.10, 0, .44}, {-1.39, 0, .44}, .032, metal, 20);
+            for (double x : {-.16, -.66, -1.20})
+                torus({x, 0, .44}, {1, 0, 0}, .042, .009, metal, 20, 8);
+            if (awd) {
+                roundedHousing({-.08, -.13, .46}, {.105, .16, .080}, {.40f, .45f, .48f}, .70);
+                cylinder({-.04, -.23, .44}, {wheelX, -.23, .44}, .027, metal, 20);
+                roundedHousing({wheelX, 0, .43}, {.11, .19, .090}, {.35f, .42f, .46f}, .70);
+                cylinder({wheelX, -.23, .44}, {wheelX, -.13, .43}, .039, metal, 16);
+                for (double s : {-1., 1.}) {
+                    cylinder({wheelX, s * .15, .43}, {wheelX, s * .89, wheelZ}, .031, metal, 16);
+                    for (double y : {.28, .78})
+                        cylinder({wheelX, s * (y - .035), .39}, {wheelX, s * (y + .035), .39},
+                                 .049, dark, 16);
+                }
             }
         }
     }
-    roundedHousing({-wheelX, 0, .43}, {.16, .20, .11}, {.30f, .36f, .43f}, .65);
-    for (double s : {-1., 1.})
-        cylinder({-wheelX, s * .12, .43}, {-wheelX, s * .92, wheelZ}, .038, metal);
-    // Crossmember is not a driven axle for legacy ICE or the RWD EV.
-    cylinder({wheelX, -.87, .38}, {wheelX, .87, .38}, .026, {.24f, .29f, .33f});
-    drawSuspension();
+    if (drive) {
+        roundedHousing({-wheelX, 0, .43}, {.16, .20, .11}, {.30f, .36f, .43f}, .65);
+        for (double s : {-1., 1.})
+            cylinder({-wheelX, s * .12, .43}, {-wheelX, s * .92, wheelZ}, .038, metal);
+        // Crossmember is not a driven axle for legacy ICE or the RWD EV.
+        cylinder({wheelX, -.87, .38}, {wheelX, .87, .38}, .026, {.24f, .29f, .33f});
+    }
+    if (part == StructurePart::All || part == StructurePart::Suspension)
+        drawSuspension();
 }
 void drawEngineHeatSurface(Color c) {
     // Material remains dynamic; the rounded single-node annotation geometry
@@ -1609,6 +1628,12 @@ struct VehicleScene::RenderCache {
                            EvStructure,
                            RwdStructure,
                            AwdStructure,
+                           EvEngine,
+                           IceEngine,
+                           EvDrivetrain,
+                           RwdDrivetrain,
+                           AwdDrivetrain,
+                           Suspension,
                            Heat,
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
                            Body,
@@ -1617,6 +1642,113 @@ struct VehicleScene::RenderCache {
 #endif
                            Count };
     GLuint base = 0;
+    struct Boundary {
+        Vec lo{1e9, 1e9, 1e9}, hi{-1e9, -1e9, -1e9};
+        std::vector<std::array<Vec, 3>> triangles;
+        std::size_t vertices = 0;
+        void add(Vec p) {
+            lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+            hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+            ++vertices;
+        }
+        Vec pivot() const { return (lo + hi) * .5; }
+        double radius() const {
+            const auto d = hi - lo;
+            return std::sqrt(dot(d, d)) * .5;
+        }
+    };
+    std::array<Boundary, Count> boundaries;
+    std::array<Boundary, 8> partBoundaries;
+    Boundary bodyBoundary, glassBoundary;
+    QJsonArray transparentDepths;
+    // Read back the EXISTING display list in compatibility feedback mode.
+    // This records its emitted boundary/triangles, including nested transforms;
+    // it does not manufacture geometry or change any source vertex.
+    bool capture(List list) {
+        auto& out = boundaries[list];
+        if (out.vertices)
+            return true;
+        std::vector<GLfloat> feedback(4 * 1024 * 1024);
+        GLint mode;
+        glGetIntegerv(GL_MATRIX_MODE, &mode);
+        GLint program;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+        auto* functions = QOpenGLContext::currentContext()->functions();
+        functions->glUseProgram(0);
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        glViewport(0, 0, 2000, 2000);
+        glDisable(GL_CULL_FACE);
+        glDisable(GL_CLIP_PLANE0);
+        glMatrixMode(GL_PROJECTION);
+        glPushMatrix();
+        glLoadIdentity();
+        glOrtho(-10, 10, -10, 10, -10, 10);
+        glMatrixMode(GL_MODELVIEW);
+        glPushMatrix();
+        glLoadIdentity();
+        glFeedbackBuffer(static_cast<GLsizei>(feedback.size()), GL_3D, feedback.data());
+        glRenderMode(GL_FEEDBACK);
+        call(list);
+        const GLint size = glRenderMode(GL_RENDER);
+        glPopMatrix();
+        glMatrixMode(GL_PROJECTION);
+        glPopMatrix();
+        glMatrixMode(mode);
+        glPopAttrib();
+        functions->glUseProgram(static_cast<GLuint>(program));
+        // Detach the buffer before its storage is destroyed.
+        glFeedbackBuffer(0, GL_3D, nullptr);
+        if (size <= 0)
+            return false;
+        Boundary captured;
+        for (int i = 0; i < size;) {
+            const int token = static_cast<int>(feedback[i++]);
+            int count = 0;
+            if (token == GL_POLYGON_TOKEN)
+                count = static_cast<int>(feedback[i++]);
+            else if (token == GL_LINE_TOKEN || token == GL_LINE_RESET_TOKEN)
+                count = 2;
+            else if (token == GL_POINT_TOKEN)
+                count = 1;
+            else
+                return false;
+            if (count < 1 || i + count * 3 > size)
+                return false;
+            Vec first{}, previous{};
+            for (int j = 0; j < count; ++j) {
+                const Vec p{feedback[i] / 100. - 10., feedback[i + 1] / 100. - 10., 10. - feedback[i + 2] * 20.};
+                i += 3;
+                captured.add(p);
+                if (token == GL_POLYGON_TOKEN && j > 1)
+                    captured.triangles.push_back({first, previous, p});
+                if (!j)
+                    first = p;
+                previous = p;
+            }
+        }
+        out = std::move(captured);
+        return out.vertices && glGetError() == GL_NO_ERROR;
+    }
+    void shellBoundaries(bool neutral, vehicle::display::BodyProfile profile) {
+        bodyBoundary = {};
+        glassBoundary = {};
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        const auto& faces = neutral ? neutralShellGeometry(profile) : shellGeometry();
+#else
+        const auto& faces = neutralShellGeometry(profile);
+#endif
+        for (const auto& face : faces) {
+            auto& boundary = face.window ? glassBoundary : bodyBoundary;
+            std::array<Vec, 4> p;
+            for (int i = 0; i < 4; ++i) {
+                const auto& v = face.vertices[i];
+                p[i] = {v.position[0], v.position[1], v.position[2]};
+                boundary.add(p[i]);
+            }
+            boundary.triangles.push_back({p[0], p[1], p[2]});
+            boundary.triangles.push_back({p[0], p[2], p[3]});
+        }
+    }
     std::array<std::vector<MeshVertex>, 3> profileOpaque;
     std::vector<MeshVertex> sorted;
     std::optional<vehicle::display::FlowInput> lastFlow;
@@ -1717,6 +1849,12 @@ struct VehicleScene::RenderCache {
         compile(EvStructure, [] { drawStructure(true, false); });
         compile(RwdStructure, [] { drawStructure(false, false); });
         compile(AwdStructure, [] { drawStructure(false, true); });
+        compile(EvEngine, [] { drawStructure(true, false, StructurePart::Engine); });
+        compile(IceEngine, [] { drawStructure(false, false, StructurePart::Engine); });
+        compile(EvDrivetrain, [] { drawStructure(true, false, StructurePart::Drivetrain); });
+        compile(RwdDrivetrain, [] { drawStructure(false, false, StructurePart::Drivetrain); });
+        compile(AwdDrivetrain, [] { drawStructure(false, true, StructurePart::Drivetrain); });
+        compile(Suspension, [] { drawSuspension(); });
         compile(Heat, [] { drawEngineHeatSurface({}); });
         return glGetError() == GL_NO_ERROR;
     }
@@ -1795,6 +1933,46 @@ struct VehicleScene::RenderCache {
         glDisable(GL_BLEND);
     }
     std::vector<Color> colors;
+    void partShell(bool structure, bool neutral, Vec eye, Vec forward, vehicle::display::BodyProfile profile,
+                   const vehicle::display::PartTransform& body, const vehicle::display::PartTransform& cabin) {
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+        const auto& faces = neutral ? neutralShellGeometry(profile) : shellGeometry();
+#else
+        const auto& faces = neutralShellGeometry(profile);
+#endif
+        const auto transformPoint = [&](const auto& transform, Vec p) {
+            const auto q = transform.point({p.x, p.y, p.z});
+            return Vec{q[0], q[1], q[2]};
+        };
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < faces.size(); ++i)
+            if (structure || faces[i].window)
+                order[count++] = i;
+        const auto depth = [&](std::size_t i) { return dot(transformPoint(faces[i].window ? cabin : body, faces[i].center) - eye, forward); };
+        std::sort(order.begin(), order.begin() + count, [&](auto a, auto b) { const auto da = depth(a), db = depth(b); return da == db ? a < b : da > db; });
+        transparentDepths = {};
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        for (std::size_t j = 0; j < count; ++j) {
+            const auto i = order[j];
+            const auto& face = faces[i];
+            const auto& transform = face.window ? cabin : body;
+            transparentDepths.append(depth(i));
+            Color c = face.window ? glass : blue;
+            c.a = structure ? (face.window ? .045f : .085f) : (neutral ? .78f : .36f);
+            material(c, structure ? 64 : 108);
+            glBegin(GL_QUADS);
+            for (const auto& v : face.vertices) {
+                const auto n = transform.normal({v.normal[0], v.normal[1], v.normal[2]});
+                normal({n[0], n[1], n[2]});
+                vertex(transformPoint(transform, {v.position[0], v.position[1], v.position[2]}));
+            }
+            glEnd();
+        }
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
 };
 
 void VehicleScene::clearPressure(const QString& reason) {
@@ -2011,8 +2189,8 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
     if (measureMode || measureA_ || measureB_) {
         const bool haveA = measureA_.has_value();
         const bool haveB = measureB_.has_value();
-        const QPointF a = haveA ? projectLocal(*measureA_) : QPointF{};
-        const QPointF b = haveB ? projectLocal(*measureB_) : QPointF{};
+        const QPointF a = haveA ? projectLocal(displayPoint(*measureA_, measurePartA_, measureInstanceA_)) : QPointF{};
+        const QPointF b = haveB ? projectLocal(displayPoint(*measureB_, measurePartB_, measureInstanceB_)) : QPointF{};
         if (haveA) {
             painter.setPen(QPen(QColor("#ffc15b"), 2));
             painter.setBrush(QColor(10, 23, 36, 220));
@@ -2025,10 +2203,10 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
             painter.setPen(QPen(QColor(255, 193, 91, 210), 2, Qt::DashLine));
             painter.drawLine(a, b);
             const QPointF midpoint((a.x() + b.x()) * .5, (a.y() + b.y()) * .5);
-            const QRectF box(midpoint.x() - 45, midpoint.y() - 22, 90, 22);
+            const QRectF box(midpoint.x() - 115, midpoint.y() - 24, 230, 24);
             painter.fillRect(box, QColor(9, 19, 28, 225));
             painter.setPen(QColor("#ffd58a"));
-            painter.drawText(box, Qt::AlignCenter, QStringLiteral("%1 m").arg(measureDistanceM_, 0, 'f', 3));
+            painter.drawText(box, Qt::AlignCenter, QStringLiteral("原始几何距离 %1 m").arg(measureDistanceM_, 0, 'f', 3));
         }
     }
     if (showPartHotspots && selectedHotspot_ >= 0) {
@@ -2067,6 +2245,10 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
         painter.drawText(status.adjusted(7, 0, -7, 0), Qt::AlignVCenter, measureStatus_);
     }
     QStringList modes;
+    if (partsActive_)
+        modes << QStringLiteral("显示层拆解 · 非 CAD/BOM/工程验证");
+    if (displayDisplaced())
+        modes << QStringLiteral("压力/气流/无归属叠层：拆解中不可用");
     if (explodedView)
         modes << QStringLiteral("分解 %1%").arg(explodeFraction * 100, 0, 'f', 0);
     if (sectionEnabled && !explodedView)
@@ -2086,6 +2268,28 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
         painter.fillRect(badge, ui::hudBackground.color());
         painter.setPen(QColor("#9fdff0"));
         painter.drawText(badge.adjusted(8, 0, -8, 0), Qt::AlignVCenter | Qt::TextWordWrap, modes.join(QStringLiteral(" · ")));
+    }
+    if (partsActive_ && !displayParts_.selectedPart().empty()) {
+        const auto state = partStateJson();
+        for (const auto& value : state["parts"].toArray()) {
+            const auto row = value.toObject();
+            if (row["canonicalPart"].toString() != partText(displayParts_.selectedPart()) || row["instance"].toString() != partText(displayParts_.selectedInstance()))
+                continue;
+            QRectF bounds;
+            bool first = true;
+            for (const auto& item : row["displayBoundsCornersM"].toArray()) {
+                const auto p = item.toArray();
+                const auto screen = projectLocal({p[0].toDouble(), p[1].toDouble(), p[2].toDouble()});
+                if (first) {
+                    bounds = QRectF(screen, QSizeF(1, 1));
+                    first = false;
+                } else
+                    bounds |= QRectF(screen, QSizeF(1, 1));
+            }
+            painter.setPen(QPen(QColor("#ffc15b"), 1, Qt::DashLine));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRect(bounds.intersected(QRectF(8, 8, w - 16, h - 16)));
+        }
     }
     if (showOrientation && w >= 620 && h >= 420) {
         const int line = painter.fontMetrics().lineSpacing();
@@ -3113,6 +3317,433 @@ QJsonObject VehicleScene::frameTimingInfo() const {
             {"gl_renderer", gpuTiming_ ? gpuTiming_->renderer : QString{}},
             {"gl_version", gpuTiming_ ? gpuTiming_->version : QString{}},
             {"scope", "GPU OpenGL commands inside paintGL; excludes child HUD/composition/present/OS input"}};
+}
+
+namespace {
+QString partText(std::string_view text) {
+    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+}
+QJsonArray partVector(const std::array<double, 3>& p) {
+    return {p[0], p[1], p[2]};
+}
+std::pair<QString, QString> hotspotPart(const QString& id) {
+    if (id == "front-axle")
+        return {"wheels", "FL"};
+    if (id == "rear-axle")
+        return {"wheels", "RL"};
+    if (id == "ev-drive")
+        return {"engine", {}};
+    if (id == "aero")
+        return {"aeroTrim", {}};
+    return {id, {}};
+}
+} // namespace
+
+void VehicleScene::configureDisplayParts() {
+    if (!glReady_)
+        return;
+    const bool awd = extendedState && extendedState->gearIndexApplicable;
+    if (configuredProfile_ == static_cast<int>(bodyProfile) && configuredElectric_ == electric &&
+        configuredNeutral_ == neutralBody && configuredAwd_ == awd)
+        return;
+    using C = RenderCache;
+    auto& cache = *renderCache_;
+    const C::List lists[]{C::profileBody(bodyProfile), C::profileBody(bodyProfile), C::Wheel,
+                          electric ? C::EvEngine : C::IceEngine,
+                          electric ? C::EvDrivetrain : awd ? C::AwdDrivetrain
+                                                           : C::RwdDrivetrain,
+                          C::Suspension, C::profileTrim(bodyProfile, electric), C::Cabin};
+    for (std::size_t i = 2; i < 8; ++i)
+        if (!cache.capture(lists[i])) {
+            partDiagnostic_ = QStringLiteral("真实绘制边界读取失败；部件分析不可用");
+            return;
+        }
+    cache.shellBoundaries(neutralBody, bodyProfile);
+    cache.partBoundaries[0] = cache.bodyBoundary;
+    cache.partBoundaries[1] = cache.glassBoundary;
+    const double scaleY = neutralBody ? vehicle::display::neutralWheelY / wheelY : 1.;
+    for (std::size_t i = 2; i < 8; ++i) {
+        auto boundary = cache.boundaries[lists[i]];
+        if (i == 3 || i == 4 || i == 5) {
+            boundary.lo.y *= scaleY;
+            boundary.hi.y *= scaleY;
+            for (auto& triangle : boundary.triangles)
+                for (auto& p : triangle)
+                    p.y *= scaleY;
+        }
+        cache.partBoundaries[i] = std::move(boundary);
+    }
+    for (std::size_t i = 0; i < 8; ++i) {
+        auto p = cache.partBoundaries[i].pivot();
+        if (i == 2)
+            p = {0, 0, wheelZ};
+        displayParts_.configure(vehicle::display::DisplayParts::canonicalIds[i], {p.x, p.y, p.z}, true);
+    }
+    const double track = neutralBody ? vehicle::display::neutralWheelY : wheelY;
+    for (std::size_t i = 0; i < 4; ++i)
+        displayParts_.configure("wheels", {i < 2 ? wheelX : -wheelX, i % 2 == 0 ? track : -track, wheelZ}, true, {},
+                                vehicle::display::DisplayParts::wheelIds[i]);
+    configuredElectric_ = electric;
+    configuredNeutral_ = neutralBody;
+    configuredAwd_ = awd;
+    configuredProfile_ = static_cast<int>(bodyProfile);
+    partDiagnostic_.clear();
+}
+
+bool VehicleScene::displayDisplaced() const {
+    if (!partsActive_)
+        return explodedView && explodeFraction > 1e-6;
+    return std::any_of(displayParts_.entries().begin(), displayParts_.entries().end(), [](const auto& p) {
+        return p.progress > 1e-9 || p.spinEnabled || (p.canonicalPart != "wheels" && p.spinAngleRad != 0);
+    });
+}
+
+void VehicleScene::syncLegacyDisplayEdits() {
+    // Widgets still publish these fields directly. Read them before the timer
+    // can overwrite a legacy edit as well as before a paint consumes it.
+    if (partsActive_ && (explodedView != publishedExploded_ || explodeFraction != publishedExplodeFraction_)) {
+        clearDisplayFocus(false);
+        displayParts_.reset();
+        partsActive_ = false;
+    }
+}
+
+vehicle::display::PartTransform VehicleScene::partTransform(const QString& id, const QString& instance) const {
+    if (partsActive_) {
+        if (const auto transform = displayParts_.transform(id.toStdString(), instance.toStdString()))
+            return *transform;
+    }
+    const double e = explodedView ? std::clamp(explodeFraction, 0., 1.) : 0;
+    std::array<double, 3> offset{};
+    if (id == "body" || id == "aeroTrim")
+        offset = {0, 0, .55 * e};
+    if (id == "cabin" || id == "interior")
+        offset = {-.30 * e, 0, 1.05 * e};
+    if (id == "wheels")
+        offset = {instance.startsWith('F') ? .10 * e : -.10 * e, .42 * e, 0};
+    return *vehicle::display::PartTransform::make({}, offset, 2, 0);
+}
+
+double VehicleScene::sourceWheelAngle(const QString& instance) const {
+    const auto& s = extendedState ? extendedState->motion : state;
+    // Preserve the original invalid-motion rendering policy across all consumers.
+    const bool valid = std::isfinite(s.timeS) && s.timeS >= 0 && std::isfinite(s.positionM) && std::isfinite(s.speedMps) &&
+                       std::isfinite(s.roadAngleRad) && std::isfinite(s.roadGrade) && std::isfinite(s.wheelAngleRad) &&
+                       (!extendedState || (std::isfinite(extendedState->axles[0].wheelAngleRad) && std::isfinite(extendedState->axles[1].wheelAngleRad)));
+    return valid ? (extendedState ? extendedState->axles[instance.startsWith('F') ? 0 : 1].wheelAngleRad : s.wheelAngleRad) : 0;
+}
+
+std::array<double, 3> VehicleScene::displayPoint(const std::array<double, 3>& point, const QString& id, const QString& instance) const {
+    auto source = point;
+    if (partsActive_ && id == "wheels" && !instance.isEmpty()) {
+        const auto* p = displayParts_.part("wheels", instance.toStdString());
+        if (!p->spinEnabled)
+            source = vehicle::display::PartTransform::make(p->pivot, {}, 1, sourceWheelAngle(instance))->point(source);
+        if (instance.startsWith('F') && extendedState && std::isfinite(extendedState->steerAngleRad))
+            source = vehicle::display::PartTransform::make(p->pivot, {}, 2, extendedState->steerAngleRad)->point(source);
+    }
+    return id.isEmpty() ? source : partTransform(id, instance).point(source);
+}
+
+void VehicleScene::wakeDisplayClock() {
+    if (!displayTimer_) {
+        displayTimer_ = new QTimer(this);
+        displayTimer_->setInterval(33);
+        displayTimer_->setTimerType(Qt::PreciseTimer);
+        connect(displayTimer_, &QTimer::timeout, this, [this] {
+            const auto now = std::chrono::steady_clock::now();
+            const double dt = std::chrono::duration<double>(now - displayLast_).count();
+            displayLast_ = now;
+            advanceDisplayParts(dt);
+        });
+    }
+    if (!displayTimer_->isActive()) {
+        displayLast_ = std::chrono::steady_clock::now();
+        displayTimer_->start();
+    }
+}
+
+void VehicleScene::clearDisplayFocus(bool overview) {
+    const auto saved = enteringCamera_;
+    enteringCamera_.reset();
+    displayParts_.clear();
+    cameraTarget_ = {0, 0, .72};
+    focusElapsedS_ = .4;
+    if (saved && !overview)
+        setCameraState(*saved); // Restoration is local, never a linked-view notification.
+}
+
+void VehicleScene::focusDisplayPart() {
+    if (!enteringCamera_)
+        enteringCamera_ = cameraState();
+    focusFrom_ = cameraState();
+    focusFromTarget_ = cameraTarget_;
+    focusElapsedS_ = 0;
+    focusYawDeg_ = azimuthDeg_;
+    if (!displayParts_.selectedInstance().empty())
+        focusYawDeg_ = displayParts_.selectedInstance().ends_with('L') ? 90. : -90.;
+    setTurntable(false);
+    std::size_t index = 0;
+    const auto ids = vehicle::display::DisplayParts::canonicalIds;
+    while (index + 1 < ids.size() && ids[index] != displayParts_.selectedPart())
+        ++index;
+    double radius = renderCache_->partBoundaries[index].radius();
+    if (index == 2 && displayParts_.selectedInstance().empty()) {
+        const auto& b = renderCache_->partBoundaries[2];
+        const auto hi = b.hi + Vec{wheelX, neutralBody ? vehicle::display::neutralWheelY : wheelY, 0};
+        radius = std::sqrt(dot(hi, hi));
+    }
+    focusDistanceM_ = std::max(1.2, 2.2 * radius);
+    wakeDisplayClock();
+}
+
+void VehicleScene::advanceDisplayParts(double seconds) {
+    if (QThread::currentThread() != thread()) {
+        qWarning("Display parts require GUI thread");
+        return;
+    }
+    syncLegacyDisplayEdits();
+    if (!displayParts_.advance(seconds)) {
+        partDiagnostic_ = partText(displayParts_.diagnostic());
+        return;
+    }
+    const double dt = std::min(seconds, .25);
+    if (enteringCamera_) {
+        lastProjectionValid_ = false;
+        const auto* p = displayParts_.part(displayParts_.selectedPart(), displayParts_.selectedInstance());
+        const auto pivot = displayPoint(p->pivot, partText(p->canonicalPart), partText(p->instance));
+        focusElapsedS_ = std::min(.4, focusElapsedS_ + dt);
+        const double u = focusElapsedS_ / .4;
+        const double f = u < .5 ? 4 * u * u * u : 1 - std::pow(-2 * u + 2, 3) / 2;
+        for (int i = 0; i < 3; ++i)
+            cameraTarget_[i] = focusFromTarget_[i] + (pivot[i] - focusFromTarget_[i]) * f;
+        if (focusElapsedS_ < .4)
+            distanceM_ = focusFrom_.distanceM + (focusDistanceM_ - focusFrom_.distanceM) * f;
+        else if (u == 1 && focusFrom_.distanceM != focusDistanceM_) {
+            distanceM_ = focusDistanceM_;
+            focusFrom_.distanceM = focusDistanceM_;
+        }
+        if (focusElapsedS_ < .4 || focusFrom_.azimuthDeg != focusYawDeg_) {
+            azimuthDeg_ = std::remainder(focusFrom_.azimuthDeg + std::remainder(focusYawDeg_ - focusFrom_.azimuthDeg, 360.) * f, 360.);
+            if (focusElapsedS_ >= .4)
+                focusFrom_.azimuthDeg = focusYawDeg_;
+        }
+    }
+    const bool spinning = std::any_of(displayParts_.entries().begin(), displayParts_.entries().end(), [](const auto& p) { return p.spinEnabled; });
+    if (displayTimer_ && !displayParts_.timelinePlaying() && !spinning && (!enteringCamera_ || focusElapsedS_ >= .4))
+        displayTimer_->stop();
+    if (partsActive_) {
+        explodedView = displayDisplaced();
+        explodeFraction = displayParts_.explodeProgress();
+        publishedExploded_ = explodedView;
+        publishedExplodeFraction_ = explodeFraction;
+    }
+    update();
+    if (inspectionStateChanged)
+        inspectionStateChanged();
+}
+
+bool VehicleScene::selectDisplayPart(const QString& id) {
+    return displayPartCommand("select", id, {});
+}
+
+bool VehicleScene::displayPartCommand(const QString& action, const QString& id, const QVariantMap& values) {
+    if (QThread::currentThread() != thread()) {
+        qWarning("Display parts require GUI thread");
+        return false;
+    }
+    const auto reject = [&](const QString& reason) { partDiagnostic_ = reason; update(); if (inspectionStateChanged) inspectionStateChanged(); return false; };
+    const QString instance = values.value("instance").toString();
+    if (values.contains("instance") && values.value("instance").metaType().id() != QMetaType::QString)
+        return reject(QStringLiteral("instance 必须为 FL/FR/RL/RR 字符串"));
+    const bool global = action == "clear" || action == "playExpand" || action == "playCollapse" || action == "pause" || action == "continue" || action == "reset" || action == "progress";
+    if ((global && (!id.isEmpty() || !instance.isEmpty())) || (!global && !displayParts_.part(id.toStdString(), instance.toStdString())))
+        return reject(QStringLiteral("未知部件/轮实例或全局动作带部件 ID"));
+    QStringList keys;
+    if (action == "progress")
+        keys = {"value"};
+    else if (action == "vector")
+        keys = {"x", "y", "z"};
+    else if (action == "spin")
+        keys = {"enabled"};
+    else if (action == "axis")
+        keys = {"axis"};
+    else if (action == "spinRate")
+        keys = {"rateDegPerSec"};
+    else if (action != "select" && action != "clear" && action != "playExpand" && action != "playCollapse" && action != "pause" && action != "continue" && action != "reset" && action != "beginVector" && action != "cancelVector" && action != "defaultVector")
+        return reject(QStringLiteral("未知部件动作"));
+    for (const auto& key : keys)
+        if (!values.contains(key))
+            return reject(QStringLiteral("缺少部件参数：") + key);
+    for (auto it = values.begin(); it != values.end(); ++it)
+        if (!keys.contains(it.key()) && it.key() != "instance")
+            return reject(QStringLiteral("未知部件参数：") + it.key());
+    const auto number = [&](const QString& key) {
+        const auto& v = values[key];
+        const int type = v.metaType().id();
+        return (type == QMetaType::Double || type == QMetaType::Float || type == QMetaType::Int || type == QMetaType::LongLong || type == QMetaType::UInt || type == QMetaType::ULongLong) && std::isfinite(v.toDouble());
+    };
+    for (const auto& key : keys)
+        if (key != "enabled" && key != "axis" && !number(key))
+            return reject(QStringLiteral("参数必须为有限数值：") + key);
+    if (action == "spin" && values["enabled"].metaType().id() != QMetaType::Bool)
+        return reject(QStringLiteral("enabled 必须为 bool"));
+    const QString axis = values.value("axis").toString();
+    if (action == "axis" && (values["axis"].metaType().id() != QMetaType::QString || (axis != "X" && axis != "Y" && axis != "Z")))
+        return reject(QStringLiteral("axis 必须为 X/Y/Z"));
+    if (!glReady_)
+        return reject(QStringLiteral("OpenGL 真实绘制边界尚不可用"));
+    makeCurrent();
+    configureDisplayParts();
+    doneCurrent();
+    if (configuredProfile_ != static_cast<int>(bodyProfile) || configuredElectric_ != electric || configuredNeutral_ != neutralBody ||
+        configuredAwd_ != static_cast<bool>(extendedState && extendedState->gearIndexApplicable))
+        return reject(partDiagnostic_);
+    // Validate on a value copy; malformed input cannot activate modes or change camera.
+    auto candidate = displayParts_;
+    const auto name = id.toStdString(), child = instance.toStdString();
+    bool accepted = true;
+    if (action == "select")
+        accepted = candidate.select(name, child);
+    else if (action == "clear")
+        candidate.clear();
+    else if (action == "playExpand")
+        candidate.playExpand();
+    else if (action == "playCollapse")
+        candidate.playCollapse();
+    else if (action == "pause")
+        candidate.pause();
+    else if (action == "continue")
+        candidate.continuePlayback();
+    else if (action == "reset")
+        candidate.reset();
+    else if (action == "progress")
+        accepted = candidate.setProgress(values["value"].toDouble());
+    else if (action == "beginVector")
+        accepted = candidate.beginVector(name, child);
+    else if (action == "vector")
+        accepted = candidate.setVector(name, {values["x"].toDouble(), values["y"].toDouble(), values["z"].toDouble()}, child);
+    else if (action == "cancelVector") {
+        const auto& entries = candidate.entries();
+        for (std::size_t i = 0; i < entries.size(); ++i)
+            if (entries[i].canonicalPart == name && (child.empty() || entries[i].instance == child))
+                if (!vectorEditBefore_[i])
+                    return reject(QStringLiteral("没有匹配的向量编辑可取消"));
+        accepted = candidate.cancelVector(name, child);
+        if (accepted)
+            for (std::size_t i = 0; i < entries.size(); ++i)
+                if (entries[i].canonicalPart == name && (child.empty() || entries[i].instance == child))
+                    candidate.setVector(name, *vectorEditBefore_[i], entries[i].instance);
+    } else if (action == "defaultVector")
+        accepted = candidate.defaultVector(name, child);
+    else if (action == "spin")
+        accepted = candidate.setSpin(name, values["enabled"].toBool(), child);
+    else if (action == "axis")
+        accepted = candidate.setAxis(name, axis == "X" ? 0 : axis == "Y" ? 1
+                                                                         : 2,
+                                     child);
+    else if (action == "spinRate")
+        accepted = candidate.setSpinRate(name, values["rateDegPerSec"].toDouble(), child);
+    if (!accepted)
+        return reject(partText(candidate.diagnostic()));
+    if (action == "reset")
+        vectorEditBefore_.fill(std::nullopt);
+    if (action == "beginVector" || action == "cancelVector")
+        for (std::size_t i = 0; i < candidate.entries().size(); ++i) {
+            const auto& p = candidate.entries()[i];
+            if (p.canonicalPart == name && (child.empty() || p.instance == child))
+                vectorEditBefore_[i] = action == "beginVector" ? std::optional{displayParts_.entries()[i].offsetM} : std::nullopt;
+        }
+    if (action == "clear" || action == "reset")
+        clearDisplayFocus(action == "reset");
+    displayParts_ = std::move(candidate);
+    partsActive_ = true;
+    partDiagnostic_.clear();
+    sectionEnabled = false;
+    if (action == "select")
+        focusDisplayPart();
+    if (action == "reset") {
+        selectedHotspot_ = -1;
+        vectorDragging_ = false;
+        setInspectionView(0);
+    }
+    explodedView = displayDisplaced();
+    explodeFraction = displayParts_.explodeProgress();
+    publishedExploded_ = explodedView;
+    publishedExplodeFraction_ = explodeFraction;
+    wakeDisplayClock();
+    update();
+    if (inspectionStateChanged)
+        inspectionStateChanged();
+    return true;
+}
+
+QJsonObject VehicleScene::partStateJson() const {
+    QJsonArray parts;
+    for (const auto& p : displayParts_.entries()) {
+        const auto transform = partTransform(partText(p.canonicalPart), partText(p.instance));
+        QJsonArray matrix;
+        auto posedMatrix = transform.matrix();
+        const auto origin = displayPoint({}, partText(p.canonicalPart), partText(p.instance));
+        for (int column = 0; column < 3; ++column) {
+            std::array<double, 3> basis{};
+            basis[column] = 1;
+            const auto point = displayPoint(basis, partText(p.canonicalPart), partText(p.instance));
+            for (int row = 0; row < 3; ++row)
+                posedMatrix[4 * column + row] = point[row] - origin[row];
+            posedMatrix[12 + column] = origin[column];
+        }
+        for (const double x : posedMatrix)
+            matrix.append(x);
+        QJsonObject row{{"id", partText(p.id)}, {"canonicalPart", partText(p.canonicalPart)}, {"instance", partText(p.instance)}, {"displayName", partText(p.displayName)}, {"separable", p.separable}, {"mergedInto", partText(p.mergedInto)}, {"progress", p.progress}, {"pivot", partVector(p.pivot)}, {"defaultOffsetM", partVector(p.defaultOffsetM)}, {"offsetM", partVector(p.offsetM)}, {"appliedOffsetM", partVector(p.appliedOffsetM())}, {"spinAxis", p.spinAxis}, {"spinAngleRad", p.spinAngleRad}, {"spinEnabled", p.spinEnabled}, {"rateDegPerSec", p.spinRateDegPerSec}, {"matrix", matrix}, {"displayPivot", partVector(transform.point(p.pivot))}, {"wheelRotationSource", p.canonicalPart == "wheels" ? (p.spinEnabled ? "analysis" : "snapshot") : "analysis"}};
+        if (lastProjectionValid_) {
+            const auto point = displayPoint(p.pivot, partText(p.canonicalPart), partText(p.instance));
+            const auto screen = project({point[0], point[1], point[2]}, lastModel_.data(), lastProjection_.data(), width(), height());
+            row["screenPivot"] = QJsonArray{screen.x(), screen.y()};
+        }
+        const auto ids = vehicle::display::DisplayParts::canonicalIds;
+        const auto it = std::find(ids.begin(), ids.end(), p.canonicalPart);
+        const auto& b = renderCache_->partBoundaries[static_cast<std::size_t>(it - ids.begin())];
+        row["renderVertexCount"] = static_cast<qint64>(b.vertices);
+        if (b.vertices) {
+            auto lo = b.lo, hi = b.hi;
+            if (!p.instance.empty()) {
+                lo = lo + Vec{p.pivot[0], p.pivot[1], p.pivot[2]};
+                hi = hi + Vec{p.pivot[0], p.pivot[1], p.pivot[2]};
+            } else if (p.canonicalPart == "wheels") {
+                const double track = neutralBody ? vehicle::display::neutralWheelY : wheelY;
+                lo = lo + Vec{-wheelX, -track, wheelZ};
+                hi = hi + Vec{wheelX, track, wheelZ};
+            }
+            row["sourceBoundsM"] = QJsonArray{QJsonArray{lo.x, lo.y, lo.z}, QJsonArray{hi.x, hi.y, hi.z}};
+            QJsonArray corners;
+            const auto appendCorners = [&](Vec a, Vec z, const QString& instance) {
+                for (double x : {a.x, z.x})
+                    for (double y : {a.y, z.y})
+                        for (double height : {a.z, z.z})
+                            corners.append(partVector(displayPoint({x, y, height}, partText(p.canonicalPart), instance)));
+            };
+            if (p.canonicalPart == "wheels" && p.instance.empty()) {
+                // The controller row has four real draw instances. Their
+                // default offsets have opposite Y signs; use each actual M.
+                for (auto instance : vehicle::display::DisplayParts::wheelIds) {
+                    const auto* wheel = displayParts_.part("wheels", instance);
+                    const Vec center{wheel->pivot[0], wheel->pivot[1], wheel->pivot[2]};
+                    appendCorners(b.lo + center, b.hi + center, partText(instance));
+                }
+                row["renderVertexCount"] = static_cast<qint64>(b.vertices * 4);
+                row["transformKind"] = "perInstance";
+            } else {
+                appendCorners(lo, hi, partText(p.instance));
+                row["transformKind"] = "rigid";
+            }
+            row["displayBoundsCornersM"] = corners;
+            const Vec extent = hi - lo;
+            row["radiusM"] = std::sqrt(dot(extent, extent)) * .5;
+        }
+        parts.append(row);
+    }
+    return {{"parts", parts}, {"selectedPart", partText(displayParts_.selectedPart())}, {"selectedInstance", partText(displayParts_.selectedInstance())}, {"timelinePlaying", displayParts_.timelinePlaying()}, {"explodeProgress", displayParts_.explodeProgress()}, {"diagnostic", partDiagnostic_}, {"displayTimeS", displayParts_.displayTimeS()}, {"focused", enteringCamera_.has_value()}, {"focusElapsedS", focusElapsedS_}, {"camera", QJsonObject{{"azimuthDeg", azimuthDeg_}, {"elevationDeg", elevationDeg_}, {"distanceM", distanceM_}, {"target", partVector(cameraTarget_)}}}, {"pressureAvailable", !displayDisplaced()}, {"fieldOverlayDiagnostic", displayDisplaced() ? QStringLiteral("拆解/自转中：压力、气流及无部件归属叠层不可用，仅装配态显示") : QString{}}, {"transparentDepths", property("displayPartDiagnostics").toBool() ? renderCache_->transparentDepths : QJsonArray{}}, {"inspection", inspectionState()}, {"scientificStatus", "unvalidated"}};
 }
 
 VehicleScene::VehicleScene(QWidget* parent)
@@ -4185,6 +4816,8 @@ void VehicleScene::setInspectionView(int view) {
     static constexpr std::array<CameraState, 6> presets{{{-38, 22, 8.4}, {-142, 23, 8.4}, {-78, 52, 8.8}, {90, 7, 8.2}, {0, 6, 7.6}, {-180, 9, 8.0}}};
     if (view < 0 || static_cast<std::size_t>(view) >= presets.size())
         return;
+    if (enteringCamera_)
+        clearDisplayFocus(true);
     setCameraState(presets[static_cast<std::size_t>(view)], true);
 }
 VehicleScene::CameraState VehicleScene::cameraState() const {
@@ -4196,14 +4829,22 @@ void VehicleScene::setCameraState(CameraState camera, bool notify) {
     if (notify && turntable_)
         setTurntable(false);
     // Includes every existing inspection preset (rear -180, side elevation 6).
-    azimuthDeg_ = std::clamp(camera.azimuthDeg, -180., 180.);
-    elevationDeg_ = std::clamp(camera.elevationDeg, 6., 68.);
-    distanceM_ = std::clamp(camera.distanceM, 5.9, 24.);
+    azimuthDeg_ = enteringCamera_ ? std::remainder(camera.azimuthDeg, 360.) : std::clamp(camera.azimuthDeg, -180., 180.);
+    elevationDeg_ = enteringCamera_ ? std::clamp(camera.elevationDeg, -85., 85.) : std::clamp(camera.elevationDeg, 6., 68.);
+    distanceM_ = enteringCamera_ ? std::clamp(camera.distanceM, 1.2, focusDistanceM_) : std::clamp(camera.distanceM, 5.9, 24.);
+    lastProjectionValid_ = false;
+    if (enteringCamera_ && notify) {
+        focusElapsedS_ = .4;
+        focusFrom_.distanceM = focusDistanceM_;
+        focusFrom_.azimuthDeg = focusYawDeg_ = azimuthDeg_;
+    }
     update();
-    if (notify && cameraChanged)
+    if (notify && cameraChanged && !enteringCamera_)
         cameraChanged(cameraState());
 }
 void VehicleScene::setTurntable(bool enabled) {
+    if (enabled && enteringCamera_)
+        clearDisplayFocus(false);
     if (turntable_ == enabled) {
         if (enabled && turntableTimer_ && !turntableTimer_->isActive()) {
             turntableLast_ = std::chrono::steady_clock::now();
@@ -4247,7 +4888,7 @@ void VehicleScene::refreshMeasurementState() {
         measureDistanceM_ = std::sqrt((a[0] - b[0]) * (a[0] - b[0]) +
                                       (a[1] - b[1]) * (a[1] - b[1]) +
                                       (a[2] - b[2]) * (a[2] - b[2]));
-        measureStatus_ = QStringLiteral("测量 / 显示坐标：%1 m").arg(measureDistanceM_, 0, 'f', 3);
+        measureStatus_ = QStringLiteral("原始几何距离：%1 m").arg(measureDistanceM_, 0, 'f', 3);
     } else if (measureA_) {
         measureDistanceM_ = -1;
         measureStatus_ = QStringLiteral("测量：已取第一点，点击第二点");
@@ -4260,6 +4901,10 @@ void VehicleScene::refreshMeasurementState() {
 void VehicleScene::clearMeasurements() {
     measureA_.reset();
     measureB_.reset();
+    measurePartA_.clear();
+    measurePartB_.clear();
+    measureInstanceA_.clear();
+    measureInstanceB_.clear();
     measureDistanceM_ = -1;
     measureStatus_ = measureMode ? QStringLiteral("测量：点击车体表面或部件热点") : QStringLiteral("测量：关闭");
     update();
@@ -4325,24 +4970,60 @@ bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>&
 #endif
     double nearest = std::numeric_limits<double>::infinity();
     Vec hit{};
-    for (const auto& face : shell) {
-        const Vec v0{face.vertices[0].position[0], face.vertices[0].position[1], face.vertices[0].position[2]};
-        const Vec v1{face.vertices[1].position[0], face.vertices[1].position[1], face.vertices[1].position[2]};
-        const Vec v2{face.vertices[2].position[0], face.vertices[2].position[1], face.vertices[2].position[2]};
-        const Vec v3{face.vertices[3].position[0], face.vertices[3].position[1], face.vertices[3].position[2]};
+    const auto test = [&](const std::array<Vec, 3>& triangle, const QString& id, const QString& instance, Vec offset = {}) {
+        const auto transform = partTransform(id, instance);
+        const auto moved = [&](Vec p) {
+            p = p + offset;
+            const auto q = displayPoint({p.x, p.y, p.z}, id, instance);
+            return Vec{q[0], q[1], q[2]};
+        };
         double distance = 0;
-        const bool first = hitTriangle(v0, v1, v2, distance);
-        const bool second = !first && hitTriangle(v0, v2, v3, distance);
-        if ((first || second) && distance < nearest) {
+        if (hitTriangle(moved(triangle[0]), moved(triangle[1]), moved(triangle[2]), distance) && distance < nearest) {
             const Vec candidate = origin + direction * distance;
             if (visibleAt(candidate)) {
                 nearest = distance;
-                hit = candidate;
+                auto source = transform.inversePoint({candidate.x, candidate.y, candidate.z});
+                if (partsActive_ && id == "wheels" && instance.startsWith('F') && extendedState && std::isfinite(extendedState->steerAngleRad)) {
+                    const auto* p = displayParts_.part("wheels", instance.toStdString());
+                    source = vehicle::display::PartTransform::make(p->pivot, {}, 2, extendedState->steerAngleRad)->inversePoint(source);
+                }
+                if (partsActive_ && id == "wheels" && !instance.isEmpty()) {
+                    const auto* p = displayParts_.part("wheels", instance.toStdString());
+                    if (!p->spinEnabled)
+                        source = vehicle::display::PartTransform::make(p->pivot, {}, 1, sourceWheelAngle(instance))->inversePoint(source);
+                }
+                hit = {source[0], source[1], source[2]};
+                pickedPart_ = id;
+                pickedInstance_ = instance;
             }
         }
-    }
+    };
+    if (partsActive_) {
+        for (std::size_t i = 0; i < 8; ++i) {
+            if ((i == 3 || i == 4 || i == 5) && !(showStructure || displayDisplaced()))
+                continue;
+            const auto id = partText(vehicle::display::DisplayParts::canonicalIds[i]);
+            if (i == 2) {
+                for (auto instance : vehicle::display::DisplayParts::wheelIds) {
+                    const auto* p = displayParts_.part("wheels", instance);
+                    for (const auto& triangle : renderCache_->partBoundaries[i].triangles)
+                        test(triangle, id, partText(instance), {p->pivot[0], p->pivot[1], p->pivot[2]});
+                }
+            } else {
+                for (const auto& triangle : renderCache_->partBoundaries[i].triangles)
+                    test(triangle, id, {});
+            }
+        }
+    } else
+        for (const auto& face : shell) {
+            std::array<Vec, 4> p;
+            for (int i = 0; i < 4; ++i)
+                p[i] = {face.vertices[i].position[0], face.vertices[i].position[1], face.vertices[i].position[2]};
+            test({p[0], p[1], p[2]}, "body", {});
+            test({p[0], p[2], p[3]}, "body", {});
+        }
     if (!std::isfinite(nearest)) {
-        pickDiagnostic_ = QStringLiteral("ray miss");
+        pickDiagnostic_ = QStringLiteral("ray miss screen=(%1,%2) camera=(%3,%4,%5)").arg(position.x()).arg(position.y()).arg(azimuthDeg_).arg(elevationDeg_).arg(distanceM_);
         return false;
     }
     point = {hit.x, hit.y, hit.z};
@@ -4355,6 +5036,8 @@ bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
         rebuildHotspots(lastModel_.data(), lastProjection_.data());
     std::array<double, 3> picked{};
     bool snapped = false;
+    pickedPart_.clear();
+    pickedInstance_.clear();
     double best = 18.;
     for (const auto& hotspot : hotspots_) {
         if (!hotspot.visible)
@@ -4363,10 +5046,13 @@ bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
         if (distance < best) {
             best = distance;
             picked = hotspot.anchor;
+            const auto affiliation = hotspotPart(hotspot.id);
+            pickedPart_ = affiliation.first;
+            pickedInstance_ = affiliation.second;
             snapped = true;
         }
     }
-    if (!snapped && explodedView) {
+    if (!snapped && explodedView && !partsActive_) {
         measureStatus_ = QStringLiteral("测量：分解视图下仅支持部件热点");
         update();
         return false;
@@ -4378,20 +5064,23 @@ bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
     }
     if (!measureA_ || measureB_) {
         measureA_ = picked;
+        measurePartA_ = pickedPart_;
+        measureInstanceA_ = pickedInstance_;
         measureB_.reset();
-    } else
+        measurePartB_.clear();
+        measureInstanceB_.clear();
+    } else {
         measureB_ = picked;
+        measurePartB_ = pickedPart_;
+        measureInstanceB_ = pickedInstance_;
+    }
     refreshMeasurementState();
     update();
     return true;
 }
 
 void VehicleScene::rebuildHotspots(const double* model, const double* projection) {
-    const double e = explodedView ? std::clamp(explodeFraction, 0., 1.) : 0.;
-    const double bodyLift = .55 * e;
-    const double cabinShift = 1.05 * e;
-    const double wheelOut = .42 * e;
-    const double axleOut = .10 * e;
+    constexpr double e = 0, bodyLift = 0, cabinShift = 0, wheelOut = 0, axleOut = 0;
     auto& h = hotspots_;
     h[0] = {QStringLiteral("body"), QStringLiteral("车身外壳"), QStringLiteral("原创参数化显示几何；非厂家 CAD，不推导 CdA 或结构强度。"), {}, {0, 0, 1.02 + bodyLift}, false};
     h[1] = {QStringLiteral("cabin"), QStringLiteral("座舱"), QStringLiteral("右舵座舱与座椅为显示示意；不参与动力学或乘员约束计算。"), {}, {-.28 - .30 * e, 0, 1.10 + cabinShift}, false};
@@ -4406,7 +5095,9 @@ void VehicleScene::rebuildHotspots(const double* model, const double* projection
             false};
     h[5] = {QStringLiteral("aero"), QStringLiteral("尾部扩散器"), QStringLiteral("原创显示饰件；不自动生成气动力、下压力或 CFD 结果。"), {}, {-2.30, .74, .36 + bodyLift}, false};
     for (auto& hotspot : h) {
-        hotspot.screen = project({hotspot.anchor[0], hotspot.anchor[1], hotspot.anchor[2]}, model, projection, width(), height());
+        const auto affiliation = hotspotPart(hotspot.id);
+        const auto p = displayPoint(hotspot.anchor, affiliation.first, affiliation.second);
+        hotspot.screen = project({p[0], p[1], p[2]}, model, projection, width(), height());
         hotspot.visible = hotspot.screen.x() >= 12 && hotspot.screen.x() <= width() - 12 &&
                           hotspot.screen.y() >= 90 && hotspot.screen.y() <= height() - 12;
     }
@@ -4416,17 +5107,28 @@ void VehicleScene::rebuildHotspots(const double* model, const double* projection
 
 QJsonArray VehicleScene::partHotspots() const {
     QJsonArray result;
+    if (!lastProjectionValid_)
+        return result;
     for (const auto& hotspot : hotspots_)
-        if (hotspot.visible)
-            result.append(QJsonObject{{"id", hotspot.id}, {"label", hotspot.label}, {"x", hotspot.screen.x()}, {"y", hotspot.screen.y()}});
+        if (hotspot.visible) {
+            const auto affiliation = hotspotPart(hotspot.id);
+            result.append(QJsonObject{{"id", hotspot.id}, {"label", hotspot.label}, {"x", hotspot.screen.x()}, {"y", hotspot.screen.y()}, {"canonicalPart", affiliation.first}, {"instance", affiliation.second}, {"sourceAnchor", partVector(hotspot.anchor)}, {"displayAnchor", partVector(displayPoint(hotspot.anchor, affiliation.first, affiliation.second))}});
+        }
     return result;
 }
 
 QJsonObject VehicleScene::inspectionState() const {
     QJsonArray points;
+    QJsonArray anchors;
     for (const auto* point : {measureA_ ? &*measureA_ : nullptr, measureB_ ? &*measureB_ : nullptr})
         if (point)
             points.append(QJsonArray{(*point)[0], (*point)[1], (*point)[2]});
+    const auto anchor = [&](const auto& p, const QString& part, const QString& instance) {
+        if (p)
+            anchors.append(QJsonObject{{"source", partVector(*p)}, {"canonicalPart", part}, {"instance", instance}, {"display", partVector(displayPoint(*p, part, instance))}});
+    };
+    anchor(measureA_, measurePartA_, measureInstanceA_);
+    anchor(measureB_, measurePartB_, measureInstanceB_);
     const auto selected = selectedHotspot_ >= 0 ? hotspots_[static_cast<std::size_t>(selectedHotspot_)].id : QString{};
     return QJsonObject{{"exploded", explodedView},
                        {"explodeFraction", explodeFraction},
@@ -4438,9 +5140,14 @@ QJsonObject VehicleScene::inspectionState() const {
                        {"selectedPart", selected},
                        {"measureMode", measureMode},
                        {"measurePoints", points},
+                       {"measureAnchors", anchors},
+                       {"measurementLabel", QStringLiteral("原始几何距离")},
                        {"measureStatus", measureStatus_},
                        {"measureDistanceM", measureDistanceM_},
                        {"pickDiagnostic", pickDiagnostic_},
+                       {"camera", QJsonArray{azimuthDeg_, elevationDeg_, distanceM_}},
+                       {"partFocus", enteringCamera_.has_value()},
+                       {"hotspots", partHotspots()},
                        {"powerFlow", showPowerFlow},
                        {"powerFlowW", powerFlowW_},
                        {"turntable", turntable_},
@@ -4517,6 +5224,7 @@ void VehicleScene::initializeGL() {
     // Context recreation (e.g. reparenting) cannot reuse another context's
     // lists. aboutToBeDestroyed also cleans up while that context is alive.
     renderCache_ = std::make_unique<RenderCache>();
+    configuredProfile_ = -1;
     if (!renderCache_->initialize()) {
         if (renderCache_->base)
             glDeleteLists(renderCache_->base, RenderCache::Count);
@@ -4589,6 +5297,10 @@ void VehicleScene::drawTrail() const {
 }
 
 void VehicleScene::paintGL() {
+    // Existing Widgets publish these legacy public fields directly. An explicit
+    // old control edit takes ownership back from the part controller, restoring
+    // its entering camera. Controller-published updates are tracked separately.
+    syncLegacyDisplayEdits();
     // Opt-in frame-budget instrumentation: records the CPU wall time of every
     // paintGL call (including early-return failure frames) on scope exit.
     // Measurement only; never feeds the solver or any animation clock.
@@ -4638,6 +5350,7 @@ void VehicleScene::paintGL() {
     }
     if (frameTimer.recording)
         beginGpuFrame(renderTimesMs.size());
+    configureDisplayParts();
     // Snapshot copies are consumed only on the GUI thread. No writes back to
     // state, extendedState, energy, temperatures, or any simulation object.
     const auto ext = extendedState;
@@ -4714,7 +5427,7 @@ void VehicleScene::paintGL() {
     glLoadIdentity();
     const double aspect = static_cast<double>(std::max(1, width())) / std::max(1, height());
     constexpr double nearPlane = sceneNearPlane;
-    const double halfHeight = nearPlane * std::tan(36 * pi / 360);
+    const double halfHeight = nearPlane * std::tan((enteringCamera_ ? 55. : 36.) * pi / 360);
     // Small static lens shift reserves the upper/lower HUD bands without
     // changing physical coordinates or introducing a position-cycling camera.
     // At 1000x450 the default body/tires fit above the force legend, with the
@@ -4730,7 +5443,10 @@ void VehicleScene::paintGL() {
     // Chase-style yaw display: the camera rotates with the heading so the world
     // sweeps around the car; glass sorting stays view-correct (model unmoved).
     const double azimuth = (azimuthDeg_ - headingDeg) * pi / 180, elevation = elevationDeg_ * pi / 180;
-    const Vec target{0, 0, .72};
+    const double roadAngle = validMotion ? s.roadAngleRad : 0;
+    const Vec target = enteringCamera_ ? Vec{std::cos(roadAngle) * cameraTarget_[0] - std::sin(roadAngle) * cameraTarget_[2], cameraTarget_[1],
+                                             std::sin(roadAngle) * cameraTarget_[0] + std::cos(roadAngle) * cameraTarget_[2]}
+                                       : Vec{0, 0, .72};
     const Vec eye = target + Vec{distanceM_ * std::cos(elevation) * std::cos(azimuth),
                                  distanceM_ * std::cos(elevation) * std::sin(azimuth),
                                  distanceM_ * std::sin(elevation)};
@@ -4777,7 +5493,7 @@ void VehicleScene::paintGL() {
     glRotated(-angle * 180 / pi, 0, 1, 0);
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
     const double explode = explodedView ? std::clamp(explodeFraction, 0., 1.) : 0.;
-    const bool exploded = explode > 1e-6;
+    const bool exploded = displayDisplaced();
     const bool sectionActive = sectionEnabled && !exploded;
     const double bodyLift = .55 * explode;
     const double cabinLift = 1.05 * explode;
@@ -4797,57 +5513,107 @@ void VehicleScene::paintGL() {
     if (!isolateSmoke) {
         drawContactShadows(halfTrack);
         applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
-        if (showStructure || exploded) {
-            glPushMatrix();
-            if (neutralBody)
-                glScaled(1, halfTrack / wheelY, 1);
-            renderCache_->call(electric ? Cache::EvStructure : ext && ext->gearIndexApplicable ? Cache::AwdStructure
-                                                                                               : Cache::RwdStructure);
-            if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK)) {
-                material(temperatureColor(ext->engineTemperatureK, true), 52);
-                renderCache_->call(Cache::Heat);
-            }
-            glPopMatrix();
-        }
-        glPushMatrix();
-        if (exploded)
-            glTranslated(-.30 * explode, 0, cabinLift);
-        renderCache_->call(Cache::Cabin);
-        glPopMatrix();
-        for (std::size_t axle = 0; axle < 2; ++axle) {
-            const double x = axle == 0 ? wheelX : -wheelX;
-            const double angle = validMotion ? (ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad) : 0;
-            for (double y : {-halfTrack, halfTrack}) {
+        if (partsActive_) {
+            const auto drawPart = [&](const QString& id, auto draw, const QString& instance = QString{}) {
                 glPushMatrix();
-                glTranslated(x + (axle == 0 ? axleOut : -axleOut), y + std::copysign(wheelOut, y), wheelZ);
-                // Front road-wheel steering visualization (B2); caliper rotates
-                // with the knuckle but not with wheel spin.
-                if (axle == 0 && ext && std::isfinite(ext->steerAngleRad))
-                    glRotated(ext->steerAngleRad * 180 / pi, 0, 0, 1);
-                renderCache_->call(Cache::Caliper);
-                if (std::isfinite(angle))
-                    glRotated(std::remainder(angle, 2 * pi) * 180 / pi, 0, 1, 0);
-                renderCache_->call(Cache::Wheel);
+                const auto matrix = partTransform(id, instance).matrix();
+                glMultMatrixd(matrix.data());
+                draw();
+                glPopMatrix();
+            };
+            if (showStructure || exploded) {
+                const auto structurePart = [&](const QString& id, Cache::List list) {
+                    drawPart(id, [&] {
+                        if (neutralBody)
+                            glScaled(1, halfTrack / wheelY, 1);
+                        renderCache_->call(list);
+                    });
+                };
+                structurePart("engine", electric ? Cache::EvEngine : Cache::IceEngine);
+                structurePart("drivetrain", electric ? Cache::EvDrivetrain : ext && ext->gearIndexApplicable ? Cache::AwdDrivetrain
+                                                                                                             : Cache::RwdDrivetrain);
+                structurePart("suspension", Cache::Suspension);
+                if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK))
+                    drawPart("engine", [&] { material(temperatureColor(ext->engineTemperatureK, true), 52); renderCache_->call(Cache::Heat); });
+            }
+            drawPart("interior", [&] { renderCache_->call(Cache::Cabin); });
+            for (std::size_t axle = 0; axle < 2; ++axle)
+                for (double y : {-halfTrack, halfTrack}) {
+                    const double x = axle ? -wheelX : wheelX;
+                    const QString instance = axle ? (y > 0 ? "RL" : "RR") : (y > 0 ? "FL" : "FR");
+                    const auto atWheel = [&](Cache::List list) {
+                        glTranslated(x, y, wheelZ);
+                        if (!axle && ext && std::isfinite(ext->steerAngleRad))
+                            glRotated(ext->steerAngleRad * 180 / pi, 0, 0, 1);
+                        if (list == Cache::Wheel && !displayParts_.part("wheels", instance.toStdString())->spinEnabled)
+                            glRotated(std::remainder(sourceWheelAngle(instance), 2 * pi) * 180 / pi, 0, 1, 0);
+                        renderCache_->call(list);
+                    };
+                    drawPart("suspension", [&] { atWheel(Cache::Caliper); });
+                    drawPart("wheels", [&] { atWheel(Cache::Wheel); }, instance);
+                }
+            drawPart("body", [&] { renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile); });
+            drawPart("aeroTrim", [&] {
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+                renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
+                                                                                                           : Cache::Trim);
+#else
+                renderCache_->call(Cache::profileTrim(bodyProfile, electric));
+#endif
+            });
+        } else {
+            if (showStructure || exploded) {
+                glPushMatrix();
+                if (neutralBody)
+                    glScaled(1, halfTrack / wheelY, 1);
+                renderCache_->call(electric ? Cache::EvStructure : ext && ext->gearIndexApplicable ? Cache::AwdStructure
+                                                                                                   : Cache::RwdStructure);
+                if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK)) {
+                    material(temperatureColor(ext->engineTemperatureK, true), 52);
+                    renderCache_->call(Cache::Heat);
+                }
                 glPopMatrix();
             }
-        }
-        glPushMatrix();
-        if (exploded)
-            glTranslated(0, 0, bodyLift);
-        renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile);
+            glPushMatrix();
+            if (exploded)
+                glTranslated(-.30 * explode, 0, cabinLift);
+            renderCache_->call(Cache::Cabin);
+            glPopMatrix();
+            for (std::size_t axle = 0; axle < 2; ++axle) {
+                const double x = axle == 0 ? wheelX : -wheelX;
+                const double angle = validMotion ? (ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad) : 0;
+                for (double y : {-halfTrack, halfTrack}) {
+                    glPushMatrix();
+                    glTranslated(x + (axle == 0 ? axleOut : -axleOut), y + std::copysign(wheelOut, y), wheelZ);
+                    // Front road-wheel steering visualization (B2); caliper rotates
+                    // with the knuckle but not with wheel spin.
+                    if (axle == 0 && ext && std::isfinite(ext->steerAngleRad))
+                        glRotated(ext->steerAngleRad * 180 / pi, 0, 0, 1);
+                    renderCache_->call(Cache::Caliper);
+                    if (std::isfinite(angle))
+                        glRotated(std::remainder(angle, 2 * pi) * 180 / pi, 0, 1, 0);
+                    renderCache_->call(Cache::Wheel);
+                    glPopMatrix();
+                }
+            }
+            glPushMatrix();
+            if (exploded)
+                glTranslated(0, 0, bodyLift);
+            renderCache_->opaqueShell(showStructure, neutralBody, bodyProfile);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
-        renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
-                                                                                                   : Cache::Trim);
+            renderCache_->call(neutralBody ? Cache::profileTrim(bodyProfile, electric) : showStructure ? Cache::GhostTrim
+                                                                                                       : Cache::Trim);
 #else
-        renderCache_->call(Cache::profileTrim(bodyProfile, electric));
+            renderCache_->call(Cache::profileTrim(bodyProfile, electric));
 #endif
-        glPopMatrix();
-        if (!exploded && showThermal && ext) {
-            for (std::size_t axle = 0; axle < 2; ++axle)
-                for (double y : {-halfTrack, halfTrack})
-                    drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
-            if (!electric && validMotion && ext->engineThermalAndBoostSupported)
-                drawEngineThermal(s.timeS, ext->engineTemperatureK);
+            glPopMatrix();
+            if (!exploded && showThermal && ext) {
+                for (std::size_t axle = 0; axle < 2; ++axle)
+                    for (double y : {-halfTrack, halfTrack})
+                        drawTireThermal(axle == 0 ? wheelX : -wheelX, y, ext->axles[axle].tireTemperatureK);
+                if (!electric && validMotion && ext->engineThermalAndBoostSupported)
+                    drawEngineThermal(s.timeS, ext->engineTemperatureK);
+            }
         }
     }
     glDisable(GL_CLIP_PLANE0);
@@ -4859,11 +5625,16 @@ void VehicleScene::paintGL() {
     const bool handled = windTunnel && showAirflow && validMotion && !exploded && drawSmoke(flow);
     if (!handled && !isolateSmoke) {
         applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
-        glPushMatrix();
-        if (exploded)
-            glTranslated(0, 0, bodyLift);
-        renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile, false);
-        glPopMatrix();
+        if (partsActive_)
+            renderCache_->partShell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile,
+                                    partTransform("body"), partTransform("cabin"));
+        else {
+            glPushMatrix();
+            if (exploded)
+                glTranslated(0, 0, bodyLift);
+            renderCache_->shell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile, false);
+            glPopMatrix();
+        }
         glDisable(GL_CLIP_PLANE0);
     }
     if (showAirflow && validMotion && !exploded) {
@@ -4904,9 +5675,12 @@ void VehicleScene::paintGL() {
         glPointSize(7);
         glColor4f(1.f, .76f, .36f, 1.f);
         glBegin(GL_POINTS);
-        vertex({(*measureA_)[0], (*measureA_)[1], (*measureA_)[2]});
-        if (measureB_)
-            vertex({(*measureB_)[0], (*measureB_)[1], (*measureB_)[2]});
+        const auto a = displayPoint(*measureA_, measurePartA_, measureInstanceA_);
+        vertex({a[0], a[1], a[2]});
+        if (measureB_) {
+            const auto b = displayPoint(*measureB_, measurePartB_, measureInstanceB_);
+            vertex({b[0], b[1], b[2]});
+        }
         glEnd();
         if (measureB_) {
             glEnable(GL_LINE_STIPPLE);
@@ -4914,8 +5688,9 @@ void VehicleScene::paintGL() {
             glLineWidth(2);
             glColor4f(1.f, .76f, .36f, .95f);
             glBegin(GL_LINES);
-            vertex({(*measureA_)[0], (*measureA_)[1], (*measureA_)[2]});
-            vertex({(*measureB_)[0], (*measureB_)[1], (*measureB_)[2]});
+            vertex({a[0], a[1], a[2]});
+            const auto b = displayPoint(*measureB_, measurePartB_, measureInstanceB_);
+            vertex({b[0], b[1], b[2]});
             glEnd();
             glDisable(GL_LINE_STIPPLE);
             glLineWidth(1);
@@ -4964,7 +5739,7 @@ void VehicleScene::paintGL() {
         if (showHud)
             hudBottom = drawHud(painter, width(), height(), s, ext, showAirflow && !exploded,
                                 relativeSpeed, validMotion, windTunnel, flowY, showForces && !isolated && !exploded,
-                                pressure_ && showPressure && !isolated,
+                                pressure_ && showPressure && !isolated && !exploded,
                                 property("uiQaDiagnostics").toBool() ? &hudEvidence : nullptr);
         if (property("uiQaDiagnostics").toBool())
             setProperty("hudLayout", hudEvidence.toVariantList());
@@ -5014,6 +5789,18 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
         return;
     }
     const int key = event->key();
+    if (partsActive_ && key == Qt::Key_Escape && vectorDragging_) {
+        displayPartCommand("cancelVector", partText(displayParts_.selectedPart()), {{"instance", partText(displayParts_.selectedInstance())}});
+        vectorDragging_ = false;
+        event->accept();
+        return;
+    }
+    if (partsActive_ && (key == Qt::Key_X || key == Qt::Key_Y || key == Qt::Key_Z)) {
+        dragAxis_ = key == Qt::Key_X ? 0 : key == Qt::Key_Y ? 1
+                                                            : 2;
+        event->accept();
+        return;
+    }
     if (key == Qt::Key_F1) {
         showCameraHelp = !showCameraHelp;
         update();
@@ -5024,6 +5811,11 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
         switch (key) {
         case Qt::Key_E:
             explodedView = !explodedView;
+            if (partsActive_) {
+                if (explodedView && explodeFraction <= 0)
+                    explodeFraction = .65;
+                displayParts_.setProgress(explodedView ? explodeFraction : 0);
+            }
             if (explodedView) {
                 sectionEnabled = false;
                 clearMeasurements();
@@ -5037,6 +5829,10 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
         case Qt::Key_C:
             sectionEnabled = !sectionEnabled;
             if (sectionEnabled) {
+                if (partsActive_) {
+                    displayParts_.reset();
+                    clearDisplayFocus(false);
+                }
                 explodedView = false;
                 showStructure = true;
             }
@@ -5055,6 +5851,10 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
         case Qt::Key_M:
             measureMode = !measureMode;
             if (measureMode) {
+                if (partsActive_) {
+                    displayParts_.reset();
+                    clearDisplayFocus(false);
+                }
                 explodedView = false;
                 showPartHotspots = true;
                 clearMeasurements();
@@ -5097,11 +5897,11 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
     switch (key) {
     case Qt::Key_Left:
     case Qt::Key_Right:
-        camera.azimuthDeg = std::clamp(camera.azimuthDeg + (key == Qt::Key_Left ? -5. : 5.), -175., 175.);
+        camera.azimuthDeg = enteringCamera_ ? camera.azimuthDeg + (key == Qt::Key_Left ? -5. : 5.) : std::clamp(camera.azimuthDeg + (key == Qt::Key_Left ? -5. : 5.), -175., 175.);
         break;
     case Qt::Key_Up:
     case Qt::Key_Down:
-        camera.elevationDeg = std::clamp(camera.elevationDeg + (key == Qt::Key_Up ? 5. : -5.), 9., 68.);
+        camera.elevationDeg = enteringCamera_ ? camera.elevationDeg + (key == Qt::Key_Up ? 5. : -5.) : std::clamp(camera.elevationDeg + (key == Qt::Key_Up ? 5. : -5.), 9., 68.);
         break;
     case Qt::Key_Plus:
     case Qt::Key_Equal:
@@ -5122,6 +5922,16 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
 void VehicleScene::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         setFocus(Qt::MouseFocusReason);
+        if (partsActive_ && !displayParts_.selectedPart().empty() && (event->modifiers() & Qt::ShiftModifier)) {
+            const auto* p = displayParts_.part(displayParts_.selectedPart(), displayParts_.selectedInstance());
+            if (displayPartCommand("beginVector", partText(p->canonicalPart), {{"instance", partText(p->instance)}})) {
+                vectorDragging_ = true;
+                vectorDragStart_ = event->position();
+                vectorDragBefore_ = p->offsetM;
+            }
+            event->accept();
+            return;
+        }
         if (measureMode) {
             addMeasurementPointAt(event->position());
             event->accept();
@@ -5134,10 +5944,21 @@ void VehicleScene::mousePressEvent(QMouseEvent* event) {
                 if (std::hypot(hotspots_[i].screen.x() - event->position().x(),
                                hotspots_[i].screen.y() - event->position().y()) <= 14.) {
                     selectedHotspot_ = static_cast<int>(i);
+                    const auto affiliation = hotspotPart(hotspots_[i].id);
+                    displayPartCommand("select", affiliation.first, {{"instance", affiliation.second}});
                     update();
                     event->accept();
                     return;
                 }
+            }
+        }
+        if (partsActive_) {
+            std::array<double, 3> point;
+            if (pickBodyPoint(event->position(), point))
+                displayPartCommand("select", pickedPart_, {{"instance", pickedInstance_}});
+            else {
+                displayPartCommand("clear", {}, {});
+                selectedHotspot_ = -1;
             }
         }
         lastMouse_ = event->position();
@@ -5146,20 +5967,46 @@ void VehicleScene::mousePressEvent(QMouseEvent* event) {
         QOpenGLWidget::mousePressEvent(event);
 }
 void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
+    if (vectorDragging_ && (event->buttons() & Qt::LeftButton)) {
+        const auto delta = event->position() - vectorDragStart_;
+        const double scale = 2 * distanceM_ * std::tan((enteringCamera_ ? 27.5 : 18.) * pi / 180.) / std::max(1, height());
+        const Vec forward{-lastModel_[2], -lastModel_[6], -lastModel_[10]};
+        const Vec right = unit(cross(forward, {0, 0, 1}));
+        const Vec up = cross(right, forward);
+        auto value = vectorDragBefore_;
+        const Vec shift = right * (delta.x() * scale) + up * (-delta.y() * scale);
+        const std::array<double, 3> d{shift.x, shift.y, shift.z};
+        for (int i = 0; i < 3; ++i)
+            if (dragAxis_ < 0)
+                value[i] += d[i];
+            else if (i == dragAxis_)
+                value[i] = std::round((value[i] + d[i]) / .1) * .1;
+        displayPartCommand("vector", partText(displayParts_.selectedPart()), {{"instance", partText(displayParts_.selectedInstance())}, {"x", value[0]}, {"y", value[1]}, {"z", value[2]}});
+        event->accept();
+        return;
+    }
     if ((event->buttons() & Qt::LeftButton) && !measureMode) {
         const QPointF delta = event->position() - lastMouse_;
-        const CameraState camera{std::clamp(azimuthDeg_ + delta.x() * .35, -175., 175.),
-                                 std::clamp(elevationDeg_ + delta.y() * .25, 9., 68.), distanceM_};
+        const CameraState camera{enteringCamera_ ? azimuthDeg_ + delta.x() * .35 : std::clamp(azimuthDeg_ + delta.x() * .35, -175., 175.),
+                                 enteringCamera_ ? elevationDeg_ + delta.y() * .25 : std::clamp(elevationDeg_ + delta.y() * .25, 9., 68.), distanceM_};
         lastMouse_ = event->position();
         setCameraState(camera, true);
         event->accept();
     } else
         QOpenGLWidget::mouseMoveEvent(event);
 }
+void VehicleScene::mouseReleaseEvent(QMouseEvent* event) {
+    if (vectorDragging_ && event->button() == Qt::LeftButton) {
+        vectorDragging_ = false;
+        dragAxis_ = -1;
+        event->accept();
+    } else
+        QOpenGLWidget::mouseReleaseEvent(event);
+}
 void VehicleScene::wheelEvent(QWheelEvent* event) {
     double steps = event->angleDelta().y() / 120.;
     if (steps == 0)
         steps = event->pixelDelta().y() / 40.;
-    setCameraState({azimuthDeg_, elevationDeg_, std::clamp(distanceM_ * std::exp(-steps * .10), 5.9, 24.)}, true);
+    setCameraState({azimuthDeg_, elevationDeg_, enteringCamera_ ? distanceM_ * std::exp(-steps * .10) : std::clamp(distanceM_ * std::exp(-steps * .10), 5.9, 24.)}, true);
     event->accept();
 }
