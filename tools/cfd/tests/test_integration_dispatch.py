@@ -59,11 +59,38 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(report['contractExit'], 3)
 
     def test_ctest_scenario_without_build_dir_is_blocked_not_passed(self) -> None:
-        response = self.run_scenario('qt-map-export-replay', self.valid_context())
+        response = self.run_scenario('viewer-real-fields', self.valid_context())
         self.assertEqual(response.returncode, 3)
         report = json.loads((self.dir / 'evidence' / 'scenario.json').read_bytes())
         self.assertEqual(report['status'], 'blocked')
         self.assertNotEqual(report['status'], 'passed')
+
+    def test_ctest_scenario_empty_build_dir_cannot_pass(self) -> None:
+        empty = self.dir / 'empty-build'
+        empty.mkdir()
+        context = self.valid_context()
+        context['BuildDir'] = str(empty)
+        response = self.run_scenario('viewer-real-fields', context)
+        self.assertEqual(response.returncode, 3)
+        report = json.loads((self.dir / 'evidence' / 'scenario.json').read_bytes())
+        self.assertEqual(report['status'], 'blocked')
+
+    def test_ctest_no_matching_tests_cannot_pass(self) -> None:
+        import shutil
+        ctest = shutil.which('ctest')
+        if not ctest:
+            self.skipTest('ctest not available')
+        build = self.dir / 'empty-project'
+        build.mkdir()
+        (build / 'CTestTestfile.cmake').write_text('# empty test project\n', encoding='utf-8')
+        context = self.valid_context()
+        context['BuildDir'] = str(build)
+        context['Ctest'] = ctest
+        response = self.run_scenario('viewer-real-fields', context)
+        self.assertNotEqual(response.returncode, 0)
+        report = json.loads((self.dir / 'evidence' / 'scenario.json').read_bytes())
+        self.assertNotEqual(report['status'], 'passed_software')
+        self.assertEqual(report['executedSamples'], 0)
 
     def test_ctest_scenario_requires_absolute_existing_build_dir(self) -> None:
         context = self.valid_context()

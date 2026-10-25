@@ -32,3 +32,9 @@ Registered real-execution handlers (when the context provides an absolute `Build
 - Original legacy C still fails the frozen 2% gate: declared 0.0707454, frozen-form recompute 0.7019875.
 - Complete mechanical map replay and joint six-component/tyre-load/work target remain **NOT-RUN**.
 - `scientificState=unvalidated`; two-gate same-family (DeepSeek) → not independently reviewed.
+
+## F2 fix note (2026-10-25)
+
+- CTest handlers now require --no-tests=error, a real CTestTestfile.cmake BuildDir identity and a parsed positive test count; empty/no-match/timeout cases are failed/blocked with 0 samples, never a false PASS.
+- qt-map-export-replay/qt-map-unsupported-or-stale are blocked (complete consumer/G-PORTS missing); iewer-* handlers are fixture-only software checks with real solver fields NOT-RUN.
+- Timeout kills the child and still writes scenario.json.
