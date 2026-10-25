@@ -88,11 +88,13 @@ wrapper 不安装工具，不提权，不创建挂载，不启动 systemd 配置
 测试保留每次入口调用的 argv、cwd、PID、起止时间、stdout/stderr、退出码；
 所有临时模块、缓存与回执写入指定证据目录。stub 结果仅证明 wrapper 参数契约。
 
-## Registered QA scenarios (erify_integration.py, task23)
+## Registered QA scenarios (verify_integration.py, task23)
 
 python -B -m tools.cfd.verify_integration --context ABS_JSON --scenario NAME --evidence NEW_ABS_DIR
 
-- Every approved-plan scenario is registered. Scenarios whose complete interface is not implemented return **nonzero locked with xecutedSamples=0** and are never reported as PASS.
-- Registered real-execution handlers run the actual CTest target from an absolute BuildDir in the context (Ctest optional; defaults to ctest on PATH): qt-job-* → ^cfd\.qt_job$, iewer-* → ^cfd\.qt_fields$, qt-map-* → ^cfd\.qt_map_replay$. A passing handler is recorded as passed_software with zero live solver samples.
-- pplication-freeze-replay, undle-replay-and-rights, undle-no-false-completion and the live/physics/quality scenarios stay blocked until G-PORTS/DES-038, an approved profile and real solver/reference inputs exist.
+- Every approved-plan scenario is registered. Scenarios whose complete interface is not implemented return **nonzero blocked with executedSamples=0** and are never reported as PASS.
+- Registered real-execution handlers run the actual CTest target from an absolute BuildDir in the context (Ctest optional; defaults to ctest on PATH): qt-job-* → ^cfd\.qt_job$, viewer-* → ^cfd\.qt_fields$, qt-map-* are blocked until the complete consumer exists. A passing handler is recorded as passed_software with zero live solver samples.
+- application-freeze-replay, bundle-replay-and-rights, bundle-no-false-completion and the live/physics/quality scenarios stay blocked until G-PORTS/DES-038, an approved profile and real solver/reference inputs exist.
 - Dispatch tests: python -m unittest tools.cfd.tests.test_integration_dispatch (registration completeness, blocked/0-sample semantics, missing BuildDir not passed, relative paths rejected).
+
+- Trust boundary: BuildDir/Ctest identity is only the context-declared CTestTestfile path and ctest executable; it is not bound to source/build hashes. A stale or forged context remains a residual trust limitation and is not a scientific pass.

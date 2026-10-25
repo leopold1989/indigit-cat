@@ -36,5 +36,5 @@ Registered real-execution handlers (when the context provides an absolute `Build
 ## F2 fix note (2026-10-25)
 
 - CTest handlers now require --no-tests=error, a real CTestTestfile.cmake BuildDir identity and a parsed positive test count; empty/no-match/timeout cases are failed/blocked with 0 samples, never a false PASS.
-- qt-map-export-replay/qt-map-unsupported-or-stale are blocked (complete consumer/G-PORTS missing); iewer-* handlers are fixture-only software checks with real solver fields NOT-RUN.
+- qt-map-export-replay/qt-map-unsupported-or-stale are blocked (complete consumer/G-PORTS missing); viewer-* handlers are fixture-only software checks with real solver fields NOT-RUN.
 - Timeout kills the child and still writes scenario.json.

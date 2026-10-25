@@ -100,6 +100,63 @@ class DispatchTests(unittest.TestCase):
         report = json.loads((self.dir / 'evidence' / 'scenario.json').read_bytes())
         self.assertEqual(report['status'], 'blocked')
 
+    def test_timeout_kills_child_and_writes_scenario(self) -> None:
+        from tools.cfd import verify_integration as vi
+        build = self.dir / 'build'
+        build.mkdir()
+        (build / 'CTestTestfile.cmake').write_text('# identity\n', encoding='utf-8')
+        context = self.dir / 'context.json'
+        context.write_text(json.dumps({'SourceRoot': str(ROOT), 'Py': sys.executable,
+                                       'BuildDir': str(build), 'Ctest': 'ctest'}), encoding='utf-8')
+        evidence = self.dir / 'timeout-evidence'
+
+        class Fake:
+            pid = 1
+            returncode = None
+            killed = False
+
+            def communicate(self, timeout=None):
+                if not self.killed:
+                    raise subprocess.TimeoutExpired(cmd='ctest', timeout=timeout)
+                self.returncode = -9
+                return b'', b''
+
+            def kill(self):
+                self.killed = True
+
+        fake = Fake()
+        original = vi.subprocess.Popen
+        previous = os.getcwd()
+        vi.subprocess.Popen = lambda *args, **kwargs: fake
+        try:
+            os.chdir(ROOT)
+            code = vi.run(context, 'viewer-real-fields', evidence)
+        finally:
+            vi.subprocess.Popen = original
+            os.chdir(previous)
+        self.assertEqual(code, 1)
+        report = json.loads((evidence / 'scenario.json').read_bytes())
+        self.assertEqual(report['status'], 'failed')
+        self.assertTrue(report['timedOut'])
+        self.assertTrue(fake.killed)
+        self.assertEqual(report['executedSamples'], 0)
+
+    def test_real_pass_path_reports_ctest_count(self) -> None:
+        import shutil
+        ctest = shutil.which('ctest')
+        build = Path(os.environ.get('CFD_QT_BUILD_DIR', 'Q:/build-cfd-r2-baseline'))
+        if not ctest or not (build / 'CTestTestfile.cmake').is_file():
+            self.skipTest('no real Qt build directory available')
+        context = self.valid_context()
+        context['BuildDir'] = str(build)
+        context['Ctest'] = ctest
+        response = self.run_scenario('viewer-real-fields', context)
+        self.assertEqual(response.returncode, 0, response.stderr)
+        report = json.loads((self.dir / 'evidence' / 'scenario.json').read_bytes())
+        self.assertEqual(report['status'], 'passed_software')
+        self.assertGreaterEqual(report['ctestTests'], 1)
+        self.assertEqual(report['executedSamples'], 0)
+
     def test_relative_context_is_rejected(self) -> None:
         response = self.run_scenario('bundle-replay-and-rights', self.valid_context(),
                                      evidence='relative-evidence', absolute=False)
