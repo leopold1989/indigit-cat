@@ -474,7 +474,7 @@ if(BUILD_TESTING)
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
             -DMODE=presentation "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
         set_tests_properties(scene.smoke_qt_presentation PROPERTIES LABELS "native-qt" TIMEOUT 150)
-        foreach(pair "matrix;600" "lifecycle;240" "paired;120" "fallback;120" "timing;60")
+        foreach(pair "matrix;600" "lifecycle;240" "paired;120" "fallback;120" "timing;60" "hud;60")
             list(GET pair 0 mode)
             list(GET pair 1 limit)
             add_test(NAME scene.smoke_qt_${mode} COMMAND "${CMAKE_COMMAND}"
@@ -487,7 +487,7 @@ if(BUILD_TESTING)
             set_tests_properties(scene.smoke_qt_depth PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
             set_tests_properties(scene.smoke_qt_presentation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
             set_tests_properties(scene.smoke_qt_matrix scene.smoke_qt_lifecycle scene.smoke_qt_paired
-                scene.smoke_qt_fallback scene.smoke_qt_timing PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+                scene.smoke_qt_fallback scene.smoke_qt_timing scene.smoke_qt_hud PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
         endif()
         add_test(NAME paired.qt_native COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/paired-qt"
