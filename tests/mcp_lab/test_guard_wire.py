@@ -10,6 +10,96 @@ from tools.mcp_lab.guard_scan import EarlyScan
 
 
 class GuardWireTests(unittest.TestCase):
+    def test_reasoning_content_done_matches_delta_transcript_and_unknown_types_stay_denied(self):
+        item_id = 'rsn_guard'
+        text = 'grad check'
+        done_item = {'id': item_id, 'type': 'reasoning', 'status': 'completed', 'summary': [],
+                     'content': [{'type': 'reasoning_text', 'text': text}]}
+        response = {'id': 'resp_guard', 'object': 'response', 'created_at': 1,
+                    'model': 'offline-fixture-not-provider', 'status': 'completed', 'output': [done_item]}
+        stream = [
+            {'type': 'response.created', 'response': response | {'status': 'in_progress', 'output': []}},
+            {'type': 'response.output_item.added', 'output_index': 0,
+             'item': done_item | {'status': 'in_progress', 'content': []}},
+            {'type': 'response.reasoning_text.delta', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'delta': 'grad'},
+            {'type': 'response.reasoning_text.delta', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'delta': ' check'},
+            {'type': 'response.reasoning_text.done', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'text': text},
+            {'type': 'response.output_item.done', 'output_index': 0, 'item': done_item},
+            {'type': 'response.completed', 'response': response}]
+        parsed = parse_sse(sse(stream))
+        self.assertEqual(parsed.inventory, ('reasoning',))
+        self.assertEqual(parsed.events, 7)
+        unregistered = stream[:5] + [{'type': 'response.reasoning_text.summary',
+            'item_id': item_id, 'output_index': 0, 'content_index': 0, 'text': text}]
+        with self.assertRaises(LabError) as caught:
+            parse_sse(sse(unregistered))
+        self.assertEqual(caught.exception.code, 'isolation_failed')
+
+    def test_reasoning_content_done_matches_delta_transcript_and_unknown_types_stay_denied(self):
+        # Given a GLM-style stream that closes reasoning content with response.reasoning_text.done;
+        # When parsed; Then the .done text must equal the joined deltas and the item completes.
+        item_id = 'rsn_guard'
+        text = 'grad check'
+        done_item = {'id': item_id, 'type': 'reasoning', 'status': 'completed', 'summary': [],
+                     'content': [{'type': 'reasoning_text', 'text': text}]}
+        response = {'id': 'resp_guard', 'object': 'response', 'created_at': 1,
+                    'model': 'offline-fixture-not-provider', 'status': 'completed', 'output': [done_item]}
+        stream = [
+            {'type': 'response.created', 'response': response | {'status': 'in_progress', 'output': []}},
+            {'type': 'response.output_item.added', 'output_index': 0,
+             'item': done_item | {'status': 'in_progress', 'content': []}},
+            {'type': 'response.reasoning_text.delta', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'delta': 'grad'},
+            {'type': 'response.reasoning_text.delta', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'delta': ' check'},
+            {'type': 'response.reasoning_text.done', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'text': text},
+            {'type': 'response.output_item.done', 'output_index': 0, 'item': done_item},
+            {'type': 'response.completed', 'response': response}]
+        parsed = parse_sse(sse(stream))
+        self.assertEqual(parsed.inventory, ('reasoning',))
+        self.assertEqual(parsed.events, 7)
+        # Given an unregistered variant with the same shape; When parsed; Then the closed allowlist denies it.
+        unregistered = stream[:5] + [{'type': 'response.reasoning_text.summary',
+            'item_id': item_id, 'output_index': 0, 'content_index': 0, 'text': text}]
+        with self.assertRaises(LabError) as caught:
+            parse_sse(sse(unregistered))
+        self.assertEqual(caught.exception.code, 'isolation_failed')
+
+    def test_reasoning_content_done_matches_delta_transcript_and_unknown_types_stay_denied(self):
+        # Given a GLM-style stream that closes reasoning content with response.reasoning_text.done;
+        # When parsed; Then the .done text must equal the joined deltas and the item completes.
+        item_id = 'rsn_guard'
+        text = 'grad check'
+        done_item = {'id': item_id, 'type': 'reasoning', 'status': 'completed', 'summary': [],
+                     'content': [{'type': 'reasoning_text', 'text': text}]}
+        response = {'id': 'resp_guard', 'object': 'response', 'created_at': 1,
+                    'model': 'offline-fixture-not-provider', 'status': 'completed', 'output': [done_item]}
+        stream = [
+            {'type': 'response.created', 'response': response | {'status': 'in_progress', 'output': []}},
+            {'type': 'response.output_item.added', 'output_index': 0,
+             'item': done_item | {'status': 'in_progress', 'content': []}},
+            {'type': 'response.reasoning_text.delta', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'delta': 'grad'},
+            {'type': 'response.reasoning_text.delta', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'delta': ' check'},
+            {'type': 'response.reasoning_text.done', 'item_id': item_id, 'output_index': 0,
+             'content_index': 0, 'text': text},
+            {'type': 'response.output_item.done', 'output_index': 0, 'item': done_item},
+            {'type': 'response.completed', 'response': response}]
+        parsed = parse_sse(sse(stream))
+        self.assertEqual(parsed.inventory, ('reasoning',))
+        self.assertEqual(parsed.events, 7)
+        # The closed allowlist stays deny-by-default for shapes it has not registered.
+        unregistered = stream[:5] + [{'type': 'response.reasoning_text.summary',
+            'item_id': item_id, 'output_index': 0, 'content_index': 0, 'text': text}]
+        with self.assertRaises(LabError) as caught:
+            parse_sse(sse(unregistered))
+        self.assertEqual(caught.exception.code, 'isolation_failed')
+
     def test_tool_split_across_chunks_is_denied_before_eof(self):
         value = events()
         value[1]['item'] = shell()

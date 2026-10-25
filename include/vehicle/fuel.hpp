@@ -28,7 +28,8 @@ enum class Mode { FiredCoupled,
                   Overrun };
 enum class Branch { Bsfc,
                     Idle,
-                    ExplicitDfco };
+                    ExplicitDfco,
+                    DirectRate };
 enum class AccessoryOwnership { ExternalCrankshaftMechanical,
                                 FuelChemical,
                                 Independent };
@@ -69,6 +70,15 @@ struct IdleMap {
     Metadata source; // siUnits = "rad/s;W;K;kg/s"
 };
 
+// DES-041: direct positive-power fuel mass rate, not a BSFC conversion.
+// Values are row-major [speed][torque], kg/s; no extrapolation or DFCO inference.
+struct DirectFuelRateMap {
+    std::vector<double> speedAxisRadS, torqueAxisNm, fuelRateKgS;
+    Range temperatureK;
+    MapStation station;
+    Metadata source; // siUnits = "rad/s;N*m;K;kg/s"
+};
+
 struct DfcoRule {
     Range speedRadS, enginePowerW, accessoryPowerW, temperatureK;
     bool requiredThrottleClosed;
@@ -82,6 +92,7 @@ struct FuelModelDefinition {
     std::optional<BsfcMap> bsfc;
     std::optional<IdleMap> idle;
     std::optional<DfcoRule> dfco;
+    std::optional<DirectFuelRateMap> directRate = std::nullopt;
 };
 
 struct AccessoryInput {

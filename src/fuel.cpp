@@ -78,6 +78,7 @@ void validate(const FuelModelDefinition& d) {
     require(d.configurationId.find_first_not_of(" \t\r\n") != std::string::npos, "missing configuration identity");
     require(d.applicableIdentity.find_first_not_of(" \t\r\n") != std::string::npos, "missing applicability identity");
     require(d.sourcePolicy == SourcePolicy::Scientific || d.sourcePolicy == SourcePolicy::Exploratory, "invalid source policy");
+    require(!(d.bsfc && d.directRate), "ambiguous BSFC and direct fuel-rate maps");
     if (d.idleSpeedRadS) {
         validateMetadata(d.idleSpeedRadS->source, "rad/s", d.sourcePolicy, d.applicableIdentity);
         require(std::isfinite(d.idleSpeedRadS->value) && d.idleSpeedRadS->value > 0, "invalid idle speed");
@@ -102,6 +103,17 @@ void validate(const FuelModelDefinition& d) {
         require(m.fuelRateKgS.size() == m.accessoryAxisW.size(), "incomplete idle map");
         positiveNodes(m.fuelRateKgS);
         positiveRange(m.temperatureK, "invalid idle thermal domain");
+    }
+    if (d.directRate) {
+        const auto& m = *d.directRate;
+        validateMetadata(m.source, "rad/s;N*m;K;kg/s", d.sourcePolicy, d.applicableIdentity);
+        require(m.station == MapStation::EngineBrakeOutputBeforeExternalAccessories, "unsupported direct-rate station/accessory boundary");
+        axis(m.speedAxisRadS, true);
+        axis(m.torqueAxisNm, true);
+        require(m.speedAxisRadS.size() <= std::numeric_limits<std::size_t>::max() / m.torqueAxisNm.size(), "grid size overflow");
+        require(m.fuelRateKgS.size() == m.speedAxisRadS.size() * m.torqueAxisNm.size(), "incomplete direct-rate grid");
+        positiveNodes(m.fuelRateKgS);
+        positiveRange(m.temperatureK, "invalid direct-rate thermal domain");
     }
     if (d.dfco) {
         const auto& r = *d.dfco;
@@ -141,6 +153,14 @@ double idleRate(const IdleMap& m, double accessory, double temperature) {
     domain(contains(m.temperatureK, temperature), "IdleThermalOutOfDomain");
     const auto a = locate(m.accessoryAxisW, accessory);
     return std::lerp(m.fuelRateKgS[a.lo], m.fuelRateKgS[a.hi], a.weight);
+}
+
+double directRate(const DirectFuelRateMap& m, double speed, double torque, double temperature) {
+    domain(contains(m.temperatureK, temperature), "DirectRateThermalOutOfDomain");
+    const auto s = locate(m.speedAxisRadS, speed), t = locate(m.torqueAxisNm, torque);
+    const auto node = [&](std::size_t i, std::size_t j) { return m.fuelRateKgS[i * m.torqueAxisNm.size() + j]; };
+    return std::lerp(std::lerp(node(s.lo, t.lo), node(s.lo, t.hi), t.weight),
+                     std::lerp(node(s.hi, t.lo), node(s.hi, t.hi), t.weight), s.weight);
 }
 
 double product(double a, double b) {
@@ -215,10 +235,16 @@ FuelEvaluation FuelModel::evaluate(const ExplicitOperatingPoint& p) const {
     if (*p.mode == Mode::FiredCoupled) {
         if (!(enginePower > 0 && engineTorque > 0))
             return UnavailableFuel{UnavailableReason::NonPositiveEnginePower};
-        if (!d.bsfc)
+        if (!d.bsfc && !d.directRate)
             return UnavailableFuel{UnavailableReason::MissingBsfcMap};
-        out.fuelRateKgS = product(bsfc(*d.bsfc, engineSpeed, engineTorque, *p.temperatureK), enginePower);
-        out.sources.push_back(d.bsfc->source);
+        if (d.directRate) {
+            out.fuelRateKgS = directRate(*d.directRate, engineSpeed, engineTorque, *p.temperatureK);
+            out.branch = Branch::DirectRate;
+            out.sources.push_back(d.directRate->source);
+        } else {
+            out.fuelRateKgS = product(bsfc(*d.bsfc, engineSpeed, engineTorque, *p.temperatureK), enginePower);
+            out.sources.push_back(d.bsfc->source);
+        }
     } else if (*p.mode == Mode::DecoupledIdle) {
         if (!d.idle)
             return UnavailableFuel{UnavailableReason::MissingIdleMap};
@@ -265,7 +291,7 @@ FuelLedger::FuelLedger(FuelModel model, InitialFuel initial, std::vector<Mode> r
         const auto m = requiredModes_[i];
         validMode(m);
         require(std::find(requiredModes_.begin(), requiredModes_.begin() + i, m) == requiredModes_.begin() + i, "duplicate required mode");
-        require(m != Mode::FiredCoupled || d.bsfc.has_value(), "required BSFC map missing");
+        require(m != Mode::FiredCoupled || d.bsfc.has_value() || d.directRate.has_value(), "required fuel consumption map missing");
         require(m != Mode::DecoupledIdle || d.idle.has_value(), "required idle map missing");
         require(m != Mode::Overrun || d.dfco.has_value(), "required DFCO rule missing");
     }

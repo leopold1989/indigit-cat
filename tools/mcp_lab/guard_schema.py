@@ -18,7 +18,8 @@ EVENT_TYPES: Final = frozenset({'codex.rate_limits', 'codex.response.metadata',
     'response.output_text.delta', 'response.output_text.done',
     'response.content_part.added', 'response.content_part.done',
     'response.reasoning_summary_part.added', 'response.reasoning_summary_part.done',
-    'response.reasoning_summary_text.delta', 'response.reasoning_summary_text.done', 'response.reasoning_text.delta'})
+    'response.reasoning_summary_text.delta', 'response.reasoning_summary_text.done',
+    'response.reasoning_text.delta', 'response.reasoning_text.done'})
 CONTROL_KEYS: Final = frozenset({'recipient', 'recipient_name', 'arguments', 'input',
                                  'call_id', 'name', 'tool_calls', 'additional_tools'})
 CONTROL_TYPES: Final = frozenset({'function', 'function_call', 'function_call_output',
@@ -118,7 +119,7 @@ def event_schema(kind: str) -> JsonObject:
               'response.content_part.added' | 'response.content_part.done' |
               'response.reasoning_summary_part.added' | 'response.reasoning_summary_part.done' |
               'response.reasoning_summary_text.delta' | 'response.reasoning_summary_text.done' |
-              'response.reasoning_text.delta'):
+              'response.reasoning_text.delta' | 'response.reasoning_text.done'):
             fields.update(item_id=STRING, output_index=INDEX)
             required += ['item_id', 'output_index']
             index = 'summary_index' if 'summary' in kind else 'content_index'

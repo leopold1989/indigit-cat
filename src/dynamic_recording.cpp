@@ -79,6 +79,7 @@ const char* status(RunStatus s) {
 J descriptor(const DynamicFrozenIdentity& id, const ExtendedSnapshot& s,
              DynamicEntryPoint entry = DynamicEntryPoint::Cli) {
     const auto& a = available(s);
+    const auto& contract = dynamicContract(*a.configuration);
     const auto& source = *a.endpoint.operatingPoint.source;
     require(source.provenance == fuel::Provenance::Estimated &&
                 source.sourceReference.starts_with("parameter-dependent numerical derivation; ") &&
@@ -86,17 +87,17 @@ J descriptor(const DynamicFrozenIdentity& id, const ExtendedSnapshot& s,
             "derived source contract");
     J j;
     auto str = [&](const char* k, const std::string& v) { j.object[k] = J::string(v); };
-    str("csv_schema", dynamicCsvSchema);
+    str("csv_schema", contract.csvSchema);
     if (entry == DynamicEntryPoint::Desktop)
         str("entry_point", "desktop");
     str("model", "dynamic");
-    str("model_version", dynamicFuelModelVersion);
+    str("model_version", contract.version);
     str("backend", dynamicBackend);
-    str("backend_version", dynamicFuelModelVersion);
-    str("integrator", dynamicIntegrator);
-    str("integration_identity", a.integrationIdentity);
+    str("backend_version", contract.version);
+    str("integrator", contract.integrator);
+    str("integration_identity", a.integrationIdentity());
     str("configuration_id", a.configuration->configurationId);
-    str("applicable_identity", io::syntheticIdentity);
+    str("applicable_identity", a.configuration->applicableIdentity);
     str("source_policy", "Exploratory");
     str("dynamic_config_raw_sha256", id.rawSha256);
     str("dynamic_config_canonical_sha256", id.canonicalSha256);
@@ -121,6 +122,8 @@ std::string sourceIds(const DynamicFuelAvailable& a, const fuel::Metadata& deriv
         {"derived_port_source", derived}, {"fuelModel.idleSpeedRadS.source", d.fuelModel.idleSpeedRadS->source}, {"accessory.source", d.accessory.source}};
     if (r.branch == fuel::Branch::Bsfc)
         expected.emplace_back("fuelModel.bsfc.source", d.fuelModel.bsfc->source);
+    else if (r.branch == fuel::Branch::DirectRate)
+        expected.emplace_back("fuelModel.directRate.source", d.fuelModel.directRate->source);
     else if (r.branch == fuel::Branch::ExplicitDfco) {
         expected.emplace_back("fuelModel.dfco.source", d.fuelModel.dfco->source);
         expected.emplace_back("dfcoControl.source", d.dfcoControl->source);
@@ -217,7 +220,8 @@ std::vector<std::string> cells(const ExtendedSnapshot& s, const fuel::Metadata& 
     n(a.intervalBeginS);
     n(a.intervalEndS);
     u(a.generation);
-    v.insert(v.end(), {"available", f.branch == fuel::Branch::Bsfc ? "bsfc" : "explicit_dfco",
+    v.insert(v.end(), {"available", f.branch == fuel::Branch::Bsfc ? "bsfc" : f.branch == fuel::Branch::DirectRate ? "direct_rate"
+                                                                                                                   : "explicit_dfco",
                        d.mode == fuel::Mode::Overrun ? "Overrun" : "FiredCoupled", "",
                        a.coverage == DynamicCoverage::NotStarted ? "not_started" : "complete_stage_quadrature",
                        "none", "unvalidated", "1", "0", "0", "0", "", d.transmission.gear.label,
@@ -257,16 +261,17 @@ std::vector<std::string> cells(const ExtendedSnapshot& s, const fuel::Metadata& 
 J manifestBase(const DynamicFrozenIdentity& id, const DynamicFuelConfig& d,
                DynamicEntryPoint entry = DynamicEntryPoint::Cli) {
     J j;
+    const auto& contract = dynamicContract(d);
     auto s = [&](const char* k, const std::string& v) { j.object[k] = J::string(v); };
     s("manifest_schema", dynamicManifestSchema);
     s("entry_point", entry == DynamicEntryPoint::Cli ? "cli" : "desktop");
     s("model", "dynamic");
-    s("csv_schema", dynamicCsvSchema);
-    s("model_version", dynamicFuelModelVersion);
+    s("csv_schema", contract.csvSchema);
+    s("model_version", contract.version);
     j.object["options"] = J::list({J::list({J::string("--model"), J::string("dynamic")}),
                                    J::list({J::string("--dynamic-config"), J::string(id.path)})});
     j.object["step_s"] = J::number(d.chassis.base.stepS);
-    s("integrator", dynamicIntegrator);
+    s("integrator", contract.integrator);
     s("seed", "none");
     j.object["solver_threads"] = J::integer(1);
     s("parameter_provenance", "per-source");
@@ -275,12 +280,12 @@ J manifestBase(const DynamicFrozenIdentity& id, const DynamicFuelConfig& d,
     j.object["replayable"] = J::flag(true);
     s("replay_note", "same-binary reproducibility only; hashes are not authentication");
     s("backend", dynamicBackend);
-    s("backend_version", dynamicFuelModelVersion);
-    s("integration_identity", DynamicFuelAvailable::integrationIdentity);
+    s("backend_version", contract.version);
+    s("integration_identity", dynamicIntegrationIdentity(d));
     s("source_policy", "Exploratory");
-    s("applicable_identity", io::syntheticIdentity);
+    s("applicable_identity", d.applicableIdentity);
     s("configuration_id", d.configurationId);
-    s("dynamic_config_schema", io::configSchema);
+    s("dynamic_config_schema", io::schemaFor(d));
     s("dynamic_config_path", id.path);
     j.object["dynamic_config_raw_bytes"] = J::integer(id.rawBytes);
     s("dynamic_config_raw_sha256", id.rawSha256);
@@ -334,12 +339,14 @@ void validateManifest(const J& j) {
     require(!csv.empty() && !csv.has_parent_path() && csv != "." && csv != "..", "CSV must be bare file name");
     require(path(j.at("dynamic_config_path").str()).is_absolute(), "config path must be absolute");
     require(j.at("entry_point").str() == "cli" || j.at("entry_point").str() == "desktop", "unknown entry_point");
-    identity::validate(j.at("model").str(), j.at("model_version").str(), j.at("csv_schema").str(),
-                       j.at("manifest_schema").str(), j.at("integrator").str());
+    const auto& contract = identity::validate(j.at("model").str(), j.at("model_version").str(), j.at("csv_schema").str(),
+                                              j.at("manifest_schema").str(), j.at("integrator").str());
     identity::match("model", j.at("model").str(), identity::dynamic.model);
     identity::match("backend", j.at("backend").str(), dynamicBackend);
-    identity::match("backend_version", j.at("backend_version").str(), dynamicFuelModelVersion);
-    identity::match("integration_identity", j.at("integration_identity").str(), DynamicFuelAvailable::integrationIdentity);
+    identity::match("backend_version", j.at("backend_version").str(), contract.version);
+    // identity::current stores Contract copies, so compare the frozen version, not the address.
+    const bool direct = std::string_view(contract.version) == std::string_view(identity::dynamicRate.version);
+    identity::match("integration_identity", j.at("integration_identity").str(), direct ? identity::dynamicRateIntegration : identity::dynamicIntegration);
 }
 bool samePath(const fs::path& a, const fs::path& b) {
     if (fs::weakly_canonical(a) == fs::weakly_canonical(b))

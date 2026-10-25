@@ -12,7 +12,7 @@ from tools.mcp_lab.guard_wire import digest
 class ControlMetadataTests(unittest.TestCase):
     def test_all_registered_event_types_have_schema_and_diagnostics_share_the_same_registry(self):
         from tools.mcp_lab.guard_scan import DIAGNOSTIC_TYPES
-        self.assertEqual(len(EVENT_TYPES), 16)
+        self.assertEqual(len(EVENT_TYPES), 17)
         self.assertTrue(EVENT_TYPES <= DIAGNOSTIC_TYPES)
         for kind in EVENT_TYPES:
             self.assertEqual(event_schema(kind)['properties']['type']['const'], kind)

@@ -48,3 +48,9 @@ docs/BASELINE_PARAMETERS.md 第 5 节记录的 EPA 转录核对（tools/verify-b
 - 若未来引入第三家族（优先将 twin-validation-pm 迁出 DeepSeek），需由 vehicle-lead 更新路由与矩阵并记录；此前本结论持续有效。
 - 技能加载：parameter-calibration、uncertainty-propagation、convergence-study、spectral-analysis、simulation-project-delivery 五个 SKILL.md 本轮均已读取，路径存在，无缺失报告。
 - 本轮未运行任何命令（构建 / 测试 / 仿真 / 校验脚本），未提交、未推送、未外发；只读核查与新建本草案。
+
+## 5. 2026-10-24 路由更新（补充登记）
+
+2026-10-24 docs/MODEL_ROUTING.md 与 AGENTS.md 更新模型路由：deepseek-v4-pro 与 GLM 家族按用户决定停用，禁止派发 / 路由 / 静默回退。现行允许模型为 gpt-6.1-sol（实现与设计链）、deepseek/deepseek-v4-flash（复核与证据链）、gpt-6-astra（仅生产链难题升级，属 GPT 家族，不得用于把关 1/2）。把关 1 与把关 2 现均声明为 deepseek-v4-flash，仍同属 DeepSeek 家族。
+
+本登记的独立性结论不变：两道把关与生产链（GPT）不同家族，但两关彼此同族，本环境结论保持"未经独立复核"；第三审计模型保持 disabled / reserved，在引入第三家族前不得宣称两关相互独立或科学完成。原第 1 节表中 simulation-reviewer / twin-validation-pm 的 deepseek-v4-pro 由本补充取代为 deepseek-v4-flash。

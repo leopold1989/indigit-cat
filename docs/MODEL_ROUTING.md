@@ -108,3 +108,9 @@ copilot --agent vehicle-lead --model gpt-6.1-sol --reasoning-effort high
 Codex 使用项目 `.codex/agents/*.toml` 和本机 `~/.codex/agents/*.toml`，Copilot CLI 使用 `.github/agents/*.agent.md`。两种格式分别维护；Markdown 角色卡不能直接当作 Codex TOML。
 
 当前 9 个 Codex 角色保留中文描述和指令，内部 `name` 与 `nickname_candidates` 使用 ASCII。此版本会拒绝中文昵称并忽略整张卡。配置文件不等于左侧常驻卡片；派发与验证记录见 [角色矩阵](agents/ROLE_MODEL_MATRIX.md)。
+
+## OMO 路由同步（2026-10-24）
+
+用户要求增加 GPT 生产工作量。主会话默认 gpt-6.1-sol / high；plan、metis、三个 worker、default、qa-executor 及项目生产角色使用 gpt-6.1-sol / high。explorer、code-explorer、build-runner 使用 deepseek/deepseek-v4-flash / low；librarian、momus、代码/视觉/最终复核及证据角色使用 deepseek/deepseek-v4-flash / high。QA 场景设计与实现由 GPT 负责，按既定命令执行构建仍由 Flash low 负责。
+
+gpt-6-astra / high 仅用于生产链难题显式升级，不设为默认。两道最终门继续按 §4 记录两关同族与未经独立复核。此次同步 .omo/omo.jsonc、用户级已安装角色、供给账本及根模型；保留角色指令和权限。配置检查不等于实际模型调用成功，已打开会话可能缓存旧配置，新会话须核对模型回执。
