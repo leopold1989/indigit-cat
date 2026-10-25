@@ -5107,6 +5107,13 @@ void VehicleScene::paintGL() {
         QJsonObject telemetry;
         if (showHud && windTunnel) {
             hudBottom = drawTunnelTelemetry(painter, width(), s, electric, relativeSpeed, flowY, validMotion, telemetry);
+            if (property("uiQaDiagnostics").toBool()) {
+                const int panelWidth = std::min(292, width() - 24);
+                hudEvidence.append(QJsonObject{{"id", "tunnelTelemetry"},
+                                               {"fits", panelWidth >= 200 && height() >= 220},
+                                               {"width", panelWidth},
+                                               {"height", 180}});
+            }
             if (showForces && !isolated && !exploded && width() >= 650 && height() >= 460)
                 drawHud(painter, width(), height(), s, ext, false, relativeSpeed, validMotion, true, flowY, true,
                         pressure_ && showPressure, nullptr, false);
