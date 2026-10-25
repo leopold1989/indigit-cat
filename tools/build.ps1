@@ -41,6 +41,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 & "$PSScriptRoot\.venv\Scripts\ctest.exe" --preset windows-mingw-debug
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 if (-not $HeadlessOnly) {
-    & "$drive\tools\qt\6.8.3\mingw_64\bin\windeployqt.exe" --no-translations --no-opengl-sw --no-system-d3d-compiler "$drive\build\vehicle_desktop.exe"
+    $deployArgs = @('--no-translations', '--no-opengl-sw', '--no-system-d3d-compiler')
+    if (Test-Path -LiteralPath "$drive\qml" -PathType Container) {
+        $deployArgs += @('--qmldir', "$drive\qml")
+    }
+    & "$drive\tools\qt\6.8.3\mingw_64\bin\windeployqt.exe" @deployArgs "$drive\build\vehicle_desktop.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed.' }
 }

@@ -29,6 +29,7 @@
 
 | 主题 | 当前说明 | 设计 / 交接的适用范围 |
 |---|---|---|
+| 卡片与显示部件（2026-10-26） | [REQ-052](requirements/REQ-052.md)、[DES-054](design/DES-054.md)、[能力快照 DES-055](design/DES-055.md) | 已批准实施契约与基线源码快照；区分待交付显示功能、未合并根工作区车体实验和离线网格失败，不继承运行/科学验收结论 |
 | 分层与技术路线 | [ARCHITECTURE](ARCHITECTURE.md)、[真实性状态](PHYSICS_AERO_STATUS.md) | 当前 Qt/OpenGL 降阶应用与未来 VTK/Chrono/CFD 分开 |
 | 模型选型与因素 | [MODEL_SELECTION](MODEL_SELECTION.md)、[MODELS_AND_DATA](MODELS_AND_DATA.md)、[MODELS_EXTENSIONS](MODELS_EXTENSIONS.md)、[DRIVING_FACTORS](DRIVING_FACTORS.md) | 候选清单和公式参考，不是已实现或已核准参数表 |
 | 燃油 / 后驱 / 动态接线 | [FUEL_MODEL](FUEL_MODEL.md)、[RWD_MODEL](RWD_MODEL.md)、[DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md) | S0/S1 历史切片与后续动态 CLI/Qt 记录分别读取 |

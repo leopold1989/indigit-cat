@@ -51,6 +51,24 @@
     "qt": "6.8.3 win64_mingw (tools/qt/6.8.3/mingw_64)",
     "status": "原型现役；GCC_EXEC_PREFIX 由 CMakePresets base-mingw 注入（缺失会导致 ld 找不到 crt 文件）"
   },
+  "qt_quick_req052": {
+    "date": "2026-10-26",
+    "qt": "6.8.3",
+    "architecture": "win64_mingw",
+    "compiler": "GCC 13.1.0",
+    "python": "3.12.6",
+    "aqtinstall": "3.3.0 (tools/requirements.txt)",
+    "archives": ["qtbase", "qtdeclarative"],
+    "modules": ["Core", "Gui", "Widgets", "OpenGL", "OpenGLWidgets", "Qml", "QmlMeta", "QmlModels", "QmlWorkerScript", "Quick", "QuickWidgets", "QuickControls2", "QuickTemplates2", "QuickLayouts"],
+    "qml_imports": ["QtQml", "QtQml.Models", "QtQml.WorkerScript", "QtQuick", "QtQuick.Window", "QtQuick.Layouts", "QtQuick.Controls", "QtQuick.Controls.Basic", "QtQuick.Templates"],
+    "source": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml",
+    "package": "qt.qt6.683.win64_mingw / 6.8.3-0-202503201308",
+    "install": "tools/.venv/Scripts/python.exe -m aqt install-qt windows desktop 6.8.3 win64_mingw -O tools/qt --archives qtbase qtdeclarative",
+    "license": "Qt module headers: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only; bundled tools and third-party code retain their own licenses (including Qt GPL exceptions). Verify distribution obligations separately.",
+    "deployment": "tools/build.ps1 passes --qmldir <source>/qml when that directory exists; qrc does not replace runtime QML imports/plugins",
+    "verification": "aqt 3.3.0 empty-prefix qtbase+qtdeclarative install exit 0; 14 module configs read back 6.8.3; actual setup block repaired interrupted qmake-present prefix; real co-render and isolated QML deployment passed twice; missing plugin fallback and linked-DLL launch failure distinguished; evidence .omo/evidence/card-parts-capability-20261026/task-2/attempt-1 (identity.json, repair.json, gui-verified/poc.json, missing-linked-dll.json)",
+    "status": "isolated compiled-verified; application integration belongs to tasks 7/8; scientifically unvalidated; independent review pending"
+  },
   "toolchain_msvc": {
     "compiler": "Visual Studio 2022 Build Tools 17.14.41",
     "install": "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools",
