@@ -1,0 +1,2218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeromap-component-cell-2.schema.json",
+  "$comment": "DES-026 section12; cross-artifact, exact-byte, lifecycle and physics semantics also require tools.cfd.contracts.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "enum": [
+        "aeromap-component-cell-2"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "provenance": {
+      "enum": [
+        "official_spec",
+        "measured",
+        "calibrated",
+        "estimated",
+        "assumed"
+      ]
+    },
+    "sourceType": {
+      "enum": [
+        "synthetic_fixture",
+        "CFD",
+        "measurement"
+      ]
+    },
+    "geometryId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "configId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "frame": {
+          "enum": [
+            "BODY_X_FORWARD_Y_LEFT_Z_UP"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "O"
+          ]
+        },
+        "referencePointBodyFromO_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "referenceArea_m2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "referenceLength_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "frame",
+        "origin",
+        "referenceArea_m2",
+        "referenceLength_m",
+        "referencePointBodyFromO_m"
+      ],
+      "additionalProperties": false
+    },
+    "fluid": {
+      "type": "object",
+      "properties": {
+        "rho_kg_m3": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "nu_m2_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "provenance": {
+          "enum": [
+            "official_spec",
+            "measured",
+            "calibrated",
+            "estimated",
+            "assumed"
+          ]
+        },
+        "sourceRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "nu_m2_s",
+        "provenance",
+        "rho_kg_m3",
+        "sourceRef"
+      ],
+      "additionalProperties": false
+    },
+    "coefficientOrder": {
+      "const": [
+        "Cx",
+        "Cy",
+        "Cz",
+        "CMx",
+        "CMy",
+        "CMz"
+      ]
+    },
+    "domain": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "type": "object",
+          "properties": {
+            "U": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixed",
+                    "active"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "m/s"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "minItems": 1,
+                  "maxItems": 4096
+                }
+              },
+              "required": [
+                "mode",
+                "unit",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "beta": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixed",
+                    "active"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "rad"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4096
+                }
+              },
+              "required": [
+                "mode",
+                "unit",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "h": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixed",
+                    "active"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "m"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "minItems": 1,
+                  "maxItems": 4096
+                }
+              },
+              "required": [
+                "mode",
+                "unit",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "theta": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixed",
+                    "active"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "rad"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4096
+                }
+              },
+              "required": [
+                "mode",
+                "unit",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "phi": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixed",
+                    "active"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "rad"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4096
+                }
+              },
+              "required": [
+                "mode",
+                "unit",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "alpha": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "fixed",
+                    "active"
+                  ]
+                },
+                "unit": {
+                  "enum": [
+                    "rad"
+                  ]
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4096
+                }
+              },
+              "required": [
+                "mode",
+                "unit",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "U",
+            "alpha",
+            "beta",
+            "h",
+            "phi",
+            "theta"
+          ],
+          "additionalProperties": false
+        },
+        "height": {
+          "type": "object",
+          "properties": {
+            "pointBodyFromO_m": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "pointMeaning": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "groundNormalWorld": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "groundPointWorld_m": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "groundNormalWorld",
+            "groundPointWorld_m",
+            "pointBodyFromO_m",
+            "pointMeaning"
+          ],
+          "additionalProperties": false
+        },
+        "attitudeConvention": {
+          "enum": [
+            "R_WB=Rz(psi)*Ry(theta)*Rx(phi)"
+          ]
+        },
+        "relativeVelocityPoint": {
+          "enum": [
+            "Q"
+          ]
+        },
+        "wind": {
+          "enum": [
+            "uniform_translation"
+          ]
+        },
+        "rate": {
+          "enum": [
+            "zero_only"
+          ]
+        },
+        "staticExtension": {
+          "enum": [
+            false
+          ]
+        }
+      },
+      "required": [
+        "attitudeConvention",
+        "axes",
+        "height",
+        "rate",
+        "relativeVelocityPoint",
+        "staticExtension",
+        "wind"
+      ],
+      "additionalProperties": false
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "condition": {
+            "type": "object",
+            "properties": {
+              "U": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "beta": {
+                "type": "number"
+              },
+              "h": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "theta": {
+                "type": "number"
+              },
+              "phi": {
+                "type": "number"
+              },
+              "alpha": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "U",
+              "alpha",
+              "beta",
+              "h",
+              "phi",
+              "theta"
+            ],
+            "additionalProperties": false
+          },
+          "coefficients": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 6,
+            "maxItems": 6
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "schema": {
+                "enum": [
+                  "cfd-sixwrench-evidence-1"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "synthetic": {
+                "type": "boolean"
+              },
+              "provenance": {
+                "enum": [
+                  "official_spec",
+                  "measured",
+                  "calibrated",
+                  "estimated",
+                  "assumed"
+                ]
+              },
+              "sourceType": {
+                "enum": [
+                  "synthetic_fixture",
+                  "CFD",
+                  "measurement"
+                ]
+              },
+              "geometryId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "configId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "condition": {
+                "type": "object",
+                "properties": {
+                  "U": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "beta": {
+                    "type": "number"
+                  },
+                  "h": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "theta": {
+                    "type": "number"
+                  },
+                  "phi": {
+                    "type": "number"
+                  },
+                  "alpha": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "U",
+                  "alpha",
+                  "beta",
+                  "h",
+                  "phi",
+                  "theta"
+                ],
+                "additionalProperties": false
+              },
+              "reference": {
+                "type": "object",
+                "properties": {
+                  "frame": {
+                    "enum": [
+                      "BODY_X_FORWARD_Y_LEFT_Z_UP"
+                    ]
+                  },
+                  "origin": {
+                    "enum": [
+                      "O"
+                    ]
+                  },
+                  "referencePointBodyFromO_m": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "referenceArea_m2": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "referenceLength_m": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "frame",
+                  "origin",
+                  "referenceArea_m2",
+                  "referenceLength_m",
+                  "referencePointBodyFromO_m"
+                ],
+                "additionalProperties": false
+              },
+              "fluid": {
+                "type": "object",
+                "properties": {
+                  "rho_kg_m3": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "nu_m2_s": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "provenance": {
+                    "enum": [
+                      "official_spec",
+                      "measured",
+                      "calibrated",
+                      "estimated",
+                      "assumed"
+                    ]
+                  },
+                  "sourceRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "nu_m2_s",
+                  "provenance",
+                  "rho_kg_m3",
+                  "sourceRef"
+                ],
+                "additionalProperties": false
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "organization": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "acquiredUtc": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "licenseRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "rawRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "provenance": {
+                    "enum": [
+                      "official_spec",
+                      "measured",
+                      "calibrated",
+                      "estimated",
+                      "assumed"
+                    ]
+                  },
+                  "frame": {
+                    "enum": [
+                      "SAE_X_FORWARD_Y_RIGHT_Z_DOWN",
+                      "BODY_X_FORWARD_Y_LEFT_Z_UP",
+                      "DECLARED_RIGHT_HANDED"
+                    ]
+                  },
+                  "rotationBodyFromSource": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "originOffsetBody_m": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "momentReferenceSource_m": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "forceOn": {
+                    "enum": [
+                      "vehicle"
+                    ]
+                  },
+                  "normalizationRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "acquiredUtc",
+                  "forceOn",
+                  "frame",
+                  "licenseRef",
+                  "momentReferenceSource_m",
+                  "normalizationRef",
+                  "organization",
+                  "originOffsetBody_m",
+                  "provenance",
+                  "rawRef",
+                  "revision",
+                  "rotationBodyFromSource",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              "run": {
+                "type": "object",
+                "properties": {
+                  "jobId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "runId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "gridId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "execution": {
+                    "enum": [
+                      "complete",
+                      "partial",
+                      "failed",
+                      "cancelled",
+                      "unknown"
+                    ]
+                  },
+                  "recording": {
+                    "enum": [
+                      "sealed",
+                      "unsealed",
+                      "failed",
+                      "unknown"
+                    ]
+                  },
+                  "flowRegime": {
+                    "enum": [
+                      "steady",
+                      "unsteady"
+                    ]
+                  },
+                  "solverVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "solverReceiptRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "settingsRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "meshRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "historyRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "residualRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "massFluxRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "budgetPolicyId": {
+                    "enum": [
+                      "cfd-offline-budget-1"
+                    ]
+                  },
+                  "statistics": {
+                    "type": "object",
+                    "properties": {
+                      "indexKind": {
+                        "enum": [
+                          "outer_iteration",
+                          "time_s"
+                        ]
+                      },
+                      "first": {
+                        "type": "number"
+                      },
+                      "last": {
+                        "type": "number"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "method": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      },
+                      "transientDiscard_s": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "autocorrelationRef": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "autocorrelationRef",
+                      "count",
+                      "first",
+                      "indexKind",
+                      "last",
+                      "method",
+                      "transientDiscard_s"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "budgetPolicyId",
+                  "caseId",
+                  "execution",
+                  "flowRegime",
+                  "generation",
+                  "gridId",
+                  "historyRef",
+                  "jobId",
+                  "massFluxRef",
+                  "meshRef",
+                  "recording",
+                  "residualRef",
+                  "runId",
+                  "settingsRef",
+                  "solverReceiptRef",
+                  "solverVersion",
+                  "statistics"
+                ],
+                "additionalProperties": false
+              },
+              "boundary": {
+                "type": "object",
+                "properties": {
+                  "ground": {
+                    "enum": [
+                      "fixed",
+                      "moving"
+                    ]
+                  },
+                  "wheels": {
+                    "enum": [
+                      "absent",
+                      "fixed",
+                      "rotating"
+                    ]
+                  },
+                  "cooling": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "turbulenceModel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "wallTreatment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "geometryRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "configRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "surfaceSet": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "minItems": 1,
+                    "maxItems": 4096
+                  },
+                  "coverage": {
+                    "enum": [
+                      "closed_declared_body",
+                      "partial"
+                    ]
+                  }
+                },
+                "required": [
+                  "configRef",
+                  "cooling",
+                  "coverage",
+                  "geometryRef",
+                  "ground",
+                  "surfaceSet",
+                  "turbulenceModel",
+                  "wallTreatment",
+                  "wheels"
+                ],
+                "additionalProperties": false
+              },
+              "pressure": {
+                "type": "object",
+                "properties": {
+                  "representation": {
+                    "enum": [
+                      "Pa",
+                      "kinematic",
+                      "Cp"
+                    ]
+                  },
+                  "dimensions": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "referencePressure_Pa": {
+                    "type": "number"
+                  },
+                  "density_kg_m3": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "qRef_Pa": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hydrostatic": {
+                    "enum": [
+                      "not_applicable",
+                      "restored"
+                    ]
+                  },
+                  "conversion": {
+                    "enum": [
+                      "identity",
+                      "multiply_rho_once",
+                      "cp_to_pa_once"
+                    ]
+                  },
+                  "evidenceRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "conversion",
+                  "density_kg_m3",
+                  "dimensions",
+                  "evidenceRef",
+                  "hydrostatic",
+                  "qRef_Pa",
+                  "referencePressure_Pa",
+                  "representation"
+                ],
+                "additionalProperties": false
+              },
+              "fields": {
+                "type": "object",
+                "properties": {
+                  "associationRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "pRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "uRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "wallShearRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "volumeRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "associationRef",
+                  "pRef",
+                  "uRef",
+                  "volumeRef",
+                  "wallShearRef"
+                ],
+                "additionalProperties": false
+              },
+              "loads": {
+                "type": "object",
+                "properties": {
+                  "forceUnit": {
+                    "enum": [
+                      "N"
+                    ]
+                  },
+                  "momentUnit": {
+                    "enum": [
+                      "N*m"
+                    ]
+                  },
+                  "authority": {
+                    "enum": [
+                      "raw_forces"
+                    ]
+                  },
+                  "pressure": {
+                    "type": "object",
+                    "properties": {
+                      "force": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "moment": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "force",
+                      "moment"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "viscous": {
+                    "type": "object",
+                    "properties": {
+                      "force": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "moment": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "force",
+                      "moment"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "porous": {
+                    "type": "object",
+                    "properties": {
+                      "force": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "moment": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "force",
+                      "moment"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "total": {
+                    "type": "object",
+                    "properties": {
+                      "force": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "moment": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "force",
+                      "moment"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "forceCoeffsRef": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "authority",
+                  "forceCoeffsRef",
+                  "forceUnit",
+                  "momentUnit",
+                  "porous",
+                  "pressure",
+                  "total",
+                  "viscous"
+                ],
+                "additionalProperties": false
+              },
+              "canonical": {
+                "type": "object",
+                "properties": {
+                  "forceBody_N": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "momentAtQBody_Nm": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "coefficients": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 6,
+                    "maxItems": 6
+                  },
+                  "conversionRef": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "coefficients",
+                  "conversionRef",
+                  "forceBody_N",
+                  "momentAtQBody_Nm"
+                ],
+                "additionalProperties": false
+              },
+              "qualityProfile": {
+                "type": "object",
+                "properties": {
+                  "profileId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "fixture_only",
+                      "PROPOSED_UNFROZEN",
+                      "approved"
+                    ]
+                  },
+                  "approvalRef": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "approvalRef",
+                  "profileId",
+                  "reason",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "quality": {
+                "type": "object",
+                "properties": {
+                  "raw_available": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "traceable": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "mesh_valid": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "iteration_established": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "grid_qualified": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "cell_covered": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "consumer_compatible": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "scientific_validated": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "redistribution_allowed": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "pass",
+                          "fail",
+                          "unknown"
+                        ]
+                      },
+                      "evidenceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                        },
+                        "minItems": 0,
+                        "maxItems": 4096
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "evidenceRefs",
+                      "reason",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "cell_covered",
+                  "consumer_compatible",
+                  "grid_qualified",
+                  "iteration_established",
+                  "mesh_valid",
+                  "raw_available",
+                  "redistribution_allowed",
+                  "scientific_validated",
+                  "traceable"
+                ],
+                "additionalProperties": false
+              },
+              "artifacts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                    },
+                    "path": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4096
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "inlineUtf8": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4096
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "role": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    }
+                  },
+                  "required": [
+                    "bytes",
+                    "id",
+                    "inlineUtf8",
+                    "path",
+                    "role",
+                    "sha256"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 4096
+              }
+            },
+            "required": [
+              "artifacts",
+              "boundary",
+              "canonical",
+              "condition",
+              "configId",
+              "fields",
+              "fluid",
+              "geometryId",
+              "id",
+              "loads",
+              "pressure",
+              "provenance",
+              "quality",
+              "qualityProfile",
+              "reference",
+              "run",
+              "schema",
+              "source",
+              "sourceType",
+              "synthetic"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "coefficients",
+          "condition",
+          "evidence",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 4096
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "bounds": {
+            "type": "object",
+            "properties": {
+              "U": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "beta": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "h": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "theta": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "phi": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "alpha": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "U",
+              "alpha",
+              "beta",
+              "h",
+              "phi",
+              "theta"
+            ],
+            "additionalProperties": false
+          },
+          "nodeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            "minItems": 1,
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "bounds",
+          "id",
+          "nodeIds"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 4096
+    },
+    "qualityProfile": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "status": {
+          "enum": [
+            "fixture_only",
+            "PROPOSED_UNFROZEN",
+            "approved"
+          ]
+        },
+        "approvalRef": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "approvalRef",
+        "profileId",
+        "reason",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "raw_available": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "traceable": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "mesh_valid": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "iteration_established": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "grid_qualified": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "cell_covered": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "consumer_compatible": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "scientific_validated": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        },
+        "redistribution_allowed": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown"
+              ]
+            },
+            "evidenceRefs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+              },
+              "minItems": 0,
+              "maxItems": 4096
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "evidenceRefs",
+            "reason",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "cell_covered",
+        "consumer_compatible",
+        "grid_qualified",
+        "iteration_established",
+        "mesh_valid",
+        "raw_available",
+        "redistribution_allowed",
+        "scientific_validated",
+        "traceable"
+      ],
+      "additionalProperties": false
+    },
+    "mapEligible": {
+      "type": "boolean"
+    },
+    "scientificState": {
+      "enum": [
+        "unvalidated",
+        "validated"
+      ]
+    },
+    "rights": {
+      "type": "object",
+      "properties": {
+        "localUse": {
+          "enum": [
+            "allowed",
+            "unknown",
+            "denied"
+          ]
+        },
+        "redistribute": {
+          "enum": [
+            "allowed",
+            "unknown",
+            "denied"
+          ]
+        },
+        "evidenceRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        }
+      },
+      "required": [
+        "evidenceRef",
+        "localUse",
+        "redistribute"
+      ],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inlineUtf8": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "bytes",
+          "id",
+          "inlineUtf8",
+          "path",
+          "role",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 4096
+    },
+    "consumerContract": {
+      "enum": [
+        "ComponentAeroStageProvider"
+      ]
+    }
+  },
+  "required": [
+    "artifacts",
+    "cells",
+    "coefficientOrder",
+    "configId",
+    "consumerContract",
+    "domain",
+    "fluid",
+    "geometryId",
+    "id",
+    "mapEligible",
+    "nodes",
+    "provenance",
+    "quality",
+    "qualityProfile",
+    "reference",
+    "rights",
+    "schema",
+    "scientificState",
+    "sourceType",
+    "synthetic"
+  ],
+  "additionalProperties": false
+}

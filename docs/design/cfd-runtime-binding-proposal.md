@@ -1,0 +1,137 @@
+# Task24：既有 CFD runtime binding 与事务交接提案
+
+2026-10-24；**PROPOSAL ONLY / 未经独立复核 / RuntimeEnabled=false**。只补 Task7 已存在的接口缝隙，不授权实现、环境应用或求解。
+I=`C:/Users/94720/.codex/worktrees/cfd-runtime/数字汽车`，`codex/cfd-runtime-20261024`，HEAD=`bd0f4f40d9d1c382fc1f2f1525fccf0aca65ba63`。
+B=`C:/Users/94720/.codex/worktrees/cfd-service/数字汽车`；下列源码行号均指 B 冻结实际文件，未导入或执行它们。E24=`C:/Users/94720/.codex/worktrees/cfd-a/数字汽车/.omo/evidence/cfd-integration-20261024/a001/task-24`，48项输入快照及原路径/hash见 `e24-input-manifest.json`。
+
+| 决策 | 最小选择 | 当前事实 / 放行条件 |
+| --- | --- | --- |
+| 权限 | 原 binding + 独立维护登记 + 实时身份读回 | job Artifact 的 approved/verified/布尔值不证明审批或全写者隔离 |
+| 时间 | 原 block 起点 + guest 绝对 deadline 握手；三方 watchdog | 不能比较 Windows/Linux epoch，不能在 manager/helper 重开7200s |
+| continue | 显式、同 study、父链核验、同 claim 下准备并发布新 job2 | 当前 `configured_action:760` 直接拒绝；中断只留不可运行 intent |
+| 完成 | native 停写/退出证明 → Windows 完整接收 → 冻结 control/manifest → 外部 receipt | 当前 `verify_external_seal:550` 不确认完整执行；ACK/wsl exit均不足 |
+
+## 1. 不可变输入与不改变的合同
+
+`job.py`：56617B / `a917c5c9a62f102e12e7f387329301dff705170bf7c8f3793c76e81cf54268bf`；`linux_job.py`：65028B / `8acddb56f8282eac1b47e896b91306113094992456f2140dfe4f2b5f653e0a35`。Task24首稿捕获的10项源码均与 E7/recovery-handoff/source-manifest 一致；本次correction不重读移动源码。
+四冻结契约 `contracts.py / cfd-job-2 / cfd-sixwrench-evidence-1 / aeromap-component-cell-2` SHA256依次为 `e221c666d418752f8ea7d349152a0d309f10653395f02a2548e80bfdf36c33a2 / f08b12cdeb7b441277568cb06df24030521ad2f9004177c2dad30475dce6e96b / 22f8846edfddb07211018dda6e1b244efe670f43fe46493c9d870a522f74adf9 / f487eba9ae5611b601c70f2dc366f1cbd7f08fc319092b53b101b315a2cdf473`；本提案不修改或默许修改它们。
+权威为 [DES-009 §10](DES-009.md#10-cfd-task4自有作业有限执行块与可核查恢复)、[DES-026 §12](DES-026.md)、[DES-029](DES-029.md) 与 [job-lifecycle](cfd-contract-examples/job-lifecycle.json)；13态46边、D20、precommit/external-receipt方案保持。E7 runtime-interface-draft 旧 project-quota 候选不能覆盖当前代码/Task23。
+预算保持：1case/1solver/0LLM/并发1，workers≤6、M≤34359738368B、output≤53687091200B、block≤7200s、solver≤1800s、log≤67108864B、grace≤5s。agent的4h是调度窗口，不是 CFD 预算；按父级C/task7-timing-clarification.json，Task7 attempt1为15:17:21.4536506+08:00起、**19:17:21.4536506+08:00截止**。此前17:17的说法混淆两种时限；历史报告保留。实际CFD执行块未启动、native solver runs=0；7200/1800上限不变，不重置或延长任何实际CFD计数。
+Task23精确只读候选为45385B / `8e2b416da5630a126cf428b1e92611632a08f66ffe4ec37ea00303aba098626b`，候选2 DynamicUser+private persistent ext4 仅 **PROPOSED conditional**；须 fresh DS门及未来用户批准的 superseding Task19，当前 backendSelection=null。本文不自批候选或精确部署配置。
+
+## 2. binding 的精确形状、来源与信任
+
+沿 `linux_job.runtime_binding:600`，恰一个 input Artifact role=`service_runtime_binding`，真实 path、bytes/hash；不新增 job2顶层/结果/map/schema。下列均是**恰好这些键**，未知/缺键拒绝；外层 job2仍由冻结 parser负责。
+
+| 对象 | 闭合键 / 值与来源 |
+| --- | --- |
+| binding | `mode,jobId,runId,generation,nonce,approvalRef,bridgeSha256,helperSha256,linuxSourceRoot,linuxJobPath,managerSha256,pythonSha256,windowsRoot,windowsPartition_bytes,diagnosticReserve_bytes,stopSealReserve_s,lease_s,storage,programs,libraries,environment,adapterEvidenceRef` |
+| 身份/程序 | mode=`explicit_configured_manager`；job/run/generation等于job2；nonce为owner新建UUID文本（防陈旧关联，不是管理员身份认证）；helper/bridge/manager/python hash来自维护登记并核实读字节。SourceRoot固定冻结B，JobPath是该Windows包的精确Linux映射；无任意路径/命令 |
+| storage | `backend,root,mountId,rootInode,device,backingFile,backingInode,allocatedLimit_bytes,perFileLimit_bytes,inodeLimit,partition_bytes,directoryLimit_bytes`；除backend/path外为严格正int；mount/device/inode/实际容量必须实时核，不把请求值当事实 |
+| programs / libraries | programs键恰 `blockMesh,checkMesh,simpleFoam`；每项及libraries非空数组每项恰 `path,sha256`。固定OpenCFD v2606路径/依赖闭包，实际同句柄hash；拒重复路径、alias和可写祖先；MPI缺失拒绝请求，不fallback |
+| environment | 恰 `WM_PROJECT_DIR,FOAM_ETC,LD_LIBRARY_PATH`；沿当前固定v2606绝对目录，逐个路径比登记，拒空段/穿越/动态注入；不继承shell环境 |
+| 空间/时间 | W=windowsPartition_bytes、L=storage.partition_bytes；L+W≤requested output；diagnosticReserve在W内，0≤reserve<W。stopSealReserve_s为显式请求，grace≤它<wall；0<lease_s≤grace；无新增默认值/资源floor |
+| approvalRef / adapterEvidenceRef | 分别为input Artifact的environment_authorization / installed_adapter_evidence；前者保留现有键 `decision,scope,jobId,runId,generation,helperSha256,runtimeBindingSha256`；后者保留 installed_adapter:682 的七键及固定版本。二者都是待验证原件，不自带审批权 |
+
+输入统一 strict UTF-8、重复键拒绝、有限数、bool不作int、UUID/小写64hex、现有解析大小/深度上界；所有Ref唯一解析到本包Artifact，拒inline模拟审批、跨run、hash不符和未知路径。现有 path前缀字符串判断须改成逐组件/同句柄身份检查，不能靠 `.absolute()` 或字符串包含保证无alias。
+**受信源选择（新增的是维护策略载荷，不是第二中央job schema）：**未来固定Linux `/etc/vehicle-cfd/runtime-policy.json`，root-owned普通文件、nlink=1、无symlink、无group/world写/额外可写ACL，祖先同样不可被非维护者改写；以打开句柄读身份/hash，检查前后未换。当前不存在可用登记的证据，配置/安装不在本任务内。登记读取结果的Artifact role=`runtime_authority_proof`，闭合键为`configId,registrySha256,entryIndex,jobId,runId,generation,bindingSha256,approvalSha256,evidence`，identity来自上述打开句柄/匹配entry；不写approved布尔值。
+文件闭合键为 `entries`；每个entry恰 `configId,jobId,runId,generation,bindingSha256,approvalSha256,evidence`；evidence数组每项恰 `id,sha256`。configId是维护配置的非空唯一id（区别caseTable.configId几何配置hash），无自hash字段；entry精确匹配run、binding/approval原字节hash，并固定adapter、安装/隔离/Windows范围/发布能力证明原件的id/hash；不得让job指定策略文件位置、替代登记或选择一个“看起来相同”的entry。
+唯一维护者在未来已获用户授权的安装/维护动作中登记这些字节；`decision=approved`只与登记比对，不解释为新的人类授权。Linux `runtime_main` 在inspect/execute/snapshot/cleanup各入口独立查登记；Windows `inspect_runtime`先作纯格式检查，再直接走原inspect桥取得可信读回，交给`validate_runtime_authorization(...,native_authority=读回)`交叉核对后才允许manager；避免inspect与validate互相递归。cancel/status沿原已冻结owner授权快照核同tuple且不重开block；只读查询及迟到安全清理采用下节独立action deadline，活动计算/导出/封存仍受原case deadline约束。无新密钥/签名/认证框架。
+信任假设明确为本地获权operator、root/system manager和Windows配置维护者诚实；不承诺对恶意root/宿主管理员或篡改已受信协调器的防护。普通job JSON/LLM/fixture不在此边界；维护登记hash只能防job替换，不能证明内核已经实施限制。
+Windows范围沿D20：固定 `%LOCALAPPDATA%/vehicle-cfd-offline-service` 下全部本job写者都受信且走同一LogicalWriter，包括claim/owner/journal/临时/失败/复制/receipt；登记协调器PID birth/exe及根、祖先、卷/file-id、ACL/alias、持有写句柄清单和固定helper写路由。claim只排除合作协调器；无法排除未登记job writer/alias或不明写句柄即blocked/3，运行后丢失则unknown/8；不声称全机外来进程硬排除或FS quota。
+
+## 3. 候选存储与代码不兼容点（不据此启用）
+
+继续使用现有 NativeStorageGuard / BoundedFilesystemGuard，不另建backend框架。其backend文本 `persistent_loop_ext4_inode_fsize_dirlimit_v1` 只能是待准入标签，不是已验证能力；候选2通过门后，binding解析/guard精确路径拟改为 `/var/lib/vehicle-cfd-owned/<runId>/payload.fs` 与同父`payload.img`，父root-owned0700，按候选2只映射该job根。当前`:628` flat paths、`:705/:774/:961` UID1000及`:484`所有权检查均不兼容，须明确改为manager分配的真实动态UID与私有映射核验，不能只删掉UID检查。
+候选参数 P/N/f/d/C_linux/实际挂载、UID与filter、全增长API、kernel/FS版本及flush链均**缺失**；绑定预期值与实际事实分别保留。N取实际f_files；d=k*1024非零且按实际block size对齐；全写者hard FSIZE=f、初始文件≤f/目录≤d、禁其他类型/旁路/旧UID访问后，才可用 `L_bound=P+N*max(f,d)+C_linux≤L`；不是只检查supervisor rlimit就true。
+Task23 repair-r2正在补全**所有helper合计**64MiB日志计数，本次不读取其移动提案，精确live proof仍待交接；per-file FSIZE不是aggregate log cap。内部grant如委派日志份额，只能从同run现有journal已持久预扣的`log_bytes`剩余额度划拨，sender扣除后receiver才能用；全部helper/bridge/manager/query/安全清理共用已记录用量与reservation，不能各进程重开64MiB。动作DA不重置日志账；剩余不足则明确诊断/保留unknown或partial，不假造日志完整性。
+这些明细用既有Artifact role=`native_storage_proof`承载，其精确证明内容沿Task23 §8，不在本文复制一个存储schema；registry.evidence固定其hash，limits.disk数组中相应snapshot.writerIdentityRef及usage.storageProofRefs引用真实读回原件。`hardLimitVerified/logicalBoundVerified`由checker推导，用户声明不能驱动guard。当前guard漏C_linux、全写者/类型/增长/目录初值/UID复用证明，不能正向放行。
+仅W/L及诊断reserve来自已接受DES009 §10.3.1；C_linux是候选2中L内的管理字节组成，不是新增partition/预算。P和导出raw副本并存分别计，镜像不退款；guest有限块不等于宿主VHD/NTFS物理硬quota。失败保留唯一raw。
+
+## 4. 单调 deadline 握手与所有权
+
+`execute:586`的host block_started是显式start/continue动作解析前起点；DH=Hstart+requested.wall_s。status/preflight及cancel控制动作不获得新执行块；重新start不能覆盖/重启原run。原BlockBudget改接受该started/deadline，不能构造时重置。`budget.solverCalls`按允许上限，实际槽来自journal/usage；此解释存在下述D24-01冻结validator冲突，解决前不得称首run可用。guest全程固定CLOCK_MONOTONIC，boot/time namespace身份一致；UTC只作审计。
+查询/安全动作另由host `execute(action)`在解析前记录Ha；从该run已经冻结且核验的requested policy取得限额，status/preflight的DA=Ha+requested.wall_s，cancel的DA=Ha+min(requested.wall_s,requested.cancelGrace_s)。这是动作等待的上限，不创建case、不预扣solver槽、不改case Hstart/DH/DG/累计预算，也不刷新执行lease。无有效冻结policy时明确诊断/拒绝，不新增默认值。sealed/expired run仍可在DA内检查原件；不能用旧DH已过这一事实禁止报告读取。
+caller顺序：`execute`先按原五动作分流，再调用`configured_action`相应只读/安全分支；status只读seal/control/live journal/退出证据，preflight只观察合同与当前能力，不把sealed/expired run当待新建case要求fresh空根，也不创建根、启动manager或进行新case deadline握手。`inspect_runtime(...,deadline=DA)`仅承载本动作查询等待；对活动start内部的preflight/inspect，传入的仍是原case DH而非新DA。`execute_configured`中的snapshot/execute/export/seal始终只用原DH/DG，过期禁止继续。
+response责任：host返回tuple中的exit为本次操作观察结果；status完整读取可exit0，同时原record的execution/recording/contractExit仍保持原run事实；preflight缺能力仍3、无法核归属8，查询自身超时可124并在reason明确action超时。不得把查询exit0、cancel accepted或清理成功写成原run exit0、改其预算/质量结论；所有说明沿现有返回Record/reason/原control与journal原件，不加job2字段。
+迟到orphan的cancel允许在DA内按原owner tuple及实读身份作**安全停止/核空**，即使旧DH已过；这不是继续计算/导出/完整封存的授权。host以reason/firstCause及既有live journal记录原caseBudgetExceeded与实际elapsed；身份/退出/旧记录不确定仍unknown/8，清理回执成功也不追认原预算通过。`configured_action(cancel)`负责选用该安全停止路径并核原manager身份，`inspect_native_cleanup`仍只读核空，不因查询而发信号；已有`_stop_owned`若复用，须显式接收`stop_deadline_s`，活动调用取原case最早截止、迟到安全调用取DA映射，不覆盖对象保存的原DG。旧seal/control不回写，新增安全动作证据只追加已有计费journal/原件；DA到限仍未核空保留unknown和占用，绝不重开solver。
+新增帧限于当前inspect输出与execute stdin/stdout，不新建通信API。公共五动作和原lease/cancel五键保持；所有新帧均携带jobId/runId/generation/nonce，未知帧拒绝：
+
+| 帧 | 除四项tuple外的闭合键 | 来源/规则 |
+| --- | --- | --- |
+| sample（inspect输出内） | `event="deadline_sample",sampleId,bootId,timeNamespaceInode,guestSample_s` | guest实时取G0；host记录请求前H0/收毕H1；sampleId一次性UUID，绑定登记的该run，换boot/namespace失效 |
+| grant（execute首个stdin帧） | `action="deadline",sampleId,bootId,timeNamespaceInode,guestDeadline_s,hostRemaining_s,hostRoundTrip_s,clockAllowance_s` | R=DH-H1；DG=G0+R-e；RTT=H1-H0；e为有依据的时钟速率/读数误差上界，不从用户布尔值产生。所有量finite秒，R>0、RTT/e≥0；不传host绝对epoch |
+| ACK（execute stdout） | `event="deadline_ack",sampleId,bootId,timeNamespaceInode,guestDeadline_s,guestNow_s` | guest核首帧/run/clock，立即读Gnow并冻结DG；同tuple重复只可相同或更早DG，不能延长；旧sample/grant拒绝 |
+
+G0发生在H1前，故在校准时钟速率前提下 `DG`保守早于DH；grant传输、manager启动和快照延迟自然消耗`DG-Gnow`。不可在接收时做 `now+R`；不可把DH数值直接交guest。时钟漂移/暂停语义的可验证e、对应WSL实际调度条件目前**缺失**，没有依据就不宣称全阶段硬deadline已证明；不任设安全秒数。
+Windows configured_action唯一拥有DH、总日志/接收/seal预算和cancel绝对时限；Linux OwnedSupervisor唯一拥有DG及stage/solver最早deadline；既有systemd manager独立兜底整个原owned control-group。`_bridge_argv`不再把完整wall给RuntimeMaxSec：在固定helper的runtime_main受信manager分相先核grant/登记，以当时DG-Gnow扣已登记stop/seal余量设置RuntimeMaxSec/TimeoutStopSec（grace内），再进入同一execute_configured非root相位；不新增常驻服务或自动下一块。
+manager启动/ACK迟到必须读回实际unit invocation/计时范围，证明其最迟停止含grace≤DG；不满足即不启动stage并清理自有组。DG已过或host收ACK时Hnow≥DH-stopSealReserve，拒绝新工作；ACK不是完成。该分相沿同execute动作：root只校验/启动/等待原manager，service内同execute_configured按真实非root动态UID执行；root绝不进入solver，退出后只读导出原根。manager受信分相是当前尚缺的连接，未证明systemd启动延迟/停止上界就保持blocked，不能靠重设duration掩盖。
+solver启动槽先持久预扣；Dsolve=min(GsolveStart+solverWall_s,DG-stopSealReserve)。manager分相沿同一root helper循环独立监视DG/Dsolve与lease；solver_slot_reserved原event补guestStart_s/guestDeadline_s，须manager先核并通过原stdin回`action="solver_deadline_ack"`加原四tuple及`guestDeadline_s`的闭合帧，guest收到相同/更早值才exec；丢帧/迟到不启动。manager崩溃时host与guest的原watchdog仍止工作，guest主supervisor退出由原KillMode=control-group停成员；三者同时失效或OS不响应属实证缺口，不能声称硬实时保证。所有等待/复制/线程join/校验均受当前剩余时间限制，manager/guest不能另加5s。活动case的取消由原host首次收到请求时HC固定，停止+证明截止≤min(HC+grace,DH)；Linux以保守映射后最早deadline收缩。若接请求时已过旧DH，则仅按上述DA进行迟到安全清理，原case已超时/unknown，不把DA反写成DH。lease丢失需留“检测时间+终止+核空”的总量≤grace，当前lease≤5本身不充分。
+host丢失/bridge EOF→_Lease失效停止新stage；guest监督者停自有成员；监督者死→原manager停整组；host只可通过已登记manager身份路径查询/停止原unit，不按PID/名字扫杀。无bridge或迟到ACK不能取得空组/线程退出证明时unknown/8，保留claim/raw和实际超时量，不延期。现有阻塞readline/pipe write、队列put、listener.accept、join与_stop_owned须按caller传入的对应deadline有界：活动执行用原DH/DG，只读查询/迟到安全清理用DA及其保守guest映射；仅daemon标记不算退出证明。
+
+## 5. 显式 continue 的一次提交
+
+复用 `claim:380` 与 LogicalWriter；claim需在Windows持有真实不共享写/删除的打开句柄直至完成，持久active.claim内容+native_owner birth/exe核验。仅create-new文件后关句柄不是持锁证明。bootstrap须先持空claim句柄，计算并在新writer的有界journal预扣claim内容及journal自身后才写claim；旧claim重开必须核其历史收费。claim与外部receipt仍属W，LogicalWriter仅补固定service-control目标路由（active.claim、该run的seal临时/最终文件），沿同journal.rootId/file-id计费与重开，不另加账本。遗留claim必须先证明旧owner和全部writer已死、原native cleanup、卷/根/file-id一致，再在同一exclusive句柄内显式reconcile；不能unlink重建制造并发空窗。
+
+| 顺序 | 持久数据与提交点 | 中断/冲突行为 |
+| --- | --- | --- |
+| C0 只读核父 | 显式continue原tuple；旧input/policy/case/parent chain、全Artifact hash、cleanup、journal连续seq/hash、reservation及实际长度核准；同study/case/输入及预算规则，checkpoint不复用 | 任何未知累计/身份、断链或活旧writer→unknown/8；父旧字节/状态不改，无新run发布 |
+| C1 排他准备 | 同global claim下生成新UUID runId/nonce，generation=parent+1、parentRunId=旧run；fresh preflight及新授权登记；新`<runId>.partial`由同LogicalWriter写 | 不能用旧binding/approval冒充新run授权；预检失败保留原记录，无solver启动 |
+| C2 冻结intent | 新input Artifact role=`continue_intent`，键恰 `opId,jobId,parentRunId,runId,generation,studyId,parentJournalHash,parentUsageRef,parentCleanupRef,inputInventoryHash,policySnapshotHash`；Ref指新包中逐字节复制的父usage/cleanup Artifact，计W；不存在新中央schema | intent及子journal只是prepared；无提交标识不允许start/status当有效子run；失败预扣不退款 |
+| C3 发布子job | control.recovery沿原六键：action=explicit_continue、parentJournalHash/cleanupConfirmed及累计真实值；child job2沿原13顶层键。新policy保留相同maxima/requested/parallel/case，storageReservations随新run真实根更新并重新hash，不复用父根限额；全部冻结、flush/hash，再同FS no-replace将prepared运行目录发布为`<runId>`（与后续其内部package.partial封存分开），父目录durability确认是唯一commit点 | 不改父control、不改study清历史；existing目标/过期generation/ENOSPC保留prepared与claim；原子发布或durability不确定则unknown，不能假定未提交重试 |
+| C4 执行边界 | 显式continue调用可在commit后进入同configured_action的start路径，仅一次；新块DH从本次动作起点算，准备耗时已消耗 | commit后崩溃不自动求解；重开仅查询/显式reconcile。opId/parent hash已提交则返回同child，不再创建第二child |
+
+累计只从核准父链读：child.budget.cumulativeWall_s / cumulativeSolverCalls继承父**最终累计**，新BlockBudget只加本块实际wall/已预扣slot一次；失败启动仍占slot。usage.cumulativeCpu_s以原cgroup cpu.stat实际积分、cumulativeOutput_bytes以可核journal的实际正向字节历史累计；live/pending/未决reserve另列，不用累计量替代live容量。未知写入/CPU/停机区间不能填0或满预算伪造实测，须显式reconcile证据后才允许此严格continue。
+父封存job不可追加修改；新intent保存父journal截点及复制原件hash，新recovery.parentJournalHash必须一致。跨故障计数不因换run或失败归零；未知reservation保留收费直到逐文件证明，禁止自动退款。多个失败块的末窗不能拼成收敛/质量pass。
+
+## 6. native cleanup → Windows receipt → full seal
+
+| 顺序 | 唯一负责者及证据 | 状态/数据限制 |
+| --- | --- | --- |
+| S0 停写/最终读取 | OwnedSupervisor wait全部stage；最后cpu/memory/disk/log/raw长度/hash持久化；sampler/lease/control线程有独立stop+join回执 | native `finished.cleanupConfirmed`只是候选，不证明supervisor自己退出 |
+| S1 native退出证明 | host经原cleanup action调用inspect_native_cleanup：核boot、unit InvocationID、原PID birth、原cgroup inode及递归子组populated=0/cgroup.procs空，原组不存在时须manager记录和全部登记birth退出共同证明 | 动态UID须与原unit实读一致；当前helper只核subgroup、缺sampler/递归组和systemctl失败检查，须补齐；无权限/被替换/boot变→unknown |
+| S2 完整接收 | 受信只读export helper在原持久根停写后读取；每个artifact_end与事先冻结native inventory逐项核长度/hash/唯一性/无漏多项；LogicalWriter预扣实际副本、journal与reserve | 当前导出在supervisor尚活时完成；可先传原始chunk作partial，S1后必须重验冻结清单。cleanup读取者/export自身也登记身份并wait退出，不要求它们在被观测旧组里 |
+| S3 Windows receipt | host确认bridge/readers/controller/export/sampler退出并读最终资源。写既有Artifact role=`cleanup_receipt`，其闭合键为`jobId,runId,generation,nonce,nativeProofRef,windowsOwnerRef,processReceiptsRefs,threadReceiptsRefs,resourceRefs,inventoryRef,reason`；各Ref解析到同包冻结原件，不含自证布尔；control.cleanupRef指它，usage.storageProofRefs固定原件 | 不是一个用户可填verified=true；checker从实际原件推导；资源缺失保留native exit0但工程不COMPLETE |
+| S4 冻结包 | 固定layout为run_root中的`package.partial`→`sealed`，live journal/claim/外部receipt在包外且仍计W；同LogicalWriter把全部输入、原场/日志、安装/权限/时钟/资源/cleanup、父链复制件和journal截点列入job2 Artifacts，按相对path排序，拒漏项/重复id/path。control=sealing、sealRef=null、completeness=full或partial | journalRef指**冻结截点副本**，封存control/manifest不得再被写；manifest不列自身或外部seal receipt；qualityRef独立，不填质量通过 |
+| S5 发布 | partial内逐文件flush/close/重开同句柄核bytes/hash，manifest.tmp→manifest.json no-replace并同步目录；再partial目录→final sealed目录 no-replace，同FS、同步父目录、全引用重验 | 当前rename_no_replace:111只处理MoveFileExW/WRITE_THROUGH，目录持久性另缺；Linux分支未选，不能将函数存在当实际发布能力 |
+| S6 外部提交 | `<runId>.seal.json`沿原10键：runId/generation/completeness/manifestPath/manifestBytes/manifestSha256/inputInventoryHash/policySnapshotHash/verified/reason；精确final manifest字节hash，exclusive临时写、flush/读回/no-replace/父目录同步后读取校验 | verified是checker输出而非输入权威；full+所有资源/退出/原件通过才承认execution=complete/recording=sealed；partial seal绝不completed |
+
+同一journal不做自hash：S4封包的journal快照只到已持久截点；S5/S6操作继续记现有包外live journal并计W，最终读者结合外部receipt/live尾账核对，不把它倒写入manifest的journal hash。external receipt、manifest和journal追加本身均事前预扣。无第二账本；immutable包与持续记账文件范围必须由唯一writer固定。
+S6的manifestPath沿当前verify_external_seal要求存manifest文件basename；receipt位置由固定run目录导出，核canonical父目录身份，不能接受任意同名文件。S3停的是旧工作/采样/读线程，host协调者仍在；从原controller有界交接到主循环非阻塞检查同一cancel管道，直到S6提交锁内最终判定取消/超时；不因封存关掉取消入口，也不启动新worker。raw/source不因导出退款或删除。publication capability必须来自真实目标卷/no-replace/目录与设备flush链及崩溃证明；当前这些是**缺失**，不能把一次重读或ACK当断电durable。
+崩溃/ENOSPC/hash错/陈旧目标：保留partial与原raw/未决收费；发布final但没有有效receipt仍unknown；不能覆盖冲突目录或COMPLETE标记。firstCause/secondaryCauses保留，退出优先级沿DES009：8 > 5 > 124 > 4 > 2/3/6；quality/resource不完整另沿7，不重写native exit。只能显式reconcile已完整seal，不重跑solver。
+
+## 7. 实际函数归属及最小签名变更（均为提议）
+
+| 当前函数（B行号） | 精确责任/最小增量；caller |
+| --- | --- |
+| job.execute:585 / configured_action:721 / inspect_runtime:694 | execute持有活动case原Hstart/DH并按动作派生DA；inspect_runtime新增keyword `deadline:float`，由caller传DH或只读DA；configured_action先路由查询/安全分支，再走start/continue的case检查。continue按C0–C4，status不受旧DH封锁，迟到cancel仅安全清理；ACK/操作exit不改原run结论 |
+| job.validate_runtime_authorization:683 / linux.runtime_binding:600 | 前者加必填keyword `native_authority:Record`并返回Record，inspect_runtime直接取得读回后调用；后者仍只解析当前binding；新增唯一窄helper `linux.read_runtime_policy(value,binding,package_root)->Record`，runtime_main每动作调用，禁止job注入路径 |
+| job._bridge_argv:659 / linux.runtime_main:888 | _bridge_argv仍构造固定argv；execute从直接systemd-run改进同helper受信manager分相；只加 `linux.enter_configured_manager(value,binding,grant)->int` 组织原systemd-run调用，所有配置事先批准，无安装/mount接口 |
+| BlockBudget:331 / linux.OwnedSupervisor:276 | BlockBudget构造新增keyword `started:float,deadline:float`；OwnedSupervisor用 `block_deadline_s:float`替换block_wall_s；均只接受对应本地clock域绝对值，不改solver/log/slot规则 |
+| linux._Lease:725 / execute_configured:755 | _Lease增加上表grant首帧核验，握手完成才run_case；execute_configured新增keyword `deadline:float`，从grant取得并传入supervisor；snapshot/export/等待共享它，不能重新started+wall |
+| claim:380 / LogicalWriter:129 | claim新增keyword `expected_owner:Record|None=None`支持显式原claim核验并持句柄；LogicalWriter复用write/_reopen，补固定目标`write_service_control(name:str,raw:bytes)->None`及既有operationKinds的rename/reconcile与外部receipt计费，无额外事务类 |
+| job.preflight:445 | 当前`:473`无条件拒绝非空policy.storageReservations；需按既有BudgetPolicy定义核真实snapshot并接registered checker，不能保持拒绝后另绕preflight或放开schema |
+| linux.storage_from_binding:670 / guard.verify:475 / CgroupBinding.verify_scope:200 | 保持API，改核可信登记+实际动态身份/全写者/limits与候选proof，guard不由布尔授权；只在23门及19替代提案获批后支持该实例 |
+| linux.inspect_native_cleanup:955 / job.verify_external_seal:550 | 保持signature，前者补S1/线程原件，后者补完整Artifact inventory、资源/cleanup及尾账验证（包括cleanup_receipt的上述Ref，不信声明布尔）；成功必须返回executionVerified=true且contractExit=0，当前始终false不能沿用为成功 |
+
+**契约delta审计：**载荷形状都走现有Artifact/control/policy及内部bridge，无schema新增键；但有一个必须先串行解决的语义validator冲突，不能笼统宣称四契约无需改。binding的path/UID策略、内部帧和函数实现需单独登记此提案后再修原文件。若冻结validate_job对新role、journal截点或precommit引用的实际约束不能表示这些载荷，须先报出具体pointer/现有拒绝分支并交串行合同补丁；禁止实现者自行改schema。已核`contracts.py:274–365`允许Artifact.role文本、原件bytes/hash与唯一Ref；`job.py:466–472`严格核JobControl/BudgetPolicy现有defs，新帧/receipt不塞进它们。`:473`是实现拒绝分支而非schema缺键，须在原job.py修。
+**D24-01（必需的独立串行补丁决策，未采纳/未改）：**冻结`contracts.py:361–362`以`cumulativeSolverCalls < budget.solverCalls`拒绝。首run cap=1、尚未启动累计=0会被错拒；反之cap=0、累计=0目前可解析而OwnedSupervisor仍能启动1次。建议协调者明确budget.solverCalls是请求上限，批准后仅移除该跨上限/实际值的错误比较，实际累计不减约束移到job.py读取journal/usage逐项验证；并在job.py使solver上限0确实禁止launch。三个schema形状及预算数值不变。此语义修复现由sourceB独占合同实现写者另行处理；本角色不改四契约、不读取移动源码、不宣称其修复结果。本文保留E24首稿冻结分支作为问题依据，禁止预填累计1或把cap0当cap1绕过。
+主资料仅复用已捕获原件：E19/primary-docs/systemd.resource-control.5.txt（DelegateSubgroup L1488起）、E23/man5-systemd.exec.5.gz.txt（DynamicUser/LimitFSIZE L1038起）及refinement-r1/fsync.2.gz.txt L69–74（文件fsync不保证父目录项），原字节/hash在E24快照；没有新外网研究或本机OS配置试验。
+**尚需精确决策/证明：**23候选2门；用户批准19替代配置（精确UID/映射/filter/固定依赖及P/N/f/d/C_linux）；可信registry实际维护路径/权限与Windows全job writer清单；时钟e/manager启动停止界；全根/进程/线程退出及publish durability实证。它们不是“只等权限”：当前API的软件连接也确实未实现。
+
+## 8. 独立设计算例、物理约束与有限交付
+
+下表数值均为assumed synthetic夹具，与E7/E23脚本独立编写；仅运行E24整数/有理数/字节hash设计QA，不运行native、solver或旧测试套件。
+
+| 正例 / 反例 | 可测判据 |
+| --- | --- |
+| clock offset | Hstart=100,DH=7300；H0=118,H1=122,G0=900000,e=0→DG=907178；guest在900005收grant只余7173s。负例用now+R得907183、或直接DH=7300，均拒绝；实际e缺失不可启用 |
+| late ACK / cancel | reserve=10仅作夹具：Hnow=7291≥7290即不启动；HC=7298时最终停止证明必须≤7300，不能延至7303。ACK accepted且cleanup缺失仍unknown |
+| cumulative crash | 父累计wall=143、slots=2、CPU=31、output历史=900；新块失败增wall=7、持久预扣slot=1、CPU=2、实际增长=40→150/3/33/940；未决写reserv=60保留收费，未核清不能continue；中断prepared不改父hash、不产生有效child |
+| hash cycle / stale conflict | 先固定control(sealing/null)、journal截点和raw，manifest仅hash这些，receipt再hashmanifest，依赖图无环；把receipt列回manifest、将control.sealRef回写、旧generation receipt、existing final均拒绝 |
+| authority / incomplete inventory | binding/approval任一字节替换而job自行重算hash，仍不匹配trusted registry；丢一个raw、伪空cgroup或仅wsl exit0均不得full seal；完整synthetic包仅通过设计字节校验，不证明OS能力 |
+
+物理边界检查：SI、右手Z上/X前/Y左；气动力N、矩N·m且空气作用于车体，`M_CG=M_Q+(Q-CG)×F`只移一次，消费端ComponentAeroStageProvider唯一施加，显示不施力。`P=F·v_CG+M_CG·ω`同frame/共点；相对风决定q，有风可正功；拒绝步不提交燃油/热/能量，存储失败不能产生新接受物理样本。
+本提案不选新积分器：降阶ODE、刚性轮胎/接触、多体约束、离线steady SIMPLE/RANS、回放分别处理；monotonic资源钟不是物理时间步。未来数值更改须显式/隐式稳定性、刚性/CFL、缩放线性系统条件数/残差核验，不能据本次clock算术认证。气动只在几何/姿态/Re/地面/车轮等有效域；轮胎只在获准载荷/滑移/温度/接触域；标定、惯量、轮胎参数和独立实验数据**缺失**，不补厂家数值。
+未来验收仍需：独立坐标/力矩/功解析oracle归一化≤1e-10、光滑恒力位置/速度≤0.1%、封闭系统10s能漂≤0.1%、h/h2/h4末两级≤1%、同工况三级网格关键系数末两级≤2%，非单调/统计不稳定不得pass；匹配几何/Re/边界的独立实验holdout及冻结整车≤5%门另验，标定集不能复用为验证。本轮均NOT_RUN，不修改profile/来源/质量门。
+有限DoneClaim仅为“此接口提案、冻结输入和独立设计算例已交付”；实现、可信配置、native时限/限额/取消/崩溃/持久化及科学验收均未完成。生产链实际会话metadata为gpt-6.1-sol/high（见E24 context）；fresh DeepSeek设计门待执行，不自审通过；后续两道DS门仍须标两关同族，第三审计disabled/reserved。本任务止于此文和E24证据。

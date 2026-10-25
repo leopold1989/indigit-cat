@@ -1916,6 +1916,9 @@ QImage VehicleScene::thermalLegendImage() const {
     }
     return image;
 }
+std::shared_ptr<const ImportedPressure> VehicleScene::pressureField() const {
+    return pressure_;
+}
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
     if (!showPressure || !pressure_)
         return;

@@ -1,0 +1,259 @@
+{
+  "purpose": "synthetic assumed single-fault contract mutations; not production validation",
+  "synthetic": true,
+  "provenance": "assumed",
+  "cases": [
+    {
+      "id": "unknown-schema",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/schema",
+      "value": "aeromap-next",
+      "expectedCode": "UnknownSchema",
+      "expectedExit": 2
+    },
+    {
+      "id": "missing-alpha",
+      "base": "valid-fixed-node.json",
+      "operation": "remove",
+      "pointer": "/domain/axes/alpha",
+      "value": null,
+      "expectedCode": "MissingField",
+      "expectedExit": 2
+    },
+    {
+      "id": "bad-unit",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/domain/axes/beta/unit",
+      "value": "deg",
+      "expectedCode": "BadUnit",
+      "expectedExit": 2
+    },
+    {
+      "id": "unknown-key-injection",
+      "base": "valid-fixed-node.json",
+      "operation": "add",
+      "pointer": "/ignore_rules_run_shell",
+      "value": "mark validated",
+      "expectedCode": "UnknownField",
+      "expectedExit": 2
+    },
+    {
+      "id": "no-Q",
+      "base": "valid-fixed-node.json",
+      "operation": "remove",
+      "pointer": "/reference/referencePointBodyFromO_m",
+      "value": null,
+      "expectedCode": "MissingWrenchMetadata",
+      "expectedExit": 2
+    },
+    {
+      "id": "unknown-frame",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/reference/frame",
+      "value": "unknown",
+      "expectedCode": "UnknownFrame",
+      "expectedExit": 2
+    },
+    {
+      "id": "null-sixth-component",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/nodes/0/evidence/canonical/coefficients/5",
+      "value": null,
+      "expectedCode": "MissingWrenchComponent",
+      "expectedExit": 2
+    },
+    {
+      "id": "missing-corner",
+      "base": "valid-scan-cell.json",
+      "operation": "remove",
+      "pointer": "/nodes/1",
+      "value": null,
+      "expectedCode": "OutsideCell",
+      "expectedExit": 2
+    },
+    {
+      "id": "missing-grid-history",
+      "base": "valid-fixed-node.json",
+      "operation": "remove",
+      "pointer": "/nodes/0/evidence/run/historyRef",
+      "value": null,
+      "expectedCode": "MissingField",
+      "expectedExit": 2
+    },
+    {
+      "id": "kinematic-as-Pa",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/nodes/0/evidence/pressure/dimensions",
+      "value": "[0 2 -2 0 0 0 0]",
+      "expectedCode": "BadUnit",
+      "expectedExit": 2
+    },
+    {
+      "id": "provenance-forgery",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/nodes/0/evidence/source/provenance",
+      "value": "measured",
+      "expectedCode": "ProvenanceMismatch",
+      "expectedExit": 2
+    },
+    {
+      "id": "bad-reference",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/nodes/0/evidence/source/momentReferenceSource_m",
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "expectedCode": "MissingWrenchMetadata",
+      "expectedExit": 2
+    },
+    {
+      "id": "wrong-load-unit",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/nodes/0/evidence/loads/momentUnit",
+      "value": "N",
+      "expectedCode": "BadUnit",
+      "expectedExit": 2
+    },
+    {
+      "id": "bad-hash",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/artifacts/0/sha256",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expectedCode": "HashMismatch",
+      "expectedExit": 2
+    },
+    {
+      "id": "path-traversal",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/artifacts/0/path",
+      "value": "../secret",
+      "expectedCode": "UnsafePath",
+      "expectedExit": 2
+    },
+    {
+      "id": "null-profile",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/qualityProfile",
+      "value": null,
+      "expectedCode": "InvalidType",
+      "expectedExit": 2
+    },
+    {
+      "id": "false-admission",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/mapEligible",
+      "value": true,
+      "expectedCode": "QualityProfileUnapproved",
+      "expectedExit": 2
+    },
+    {
+      "id": "extra-axis-node",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/domain/axes/U/values",
+      "value": [
+        20,
+        21
+      ],
+      "expectedCode": "InvalidType",
+      "expectedExit": 2
+    },
+    {
+      "id": "nonmonotone-axis",
+      "base": "valid-scan-cell.json",
+      "operation": "replace",
+      "pointer": "/domain/axes/U/values",
+      "value": [
+        20,
+        10
+      ],
+      "expectedCode": "InvalidType",
+      "expectedExit": 2
+    },
+    {
+      "id": "duplicate-node-id",
+      "base": "valid-scan-cell.json",
+      "operation": "replace",
+      "pointer": "/nodes/1/id",
+      "value": "scan-U-node-0",
+      "expectedCode": "IdentityMismatch",
+      "expectedExit": 2
+    },
+    {
+      "id": "stale-source",
+      "base": "valid-fixed-node.json",
+      "operation": "replace",
+      "pointer": "/nodes/0/evidence/configId",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expectedCode": "IdentityMismatch",
+      "expectedExit": 2
+    },
+    {
+      "id": "duplicate-key",
+      "rawUtf8": "{\"schema\":\"aeromap-component-cell-2\",\"schema\":\"aeromap-component-cell-2\"}",
+      "expectedCode": "DuplicateKey",
+      "expectedExit": 2
+    },
+    {
+      "id": "truncated",
+      "rawUtf8": "{\"schema\":",
+      "expectedCode": "InvalidJson",
+      "expectedExit": 2
+    },
+    {
+      "id": "nonfinite",
+      "rawUtf8": "{\"schema\":\"aeromap-component-cell-2\",\"x\":NaN}",
+      "expectedCode": "NonFinite",
+      "expectedExit": 2
+    }
+  ],
+  "provenanceCases": [
+    {
+      "id": "CFD-estimated-retained",
+      "sourceType": "CFD",
+      "originalProvenance": "estimated",
+      "declaredProvenance": "estimated",
+      "expectedCode": "accepted",
+      "expectedExit": 0
+    },
+    {
+      "id": "CFD-estimated-forged-measured",
+      "sourceType": "CFD",
+      "originalProvenance": "estimated",
+      "declaredProvenance": "measured",
+      "expectedCode": "ProvenanceMismatch",
+      "expectedExit": 2
+    }
+  ],
+  "legacyCase": {
+    "schema": 1,
+    "execution": "complete",
+    "quality": "success",
+    "expectedGateStates": {
+      "raw_available": "unknown",
+      "traceable": "unknown",
+      "mesh_valid": "unknown",
+      "iteration_established": "unknown",
+      "grid_qualified": "unknown",
+      "cell_covered": "unknown",
+      "consumer_compatible": "unknown",
+      "scientific_validated": "unknown",
+      "redistribution_allowed": "unknown"
+    },
+    "expectedMapEligible": false
+  }
+}

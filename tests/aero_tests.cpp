@@ -170,13 +170,144 @@ void outOfDomain() {
             "in-domain exploratory has no warning");
 }
 
+std::string stageText(std::string_view schema = "aeromap-component-cell-2",
+                      std::string_view sourceType = "synthetic_fixture", std::string_view provenance = "assumed",
+                      bool mapEligible = false, std::string_view qualityStatus = "fixture_only",
+                      std::string_view scientificState = "unvalidated", int nodeCount = 2,
+                      int coefficientCount = 6, int betaCount = 2) {
+    std::ostringstream out;
+    out << "{\"schema\":\"" << schema << "\",\"id\":\"stage-fixture-1\",\"synthetic\":"
+        << (sourceType == "synthetic_fixture" ? "true" : "false") << ",\"provenance\":\"" << provenance
+        << "\",\"sourceType\":\"" << sourceType << "\",\"geometryId\":\"" << std::string(64, 'a')
+        << "\",\"configId\":\"" << std::string(64, 'b') << "\",\"reference\":{\"frame\":\"BODY_X_FORWARD_Y_LEFT_Z_UP\","
+        << "\"origin\":\"O\",\"referenceArea_m2\":2.2,\"referenceLength_m\":2.85,"
+        << "\"referencePointBodyFromO_m\":[0.5,-0.2,0.8]},\"fluid\":{\"rho_kg_m3\":1.225,\"nu_m2_s\":1.5e-5},"
+        << "\"coefficientOrder\":[\"Cx\",\"Cy\",\"Cz\",\"CMx\",\"CMy\",\"CMz\"],\"domain\":{\"axes\":{";
+    const char* names[] = {"U", "beta", "h", "theta", "phi", "alpha"};
+    const char* units[] = {"m/s", "rad", "m", "rad", "rad", "rad"};
+    for (int axis = 0; axis < 6; ++axis) {
+        if (axis)
+            out << ',';
+        const bool active = axis == 1;
+        const int values = active ? betaCount : 1;
+        out << '"' << names[axis] << "\":{\"mode\":\"" << (active ? "active" : "fixed") << "\",\"unit\":\""
+            << units[axis] << "\",\"values\":[";
+        for (int i = 0; i < values; ++i) {
+            if (i)
+                out << ',';
+            if (active)
+                out << (-0.1 + 0.2 * i);
+            else if (axis == 0)
+                out << 20.0;
+            else if (axis == 2)
+                out << 0.15;
+            else
+                out << 0.0;
+        }
+        out << "]}";
+    }
+    out << "},\"height\":{\"groundPointWorld_m\":[0,0,0],\"groundNormalWorld\":[0,0,1],"
+           "\"pointBodyFromO_m\":[0.5,-0.2,0.8],\"pointMeaning\":\"Q\"}},\"nodes\":[";
+    for (int node = 0; node < nodeCount; ++node) {
+        if (node)
+            out << ',';
+        const double beta = node == 0 ? -0.1 : 0.1;
+        out << "{\"id\":\"node_" << node << "\",\"condition\":{\"U\":20,\"beta\":" << beta
+            << ",\"h\":0.15,\"theta\":0,\"phi\":0,\"alpha\":0},\"coefficients\":[";
+        for (int i = 0; i < coefficientCount; ++i) {
+            if (i)
+                out << ',';
+            out << (0.1 * (node + 1) + 0.01 * i);
+        }
+        out << "],\"evidence\":{\"schema\":\"cfd-sixwrench-evidence-1\",\"id\":\"ev_" << node
+            << "\",\"synthetic\":" << (sourceType == "synthetic_fixture" ? "true" : "false")
+            << ",\"condition\":{\"U\":20,\"beta\":" << beta << ",\"h\":0.15,\"theta\":0,\"phi\":0,\"alpha\":0},"
+                                                               "\"artifacts\":[{\"id\":\"raw_"
+            << node << "\",\"path\":null,\"inlineUtf8\":\"{}\",\"bytes\":2,"
+                       "\"sha256\":\""
+            << std::string(64, 'c') << "\",\"role\":\"raw\"}]}}";
+    }
+    out << "],\"cells\":[{\"id\":\"cell_0\",\"bounds\":{\"U\":[20,20],\"beta\":[-0.1,0.1],\"h\":[0.15,0.15],"
+           "\"theta\":[0,0],\"phi\":[0,0],\"alpha\":[0,0]},\"nodeIds\":[\"node_0\",\"node_1\"]}],"
+           "\"qualityProfile\":{\"profileId\":\"fixture-only-quality-1\",\"status\":\""
+        << qualityStatus
+        << "\",\"approvalRef\":null,\"reason\":\"fixture\"},\"quality\":{},\"mapEligible\":"
+        << (mapEligible ? "true" : "false") << ",\"scientificState\":\"" << scientificState
+        << "\",\"rights\":{\"localUse\":\"unknown\",\"redistribute\":\"unknown\"},\"artifacts\":[{\"id\":\"map\","
+           "\"path\":null,\"inlineUtf8\":\"{}\",\"bytes\":2,\"sha256\":\""
+        << std::string(64, 'd')
+        << "\",\"role\":\"map\"}],\"consumerContract\":\"ComponentAeroStageProvider\"}";
+    return out.str();
+}
+
+void stageParse() {
+    const auto map = parseStageAeromap(stageText());
+    require(map.schema == "aeromap-component-cell-2", "stage schema");
+    require(map.nodes.size() == 2, "stage node count");
+    require(map.axes[1].active && map.axes[0].values.size() == 1, "stage fixed/active axes");
+    require(map.nodes[0].evidenceId == "ev_0", "stage evidence id");
+    require(map.artifactSha256.size() == 3, "stage artifact hash collection");
+    require(!map.mapEligible && map.synthetic, "stage fixture admission flags");
+    near(map.momentReferencePointBodyM[0], 0.5, 1e-15, 1, "stage Q point");
+}
+
+void stageReject() {
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-1")); }, "unknown schema");
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "synthetic_fixture", "assumed", true)); },
+                                  "fixture mapEligible");
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "synthetic_fixture", "assumed", false, "fixture_only", "unvalidated", 1)); },
+                                  "incomplete node lattice");
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "CFD", "assumed")); },
+                                  "source/provenance mismatch");
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "synthetic_fixture", "assumed", false, "fixture_only", "unvalidated", 2, 5)); },
+                                  "coefficient count");
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "synthetic_fixture", "assumed", false, "fixture_only", "validated")); },
+                                  "validated scientific state");
+    throws<std::invalid_argument>([] { parseStageAeromap(stageText("aeromap-component-cell-2", "synthetic_fixture", "assumed", false, "fixture_only", "unvalidated", 2, 6, 1)); },
+                                  "active axis with one value");
+    auto wrongUnit = stageText();
+    const std::string unit = "\"unit\":\"m/s\"";
+    wrongUnit.replace(wrongUnit.find(unit), unit.size(), "\"unit\":\"km/h\"");
+    throws<std::invalid_argument>([&] { parseStageAeromap(wrongUnit); }, "axis unit mismatch");
+    auto wrongOrder = stageText();
+    const std::string order = "\"Cx\",\"Cy\",\"Cz\",\"CMx\",\"CMy\",\"CMz\"";
+    wrongOrder.replace(wrongOrder.find(order), order.size(), "\"Cx\",\"Cz\",\"Cy\",\"CMx\",\"CMy\",\"CMz\"");
+    throws<std::invalid_argument>([&] { parseStageAeromap(wrongOrder); }, "coefficient order mismatch");
+    auto negativeRho = stageText();
+    const std::string rho = "\"rho_kg_m3\":1.225";
+    negativeRho.replace(negativeRho.find(rho), rho.size(), "\"rho_kg_m3\":-1.225");
+    throws<std::invalid_argument>([&] { parseStageAeromap(negativeRho); }, "negative fluid density");
+    auto duplicateArtifact = stageText();
+    const std::string raw1 = "\"raw_1\"";
+    duplicateArtifact.replace(duplicateArtifact.find(raw1), raw1.size(), "\"map\"");
+    throws<std::invalid_argument>([&] { parseStageAeromap(duplicateArtifact); }, "duplicate artifact id");
+}
+
+void stageLookup() {
+    const auto map = parseStageAeromap(stageText());
+    const auto mid = lookupStage(map, {20, 0.0, 0.15, 0, 0, 0}, LookupPolicy::Scientific);
+    near(mid.coefficients.cx, 0.5 * (0.10 + 0.20), 1e-12, 1, "stage active-axis interpolation");
+    throws<std::domain_error>([&] { lookupStage(map, {21, 0.0, 0.15, 0, 0, 0}, LookupPolicy::Scientific); },
+                              "fixed axis mismatch in scientific mode");
+    throws<std::domain_error>([&] { lookupStage(map, {20, 0.5, 0.15, 0, 0, 0}, LookupPolicy::Scientific); },
+                              "active axis outside domain in scientific mode");
+    const auto clamped = lookupStage(map, {21, 0.5, 0.15, 0, 0, 0}, LookupPolicy::Exploratory);
+    require(clamped.warnings == (FixedAxisMismatch | BetaClamped), "exploratory stage warnings");
+    near(clamped.coefficients.cx, 0.20, 1e-12, 1, "exploratory clamps to boundary node");
+    throws<std::domain_error>([&] { lookupStage(map, {std::nan(""), 0, 0.15, 0, 0, 0}, LookupPolicy::Exploratory); },
+                              "stage non-finite query");
+}
+
 struct Case {
     std::string_view name;
     void (*run)();
 };
 constexpr Case cases[]{{"aero.import_reject_missing_units", importRejectMissingUnits},
                        {"aero.frame_conversion_equivalence", frameConversionEquivalence},
-                       {"aero.out_of_domain", outOfDomain}};
+                       {"aero.out_of_domain", outOfDomain},
+                       {"aero.stage_parse", stageParse},
+                       {"aero.stage_reject", stageReject},
+                       {"aero.stage_lookup", stageLookup}};
 } // namespace
 
 int main(int argc, char** argv) {

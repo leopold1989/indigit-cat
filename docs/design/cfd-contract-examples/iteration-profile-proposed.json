@@ -1,0 +1,68 @@
+{
+  "profileId": "DES036-section4-candidate",
+  "status": "PROPOSED_UNFROZEN",
+  "approvalRef": null,
+  "reason": "DES-036 §4候选原样转录；真实适用审批缺失",
+  "origin": "DES-036 sections4-5",
+  "coefficientOrder": [
+    "Cx",
+    "Cy",
+    "Cz",
+    "CMx",
+    "CMy",
+    "CMz"
+  ],
+  "nearZeroScales": [
+    0.1,
+    0.05,
+    0.05,
+    0.01,
+    0.01,
+    0.01
+  ],
+  "outerIterations": 2000,
+  "baselineFirst": 1,
+  "baselineCount": 50,
+  "windowCount": 200,
+  "checkpointEnds": [
+    1000,
+    2000
+  ],
+  "adjacentWindowEnds": [
+    1800,
+    2000
+  ],
+  "initialResidualMax": {
+    "p": 1e-05,
+    "Ux": 1e-06,
+    "Uy": 1e-06,
+    "Uz": 1e-06,
+    "k": 1e-05,
+    "omega": 1e-05
+  },
+  "outerGrouping": "maximum of all initial residual reports per field per outer iteration",
+  "relativeResidualMax": 0.001,
+  "massImbalanceMax": 0.0001,
+  "massDenominatorFloor_kg_s": 1e-12,
+  "checkpointDifferenceMax": 0.002,
+  "adjacentDifferenceMax": 0.002,
+  "populationStdMax": 0.002,
+  "trendSpanMax": 0.002,
+  "gridLevels": 3,
+  "frozenLastTwoDifferenceMax": 0.02,
+  "meshApplicableRanges": null,
+  "absoluteLoadSensitivityEvidence": null,
+  "rotationDomain": {
+    "status": "PROPOSED_UNFROZEN",
+    "candidateLomegaOverU": 0.02,
+    "approved": false,
+    "implementedExampleDomain": "zero_only"
+  },
+  "scientificAdmission": false,
+  "syntheticTestAdmission": false,
+  "missingReasons": [
+    "适用审批缺失",
+    "网格模型相关范围缺失",
+    "真实近零绝对载荷敏感性缺失"
+  ]
+}
