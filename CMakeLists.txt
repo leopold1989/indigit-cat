@@ -57,15 +57,29 @@ if(MINGW)
     target_link_options(vehicle_cli PRIVATE -municode)
 endif()
 if(VEHICLE_DESKTOP)
-    find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets OpenGLWidgets)
+    find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
     find_package(OpenGL REQUIRED)
     # Optional CFD presentation adapter: no Python or solver needed to build it.
     add_library(vehicle_cfd_job_client src/cfd_job_client.cpp src/cfd_job_client.hpp)
     set_target_properties(vehicle_cfd_job_client PROPERTIES AUTOMOC ON)
     target_include_directories(vehicle_cfd_job_client PUBLIC src)
     target_link_libraries(vehicle_cfd_job_client PUBLIC Qt6::Core PRIVATE vehicle_json)
+    add_library(vehicle_card_panel_bridge src/card_panel_bridge.cpp src/card_panel_bridge.hpp)
+    set_target_properties(vehicle_card_panel_bridge PROPERTIES AUTOMOC ON)
+    target_include_directories(vehicle_card_panel_bridge PUBLIC src)
+    target_link_libraries(vehicle_card_panel_bridge PUBLIC Qt6::Widgets)
     add_executable(vehicle_desktop WIN32 src/desktop.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
-    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params vehicle_cfd_job_client Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
+    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
+    qt_add_resources(vehicle_desktop vehicle_card_panel
+        PREFIX "/"
+        FILES
+            qml/CardPanel.qml
+            qml/Card.qml
+            qml/TinySlider.qml
+            qml/ToggleRow.qml
+            qml/ActionButton.qml
+            qml/TelemetryChart.qml
+            qml/PartCard.qml)
     target_compile_definitions(vehicle_desktop PRIVATE
         VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>
         VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
@@ -169,7 +183,14 @@ if(VEHICLE_INTERNAL_ORIGINAL_BODY)
 endif()
 include(CPack)
 include(CTest)
+if(VEHICLE_DESKTOP)
+    target_compile_definitions(vehicle_desktop PRIVATE
+        VEHICLE_DESKTOP_NATIVE_QA=$<BOOL:${BUILD_TESTING}>)
+endif()
 if(BUILD_TESTING)
+    add_executable(vehicle_display_parts_tests tests/display_parts_tests.cpp)
+    target_include_directories(vehicle_display_parts_tests PRIVATE include)
+    add_test(NAME scene.display_parts COMMAND vehicle_display_parts_tests)
     add_executable(vehicle_direct_rate_tests tests/direct_rate_tests.cpp)
     target_link_libraries(vehicle_direct_rate_tests PRIVATE vehicle_application)
     target_compile_definitions(vehicle_direct_rate_tests PRIVATE VEHICLE_DYNAMIC_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
@@ -461,6 +482,22 @@ if(BUILD_TESTING)
             set_tests_properties(desktop.workbench PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
         else()
             set_tests_properties(desktop.workbench PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        endif()
+        find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Test)
+        target_link_libraries(vehicle_desktop PRIVATE Qt6::Test)
+        add_executable(vehicle_card_panel_bridge_tests tests/card_panel_bridge_tests.cpp)
+        set_target_properties(vehicle_card_panel_bridge_tests PROPERTIES AUTOMOC ON)
+        target_include_directories(vehicle_card_panel_bridge_tests PRIVATE include)
+        target_link_libraries(vehicle_card_panel_bridge_tests PRIVATE vehicle_card_panel_bridge Qt6::Test)
+        if(MSVC)
+            target_compile_options(vehicle_card_panel_bridge_tests PRIVATE /utf-8)
+        endif()
+        add_test(NAME desktop.card_bridge COMMAND vehicle_card_panel_bridge_tests)
+        set_tests_properties(desktop.card_bridge PROPERTIES LABELS "qt-widgets" TIMEOUT 30)
+        if(WIN32)
+            set_tests_properties(desktop.card_bridge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(desktop.card_bridge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         endif()
         add_test(NAME scene.smoke_qt_shader COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
