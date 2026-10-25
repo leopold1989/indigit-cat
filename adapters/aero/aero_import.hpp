@@ -26,4 +26,11 @@ AeroMap importAeroMap(const std::filesystem::path& path);
 AeroMap importAeroMap(const std::filesystem::path& path, std::string& rawBytes);
 AeroMap parseAeroMap(std::string_view text);
 
+// Versioned six-axis map (`aeromap-component-cell-2`) importer. Parses and
+// validates the declared lattice/quality/provenance structure; it never
+// re-issues admission and never treats mapEligible as trusted.
+StageAeroMap importStageAeromap(const std::filesystem::path& path);
+StageAeroMap importStageAeromap(const std::filesystem::path& path, std::string& rawBytes);
+StageAeroMap parseStageAeromap(std::string_view text);
+
 } // namespace vehicle::aero

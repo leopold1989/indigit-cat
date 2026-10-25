@@ -364,6 +364,9 @@ RunRequest parseOptions(const Options& options) {
         }
         if (recognized)
             continue;
+        if (option == "--stage-aeromap")
+            throw std::invalid_argument(
+                "--stage-aeromap: versioned stage AeroMap has no complete consumer in this build (typed unsupported)");
         if (option != "--ambient" && option != "--tire-pressure" && option != "--steer")
             throw std::invalid_argument("Unknown option: " + option);
         const double value_ = number(option, value);
@@ -408,7 +411,15 @@ RunRequest parseOptions(const Options& options) {
             throw std::runtime_error(name + ": AeroMap changed while preparing experiment");
         std::ostringstream fnv;
         fnv << std::hex << std::setw(16) << std::setfill('0') << mapped.map.fileHashFnv1a64;
-        request.aeromap = FrozenAeroMap{name, hash, fnv.str(), mapped.map.sourceSchema, *policy, mapped.map.provenance, *height};
+        FrozenAeroMap frozen;
+        frozen.path = name;
+        frozen.sha256 = hash;
+        frozen.fnv1a64 = fnv.str();
+        frozen.schema = mapped.map.sourceSchema;
+        frozen.policy = *policy;
+        frozen.provenance = mapped.map.provenance;
+        frozen.rideHeightM = *height;
+        request.aeromap = std::move(frozen);
         for (auto& [option, value] : request.frozenOptions)
             if (option == "--aeromap")
                 value = name;
@@ -516,6 +527,42 @@ std::string sha256File(const std::filesystem::path& path) {
     return common::sha256File(path);
 }
 
+FrozenAeroMap freezeStageAeromap(const std::filesystem::path& mapPath) {
+    std::string bytes;
+    const auto map = aero::importStageAeromap(mapPath, bytes);
+    FrozenAeroMap frozen;
+    frozen.path = pathUtf8(mapPath);
+    frozen.sha256 = sha256(bytes);
+    {
+        std::ostringstream fnv;
+        fnv << std::hex << std::setw(16) << std::setfill('0') << aero::fnv1a64(bytes);
+        frozen.fnv1a64 = fnv.str();
+    }
+    frozen.format = map.sourceSchema;
+    frozen.schema = map.sourceSchema;
+    frozen.provenance = map.provenance;
+    frozen.policy = (map.qualityStatus == "approved" && map.mapEligible) ? "scientific" : "exploratory";
+    frozen.stageMapEligible = map.mapEligible;
+    frozen.sourceSha256 = frozen.sha256;
+    static constexpr std::array<const char*, 6> names{"U", "beta", "h", "theta", "phi", "alpha"};
+    for (std::size_t axis = 0; axis < names.size(); ++axis) {
+        FrozenStageAxis record;
+        record.name = names[axis];
+        record.active = map.axes[axis].active;
+        record.values = map.axes[axis].values;
+        frozen.stageAxes.push_back(std::move(record));
+    }
+    frozen.qPointBodyM = map.momentReferencePointBodyM;
+    frozen.hasQPoint = true;
+    if (!map.axes[2].active && map.axes[2].values.size() == 1)
+        frozen.rideHeightM = map.axes[2].values.front();
+    std::ostringstream evidence;
+    for (const auto& [id, sha] : map.artifactSha256)
+        evidence << id << ':' << sha << '\n';
+    frozen.evidenceSha256 = sha256(evidence.str());
+    return frozen;
+}
+
 Manifest describe(const RunRequest& request, std::string entryPoint) {
     Manifest manifest;
     manifest.entryPoint = std::move(entryPoint);
@@ -574,15 +621,36 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
     field("model_version", quote(m.modelVersion));
     if (m.aeromap) {
         const auto& a = *m.aeromap;
-        if (!a.rideHeightM)
+        if (a.format == "aeromap-1" && !a.rideHeightM)
             throw std::invalid_argument("Mapped manifest missing ride height");
         field("aeromap_path", quote(a.path));
         field("aeromap_sha256", quote(a.sha256));
         field("aeromap_fnv1a64", quote(a.fnv1a64));
         field("aeromap_schema", quote(a.schema));
         field("aero_policy", quote(a.policy));
-        field("ride_height_m", exact(*a.rideHeightM));
         field("aeromap_provenance", quote(a.provenance));
+        if (a.format != "aeromap-1") {
+            field("aeromap_format", quote(a.format));
+            field("aeromap_source_sha256", quote(a.sourceSha256));
+            field("aeromap_evidence_sha256", quote(a.evidenceSha256));
+            field("aeromap_stage_map_eligible", a.stageMapEligible ? "true" : "false");
+            std::string axes = "[";
+            for (std::size_t i = 0; i < a.stageAxes.size(); ++i) {
+                const auto& axis = a.stageAxes[i];
+                axes += (i ? ", " : "") + std::string("{\"name\": ") + quote(axis.name) +
+                        ", \"active\": " + (axis.active ? "true" : "false") + ", \"values\": [";
+                for (std::size_t v = 0; v < axis.values.size(); ++v)
+                    axes += (v ? ", " : "") + exact(axis.values[v]);
+                axes += "]}";
+            }
+            field("aeromap_stage_axes", axes + "]");
+            if (a.hasQPoint)
+                field("aeromap_q_point_body_m",
+                      "[" + exact(a.qPointBodyM[0]) + ", " + exact(a.qPointBodyM[1]) + ", " +
+                          exact(a.qPointBodyM[2]) + "]");
+        }
+        if (a.rideHeightM)
+            field("ride_height_m", exact(*a.rideHeightM));
     }
     std::string options = "[";
     for (std::size_t i = 0; i < m.options.size(); ++i)
@@ -681,6 +749,64 @@ Manifest readManifest(const std::filesystem::path& path) {
             if (!m.aeromap)
                 m.aeromap.emplace();
             m.aeromap->rideHeightM = number(key, json.scalar());
+        } else if (key == "aeromap_q_point_body_m") {
+            if (!m.aeromap)
+                m.aeromap.emplace();
+            json.expect('[');
+            for (std::size_t i = 0; i < 3; ++i) {
+                m.aeromap->qPointBodyM[i] = number(key, json.scalar());
+                if (i < 2)
+                    json.expect(',');
+            }
+            json.expect(']');
+            m.aeromap->hasQPoint = true;
+        } else if (key == "aeromap_stage_axes") {
+            if (!m.aeromap)
+                m.aeromap.emplace();
+            json.expect('[');
+            if (!json.consume(']')) {
+                do {
+                    FrozenStageAxis axis;
+                    std::vector<std::string> axisKeys;
+                    json.expect('{');
+                    do {
+                        const auto axisKey = json.string();
+                        if (std::find(axisKeys.begin(), axisKeys.end(), axisKey) != axisKeys.end())
+                            json.fail("duplicate stage axis key " + axisKey);
+                        axisKeys.push_back(axisKey);
+                        json.expect(':');
+                        if (axisKey == "name")
+                            axis.name = json.string();
+                        else if (axisKey == "active") {
+                            const auto value = json.scalar();
+                            if (value != "true" && value != "false")
+                                json.fail("stage axis active must be boolean");
+                            axis.active = value == "true";
+                        } else if (axisKey == "values") {
+                            json.expect('[');
+                            if (!json.consume(']')) {
+                                do {
+                                    axis.values.push_back(number(axisKey, json.scalar()));
+                                } while (json.consume(','));
+                                json.expect(']');
+                            }
+                        } else
+                            json.fail("unknown stage axis key " + axisKey);
+                    } while (json.consume(','));
+                    json.expect('}');
+                    if (axisKeys.size() != 3 || axis.name.empty() || axis.values.empty())
+                        json.fail("stage axis requires name, active and values");
+                    m.aeromap->stageAxes.push_back(std::move(axis));
+                } while (json.consume(','));
+                json.expect(']');
+            }
+        } else if (key == "aeromap_stage_map_eligible") {
+            const auto value = json.scalar();
+            if (value != "true" && value != "false")
+                json.fail("aeromap_stage_map_eligible must be boolean");
+            if (!m.aeromap)
+                m.aeromap.emplace();
+            m.aeromap->stageMapEligible = value == "true";
         } else if (key == "solver_threads") {
             const auto count = stepCount(key, json.scalar());
             if (count == 0 || count > static_cast<std::uint64_t>(std::numeric_limits<int>::max()))
@@ -722,7 +848,9 @@ Manifest readManifest(const std::filesystem::path& path) {
             else if (key == "replay_note")
                 m.replayNote = std::move(value);
             else if (key == "aeromap_path" || key == "aeromap_sha256" || key == "aeromap_fnv1a64" ||
-                     key == "aeromap_schema" || key == "aero_policy" || key == "aeromap_provenance") {
+                     key == "aeromap_schema" || key == "aero_policy" || key == "aeromap_provenance" ||
+                     key == "aeromap_format" || key == "aeromap_source_sha256" ||
+                     key == "aeromap_evidence_sha256") {
                 if (!m.aeromap)
                     m.aeromap.emplace();
                 auto& a = *m.aeromap;
@@ -736,8 +864,14 @@ Manifest readManifest(const std::filesystem::path& path) {
                     a.schema = std::move(value);
                 else if (key == "aero_policy")
                     a.policy = std::move(value);
-                else
+                else if (key == "aeromap_provenance")
                     a.provenance = std::move(value);
+                else if (key == "aeromap_format")
+                    a.format = std::move(value);
+                else if (key == "aeromap_source_sha256")
+                    a.sourceSha256 = std::move(value);
+                else
+                    a.evidenceSha256 = std::move(value);
             } else
                 json.fail("unknown key " + key);
         }
@@ -754,6 +888,32 @@ Manifest readManifest(const std::filesystem::path& path) {
     if (std::find(seen.begin(), seen.end(), "integrator") == seen.end())
         m.integrator = contract.integrator;
     identity::validate(m.model, m.modelVersion, m.csvSchema, m.manifestSchema, m.integrator);
+    if (m.aeromap && m.aeromap->format != "aeromap-1") {
+        const auto& a = *m.aeromap;
+        const auto hex64 = [](const std::string& value) {
+            return value.size() == 64 &&
+                   std::all_of(value.begin(), value.end(), [](char ch) {
+                       return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f');
+                   });
+        };
+        if (a.stageAxes.size() != 6 || !a.hasQPoint || !hex64(a.sourceSha256) || !hex64(a.evidenceSha256))
+            throw std::runtime_error("Stage AeroMap manifest incomplete");
+        static constexpr std::array<const char*, 6> names{"U", "beta", "h", "theta", "phi", "alpha"};
+        for (std::size_t axis = 0; axis < names.size(); ++axis) {
+            const auto& declared = a.stageAxes[axis];
+            if (declared.name != names[axis])
+                throw std::runtime_error("Stage AeroMap manifest axes must be U,beta,h,theta,phi,alpha");
+            if (declared.active ? declared.values.size() < 2 : declared.values.size() != 1)
+                throw std::runtime_error("Stage AeroMap manifest axis mode/value count mismatch");
+            for (std::size_t i = 1; i < declared.values.size(); ++i)
+                if (!(declared.values[i] > declared.values[i - 1]))
+                    throw std::runtime_error("Stage AeroMap manifest axis values must be strictly increasing");
+        }
+        if (a.policy != (a.stageMapEligible ? "scientific" : "exploratory"))
+            throw std::runtime_error("Stage AeroMap manifest policy disagrees with stageMapEligible");
+    } else if (m.aeromap && !m.aeromap->stageAxes.empty()) {
+        throw std::runtime_error("Legacy AeroMap manifest cannot carry stage axes");
+    }
     if (std::string_view(contract.model) == "dynamic" || contract.mapped != m.aeromap.has_value())
         throw std::runtime_error("MixedIdentityContract: manifest_schema/AeroMap fields");
     return m;
@@ -784,6 +944,8 @@ ReplayResult replay(const std::filesystem::path& manifestPath) {
         }
     }
     const auto manifest = readManifest(manifestPath);
+    if (manifest.aeromap && manifest.aeromap->format != "aeromap-1")
+        throw std::runtime_error("Stage AeroMap manifest cannot be replayed by this build (typed unsupported)");
     if (!manifest.replayable)
         throw std::runtime_error("Manifest is not replayable: " + manifest.replayNote);
     if (manifest.csvFile.empty() || utf8Path(manifest.csvFile).has_parent_path())

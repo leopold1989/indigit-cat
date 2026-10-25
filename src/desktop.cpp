@@ -9,6 +9,7 @@
 #include "baseline_params.hpp"
 #include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
+#include "cfd_job_client.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -37,6 +38,8 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
+#include <QPlainTextEdit>
+#include <QPointer>
 #include <QWindow>
 #include <QPainter>
 #include <QPushButton>
@@ -513,6 +516,272 @@ class SpeedPlot : public QWidget {
     }
 };
 
+namespace {
+struct CfdJobPanelSetup {
+    bool ready = false;
+    QString diagnostic;
+    vehicle::desktop::CfdJobClientOptions options;
+};
+
+CfdJobPanelSetup resolveCfdJobSetup() {
+    CfdJobPanelSetup setup;
+    const QString python = qEnvironmentVariable("VEHICLE_CFD_PYTHON");
+    const QString service = qEnvironmentVariable("VEHICLE_CFD_SERVICE_DIR");
+    QStringList missing;
+    if (python.isEmpty() || !QFileInfo(python).isAbsolute() || !QFileInfo(python).isFile())
+        missing << QStringLiteral("VEHICLE_CFD_PYTHON");
+    if (service.isEmpty() || !QFileInfo(service).isAbsolute() || !QFileInfo(service).isDir())
+        missing << QStringLiteral("VEHICLE_CFD_SERVICE_DIR");
+    if (!missing.isEmpty()) {
+        setup.diagnostic = QStringLiteral("CFD 作业环境未就绪：缺少或无效 %1。不会启动求解器，须配置显式 Python 与本地服务目录。")
+                               .arg(missing.join(QStringLiteral("、")));
+        return setup;
+    }
+    setup.options.pythonExecutable = python;
+    setup.options.serviceDirectory = service;
+    setup.options.requestTimeoutMs = 30000;
+    setup.options.stdoutLimitBytes = 1024 * 1024;
+    setup.options.stderrLimitBytes = 1024 * 1024;
+    setup.ready = true;
+    setup.diagnostic = QStringLiteral("环境就绪：请求只读取本地服务的 CLI 报告，不启动求解器。");
+    return setup;
+}
+
+QString cfdActionText(vehicle::desktop::CfdJobAction action) {
+    switch (action) {
+    case vehicle::desktop::CfdJobAction::Preflight:
+        return QStringLiteral("预检");
+    case vehicle::desktop::CfdJobAction::Start:
+        return QStringLiteral("启动");
+    case vehicle::desktop::CfdJobAction::Status:
+        return QStringLiteral("状态");
+    case vehicle::desktop::CfdJobAction::Cancel:
+        return QStringLiteral("取消");
+    case vehicle::desktop::CfdJobAction::Continue:
+        return QStringLiteral("继续");
+    }
+    return {};
+}
+
+QString cfdOutcomeText(vehicle::desktop::CfdJobReply::Outcome outcome) {
+    using Outcome = vehicle::desktop::CfdJobReply::Outcome;
+    switch (outcome) {
+    case Outcome::Report:
+        return QStringLiteral("报告");
+    case Outcome::FailedToStart:
+        return QStringLiteral("无法启动");
+    case Outcome::ProcessFailure:
+        return QStringLiteral("进程失败");
+    case Outcome::OutputLimit:
+        return QStringLiteral("输出超限");
+    case Outcome::Timeout:
+        return QStringLiteral("观察超时");
+    case Outcome::MalformedProtocol:
+        return QStringLiteral("协议错误");
+    case Outcome::IdentityMismatch:
+        return QStringLiteral("身份不匹配");
+    }
+    return {};
+}
+} // namespace
+
+// Presentation-only panel: it starts the explicit Python CLI through CfdJobClient
+// and never launches a solver, WSL or cleanup. A Report is an observation.
+class CfdJobPanel final : public QWidget {
+  public:
+    explicit CfdJobPanel(CfdJobPanelSetup setup, QWidget* parent = nullptr)
+        : QWidget(parent), setup_(std::move(setup)) {
+        setObjectName(QStringLiteral("cfdJobPanel"));
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(8, 8, 8, 8);
+        layout->setSpacing(8);
+        auto* jobRow = new QHBoxLayout;
+        jobPath_ = new QLineEdit;
+        jobPath_->setObjectName(QStringLiteral("cfdJobPath"));
+        jobPath_->setReadOnly(true);
+        jobPath_->setPlaceholderText(QStringLiteral("选择 cfd-job-2 JSON"));
+        choose_ = new QPushButton(QStringLiteral("选择作业文件…"));
+        choose_->setObjectName(QStringLiteral("cfdJobChoose"));
+        jobRow->addWidget(jobPath_, 1);
+        jobRow->addWidget(choose_);
+        layout->addLayout(jobRow);
+        identity_ = new QLabel(QStringLiteral("未选择作业"));
+        identity_->setObjectName(QStringLiteral("cfdJobIdentity"));
+        identity_->setWordWrap(true);
+        layout->addWidget(identity_);
+        auto* actionRow = new QHBoxLayout;
+        preflight_ = addAction(actionRow, QStringLiteral("预检"), QStringLiteral("cfdJobPreflight"));
+        start_ = addAction(actionRow, QStringLiteral("启动"), QStringLiteral("cfdJobStart"));
+        statusButton_ = addAction(actionRow, QStringLiteral("状态"), QStringLiteral("cfdJobStatusRequest"));
+        cancel_ = addAction(actionRow, QStringLiteral("取消"), QStringLiteral("cfdJobCancel"));
+        continue_ = addAction(actionRow, QStringLiteral("继续"), QStringLiteral("cfdJobContinue"));
+        layout->addLayout(actionRow);
+        statusLabel_ = new QLabel(QStringLiteral("无请求"));
+        statusLabel_->setObjectName(QStringLiteral("cfdJobStatus"));
+        statusLabel_->setWordWrap(true);
+        layout->addWidget(statusLabel_);
+        log_ = new QPlainTextEdit;
+        log_->setObjectName(QStringLiteral("cfdJobLog"));
+        log_->setReadOnly(true);
+        log_->setMaximumBlockCount(200);
+        layout->addWidget(log_, 1);
+        environment_ = new QLabel(setup_.diagnostic);
+        environment_->setObjectName(QStringLiteral("cfdJobEnvironment"));
+        environment_->setWordWrap(true);
+        layout->addWidget(environment_);
+        connect(choose_, &QPushButton::clicked, this, [this] {
+            const auto path = QFileDialog::getOpenFileName(
+                this, QStringLiteral("选择 cfd-job-2 JSON"),
+                jobFile_.isEmpty() ? QDir::currentPath() : QFileInfo(jobFile_).absolutePath(),
+                QStringLiteral("JSON (*.json)"));
+            if (!path.isEmpty()) {
+                QString error;
+                if (!selectJobFile(path, &error))
+                    log_->appendPlainText(QStringLiteral("选择失败：%1").arg(error));
+            }
+        });
+        connect(preflight_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Preflight); });
+        connect(start_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Start); });
+        connect(statusButton_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Status); });
+        connect(cancel_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Cancel); });
+        connect(continue_, &QPushButton::clicked, this, [this] { request(vehicle::desktop::CfdJobAction::Continue); });
+        if (setup_.ready) {
+            try {
+                client_ = new vehicle::desktop::CfdJobClient(setup_.options, this);
+                connect(client_, &vehicle::desktop::CfdJobClient::requestStarted, this,
+                        [this](vehicle::desktop::CfdJobReply reply) { auditStarted(reply); });
+                connect(client_, &vehicle::desktop::CfdJobClient::requestSettled, this,
+                        [this](vehicle::desktop::CfdJobReply reply) { audit(QStringLiteral("settled"), reply); });
+                connect(client_, &vehicle::desktop::CfdJobClient::replyReady, this,
+                        [this](vehicle::desktop::CfdJobReply reply) { showReply(reply); });
+            } catch (const std::exception& error) {
+                setup_.ready = false;
+                setup_.diagnostic = QStringLiteral("CFD 作业客户端未就绪：%1").arg(QString::fromUtf8(error.what()));
+                environment_->setText(setup_.diagnostic);
+            }
+        }
+        updateActions();
+    }
+    ~CfdJobPanel() override { closeClient(); }
+    bool environmentReady() const { return client_ != nullptr; }
+    QString environmentText() const { return environment_->text(); }
+    vehicle::desktop::CfdJobClient* client() const { return client_; }
+    QString jobPath() const { return jobFile_; }
+    quint64 lastRequestId() const { return lastRequestId_; }
+    bool selectJobFile(const QString& path, QString* error = nullptr) {
+        const auto fail = [error](const QString& message) {
+            if (error)
+                *error = message;
+            return false;
+        };
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            return fail(QStringLiteral("无法读取作业文件"));
+        QJsonParseError parse{};
+        const auto document = QJsonDocument::fromJson(file.readAll(), &parse);
+        if (parse.error != QJsonParseError::NoError || !document.isObject())
+            return fail(QStringLiteral("作业文件不是 JSON 对象"));
+        const auto job = document.object();
+        const auto jobId = job.value(QStringLiteral("jobId")).toString();
+        const auto runId = job.value(QStringLiteral("runId")).toString();
+        const auto generation = job.value(QStringLiteral("generation")).toInteger(-1);
+        if (job.value(QStringLiteral("schema")).toString() != QStringLiteral("cfd-job-2") || jobId.isEmpty() ||
+            runId.isEmpty() || generation < 0)
+            return fail(QStringLiteral("需要 cfd-job-2 且含 jobId/runId/generation"));
+        if (client_) {
+            QString selectError;
+            if (!client_->selectJob(vehicle::desktop::CfdJobSelection{path, jobId, runId, generation}, &selectError))
+                return fail(selectError);
+        }
+        jobFile_ = path;
+        jobPath_->setText(path);
+        identity_->setText(QStringLiteral("jobId %1 · runId %2 · generation %3").arg(jobId, runId).arg(generation));
+        log_->appendPlainText(QStringLiteral("已选择作业：%1").arg(path));
+        updateActions();
+        return true;
+    }
+    quint64 request(vehicle::desktop::CfdJobAction action) {
+        if (!client_) {
+            log_->appendPlainText(QStringLiteral("环境未就绪，拒绝请求：%1").arg(setup_.diagnostic));
+            return 0;
+        }
+        QString error;
+        const auto id = client_->request(action, &error);
+        lastRequestId_ = id;
+        if (id == 0) {
+            log_->appendPlainText(QStringLiteral("%1 请求被拒绝：%2").arg(cfdActionText(action), error));
+            return 0;
+        }
+        log_->appendPlainText(QStringLiteral("请求 #%1 %2 已提交").arg(id).arg(cfdActionText(action)));
+        return id;
+    }
+    void closeClient() {
+        if (!client_)
+            return;
+        client_->close();
+        QElapsedTimer timer;
+        timer.start();
+        while (client_->pendingRequests() > 0 && timer.elapsed() < 5000) {
+            QEventLoop loop;
+            QTimer::singleShot(10, &loop, &QEventLoop::quit);
+            loop.exec();
+        }
+        client_ = nullptr;
+    }
+
+  private:
+    QPushButton* addAction(QHBoxLayout* row, const QString& text, const QString& name) {
+        auto* button = new QPushButton(text);
+        button->setObjectName(name);
+        button->setEnabled(false);
+        row->addWidget(button);
+        return button;
+    }
+    void updateActions() {
+        const bool enabled = client_ != nullptr && !jobFile_.isEmpty();
+        for (auto* button : {preflight_, start_, statusButton_, cancel_, continue_})
+            button->setEnabled(enabled);
+    }
+    void auditStarted(const vehicle::desktop::CfdJobReply& reply) {
+        // Started is an in-flight observation: exit/outcome defaults are not results.
+        log_->appendPlainText(QStringLiteral("started #%1 %2 stale=%3 pid=%4 (in flight)")
+                                  .arg(reply.requestId)
+                                  .arg(cfdActionText(reply.action))
+                                  .arg(reply.stale ? QStringLiteral("true") : QStringLiteral("false"))
+                                  .arg(reply.processId));
+    }
+    void audit(const QString& phase, const vehicle::desktop::CfdJobReply& reply) {
+        log_->appendPlainText(QStringLiteral("%1 #%2 %3 stale=%4 pid=%5 exit=%6 outcome=%7")
+                                  .arg(phase)
+                                  .arg(reply.requestId)
+                                  .arg(cfdActionText(reply.action))
+                                  .arg(reply.stale ? QStringLiteral("true") : QStringLiteral("false"))
+                                  .arg(reply.processId)
+                                  .arg(reply.exitCode)
+                                  .arg(cfdOutcomeText(reply.outcome)));
+    }
+    void showReply(const vehicle::desktop::CfdJobReply& reply) {
+        statusLabel_->setText(QStringLiteral("最新：%1 #%2 · exit %3 · %4")
+                                  .arg(cfdActionText(reply.action))
+                                  .arg(reply.requestId)
+                                  .arg(reply.exitCode)
+                                  .arg(cfdOutcomeText(reply.outcome)));
+        const auto report = QJsonDocument(reply.report).toJson(QJsonDocument::Compact);
+        log_->appendPlainText(QStringLiteral("reply #%1：%2").arg(reply.requestId).arg(QString::fromUtf8(report.left(1200))));
+    }
+    CfdJobPanelSetup setup_;
+    vehicle::desktop::CfdJobClient* client_ = nullptr;
+    QString jobFile_;
+    quint64 lastRequestId_ = 0;
+    QLineEdit* jobPath_ = nullptr;
+    QLabel* identity_ = nullptr;
+    QLabel* environment_ = nullptr;
+    QLabel* statusLabel_ = nullptr;
+    QPlainTextEdit* log_ = nullptr;
+    QPushButton *choose_ = nullptr, *preflight_ = nullptr, *start_ = nullptr, *statusButton_ = nullptr, *cancel_ = nullptr,
+                *continue_ = nullptr;
+};
+
 class MainWindow : public QMainWindow {
     static constexpr int configPage = 0, viewPage = 1, resultPage = 2, evidencePage = 3;
 
@@ -671,6 +940,11 @@ class MainWindow : public QMainWindow {
             }
             notice_->setText(QStringLiteral("已打开独立 DrivAer 基准：measured 来源 / unvalidated / CC BY-NC；不参与当前车辆求解。"));
         });
+        auto* cfdJobOpen = new QPushButton(QStringLiteral("CFD 作业（本地服务）…"));
+        cfdJobOpen->setObjectName("cfdJobOpen");
+        cfdJobOpen->setToolTip(QStringLiteral("只启动显式 Python CLI 的本地服务请求；不启动求解器，不替代科学验证。"));
+        data->addWidget(cfdJobOpen);
+        connect(cfdJobOpen, &QPushButton::clicked, this, [this] { showCfdJobPanel(); });
         draftStatus_ = new QLabel;
         draftStatus_->setObjectName("draftStatus");
         draftStatus_->setWordWrap(true);
@@ -2143,6 +2417,521 @@ class MainWindow : public QMainWindow {
             QApplication::exit(exitCode);
         });
     }
+    CfdJobPanel* showCfdJobPanel() {
+        if (cfdJobPanel_) {
+            if (cfdJobPanel_->environmentReady()) {
+                if (cfdJobDialog_) {
+                    cfdJobDialog_->show();
+                    cfdJobDialog_->raise();
+                }
+                return cfdJobPanel_;
+            }
+            // A closed panel is replaced explicitly; pending deletions are safe
+            // because QPointer clears on destruction.
+            if (cfdJobDialog_) {
+                cfdJobDialog_->close();
+                cfdJobDialog_->deleteLater();
+            }
+            cfdJobDialog_.clear();
+            cfdJobPanel_.clear();
+        }
+        auto* dialog = new QDialog(this);
+        dialog->setObjectName(QStringLiteral("cfdJobDialog"));
+        dialog->setWindowTitle(QStringLiteral("CFD 作业（本地服务）"));
+        dialog->resize(780, 580);
+        auto* layout = new QVBoxLayout(dialog);
+        auto* panel = new CfdJobPanel(resolveCfdJobSetup(), dialog);
+        layout->addWidget(panel);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        cfdJobDialog_ = dialog;
+        cfdJobPanel_ = panel;
+        dialog->show();
+        return panel;
+    }
+    void cfdJobQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("CFD job QA requires a new output directory");
+        const auto first = qEnvironmentVariable("VEHICLE_CFD_QA_JOB");
+        const auto second = qEnvironmentVariable("VEHICLE_CFD_QA_JOB2");
+        if (first.isEmpty() || second.isEmpty())
+            throw std::runtime_error("CFD job QA requires VEHICLE_CFD_QA_JOB and VEHICLE_CFD_QA_JOB2");
+        QTimer::singleShot(400, this, [this, directory, first, second] {
+            struct Capture {
+                QJsonArray actions, audit;
+                int started = 0, settled = 0, ready = 0, ticks = 0;
+            };
+            const auto capture = std::make_shared<Capture>();
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"nativeSolverLaunches", 0}, {"externalTools", "explicit python -m tools.cfd.job; no solver/WSL"}};
+            QJsonArray checks;
+            int exitCode = 0;
+            try {
+                const auto check = [&checks](bool ok, const QString& name) {
+                    checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                    if (!ok)
+                        throw std::runtime_error(name.toStdString());
+                };
+                const auto pump = [](int ms) {
+                    QEventLoop loop;
+                    QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+                    loop.exec();
+                };
+                const auto waitFor = [&pump](const auto& predicate, int limitMs) {
+                    QElapsedTimer timer;
+                    timer.start();
+                    while (!predicate()) {
+                        if (timer.elapsed() > limitMs)
+                            return false;
+                        pump(5);
+                    }
+                    return true;
+                };
+                const auto readBytes = [](const QString& path) {
+                    QFile file(path);
+                    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+                };
+                QTimer heartbeat;
+                connect(&heartbeat, &QTimer::timeout, this, [capture] { ++capture->ticks; });
+                heartbeat.start(10);
+                const auto attach = [this, capture](CfdJobPanel* target) {
+                    auto* client = target->client();
+                    connect(client, &vehicle::desktop::CfdJobClient::requestStarted, this,
+                            [capture](vehicle::desktop::CfdJobReply reply) {
+                                ++capture->started;
+                                capture->audit.append(QJsonObject{{"phase", "started"},
+                                                                  {"requestId", qint64(reply.requestId)},
+                                                                  {"action", int(reply.action)},
+                                                                  {"stale", reply.stale}});
+                            });
+                    connect(client, &vehicle::desktop::CfdJobClient::requestSettled, this,
+                            [capture](vehicle::desktop::CfdJobReply reply) {
+                                ++capture->settled;
+                                capture->audit.append(QJsonObject{{"phase", "settled"},
+                                                                  {"requestId", qint64(reply.requestId)},
+                                                                  {"action", int(reply.action)},
+                                                                  {"stale", reply.stale},
+                                                                  {"exit", reply.exitCode},
+                                                                  {"outcome", int(reply.outcome)}});
+                            });
+                    connect(client, &vehicle::desktop::CfdJobClient::replyReady, this,
+                            [capture](vehicle::desktop::CfdJobReply reply) {
+                                ++capture->ready;
+                                capture->actions.append(QJsonObject{{"requestId", qint64(reply.requestId)},
+                                                                    {"action", int(reply.action)},
+                                                                    {"exit", reply.exitCode},
+                                                                    {"outcome", int(reply.outcome)},
+                                                                    {"report", reply.report}});
+                            });
+                };
+                auto* panel = showCfdJobPanel();
+                check(panel != nullptr, "cfd-job panel opened");
+                check(panel->environmentReady(), "explicit python/service environment ready");
+                attach(panel);
+                QString error;
+                check(panel->selectJobFile(first, &error), QStringLiteral("select first job: %1").arg(error));
+                const auto firstBytes = readBytes(first);
+                const auto run = [&](CfdJobPanel* target, vehicle::desktop::CfdJobAction action, const QString& label) {
+                    const int before = capture->actions.size();
+                    const auto id = target->request(action);
+                    check(id != 0, label + QStringLiteral(" request accepted"));
+                    check(waitFor([capture, before] { return capture->actions.size() > before; }, 40000),
+                          label + QStringLiteral(" reply delivered"));
+                    const auto reply = capture->actions.last().toObject();
+                    check(reply.value("requestId").toInteger() == qint64(id), label + QStringLiteral(" reply bound to id"));
+                    check(reply.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
+                          label + QStringLiteral(" report outcome"));
+                    return reply;
+                };
+                using Action = vehicle::desktop::CfdJobAction;
+                auto* preflightButton = panel->findChild<QPushButton*>(QStringLiteral("cfdJobPreflight"));
+                check(preflightButton != nullptr, "preflight button found");
+                const int preflightBefore = capture->actions.size();
+                preflightButton->click();
+                check(waitFor([capture, preflightBefore] { return capture->actions.size() > preflightBefore; }, 40000),
+                      "preflight button reply delivered");
+                const auto preflight = capture->actions.last().toObject();
+                check(panel->lastRequestId() != 0 &&
+                          preflight.value("requestId").toInteger() == qint64(panel->lastRequestId()),
+                      "button reply equals the request id returned by request()");
+                check(preflight.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
+                      "preflight report outcome");
+                check(preflight.value("exit").toInt() == 3 &&
+                          preflight.value("report").toObject().value("status").toString() == "blocked",
+                      "preflight blocked through the real button");
+                bool preflightStartedAudited = false, preflightSettledAudited = false;
+                for (const auto& value : capture->audit) {
+                    const auto entry = value.toObject();
+                    if (entry.value("requestId").toInteger() != preflight.value("requestId").toInteger())
+                        continue;
+                    preflightStartedAudited =
+                        preflightStartedAudited || entry.value("phase").toString() == "started";
+                    preflightSettledAudited =
+                        preflightSettledAudited || entry.value("phase").toString() == "settled";
+                }
+                check(preflightStartedAudited && preflightSettledAudited,
+                      "button-driven preflight reply bound to its request id");
+                const auto startReply = run(panel, Action::Start, "start");
+                check(startReply.value("exit").toInt() == 3 &&
+                          startReply.value("report").toObject().value("status").toString() == "blocked",
+                      "start cannot bypass authority gate");
+                const auto statusReply = run(panel, Action::Status, "status");
+                check(statusReply.value("report").toObject().contains("execution") &&
+                          statusReply.value("report").toObject().contains("recording"),
+                      "status reports execution/recording separately");
+                const auto cancelReply = run(panel, Action::Cancel, "cancel");
+                if (auto* dialog = qobject_cast<QDialog*>(panel->window()))
+                    check(dialog->grab().save(QDir(directory).filePath("cfd-job-panel-after-cancel.png")),
+                          "cancel-state capture");
+                const auto cancelReport = cancelReply.value("report").toObject();
+                check(cancelReply.value("exit").toInt() == 8 && cancelReport.value("execution").toString() == "unknown" &&
+                          cancelReport.value("signalsSent").toInt(-1) == 0 && !cancelReport.contains("cleanupConfirmed"),
+                      "cancel stays unknown without owned cleanup proof");
+                const auto continueReply = run(panel, Action::Continue, "continue");
+                check(continueReply.value("exit").toInt() == 3 &&
+                          continueReply.value("report").toObject().value("newRunCreated").toBool(true) == false,
+                      "continue does not create an unauthorized run");
+                check(readBytes(first) == firstBytes, "frozen job bytes preserved by all actions");
+                check(capture->ticks > 0, "event loop responsive while CLI children ran");
+                const auto rapidSettledStart = capture->settled;
+                const auto rapidActionsStart = capture->actions.size();
+                check(panel->request(Action::Status) != 0 && panel->request(Action::Cancel) != 0,
+                      "rapid same-run requests accepted");
+                check(waitFor([capture, rapidSettledStart] {
+                          return capture->settled >= rapidSettledStart + 2 && capture->ready >= 1;
+                      },
+                              30000),
+                      "rapid requests settle");
+                QJsonObject statusSettled, cancelSettled;
+                for (const auto& value : capture->audit) {
+                    const auto entry = value.toObject();
+                    if (entry.value("phase").toString() == "settled" && entry.value("requestId").toInteger() > 0) {
+                        if (entry.value("action").toInt() == int(Action::Status))
+                            statusSettled = entry;
+                        if (entry.value("action").toInt() == int(Action::Cancel))
+                            cancelSettled = entry;
+                    }
+                }
+                check(statusSettled.value("stale").toBool(false) && cancelSettled.contains("stale") &&
+                          !cancelSettled.value("stale").toBool(true),
+                      "superseded status is stale; newest cancel is current");
+                check(capture->actions.size() == rapidActionsStart + 1,
+                      "only newest rapid reply is delivered to the panel");
+                check(capture->actions.last().toObject().value("action").toInt() == int(Action::Cancel),
+                      "newest rapid reply is the cancel");
+                const auto switchSettledStart = capture->settled;
+                const auto switchReadyStart = capture->ready;
+                check(panel->selectJobFile(first, &error), "reselect first job for case switch");
+                check(panel->request(Action::Preflight) != 0, "case-switch request submitted");
+                check(panel->selectJobFile(second, &error), "switch to second job");
+                const auto secondBytes = readBytes(second);
+                check(waitFor([capture, switchSettledStart] { return capture->settled >= switchSettledStart + 1; }, 30000),
+                      "old-case request settles");
+                check(capture->ready == switchReadyStart, "stale old-case reply never reaches the panel");
+                panel->closeClient();
+                if (auto* dialog = qobject_cast<QDialog*>(panel->window()))
+                    dialog->close();
+                pump(150);
+                auto* reopened = showCfdJobPanel();
+                check(reopened != nullptr && reopened->environmentReady(), "panel reopens with a fresh client");
+                attach(reopened);
+                check(reopened->selectJobFile(second, &error), "select second job after reopen");
+                const auto reopenedReply = run(reopened, Action::Status, "reopened status");
+                check(reopenedReply.value("outcome").toInt() == int(vehicle::desktop::CfdJobReply::Outcome::Report),
+                      "reopened panel still issues real requests");
+                check(readBytes(second) == secondBytes, "second job bytes preserved across reopened actions");
+                CfdJobPanelSetup missingSetup;
+                missingSetup.diagnostic = QStringLiteral("CFD 作业环境未就绪：缺少或无效 VEHICLE_CFD_PYTHON。");
+                CfdJobPanel missingPanel(missingSetup);
+                missingPanel.resize(720, 320);
+                missingPanel.show();
+                pump(80);
+                check(!missingPanel.environmentReady(), "missing environment panel is disabled");
+                check(missingPanel.request(Action::Status) == 0, "missing environment refuses requests");
+                check(missingPanel.grab().save(QDir(directory).filePath("cfd-job-missing-environment.png")),
+                      "missing environment capture");
+                const auto malformed = QDir(directory).filePath("malformed-job.json");
+                {
+                    QFile file(malformed);
+                    check(file.open(QIODevice::WriteOnly) && file.write("{not json") == 9 && file.flush(),
+                          "malformed job fixture written");
+                }
+                QString malformedError;
+                check(!reopened->selectJobFile(malformed, &malformedError) && !malformedError.isEmpty(),
+                      "malformed job rejected by panel");
+                const double beforeStep = session_->snapshot().timeS;
+                stepButton_->click();
+                check(waitFor([this, beforeStep] { return session_->stable() && session_->snapshot().timeS > beforeStep; }, 15000),
+                      "simulation session remains usable after CFD panel");
+                if (auto* dialog = qobject_cast<QDialog*>(reopened->window())) {
+                    check(dialog->grab().save(QDir(directory).filePath("cfd-job-panel.png")), "panel capture");
+                    reopened->closeClient();
+                    dialog->close();
+                    pump(100);
+                }
+                report["checks"] = checks;
+                report["actions"] = capture->actions;
+                report["audit"] = capture->audit;
+                report["timerTicksWhileChildrenRunning"] = capture->ticks;
+                report["passed"] = true;
+                report["note"] = "software Qt panel + real local CLI reports only; no solver, no science admission";
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                report["checks"] = checks;
+                qCritical("CFD job QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("cfd-job.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
+    }
+    void cfdFieldQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("CFD field QA requires a new output directory");
+        const auto fieldPath = qEnvironmentVariable("VEHICLE_CFD_QA_FIELD");
+        const auto invalidPath = qEnvironmentVariable("VEHICLE_CFD_QA_INVALID");
+        const auto loadsPath = qEnvironmentVariable("VEHICLE_CFD_QA_LOADS");
+        const bool fixture = qEnvironmentVariableIsSet("VEHICLE_CFD_QA_FIXTURE");
+        QTimer::singleShot(400, this, [this, directory, fieldPath, invalidPath, loadsPath, fixture] {
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"solverRun", false}, {"wrenchApplied", false}, {"fixture", false}, {"fixtureDeclared", fixture}, {"nativeSolverLaunches", 0}};
+            QJsonArray checks, samples, actions;
+            int exitCode = 0;
+            try {
+                const auto check = [&checks](bool ok, const QString& name) {
+                    checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                    if (!ok)
+                        throw std::runtime_error(name.toStdString());
+                };
+                check(!fieldPath.isEmpty(), "VEHICLE_CFD_QA_FIELD frozen surface path required");
+                scene_->importPressure(fieldPath);
+                const auto field = scene_->pressureField();
+                check(field != nullptr && !field->field.triangles.empty(), "frozen pressure surface loaded");
+                check(!field->sha256.isEmpty() && !field->fileName.isEmpty(), "surface file name/SHA256 present");
+                check(vehicle::pressure::matches(field->field, scene_->bodyProfile, false),
+                      "surface geometry matches the displayed shell");
+                check(field->field.provenance == "assumed" || field->field.provenance == "estimated" ||
+                          field->field.provenance == "calibrated" || field->field.provenance == "measured" ||
+                          field->field.provenance == "official_spec",
+                      "declared provenance known");
+                check(std::isfinite(field->field.triangles.front().pressurePa) &&
+                          field->result.minimumPa <= field->result.maximumPa,
+                      "finite ordered pressure range");
+                const auto scale = scene_->pressureScale();
+                check(scale.has_value(), "pressure color scale available");
+                const auto color = scene_->pressureFaceColor(0);
+                check(color.has_value(), "selected face painted");
+                const auto lastFace = field->field.triangles.size() - 1;
+                const auto lastColor = scene_->pressureFaceColor(lastFace);
+                check(lastColor.has_value(), "last face painted");
+                for (const std::size_t face : {std::size_t(0), lastFace}) {
+                    const auto expected = vehicle::display::scientific::map(
+                        field->field.triangles[face].pressurePa, *scale);
+                    const auto painted = scene_->pressureFaceColor(face);
+                    check(painted && painted->red == expected.color.red && painted->green == expected.color.green &&
+                              painted->blue == expected.color.blue,
+                          "per-face color matches the frozen Pa value");
+                    samples.append(QJsonObject{{"kind", "face"},
+                                               {"faceIndex", qint64(face)},
+                                               {"pressurePa", field->field.triangles[face].pressurePa},
+                                               {"legendFraction", vehicle::pressure::colorFraction(
+                                                                      field->field.triangles[face].pressurePa,
+                                                                      field->result)},
+                                               {"rgb", QJsonArray{qRound(painted->red * 255),
+                                                                  qRound(painted->green * 255),
+                                                                  qRound(painted->blue * 255)}}});
+                }
+                scene_->setInspectionView(2);
+                const auto provenance = QString::fromStdString(field->field.provenance);
+                const auto sourceReference = QString::fromStdString(field->field.sourceReference);
+                const bool fixtureDerived =
+                    provenance == "assumed" || provenance == "estimated" ||
+                    sourceReference.contains("synthetic", Qt::CaseInsensitive) ||
+                    sourceReference.contains("fixture", Qt::CaseInsensitive);
+                report["fixtureDerived"] = fixtureDerived;
+                report["fixture"] = fixture || fixtureDerived;
+                check(grab().save(QDir(directory).filePath("cfd-field-valid.png")), "valid field capture");
+                samples.append(QJsonObject{{"kind", "surface"},
+                                           {"fileName", field->fileName},
+                                           {"sha256", field->sha256},
+                                           {"bodyId", QString::fromStdString(field->field.bodyId)},
+                                           {"geometryVersion", QString::fromStdString(field->field.geometryVersion)},
+                                           {"provenance", QString::fromStdString(field->field.provenance)},
+                                           {"faceCount", qint64(field->field.triangles.size())},
+                                           {"faceIndex", 0},
+                                           {"facePressurePa", field->field.triangles.front().pressurePa},
+                                           {"minimumPa", field->result.minimumPa},
+                                           {"maximumPa", field->result.maximumPa},
+                                           {"legendFraction", vehicle::pressure::colorFraction(
+                                                                  field->field.triangles.front().pressurePa, field->result)}});
+                actions.append(QJsonObject{{"action", "import_frozen_surface"}, {"mask", "partial_surface"}, {"appliedForce", false}});
+                if (!loadsPath.isEmpty()) {
+                    QFile loads(loadsPath);
+                    check(loads.open(QIODevice::ReadOnly), "frozen load history opens");
+                    auto lines = QString::fromUtf8(loads.readAll()).split('\n', Qt::SkipEmptyParts);
+                    lines.replaceInStrings(QStringLiteral("\r"), QString());
+                    check(lines.size() >= 2, "load history has a header and rows");
+                    const auto header = lines.front().split(',');
+                    check(header.size() >= 2, "load history columns present");
+                    QJsonArray rows;
+                    for (int index = 1; index < lines.size(); ++index) {
+                        const auto cells = lines[index].split(',');
+                        check(cells.size() == header.size(), "load history row width matches header");
+                        QJsonArray row;
+                        for (const auto& cell : cells) {
+                            bool ok = false;
+                            const double value = cell.toDouble(&ok);
+                            check(ok && std::isfinite(value), "load history numeric finite values");
+                            row.append(value);
+                        }
+                        if (index == 1 || index == lines.size() - 1)
+                            rows.append(row);
+                    }
+                    check(!rows.isEmpty(), "load history sampled");
+                    samples.append(QJsonObject{{"kind", "loadHistory"}, {"path", loadsPath}, {"columns", QJsonArray::fromStringList(header)}, {"firstRow", rows.first()}, {"lastRow", rows.last()}});
+                    actions.append(QJsonObject{{"action", "inspect_load_history"}, {"appliedForce", false}});
+                } else {
+                    report["loadHistory"] = "NOT-RUN";
+                }
+                const auto frozenSha = field->sha256;
+                const auto summaryBeforeMask = scene_->pressureSummary();
+                scene_->showPressure = false;
+                scene_->update();
+                check(scene_->pressureField() && scene_->pressureField()->sha256 == frozenSha,
+                      "mask toggle keeps the frozen field");
+                check(scene_->pressureSummary() == summaryBeforeMask,
+                      "mask toggle cannot alter loads or provenance");
+                report["maskSummaryUnchanged"] = true;
+                scene_->showPressure = true;
+                actions.append(QJsonObject{{"action", "toggle_pressure_mask"}, {"appliedForce", false}});
+                scene_->bodyProfile = vehicle::display::BodyProfile::Coupe;
+                check(!scene_->pressureScale() && !scene_->pressureFaceColor(0),
+                      "geometry switch discards the old display generation");
+                scene_->bodyProfile = vehicle::display::BodyProfile::Fastback;
+                scene_->importPressure(fieldPath);
+                check(scene_->pressureField() && scene_->pressureField()->sha256 == frozenSha,
+                      "re-import after geometry switch restores the exact frozen surface");
+                actions.append(QJsonObject{{"action", "switch_geometry_and_reimport"}, {"appliedForce", false}});
+                if (!invalidPath.isEmpty()) {
+                    const int samplesBeforeInvalid = samples.size();
+                    scene_->importPressure(invalidPath);
+                    check(!scene_->pressureField(), "invalid surface leaves no stale field");
+                    check(!scene_->pressureSummary().contains(frozenSha),
+                          "invalid import does not keep old surface values");
+                    check(!scene_->pressureScale(), "invalid values are not drawn");
+                    report["invalidFieldRejected"] = true;
+                    report["samplesBeforeInvalid"] = samplesBeforeInvalid;
+                    report["staleSurfaceShaAbsent"] = true;
+                    samples = QJsonArray{};
+                    actions.append(QJsonObject{{"action", "reject_invalid_surface"}, {"appliedForce", false}});
+                    check(grab().save(QDir(directory).filePath("cfd-field-invalid.png")),
+                          "invalid field capture");
+                }
+                report["checks"] = checks;
+                report["samples"] = samples;
+                report["actions"] = actions;
+                report["passed"] = true;
+                report["note"] = "Qt inspection of frozen pressure/load artifacts only; no solver, no force application, scientific unvalidated";
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                report["checks"] = checks;
+                report["samples"] = samples;
+                qCritical("CFD field QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("cfd-field-qa.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
+    }
+    void cfdMapQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("CFD map QA requires a new output directory");
+        const auto mapPath = qEnvironmentVariable("VEHICLE_CFD_QA_MAP");
+        QTimer::singleShot(400, this, [this, directory, mapPath] {
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"solverRun", false}, {"wrenchApplied", false}, {"completeMapReplay", "NOT-RUN"}, {"reason", "G-PORTS/DES-038 handoff missing: no complete mechanical consumer"}, {"nativeSolverLaunches", 0}};
+            QJsonArray checks, actions;
+            int exitCode = 0;
+            try {
+                const auto check = [&checks](bool ok, const QString& name) {
+                    checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                    if (!ok)
+                        throw std::runtime_error(name.toStdString());
+                };
+                check(!mapPath.isEmpty(), "VEHICLE_CFD_QA_MAP frozen stage map path required");
+                const std::filesystem::path source(mapPath.toUtf8().constData());
+                const auto frozen = vehicle::app::freezeStageAeromap(source);
+                check(frozen.format == "aeromap-component-cell-2", "stage map format frozen");
+                check(frozen.sourceSha256.size() == 64 && frozen.evidenceSha256.size() == 64 &&
+                          frozen.sha256 == frozen.sourceSha256,
+                      "frozen source/evidence SHA256 identity");
+                check(frozen.stageAxes.size() == 6, "six explicit axes frozen");
+                check(frozen.hasQPoint, "Q reference point frozen");
+                check(frozen.policy == (frozen.stageMapEligible ? "scientific" : "exploratory"),
+                      "frozen policy is consistent with the map eligibility declaration");
+                check(!frozen.stageMapEligible || frozen.policy == "scientific",
+                      "eligible map must keep the scientific policy");
+                report["fixture"] = !frozen.stageMapEligible;
+                actions.append(QJsonObject{{"action", "freeze_stage_map"}, {"completeConsumer", false}});
+                vehicle::app::Manifest record;
+                record.manifestSchema = vehicle::identity::manifest2;
+                record.entryPoint = "cli";
+                record.model = "extended";
+                record.modelVersion = vehicle::identity::mapped.version;
+                record.csvSchema = vehicle::identity::mapped.csvSchema;
+                record.integrator = vehicle::identity::mapped.integrator;
+                record.stepS = 0.01;
+                record.csvFile = "missing.csv";
+                record.csvBytes = 0;
+                record.csvSha256 = std::string(64, '0');
+                record.executionStatus = "completed";
+                record.scientificValidation = "unvalidated";
+                record.replayable = false;
+                record.aeromap = frozen;
+                const auto recordPath = QDir(directory).filePath("stage-record.json");
+                vehicle::app::writeManifest(record, std::filesystem::path(recordPath.toUtf8().constData()));
+                actions.append(QJsonObject{{"action", "export_stage_record"}, {"path", recordPath}});
+                QJsonArray axes;
+                for (const auto& axis : frozen.stageAxes)
+                    axes.append(QJsonObject{{"name", QString::fromStdString(axis.name)},
+                                            {"active", axis.active},
+                                            {"values", QJsonArray::fromVariantList(
+                                                           [&axis] {
+                                                               QVariantList values;
+                                                               for (double value : axis.values)
+                                                                   values.append(value);
+                                                               return values;
+                                                           }())}});
+                report["map"] = QJsonObject{{"format", QString::fromStdString(frozen.format)},
+                                            {"sourceSha256", QString::fromStdString(frozen.sourceSha256)},
+                                            {"evidenceSha256", QString::fromStdString(frozen.evidenceSha256)},
+                                            {"policy", QString::fromStdString(frozen.policy)},
+                                            {"mapEligible", frozen.stageMapEligible},
+                                            {"qPointBodyM", QJsonArray{frozen.qPointBodyM[0], frozen.qPointBodyM[1],
+                                                                       frozen.qPointBodyM[2]}},
+                                            {"axes", axes}};
+                report["record"] = recordPath;
+                check(grab().save(QDir(directory).filePath("cfd-map.png")), "map viewport capture");
+                report["checks"] = checks;
+                report["actions"] = actions;
+                report["passed"] = true;
+                report["note"] = "versioned map freeze/export only; complete mechanical replay (G-PORTS/DES-038) and real solver are NOT-RUN";
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                report["checks"] = checks;
+                report["actions"] = actions;
+                qCritical("CFD map QA failed: %s", error.what());
+                exitCode = 6;
+            }
+            QSaveFile file(QDir(directory).filePath("cfd-map-qa.json"));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                exitCode = 7;
+            QApplication::exit(exitCode);
+        });
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
@@ -3559,6 +4348,8 @@ class MainWindow : public QMainWindow {
         }
     }
     QTabWidget* sidePanel_ = nullptr;
+    QPointer<CfdJobPanel> cfdJobPanel_;
+    QPointer<QDialog> cfdJobDialog_;
     QLineEdit* parameterSearch_ = nullptr;
     vehicle::desktop::DraftValues draft_;
     QLabel* draftStatus_ = nullptr;
@@ -3646,6 +4437,27 @@ int main(int argc, char** argv) {
             if (inspectionQaArg + 1 >= arguments.size())
                 throw std::invalid_argument("--inspection-qa-dir requires a directory");
             window.inspectionQa(arguments[inspectionQaArg + 1]);
+            return app.exec();
+        }
+        const int cfdJobQaArg = arguments.indexOf("--cfd-job-qa-dir");
+        if (cfdJobQaArg >= 0) {
+            if (cfdJobQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--cfd-job-qa-dir requires a NEW output directory");
+            window.cfdJobQa(arguments[cfdJobQaArg + 1]);
+            return app.exec();
+        }
+        const int cfdFieldQaArg = arguments.indexOf("--cfd-field-qa-dir");
+        if (cfdFieldQaArg >= 0) {
+            if (cfdFieldQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--cfd-field-qa-dir requires a NEW output directory");
+            window.cfdFieldQa(arguments[cfdFieldQaArg + 1]);
+            return app.exec();
+        }
+        const int cfdMapQaArg = arguments.indexOf("--cfd-map-qa-dir");
+        if (cfdMapQaArg >= 0) {
+            if (cfdMapQaArg + 1 >= arguments.size())
+                throw std::invalid_argument("--cfd-map-qa-dir requires a NEW output directory");
+            window.cfdMapQa(arguments[cfdMapQaArg + 1]);
             return app.exec();
         }
         const int pairedSmoke = arguments.indexOf("--paired-smoke-dir");

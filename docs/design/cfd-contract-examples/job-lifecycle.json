@@ -1,0 +1,1557 @@
+{
+  "designOnly": true,
+  "contractTarget": "cfd-job-2",
+  "states": [
+    "pending",
+    "preparing",
+    "meshing",
+    "checking",
+    "solving",
+    "postprocessing",
+    "sealing",
+    "completed",
+    "failed",
+    "cancelled",
+    "timed_out",
+    "unknown",
+    "blocked"
+  ],
+  "allowed_edges": [
+    [
+      "pending",
+      "preparing"
+    ],
+    [
+      "preparing",
+      "meshing"
+    ],
+    [
+      "meshing",
+      "checking"
+    ],
+    [
+      "checking",
+      "solving"
+    ],
+    [
+      "solving",
+      "postprocessing"
+    ],
+    [
+      "postprocessing",
+      "sealing"
+    ],
+    [
+      "sealing",
+      "completed"
+    ],
+    [
+      "pending",
+      "failed"
+    ],
+    [
+      "pending",
+      "cancelled"
+    ],
+    [
+      "pending",
+      "unknown"
+    ],
+    [
+      "preparing",
+      "failed"
+    ],
+    [
+      "preparing",
+      "cancelled"
+    ],
+    [
+      "preparing",
+      "unknown"
+    ],
+    [
+      "meshing",
+      "failed"
+    ],
+    [
+      "meshing",
+      "cancelled"
+    ],
+    [
+      "meshing",
+      "unknown"
+    ],
+    [
+      "checking",
+      "failed"
+    ],
+    [
+      "checking",
+      "cancelled"
+    ],
+    [
+      "checking",
+      "unknown"
+    ],
+    [
+      "solving",
+      "failed"
+    ],
+    [
+      "solving",
+      "cancelled"
+    ],
+    [
+      "solving",
+      "unknown"
+    ],
+    [
+      "postprocessing",
+      "failed"
+    ],
+    [
+      "postprocessing",
+      "cancelled"
+    ],
+    [
+      "postprocessing",
+      "unknown"
+    ],
+    [
+      "sealing",
+      "failed"
+    ],
+    [
+      "sealing",
+      "cancelled"
+    ],
+    [
+      "sealing",
+      "unknown"
+    ],
+    [
+      "preparing",
+      "timed_out"
+    ],
+    [
+      "meshing",
+      "timed_out"
+    ],
+    [
+      "checking",
+      "timed_out"
+    ],
+    [
+      "solving",
+      "timed_out"
+    ],
+    [
+      "postprocessing",
+      "timed_out"
+    ],
+    [
+      "sealing",
+      "timed_out"
+    ],
+    [
+      "pending",
+      "blocked"
+    ],
+    [
+      "preparing",
+      "blocked"
+    ],
+    [
+      "completed",
+      "completed"
+    ],
+    [
+      "failed",
+      "failed"
+    ],
+    [
+      "cancelled",
+      "cancelled"
+    ],
+    [
+      "timed_out",
+      "timed_out"
+    ],
+    [
+      "blocked",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "unknown"
+    ],
+    [
+      "unknown",
+      "failed"
+    ],
+    [
+      "unknown",
+      "cancelled"
+    ],
+    [
+      "unknown",
+      "timed_out"
+    ],
+    [
+      "unknown",
+      "completed"
+    ]
+  ],
+  "normal_trace": [
+    "pending",
+    "preparing",
+    "meshing",
+    "checking",
+    "solving",
+    "postprocessing",
+    "sealing",
+    "completed"
+  ],
+  "cancel_trace": [
+    "pending",
+    "preparing",
+    "meshing",
+    "checking",
+    "solving",
+    "cancelled"
+  ],
+  "global_shutdown_allowed": false,
+  "kill_scope": "job_owned_only",
+  "complete_requires_verified_seal": true,
+  "transitions": [
+    {
+      "from": "pending",
+      "to": "preparing",
+      "trigger": "explicit_submit_with_owned_directory",
+      "guard": "Explicit submit; exclusive UUID directory/writer lock and original job/run/generation bound; valid requested budget; no worker launched yet. Native preflight exit is not required before preparing.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "in_progress_null",
+      "recordingRule": "unsealed_until_verified_seal",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "preparing",
+      "to": "meshing",
+      "trigger": "preparing_stage_verified",
+      "guard": "Matching identity; previous stage exit0 and artifacts verified; next stage ownership, deadlines and quota still valid.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "in_progress_null",
+      "recordingRule": "unsealed_until_verified_seal",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "meshing",
+      "to": "checking",
+      "trigger": "meshing_stage_verified",
+      "guard": "Matching identity; previous stage exit0 and artifacts verified; next stage ownership, deadlines and quota still valid.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "in_progress_null",
+      "recordingRule": "unsealed_until_verified_seal",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "checking",
+      "to": "solving",
+      "trigger": "checking_stage_verified",
+      "guard": "Matching identity; previous stage exit0 and artifacts verified; next stage ownership, deadlines and quota still valid.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "in_progress_null",
+      "recordingRule": "unsealed_until_verified_seal",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "solving",
+      "to": "postprocessing",
+      "trigger": "solving_stage_verified",
+      "guard": "Matching identity; previous stage exit0 and artifacts verified; next stage ownership, deadlines and quota still valid.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "in_progress_null",
+      "recordingRule": "unsealed_until_verified_seal",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "postprocessing",
+      "to": "sealing",
+      "trigger": "postprocessing_stage_verified",
+      "guard": "Matching identity; previous stage exit0 and artifacts verified; next stage ownership, deadlines and quota still valid.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "in_progress_null",
+      "recordingRule": "unsealed_until_verified_seal",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "sealing",
+      "to": "completed",
+      "trigger": "sealing_stage_verified",
+      "guard": "Full exact-byte seal reread verified; every referenced artifact hash/bytes match; owned Linux processes and sampler=0; resource/cleanup evidence complete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "success_0",
+      "recordingRule": "sealed_full",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "pending",
+      "to": "failed",
+      "trigger": "pending_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "pending",
+      "to": "cancelled",
+      "trigger": "pending_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "pending",
+      "to": "unknown",
+      "trigger": "pending_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "preparing",
+      "to": "failed",
+      "trigger": "preparing_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "preparing",
+      "to": "cancelled",
+      "trigger": "preparing_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "preparing",
+      "to": "unknown",
+      "trigger": "preparing_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "meshing",
+      "to": "failed",
+      "trigger": "meshing_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "meshing",
+      "to": "cancelled",
+      "trigger": "meshing_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "meshing",
+      "to": "unknown",
+      "trigger": "meshing_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "checking",
+      "to": "failed",
+      "trigger": "checking_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "checking",
+      "to": "cancelled",
+      "trigger": "checking_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "checking",
+      "to": "unknown",
+      "trigger": "checking_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "solving",
+      "to": "failed",
+      "trigger": "solving_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "solving",
+      "to": "cancelled",
+      "trigger": "solving_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "solving",
+      "to": "unknown",
+      "trigger": "solving_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "postprocessing",
+      "to": "failed",
+      "trigger": "postprocessing_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "postprocessing",
+      "to": "cancelled",
+      "trigger": "postprocessing_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "postprocessing",
+      "to": "unknown",
+      "trigger": "postprocessing_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "sealing",
+      "to": "failed",
+      "trigger": "sealing_input_stage_mesh_oom_or_storage_failure",
+      "guard": "Original failure captured; no owned process survives, or no child was launched; uncertain cleanup must instead go unknown.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "sealing",
+      "to": "cancelled",
+      "trigger": "sealing_explicit_cancel",
+      "guard": "Cancel token matches original run/generation; own group+sampler confirmed empty within owned cleanup protocol; no foreign signals.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "sealing",
+      "to": "unknown",
+      "trigger": "sealing_parent_bridge_or_supervisor_lost_or_identity_uncertain",
+      "guard": "Owner/process/recording state cannot be proven; do not signal unverified PID, auto-continue, unlock or delete.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8",
+      "recordingRule": "unknown_last_durable_boundary_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "preparing",
+      "to": "timed_out",
+      "trigger": "preparing_block_solver_or_log_deadline",
+      "guard": "Earliest absolute deadline or bounded log writer limit reached; owned cleanup confirmed; no next stage or automatic block.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "meshing",
+      "to": "timed_out",
+      "trigger": "meshing_block_solver_or_log_deadline",
+      "guard": "Earliest absolute deadline or bounded log writer limit reached; owned cleanup confirmed; no next stage or automatic block.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "checking",
+      "to": "timed_out",
+      "trigger": "checking_block_solver_or_log_deadline",
+      "guard": "Earliest absolute deadline or bounded log writer limit reached; owned cleanup confirmed; no next stage or automatic block.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "solving",
+      "to": "timed_out",
+      "trigger": "solving_block_solver_or_log_deadline",
+      "guard": "Earliest absolute deadline or bounded log writer limit reached; owned cleanup confirmed; no next stage or automatic block.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "postprocessing",
+      "to": "timed_out",
+      "trigger": "postprocessing_block_solver_or_log_deadline",
+      "guard": "Earliest absolute deadline or bounded log writer limit reached; owned cleanup confirmed; no next stage or automatic block.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "sealing",
+      "to": "timed_out",
+      "trigger": "sealing_block_solver_or_log_deadline",
+      "guard": "Earliest absolute deadline or bounded log writer limit reached; owned cleanup confirmed; no next stage or automatic block.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "pending",
+      "to": "blocked",
+      "trigger": "pending_preflight_limits_environment_mpi_or_reservation_missing",
+      "guard": "No worker/solver launched, solver slot=0; any preflight helper confirmed stopped; preserve exact missing capability.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "blocked_3",
+      "recordingRule": "diagnostic_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "preparing",
+      "to": "blocked",
+      "trigger": "preparing_preflight_limits_environment_mpi_or_reservation_missing",
+      "guard": "No worker/solver launched, solver slot=0; any preflight helper confirmed stopped; preserve exact missing capability.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "blocked_3",
+      "recordingRule": "diagnostic_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "completed",
+      "to": "completed",
+      "trigger": "repeat_read_or_cancel_ack",
+      "guard": "Same original run; no new process/manifest/seal; preserve original outcome and cumulative history.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "retain_original_run_exit_request_ack_0",
+      "recordingRule": "unchanged",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "failed",
+      "to": "failed",
+      "trigger": "repeat_read_or_cancel_ack",
+      "guard": "Same original run; no new process/manifest/seal; preserve original outcome and cumulative history.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "retain_original_run_exit_request_ack_0",
+      "recordingRule": "unchanged",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "cancelled",
+      "to": "cancelled",
+      "trigger": "repeat_read_or_cancel_ack",
+      "guard": "Same original run; no new process/manifest/seal; preserve original outcome and cumulative history.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "retain_original_run_exit_request_ack_0",
+      "recordingRule": "unchanged",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "timed_out",
+      "to": "timed_out",
+      "trigger": "repeat_read_or_cancel_ack",
+      "guard": "Same original run; no new process/manifest/seal; preserve original outcome and cumulative history.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "retain_original_run_exit_request_ack_0",
+      "recordingRule": "unchanged",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "blocked",
+      "to": "blocked",
+      "trigger": "repeat_read_or_cancel_ack",
+      "guard": "Same original run; no new process/manifest/seal; preserve original outcome and cumulative history.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "retain_original_run_exit_request_ack_0",
+      "recordingRule": "unchanged",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "unknown",
+      "to": "unknown",
+      "trigger": "repeat_read_cancel_or_unresolved_reconcile",
+      "guard": "No new ownership proof; stay unknown, never signal foreign PID or resume solver.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "unknown_8_request_ack_0",
+      "recordingRule": "unchanged",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "unknown",
+      "to": "failed",
+      "trigger": "explicit_reconcile_to_failed",
+      "guard": "Human explicit reconcile; matching boot/PID/start/cgroup/lock/input/policy identities. Prove original failed cause and owned group/sampler empty; persist reconciliation receipt.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "failure_precedence",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "unknown",
+      "to": "cancelled",
+      "trigger": "explicit_reconcile_to_cancelled",
+      "guard": "Human explicit reconcile; matching boot/PID/start/cgroup/lock/input/policy identities. Prove original cancelled cause and owned group/sampler empty; persist reconciliation receipt.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "cancel_4_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "unknown",
+      "to": "timed_out",
+      "trigger": "explicit_reconcile_to_timed_out",
+      "guard": "Human explicit reconcile; matching boot/PID/start/cgroup/lock/input/policy identities. Prove original timed_out cause and owned group/sampler empty; persist reconciliation receipt.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "timeout_124_unless_storage_5",
+      "recordingRule": "partial_sealed_if_verified_else_failed_or_unsealed",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    },
+    {
+      "from": "unknown",
+      "to": "completed",
+      "trigger": "explicit_reconcile_to_completed",
+      "guard": "Human explicit reconcile; matching boot/PID/start/cgroup/lock/input/policy identities. Full final seal already exists, exact-byte/hash reverified and cleanup proven; never execute missing solver/stage.",
+      "processOwner": "No signalling without job/run/generation+nonce, boot/PID/startTicks/cgroup match; only own Linux group and sampler. Unknown ownership retains unknown.",
+      "fileOwner": "Exclusive Windows writer lock/nonce; own UUID run directory; append durable journal; frozen inputs never rewritten.",
+      "nativeExit": "Captured signed Windows status or Linux exit/signal detail, else null+reason; never infer Linux exit from wsl.exe.",
+      "exitRule": "success_0",
+      "recordingRule": "sealed_full_existing_only",
+      "evidence": [
+        "journal",
+        "owner-receipt",
+        "native-stage-receipt",
+        "budget-usage",
+        "cleanup-receipt-or-missing-reason"
+      ]
+    }
+  ],
+  "resource_policy": {
+    "policyId": "cfd-offline-budget-1",
+    "maxima": {
+      "casesPerBlock": 1,
+      "solverCalls": 1,
+      "modelCalls": 0,
+      "concurrency": 1,
+      "blockWall_s": 7200,
+      "solverWall_s": 1800,
+      "log_bytes": 67108864,
+      "cpuWorkers": 6,
+      "memory_bytes": 34359738368,
+      "output_bytes": 53687091200,
+      "cancelGrace_s": 5
+    },
+    "ceilingsAreMinimumReservations": false,
+    "requestExample": {
+      "synthetic": true,
+      "caseId": "synthetic-one-case",
+      "cpuWorkers": 1,
+      "nRanks": 1,
+      "threadsPerRank": 1,
+      "memory_bytes": 1073741824,
+      "output_bytes": 2147483648,
+      "blockWall_s": 7200,
+      "solverWall_s": 1800,
+      "log_bytes": 67108864,
+      "modelCalls": 0
+    },
+    "cpu": {
+      "backend": "delegated cgroup-v2 cpu.max",
+      "period_us": 100000,
+      "quotaFormula": "requestedWorkers*100000",
+      "allOwnedChildrenIncluded": true,
+      "requiredReadbacks": [
+        "cpu.max",
+        "cpu.stat",
+        "cgroup.procs",
+        "cgroup.events"
+      ]
+    },
+    "memory": {
+      "backend": "delegated cgroup-v2",
+      "maxFormula": "requestedMemory_bytes",
+      "swapMax_bytes": 0,
+      "oomGroup": 1,
+      "requiredReadbacks": [
+        "memory.max",
+        "memory.swap.max",
+        "memory.oom.group",
+        "memory.current",
+        "memory.peak",
+        "memory.events"
+      ]
+    },
+    "disk": {
+      "backend": "per_root_enforcement_contract; software ledger is not FS quota",
+      "roots": [
+        "owned Linux input/work/output",
+        "owned Windows persistent partial/final spool"
+      ],
+      "sumLimitsMax": "requestedOutput_bytes",
+      "includes": [
+        "inputs",
+        "logs",
+        "fields",
+        "copy overlap",
+        "diagnostics",
+        "control",
+        "manifest"
+      ],
+      "reserveRequired": true,
+      "pollingIsHardQuota": false,
+      "snapshotFields": [
+        "backend",
+        "root",
+        "fileId",
+        "limit_bytes",
+        "used_bytes",
+        "free_bytes",
+        "diagnosticReserve_bytes",
+        "expectedCopy_bytes",
+        "reason",
+        "method",
+        "limitMetric",
+        "logicalBound_bytes",
+        "allocatedLimit_bytes",
+        "writerIdentityRef",
+        "journalRef",
+        "ledgerSeq",
+        "ledgerHash",
+        "exclusiveWriterVerified",
+        "externalWritersPresent",
+        "aliasFree",
+        "hardLimitVerified",
+        "logicalBoundVerified",
+        "status"
+      ],
+      "windowsAllowedMethods": [
+        "trusted_bounded_writer",
+        "verified_fs_quota"
+      ],
+      "linuxRequiredMethod": "verified_native_hard_limit",
+      "budgetMetric": "logical_file_bytes",
+      "allocatedBackendRequiresLogicalBoundProof": true,
+      "partitionsAreBulkDiskReservations": false,
+      "runtimeProofStatus": "NOT_VERIFIED; authorized maintainer and real checks required",
+      "storageEnforcementFields": [
+        "budgetMetric",
+        "rootPartitions",
+        "logicalBoundRequiredForAllocatedBackend"
+      ],
+      "rootPartitionFields": [
+        "rootId",
+        "platform",
+        "method",
+        "limit_bytes",
+        "diagnosticReserve_bytes"
+      ],
+      "writerLedger": {
+        "method": "trusted_bounded_writer",
+        "backendLabel": "software_logical_byte_ledger",
+        "claimsOsOrFsQuota": false,
+        "usesExistingControlJournal": true,
+        "requiresAllWindowsJobWritesRouted": true,
+        "requiresExclusiveNonceLockAndIdentity": true,
+        "externalWindowsWritersAllowed": false,
+        "pathAliasesAllowed": false,
+        "meteredKinds": [
+          "input snapshot",
+          "redirect/stdout/stderr",
+          "job helper temp",
+          "copy/source-target overlap",
+          "partial/final coexisting files",
+          "manifest/control",
+          "external seal receipt",
+          "journal reservation/commit bytes",
+          "diagnostics"
+        ],
+        "prechargeBeforeAnyTargetWrite": true,
+        "prechargeBeforeCopy": true,
+        "serializeConcurrentReservations": true,
+        "chargeFormula": "committedLogical_bytes+pendingReserved_bytes+unusedDiagnosticReserve_bytes+newDataGrowth+newJournalGrowth<=windowsPartition_bytes",
+        "chargeByEncodedBytesNotCharacters": true,
+        "actualWriteCountsAndFileLengthRequired": true,
+        "sameFileIdentityRenameChargedOnce": true,
+        "distinctCopiesChargedSeparately": true,
+        "diagnosticReserveInsidePartition": true,
+        "failedBytesRemainCharged": true,
+        "unknownLengthStream": "bounded chunk precharge before each write",
+        "journalBootstrap": "known encoded bytes budget-checked before exclusive first write; incomplete bootstrap unknown",
+        "journalSelfAccounting": "precompute full encoded reservation/commit record growth; stable encoded length if fields depend on length; no second ledger",
+        "operationFields": [
+          "seq",
+          "previousRecordHash",
+          "runId",
+          "generation",
+          "writerNonce",
+          "opId",
+          "kind",
+          "rootId",
+          "targetFileId",
+          "precharge_bytes",
+          "journalPrecharge_bytes",
+          "logicalBefore_bytes",
+          "logicalAfter_bytes",
+          "outcome",
+          "reason"
+        ],
+        "operationKinds": [
+          "create",
+          "append",
+          "overwrite",
+          "copy",
+          "rename",
+          "reconcile"
+        ],
+        "crashCancelReopenOptimisticReset": false,
+        "reconcileRequiresExplicitProof": true,
+        "reconcileProof": [
+          "all old writers/children stopped",
+          "exclusive new nonce lock",
+          "root/file identity",
+          "contiguous durable journal sequence/hash",
+          "actual file lengths/inventory",
+          "unwritten reservation proven before release"
+        ],
+        "missingProofAtPreflight": "blocked_3",
+        "lostIdentityOrUncertainLedger": "unknown_8",
+        "confirmedStorageFailure": "failed_5",
+        "monitoringDuFallbackAllowed": false
+      }
+    },
+    "snapshots": {
+      "beforeAfterRequired": true,
+      "exactBytesSha256Required": true,
+      "policyFields": [
+        "policyId",
+        "maxima",
+        "requested",
+        "parallel",
+        "caseId",
+        "caseTableRef",
+        "caseTableSha256",
+        "inputInventoryHash",
+        "storageEnforcement",
+        "storageReservations"
+      ],
+      "limitsFields": [
+        "runId",
+        "generation",
+        "cpu",
+        "memory",
+        "disk",
+        "readbackUtc",
+        "status",
+        "reason"
+      ],
+      "usageFields": [
+        "runId",
+        "generation",
+        "wall_s",
+        "solverWall_s",
+        "cpuTime_s",
+        "cpuQuota",
+        "ranksActual",
+        "threadsActual",
+        "memoryPeak_bytes",
+        "memoryMetric",
+        "samplingCoverage",
+        "diskUsage_bytes",
+        "log_bytes",
+        "solverCalls",
+        "modelCalls",
+        "cumulativeWall_s",
+        "cumulativeSolverCalls",
+        "cumulativeCpu_s",
+        "cumulativeOutput_bytes",
+        "logicalLive_bytes",
+        "pendingReserved_bytes",
+        "unresolvedReserved_bytes",
+        "allocatedObserved_bytes",
+        "ledgerSeq",
+        "ledgerHash",
+        "storageProofRefs",
+        "reason"
+      ],
+      "binding": "job2 Artifact bytes/sha256; control policySnapshotHash=hash of exact policy bytes"
+    },
+    "frozenCaseTable": {
+      "artifactCollection": "job2.inputArtifacts",
+      "artifactRole": "case_table",
+      "rowCount": 1,
+      "rowKeys": [
+        "caseId",
+        "geometryId",
+        "configId",
+        "inputInventoryHash"
+      ],
+      "policyRefField": "caseTableRef",
+      "policyHashField": "caseTableSha256",
+      "requireActualBytesHash": true,
+      "requireControlPolicyAndRowCaseIdEqual": true,
+      "inventoryExcludesDerivedMetadata": [
+        "case table",
+        "policy snapshot",
+        "manifest itself"
+      ]
+    },
+    "parallel": {
+      "defaultRanks": 1,
+      "defaultOmpThreads": 1,
+      "explicitMpiRanks": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "requiredBinaries": [
+        "mpirun",
+        "decomposePar",
+        "reconstructPar",
+        "simpleFoam"
+      ],
+      "requireVersionsHashesArgvAndSameMpi": true,
+      "hostScope": "local only",
+      "missingParallelCapability": "blocked_no_serial_fallback"
+    },
+    "unavailableLimits": "preflight_blocked_3",
+    "autoExtendBudget": false,
+    "timeoutMeansConverged": false,
+    "prototypeReq038BudgetChanged": false
+  },
+  "ownership": {
+    "windows": [
+      "jobId",
+      "runId",
+      "generation",
+      "nonce",
+      "pid",
+      "creationUtc",
+      "exeSha256",
+      "exclusiveWriterLock"
+    ],
+    "linux": [
+      "distro",
+      "bootId",
+      "uid",
+      "pid",
+      "startTicks",
+      "pgid",
+      "sessionId",
+      "cgroupPath",
+      "cgroupInode",
+      "nonce"
+    ],
+    "launch": "fixed wsl.exe -d Ubuntu-24.04 --exec fixedHelper independent argv",
+    "nativeExitProvesLinuxCleanup": false,
+    "signalProtocol": [
+      "identity_recheck",
+      "owned_SIGTERM",
+      "wait_at_most_5s_within_deadlines",
+      "owned_cgroup_or_verified_members_SIGKILL_if_needed",
+      "verify_cgroup_populated_0_and_sampler_wait_receipt"
+    ],
+    "forbidden": [
+      "wsl --shutdown",
+      "wsl --terminate",
+      "global WSL settings",
+      "pkill by process name",
+      "foreign process signal",
+      "unverified reused PID",
+      "shell command from case"
+    ],
+    "caseDictionaryRejects": [
+      "codeStream",
+      "coded*",
+      "unknown functionObject",
+      "arbitrary libs",
+      "#include",
+      "#calc",
+      "#code",
+      "command substitution",
+      "unregistered path or script",
+      "symlink or reparse escape"
+    ],
+    "leaseLost": "stop new stages; owned supervisor cleanup; persistent unknown until explicit proof",
+    "task4CreatesNoLiveOwnership": true
+  },
+  "seal": {
+    "sequence": [
+      "wait_all_owned_processes_and_sampler",
+      "final_limit_usage_readback",
+      "exclusive_same_filesystem_partial_dir",
+      "copy_all_artifacts",
+      "flush_close_sync_each",
+      "reread_final_file_handles_bytes_sha256",
+      "freeze_control_and_inventory",
+      "write_flush_close_reopen_manifest_temp",
+      "atomic_no_replace_rename",
+      "reread_final_manifest_and_all_refs",
+      "persist_seal_receipt"
+    ],
+    "manifestSelfHash": false,
+    "externalSealReceiptFields": [
+      "runId",
+      "generation",
+      "completeness",
+      "manifestPath",
+      "manifestBytes",
+      "manifestSha256",
+      "inputInventoryHash",
+      "policySnapshotHash",
+      "verified",
+      "reason"
+    ],
+    "precommitControlState": "sealing",
+    "precommitControlSealRef": null,
+    "externalReceiptIncludedInManifest": false,
+    "finalDirectoryWithoutReceipt": "unknown",
+    "partialMayBeSealed": true,
+    "partialMayComplete": false,
+    "crossVolumeRenameAllowed": false,
+    "overwriteExistingFinalAllowed": false,
+    "successMarkerBeforeVerification": false,
+    "storageFailure": "failed/recording_failed; retain partial; stderr nonzero when no durable diagnostic possible",
+    "parentCrash": "unknown; inspect lock, journal chain, input/policy, boot and process identity; no automatic execution"
+  },
+  "recovery": {
+    "unknownAutoResume": false,
+    "explicitReconcileRequired": true,
+    "explicitContinueRequired": true,
+    "continueNewRunId": true,
+    "continueNewGeneration": true,
+    "continueParentRunRequired": true,
+    "cancelTargetsOriginalRun": true,
+    "cleanupConfirmedBeforeContinue": true,
+    "cumulativeMustIncrease": [
+      "wall_s including failed/cancelled",
+      "solver slot even failed start",
+      "cpuTime_s if observed",
+      "output bytes history"
+    ],
+    "oldBlocksImmutable": true,
+    "checkpointResumeSupported": false,
+    "stitchWindowsToClaimConvergence": false
+  },
+  "exit_codes": {
+    "0": "complete execution + verified full seal + complete resources/cleanup; not science",
+    "2": "InvalidInput failed",
+    "3": "RuntimeBlocked blocked",
+    "4": "Cancelled with cleanup proof",
+    "5": "StorageFailure failed recording_failed",
+    "6": "StageFailure or OOM failed",
+    "7": "QualityOrResourceIncomplete acceptance nonzero; quality may coexist completed, missing required resources makes workflow failed while native stage facts retained",
+    "8": "OwnershipOrRecoveryUnknown unknown",
+    "124": "Block/Solver/LogBudgetExceeded timed_out partial"
+  },
+  "job2_binding": {
+    "topLevelUnchanged": true,
+    "controlArtifactRole": "job_control",
+    "controlArtifactPath": "control.json",
+    "policyRefRole": "budget_policy",
+    "limitsRefRole": "enforced_limits",
+    "usageRefRole": "resource_usage",
+    "coordinatorOwnsBindingConsistency": true,
+    "stages": [
+      "preflight",
+      "geometry",
+      "mesh",
+      "checkMesh",
+      "solve",
+      "postprocess",
+      "seal",
+      "cleanup"
+    ],
+    "nativeDetailInControl": true,
+    "qualityIsIndependent": true,
+    "completedRequiresRealScience": false,
+    "profileApprovalInvented": false
+  },
+  "current_runtime": {
+    "status": "blocked",
+    "uid": 1000,
+    "writableCgroupDelegation": false,
+    "source": "task2/final/runtime.json (hash in task4 evidence runtime-input-receipt.json)",
+    "task4PerformedKernelProbe": false,
+    "diskHardQuotaVerifiedByTask4": false,
+    "reason": "No observable writable delegated cgroup-v2 CPU/memory for current uid; no live job permitted",
+    "task20Evidence": {
+      "task19Pid1": "systemd255, observed in task19 raw primary evidence",
+      "uid0CgroupAccess": "candidate writable access bit only; no delegation/unit configuration applied or proven",
+      "defaultUid1000Delegated": false,
+      "LinuxHardOutputLimitVerified": false,
+      "WindowsFsQuotaVerified": false,
+      "WindowsTrustedWriterImplementedOrVerified": false,
+      "fsutilReadOnlyQuery": "Error5 access denied in task19; Linux quota tools absent",
+      "selectedLinuxBackend": null,
+      "task20EnvironmentActions": [],
+      "tmpfs": "not selected; any future proposal needs same memory cap and retention/export of unique raw bytes before unmount",
+      "runtime": "blocked; no authorized configuration/application or live enforcement proof"
+    }
+  },
+  "contract_deltas": [
+    {
+      "id": "D4-01",
+      "status": "coordinator_selected_for_DS_gate_review",
+      "subject": "cancel original run; only continue creates a new run",
+      "upstream": "DES-026 section12.3 cancel/continue wording",
+      "task3Edited": true
+    },
+    {
+      "id": "D4-02",
+      "status": "coordinator_selected_for_DS_gate_review",
+      "subject": "explicit policyId/hash, exactly-one-row frozen input case table Artifact/hash, case identity and cumulative detail; no strict job2-key extension needed",
+      "upstream": "DES-026 section12.3 budget/input/output binding",
+      "task3Edited": false
+    },
+    {
+      "id": "D4-03",
+      "status": "coordinator_selected_for_DS_gate_review",
+      "subject": "MPI subcommand receipts inside stage artifacts; no new stage enum",
+      "upstream": "DES-026 section12.3 unique stage names",
+      "task3Edited": false
+    },
+    {
+      "id": "D4-04",
+      "status": "coordinator_selected_for_DS_gate_review",
+      "subject": "precommit control frozen sealing/null sealRef; external commit receipt excluded from manifest to avoid hash cycle",
+      "upstream": "DES-026 section12.3 exact Artifact hash/seal binding",
+      "task3Edited": false
+    },
+    {
+      "id": "D20-output-enforcement",
+      "status": "coordinator_selected_design_pending_independent_review",
+      "subject": "Windows trusted bounded writer software logical ledger alternative; Linux verified native hard output cap remains; numeric budgets unchanged",
+      "upstream": "Task19 precise storage question; DES009 section10.3.1; existing Artifact/journal mechanism",
+      "task3Edited": false
+    }
+  ]
+}

@@ -24,7 +24,7 @@ else()
 endif()
 # Adapter: AeroMap text import (standard library only; depends on core, never the reverse).
 add_library(vehicle_aero_import adapters/aero/aero_import.cpp)
-target_link_libraries(vehicle_aero_import PUBLIC vehicle_core vehicle_common)
+target_link_libraries(vehicle_aero_import PUBLIC vehicle_core vehicle_common vehicle_json)
 target_include_directories(vehicle_aero_import PUBLIC adapters/aero)
 # Configuration, recording/replay and orchestration have distinct link boundaries.
 add_library(vehicle_dynamic_config adapters/dynamic/dynamic_config.cpp)
@@ -59,8 +59,13 @@ endif()
 if(VEHICLE_DESKTOP)
     find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets OpenGLWidgets)
     find_package(OpenGL REQUIRED)
+    # Optional CFD presentation adapter: no Python or solver needed to build it.
+    add_library(vehicle_cfd_job_client src/cfd_job_client.cpp src/cfd_job_client.hpp)
+    set_target_properties(vehicle_cfd_job_client PROPERTIES AUTOMOC ON)
+    target_include_directories(vehicle_cfd_job_client PUBLIC src)
+    target_link_libraries(vehicle_cfd_job_client PUBLIC Qt6::Core PRIVATE vehicle_json)
     add_executable(vehicle_desktop WIN32 src/desktop.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
-    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
+    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params vehicle_cfd_job_client Qt6::Widgets Qt6::OpenGLWidgets OpenGL::GL)
     target_compile_definitions(vehicle_desktop PRIVATE
         VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>
         VEHICLE_BASELINE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/baseline")
@@ -389,6 +394,53 @@ if(BUILD_TESTING)
     target_include_directories(vehicle_pressure_surface_tests PRIVATE include)
     add_test(NAME pressure.local_surface_integral COMMAND vehicle_pressure_surface_tests)
     if(VEHICLE_DESKTOP)
+        set(VEHICLE_CFD_TEST_PYTHON "" CACHE FILEPATH "Explicit Python interpreter for optional real CFD CLI client tests")
+        set(VEHICLE_CFD_TEST_EVIDENCE "${CMAKE_CURRENT_BINARY_DIR}/cfd-qt-client" CACHE PATH "Owned CFD client test evidence directory")
+        if(VEHICLE_CFD_TEST_PYTHON)
+            if(NOT IS_ABSOLUTE "${VEHICLE_CFD_TEST_PYTHON}" OR NOT EXISTS "${VEHICLE_CFD_TEST_PYTHON}")
+                message(FATAL_ERROR "VEHICLE_CFD_TEST_PYTHON must name an existing absolute interpreter path")
+            endif()
+            add_executable(vehicle_cfd_job_client_tests tests/cfd_job_client_tests.cpp)
+            target_link_libraries(vehicle_cfd_job_client_tests PRIVATE vehicle_cfd_job_client)
+            add_test(NAME cfd.qt_client COMMAND vehicle_cfd_job_client_tests
+                "${VEHICLE_CFD_TEST_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}" "${VEHICLE_CFD_TEST_EVIDENCE}")
+            set_tests_properties(cfd.qt_client PROPERTIES LABELS "qt-core;real-cli;software-only" TIMEOUT 90)
+            add_test(NAME cfd.qt_job COMMAND "${CMAKE_COMMAND}"
+                "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+                "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+                "-DPYTHON=${VEHICLE_CFD_TEST_PYTHON}"
+                "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_qt_job_test.cmake")
+            set_tests_properties(cfd.qt_job PROPERTIES LABELS "native-qt;real-cli;software-only" TIMEOUT 360)
+            if(WIN32)
+                set_tests_properties(cfd.qt_job PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            else()
+                set_tests_properties(cfd.qt_job PROPERTIES DISABLED TRUE)
+            endif()
+        endif()
+        add_test(NAME cfd.qt_fields COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cfd-field-qa"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_field_view_test.cmake")
+        set_tests_properties(cfd.qt_fields PROPERTIES LABELS "native-qt;software-only" TIMEOUT 180)
+        if(WIN32)
+            set_tests_properties(cfd.qt_fields PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(cfd.qt_fields PROPERTIES DISABLED TRUE)
+        endif()
+        add_test(NAME cfd.qt_map_replay COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
+            "-DCLI=$<TARGET_FILE:vehicle_cli>"
+            "-DMAP=${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage.aeromap.json"
+            "-DMAP_APPROVED=${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage-approved.aeromap.json"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cfd-map-replay-qa"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_qt_map_replay_test.cmake")
+        set_tests_properties(cfd.qt_map_replay PROPERTIES LABELS "native-qt;software-only" TIMEOUT 180)
+        if(WIN32)
+            set_tests_properties(cfd.qt_map_replay PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(cfd.qt_map_replay PROPERTIES DISABLED TRUE)
+        endif()
         add_executable(vehicle_desktop_workbench_tests tests/desktop_workbench_tests.cpp)
         target_include_directories(vehicle_desktop_workbench_tests PRIVATE src include)
         target_link_libraries(vehicle_desktop_workbench_tests PRIVATE Qt6::Widgets)
