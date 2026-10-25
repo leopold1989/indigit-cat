@@ -344,7 +344,8 @@ void validateManifest(const J& j) {
     identity::match("model", j.at("model").str(), identity::dynamic.model);
     identity::match("backend", j.at("backend").str(), dynamicBackend);
     identity::match("backend_version", j.at("backend_version").str(), contract.version);
-    const bool direct = &contract == &identity::dynamicRate;
+    // identity::current stores Contract copies, so compare the frozen version, not the address.
+    const bool direct = std::string_view(contract.version) == std::string_view(identity::dynamicRate.version);
     identity::match("integration_identity", j.at("integration_identity").str(), direct ? identity::dynamicRateIntegration : identity::dynamicIntegration);
 }
 bool samePath(const fs::path& a, const fs::path& b) {
