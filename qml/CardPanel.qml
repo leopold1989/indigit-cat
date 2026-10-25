@@ -123,7 +123,7 @@ Rectangle {
                         required property var modelData
                         width: parent.width; objectName: "flag" + modelData.name; text: modelData.label
                         checked: panel.ui[modelData.field] === true; motionEnabled: panel.motionEnabled
-                        onClicked: panel.bridge.flag(modelData.key, !checked)
+                        onToggleRequested: function(nextChecked) { panel.bridge.flag(modelData.key, nextChecked) }
                     }
                 }
                 TinySlider { width: parent.width; objectName: "density"; label: "流线密度"; value: typeof panel.ui.density === "number" ? panel.ui.density : NaN; minimum: 1; maximum: 3; step: 1; decimals: 0; motionEnabled: panel.motionEnabled; onValueEdited: function(v) { panel.bridge.number("density", v) } }

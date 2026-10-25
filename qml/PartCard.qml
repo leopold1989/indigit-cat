@@ -133,7 +133,7 @@ Card {
         enabled: card.selected !== null && card.selected.separable && !card.vectorTarget
         checked: card.selected ? card.selected.spinEnabled : false
         helpText: "仅显示分析；与接受快照的车轮滚转互斥"
-        motionEnabled: card.motionEnabled; onClicked: card.send("spin", card.selected, {enabled: !checked})
+        motionEnabled: card.motionEnabled; onToggleRequested: function(nextChecked) { card.send("spin", card.selected, {enabled: nextChecked}) }
     }
     RowLayout {
         width: parent.width; spacing: 8

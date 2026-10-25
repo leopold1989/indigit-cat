@@ -5,10 +5,12 @@ CheckBox {
     id: control
     property bool motionEnabled: true
     property string helpText: text
+    signal toggleRequested(bool nextChecked)
     checkable: true
     indicator: null
     // The bridge owns the checked state. Clicking requests, rather than predicts, it.
-    nextCheckState: function() { return checked }
+    nextCheckState: function() { return control.checkState }
+    onClicked: control.toggleRequested(!control.checked)
     implicitHeight: Math.max(36, label.implicitHeight + 12)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
