@@ -193,6 +193,7 @@ class VehicleScene : public QOpenGLWidget {
     vehicle::display::scientific::Scale pressureScale_;
     void drawPressure() const;
     void drawPressureLegend(QPainter& painter) const;
+    void drawSmokeLegend(QPainter& painter) const;
 
     void drawPowerInspector();
     QRect powerInspectorRect() const;
