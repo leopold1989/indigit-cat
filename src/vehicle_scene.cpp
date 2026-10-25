@@ -3360,6 +3360,8 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                     scene.crossWindMps = i == 8 ? 8. : -8.;
                 }
                 QApplication::processEvents();
+                // Pixel-exact repeat checks must never grab a stale queued paint under CI load.
+                scene.repaint();
                 const auto image = scene.grab().toImage();
                 require(!image.isNull(), "presentation grab failed");
                 const auto png = QStringLiteral("presentation-%1-%2.png").arg(i).arg(shot.name);
