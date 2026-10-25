@@ -2766,6 +2766,7 @@ class MainWindow : public QMainWindow {
         const auto mapPath = qEnvironmentVariable("VEHICLE_CFD_QA_MAP");
         QTimer::singleShot(400, this, [this, directory, mapPath] {
             QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"},
+                               {"solverRun", false}, {"wrenchApplied", false},
                                {"completeMapReplay", "NOT-RUN"},
                                {"reason", "G-PORTS/DES-038 handoff missing: no complete mechanical consumer"},
                                {"nativeSolverLaunches", 0}};
@@ -2786,8 +2787,11 @@ class MainWindow : public QMainWindow {
                       "frozen source/evidence SHA256 identity");
                 check(frozen.stageAxes.size() == 6, "six explicit axes frozen");
                 check(frozen.hasQPoint, "Q reference point frozen");
-                check(!frozen.stageMapEligible && frozen.policy == "exploratory",
-                      "fixture stage map cannot claim scientific eligibility");
+                check(frozen.policy == (frozen.stageMapEligible ? "scientific" : "exploratory"),
+                      "frozen policy is consistent with the map eligibility declaration");
+                check(!frozen.stageMapEligible || frozen.policy == "scientific",
+                      "eligible map must keep the scientific policy");
+                report["fixture"] = !frozen.stageMapEligible;
                 actions.append(QJsonObject{{"action", "freeze_stage_map"}, {"completeConsumer", false}});
                 vehicle::app::Manifest record;
                 record.manifestSchema = vehicle::identity::manifest2;

@@ -432,6 +432,7 @@ if(BUILD_TESTING)
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
             "-DCLI=$<TARGET_FILE:vehicle_cli>"
             "-DMAP=${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage.aeromap.json"
+            "-DMAP_APPROVED=${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage-approved.aeromap.json"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/cfd-map-replay-qa"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cfd_qt_map_replay_test.cmake")
         set_tests_properties(cfd.qt_map_replay PROPERTIES LABELS "native-qt;software-only" TIMEOUT 180)
