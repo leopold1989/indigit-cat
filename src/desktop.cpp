@@ -10,9 +10,11 @@
 #include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
 #include "cfd_job_client.hpp"
+#include "card_panel_bridge.hpp"
 
 #include <QApplication>
 #include <QComboBox>
+#include <QCryptographicHash>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QDateTime>
@@ -38,6 +40,13 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
+#include <QOpenGLContext>
+#include <QQmlContext>
+#include <QQmlError>
+#include <QQuickItem>
+#include <QQuickWidget>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QWindow>
@@ -48,12 +57,14 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QScreen>
+#include <QSet>
 #include <QStyle>
 #include <QSignalBlocker>
 #include <QShortcut>
 #include <QSlider>
 #include <QSurfaceFormat>
 #include <QSplitter>
+#include <QStackedLayout>
 #include <QTabWidget>
 #include <QTemporaryFile>
 #include <QTextEdit>
@@ -62,6 +73,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+#include <QtTest/QTest>
 #include <GL/gl.h>
 
 #include <algorithm>
@@ -786,7 +798,7 @@ class MainWindow : public QMainWindow {
     static constexpr int configPage = 0, viewPage = 1, resultPage = 2, evidencePage = 3;
 
   public:
-    MainWindow() {
+    explicit MainWindow(bool classic = false, bool failCardSource = false) {
         setWindowTitle(QStringLiteral("数字汽车 / VEHICLE LAB · 未校准研究原型"));
         setMinimumSize(1200, 760);
         resize(1496, 999);
@@ -800,6 +812,10 @@ class MainWindow : public QMainWindow {
         title->setObjectName("brand");
         brand->addWidget(title);
         brand->addStretch();
+        cardModeToggle_ = new QPushButton(QStringLiteral("经典面板"));
+        cardModeToggle_->setObjectName("toggleCardPanel");
+        cardModeToggle_->setToolTip(QStringLiteral("切换卡片 / 完整经典工作台；保留实验、草稿与视图。"));
+        brand->addWidget(cardModeToggle_);
         panelToggle_ = new QPushButton(QStringLiteral("工作区"));
         panelToggle_->setObjectName("toggleSidePanel");
         panelToggle_->setCheckable(true);
@@ -883,21 +899,32 @@ class MainWindow : public QMainWindow {
         dataScroll->setWidgetResizable(true);
         dataScroll->setWidget(dataPanel);
         sidePanel_->addTab(dataScroll, QStringLiteral("证据"));
-        body->addWidget(sidePanel_);
+        sidePanelHost_ = new QWidget;
+        sidePanelHost_->setObjectName("sidePanelHost");
+        sidePanelHost_->setMinimumWidth(320);
+        sidePanelHost_->setMaximumWidth(420);
+        panelStack_ = new QStackedLayout(sidePanelHost_);
+        panelStack_->setContentsMargins(0, 0, 0, 0);
+        panelStack_->addWidget(sidePanel_);
+        body->addWidget(sidePanelHost_);
+        connect(cardModeToggle_, &QPushButton::clicked, this, [this] {
+            setCardMode(panelStack_->currentWidget() == sidePanel_);
+        });
         connect(panelToggle_, &QPushButton::toggled, this, [this](bool visible) {
-            if (!visible && sidePanel_->isVisible())
-                sidebarWidth_ = sidePanel_->width();
-            sidePanel_->setVisible(visible);
+            if (!visible && sidePanelHost_->isVisible())
+                sidebarWidth_ = sidePanelHost_->width();
+            sidePanelHost_->setVisible(visible);
             if (visible)
                 fitSidebar(true);
             panelToggle_->setAccessibleName(visible ? QStringLiteral("折叠工作区") : QStringLiteral("恢复工作区"));
         });
         connect(body, &QSplitter::splitterMoved, this, [this] {
             fitSidebar(false);
-            if (sidePanel_->isVisible())
-                sidebarWidth_ = sidePanel_->width();
+            if (sidePanelHost_->isVisible())
+                sidebarWidth_ = sidePanelHost_->width();
         });
         connect(details, &QPushButton::clicked, this, [this, dataScroll] {
+            setCardMode(false);
             panelToggle_->setChecked(true);
             sidePanel_->setCurrentIndex(evidencePage);
             dataScroll->ensureWidgetVisible(warning_);
@@ -1533,6 +1560,7 @@ class MainWindow : public QMainWindow {
             sceneDetails_->setVisible(shown);
             thermalScale_->setVisible(shown);
             if (shown) {
+                setCardMode(false);
                 panelToggle_->setChecked(true);
                 sidePanel_->setCurrentIndex(evidencePage);
                 dataScroll->ensureWidgetVisible(sceneDetails_);
@@ -1706,6 +1734,7 @@ class MainWindow : public QMainWindow {
             auto* shortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(page + 1)), this);
             shortcut->setAutoRepeat(false);
             connect(shortcut, &QShortcut::activated, this, [this, page] {
+                setCardMode(false);
                 panelToggle_->setChecked(true);
                 sidePanel_->setCurrentIndex(page);
                 sidePanel_->setFocus(Qt::ShortcutFocusReason);
@@ -1714,6 +1743,7 @@ class MainWindow : public QMainWindow {
         auto* searchShortcut = new QShortcut(QKeySequence::Find, this);
         searchShortcut->setAutoRepeat(false);
         connect(searchShortcut, &QShortcut::activated, this, [this] {
+            setCardMode(false);
             panelToggle_->setChecked(true);
             sidePanel_->setCurrentIndex(configPage);
             if (parameterSearch_->isEnabled()) {
@@ -1750,11 +1780,304 @@ class MainWindow : public QMainWindow {
             combo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
         }
         wall_.start();
+        cardLifetime_ = new QObject(this);
+        const QPointer<QObject> alive(cardLifetime_);
+        vehicle::desktop::CardPanelBridge::Bindings bindings;
+        bindings.host = cardLifetime_;
+        bindings.start = start;
+        bindings.pause = pause;
+        bindings.step = step;
+        bindings.reset = reset;
+        bindings.wind = wind_;
+        bindings.crosswind = crosswind_;
+        bindings.mass = mass_;
+        bindings.throttle = throttle_;
+        bindings.brake = brake_;
+        bindings.grade = grade_;
+        bindings.density = flowDensity_;
+        bindings.tunnel = sceneMode_;
+        bindings.airflow = air;
+        bindings.smokeOnly = smokeOnly;
+        bindings.structure = structure;
+        bindings.thermal = thermal;
+        bindings.partCommand = [this, alive](const QString& action, const QString& id, const QVariantMap& values) {
+            if (!alive)
+                return false;
+            const bool accepted = scene_->displayPartCommand(action, id, values);
+            refresh();
+            return accepted;
+        };
+        bindings.showClassic = [this, alive] {
+            if (alive)
+                setCardMode(false);
+        };
+        cardBridge_ = new vehicle::desktop::CardPanelBridge(std::move(bindings), this);
         resetSession();
+        cardQuick_ = new QQuickWidget;
+        cardQuick_->setObjectName("cardQuickWidget");
+        cardQuick_->setResizeMode(QQuickWidget::SizeRootObjectToView);
+        cardQuick_->setFocusPolicy(Qt::StrongFocus);
+        cardQuick_->setAccessibleName(QStringLiteral("实验控制卡片"));
+        cardQuick_->rootContext()->setContextProperty("cardBridge", cardBridge_);
+        panelStack_->addWidget(cardQuick_);
+        connect(cardQuick_, &QQuickWidget::statusChanged, this, [this, alive](QQuickWidget::Status status) {
+            if (!alive || status != QQuickWidget::Error)
+                return;
+            QStringList messages;
+            for (const auto& error : cardQuick_->errors())
+                messages.append(error.toString());
+            cardFallback(QStringLiteral("QML 加载失败：\n") + messages.join('\n'));
+        });
+        connect(cardQuick_, &QQuickWidget::sceneGraphError, this,
+                [this, alive](QQuickWindow::SceneGraphError error, const QString& message) {
+                    if (alive)
+                        cardFallback(QStringLiteral("卡片图形初始化失败（%1）：%2").arg(static_cast<int>(error)).arg(message));
+                });
+        cardQuick_->setSource(QUrl(failCardSource ? QStringLiteral("qrc:/qml/MissingCardPanel.qml")
+                                                  : QStringLiteral("qrc:/qml/CardPanel.qml")));
+        setCardMode(!classic);
         QTimer::singleShot(0, this, [this] { fitSidebar(true); });
-        auto* timer = new QTimer(this);
-        connect(timer, &QTimer::timeout, this, [this] { refresh(); });
-        timer->start(33);
+        refreshTimer_ = new QTimer(this);
+        connect(refreshTimer_, &QTimer::timeout, this, [this] { refresh(); });
+        refreshTimer_->start(33);
+    }
+    ~MainWindow() override {
+        // QObject base destruction is after session_ destruction. Invalidate
+        // closures and destroy Quick/controls while the session still exists.
+        for (auto* timer : findChildren<QTimer*>())
+            timer->stop();
+        delete cardLifetime_;
+        cardLifetime_ = nullptr;
+        delete cardQuick_;
+        cardQuick_ = nullptr;
+        delete cardBridge_;
+        cardBridge_ = nullptr;
+        delete takeCentralWidget();
+        scene_ = nullptr;
+    }
+    void cardUiQa(const QString& directory, bool explode, bool expectFallback, const QString& dynamicPath) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("Card QA requires a NEW output directory");
+        QTimer::singleShot(600, this, [this, directory, explode, expectFallback, dynamicPath] {
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"strict21OnlyHardwareTested", false}, {"qtVersion", qVersion()}};
+            QJsonArray checks, actions, captures;
+            int result = 0;
+            const auto check = [&checks](bool ok, const QString& name) {
+                checks.append(QJsonObject{{"name", name}, {"passed", ok}});
+                if (!ok)
+                    throw std::runtime_error(name.toStdString());
+            };
+            const auto capture = [&](const QString& name) {
+                const auto path = QDir(directory).filePath(name + ".png");
+                check(grab().save(path), "capture " + name);
+                captures.append(path);
+            };
+            try {
+                check(expectFallback || explode || !dynamicPath.isEmpty(), "complete card QA requires --card-ui-dynamic-config PATH");
+                raise();
+                activateWindow();
+                QTest::qWait(100);
+                report["binarySha256"] = fileSha256(QCoreApplication::applicationFilePath());
+                report["qmlStatus"] = static_cast<int>(cardQuick_->status());
+                report["graphicsError"] = cardError_;
+                check(cardModeToggle_->isVisible(), "external mode switch visible");
+                if (expectFallback) {
+                    check(!cardError_.isEmpty() && sidePanel_->isVisible() && !cardQuick_->isVisible(), "visible classic fallback");
+                    check(notice_->isVisible() && notice_->text().contains(cardError_), "readable fallback diagnostic");
+                    QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
+                    check(sidePanel_->isVisible() && cardModeToggle_->isEnabled(), "fallback keeps switch and controls available");
+                    check(mass_->isEnabled() && startButton_->isEnabled(), "fallback retains real controls");
+                    capture("fallback");
+                } else {
+                    check(cardQuick_->status() == QQuickWidget::Ready && cardError_.isEmpty() && cardQuick_->isVisible(), "QML Ready and visible");
+                    check(!sidePanel_->isVisible() && cardQuick_->focusPolicy() == Qt::StrongFocus, "classic hidden and Quick StrongFocus");
+                    report["renderer"] = cardRendererInfo();
+                    check(scene_->isValid() && cardQuick_->quickWindow()->rendererInterface()->graphicsApi() == QSGRendererInterface::OpenGL,
+                          "actual scene and Quick OpenGL");
+                    resize(1200, 760);
+                    QTest::qWait(160);
+                    const QRect cards(cardQuick_->mapTo(this, QPoint{}), cardQuick_->size());
+                    const QRect viewport(scene_->mapTo(this, QPoint{}), scene_->size());
+                    check(!cards.intersects(viewport) && cards.size() == sidePanelHost_->size(), "panel geometry follows host without viewport overlap");
+                    capture("cards-initial");
+                    const auto native = screen()->grabWindow(winId()).toImage();
+                    check(!native.isNull() && native.save(QDir(directory).filePath("native-co-render.png")), "native co-render capture");
+                    report["nativeCardColors"] = nativeColorCount(native, cards);
+                    report["nativeSceneColors"] = nativeColorCount(native, viewport);
+                    check(nativeColorCount(native, cards) > 24 && nativeColorCount(native, viewport) > 24, "native card and scene have nonuniform pixels");
+                    const auto click = [&](const QString& name) {
+                        const auto before = cardQaState();
+                        auto* item = revealCardItem(name);
+                        check(item->isEnabled(), "enabled visible item " + name);
+                        const auto point = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+                        QTest::mouseClick(cardQuick_, Qt::LeftButton, Qt::NoModifier, point);
+                        QTest::qWait(45);
+                        refresh();
+                        actions.append(QJsonObject{{"objectName", name}, {"event", "QTest::mouseClick(QQuickWidget)"}, {"x", point.x()}, {"y", point.y()}, {"before", before}, {"after", cardQaState()}});
+                    };
+                    const auto edit = [&](const QString& name, const QString& value) {
+                        const auto before = cardQaState();
+                        auto* item = revealCardItem(name);
+                        check(item->isEnabled(), "enabled editor " + name);
+                        const auto point = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+                        QTest::mouseClick(cardQuick_, Qt::LeftButton, Qt::NoModifier, point);
+                        QTest::keyClick(cardQuick_, Qt::Key_A, Qt::ControlModifier);
+                        QTest::keyClicks(cardQuick_, value);
+                        QTest::keyClick(cardQuick_, Qt::Key_Return);
+                        QTest::qWait(45);
+                        refresh();
+                        actions.append(QJsonObject{{"objectName", name}, {"event", "QTest mouse and editor keys"}, {"input", value}, {"before", before}, {"after", cardQaState()}});
+                    };
+                    if (explode) {
+                        const auto frozen = cardQaState().value("experiment");
+                        const auto parts = scene_->partStateJson().value("parts").toArray();
+                        QStringList ids;
+                        int independent = 0;
+                        for (const auto& value : parts) {
+                            const auto part = value.toObject();
+                            const auto id = part.value("canonicalPart").toString();
+                            if (!ids.contains(id)) {
+                                ids.append(id);
+                                independent += part.value("separable").toBool();
+                            }
+                        }
+                        check(ids.size() == 8 && independent >= 6, "eight actual part IDs and six separable groups");
+                        report["initialParts"] = scene_->partStateJson();
+                        click("partExpand");
+                        QTest::qWait(180);
+                        click("partPause");
+                        const auto paused = scene_->partStateJson();
+                        QTest::qWait(120);
+                        check(!scene_->partStateJson().value("timelinePlaying").toBool() &&
+                                  scene_->partStateJson().value("explodeProgress") == paused.value("explodeProgress"),
+                              "display pause holds progress");
+                        click("partContinue");
+                        QTest::qWait(1800);
+                        check(scene_->partStateJson().value("explodeProgress").toDouble() == 1, "display expansion reaches endpoint");
+                        capture("parts-expanded");
+                        edit("partProgressEditor", "45");
+                        check(!scene_->partStateJson().value("timelinePlaying").toBool(), "manual progress pauses timeline");
+                        click("partReset");
+                        check(scene_->partStateJson().value("explodeProgress").toDouble() == 0 &&
+                                  cardQaState().value("experiment") == frozen,
+                              "display reset preserves experiment");
+                        report["finalParts"] = scene_->partStateJson();
+                        capture("parts-reset");
+                    } else {
+                        const double originalMass = session_->config().massKg;
+                        const std::array<std::pair<const char*, const char*>, 6> edits{{{"parameterWindEditor", "-4"}, {"parameterCrosswindEditor", "2"}, {"parameterMassEditor", "1700"}, {"parameterThrottleEditor", "0.4"}, {"parameterBrakeEditor", "0.1"}, {"parameterGradeEditor", "2"}}};
+                        for (const auto& [name, value] : edits)
+                            edit(name, value);
+                        check(wind_->value() == -4 && crosswind_->value() == 2 && mass_->value() == 1700 &&
+                                  throttle_->value() == .4 && brake_->value() == .1 && grade_->value() == 2,
+                              "six visible editors reach real draft controls");
+                        check(session_->config().massKg == originalMass && cardBridge_->ui().value("draftPending").toBool(), "draft does not mutate frozen experiment");
+                        edit("parameterCrosswindEditor", "0"); // Nonzero grade rejects crosswind in the real model.
+                        click("setupApply");
+                        check(session_->config().massKg == 1700 && session_->config().windMps == -4 &&
+                                  session_->config().roadGrade == .02 && session_->snapshot().status == RunStatus::Ready,
+                              "Ready applies SI draft");
+                        for (const auto& name : {"flagTunnel", "flagAirflow", "flagSmokeOnly", "flagStructure", "flagThermal"}) {
+                            const auto before = cardQaState().value("display");
+                            click(name);
+                            check(cardQaState().value("display") != before, "flag reaches scene " + QString(name));
+                            click(name);
+                        }
+                        edit("densityEditor", "3");
+                        check(scene_->airflowDensity == 3 && flowDensity_->currentIndex() == 2, "density reaches scene");
+                        click("runStep");
+                        cardQaWait([this] { return session_->stable() && session_->snapshot().status == RunStatus::Paused; });
+                        refresh();
+                        const auto paused = session_->snapshot();
+                        check(!cardBridge_->ui().value("parametersEnabled").toBool(), "Paused parameters frozen");
+                        check(!cardBridge_->number("mass", 1800) && !cardBridge_->command("apply"), "Paused edits and apply rejected");
+                        click("runStart");
+                        cardQaWait([this, paused] { return session_->snapshot().status == RunStatus::Running && session_->snapshot().timeS > paused.timeS; });
+                        refresh();
+                        check(!resetButton_->isEnabled() && !cardBridge_->command("reset"), "running reset rejected");
+                        click("runPause");
+                        cardQaWait([this] { return session_->stable() && session_->snapshot().status == RunStatus::Paused; });
+                        check(session_->config().massKg == 1700 && session_->snapshot().timeS > paused.timeS, "resume preserves frozen configuration");
+                        capture("cards-paused");
+                        click("runReset");
+                        check(session_->snapshot().status == RunStatus::Ready && session_->snapshot().timeS == 0, "experiment reset Ready");
+                        const auto frozen = cardQaState().value("experiment");
+                        for (int page = 0; page != 4; ++page) {
+                            QTest::keyClick(this, static_cast<Qt::Key>(Qt::Key_1 + page), Qt::ControlModifier);
+                            QTest::qWait(60);
+                            check(sidePanel_->isVisible() && sidePanel_->currentIndex() == page, "classic page shortcut " + QString::number(page));
+                            capture("classic-" + QString::number(page));
+                            QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
+                            check(cardQuick_->isVisible(), "external switch returns to cards");
+                        }
+                        click("panelClassic");
+                        check(sidePanel_->isVisible(), "QML classic entry");
+                        QTest::keyClick(this, Qt::Key_F, Qt::ControlModifier);
+                        check(parameterSearch_->hasFocus(), "Ctrl+F classic search focus");
+                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
+                        check(cardQaState().value("experiment") == frozen, "mode roundtrip preserves experiment");
+                        QJsonArray focus;
+                        cardModeToggle_->setFocus();
+                        for (int i = 0; i != 12; ++i) {
+                            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+                            QTest::qWait(10);
+                            auto* widget = QApplication::focusWidget();
+                            check(widget && widget->isVisible() && !sidePanel_->isAncestorOf(widget), "Tab never enters hidden classic controls");
+                            focus.append(QJsonObject{{"widget", widget->objectName()},
+                                                     {"item", cardQuick_->quickWindow()->activeFocusItem() ? cardQuick_->quickWindow()->activeFocusItem()->objectName() : QString{}}});
+                        }
+                        report["tabPath"] = focus;
+                        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Backtab);
+                        check(QApplication::focusWidget()->isVisible(), "Shift+Tab visible focus");
+                        if (!dynamicPath.isEmpty()) {
+                            edit("parameterGradeEditor", "0");
+                            click("setupApply");
+                            const auto slowJournal = std::make_shared<std::atomic_bool>(false);
+                            check(loadDynamic(dynamicPath, 60002, [slowJournal](std::uint64_t) {
+                                      if (slowJournal->load())
+                                          std::this_thread::sleep_for(250ms);
+                                  }),
+                                  "real dynamic import");
+                            slowJournal->store(true);
+                            refresh();
+                            const auto identity = session_->dynamicIdentity().canonicalSha256;
+                            check(!cardBridge_->ui().value("parametersEnabled").toBool() && !cardBridge_->number("mass", 1800), "dynamic controls reject edits");
+                            click("runStep");
+                            check(!session_->stable() && !startButton_->isEnabled() && !resetButton_->isEnabled() &&
+                                      !cardBridge_->command("start"),
+                                  "real dynamic in-flight commands rejected");
+                            report["dynamicInFlight"] = cardQaState();
+                            cardQaWait([this] { return session_->stable() && session_->snapshot().timeS > 0; });
+                            click("runReset");
+                            check(dynamicResetPending_ && !session_->stable() && !cardBridge_->command("reset"), "dynamic reset awaits worker confirmation");
+                            report["dynamicResetPending"] = cardQaState();
+                            cardQaWait([this] { return session_->stable() && session_->snapshot().status == RunStatus::Ready; });
+                            refresh();
+                            check(session_->dynamicIdentity().canonicalSha256 == identity && session_->snapshot().timeS == 0, "dynamic reset preserves frozen identity");
+                            report["dynamic"] = cardQaState();
+                        }
+                        capture("cards-final");
+                    }
+                }
+                report["passed"] = true;
+            } catch (const std::exception& error) {
+                report["error"] = QString::fromUtf8(error.what());
+                qCritical("Card QA failed: %s", error.what());
+                grab().save(QDir(directory).filePath("failure.png"));
+                result = 6;
+            }
+            report["checks"] = checks;
+            report["actions"] = actions;
+            report["captures"] = captures;
+            report["finalState"] = cardQaState();
+            const auto name = expectFallback ? "fallback.json" : explode ? "explode.json"
+                                                                         : "card-ui.json";
+            QSaveFile file(QDir(directory).filePath(name));
+            const auto bytes = QJsonDocument(report).toJson();
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+                result = 7;
+            QApplication::exit(result);
+        });
     }
     bool loadDynamic(const QString& path, std::size_t capacity = 60002,
                      const vehicle::app::testing::DynamicJournalHook& hook = {}) {
@@ -3808,8 +4131,121 @@ class MainWindow : public QMainWindow {
     }
 
   private:
+    static QString fileSha256(const QString& path) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            throw std::runtime_error("Cannot hash QA executable");
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        if (!hash.addData(&file))
+            throw std::runtime_error("Cannot read QA executable");
+        return QString::fromLatin1(hash.result().toHex());
+    }
+    static void cardQaWait(const std::function<bool()>& ready) {
+        QElapsedTimer clock;
+        clock.start();
+        while (!ready()) {
+            if (clock.elapsed() > 5000)
+                throw std::runtime_error("Card QA stable-boundary timeout");
+            QTest::qWait(5);
+        }
+    }
+    QQuickItem* cardItem(const QString& name) const {
+        const auto find = [&](const auto& self, QQuickItem* item) -> QQuickItem* {
+            if (!item)
+                return nullptr;
+            if (item->objectName() == name)
+                return item;
+            for (auto* child : item->childItems())
+                if (auto* found = self(self, child))
+                    return found;
+            return nullptr;
+        };
+        return find(find, cardQuick_->rootObject());
+    }
+    QQuickItem* revealCardItem(const QString& name) {
+        auto* item = cardItem(name);
+        auto* scroll = cardItem("cardScroll");
+        if (!item || !scroll || !cardQuick_->isVisible() || !item->isVisible())
+            throw std::runtime_error(("Missing visible QML item: " + name).toStdString());
+        const auto p = item->mapToItem(scroll, QPointF(0, item->height() / 2));
+        const auto y = scroll->property("contentY").toDouble() + p.y() - scroll->height() / 2;
+        scroll->setProperty("contentY", std::clamp(y, 0., std::max(0., scroll->property("contentHeight").toDouble() - scroll->height())));
+        QTest::qWait(60);
+        const auto center = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+        if (!cardQuick_->rect().contains(center.toPoint()) || !scroll->contains(scroll->mapFromScene(center)))
+            throw std::runtime_error(("QML target clipped: " + name).toStdString());
+        return item;
+    }
+    QJsonObject cardQaState() const {
+        const auto frame = session_->frame();
+        const auto& config = session_->config();
+        QJsonObject experiment{{"status", static_cast<int>(frame.motion.status)}, {"timeS", frame.motion.timeS}, {"speedMps", frame.motion.speedMps}, {"positionM", frame.motion.positionM}, {"massKg", config.massKg}, {"windMps", config.windMps}, {"throttle", config.throttle}, {"brake", config.brake}, {"roadGrade", config.roadGrade}, {"dynamic", session_->isDynamic()}};
+        return {{"experiment", experiment}, {"stable", session_->stable()}, {"display", QJsonObject{{"tunnel", scene_->windTunnel}, {"airflow", scene_->showAirflow}, {"smokeOnly", scene_->smokeOnly}, {"structure", scene_->showStructure}, {"thermal", scene_->showThermal}, {"density", scene_->airflowDensity}}}, {"ui", QJsonObject::fromVariantMap(cardBridge_->ui())}, {"parts", scene_->partStateJson()}};
+    }
+    QJsonObject cardRendererInfo() const {
+        const auto* renderer = cardQuick_->quickWindow()->rendererInterface();
+        QJsonObject info{{"quickGraphicsApi", static_cast<int>(renderer->graphicsApi())},
+                         {"quickSceneGraphInitialized", cardQuick_->quickWindow()->isSceneGraphInitialized()},
+                         {"strict21OnlyHardwareTested", false}};
+        const auto formatInfo = [](const QSurfaceFormat& format) {
+            return QJsonObject{{"major", format.majorVersion()}, {"minor", format.minorVersion()}, {"profile", static_cast<int>(format.profile())}, {"renderableType", static_cast<int>(format.renderableType())}};
+        };
+        if (auto* quickContext = static_cast<QOpenGLContext*>(renderer->getResource(cardQuick_->quickWindow(), QSGRendererInterface::OpenGLContextResource)))
+            info["quickContextFormat"] = formatInfo(quickContext->format());
+        if (scene_->context()) {
+            info["sceneContextFormat"] = formatInfo(scene_->context()->format());
+            scene_->makeCurrent();
+            const auto read = [](GLenum key) {
+                const auto* value = glGetString(key);
+                return value ? QString::fromLatin1(reinterpret_cast<const char*>(value)) : QString{};
+            };
+            info["glVendor"] = read(GL_VENDOR);
+            info["glRenderer"] = read(GL_RENDERER);
+            info["glVersion"] = read(GL_VERSION);
+            scene_->doneCurrent();
+        }
+        return info;
+    }
+    int nativeColorCount(const QImage& image, const QRect& bounds) const {
+        if (image.isNull())
+            return 0;
+        const double scale = double(image.width()) / width();
+        const auto area = QRect(qRound(bounds.x() * scale), qRound(bounds.y() * scale),
+                                qRound(bounds.width() * scale), qRound(bounds.height() * scale))
+                              .intersected(image.rect());
+        QSet<QRgb> colors;
+        for (int y = area.top(); y <= area.bottom(); y += 3)
+            for (int x = area.left(); x <= area.right(); x += 3)
+                colors.insert(image.pixel(x, y));
+        return colors.size();
+    }
+    void cardFallback(const QString& message) {
+        cardError_ = message;
+        qWarning("%s", qPrintable(message));
+        notice_->setText(QStringLiteral("已回到经典面板。") + message);
+        notice_->show();
+        setCardMode(false);
+    }
+    void setCardMode(bool cards) {
+        if (!panelStack_)
+            return;
+        const bool usable = cardQuick_ && cardQuick_->status() == QQuickWidget::Ready && cardError_.isEmpty();
+        panelStack_->setCurrentWidget(cards && usable ? static_cast<QWidget*>(cardQuick_) : sidePanel_);
+        cardModeToggle_->setText(cards && usable ? QStringLiteral("经典面板") : QStringLiteral("卡片面板"));
+        if (cards && !usable && !cardError_.isEmpty()) {
+            notice_->setText(QStringLiteral("卡片不可用；经典控件仍可操作。") + cardError_);
+            notice_->show();
+        }
+        panelToggle_->setChecked(true);
+        if (isVisible()) {
+            if (cards && usable)
+                cardQuick_->setFocus(Qt::OtherFocusReason);
+            else
+                sidePanel_->setFocus(Qt::OtherFocusReason);
+        }
+    }
     void fitSidebar(bool restore) {
-        if (!sidePanel_ || !scene_ || !bodySplitter_ || !sidePanel_->isVisible())
+        if (!sidePanelHost_ || !scene_ || !bodySplitter_ || !sidePanelHost_->isVisible())
             return;
         // Reserve the actual scene surface, including its enclosing frame and
         // margins, rather than counting the stage's outer width as viewport.
@@ -3818,7 +4254,8 @@ class MainWindow : public QMainWindow {
                                          bodySplitter_->handleWidth() - std::max(0, chrome),
                                      320, 420);
         sidePanel_->setMaximumWidth(limit);
-        const int desired = std::clamp(restore ? sidebarWidth_ : sidePanel_->width(), 320, limit);
+        sidePanelHost_->setMaximumWidth(limit);
+        const int desired = std::clamp(restore ? sidebarWidth_ : sidePanelHost_->width(), 320, limit);
         bodySplitter_->setSizes({desired, std::max(1, bodySplitter_->width() - desired - bodySplitter_->handleWidth())});
     }
     bool dynamicExportAllowed() const {
@@ -4321,6 +4758,23 @@ class MainWindow : public QMainWindow {
             }
         }
         status_->setToolTip(status_->text());
+        if (cardBridge_) {
+            static const QStringList kinds{"ready", "running", "paused", "completed", "failed"};
+            auto snapshot = scene_->partStateJson().toVariantMap();
+            snapshot["statusText"] = status_->text();
+            snapshot["stateKind"] = kinds.at(static_cast<int>(state.status));
+            snapshot["speedKmh"] = state.speedMps * 3.6;
+            snapshot["timeS"] = state.timeS;
+            snapshot["distanceM"] = state.positionM;
+            snapshot["parametersEnabled"] = available.edit;
+            snapshot["draftPending"] = !session_->isDynamic() && draft_.changedCount() != 0;
+            snapshot["draftText"] = draftStatus_->text();
+            snapshot["diagnostic"] = QStringList{snapshot.value("diagnostic").toString(), notice_->text(),
+                                                 QString::fromStdString(error)}
+                                         .join('\n')
+                                         .trimmed();
+            cardBridge_->pushTelemetry(std::move(snapshot));
+        }
         notice_->setVisible(!notice_->text().isEmpty());
         if (state.roadGrade != 0) {
             QString gradeDetail = detail_->text();
@@ -4351,6 +4805,14 @@ class MainWindow : public QMainWindow {
         }
     }
     QTabWidget* sidePanel_ = nullptr;
+    QWidget* sidePanelHost_ = nullptr;
+    QStackedLayout* panelStack_ = nullptr;
+    QPushButton* cardModeToggle_ = nullptr;
+    QObject* cardLifetime_ = nullptr;
+    vehicle::desktop::CardPanelBridge* cardBridge_ = nullptr;
+    QQuickWidget* cardQuick_ = nullptr;
+    QTimer* refreshTimer_ = nullptr;
+    QString cardError_;
     QPointer<CfdJobPanel> cfdJobPanel_;
     QPointer<QDialog> cfdJobDialog_;
     QLineEdit* parameterSearch_ = nullptr;
@@ -4402,6 +4864,7 @@ class MainWindow : public QMainWindow {
 };
 
 int main(int argc, char** argv) {
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     QSurfaceFormat format;
     format.setVersion(2, 1);
     format.setProfile(QSurfaceFormat::CompatibilityProfile);
@@ -4418,9 +4881,33 @@ int main(int argc, char** argv) {
     if (app.arguments().contains("--tunnel-qa-dir") || app.arguments().contains("--tunnel-qa-case"))
         return VehicleScene::tunnelQa(app.arguments());
     try {
-        MainWindow window;
-        window.show();
         const auto arguments = app.arguments();
+        const bool classicQa = arguments.contains("--workbench-qa-dir") || arguments.contains("--ui-qa-dir") ||
+                               arguments.contains("--inspection-qa-dir") || arguments.contains("--cfd-job-qa-dir") ||
+                               arguments.contains("--cfd-field-qa-dir") || arguments.contains("--cfd-map-qa-dir") ||
+                               arguments.contains("--smoke-dir") || arguments.contains("--paired-smoke-dir") ||
+                               arguments.contains("--bench-dir") || arguments.contains("--latency-dir") || arguments.contains("--shot");
+        MainWindow window(classicQa, arguments.contains("--card-ui-fail-source"));
+        window.show();
+        const int cardQa = arguments.indexOf("--card-ui-qa-dir");
+        const int explodeQa = arguments.indexOf("--explode-qa-dir");
+        if (cardQa >= 0 || explodeQa >= 0) {
+            const int index = cardQa >= 0 ? cardQa : explodeQa;
+            const int dynamic = arguments.indexOf("--card-ui-dynamic-config");
+            if (index + 1 >= arguments.size() || arguments[index + 1].startsWith("--") ||
+                (dynamic >= 0 && (dynamic + 1 >= arguments.size() || arguments[dynamic + 1].startsWith("--")))) {
+                qCritical("Card QA requires a NEW output directory; dynamic QA requires a config path");
+                return 4;
+            }
+            try {
+                window.cardUiQa(arguments[index + 1], explodeQa >= 0, arguments.contains("--card-ui-fail-source"),
+                                dynamic >= 0 ? arguments[dynamic + 1] : QString{});
+            } catch (const std::exception& error) {
+                qCritical("Card QA: %s", error.what());
+                return 4;
+            }
+            return app.exec();
+        }
         const int workbenchQa = arguments.indexOf("--workbench-qa-dir");
         if (workbenchQa >= 0) {
             if (workbenchQa + 1 >= arguments.size())
