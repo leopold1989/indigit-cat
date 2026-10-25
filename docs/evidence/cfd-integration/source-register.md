@@ -193,3 +193,8 @@ C 包五个受引文件的哈希与 DES-036 §10 已登记的 C sources / valida
 - QA：固定解释器 D:/数字汽车/tools/.venv/Scripts/python.exe；JSON 正例 exit 0；格式坏例 exit 1；合同检查 98 项；8 个负例全部 exit 2。逐项 argv/cwd/stdout/stderr/exit 见 E/task-6/qa/qa-summary.json 与各 receipt。
 - 未运行 OpenFOAM、WSL、构建、CTest、GUI 或任何求解器；未修改冻结门、验收状态、代码或模型。
 - 检索阶段的 curl 命令（含重定向、404 与搜索探针）曾以 D:/数字汽车 为 cwd；它们只读取 D 工作树并写入 E/task-6，未写 D。发现后所有 QA、格式检查与写入命令均使用 C:/Users/94720/.codex/worktrees/cfd-evidence/数字汽车。D:/数字汽车 未被本任务写入。
+
+## 任务22追加（2026-10-25）
+
+- 本任务未做新的文献广搜；仅引用既有 REQ-040、DES-036/037/038、PRD/ACC §4、EVD-032、已复核的 cfd 契约/实现与旧 C 证据。
+- 无 G-REF/G-PROFILE/G-SOLVER/G-PORTS/G-RIGHTS 时不执行科学 run，0 samples。

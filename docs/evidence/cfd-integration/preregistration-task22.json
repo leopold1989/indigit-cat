@@ -1,0 +1,77 @@
+{
+  "schema": "cfd-scientific-preregistration-draft-1",
+  "status": "blocked_inputs",
+  "scientificExecution": "NOT-RUN",
+  "samplesExecuted": 0,
+  "solverLaunches": 0,
+  "reason": "G-PROFILE (approved quality profile/approval authority) and G-REF (independent reference/uncertainty/holdout) are absent; task19 G-PORTS joint production port and real solver are BLOCKED. This draft records the exact missing inputs and pre-registered gates/budgets only; it is not a scientific run or admission.",
+  "frozenGates": {
+    "gridLastTwoLevelsRelative": 0.02,
+    "iterationResidualAbsolute": 1e-5,
+    "iterationDropRatio": 1e-5,
+    "massImbalanceRatio": 1e-5,
+    "profileMustBeApproved": true,
+    "independentReferenceRequired": true,
+    "experimentalUncertaintyRequired": true,
+    "independentHoldoutRequired": true,
+    "scientificState": "unvalidated"
+  },
+  "budgets": {
+    "maxHoursPerRun": 4,
+    "maxWallSecondsPerBlock": 7200,
+    "maxCpuSecondsPerBlock": 1800,
+    "policy": "first bound reached stops the block; no automatic re-dispatch of a failed block"
+  },
+  "requiredInputs": [
+    {
+      "id": "G-PROFILE",
+      "description": "Approved cfd-quality-profile-1 with approval authority artifact resolving quality_profile_approval; fixture/proposed profiles are not sufficient",
+      "provider": "quality profile owner / QA approval authority",
+      "path": "not handed over (no approved profile artifact)",
+      "status": "MISSING"
+    },
+    {
+      "id": "G-REF",
+      "description": "Independent reference values, experimental uncertainty and independent holdout for the target conditions",
+      "provider": "twin-validation-pm / reference-researcher",
+      "path": "missing",
+      "status": "MISSING"
+    },
+    {
+      "id": "G-SOLVER",
+      "description": "Real solver execution and raw field/wrench evidence for the registered cases",
+      "provider": "CFD solver owner",
+      "path": "NOT-RUN (no solver run in this project phase)",
+      "status": "MISSING"
+    },
+    {
+      "id": "G-PORTS",
+      "description": "DES-038 joint production port handoff (six-component wrench/tyre load/work consumers)",
+      "provider": "DES-038 owner",
+      "path": "no formal handoff file",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "G-RIGHTS",
+      "description": "Geometry/CAD ownership and redistribution rights for any real geometry used in a scientific case",
+      "provider": "vehicle-lead / IP owner",
+      "path": "not granted",
+      "status": "MISSING"
+    }
+  ],
+  "cases": [],
+  "originalCEvidence": {
+    "sourceSha256": "62895449ce9b1a0202a7a30b104477ee4f62c12bd46dfa91a4c3523c970903fa",
+    "declaredMaxLastTwoLevels": 0.0707454,
+    "frozenFormRecompute": 0.7019875,
+    "gate": 0.02,
+    "result": "fail",
+    "reusableAsAdmission": false
+  },
+  "nonClaims": [
+    "No run was executed; zero samples are reported.",
+    "NASA text estimates cannot fill a specified condition u; they are recorded as missing, not as measured/estimated inputs for the registered case.",
+    "Fixture maps, independent probes and software CTest results are not scientific validation.",
+    "No G-REF/G-PROFILE means no mapEligible/scientific claim."
+  ]
+}
