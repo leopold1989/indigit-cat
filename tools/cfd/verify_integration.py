@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -42,6 +43,34 @@ SOFTWARE = {
                          'tools.cfd.tests.test_job.OwnershipTests.test_concurrent_claim_is_persistent_and_exclusive'],
  'live-cavity-job': ['tools.cfd.tests.test_job.JobCliTests.test_preflight_reports_valid_contract_but_real_missing_capabilities']}
 FULL_SOFTWARE = frozenset(('job-command-injection', 'job-schema1-readonly'))
+# Scenarios delivered by the Qt/field/map tasks: the handler runs the actual
+# registered CTest target in the build directory from the context. A missing
+# build directory, missing binary or failing test is never turned into a pass.
+CTEST = {
+    'qt-job-happy': r'^cfd\.qt_job$',
+    'qt-job-cancel-reopen': r'^cfd\.qt_job$',
+    'qt-job-environment-missing': r'^cfd\.qt_job$',
+    'viewer-real-fields': r'^cfd\.qt_fields$',
+    'viewer-stale-or-invalid-fields': r'^cfd\.qt_fields$',
+    'qt-map-export-replay': r'^cfd\.qt_map_replay$',
+    'qt-map-unsupported-or-stale': r'^cfd\.qt_map_replay$',
+}
+# These scenarios need the complete mechanical consumer / G-PORTS handoff and
+# real exported experiments. Their interfaces are not implemented here, so the
+# dispatcher must return nonzero blocked with zero solver samples.
+BLOCKED = frozenset((
+    'application-freeze-replay', 'application-old-schema-compat', 'application-map-tamper',
+    'application-alpha-domain-reject', 'application-domain-reject',
+    'bundle-replay-and-rights', 'bundle-no-false-completion',
+    'live-budget-or-nonconvergence', 'live-matched-body-map-physics', 'live-standard-three-grid',
+    'physics-attitude-domain-reject', 'physics-joint-convergence',
+    'physics-no-double-load-or-commit', 'physics-six-wrench-oracles',
+    'map-fixed-and-scanned-axes', 'map-missing-grid-or-geometry', 'map-unqualified-rejected',
+    'quality-stable-three-grid', 'quality-small-grid-unstable-loads', 'quality-missing-evidence',
+    'result-box-oracle', 'result-partial-surface', 'result-bad-topology-units', 'result-unsupported-format',
+    'deployed-cli-qt', 'deployed-missing-plugin-or-runtime',
+    'final-code-oracles', 'final-ideal-state', 'final-plan-compliance', 'final-real-gui',
+))
 RUN_TESTS = r"""import json,sys,unittest
 suite=unittest.TestLoader().loadTestsFromNames(sys.argv[1:]); n=suite.countTestCases()
 print('discovered_tests='+str(n),flush=True); assert n>0,'zero tests'
@@ -89,6 +118,38 @@ def run(context_path: Path, scenario: str, evidence: Path) -> int:
                           reason='Software assertions passed; live owned CFD/limits/cancel/durable seal proof still missing')
             if scenario in FULL_SOFTWARE:
                 report.update(status='passed',contractExit=0,reason='Actual software boundary scenarios and CLI assertions passed; not live CFD')
+    elif scenario in CTEST:
+        build = Path(str(context.get('BuildDir', '')))
+        ctest = str(context.get('Ctest') or '')
+        if not ctest:
+            found = shutil.which('ctest')
+            ctest = found or ''
+        if not build.is_absolute() or not build.is_dir() or not ctest:
+            report.update(status='blocked', contractExit=3,
+                          reason='Registered scenario needs an absolute BuildDir context and ctest; absent -> blocked')
+        else:
+            argv = [ctest, '--test-dir', str(build), '-R', CTEST[scenario],
+                    '--output-on-failure', '-j', '1']
+            env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+            started = time.monotonic()
+            child = subprocess.Popen(argv, cwd=source, env=env, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE)
+            out, err = child.communicate(timeout=360)
+            (evidence / 'stdout.bin').write_bytes(out)
+            (evidence / 'stderr.bin').write_bytes(err)
+            (evidence / 'process.json').write_bytes(encoded({
+                'argv': argv, 'cwd': str(source), 'pid': child.pid, 'exit': child.returncode,
+                'elapsed_s': time.monotonic() - started}))
+            report['nativeExit'] = child.returncode
+            report['testRegex'] = CTEST[scenario]
+            report['buildDir'] = str(build)
+            if child.returncode:
+                report.update(status='failed', contractExit=1,
+                              reason='Registered CTest scenario failed; no PASS')
+            else:
+                report.update(status='passed_software', contractExit=0, executedSamples=0,
+                              reason='Registered software scenario actually executed and passed; '
+                                     'no live solver samples were produced')
     else:
         report['reason']='Required interface belongs to a future task and is not implemented by task7; no tests fabricated'
     (evidence/'scenario.json').write_bytes(encoded(report))

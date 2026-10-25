@@ -1,0 +1,51 @@
+{
+  "schema": "product-is-index-draft-1",
+  "status": "draft-engineering-incomplete-scientific-unvalidated",
+  "scientificState": "unvalidated",
+  "mapEligible": false,
+  "completeMechanicalReplay": "NOT-RUN",
+  "jointSixComponentTarget": "BLOCKED (G-PORTS/DES-038)",
+  "items": [
+    {
+      "id": "IS1",
+      "title": "Frozen CFD evidence contracts",
+      "implementationRefs": ["tools/cfd/contracts.py", "tools/cfd/schemas/cfd-sixwrench-evidence-1.schema.json"],
+      "receipts": ["task-14 independent review", "task-15 final review"],
+      "softwareStatus": "passed",
+      "scientificStatus": "unvalidated"
+    },
+    {
+      "id": "IS2",
+      "title": "Quality admission and rejection",
+      "implementationRefs": ["tools/cfd/quality.py", "tools/cfd/tests/test_quality.py"],
+      "receipts": ["task-15 final review (140/140 probe)"],
+      "softwareStatus": "passed",
+      "scientificStatus": "unvalidated"
+    },
+    {
+      "id": "IS3",
+      "title": "Six-axis coverage map build/rejection",
+      "implementationRefs": ["tools/cfd/build_aeromap.py", "tools/cfd/tests/test_build_aeromap.py"],
+      "receipts": ["task-16 rereview2 confirmed (72/72 probe)"],
+      "softwareStatus": "passed_fixture_only",
+      "scientificStatus": "unvalidated"
+    },
+    {
+      "id": "IS4",
+      "title": "Qt field/map inspection, freeze and export",
+      "implementationRefs": ["src/desktop.cpp", "src/vehicle_scene.cpp", "include/vehicle/manifest.hpp"],
+      "receipts": ["task-18 confirmed", "task-20 confirmed", "cfd.qt_fields", "cfd.qt_map_replay"],
+      "softwareStatus": "passed_software",
+      "scientificStatus": "unvalidated"
+    },
+    {
+      "id": "IS5",
+      "title": "Full software regression, deployment and launch",
+      "implementationRefs": ["task-21 REPORT.md"],
+      "receipts": ["270/270 CTest", "format-check exit 0", "release windeployqt deploy (21 files)", "deployed GUI exit 0 / CLI exit 0", "Python 243 OK (3 skipped)"],
+      "softwareStatus": "passed_engineering_facts",
+      "scientificStatus": "unvalidated"
+    }
+  ],
+  "missingInputs": ["G-PROFILE", "G-REF", "G-SOLVER", "G-PORTS (DES-038, task19)", "G-RIGHTS"]
+}
