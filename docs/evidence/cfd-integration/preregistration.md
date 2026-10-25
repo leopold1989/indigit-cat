@@ -127,3 +127,12 @@
 ## 10. 解除条件
 
 按顺序取得：B1 批准 profile 与近零尺度；B2 物性/入口湍流；B3 正式 u(CL)/u(CD)；B4 匹配 Cp 或明确不使用；B5 六分量参考与 CofR；B6 独立 holdout；B9 已核实求解器；B10 完整消费端口。任一项缺失，本预登记保持 blocked，不得用“执行完成”代替。
+
+## 11. 任务22（CFD R2）：恢复运行的输入门（2026-10-25，阻塞）
+
+- 状态：**BLOCKED-INPUTS**，0 runs / 0 samples；不构成科学研究执行或准入。
+- 精确缺项：G-PROFILE（approved profile + approval 证据）、G-REF（独立参考/不确定度/holdout）、G-SOLVER（真实运行）、G-PORTS（DES-038 交接，任务19 BLOCKED）、G-RIGHTS（真实几何/CAD 权利）。
+- 预算：每 run ≤4 h，每块 wall ≤7200 s / CPU ≤1800 s，先到即停；失败块不自动重派。
+- 原 C 证据：源 SHA 62895449…03fa；declared 7.07% > 2% 门；冻结式重算 70.2% → fail，不可复用为准入。
+- NASA 文字估计不能填指定工况 u；缺就写缺。
+- 机器可读草案：docs/evidence/cfd-integration/preregistration-task22.json（json.tool 通过）；明细见 .omo/evidence/cfd-r2/r2-a001/task-22/MISSING-INPUTS.md。
