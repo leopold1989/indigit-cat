@@ -238,8 +238,8 @@ Lookup lookupStage(const StageAeroMap& m, const std::array<double, stageAxisCoun
                 throw std::domain_error("stage aeromap: query outside the declared active axis domain");
             x = std::clamp(x, lo, hi);
             out.warnings |= axis == 0 ? SpeedClamped : axis == 1 ? BetaClamped
-                             : axis == 2    ? RideHeightClamped
-                                            : AttitudeOutsideValidity;
+                                                   : axis == 2   ? RideHeightClamped
+                                                                 : AttitudeOutsideValidity;
         }
         auto upper = std::upper_bound(a.values.begin(), a.values.end(), x);
         std::size_t i = upper == a.values.begin() ? 0 : static_cast<std::size_t>(upper - a.values.begin()) - 1;

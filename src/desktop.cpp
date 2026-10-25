@@ -2603,9 +2603,7 @@ class MainWindow : public QMainWindow {
         const auto loadsPath = qEnvironmentVariable("VEHICLE_CFD_QA_LOADS");
         const bool fixture = qEnvironmentVariableIsSet("VEHICLE_CFD_QA_FIXTURE");
         QTimer::singleShot(400, this, [this, directory, fieldPath, invalidPath, loadsPath, fixture] {
-            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"},
-                               {"solverRun", false}, {"wrenchApplied", false}, {"fixture", false},
-                               {"fixtureDeclared", fixture}, {"nativeSolverLaunches", 0}};
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"solverRun", false}, {"wrenchApplied", false}, {"fixture", false}, {"fixtureDeclared", fixture}, {"nativeSolverLaunches", 0}};
             QJsonArray checks, samples, actions;
             int exitCode = 0;
             try {
@@ -2674,9 +2672,8 @@ class MainWindow : public QMainWindow {
                                            {"minimumPa", field->result.minimumPa},
                                            {"maximumPa", field->result.maximumPa},
                                            {"legendFraction", vehicle::pressure::colorFraction(
-                                                                 field->field.triangles.front().pressurePa, field->result)}});
-                actions.append(QJsonObject{{"action", "import_frozen_surface"}, {"mask", "partial_surface"},
-                                           {"appliedForce", false}});
+                                                                  field->field.triangles.front().pressurePa, field->result)}});
+                actions.append(QJsonObject{{"action", "import_frozen_surface"}, {"mask", "partial_surface"}, {"appliedForce", false}});
                 if (!loadsPath.isEmpty()) {
                     QFile loads(loadsPath);
                     check(loads.open(QIODevice::ReadOnly), "frozen load history opens");
@@ -2700,9 +2697,7 @@ class MainWindow : public QMainWindow {
                             rows.append(row);
                     }
                     check(!rows.isEmpty(), "load history sampled");
-                    samples.append(QJsonObject{{"kind", "loadHistory"}, {"path", loadsPath},
-                                               {"columns", QJsonArray::fromStringList(header)},
-                                               {"firstRow", rows.first()}, {"lastRow", rows.last()}});
+                    samples.append(QJsonObject{{"kind", "loadHistory"}, {"path", loadsPath}, {"columns", QJsonArray::fromStringList(header)}, {"firstRow", rows.first()}, {"lastRow", rows.last()}});
                     actions.append(QJsonObject{{"action", "inspect_load_history"}, {"appliedForce", false}});
                 } else {
                     report["loadHistory"] = "NOT-RUN";
@@ -2765,11 +2760,7 @@ class MainWindow : public QMainWindow {
             throw std::runtime_error("CFD map QA requires a new output directory");
         const auto mapPath = qEnvironmentVariable("VEHICLE_CFD_QA_MAP");
         QTimer::singleShot(400, this, [this, directory, mapPath] {
-            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"},
-                               {"solverRun", false}, {"wrenchApplied", false},
-                               {"completeMapReplay", "NOT-RUN"},
-                               {"reason", "G-PORTS/DES-038 handoff missing: no complete mechanical consumer"},
-                               {"nativeSolverLaunches", 0}};
+            QJsonObject report{{"passed", false}, {"scientificStatus", "unvalidated"}, {"solverRun", false}, {"wrenchApplied", false}, {"completeMapReplay", "NOT-RUN"}, {"reason", "G-PORTS/DES-038 handoff missing: no complete mechanical consumer"}, {"nativeSolverLaunches", 0}};
             QJsonArray checks, actions;
             int exitCode = 0;
             try {
@@ -2828,7 +2819,7 @@ class MainWindow : public QMainWindow {
                                             {"policy", QString::fromStdString(frozen.policy)},
                                             {"mapEligible", frozen.stageMapEligible},
                                             {"qPointBodyM", QJsonArray{frozen.qPointBodyM[0], frozen.qPointBodyM[1],
-                                                                      frozen.qPointBodyM[2]}},
+                                                                       frozen.qPointBodyM[2]}},
                                             {"axes", axes}};
                 report["record"] = recordPath;
                 check(grab().save(QDir(directory).filePath("cfd-map.png")), "map viewport capture");
