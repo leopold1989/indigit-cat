@@ -3342,9 +3342,11 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                 {3, 2, "near-body", true},
                 {3, 2, "side-repeat", false},
                 {3, 2, "reverse-wind", false},
+                {3, 2, "side-wind-left", false},
+                {3, 2, "side-wind-right", false},
             };
             QImage sideAtTwo;
-            for (int i = 0; i < 8; ++i) {
+            for (int i = 0; i < 10; ++i) {
                 const auto& shot = shots[i];
                 scene.state.timeS = shot.timeS;
                 if (shot.nearBody)
@@ -3353,6 +3355,10 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                     scene.setInspectionView(shot.view);
                 if (i == 7)
                     scene.windMps = 20;
+                if (i >= 8) {
+                    scene.windMps = -20;
+                    scene.crossWindMps = i == 8 ? 8. : -8.;
+                }
                 QApplication::processEvents();
                 const auto image = scene.grab().toImage();
                 require(!image.isNull(), "presentation grab failed");
@@ -3374,9 +3380,7 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                 if (i == 3)
                     sideAtTwo = image;
                 const bool repeatEqual = i != 6 || image == sideAtTwo;
-                if (i == 7)
-                    scene.windMps = 20;
-                QJsonObject frame{{"case", "presentation"}, {"index", i}, {"name", shot.name}, {"view", shot.view}, {"timeS", shot.timeS}, {"nearBody", shot.nearBody}, {"windMps", scene.windMps}, {"png", png}, {"glVersion", glVersion}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glVendor}, {"glRenderer", glRenderer}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"stateRestored", r.stateRestored}, {"glError", static_cast<int>(error ? error : r.glError)}};
+                QJsonObject frame{{"case", "presentation"}, {"index", i}, {"name", shot.name}, {"view", shot.view}, {"timeS", shot.timeS}, {"nearBody", shot.nearBody}, {"windMps", scene.windMps}, {"crossWindMps", scene.crossWindMps}, {"png", png}, {"glVersion", glVersion}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glVendor}, {"glRenderer", glRenderer}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"stateRestored", r.stateRestored}, {"glError", static_cast<int>(error ? error : r.glError)}};
                 if (i == 6)
                     frame["pauseRepeatEqual"] = repeatEqual;
                 require(repeatEqual, "pause/repeat changed native pixels");
@@ -4496,7 +4500,7 @@ void VehicleScene::paintGL() {
     // Flat non-map layer treats longitudinal/lateral air as separate inputs.
     // Crossflow is current-snapshot direction, not a reconstructed particle path.
     const double flowY = mappedFlow && ext ? -ext->mappedAero.relativeY : ext ? crossWindMps - ext->lateralVelocityMps
-                                                                              : 0;
+                                                                              : crossWindMps;
     const double relativeTravel = s.positionM - windMps * s.timeS;
     const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody, bodyProfile};
     const bool isolateSmoke = windTunnel && smokeOnly;
