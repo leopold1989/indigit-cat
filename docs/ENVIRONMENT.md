@@ -85,6 +85,8 @@ Set-Location V:\
 
 新前缀验证使用已有项目 Python 和只读 MinGW；不能向共享 SDK 重装。SDK 头文件/库/模块存在只证明安装状态，应用链接、qrc 和卡片行为由后续集成任务验证。启动须在首个 Quick 窗口前调用 `QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL)`；同一顶层窗口只允许一种图形 API。OpenGL 2.1 请求与实际兼容上下文版本分别记录，不能把驱动提供的更高版本写成严格 2.1 上下文验证。QML 源/导入错误可在进程内诊断并回到 Widgets；缺链接 DLL 发生在加载进程时，是部署失败，不能声称经典回退。
 
+原生卡片 QA 的条件构建契约：CTest 的 `BUILD_TESTING` 默认 `ON`，桌面目标定义 `VEHICLE_DESKTOP_NATIVE_QA=1` 并在查找 Test 组件后显式链接 `Qt6::Test`；`BUILD_TESTING=OFF` 时定义为 `0`，不查找或链接 QtTest，普通卡片与经典界面不依赖 Test，任务 7 的新 QA 命令行入口须明确诊断不可用。QtTest 来自已固定的 Qt 6.8.3 qtbase，不新增工具或版本。任务 7 接入并启用新原生 QA 后的程序以 `Qt6Test.dll` 为实际运行时依赖，由现有 `windeployqt` 按 PE 依赖自动部署；实际候选的 DLL 集合及干净目录启动须由任务 7/12 验证。任务 17 仅验证构建宏和链接注册，不将旧主窗口构建或部署 dry-run 当作新 QA 运行证明。
+
 许可边界：6.8.3 模块头文件读回 `LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`；归档中的工具、Qt GPL exception 和第三方代码保留各自许可证，再分发仍须单独核对。aqtinstall 为 MIT；不扩大原有 SDK 使用/再分发许可。
 
 来源：[Qt 6.8.3 官方包元数据](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml)、[aqt 3.3.0 archives 选项](https://aqtinstall.readthedocs.io/en/v3.3.0/cli.html)、[QQuickWidget 图形 API](https://doc.qt.io/qt-6.8/qquickwidget.html)、[Windows QML 部署](https://doc.qt.io/qt-6.8/windows-deployment.html)。
