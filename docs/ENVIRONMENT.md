@@ -41,7 +41,7 @@
 | CMake / CTest | `3.31.6` | `tools/.venv/Scripts/cmake.exe`、`ctest.exe` |
 | Ninja | pip 包 `1.11.1.3`；程序 `1.11.1.git.kitware.jobserver-1` | `tools/.venv/Scripts/ninja.exe` |
 | MinGW GCC | `13.1.0`，x86_64-posix-seh | `tools/qt/Tools/mingw1310_64/bin/g++.exe`，C++20 |
-| Qt MinGW | `6.8.3` | `tools/qt/6.8.3/mingw_64`，Core/Gui/Widgets/OpenGL/OpenGLWidgets |
+| Qt MinGW | `6.8.3` | `tools/qt/6.8.3/mingw_64`，qtbase + qtdeclarative；Core/Gui/Widgets/OpenGL/OpenGLWidgets、Qml/Quick/QuickWidgets、Controls/Templates/Layouts |
 | Qt 部署 | 同一 SDK 的 windeployqt | `tools/qt/6.8.3/mingw_64/bin/windeployqt.exe` |
 | OpenGL / QPA | Windows 图形驱动 / `qwindows.dll` | 部署后平台插件位于 `build/platforms` |
 | clang-format / clang-tidy | LLVM `23.1.3` | `tools/llvm/bin`；质量检查工具，setup 不安装 |
@@ -60,7 +60,9 @@
 .\tools\run.ps1
 ```
 
-setup 安装固定 Python 包、Qt 6.8.3 qtbase 与 MinGW 13.1.0；不安装 LLVM、Node 或可选科学 SDK。build 核对/创建 V:、CMake --fresh、编译、CTest、Qt 部署；run 打开桌面程序。
+setup 安装固定 Python 包、Qt 6.8.3 qtbase + qtdeclarative 与 MinGW 13.1.0；不安装 LLVM、Node 或可选科学 SDK。qmake 存在不再代表 SDK 完整：setup 检查模块 CMake 版本均为 6.8.3、链接 DLL、QML qmldir/plugin 和部署工具；缺失或版本不符重新安装固定的两个归档，安装后仍不完整则明确失败。build 核对/创建 V:、CMake --fresh、编译、CTest、Qt 部署；source/qml 存在时传入 `windeployqt --qmldir <source>/qml` 扫描 imports。qrc 打包不替代运行时 imports/plugins；run 打开桌面程序。
+
+日常增量构建与定向检查：
 
 ```powershell
 Set-Location V:\
@@ -71,6 +73,23 @@ Set-Location V:\
 ```
 
 预设为子进程注入 Qt/MinGW PATH 与 GCC_EXEC_PREFIX；使用 V: ASCII 路径规避中文 SDK 链接查找问题。不要裸调全局 g++/cmake/ninja。默认产物 build、科学演示 build-sci、MSVC build-msvc，相互隔离。构建中不改变 V:；停止使用后 `subst V: /D` 仅删映射。
+
+### REQ-052 固定 Quick 模块与隔离验证（2026-10-26）
+
+用途：同窗口保留 QOpenGLWidget 并嵌入 QQuickWidget 卡片；不升级 Qt、不引入 Quick 3D 或第三方 UI。固定 Python 3.12.6、aqtinstall 3.3.0、GCC 13.1.0、CMake 3.31.6、Ninja 1.11.1.3。Qt 官方包 `qt.qt6.683.win64_mingw` 版本 `6.8.3-0-202503201308` 的 qtdeclarative 归档包含 Qml/Quick/QuickWidgets、QuickControls2/QuickTemplates2/QuickLayouts 及导入依赖；实际安装集合固定为 qtbase + qtdeclarative，编译器由原有 install-tool 入口单独安装。
+
+```powershell
+.\tools\.venv\Scripts\python.exe -m aqt list-qt windows desktop --archives 6.8.3 win64_mingw
+.\tools\.venv\Scripts\python.exe -m aqt install-qt windows desktop 6.8.3 win64_mingw -O <private-empty-prefix> --archives qtbase qtdeclarative
+```
+
+新前缀验证使用已有项目 Python 和只读 MinGW；不能向共享 SDK 重装。SDK 头文件/库/模块存在只证明安装状态，应用链接、qrc 和卡片行为由后续集成任务验证。启动须在首个 Quick 窗口前调用 `QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL)`；同一顶层窗口只允许一种图形 API。OpenGL 2.1 请求与实际兼容上下文版本分别记录，不能把驱动提供的更高版本写成严格 2.1 上下文验证。QML 源/导入错误可在进程内诊断并回到 Widgets；缺链接 DLL 发生在加载进程时，是部署失败，不能声称经典回退。
+
+许可边界：6.8.3 模块头文件读回 `LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`；归档中的工具、Qt GPL exception 和第三方代码保留各自许可证，再分发仍须单独核对。aqtinstall 为 MIT；不扩大原有 SDK 使用/再分发许可。
+
+来源：[Qt 6.8.3 官方包元数据](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml)、[aqt 3.3.0 archives 选项](https://aqtinstall.readthedocs.io/en/v3.3.0/cli.html)、[QQuickWidget 图形 API](https://doc.qt.io/qt-6.8/qquickwidget.html)、[Windows QML 部署](https://doc.qt.io/qt-6.8/windows-deployment.html)。
+
+实测状态：共享 SDK 与私有空前缀均读回上述 14 个模块为 6.8.3。首次下载在镜像端截断，aqt 退出 1，保留失败原件；改用 Qt 官方列出的 `https://qt.mirror.constant.com`，相同固定两个归档全新安装退出 0。两个受控下载中断后，qmake 存在的部分 SDK 仍被拒绝；执行实际 setup 的 Qt 安装段完成修复。私有 CMake PoC 在同一窗口运行 2.1 兼容传统 GL 与 Quick OpenGL（驱动实际 4.6）；缩放/隐藏显示、坏 qrc/坏 import 的诊断回退与恢复均通过。实际 build 部署段生成 140 个文件；清除 SDK PATH 并用部署内 qt.conf 限定 imports 后完整场景两次退出 0。移走真实 QML 插件得到 Error/Widgets 回退；移走链接 DLL 得到 `0xC0000135`，未进入 main、没有回退声明。未运行整个应用构建或 CTest；仅本任务隔离验证，不继承历史结果或科学验收，未经独立复核。证据 `.omo/evidence/card-parts-capability-20261026/task-2/attempt-1/`：`identity.json`、`install-clean-exit.json`、`sdk-private.json`、`repair.json`、`gui-verified/poc.json`、`missing-linked-dll.json` 和清理回执。
 
 ### 已验证结果及缺口
 
