@@ -32,7 +32,10 @@ inline constexpr Contract dynamic{"dynamic", "exploratory-rwd-fixed-coupled-slip
                                   "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1"};
 inline constexpr const char* dynamicBackend = "cpp-shared-extended-dynamic";
 inline constexpr const char* dynamicIntegration = "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1";
-inline constexpr std::array current{legacy, legacyGrade, extended, extendedGrade, mapped, dynamic};
+inline constexpr Contract dynamicRate{"dynamic", "exploratory-rwd-fixed-coupled-slip-direct-rate-v0.1", "dynamic-rwd-slip-direct-rate-1", manifest3,
+                                      "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1;fuel=direct_rate_bilinear_v1"};
+inline constexpr const char* dynamicRateIntegration = "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1;fuel=direct_rate_bilinear_v1";
+inline constexpr std::array current{legacy, legacyGrade, extended, extendedGrade, mapped, dynamic, dynamicRate};
 
 inline void match(std::string_view field, std::string_view received, std::string_view supported) {
     if (received != supported)

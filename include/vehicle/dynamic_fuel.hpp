@@ -74,6 +74,13 @@ struct DynamicNumericalBound {
     std::array<double, 5> weightedRowSums;
     double LPerS, maxStepS, minimumAxleLoadN;
 };
+
+inline const identity::Contract& dynamicContract(const DynamicFuelConfig& c) {
+    return c.fuelModel.directRate ? identity::dynamicRate : identity::dynamic;
+}
+inline const char* dynamicIntegrationIdentity(const DynamicFuelConfig& c) {
+    return c.fuelModel.directRate ? identity::dynamicRateIntegration : identity::dynamicIntegration;
+}
 // Validates frozen compact domain; does not clamp or widen a map.
 DynamicNumericalBound validateDynamicFuel(const DynamicFuelConfig&);
 // Pure lookup of a previously validated frozen map, used by the shared policy.
@@ -94,8 +101,8 @@ struct DynamicStageAudit {
     std::array<double, 6> fifthIncrement, fourthIncrement;
 };
 struct DynamicFuelAvailable {
-    static constexpr const char* modelVersion = dynamicFuelModelVersion;
-    static constexpr const char* integrationIdentity = identity::dynamicIntegration;
+    const char* modelVersion() const { return dynamicContract(*configuration).version; }
+    const char* integrationIdentity() const { return dynamicIntegrationIdentity(*configuration); }
     static constexpr bool fixedVehicleMass = true;
     static constexpr bool chemicalEnergyClosureSupported = false;
     static constexpr fuel::ScientificValidation scientificValidation = fuel::ScientificValidation::Unvalidated;

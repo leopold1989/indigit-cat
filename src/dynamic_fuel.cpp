@@ -82,7 +82,8 @@ DynamicNumericalBound validateDynamicFuel(const DynamicFuelConfig& d) {
     require(d.transmission.wheelSpeed.capability == rwd::WheelSpeedCapability::ActualWithSlip, "ActualSlipWheelSpeedRequired");
     require(d.fuelModel.idleSpeedRadS.has_value(), "MissingIdleSpeed");
     require(d.mode == fuel::Mode::FiredCoupled || d.mode == fuel::Mode::Overrun, "FixedForwardCoupledOnly");
-    require(d.mode != fuel::Mode::FiredCoupled || d.fuelModel.bsfc.has_value(), "MissingBsfcMap");
+    require(!d.fuelModel.directRate || d.mode == fuel::Mode::FiredCoupled, "DirectRateRequiresPositiveFiredMode");
+    require(d.mode != fuel::Mode::FiredCoupled || d.fuelModel.bsfc.has_value() || d.fuelModel.directRate.has_value(), "MissingBsfcMap");
     require(d.mode != fuel::Mode::Overrun || (d.fuelModel.dfco && d.dfcoControl), "MissingDfcoRuleOrControl");
     require(d.accessory.ownership == fuel::AccessoryOwnership::ExternalCrankshaftMechanical, "MechanicalAccessoryRequired");
     finite(d.accessory.powerW);

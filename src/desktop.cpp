@@ -3359,7 +3359,9 @@ class MainWindow : public QMainWindow {
         scene_->mappedFlow = frozenExtended && frozenExtended->mappedAero.has_value();
         grade_->setEnabled(!session_->isDynamic() && state.status == RunStatus::Ready);
         warning_->setText(session_->isDynamic()
-                              ? QStringLiteral("显式合成动态后驱 / 固定挡；参数来源按原件逐组声明 assumed / estimated，端口为数值推导。unvalidated、固定质量、化学能不闭合；发动机热 / boost 不支持。中性车身非厂家 CAD，气流不是 CFD；不使用演示 AWD / 8 挡动力。")
+                              ? (session_->dynamicConfig().fuelModel.directRate
+                                     ? QStringLiteral("通用探索后驱 / 固定挡 / 直接燃油率；源图 estimated，整车与控制 assumed，完整身份和来源见账本。不是品牌整车验证；unvalidated、固定质量、化学能不闭合；发动机热 / boost 不支持。")
+                                     : QStringLiteral("显式合成动态后驱 / 固定挡；参数来源按原件逐组声明 assumed / estimated，端口为数值推导。unvalidated、固定质量、化学能不闭合；发动机热 / boost 不支持。中性车身非厂家 CAD，气流不是 CFD；不使用演示 AWD / 8 挡动力。"))
                               : demoWarning_);
         notice_->setVisible(!notice_->text().isEmpty());
         scene_->update();
@@ -3484,7 +3486,8 @@ class MainWindow : public QMainWindow {
                 const auto* f = std::get_if<vehicle::fuel::AvailableFuel>(&v.endpoint.fuel);
                 if (f)
                     fuel = QStringLiteral("available / %1  |  fuelRate %2 kg/s  |  consumed %3 kg  |  remaining %4 kg  |  initial %5 kg\nactual shaft Ps %6 W  |  rear Pr %7 W  |  generation %8  |  lastRecorded %9  |  samples %10")
-                               .arg(f->branch == vehicle::fuel::Branch::Bsfc ? "bsfc" : "explicit_dfco")
+                               .arg(f->branch == vehicle::fuel::Branch::Bsfc ? "bsfc" : f->branch == vehicle::fuel::Branch::DirectRate ? "direct_rate"
+                                                                                                                                       : "explicit_dfco")
                                .arg(f->fuelRateKgS, 0, 'g', 12)
                                .arg(v.consumedFuelKg, 0, 'g', 12)
                                .arg(v.remainingFuelKg, 0, 'g', 12)

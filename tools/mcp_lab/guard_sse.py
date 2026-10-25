@@ -153,7 +153,10 @@ class Transcript:
                 if item.get('status') not in (None, 'completed'):
                     raise LabError('isolation_failed', 'item not completed')
                 for (idx, field, part), value in self.parts.items():
-                    if idx == index and ((idx, field, part) not in self.closed_parts or
+                    closed = ((idx, field, part) in self.closed_parts or
+                              (item.get('type') == 'reasoning' and field == 'content' and
+                               (idx, field, part) in self.text_done))
+                    if idx == index and (not closed or
                             part >= len(item.get(field) or []) or item[field][part]['text'] != value):
                         raise LabError('isolation_failed', 'item text transcript mismatch')
                 self.done[index] = item
@@ -179,7 +182,9 @@ class Transcript:
             self.parts[key] = event['part']['text']
         elif kind.endswith('.delta'):
             if key not in self.parts:
-                raise LabError('isolation_failed', 'delta before part')
+                if field != 'content' or not reasoning:
+                    raise LabError('isolation_failed', 'delta before part')
+                self.parts[key] = ''
             self.parts[key] += event['delta']
         else:
             value = event['text'] if 'text' in event else event['part']['text']

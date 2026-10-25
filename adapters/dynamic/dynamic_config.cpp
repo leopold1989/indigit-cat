@@ -19,16 +19,19 @@ class Fields {
     const Json* input;
     Json output;
     std::vector<std::string> seen;
+    std::string identity_;
     const Json& get(const char* k) {
         seen.emplace_back(k);
         return input->at(k);
     }
 
   public:
-    explicit Fields(const Json* j) : input(j) {
+    explicit Fields(const Json* j, std::string identity = syntheticIdentity) : input(j), identity_(std::move(identity)) {
         if (j)
             require(j->kind == Json::Kind::Object, "expected object");
     }
+    void identity(const std::string& value) { identity_ = value; }
+    const std::string& identity() const { return identity_; }
     void field(const char* k, double& d) {
         if (input)
             d = get(k).real();
@@ -77,7 +80,7 @@ class Fields {
     }
     template <class F>
     void child(const char* k, F fn) {
-        Fields c(input ? &get(k) : nullptr);
+        Fields c(input ? &get(k) : nullptr, identity_);
         fn(c);
         auto j = c.done();
         if (!input)
@@ -133,7 +136,7 @@ void metadata(Fields& f, fuel::Metadata& m) {
     f.field("licenseStatus", m.licenseStatus);
     f.field("uncertainty", m.uncertainty);
     f.field("dataIdentity", m.dataIdentity);
-    require(m.applicableIdentity == syntheticIdentity, "source applicableIdentity mismatch");
+    require(m.applicableIdentity == f.identity(), "source applicableIdentity mismatch");
     require(m.sourceReference.find("bmw-330i-sedan-rwd-2024-us.params") == std::string::npos &&
                 m.dataIdentity.find("bmw-330i-sedan-rwd-2024-us.params") == std::string::npos,
             "real baseline source is forbidden in synthetic configuration");
@@ -152,16 +155,21 @@ void station(Fields& f, fuel::MapStation& s) {
     s = fuel::MapStation::EngineBrakeOutputBeforeExternalAccessories;
 }
 void bind(Fields& f, DynamicFuelConfig& d) {
-    f.fixed("schema", configSchema);
+    std::string schema = schemaFor(d);
+    f.field("schema", schema);
     f.field("configurationId", d.configurationId);
     f.field("applicableIdentity", d.applicableIdentity);
-    require(d.applicableIdentity == syntheticIdentity, "synthetic identity required");
+    const bool direct = schema == rateConfigSchema;
+    require(schema == configSchema || direct, "unsupported dynamic config schema");
+    require(d.applicableIdentity == (direct ? genericRateIdentity : syntheticIdentity), "schema/applicable identity mismatch");
+    f.identity(d.applicableIdentity);
     f.fixed("sourcePolicy", "Exploratory");
     d.sourcePolicy = fuel::SourcePolicy::Exploratory;
     std::string mode = d.mode == fuel::Mode::Overrun ? "Overrun" : "FiredCoupled";
     f.field("mode", mode);
     require(mode == "FiredCoupled" || mode == "Overrun", "unsupported mode");
     d.mode = mode == "Overrun" ? fuel::Mode::Overrun : fuel::Mode::FiredCoupled;
+    require(!direct || d.mode == fuel::Mode::FiredCoupled, "direct-rate config supports positive fired mode only");
     f.child("chassis", [&](Fields& a) {
         auto& c = d.chassis;
         a.child("base", [&](Fields& b) {
@@ -266,14 +274,30 @@ void bind(Fields& f, DynamicFuelConfig& d) {
         if (!m.idleSpeedRadS)
             m.idleSpeedRadS.emplace();
         a.child("idleSpeedRadS", [&](Fields& b) { scalar(b, *m.idleSpeedRadS, "rad/s"); });
-        a.optional("bsfc", m.bsfc, [](Fields& b, fuel::BsfcMap& v) {
-            b.field("speedAxisRadS", v.speedAxisRadS);
-            b.field("torqueAxisNm", v.torqueAxisNm);
-            b.field("bsfcKgJ", v.bsfcKgJ);
-            b.field("temperatureK", v.temperatureK);
-            station(b, v.station);
-            source(b, v.source, "rad/s;N*m;K;kg/J");
-        });
+        if (direct) {
+            m.bsfc.reset();
+            if (!m.directRate)
+                m.directRate.emplace();
+            a.child("directRate", [&](Fields& b) {
+                auto& v = *m.directRate;
+                b.field("speedAxisRadS", v.speedAxisRadS);
+                b.field("torqueAxisNm", v.torqueAxisNm);
+                b.field("fuelRateKgS", v.fuelRateKgS);
+                b.field("temperatureK", v.temperatureK);
+                station(b, v.station);
+                source(b, v.source, "rad/s;N*m;K;kg/s");
+            });
+        } else {
+            m.directRate.reset();
+            a.optional("bsfc", m.bsfc, [](Fields& b, fuel::BsfcMap& v) {
+                b.field("speedAxisRadS", v.speedAxisRadS);
+                b.field("torqueAxisNm", v.torqueAxisNm);
+                b.field("bsfcKgJ", v.bsfcKgJ);
+                b.field("temperatureK", v.temperatureK);
+                station(b, v.station);
+                source(b, v.source, "rad/s;N*m;K;kg/J");
+            });
+        }
         a.optional("idle", m.idle, [](Fields& b, fuel::IdleMap& v) {
             b.field("idleSpeedRadS", v.idleSpeedRadS);
             b.field("accessoryAxisW", v.accessoryAxisW);
@@ -317,7 +341,8 @@ void bind(Fields& f, DynamicFuelConfig& d) {
         source(a, n.source, "m/s;rad/s;K;s;kg;J;1");
     });
     require(d.fuelModel.dfco.has_value() == d.dfcoControl.has_value(), "DFCO/control must be paired");
-    require(d.transmission.applicableIdentity == syntheticIdentity && d.fuelModel.applicableIdentity == syntheticIdentity, "nested identity mismatch");
+    require(d.transmission.applicableIdentity == d.applicableIdentity && d.fuelModel.applicableIdentity == d.applicableIdentity, "nested identity mismatch");
+    require(!direct || (!d.fuelModel.idle && !d.fuelModel.dfco && !d.dfcoControl), "direct-rate config has no idle/DFCO capability");
 }
 } // namespace
 DynamicFuelConfig decodeConfig(const Json& j) {
@@ -338,7 +363,8 @@ Json encodeConfig(const DynamicFuelConfig& d) {
 }
 Json encodeMetadata(const fuel::Metadata& m) {
     auto copy = m;
-    Fields f(nullptr);
+    require(m.applicableIdentity == syntheticIdentity || m.applicableIdentity == genericRateIdentity, "unsupported source identity");
+    Fields f(nullptr, m.applicableIdentity);
     metadata(f, copy);
     return f.done();
 }
