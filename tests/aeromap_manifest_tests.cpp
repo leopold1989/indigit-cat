@@ -439,8 +439,7 @@ void a15() {
             }).find("typed unsupported") != std::string::npos,
             "stage AeroMap CLI is explicitly typed unsupported");
     const auto legacyStage = rejects<std::invalid_argument>([&] {
-        parseOptions({{"--aeromap", VEHICLE_STAGE_MAP}, {"--aero-policy", "exploratory"},
-                      {"--ride-height-m", "0.15"}, {"--model", "extended"}});
+        parseOptions({{"--aeromap", VEHICLE_STAGE_MAP}, {"--aero-policy", "exploratory"}, {"--ride-height-m", "0.15"}, {"--model", "extended"}});
     });
     require(legacyStage.find("aeromap import") != std::string::npos,
             "legacy aeromap reader rejects the stage schema instead of guessing");

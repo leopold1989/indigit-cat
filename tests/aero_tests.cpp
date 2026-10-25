@@ -222,8 +222,10 @@ std::string stageText(std::string_view schema = "aeromap-component-cell-2",
         out << "],\"evidence\":{\"schema\":\"cfd-sixwrench-evidence-1\",\"id\":\"ev_" << node
             << "\",\"synthetic\":" << (sourceType == "synthetic_fixture" ? "true" : "false")
             << ",\"condition\":{\"U\":20,\"beta\":" << beta << ",\"h\":0.15,\"theta\":0,\"phi\":0,\"alpha\":0},"
-               "\"artifacts\":[{\"id\":\"raw_" << node << "\",\"path\":null,\"inlineUtf8\":\"{}\",\"bytes\":2,"
-               "\"sha256\":\"" << std::string(64, 'c') << "\",\"role\":\"raw\"}]}}";
+                                                               "\"artifacts\":[{\"id\":\"raw_"
+            << node << "\",\"path\":null,\"inlineUtf8\":\"{}\",\"bytes\":2,"
+                       "\"sha256\":\""
+            << std::string(64, 'c') << "\",\"role\":\"raw\"}]}}";
     }
     out << "],\"cells\":[{\"id\":\"cell_0\",\"bounds\":{\"U\":[20,20],\"beta\":[-0.1,0.1],\"h\":[0.15,0.15],"
            "\"theta\":[0,0],\"phi\":[0,0],\"alpha\":[0,0]},\"nodeIds\":[\"node_0\",\"node_1\"]}],"
@@ -232,7 +234,8 @@ std::string stageText(std::string_view schema = "aeromap-component-cell-2",
         << "\",\"approvalRef\":null,\"reason\":\"fixture\"},\"quality\":{},\"mapEligible\":"
         << (mapEligible ? "true" : "false") << ",\"scientificState\":\"" << scientificState
         << "\",\"rights\":{\"localUse\":\"unknown\",\"redistribute\":\"unknown\"},\"artifacts\":[{\"id\":\"map\","
-           "\"path\":null,\"inlineUtf8\":\"{}\",\"bytes\":2,\"sha256\":\"" << std::string(64, 'd')
+           "\"path\":null,\"inlineUtf8\":\"{}\",\"bytes\":2,\"sha256\":\""
+        << std::string(64, 'd')
         << "\",\"role\":\"map\"}],\"consumerContract\":\"ComponentAeroStageProvider\"}";
     return out.str();
 }
