@@ -327,7 +327,7 @@ if(BUILD_TESTING)
     target_link_libraries(vehicle_aero_tests PRIVATE vehicle_aero_import)
     target_compile_definitions(vehicle_aero_tests PRIVATE
         VEHICLE_AERO_EXAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
-    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain)
+    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain stage_parse stage_reject stage_lookup)
         add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
     endforeach()
     add_executable(vehicle_aeromap_integration_tests tests/aeromap_integration_tests.cpp)
@@ -336,13 +336,15 @@ if(BUILD_TESTING)
         target_link_libraries(${target} PRIVATE vehicle_application)
         target_compile_definitions(${target} PRIVATE
             VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap"
+            VEHICLE_STAGE_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage.aeromap.json"
+            VEHICLE_STAGE_APPROVED_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-stage-approved.aeromap.json"
             VEHICLE_SIX_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
     endforeach()
     foreach(name a1_analytic a2_domain a3_ownership a4_default_preservation a5_atomicity
                  a9_zero_air a10_unsupported split_convergence applied_vs_sampled)
         add_test(NAME aeromap_integration.${name} COMMAND vehicle_aeromap_integration_tests ${name})
     endforeach()
-    foreach(name a6_replay a7_tamper a11_records a12_unvalidated)
+    foreach(name a6_replay a7_tamper a11_records a12_unvalidated a13_stage_freeze a14_stage_format_conflict a15_stage_cli_unsupported a16_stage_replay_unsupported a17_stage_approved_policy)
         add_test(NAME aeromap_manifest.${name} COMMAND vehicle_aeromap_manifest_tests ${name})
     endforeach()
     add_test(NAME cli.aeromap-a8-config COMMAND "${CMAKE_COMMAND}"
