@@ -15,6 +15,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLinearGradient>
 #include <QOpenGLFunctions_2_1>
 #include <QOpenGLExtraFunctions>
 #include <QOpenGLFramebufferObject>
@@ -1919,6 +1920,33 @@ QImage VehicleScene::thermalLegendImage() const {
 std::shared_ptr<const ImportedPressure> VehicleScene::pressureField() const {
     return pressure_;
 }
+void VehicleScene::drawSmokeLegend(QPainter& painter) const {
+    if (!windTunnel || !showAirflow)
+        return;
+    namespace ui = vehicle::desktop::tokens;
+    painter.save();
+    const int margin = ui::hudMargin;
+    const QRect box(margin, height() - 104, 252, 88);
+    painter.fillRect(box, ui::hudBackground.color());
+    painter.setPen(ui::hudText.color());
+    painter.drawText(box.adjusted(10, 4, -10, -62), Qt::AlignVCenter,
+                     QStringLiteral("示意气流（非 CFD）· 高度 z 色标"));
+    const QRect bar = box.adjusted(12, 30, -12, -24);
+    QLinearGradient gradient(bar.left(), bar.top(), bar.right(), bar.top());
+    const auto mixColor = [](QColor a, QColor b, double t) {
+        return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
+                      int(a.blue() + (b.blue() - a.blue()) * t));
+    };
+    const QColor low(61, 117, 199), mid(133, 199, 224), high(242, 199, 128);
+    for (int i = 0; i <= 8; ++i) {
+        const double t = i / 8.;
+        gradient.setColorAt(t, t < .5 ? mixColor(low, mid, t * 2.) : mixColor(mid, high, (t - .5) * 2.));
+    }
+    painter.fillRect(bar, gradient);
+    painter.setPen(ui::hudText.color());
+    painter.drawText(box.adjusted(12, 62, -12, -4), Qt::AlignVCenter, QStringLiteral("0 m                       2.5 m"));
+    painter.restore();
+}
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
     if (!showPressure || !pressure_)
         return;
@@ -2334,18 +2362,18 @@ struct VehicleScene::SmokeRenderResources {
         const char* vertexSource = R"(#version 120
 varying vec4 smokeData;
 varying float smokeDistance;
-varying float smokeHeight;
+varying float smokeWorldZ;
 void main() {
     gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;
     smokeData = gl_MultiTexCoord0;
     smokeDistance = -(gl_ModelViewMatrix * gl_Vertex).z;
-    smokeHeight = clamp((gl_Vertex.z - 0.35) / 1.5, 0.0, 1.0);
+    smokeWorldZ = gl_Vertex.z;
 }
 )";
         const char* fragmentSource = R"(#version 120
 varying vec4 smokeData;
 varying float smokeDistance;
-varying float smokeHeight;
+varying float smokeWorldZ;
 uniform sampler2D opaqueDepth;
 uniform vec4 depthViewport;
 uniform vec2 depthPlanes;
@@ -2356,9 +2384,15 @@ void main() {
     float zNdc = 2.0 * texture2D(opaqueDepth, uv).r - 1.0;
     float n = depthPlanes.x, f = depthPlanes.y;
     float sceneDistance = 2.0 * n * f / (f + n - zNdc * (f - n));
-    float depthFade = clamp((sceneDistance - smokeDistance) / 0.10, 0.0, 1.0);
-    float a = min(0.85, smokeData.z * 2.15 * mask * depthFade);
-    vec3 tint = mix(vec3(0.73, 0.89, 1.0), vec3(0.92, 0.97, 1.0), smokeHeight);
+    float behind = sceneDistance - smokeDistance;
+    if (behind < -0.01) discard;               // clearly behind the opaque body: no over-paint
+    float depthFade = clamp(behind / 0.06, 0.0, 1.0);
+    float height = clamp(smokeWorldZ / 2.5, 0.0, 1.0);
+    vec3 low = vec3(0.24, 0.46, 0.78);
+    vec3 mid = vec3(0.52, 0.78, 0.88);
+    vec3 high = vec3(0.95, 0.78, 0.50);
+    vec3 tint = height < 0.5 ? mix(low, mid, height * 2.0) : mix(mid, high, (height - 0.5) * 2.0);
+    float a = min(0.88, smokeData.z * 2.10 * mask * depthFade);
     gl_FragColor = vec4(tint * a, a);
 }
 )";
@@ -2581,7 +2615,13 @@ void main() {
         const auto opacity = [&](const auto& sample, bool puff) {
             const double wake = wakeFraction(sample, puff);
             const double row = .90 + .07 * (sample.nozzle / 9) + .025 * (sample.nozzle % 4);
-            return sample.opacity * row * (puff ? .28 + .38 * wake : 1.12 - .42 * wake);
+            return sample.opacity * row * (puff ? .55 + .45 * wake : 1.12 - .42 * wake);
+        };
+        const auto alongFade = [](std::size_t index, std::size_t count) {
+            const double t = count <= 1 ? 1. : static_cast<double>(index) / static_cast<double>(count - 1);
+            const double head = std::min(1., t / .06);
+            const double tail = .80 + .20 * (1. - t);
+            return head * tail;
         };
         const auto append = [&](Vec p, float u, float v, double alpha, bool puff) {
             vertices.push_back({static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), u, v,
@@ -2611,7 +2651,10 @@ void main() {
                 const auto& a = geometry.samples[i - 1];
                 const auto& b = geometry.samples[i];
                 const auto sa = spread(i - 1), sb = spread(i);
-                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb, opacity(a, false), opacity(b, false), false, a.stableId);
+                const auto fa = alongFade(i - 1 - ribbon.first, ribbon.count);
+                const auto fb = alongFade(i - ribbon.first, ribbon.count);
+                quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb,
+                     opacity(a, false) * fa, opacity(b, false) * fb, false, a.stableId);
             }
         }
         for (const auto& puff : geometry.puffs) {
@@ -3298,15 +3341,24 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                 {3, 4, "side-t4", false},
                 {3, 2, "near-body", true},
                 {3, 2, "side-repeat", false},
+                {3, 2, "reverse-wind", false},
+                {3, 2, "side-wind-left", false},
+                {3, 2, "side-wind-right", false},
             };
             QImage sideAtTwo;
-            for (int i = 0; i < 7; ++i) {
+            for (int i = 0; i < 10; ++i) {
                 const auto& shot = shots[i];
                 scene.state.timeS = shot.timeS;
                 if (shot.nearBody)
                     scene.setCameraState({-58, 12, 4.4});
                 else
                     scene.setInspectionView(shot.view);
+                if (i == 7)
+                    scene.windMps = 20;
+                if (i >= 8) {
+                    scene.windMps = -20;
+                    scene.crossWindMps = i == 8 ? 8. : -8.;
+                }
                 QApplication::processEvents();
                 const auto image = scene.grab().toImage();
                 require(!image.isNull(), "presentation grab failed");
@@ -3328,7 +3380,7 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                 if (i == 3)
                     sideAtTwo = image;
                 const bool repeatEqual = i != 6 || image == sideAtTwo;
-                QJsonObject frame{{"case", "presentation"}, {"index", i}, {"name", shot.name}, {"view", shot.view}, {"timeS", shot.timeS}, {"nearBody", shot.nearBody}, {"png", png}, {"glVersion", glVersion}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glVendor}, {"glRenderer", glRenderer}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"stateRestored", r.stateRestored}, {"glError", static_cast<int>(error ? error : r.glError)}};
+                QJsonObject frame{{"case", "presentation"}, {"index", i}, {"name", shot.name}, {"view", shot.view}, {"timeS", shot.timeS}, {"nearBody", shot.nearBody}, {"windMps", scene.windMps}, {"crossWindMps", scene.crossWindMps}, {"png", png}, {"glVersion", glVersion}, {"glProfile", QString::number(scene.context()->format().profile())}, {"glVendor", glVendor}, {"glRenderer", glRenderer}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"reason", r.reason}, {"depthSofteningActive", r.enhanced && r.depthValid}, {"enhancedDraws", static_cast<int>(r.enhancedDraws)}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"stateRestored", r.stateRestored}, {"glError", static_cast<int>(error ? error : r.glError)}};
                 if (i == 6)
                     frame["pauseRepeatEqual"] = repeatEqual;
                 require(repeatEqual, "pause/repeat changed native pixels");
@@ -4448,7 +4500,7 @@ void VehicleScene::paintGL() {
     // Flat non-map layer treats longitudinal/lateral air as separate inputs.
     // Crossflow is current-snapshot direction, not a reconstructed particle path.
     const double flowY = mappedFlow && ext ? -ext->mappedAero.relativeY : ext ? crossWindMps - ext->lateralVelocityMps
-                                                                              : 0;
+                                                                              : crossWindMps;
     const double relativeTravel = s.positionM - windMps * s.timeS;
     const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody, bodyProfile};
     const bool isolateSmoke = windTunnel && smokeOnly;
@@ -4779,8 +4831,10 @@ void VehicleScene::paintGL() {
             painter.drawText(r.adjusted(8, 0, -4, -r.height() + 24), Qt::AlignVCenter, electric ? QStringLiteral("共享电驱组件 / assumed") : QStringLiteral("共享动力总成 / assumed"));
             painter.restore();
         }
-        if (!(windTunnel && smokeOnly) && !explodedView)
+        if (!(windTunnel && smokeOnly) && !explodedView) {
+            drawSmokeLegend(painter);
             drawPressureLegend(painter);
+        }
         if (showCameraHelp) {
             const QString text = QStringLiteral("视口操作 / 先点击三维画面\n拖动：旋转 · 滚轮 / + / −：缩放\n1–6：预设 · 方向键：旋转 · R / Home：相机复位\nE 分解 · C 剖切 · H 热点 · M 测量 · P 功率流\nT 自动环绕 · F2 精简 HUD · F1 / 帮助：收起此说明\n相机与检查操作不改变实验；输入框内快捷键保持原用途。");
             const auto bounds = painter.fontMetrics().boundingRect(QRect(0, 0, width() - 56, 1000), Qt::TextWordWrap, text);

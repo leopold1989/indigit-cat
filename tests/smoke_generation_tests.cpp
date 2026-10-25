@@ -69,9 +69,9 @@ void inspect(const d::FlowInput& input, const d::SmokeObstacles& obstacles, cons
                 "center not on shared path with bounded downstream displacement");
         if (s.uM <= exit)
             require(s.center == base.value->center, "upstream disturbance added");
-        const double expectedOpacity = puff ? .08 * life : .16 * life * (.85 + .15 * std::cos(2 * d::pi * (s.uM - g.phase->wrappedM) / 15 + theta));
-        require(std::abs(s.opacity - expectedOpacity) < 1e-14 && s.opacity >= 0 && s.opacity <= (puff ? .08 : .16) &&
-                    (life != 0 || s.opacity == 0) && (!puff || s.opacity == .08 * life),
+        const double expectedOpacity = puff ? .12 * life * (.72 + .28 * w) : .18 * life * (.82 + .18 * std::cos(2 * d::pi * (s.uM - g.phase->wrappedM) / 15 + theta));
+        require(std::abs(s.opacity - expectedOpacity) < 1e-14 && s.opacity >= 0 && s.opacity <= (puff ? .12 : .18) &&
+                    (life != 0 || s.opacity == 0) && (!puff || s.opacity == .12 * life * (.72 + .28 * w)),
                 "fade/opacity bounds wrong");
         require(s.stableId == *d::smokeStableId(input.profile, input.internalBody,
                                                 puff ? d::SmokeKind::Puff : d::SmokeKind::Ribbon, nozzle, slot) &&

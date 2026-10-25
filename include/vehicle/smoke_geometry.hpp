@@ -514,6 +514,9 @@ inline SmokePoint smokePathPoint(const SmokePath& path, const FlowNozzle& nozzle
     return smoke_detail::pathPoint(path, nozzle, uM, flowDisplacement);
 }
 
+// DES-015 section 4: all style values are assumed display choices, not physics.
+inline constexpr std::size_t smokeMaxRibbons = 27, smokeMaxSamples = 1539, smokeMaxPuffs = 648;
+inline constexpr std::uint32_t smokeAlgorithmVersion = 1;
 inline SmokePath prepareSmokePath(const FlowInput& input, const SmokeObstacles& obstacles) {
     const auto phase = smokePhase(input);
     if (!phase.value)
@@ -593,10 +596,6 @@ inline SmokePath prepareSmokePath(const FlowInput& input, const SmokeObstacles& 
     }
     return failure;
 }
-
-// DES-015 section 4: all style values are assumed display choices, not physics.
-inline constexpr std::size_t smokeMaxRibbons = 27, smokeMaxSamples = 1539, smokeMaxPuffs = 648;
-inline constexpr std::uint32_t smokeAlgorithmVersion = 1;
 
 enum class SmokeReason { None,
                          InvalidInput,
@@ -696,7 +695,8 @@ inline std::optional<SmokeSample> sample(const FlowInput& input, const SmokePath
     if (!point.value || !life)
         return std::nullopt;
     const double halfWidth = puff ? .04 + .06 * wake : .015 + .025 * wake;
-    const double opacity = puff ? .08 * *life : .16 * *life * (.85 + .15 * std::cos(2 * pi * (uM - phase.wrappedM) / smokePeriodM + angle));
+    const double opacity = puff ? .12 * *life * (.72 + .28 * wake)
+                                : .18 * *life * (.82 + .18 * std::cos(2 * pi * (uM - phase.wrappedM) / smokePeriodM + angle));
     if (!std::isfinite(halfWidth) || !std::isfinite(opacity) || !finite(displacement))
         return std::nullopt;
     return SmokeSample{point.value->center, uM, (uM - smokeInletM) / smokePeriodM, *life, halfWidth, opacity,
