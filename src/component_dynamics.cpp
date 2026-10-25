@@ -758,4 +758,54 @@ PlanarAdvance FourWheelPlanar::advance(const PlanarState& start, AdvanceRequest 
         result.intervalIntegralsJ[i] = finite(result.finalState.y[14 + i] - start.y[14 + i], "intervalIntegralsJ", ErrorCode::NonFiniteEvaluation, ctx);
     return result;
 }
+MechanicsModel selectMechanics(std::string_view schema) {
+    if (schema == configSchema)
+        return MechanicsModel::PlanarFixed;
+    if (schema == component_suspension::configSchema)
+        return MechanicsModel::GuidedFull14;
+    throw PlanarError(ErrorCode::UnknownContract, "mechanics.schema", "explicit supported model required");
+}
+MechanicalSolver makeMechanicalSolver(MechanicsModel model, MechanicalDefinition definition) {
+    if (model == MechanicsModel::PlanarFixed && std::holds_alternative<PlanarDefinition>(definition))
+        return FourWheelPlanar(std::get<PlanarDefinition>(std::move(definition)));
+    if (model == MechanicsModel::GuidedFull14 && std::holds_alternative<component_suspension::FullDefinition>(definition))
+        return component_suspension::SevenVerticalVehicle(std::get<component_suspension::FullDefinition>(std::move(definition)));
+    throw PlanarError(ErrorCode::ConfigurationMismatch, "mechanics.definition", "selected model and definition disagree");
+}
+MechanicalSnapshot mechanicalSnapshot(const FourWheelPlanar& model, const PlanarState& state) {
+    auto stage = model.evaluate(state, "mechanical-snapshot");
+    MechanicalSnapshot s;
+    s.model = MechanicsModel::PlanarFixed;
+    s.configurationSha256 = state.configurationSha256;
+    s.initialStateSha256 = state.initialStateSha256;
+    s.timeS = state.timeS;
+    s.yawUnwrappedRad = state.y[5];
+    s.yawRateRadS = state.y[2];
+    s.totalCgPositionWorldM = {state.y[3], state.y[4], model.definition().contact->component->geometry().totalCgHeightM};
+    s.totalCgYawVelocityMps = {state.y[0], state.y[1], 0};
+    s.spinRelativeRadS = stage.spinRelativeRadS;
+    s.omegaAbsoluteRadS = stage.omegaAbsoluteRadS;
+    for (std::size_t i = 0; i < 4; ++i)
+        s.normalLoadN[i] = stage.contact.wheels[i].normalLoadN;
+    return s;
+}
+MechanicalSnapshot mechanicalSnapshot(const component_suspension::SevenVerticalVehicle& model, const component_suspension::FullState& state) {
+    auto stage = model.evaluate(state, "mechanical-snapshot");
+    MechanicalSnapshot s;
+    s.model = MechanicsModel::GuidedFull14;
+    s.configurationSha256 = state.configurationSha256;
+    s.initialStateSha256 = state.initialStateSha256;
+    s.timeS = state.timeS;
+    s.yawUnwrappedRad = state.y[2];
+    s.yawRateRadS = state.y[16];
+    s.totalCgPositionWorldM = stage.kinematics.G.positionWorldM;
+    s.totalCgYawVelocityMps = rotate(Vector3{state.y[14], state.y[15], 0}, -state.y[2]);
+    s.spinRelativeRadS = stage.spinRelativeRadS;
+    s.omegaAbsoluteRadS = stage.omegaAbsoluteRadS;
+    s.normalLoadN = stage.normalLoadN;
+    s.sprungPositionWorldM = stage.kinematics.S.positionWorldM;
+    s.rollRad = state.y[4];
+    s.pitchRad = state.y[5];
+    return s;
+}
 } // namespace vehicle::component_dynamics
