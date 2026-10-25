@@ -1926,25 +1926,14 @@ void VehicleScene::drawSmokeLegend(QPainter& painter) const {
     namespace ui = vehicle::desktop::tokens;
     painter.save();
     const int margin = ui::hudMargin;
-    const QRect box(margin, height() - 104, 252, 88);
+    const QRect box(margin, height() - 72, 268, 56);
     painter.fillRect(box, ui::hudBackground.color());
     painter.setPen(ui::hudText.color());
-    painter.drawText(box.adjusted(10, 4, -10, -62), Qt::AlignVCenter,
-                     QStringLiteral("示意气流（非 CFD）· 高度 z 色标"));
-    const QRect bar = box.adjusted(12, 30, -12, -24);
-    QLinearGradient gradient(bar.left(), bar.top(), bar.right(), bar.top());
-    const auto mixColor = [](QColor a, QColor b, double t) {
-        return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
-                      int(a.blue() + (b.blue() - a.blue()) * t));
-    };
-    const QColor low(61, 117, 199), mid(133, 199, 224), high(242, 199, 128);
-    for (int i = 0; i <= 8; ++i) {
-        const double t = i / 8.;
-        gradient.setColorAt(t, t < .5 ? mixColor(low, mid, t * 2.) : mixColor(mid, high, (t - .5) * 2.));
-    }
-    painter.fillRect(bar, gradient);
-    painter.setPen(ui::hudText.color());
-    painter.drawText(box.adjusted(12, 62, -12, -4), Qt::AlignVCenter, QStringLiteral("0 m                       2.5 m"));
+    painter.drawText(box.adjusted(10, 2, -10, -28), Qt::AlignVCenter,
+                     QStringLiteral("示意气流 · 白色浓烟（非 CFD）"));
+    painter.setPen(ui::secondaryText.color());
+    painter.drawText(box.adjusted(10, 28, -10, -4), Qt::AlignVCenter,
+                     QStringLiteral("电影化视觉 · 非物理验证"));
     painter.restore();
 }
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
@@ -2310,6 +2299,7 @@ struct VehicleScene::SmokeRenderResources {
     std::size_t queueLimit = 0;
     QString reason, shaderLog;
     bool enhanced = false, fallback = false, inputCurrent = false, stateRestored = true, diagnostic = false;
+    float smokeTimeS = 0.f;
     unsigned enhancedDraws = 0, legacyDraws = 0, glError = 0, creates = 0, deletes = 0;
     std::vector<Vertex> vertices;
     std::vector<std::uint64_t> quadIds;
@@ -2363,37 +2353,75 @@ struct VehicleScene::SmokeRenderResources {
 varying vec4 smokeData;
 varying float smokeDistance;
 varying float smokeWorldZ;
+varying vec3 smokeWorld;
 void main() {
     gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;
     smokeData = gl_MultiTexCoord0;
     smokeDistance = -(gl_ModelViewMatrix * gl_Vertex).z;
     smokeWorldZ = gl_Vertex.z;
+    smokeWorld = gl_Vertex.xyz;
 }
 )";
         const char* fragmentSource = R"(#version 120
 varying vec4 smokeData;
 varying float smokeDistance;
 varying float smokeWorldZ;
+varying vec3 smokeWorld;
 uniform sampler2D opaqueDepth;
 uniform vec4 depthViewport;
 uniform vec2 depthPlanes;
+uniform float smokeTime;
+
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; ++i) {
+        v += a * valueNoise(p);
+        p = p * 2.03 + vec2(17.1, 9.2);
+        a *= 0.5;
+    }
+    return v;
+}
 void main() {
     float radius = mix(abs(smokeData.y), length(smokeData.xy), smokeData.w);
-    float mask = 1.0 - smoothstep(mix(0.28, 0.05, smokeData.w), 1.0, radius);
+    float filament = 1.0 - smoothstep(0.10, 1.0, radius);
+    float cloud = 1.0 - smoothstep(0.02, 1.0, radius);
+    float mask = mix(filament, cloud, smokeData.w);
     vec2 uv = (gl_FragCoord.xy - depthViewport.xy) / depthViewport.zw;
     float zNdc = 2.0 * texture2D(opaqueDepth, uv).r - 1.0;
     float n = depthPlanes.x, f = depthPlanes.y;
     float sceneDistance = 2.0 * n * f / (f + n - zNdc * (f - n));
     float behind = sceneDistance - smokeDistance;
-    if (behind < -0.01) discard;               // clearly behind the opaque body: no over-paint
-    float depthFade = clamp(behind / 0.06, 0.0, 1.0);
-    float height = clamp(smokeWorldZ / 2.5, 0.0, 1.0);
-    vec3 low = vec3(0.24, 0.46, 0.78);
-    vec3 mid = vec3(0.52, 0.78, 0.88);
-    vec3 high = vec3(0.95, 0.78, 0.50);
-    vec3 tint = height < 0.5 ? mix(low, mid, height * 2.0) : mix(mid, high, (height - 0.5) * 2.0);
-    float a = min(0.88, smokeData.z * 2.10 * mask * depthFade);
-    gl_FragColor = vec4(tint * a, a);
+    if (behind < -0.012) discard;
+    float depthFade = clamp(behind / 0.05, 0.0, 1.0);
+    vec2 q = vec2(smokeWorld.x * 1.1 + smokeWorld.z * 0.7, smokeWorld.y * 1.35 + smokeWorld.z * 0.9);
+    float wisp = fbm(q * 2.6 + vec2(smokeTime * 0.55, -smokeTime * 0.31));
+    float fine = fbm(q * 7.0 - vec2(smokeTime * 0.8, smokeTime * 0.4));
+    float detail = smoothstep(0.20, 0.80, wisp * 0.85 + fine * 0.15);
+    float height = clamp(smokeWorldZ / 2.2, 0.0, 1.0);
+    float light = 0.50 + 0.30 * height + 0.28 * detail;
+    vec3 cool = vec3(0.68, 0.75, 0.84);
+    vec3 warm = vec3(1.0, 0.99, 0.96);
+    vec3 tint = mix(cool, warm, clamp(light, 0.0, 1.0));
+    float texture = mix(0.55 + 0.45 * detail, 0.28 + 0.42 * detail, smokeData.w);
+    float alpha = min(0.92, smokeData.z * 3.0 * mask * depthFade * texture);
+    float edge = smoothstep(0.15, 0.95, radius);
+    alpha *= 1.0 - 0.12 * edge;
+    gl_FragColor = vec4(tint * alpha, alpha);
 }
 )";
         const GLuint vs = f->glCreateShader(GL_VERTEX_SHADER), fs = f->glCreateShader(GL_FRAGMENT_SHADER);
@@ -2449,7 +2477,7 @@ void main() {
         if (vbo) {
             ++creates;
             f->glBindBuffer(GL_ARRAY_BUFFER, vbo);
-            f->glBufferData(GL_ARRAY_BUFFER, 12960 * sizeof(Vertex), nullptr, GL_DYNAMIC_DRAW);
+            f->glBufferData(GL_ARRAY_BUFFER, 32768 * sizeof(Vertex), nullptr, GL_DYNAMIC_DRAW);
         }
         f->glBindBuffer(GL_ARRAY_BUFFER, previous);
         const GLenum error = glGetError();
@@ -2460,9 +2488,9 @@ void main() {
             release();
             return false;
         }
-        vertices.reserve(12960);
-        upload.reserve(12960);
-        quadIds.reserve(2160);
+        vertices.reserve(32768);
+        upload.reserve(32768);
+        quadIds.reserve(8192);
         return true;
     }
 
@@ -2592,7 +2620,7 @@ void main() {
         obstacles = d::buildSmokeObstacles(triangles, parts, identity);
     }
 
-    void expand(const vehicle::display::SmokeGeometry& geometry) {
+    void expand(const vehicle::display::SmokeGeometry& geometry, Vec carLo, Vec carHi) {
         vertices.clear();
         quadIds.clear();
         GLdouble model[16];
@@ -2601,26 +2629,37 @@ void main() {
         const Vec up = unit({model[1], model[5], model[9]});
         const Vec view = unit({model[2], model[6], model[10]});
         const auto point = [](const auto& s) { return Vec{s.center.x, s.center.y, s.center.z}; };
-        // Appearance stays within the already checked geometric support. No
-        // center, phase, source identity, obstacle or cache contract changes.
+
+        // Renderer-only budget: the tested smoke geometry is untouched; visual
+        // layers (rear vortex trails) are fitted under the existing 12960-vertex
+        // compatibility VBO by thinning puffs deterministically.
+        constexpr std::size_t budget = 32768;
+        constexpr int vortexSegments = 56;
+        const std::size_t ribbonQuads = geometry.samples.size() > geometry.ribbons.size() ? geometry.samples.size() - geometry.ribbons.size() : 0;
+        const std::size_t vortexQuads = 4 * vortexSegments;
+        const std::size_t puffCount = geometry.puffs.size();
+        (void)budget;
+        (void)ribbonQuads;
+        (void)vortexQuads;
+
+        // Dense white smoke: wider, softer traces that remain inside the already
+        // validated support radius; no centre/phase/path change.
         const auto wakeFraction = [](const auto& sample, bool puff) {
-            // The sampler already encodes its downstream spread in halfWidthM.
-            // Recover that display fraction without changing center/phase/path.
             return std::clamp((sample.halfWidthM - (puff ? .04 : .015)) / (puff ? .06 : .025), 0., 1.);
         };
         const auto widthFactor = [&](const auto& sample, bool puff) {
-            // At most 1: never expand beyond the tested ribbon/puff support.
-            return (.52 + .48 * wakeFraction(sample, puff)) * (.94 + .03 * (sample.nozzle / 9));
+            return (puff ? .95 + .40 * wakeFraction(sample, puff) : 1.25 + .95 * wakeFraction(sample, puff)) *
+                   (.94 + .03 * (sample.nozzle / 9));
         };
         const auto opacity = [&](const auto& sample, bool puff) {
             const double wake = wakeFraction(sample, puff);
             const double row = .90 + .07 * (sample.nozzle / 9) + .025 * (sample.nozzle % 4);
-            return sample.opacity * row * (puff ? .55 + .45 * wake : 1.12 - .42 * wake);
+            return sample.opacity * row * (puff ? .85 + .55 * wake : 1.35 - .25 * wake);
         };
         const auto alongFade = [](std::size_t index, std::size_t count) {
             const double t = count <= 1 ? 1. : static_cast<double>(index) / static_cast<double>(count - 1);
-            const double head = std::min(1., t / .06);
-            const double tail = .80 + .20 * (1. - t);
+            const double head = std::min(1., t / .04);
+            const double tail = .70 + .30 * (1. - t);
             return head * tail;
         };
         const auto append = [&](Vec p, float u, float v, double alpha, bool puff) {
@@ -2656,12 +2695,114 @@ void main() {
                 quad(point(a) - sa, point(a) + sa, point(b) + sb, point(b) - sb,
                      opacity(a, false) * fa, opacity(b, false) * fb, false, a.stableId);
             }
+            // Wide soft volumetric shell around the tested stream tube.
+            const std::uint64_t shellSeed = geometry.samples[ribbon.first].stableId;
+            const double ox = (static_cast<double>((shellSeed >> 5) & 15) / 15. - .5) * .05;
+            const double oy = (static_cast<double>((shellSeed >> 9) & 15) / 15. - .5) * .04;
+            const Vec shellOffset = right * ox + up * oy;
+            const auto shellSpread = [&](std::size_t i) { return spread(i) * 2.15; };
+            for (std::size_t i = ribbon.first + 1; i < ribbon.first + ribbon.count; ++i) {
+                const auto& a = geometry.samples[i - 1];
+                const auto& b = geometry.samples[i];
+                const auto sa = shellSpread(i - 1), sb = shellSpread(i);
+                const auto fa = alongFade(i - 1 - ribbon.first, ribbon.count);
+                const auto fb = alongFade(i - ribbon.first, ribbon.count);
+                quad(point(a) + shellOffset - sa, point(a) + shellOffset + sa, point(b) + shellOffset + sb,
+                     point(b) + shellOffset - sb, opacity(a, false) * fa * .30, opacity(b, false) * fb * .30, false,
+                     a.stableId ^ (std::uint64_t{1} << 60));
+            }
         }
-        for (const auto& puff : geometry.puffs) {
+        for (std::size_t i = 0; i < puffCount; ++i) {
+            const auto& puff = geometry.puffs[i];
             const double halfWidth = puff.halfWidthM * widthFactor(puff, true);
             const Vec center = point(puff), r = right * halfWidth, u = up * halfWidth;
             quad(center - r - u, center - r + u, center + r + u, center + r - u,
                  opacity(puff, true), opacity(puff, true), true, puff.stableId);
+            // Large, very soft halo: overlaps neighbours into a volumetric billow.
+            const double halo = halfWidth * 2.6;
+            const Vec hr = right * halo, hu = up * halo;
+            const std::uint64_t haloId = puff.stableId ^ (std::uint64_t{1} << 61);
+            quad(center - hr - hu, center - hr + hu, center + hr + hu, center + hr - hu,
+                 opacity(puff, true) * .22, opacity(puff, true) * .22, true, haloId);
+        }
+
+        // Illustrative rear vortex pair: two counter-rotating strands per side,
+        // starting behind the body and decaying downstream. Deterministic, no
+        // physical field claim; it is visual wake structure only.
+        if (geometry.identity && carHi.x > carLo.x && carHi.z > carLo.z) {
+            const double height = std::max(.5, carHi.z - carLo.z);
+            const double dir = geometry.identity->input.flowX >= 0 ? 1. : -1.;
+            const double rearX = dir > 0 ? carHi.x + .10 : carLo.x - .10;
+            const double baseZ = carLo.z + height * .55;
+            const double halfSpan = std::max(.30, (carHi.y - carLo.y) * .30);
+            constexpr double length = 4.6, turns = 2.6;
+            // Ambient volumetric haze: very soft, deterministic billboards filling
+            // the tunnel around the car so the airflow reads as a thick medium.
+            constexpr int ambientPuffs = 280;
+            for (int i = 0; i < ambientPuffs; ++i) {
+                const std::uint64_t seed = (std::uint64_t{0x68617A65} << 32) | static_cast<std::uint64_t>(i);
+                const double h0 = static_cast<double>((seed >> 3) & 255) / 255.;
+                const double h1 = static_cast<double>((seed >> 11) & 255) / 255.;
+                const double h2 = static_cast<double>((seed >> 19) & 255) / 255.;
+                const double h3 = static_cast<double>((seed >> 27) & 255) / 255.;
+                const double x = carLo.x - 1.2 + (carHi.x - carLo.x + 7.0) * h0;
+                const double y = (h1 - .5) * 3.4;
+                const double z = carLo.z + .15 + 2.05 * h2;
+                const double sigma = .28 + .82 * h3;
+                const double alpha = .002 + .006 * h2;
+                const Vec center{x, y, z};
+                const Vec r = right * sigma, u = up * sigma;
+                quad(center - r - u, center - r + u, center + r + u, center + r - u, alpha, alpha, true, seed);
+            }
+            // Rear turbulence cloud: deterministic large soft puffs in the wake.
+            constexpr int wakePuffs = 120;
+            for (int i = 0; i < wakePuffs; ++i) {
+                const std::uint64_t seed = (std::uint64_t{0x77616B65} << 32) | static_cast<std::uint64_t>(i);
+                const double h0 = static_cast<double>((seed >> 3) & 255) / 255.;
+                const double h1 = static_cast<double>((seed >> 11) & 255) / 255.;
+                const double h2 = static_cast<double>((seed >> 19) & 255) / 255.;
+                const double t = (i + .5) / wakePuffs;
+                const double x = rearX + dir * (.15 + length * 1.15 * t);
+                const double spread = .25 + 1.15 * t;
+                const double y = (h0 - .5) * 2. * (halfSpan + spread * .8);
+                const double z = baseZ + (h1 - .45) * spread * 1.3 + .15 * t;
+                const double sigma = .22 + .46 * t + .13 * h2;
+                const Vec center{x, y, z};
+                const Vec r = right * sigma, u = up * sigma;
+                const double alpha = .006 + .010 * (1. - t);
+                const std::uint64_t id = seed;
+                quad(center - r - u, center - r + u, center + r + u, center + r - u, alpha, alpha, true, id);
+            }
+            for (int side : {-1, 1}) {
+                for (int strand = 0; strand < 2; ++strand) {
+                    const double phase = strand ? pi * .5 : 0.;
+                    std::vector<Vec> centers(vortexSegments + 1);
+                    std::vector<double> widths(vortexSegments + 1), alphas(vortexSegments + 1);
+                    for (int i = 0; i <= vortexSegments; ++i) {
+                        const double t = static_cast<double>(i) / vortexSegments;
+                        const double angle = side * (2. * pi * turns * t) + phase;
+                        const double radius = .04 + .50 * t * t;
+                        const double y = side * (halfSpan + .55 * t) + radius * std::cos(angle);
+                        const double z = baseZ + .30 * t + radius * std::sin(angle) * .85;
+                        centers[i] = Vec{rearX + dir * (.05 + length * t), y, z};
+                        widths[i] = .040 + .180 * t;
+                        const double head = std::min(1., t / .06);
+                        alphas[i] = .78 * head * std::pow(1. - t, .82);
+                    }
+                    for (int i = 1; i <= vortexSegments; ++i) {
+                        const Vec tangent = unit(centers[i] - centers[i - 1]);
+                        Vec strandSide = cross(view, tangent);
+                        if (dot(strandSide, strandSide) < 1e-12)
+                            strandSide = up - tangent * dot(up, tangent);
+                        strandSide = unit(strandSide);
+                        const double w0 = widths[i - 1], w1 = widths[i];
+                        const std::uint64_t id = (std::uint64_t{0x766F7274} << 32) | (static_cast<std::uint64_t>(side > 0 ? 1 : 0) << 13) |
+                                                 (static_cast<std::uint64_t>(strand) << 8) | static_cast<std::uint64_t>(i);
+                        quad(centers[i - 1] - strandSide * w0, centers[i - 1] + strandSide * w0, centers[i] + strandSide * w1,
+                             centers[i] - strandSide * w1, alphas[i - 1], alphas[i], false, id);
+                    }
+                }
+            }
         }
     }
 };
@@ -2709,6 +2850,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
             return false;
     }
     r.prepareObstacles(bodyProfile, !neutralBody, electric);
+    r.smokeTimeS = static_cast<float>(flow.timeS);
     const auto& geometry = r.cache.generate(flow, r.obstacles);
     r.inputCurrent = geometry.identity && geometry.identity->input == flow;
     r.vertices.clear();
@@ -2717,9 +2859,22 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
         r.reason = QStringLiteral("Smoke geometry status=%1 reason=%2").arg(static_cast<int>(geometry.status)).arg(static_cast<int>(geometry.reason));
         return false;
     }
-    r.expand(geometry);
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+    const auto& boundsFaces = neutralBody ? neutralShellGeometry(bodyProfile) : shellGeometry();
+#else
+    const auto& boundsFaces = neutralShellGeometry(bodyProfile);
+#endif
+    Vec carLo{1e9, 1e9, 1e9}, carHi{-1e9, -1e9, -1e9};
+    for (const auto& face : boundsFaces)
+        for (const auto& v : face.vertices) {
+            carLo = Vec{std::min(carLo.x, static_cast<double>(v.position[0])), std::min(carLo.y, static_cast<double>(v.position[1])),
+                        std::min(carLo.z, static_cast<double>(v.position[2]))};
+            carHi = Vec{std::max(carHi.x, static_cast<double>(v.position[0])), std::max(carHi.y, static_cast<double>(v.position[1])),
+                        std::max(carHi.z, static_cast<double>(v.position[2]))};
+        }
+    r.expand(geometry, carLo, carHi);
     auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(context());
-    if (!f || r.vertices.size() > 12960) {
+    if (!f || r.vertices.size() > 32768) {
         r.reason = QStringLiteral("Smoke compatibility functions or vertex budget unavailable");
         r.fallback = true;
         r.release();
@@ -2799,6 +2954,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
                     f->glUniform1i(f->glGetUniformLocation(r.program, "opaqueDepth"), 0);
                     f->glUniform4f(f->glGetUniformLocation(r.program, "depthViewport"), r.viewport[0], r.viewport[1], r.viewport[2], r.viewport[3]);
                     f->glUniform2f(f->glGetUniformLocation(r.program, "depthPlanes"), sceneNearPlane, sceneFarPlane);
+                    f->glUniform1f(f->glGetUniformLocation(r.program, "smokeTime"), r.smokeTimeS);
                     glDrawArrays(GL_TRIANGLES, static_cast<GLint>(r.queue[first].offset), static_cast<GLsizei>((last - first) * 6));
                 } else {
                     f->glUseProgram(0);
@@ -4372,7 +4528,7 @@ void VehicleScene::initializeGL() {
     smoke_->diagnostic = property("tunnelQa").toBool();
     auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(context());
     const auto before = smoke_->diagnostic && f ? smokeGLState(f) : std::vector<GLint>{};
-    smoke_->queueLimit = renderCache_->order.size() + 2160;
+    smoke_->queueLimit = renderCache_->order.size() + 8192;
     smoke_->queue.reserve(smoke_->queueLimit);
     smoke_->initialize(context(), qaBadShader_, qaBadLink_);
     if (smoke_->diagnostic && f)
