@@ -1,0 +1,18 @@
+{
+    "command":  [
+                    "rtk",
+                    "V:/tools/.venv/Scripts/cmake.exe",
+                    "-S",
+                    "Y:/.omo/q3",
+                    "-B",
+                    "Y:/.omo/q3/build",
+                    "-G",
+                    "Ninja",
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_CXX_COMPILER=V:/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+                    "-DCMAKE_MAKE_PROGRAM=V:/tools/.venv/Scripts/ninja.exe",
+                    "-DCMAKE_PREFIX_PATH=V:/tools/qt/6.8.3/mingw_64",
+                    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+                ],
+    "exitCode":  0
+}

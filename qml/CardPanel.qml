@@ -83,6 +83,7 @@ Rectangle {
                 }
                 TextEdit {
                     id: diagnostic
+                    objectName: "runDiagnostic"
                     width: parent.width; height: contentHeight
                     visible: text.length > 0
                     text: panel.ui.diagnostic || ""; textFormat: TextEdit.PlainText
@@ -104,7 +105,7 @@ Rectangle {
                         label: modelData.label; unit: modelData.unit; decimals: modelData.digits
                         value: typeof panel.ui[modelData.field] === "number" ? panel.ui[modelData.field] : NaN
                         minimum: range ? range.minimum : NaN; maximum: range ? range.maximum : NaN; step: range ? range.step : NaN
-                        enabled: panel.ui.parametersEnabled === true; motionEnabled: panel.motionEnabled
+                        enabled: panel.ui.numberEnabled && panel.ui.numberEnabled[modelData.key] === true; motionEnabled: panel.motionEnabled
                         onValueEdited: function(v) { panel.bridge.number(modelData.key, v) }
                     }
                 }
@@ -123,10 +124,11 @@ Rectangle {
                         required property var modelData
                         width: parent.width; objectName: "flag" + modelData.name; text: modelData.label
                         checked: panel.ui[modelData.field] === true; motionEnabled: panel.motionEnabled
+                        enabled: panel.ui.flagEnabled && panel.ui.flagEnabled[modelData.key] === true
                         onToggleRequested: function(nextChecked) { panel.bridge.flag(modelData.key, nextChecked) }
                     }
                 }
-                TinySlider { width: parent.width; objectName: "density"; label: "流线密度"; value: typeof panel.ui.density === "number" ? panel.ui.density : NaN; minimum: 1; maximum: 3; step: 1; decimals: 0; motionEnabled: panel.motionEnabled; onValueEdited: function(v) { panel.bridge.number("density", v) } }
+                TinySlider { width: parent.width; objectName: "density"; label: "流线密度"; enabled: panel.ui.numberEnabled && panel.ui.numberEnabled.density === true; value: typeof panel.ui.density === "number" ? panel.ui.density : NaN; minimum: 1; maximum: 3; step: 1; decimals: 0; motionEnabled: panel.motionEnabled; onValueEdited: function(v) { panel.bridge.number("density", v) } }
             }
             Card {
                 width: parent.width; objectName: "telemetryCard"; title: "实时遥测"; caption: "TELEMETRY"; motionEnabled: panel.motionEnabled

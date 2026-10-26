@@ -6,6 +6,7 @@
 #include <cmath>
 #include <utility>
 #include <tuple>
+#include <stdexcept>
 
 namespace vehicle::desktop {
 namespace {
@@ -63,9 +64,11 @@ bool validPartPayload(const QString& action, const QString& id, const QVariantMa
 
 CardPanelBridge::CardPanelBridge(Bindings bindings, QObject* parent)
     : QObject(parent), bindings_(std::move(bindings)) {
-    Q_ASSERT(guiThread());
+    if (!guiThread())
+        throw std::logic_error("CardPanelBridge must be constructed on the GUI thread");
     if (bindings_.host) {
-        Q_ASSERT(bindings_.host->thread() == thread());
+        if (bindings_.host->thread() != thread())
+            throw std::logic_error("CardPanelBridge host must belong to the GUI thread");
         connect(bindings_.host, &QObject::destroyed, this, [this] {
             bindings_ = {};
             refresh();
@@ -93,22 +96,29 @@ void CardPanelBridge::refresh(bool historyChanged) {
         next[QString(key) + "Enabled"] = bindings_.host && button && button->isEnabled();
         next[QString(key) + "Text"] = button ? button->text() : QString{};
     }
-    QVariantMap ranges;
+    QVariantMap ranges, numberEnabled, flagEnabled;
     for (const auto& [action, key, editor] : {
              std::tuple{"wind", "windMps", bindings_.wind}, {"crosswind", "crossWindMps", bindings_.crosswind}, {"mass", "massKg", bindings_.mass}, {"throttle", "throttle", bindings_.throttle}, {"brake", "brake", bindings_.brake}, {"grade", "gradePercent", bindings_.grade}}) {
         next.remove(key);
+        numberEnabled[action] = bindings_.host && editor && editor->isEnabled() && snapshot_.value("parametersEnabled").toBool();
         if (editor) {
             next[key] = editor->value();
             ranges[action] = QVariantMap{{"minimum", editor->minimum()}, {"maximum", editor->maximum()}, {"step", editor->singleStep()}};
         }
     }
     next["numberRanges"] = ranges;
+    numberEnabled["density"] = bindings_.host && bindings_.density && bindings_.density->isEnabled() && bindings_.density->count() >= 3;
+    next["numberEnabled"] = numberEnabled;
     next.remove("density");
     if (bindings_.density && bindings_.density->currentIndex() >= 0)
         next["density"] = bindings_.density->currentIndex() + 1;
     next["windTunnel"] = bindings_.tunnel && bindings_.tunnel->currentIndex() == 1;
+    flagEnabled["tunnel"] = bindings_.host && bindings_.tunnel && bindings_.tunnel->isEnabled() && bindings_.tunnel->count() >= 2;
     for (const auto& [key, control] : {std::pair{"showAirflow", bindings_.airflow}, {"smokeOnly", bindings_.smokeOnly}, {"showStructure", bindings_.structure}, {"showThermal", bindings_.thermal}})
         next[key] = control && control->isChecked();
+    for (const auto& [key, control] : {std::pair{"airflow", bindings_.airflow}, {"smokeOnly", bindings_.smokeOnly}, {"structure", bindings_.structure}, {"thermal", bindings_.thermal}})
+        flagEnabled[key] = bindings_.host && control && control->isEnabled() && control->isCheckable();
+    next["flagEnabled"] = flagEnabled;
     next["parametersEnabled"] = bindings_.host && snapshot_.value("parametersEnabled").toBool();
     if (!diagnostic_.isEmpty()) {
         const auto hostDiagnostic = snapshot_.value("diagnostic").toString();
