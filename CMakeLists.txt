@@ -57,7 +57,7 @@ if(MINGW)
     target_link_options(vehicle_cli PRIVATE -municode)
 endif()
 if(VEHICLE_DESKTOP)
-    find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
+    find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
     find_package(OpenGL REQUIRED)
     # Optional CFD presentation adapter: no Python or solver needed to build it.
     add_library(vehicle_cfd_job_client src/cfd_job_client.cpp src/cfd_job_client.hpp)
@@ -68,7 +68,7 @@ if(VEHICLE_DESKTOP)
     set_target_properties(vehicle_card_panel_bridge PROPERTIES AUTOMOC ON)
     target_include_directories(vehicle_card_panel_bridge PUBLIC src)
     target_link_libraries(vehicle_card_panel_bridge PUBLIC Qt6::Widgets)
-    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
+    add_executable(vehicle_desktop WIN32 src/desktop.cpp src/card_panel_host.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
     target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
     qt_add_resources(vehicle_desktop vehicle_card_panel
         PREFIX "/"
@@ -140,7 +140,7 @@ if(VEHICLE_DESKTOP)
         if(VEHICLE_WINDEPLOYQT_EXE)
             set(VEHICLE_DEPLOY_CODE [[
                 execute_process(
-                    COMMAND "@VEHICLE_WINDEPLOYQT_EXE@" --compiler-runtime --no-translations
+                    COMMAND "@VEHICLE_WINDEPLOYQT_EXE@" --compiler-runtime --no-translations --qmldir "@CMAKE_CURRENT_SOURCE_DIR@/qml"
                         "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/bin/$<TARGET_FILE_NAME:vehicle_desktop>"
                     RESULT_VARIABLE deploy_result)
                 if(NOT "${deploy_result}" STREQUAL "0")
@@ -483,8 +483,57 @@ if(BUILD_TESTING)
         else()
             set_tests_properties(desktop.workbench PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         endif()
-        find_package(Qt6 ${VEHICLE_QT_MIN_VERSION} REQUIRED COMPONENTS Test)
+        find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Test)
         target_link_libraries(vehicle_desktop PRIVATE Qt6::Test)
+        target_compile_definitions(vehicle_desktop PRIVATE
+            VEHICLE_CARD_QA_DYNAMIC_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/dynamic-d1.json")
+        add_executable(vehicle_card_ui_native_tests tests/card_ui_native_tests.cpp src/card_panel_host.cpp)
+        set_target_properties(vehicle_card_ui_native_tests PROPERTIES AUTOMOC ON)
+        target_include_directories(vehicle_card_ui_native_tests PRIVATE src)
+        target_link_libraries(vehicle_card_ui_native_tests PRIVATE Qt6::Core Qt6::Test)
+        add_test(NAME desktop.card_ui_cli COMMAND vehicle_card_ui_native_tests)
+        set_tests_properties(desktop.card_ui_cli PROPERTIES LABELS "qt-core;qa-contract" TIMEOUT 30)
+        foreach(mode cards fallback dpi125 dpi150)
+            set(scale 1)
+            set(qa_mode cards)
+            set(suffix "")
+            if(mode STREQUAL fallback)
+                set(qa_mode fallback)
+                set(suffix _fallback)
+            elseif(mode STREQUAL dpi125)
+                set(scale 1.25)
+                set(suffix _dpi125)
+            elseif(mode STREQUAL dpi150)
+                set(scale 1.5)
+                set(suffix _dpi150)
+            endif()
+            add_test(NAME desktop.card_ui${suffix} COMMAND "${CMAKE_COMMAND}"
+                "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+                "-DDYNAMIC_CONFIG=${CMAKE_CURRENT_SOURCE_DIR}/tests/data/dynamic-d1.json"
+                "-DMODE=${qa_mode}" "-DSCALE=${scale}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_card_ui_test.cmake")
+        endforeach()
+        add_test(NAME desktop.explode_parts COMMAND "${CMAKE_COMMAND}"
+            "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_explode_test.cmake")
+        set(card_native_tests desktop.card_ui desktop.card_ui_fallback desktop.card_ui_dpi125 desktop.card_ui_dpi150 desktop.explode_parts)
+        add_executable(vehicle_display_part_scene_tests tests/display_part_scene_tests.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
+        target_include_directories(vehicle_display_part_scene_tests PRIVATE src)
+        target_link_libraries(vehicle_display_part_scene_tests PRIVATE vehicle_application Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test OpenGL::GL)
+        target_compile_definitions(vehicle_display_part_scene_tests PRIVATE VEHICLE_INTERNAL_ORIGINAL_BODY=$<BOOL:${VEHICLE_INTERNAL_ORIGINAL_BODY}>)
+        if(MSVC)
+            target_compile_options(vehicle_display_part_scene_tests PRIVATE /utf-8)
+        endif()
+        add_test(NAME scene.display_part_scene COMMAND "${CMAKE_COMMAND}"
+            "-DSCENE_TEST=$<TARGET_FILE:vehicle_display_part_scene_tests>" "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/display_part_scene_test.cmake")
+        list(APPEND card_native_tests scene.display_part_scene)
+        set_tests_properties(${card_native_tests} PROPERTIES LABELS "native-qt;req052" TIMEOUT 180 RUN_SERIAL TRUE)
+        if(WIN32)
+            set_tests_properties(${card_native_tests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+        else()
+            set_tests_properties(${card_native_tests} PROPERTIES DISABLED TRUE)
+        endif()
         add_executable(vehicle_card_panel_bridge_tests tests/card_panel_bridge_tests.cpp)
         set_target_properties(vehicle_card_panel_bridge_tests PROPERTIES AUTOMOC ON)
         target_include_directories(vehicle_card_panel_bridge_tests PRIVATE include)
