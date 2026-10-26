@@ -500,11 +500,21 @@ int main(int argc, char** argv) {
         command("pause");
         scene.advanceDisplayParts(.25);
         scene.advanceDisplayParts(.15);
+        // Focus changes invalidate the projection; deliver its native frame
+        // before sending input that depends on the rendered camera.
+        const bool projectionBeforeFrame = row(scene, "body").contains("screenPivot");
+        const unsigned frameBeforeDrag = scene.frameCount;
+        scene.update();
+        for (int i = 0; i < 50 && scene.frameCount == frameBeforeDrag; ++i)
+            QTest::qWait(10);
+        events.append(QJsonObject{{"case", "vector-drag-projection"}, {"validBeforeFrame", projectionBeforeFrame}, {"validAfterFrame", row(scene, "body").contains("screenPivot")}, {"frameBefore", static_cast<int>(frameBeforeDrag)}, {"frameAfter", static_cast<int>(scene.frameCount)}, {"selectedPart", scene.partStateJson()["selectedPart"]}, {"focusElapsedS", scene.partStateJson()["focusElapsedS"]}});
+        require(scene.frameCount > frameBeforeDrag && row(scene, "body").contains("screenPivot"), "vector drag requires a delivered current projection frame");
         const auto vectorBefore = row(scene, "body").value("offsetM");
         const QPoint start(scene.width() / 2, scene.height() / 2), end = start + QPoint(35, -20);
         QTest::mousePress(&scene, Qt::LeftButton, Qt::ShiftModifier, start);
         QMouseEvent move(QEvent::MouseMove, end, scene.mapToGlobal(end), Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
         QApplication::sendEvent(&scene, &move);
+        events.append(QJsonObject{{"mouse", "screen-plane-vector-drag"}, {"before", vectorBefore}, {"after", row(scene, "body")["offsetM"]}, {"progress", row(scene, "body")["progress"]}, {"diagnostic", scene.partStateJson()["diagnostic"]}, {"inspection", scene.inspectionState()}});
         require(row(scene, "body")["offsetM"] != vectorBefore, "screen-plane drag did not edit vector");
         QTest::keyClick(&scene, Qt::Key_Escape);
         QTest::mouseRelease(&scene, Qt::LeftButton, Qt::ShiftModifier, end);
