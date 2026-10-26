@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vehicle/extended.hpp"
+#include "vehicle/display_parts.hpp"
 #include "vehicle/scientific_colormap.hpp"
 #include "pressure_surface_import.hpp"
 
@@ -135,11 +136,46 @@ class VehicleScene : public QOpenGLWidget {
     void keyPressEvent(QKeyEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
   private:
     struct RenderCache;
     std::unique_ptr<RenderCache> renderCache_;
+    vehicle::display::DisplayParts displayParts_;
+    bool partsActive_ = false;
+    bool publishedExploded_ = false;
+    double publishedExplodeFraction_ = .65;
+    bool configuredElectric_ = false, configuredNeutral_ = false, configuredAwd_ = false;
+    double configuredSteerRad_ = 0;
+    int configuredProfile_ = -1;
+    QString partDiagnostic_;
+    QTimer* displayTimer_ = nullptr;
+    std::chrono::steady_clock::time_point displayLast_{};
+    void configureDisplayParts();
+    void wakeDisplayClock();
+    bool displayDisplaced() const;
+    void syncLegacyDisplayEdits();
+    vehicle::display::PartTransform partTransform(const QString& id, const QString& instance = {}) const;
+    double sourceWheelAngle(const QString& instance) const;
+    std::array<double, 3> displayPoint(const std::array<double, 3>& point, const QString& id, const QString& instance = {}) const;
+    std::vector<vehicle::display::PartVector> displayBoundsCorners(const QString& id, const QString& instance = {}) const;
+    std::optional<CameraState> enteringCamera_;
+    CameraState focusFrom_{};
+    double focusElapsedS_ = .4, focusDistanceM_ = 1.2, focusYawDeg_ = -38;
+    std::array<double, 3> cameraTarget_{0, 0, .72}, focusFromTarget_{0, 0, .72};
+    void focusDisplayPart();
+    void clearDisplayFocus(bool overview);
+    bool vectorDragging_ = false;
+    int dragAxis_ = -1;
+    QPointF vectorDragStart_;
+    std::array<double, 3> vectorDragBefore_{};
+    std::array<double, 3> vectorDragRightMPerPixel_{}, vectorDragUpMPerPixel_{};
+    std::array<QPointF, 3> vectorDragAxisScreen_{};
+    std::array<double, 3> vectorDragAxisDepthRatio_{};
+    double vectorDragProgress_ = 1;
+    std::array<std::optional<vehicle::display::PartVector>, 12> vectorEditBefore_{};
+    QString pickedPart_, pickedInstance_, measurePartA_, measurePartB_, measureInstanceA_, measureInstanceB_;
     struct SmokeRenderResources;
     std::unique_ptr<SmokeRenderResources> smoke_;
     struct GpuTiming;
