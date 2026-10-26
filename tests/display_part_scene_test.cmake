@@ -7,9 +7,20 @@ set(output "${BINARY_ROOT}/display-part-scene-${run}")
 file(MAKE_DIRECTORY "${output}")
 file(SHA256 "${SCENE_TEST}" sha)
 file(WRITE "${output}/executable-sha256.txt" "${sha}\n")
-execute_process(COMMAND "${SCENE_TEST}" "${output}/artifacts"
-    RESULT_VARIABLE result TIMEOUT 120
-    OUTPUT_FILE "${output}/stdout.log" ERROR_FILE "${output}/stderr.log")
+if(WIN32)
+    string(REPLACE "\\" "\\\\" escaped "${output}/artifacts")
+    string(REPLACE "\"" "\\\"" escaped "${escaped}")
+    file(WRITE "${output}/arguments.json" "[\"${escaped}\"]")
+    execute_process(COMMAND powershell.exe -NoProfile -NonInteractive -File "${CMAKE_CURRENT_LIST_DIR}/run_visible_native_qa.ps1"
+        -Executable "${SCENE_TEST}" -ArgumentsJson "${output}/arguments.json"
+        -StdoutPath "${output}/stdout.log" -StderrPath "${output}/stderr.log"
+        -ProcessReceipt "${output}/native-process.json" -TimeoutSeconds 120
+        RESULT_VARIABLE result TIMEOUT 135
+        OUTPUT_FILE "${output}/launcher.stdout.log" ERROR_FILE "${output}/launcher.stderr.log")
+else()
+    execute_process(COMMAND "${SCENE_TEST}" "${output}/artifacts" RESULT_VARIABLE result TIMEOUT 120
+        OUTPUT_FILE "${output}/stdout.log" ERROR_FILE "${output}/stderr.log")
+endif()
 file(WRITE "${output}/process-exit.txt" "${result}\n")
 message(STATUS "Real Scene evidence: ${output}")
 if(NOT "${result}" STREQUAL "0" OR NOT EXISTS "${output}/artifacts/explode.json" OR
