@@ -154,6 +154,29 @@ int cameraInputTests(QApplication& app) {
     nearCamera.distanceM = 5.9;
     a.setCameraState(nearCamera, true);
     check(!a.turntable() && a.cameraState() == nearCamera && b.cameraState() == nearCamera);
+    // Part focus owns only its local camera; overview and linked-view contracts
+    // above remain exact. The manual display clock completes the 400ms focus.
+    check(a.displayPartCommand("select", "wheels", {{"instance", "FL"}}));
+    a.advanceDisplayParts(.2);
+    check(a.partStateJson().value("focusElapsedS").toDouble() < .4);
+    a.advanceDisplayParts(.2);
+    const int beforeFocusInput = notificationsA;
+    a.setCameraState({725, -100, 1000}, true);
+    check(a.cameraState().azimuthDeg == 5 && a.cameraState().elevationDeg == -85);
+    check(a.cameraState().distanceM >= 1.2 && a.cameraState().distanceM < 5.9);
+    check(notificationsA == beforeFocusInput && notificationsB == 0);
+    const auto focused = a.cameraState();
+    bool invalidFocusRejected = false;
+    try {
+        a.setCameraState({0, std::numeric_limits<double>::quiet_NaN(), 2});
+    } catch (const std::invalid_argument&) {
+        invalidFocusRejected = true;
+    }
+    check(invalidFocusRejected && a.cameraState() == focused);
+    check(a.displayPartCommand("clear", "", {}));
+    check(a.cameraState() == nearCamera);
+    key(a, Qt::Key_Home);
+    check(a.cameraState() == presets[0] && b.cameraState() == presets[0]);
     a.inspectionStateChanged = {};
     check(a.state.timeS == time && a.state.positionM == position && a.state.speedMps == speed);
     check(notificationsB == 0); // notify=false peer updates never feed back
