@@ -1,0 +1,164 @@
+{
+    "after": {
+        "brake": 0,
+        "crossWindMps": 0,
+        "density": 1,
+        "distanceM": 15,
+        "flagEnabled": {
+            "airflow": true,
+            "smokeOnly": true,
+            "structure": true,
+            "thermal": true,
+            "tunnel": true
+        },
+        "gradePercent": 12,
+        "massKg": 2050,
+        "numberEnabled": {
+            "brake": true,
+            "crosswind": true,
+            "density": true,
+            "grade": true,
+            "mass": true,
+            "throttle": true,
+            "wind": true
+        },
+        "numberRanges": {
+            "brake": {
+                "maximum": 1,
+                "minimum": 0,
+                "step": 1
+            },
+            "crosswind": {
+                "maximum": 40,
+                "minimum": -40,
+                "step": 1
+            },
+            "grade": {
+                "maximum": 30,
+                "minimum": -30,
+                "step": 1
+            },
+            "mass": {
+                "maximum": 5000,
+                "minimum": 300,
+                "step": 50
+            },
+            "throttle": {
+                "maximum": 1,
+                "minimum": 0,
+                "step": 0.05
+            },
+            "wind": {
+                "maximum": 30,
+                "minimum": -30,
+                "step": 1
+            }
+        },
+        "parametersEnabled": true,
+        "pauseEnabled": false,
+        "pauseText": "Pause",
+        "resetEnabled": true,
+        "resetText": "Apply draft",
+        "showAirflow": true,
+        "showStructure": false,
+        "showThermal": false,
+        "smokeOnly": true,
+        "speedKmh": 42,
+        "startEnabled": true,
+        "startText": "Apply and run",
+        "stateKind": "ready",
+        "stepEnabled": true,
+        "stepText": "Public step 0.02 s",
+        "throttle": 0,
+        "timeS": 2,
+        "windMps": 0,
+        "windTunnel": true
+    },
+    "airflowChecked": true,
+    "appliedMassKg": 2050,
+    "before": {
+        "brake": 0,
+        "crossWindMps": 0,
+        "density": 1,
+        "diagnostic": "",
+        "draftPending": false,
+        "draftText": "Host draft status",
+        "flagEnabled": {
+            "airflow": true,
+            "smokeOnly": true,
+            "structure": true,
+            "thermal": true,
+            "tunnel": true
+        },
+        "gradePercent": 0,
+        "massKg": 1600,
+        "numberEnabled": {
+            "brake": true,
+            "crosswind": true,
+            "density": true,
+            "grade": true,
+            "mass": true,
+            "throttle": true,
+            "wind": true
+        },
+        "numberRanges": {
+            "brake": {
+                "maximum": 1,
+                "minimum": 0,
+                "step": 1
+            },
+            "crosswind": {
+                "maximum": 40,
+                "minimum": -40,
+                "step": 1
+            },
+            "grade": {
+                "maximum": 30,
+                "minimum": -30,
+                "step": 1
+            },
+            "mass": {
+                "maximum": 5000,
+                "minimum": 300,
+                "step": 50
+            },
+            "throttle": {
+                "maximum": 1,
+                "minimum": 0,
+                "step": 0.05
+            },
+            "wind": {
+                "maximum": 30,
+                "minimum": -30,
+                "step": 1
+            }
+        },
+        "parametersEnabled": true,
+        "pauseEnabled": false,
+        "pauseText": "Pause",
+        "resetEnabled": true,
+        "resetText": "Apply draft",
+        "showAirflow": false,
+        "showStructure": false,
+        "showThermal": false,
+        "smokeOnly": false,
+        "startEnabled": true,
+        "startText": "Apply and run",
+        "stateKind": "ready",
+        "stepEnabled": true,
+        "stepText": "Public step 0.02 s",
+        "throttle": 0,
+        "windMps": 0,
+        "windTunnel": false
+    },
+    "buttonResult": "reset",
+    "displaySliderValue": 375,
+    "gradePercent": 12,
+    "history": [
+        42
+    ],
+    "qtVersion": "6.8.3",
+    "scenario": "Real Widgets: edit draft, apply reset button, coupled smoke, accepted refresh, display slider",
+    "smokeChecked": true,
+    "tunnelIndex": 1
+}

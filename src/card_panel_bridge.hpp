@@ -32,6 +32,8 @@ class CardPanelBridge : public QObject {
         std::function<void()> showClassic;
     };
 
+    // A thread-contract violation throws std::logic_error before reading widgets,
+    // including in release builds. Construct with the GUI host on its thread.
     explicit CardPanelBridge(Bindings bindings, QObject* parent = nullptr);
     QVariantMap ui() const { return ui_; }
     QVariantList speedHistory() const { return history_; }
@@ -42,6 +44,8 @@ class CardPanelBridge : public QObject {
     Q_INVOKABLE void showClassic();
     // snapshot replaces host-owned fields. Repeated identical (time,speed)
     // refreshes do not add samples; a backwards time starts a new UI trend.
+    // Scene fields (parts including spinRateDegPerSec, selectedInstance, etc.)
+    // pass through unchanged; the bridge owns no display-part state machine.
     void pushTelemetry(QVariantMap snapshot);
 
   signals:

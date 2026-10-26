@@ -14,6 +14,7 @@
 #include <limits>
 #include <memory>
 #include <thread>
+#include <stdexcept>
 #include <tuple>
 
 using vehicle::RunStatus;
@@ -265,6 +266,9 @@ class CardPanelBridgeTests : public QObject {
         QVERIFY(!w.bridge->number("density", 1));
         QVERIFY(!w.bridge->flag("structure", true));
         QVERIFY(!w.structure.isChecked());
+        QVERIFY(!w.bridge->ui().value("numberEnabled").toMap().value("wind").toBool());
+        QVERIFY(!w.bridge->ui().value("numberEnabled").toMap().value("density").toBool());
+        QVERIFY(!w.bridge->ui().value("flagEnabled").toMap().value("structure").toBool());
         QCOMPARE(w.density.currentIndex(), 2);
         QCOMPARE(w.result.text(), QString{});
     }
@@ -442,6 +446,55 @@ class CardPanelBridgeTests : public QObject {
         worker.join();
         QVERIFY(!accepted);
         QCOMPARE(w.wind.value(), 0.);
+    }
+
+    void workerThreadCannotConstructBridge() {
+        Workbench w;
+        QString failure;
+        QTest::ignoreMessage(QtWarningMsg, "CardPanelBridge requires the GUI thread");
+        std::thread worker([&] {
+            try {
+                CardPanelBridge bridge(w.bindings);
+            } catch (const std::logic_error& error) {
+                failure = QString::fromUtf8(error.what());
+            }
+        });
+        worker.join();
+        QVERIFY(failure.contains("constructed on the GUI thread"));
+        QCOMPARE(w.wind.value(), 0.);
+        QVERIFY(w.result.text().isEmpty());
+    }
+
+    void foreignThreadHostCannotBeBound() {
+        QThread worker;
+        QObject host;
+        host.moveToThread(&worker);
+        CardPanelBridge::Bindings bindings;
+        bindings.host = &host;
+        QVERIFY_EXCEPTION_THROWN(CardPanelBridge{bindings}, std::logic_error);
+        // Return ownership on the host thread before destroying the fixture.
+        worker.start();
+        QVERIFY(QMetaObject::invokeMethod(&host, [&] { host.moveToThread(qApp->thread()); }, Qt::BlockingQueuedConnection));
+        worker.quit();
+        QVERIFY(worker.wait(3000));
+    }
+
+    void sceneSelectionAndRateAreReplacedWithoutCommands() {
+        Workbench w;
+        auto bindings = w.bindings;
+        int calls = 0;
+        bindings.partCommand = [&](const QString&, const QString&, const QVariantMap&) { ++calls; return true; };
+        CardPanelBridge bridge(bindings);
+        for (const QString& instance : {"", "FL", "FR", "RL", "RR"}) {
+            const QVariantList parts{QVariantMap{{"canonicalPart", "wheels"}, {"instance", instance}, {"spinRateDegPerSec", 37.}}};
+            bridge.pushTelemetry({{"parts", parts}, {"selectedPart", "wheels"}, {"selectedInstance", instance}});
+            QCOMPARE(bridge.ui().value("parts").toList(), parts);
+            QCOMPARE(bridge.ui().value("selectedInstance").toString(), instance);
+            QCOMPARE(calls, 0);
+        }
+        bridge.pushTelemetry({{"parts", QVariantList{}}, {"selectedPart", ""}, {"selectedInstance", ""}});
+        QVERIFY(bridge.ui().value("parts").toList().isEmpty());
+        QCOMPARE(calls, 0);
     }
 
     void repeatedInterruptionsKeepHostAuthoritative() {

@@ -1,0 +1,17 @@
+********* Start testing of ComponentTests *********
+Config: Using QtTest library 6.8.3, Qt 6.8.3 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 13.1.0), windows 11
+PASS   : ComponentTests::initTestCase()
+PASS   : ComponentTests::rateApplyWithoutSliderUsesModelReadback()
+PASS   : ComponentTests::externalSelectionReplacesOldWheelTarget()
+PASS   : ComponentTests::visibleTimelineAndManualProgress()
+QINFO  : ComponentTests::visibleVectorApplyCancelDefaultAndMerged() X QVariant(QString, "0.20") true QVariant(QString, "")
+QINFO  : ComponentTests::visibleVectorApplyCancelDefaultAndMerged() Y QVariant(QString, "0.20") true QVariant(QString, "")
+QINFO  : ComponentTests::visibleVectorApplyCancelDefaultAndMerged() Z QVariant(QString, "0.20") true QVariant(QString, "")
+PASS   : ComponentTests::visibleVectorApplyCancelDefaultAndMerged()
+PASS   : ComponentTests::hostRefreshDoesNotReplacePendingRateEdit()
+PASS   : ComponentTests::missingPartOrRateCannotSendZero()
+PASS   : ComponentTests::tabBacktabAndEditorKeysStayInQuick()
+PASS   : ComponentTests::longDiagnosticWrapsAndRawGeometryLabelRemainsReadable()
+PASS   : ComponentTests::cleanupTestCase()
+Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 6270ms
+********* Finished testing of ComponentTests *********
