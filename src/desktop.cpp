@@ -178,6 +178,19 @@ class SimulationSession {
         std::lock_guard lock(mutex_);
         return latest_;
     }
+    struct PresentationView {
+        Frame frame;
+        std::string error;
+        bool stable;
+    };
+    // Desktop-only read of already published values; the worker retains all
+    // solver/recording ownership. A busy journal never blocks GUI refresh.
+    std::optional<PresentationView> tryPresentation() const {
+        std::unique_lock lock(mutex_, std::try_to_lock);
+        if (!lock.owns_lock())
+            return std::nullopt;
+        return PresentationView{latest_, error_, latest_.motion.status != RunStatus::Running && commands_.empty() && !commandsInFlight_};
+    }
     std::string error() const {
         std::lock_guard lock(mutex_);
         return error_;
@@ -1889,10 +1902,20 @@ class MainWindow : public QMainWindow {
             report["applicationPid"] = QString::number(applicationPid);
             report["winId"] = QString::number(nativeWindowId);
             report["nativeCaptureMethod"] = "QScreen::grabWindow(winId())";
+            report["functionalityPassed"] = false;
+            bool layoutsPassed = expectFallback;
+            report["layoutsRequired"] = !expectFallback;
             int result = 0;
-            const auto check = [&checks](bool ok, const QString& name) {
+            const auto check = [&checks, &actions, &captures, &directory](bool ok, const QString& name) {
                 checks.append(QJsonObject{{"name", name}, { "passed",
                                                             ok }});
+                QFile progress(QDir(directory).filePath("qa-progress.jsonl"));
+                const auto entry = QJsonDocument(QJsonObject{{"check", name}, {"passed", ok}, {"actions", actions.size()}, { "captures",
+                                                                                                                             captures.size() }})
+                                       .toJson(QJsonDocument::Compact) +
+                                   '\n';
+                if (!progress.open(QIODevice::WriteOnly | QIODevice::Append) || progress.write(entry) != entry.size())
+                    throw std::runtime_error("Native QA progress write failed");
                 if (!ok)
                     throw std::runtime_error(name.toStdString());
             };
@@ -1910,6 +1933,8 @@ class MainWindow : public QMainWindow {
                 raise();
                 activateWindow();
                 QTest::qWait(100);
+                report["windowExposed"] = QTest::qWaitForWindowExposed(this);
+                check(report["windowExposed"].toBool(), "native host exposed");
                 report["binarySha256"] = fileSha256(QCoreApplication::applicationFilePath());
                 report["qmlStatus"] = static_cast<int>(cardQuick_->status());
                 report["graphicsError"] = cardError_;
@@ -1927,6 +1952,7 @@ class MainWindow : public QMainWindow {
                     report["renderer"] = cardRendererInfo();
                     check(scene_->isValid() && cardQuick_->quickWindow()->rendererInterface()->graphicsApi() == QSGRendererInterface::OpenGL,
                           "actual scene and Quick OpenGL");
+                    layoutsPassed = true;
                     for (const auto size : {QSize(1920, 1080), QSize(1200, 760)}) {
                         resize(size);
                         QTest::qWait(160);
@@ -1935,7 +1961,16 @@ class MainWindow : public QMainWindow {
                         const bool exact = this->size() == size;
                         layouts.append(QJsonObject{{"requestedWidth", size.width()}, {"requestedHeight", size.height()}, {"actualWidth", width()}, {"actualHeight", height()}, {"exactSize", exact}, {"viewportNoOverlap", !panel.intersects(view)}, { "dpr",
                                                                                                                                                                                                                                                        devicePixelRatioF() }});
-                        check(exact, "requested logical window size honored");
+                        const auto available = screen()->availableGeometry();
+                        auto layout = layouts.last().toObject();
+                        layout["availableWidth"] = available.width();
+                        layout["availableHeight"] = available.height();
+                        layout["frameWidth"] = frameGeometry().width();
+                        layout["frameHeight"] = frameGeometry().height();
+                        layouts.replace(layouts.size() - 1, layout);
+                        checks.append(QJsonObject{{"name", "requested logical window size honored"}, { "passed",
+                                                                                                       exact }});
+                        layoutsPassed = layoutsPassed && exact;
                         check(!panel.intersects(view), "cards never overlay viewport");
                         capture(QStringLiteral("layout-%1").arg(size.width()));
                     }
@@ -1949,15 +1984,26 @@ class MainWindow : public QMainWindow {
                     report["nativeCardColors"] = nativeColorCount(native, cards);
                     report["nativeSceneColors"] = nativeColorCount(native, viewport);
                     check(nativeColorCount(native, cards) > 24 && nativeColorCount(native, viewport) > 24, "native card and scene have nonuniform pixels");
-                    const auto click = [&](const QString& name) {
+                    const auto pendingState = [this] {
+                        return QJsonObject{{"stable", session_->stable()}, {"ui", QJsonObject::fromVariantMap(cardBridge_->ui())}, {"lastAccepted", QJsonObject { {"status", static_cast<int>(scene_->state.status)},
+                                                                                                                                                                  {"timeS", scene_->state.timeS},
+                                                                                                                                                                  {"speedMps", scene_->state.speedMps},
+                                                                                                                                                                  { "positionM",
+                                                                                                                                                                    scene_->state.positionM } }},
+                                           {"canonicalSha256", QString::fromStdString(session_->dynamicIdentity().canonicalSha256)},
+                                           { "resetPending",
+                                             dynamicResetPending_ }};
+                    };
+                    const auto click = [&](const QString& name, bool pending = false) {
                         const auto before = cardQaState();
                         auto* item = revealCardItem(name);
                         check(item->isEnabled(), "enabled visible item " + name);
+                        const QPointer<QQuickItem> target(item);
+                        const auto bounds = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
                         const auto point = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
                         QTest::mouseClick(cardQuick_, Qt::LeftButton, Qt::NoModifier, point);
                         QTest::qWait(45);
                         refresh();
-                        const auto bounds = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
                         actions.append(QJsonObject{{"objectName", name}, {"event", "QTest::mouseClick(QQuickWidget)"}, {"bounds", QJsonObject { {"x", bounds.x()},
                                                                                                                                                 {"y", bounds.y()},
                                                                                                                                                 {"width", bounds.width()},
@@ -1965,20 +2011,24 @@ class MainWindow : public QMainWindow {
                                                                                                                                                   bounds.height() } }},
                                                    {"x", point.x()},
                                                    {"y", point.y()},
+                                                   {"targetRecreated", !target},
                                                    {"before", before},
                                                    { "after",
-                                                     cardQaState() }});
+                                                     pending ? pendingState() : cardQaState() }});
                     };
-                    const auto disabledClick = [&](const QString& name) {
-                        const auto before = cardQaState();
+                    const auto disabledClick = [&](const QString& name, bool pending = false) {
+                        const auto before = pending ? pendingState() : cardQaState();
                         auto* item = revealCardItem(name);
                         check(!item->isEnabled(), "actual QML target is disabled " + name);
                         const auto bounds = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
                         QTest::mouseClick(cardQuick_, Qt::LeftButton, Qt::NoModifier, bounds.center().toPoint());
                         QTest::qWait(10);
                         refresh();
-                        const auto after = cardQaState();
-                        check(before.value("experiment") == after.value("experiment"), "disabled visible item preserves experiment " + name);
+                        const auto after = pending ? pendingState() : cardQaState();
+                        check(pending ? (!before.value("stable").toBool() && !after.value("stable").toBool() &&
+                                         before.value("lastAccepted") == after.value("lastAccepted") && before.value("canonicalSha256") == after.value("canonicalSha256"))
+                                      : before.value("experiment") == after.value("experiment"),
+                              "disabled visible item preserves experiment " + name);
                         actions.append(QJsonObject{{"objectName", name}, {"event", "QTest::mouseClick(QQuickWidget) disabled"}, {"bounds", QJsonObject { {"x", bounds.x()},
                                                                                                                                                          {"y", bounds.y()},
                                                                                                                                                          {"width", bounds.width()},
@@ -1992,6 +2042,7 @@ class MainWindow : public QMainWindow {
                         const auto before = cardQaState();
                         auto* item = revealCardItem(name);
                         check(item->isEnabled(), "enabled editor " + name);
+                        const auto bounds = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
                         const auto point = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
                         QTest::mouseClick(cardQuick_, Qt::LeftButton, Qt::NoModifier, point);
                         QTest::keyClick(cardQuick_, Qt::Key_A, Qt::ControlModifier);
@@ -1999,7 +2050,6 @@ class MainWindow : public QMainWindow {
                         QTest::keyClick(cardQuick_, Qt::Key_Return);
                         QTest::qWait(45);
                         refresh();
-                        const auto bounds = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
                         check(before.value("camera") == cardQaState().value("camera"), "editor keys do not reach viewport");
                         actions.append(QJsonObject{{"objectName", name}, {"event", "QTest mouse and editor keys"}, {"input", value}, {"bounds", QJsonObject { {"x", bounds.x()},
                                                                                                                                                               {"y", bounds.y()},
@@ -2053,6 +2103,8 @@ class MainWindow : public QMainWindow {
                         QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
                         const auto hotspot = [this](const QString& id) {
                             scene_->repaint();
+                            if (scene_->grabFramebuffer().isNull())
+                                throw std::runtime_error("fresh measurement projection frame unavailable");
                             for (const auto& value : scene_->partHotspots()) {
                                 const auto h = value.toObject();
                                 if (h.value("id") == id)
@@ -2227,7 +2279,7 @@ class MainWindow : public QMainWindow {
                         check(cardQaState().value("experiment") == frozen, "mode roundtrip preserves experiment");
                         QJsonArray focus;
                         cardModeToggle_->setFocus();
-                        for (int i = 0; i != 12; ++i) {
+                        for (int i = 0; i != 64; ++i) {
                             QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
                             QTest::qWait(10);
                             auto* widget = QApplication::focusWidget();
@@ -2235,6 +2287,8 @@ class MainWindow : public QMainWindow {
                             focus.append(QJsonObject{{"widget", widget->objectName()},
                                                      { "item",
                                                        cardQuick_->quickWindow()->activeFocusItem() ? cardQuick_->quickWindow()->activeFocusItem()->objectName() : QString {} }});
+                            if (i >= 11 && widget == cardQuick_)
+                                break;
                         }
                         report["tabPath"] = focus;
                         check(std::any_of(focus.begin(), focus.end(), [](const auto& entry) {
@@ -2268,31 +2322,62 @@ class MainWindow : public QMainWindow {
                         if (!dynamicPath.isEmpty()) {
                             edit("parameterGradeEditor", "0");
                             click("setupApply");
-                            const auto slowJournal = std::make_shared<std::atomic_bool>(false);
-                            check(loadDynamic(dynamicPath, 60002, [slowJournal](std::uint64_t) {
-                                      if (slowJournal->load())
-                                          std::this_thread::sleep_for(250ms);
+                            struct JournalGate {
+                                std::mutex mutex;
+                                std::condition_variable ready;
+                                bool armed = false, released = false;
+                                std::atomic_llong entered{0}, exited{0};
+                                void arm() {
+                                    std::lock_guard lock(mutex);
+                                    armed = true;
+                                    released = false;
+                                    entered = 0;
+                                    exited = 0;
+                                }
+                                void release() {
+                                    std::lock_guard lock(mutex);
+                                    armed = false;
+                                    released = true;
+                                    ready.notify_all();
+                                }
+                            };
+                            const auto gate = std::make_shared<JournalGate>();
+                            const auto clockNs = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+                            check(loadDynamic(dynamicPath, 60002, [gate, clockNs](std::uint64_t) {
+                                      std::unique_lock lock(gate->mutex);
+                                      if (!gate->armed)
+                                          return;
+                                      gate->entered = clockNs();
+                                      if (!gate->ready.wait_for(lock, 5s, [&] { return gate->released; }))
+                                          throw std::runtime_error("Controlled QA journal gate timed out");
+                                      gate->exited = clockNs();
                                   }),
                                   "real dynamic import");
-                            slowJournal->store(true);
+                            gate->arm();
                             refresh();
                             const auto identity = session_->dynamicIdentity().canonicalSha256;
                             check(!cardBridge_->ui().value("parametersEnabled").toBool() && !cardBridge_->number("mass", 1800), "dynamic controls reject edits");
-                            click("runStep");
-                            check(!session_->stable() && !startButton_->isEnabled() && !resetButton_->isEnabled() &&
+                            click("runStep", true);
+                            cardQaWait([gate] { return gate->entered.load() != 0; });
+                            report["pendingObservation"] = QJsonObject{{"journalEnteredNs", QString::number(gate->entered.load())}, {"journalExitedNs", QString::number(gate->exited.load())}, {"clickReturnedNs", QString::number(clockNs())}, {"stableAfterClick", session_->stable()}, {"startEnabledAfterClick", startButton_->isEnabled()}, { "resetEnabledAfterClick",
+                                                                                                                                                                                                                                                                                                                                                   resetButton_->isEnabled() }};
+                            report["dynamicInFlight"] = pendingState();
+                            check(gate->entered.load() != 0 && gate->exited.load() == 0 && !session_->stable() && !startButton_->isEnabled() && !resetButton_->isEnabled() &&
                                       !cardBridge_->command("start"),
                                   "real dynamic in-flight commands rejected");
-                            report["dynamicInFlight"] = cardQaState();
-                            disabledClick("runStart");
+                            disabledClick("runStart", true);
+                            gate->release();
                             cardQaWait([this] { return session_->stable() && session_->snapshot().timeS > 0; });
-                            click("runReset");
+                            gate->arm();
+                            click("runReset", true);
+                            cardQaWait([gate] { return gate->entered.load() != 0; });
                             check(dynamicResetPending_ && !session_->stable() && !cardBridge_->command("reset"), "dynamic reset awaits worker confirmation");
-                            report["dynamicResetPending"] = cardQaState();
+                            report["dynamicResetPending"] = pendingState();
+                            gate->release();
                             cardQaWait([this] { return session_->stable() && session_->snapshot().status == RunStatus::Ready; });
                             refresh();
                             check(session_->dynamicIdentity().canonicalSha256 == identity && session_->snapshot().timeS == 0, "dynamic reset preserves frozen identity");
                             report["dynamic"] = cardQaState();
-                            slowJournal->store(false);
                             click("runStart");
                             cardQaWait([this] { return session_->stable() && session_->snapshot().status == RunStatus::Completed; });
                             refresh();
@@ -2309,8 +2394,22 @@ class MainWindow : public QMainWindow {
                                   }),
                                   "real journal failure fixture import");
                             failJournal->store(true);
+                            bool failureDialogObserved = false;
+                            QTimer failureDialog;
+                            failureDialog.setInterval(10);
+                            connect(&failureDialog, &QTimer::timeout, this, [&] {
+                                auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+                                if (!dialog || !dialog->isVisible() || !dialog->text().contains("native QA journal failure"))
+                                    return;
+                                report["journalFailureDialog"] = dialog->text();
+                                failureDialogObserved = true;
+                                QTest::keyClick(dialog, Qt::Key_Return);
+                            });
+                            failureDialog.start();
                             refresh();
                             click("runStep");
+                            failureDialog.stop();
+                            check(failureDialogObserved, "actual journal failure dialog acknowledged by QtTest");
                             cardQaWait([this] { return session_->stable() && session_->snapshot().status == RunStatus::Failed; });
                             refresh();
                             check(!startButton_->isEnabled() && !stepButton_->isEnabled() && resetButton_->isEnabled() &&
@@ -2327,7 +2426,13 @@ class MainWindow : public QMainWindow {
                         capture("cards-final");
                     }
                 }
-                report["passed"] = true;
+                report["functionalityPassed"] = true;
+                report["passed"] = layoutsPassed;
+                if (!layoutsPassed) {
+                    report["error"] = "requested logical window size honored";
+                    report["pending"] = "Required logical client size not honored; functional QA continued at the actual window sizes.";
+                    result = 6;
+                }
             } catch (const std::exception& error) {
                 report["error"] = QString::fromUtf8(error.what());
                 qCritical("Card QA failed: %s", error.what());
@@ -2338,6 +2443,8 @@ class MainWindow : public QMainWindow {
             report["actions"] = actions;
             report["captures"] = captures;
             report["layouts"] = layouts;
+            report["layoutsPassed"] = layoutsPassed;
+            report["layoutDiagnostic"] = layoutsPassed ? QString{} : QStringLiteral("Required logical client size not honored; see actual/available/frame geometry. This dimension gate remains failed.");
             try {
                 report["finalState"] = cardQaState();
             } catch (const std::exception& error) {
@@ -4452,6 +4559,10 @@ class MainWindow : public QMainWindow {
         const auto y = scroll->property("contentY").toDouble() + p.y() - scroll->height() / 2;
         scroll->setProperty("contentY", std::clamp(y, 0., std::max(0., scroll->property("contentHeight").toDouble() - scroll->height())));
         QTest::qWait(60);
+        // Telemetry may replace a Repeater delegate while the event loop runs.
+        item = cardItem(name);
+        if (!item || !item->isVisible())
+            throw std::runtime_error(("QML target disappeared: " + name).toStdString());
         const auto center = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
         if (!cardQuick_->rect().contains(center.toPoint()) || !scroll->contains(scroll->mapFromScene(center)))
             throw std::runtime_error(("QML target clipped: " + name).toStdString());
@@ -4876,7 +4987,27 @@ class MainWindow : public QMainWindow {
                              : QStringLiteral("CSV 与 manifest.json 已导出（已接受步前缀，实验未完成）；科学验证状态仍为 unvalidated。"));
     }
     void refresh() {
-        const auto frame = session_->frame();
+        const auto view = session_->tryPresentation();
+        if (!view) {
+            const auto available = vehicle::desktop::actionAvailability(scene_->state.status, false, session_->isDynamic(), false);
+            startButton_->setEnabled(false);
+            stepButton_->setEnabled(false);
+            resetButton_->setEnabled(false);
+            saveButton_->setEnabled(false);
+            compareButton_->setEnabled(false);
+            discardDraft_->setEnabled(false);
+            bodyGroup_->setEnabled(false);
+            pauseButton_->setEnabled(available.pause && !pauseRequested_);
+            status_->setText(QStringLiteral("等待 worker 确认；显示最后接受快照。"));
+            if (cardBridge_) {
+                auto lastPresented = cardBridge_->ui();
+                lastPresented["statusText"] = status_->text();
+                lastPresented["parametersEnabled"] = false;
+                cardBridge_->pushTelemetry(std::move(lastPresented));
+            }
+            return;
+        }
+        const auto& frame = view->frame;
         const auto state = frame.motion;
         updateDraftStatus();
         capabilities_->setText(QStringLiteral("能力边界 · 不等于科学验证\n") +
@@ -4895,7 +5026,7 @@ class MainWindow : public QMainWindow {
                                               .arg(session_->config().massKg, 0, 'f', 0)
                                               .arg(session_->config().throttle, 0, 'f', 2)
                                               .arg(draft_.changedCount() ? QStringLiteral("当前有未应用草稿；不会带入比较。") : QStringLiteral("外壳切换不推导 CdA。")));
-        const auto error = session_->error();
+        const auto& error = view->error;
         const auto now = wall_.elapsed();
         if (now > previousWall_ && state.status == RunStatus::Running)
             computeRatio_ = 0.9 * computeRatio_ + 0.1 * (state.timeS - previousTime_) * 1000 / (now - previousWall_);
@@ -4921,7 +5052,7 @@ class MainWindow : public QMainWindow {
         notice_->setVisible(!notice_->text().isEmpty());
         scene_->update();
         plot_->append(state, frame.extended, !scene_->electric && frame.extended && frame.extended->engineThermalAndBoostSupported);
-        const auto available = vehicle::desktop::actionAvailability(state.status, session_->stable(), session_->isDynamic(),
+        const auto available = vehicle::desktop::actionAvailability(state.status, view->stable, session_->isDynamic(),
                                                                     frame.dynamic && frame.dynamic->recordingComplete);
         if (state.status != RunStatus::Running)
             pauseRequested_ = false;
@@ -5069,10 +5200,9 @@ class MainWindow : public QMainWindow {
                                  .arg(names[static_cast<int>(state.status)])
                                  .arg(d.recordingFailed ? "Failed / lastAccepted != lastRecorded" : d.recordingComplete ? "完整"
                                                                                                                         : "尚未完整；保存禁用"));
-            if (dynamicResetPending_ && session_->stable()) {
-                // The frame read at refresh entry may predate command completion.
-                // Re-read after the stable boundary; the worker is now waiting.
-                const auto confirmed = session_->frame();
+            if (dynamicResetPending_ && view->stable) {
+                // Frame, diagnostic and stable boundary were copied together.
+                const auto& confirmed = frame;
                 const auto& reset = *confirmed.dynamic;
                 const auto* resetFuel = std::get_if<std::shared_ptr<const vehicle::DynamicFuelAvailable>>(&reset.snapshot.fuel);
                 const bool resetDone = confirmed.motion.status == RunStatus::Ready && confirmed.motion.timeS == 0 &&

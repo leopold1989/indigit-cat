@@ -27,10 +27,28 @@ elseif(DEFINED DYNAMIC_CONFIG)
 endif()
 file(SHA256 "${DESKTOP}" executable_sha)
 file(WRITE "${output}/executable-sha256.txt" "${executable_sha}\n")
-execute_process(COMMAND "${CMAKE_COMMAND}" -E env "QT_SCALE_FACTOR=${SCALE}"
-    "${DESKTOP}" ${arguments}
-    RESULT_VARIABLE result TIMEOUT 150
-    OUTPUT_FILE "${output}/stdout.log" ERROR_FILE "${output}/stderr.log")
+if(WIN32)
+    set(native_arguments "[]")
+    set(index 0)
+    foreach(argument IN LISTS arguments)
+        string(REPLACE "\\" "\\\\" escaped "${argument}")
+        string(REPLACE "\"" "\\\"" escaped "${escaped}")
+        string(JSON native_arguments SET "${native_arguments}" ${index} "\"${escaped}\"")
+        math(EXPR index "${index}+1")
+    endforeach()
+    file(WRITE "${output}/arguments.json" "${native_arguments}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "QT_SCALE_FACTOR=${SCALE}"
+        powershell.exe -NoProfile -NonInteractive -File "${CMAKE_CURRENT_LIST_DIR}/run_visible_native_qa.ps1"
+        -Executable "${DESKTOP}" -ArgumentsJson "${output}/arguments.json"
+        -StdoutPath "${output}/stdout.log" -StderrPath "${output}/stderr.log"
+        -ProcessReceipt "${output}/native-process.json" -TimeoutSeconds 150
+        RESULT_VARIABLE result TIMEOUT 165
+        OUTPUT_FILE "${output}/launcher.stdout.log" ERROR_FILE "${output}/launcher.stderr.log")
+else()
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "QT_SCALE_FACTOR=${SCALE}"
+        "${DESKTOP}" ${arguments} RESULT_VARIABLE result TIMEOUT 150
+        OUTPUT_FILE "${output}/stdout.log" ERROR_FILE "${output}/stderr.log")
+endif()
 file(WRITE "${output}/process-exit.txt" "${result}\n")
 message(STATUS "Native ${MODE} QA evidence: ${output}")
 if(NOT "${result}" STREQUAL "0" OR NOT EXISTS "${output}/artifacts/${report_name}")
