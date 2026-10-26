@@ -1342,8 +1342,10 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
     quad({-7, -3.4, -.018}, {7, -3.4, -.018}, {7, 3.4, -.018}, {-7, 3.4, -.018});
     glEnd();
     glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glLineWidth(1);
-    color({.072f, .097f, .125f});
+    color({.18f, .23f, .28f, .25f});
     glBegin(GL_LINES);
     for (int i = -7; i <= 7; ++i) {
         vertex({static_cast<double>(i), -3.4, .003});
@@ -1362,6 +1364,7 @@ void drawTunnel(const vehicle::display::FlowInput& flow) {
         vertex({x, 3.4, 3.2});
     }
     glEnd();
+    glDisable(GL_BLEND);
     glEnable(GL_LIGHTING);
     for (double x : {-6., 6.})
         for (double y : {-3.4, 3.4})
@@ -1499,10 +1502,73 @@ QPointF project(Vec v, const GLdouble* model, const GLdouble* projection,
         return {-10000, -10000};
     return {(clip[0] / clip[3] + 1) * width * .5, (1 - clip[1] / clip[3]) * height * .5};
 }
+// Native translucent paint; values are published shaft kinematics, never a
+// wind-linked tachometer or inferred engine idle/redline. The bar's auto range
+// is explicitly a display scale and carries no physical limit semantics.
+int drawTunnelTelemetry(QPainter& p, int w, const vehicle::Snapshot& s, bool electric,
+                        double relativeX, double flowY, bool validMotion, QJsonObject& evidence) {
+    namespace ui = vehicle::desktop::tokens;
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    const QRect panel(ui::hudMargin, ui::hudMargin, std::min(292, w - 24), 180);
+    p.setPen(QPen(QColor(166, 195, 214, 55), 1));
+    p.setBrush(QColor(12, 21, 30, 205));
+    p.drawRoundedRect(panel, 9, 9);
+    const int x = panel.x() + 14, width = panel.width() - 28;
+    const auto text = [&](int y, int height, const QString& label, double pt, const QColor& color, bool bold = false) {
+        QFont font = p.font();
+        font.setPointSizeF(pt);
+        font.setBold(bold);
+        p.setFont(font);
+        p.setPen(color);
+        p.drawText(QRect(x, panel.y() + y, width, height), Qt::AlignLeft | Qt::AlignVCenter, label);
+    };
+    const QColor primary = ui::hudText.color(), secondary = QColor(177, 195, 208), accent(143, 211, 225);
+    const QString unavailable = QStringLiteral("不可用");
+    const double rpm = s.shaftSpeedRadS * (60. / (2. * pi));
+    const bool rpmValid = validMotion && std::isfinite(rpm) && rpm >= 0;
+    const bool speedValid = validMotion && std::isfinite(s.speedMps * 3.6);
+    const double airMps = std::hypot(relativeX, flowY);
+    const bool airValid = validMotion && std::isfinite(airMps);
+    const double rangeRpm = rpmValid ? std::max(2000., std::ceil(rpm / 2000.) * 2000.) : 0.;
+    text(7, 20, validMotion ? statusText(s.status) : QStringLiteral("无效运动输入 / unavailable"), 11,
+         !validMotion || s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : secondary);
+    text(31, 18, electric ? QStringLiteral("电机轴端转速 / rpm") : QStringLiteral("发动机轴端转速 / rpm"), 11, secondary);
+    text(49, 36, rpmValid ? QString::number(rpm, 'f', 0) : unavailable, 24, primary, true);
+    const QRectF bar(x, panel.y() + 91, width, 5);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(147, 177, 196, 48));
+    p.drawRoundedRect(bar, 2.5, 2.5);
+    if (rpmValid) {
+        p.setBrush(accent);
+        p.drawRoundedRect(QRectF(bar.x(), bar.y(), bar.width() * (rpm / rangeRpm), bar.height()), 2.5, 2.5);
+    }
+    text(99, 18, rpmValid ? QStringLiteral("显示量程 0–%1 rpm · 非红线").arg(rangeRpm, 0, 'f', 0) : QStringLiteral("转速缺失 · 量程不可用"), 11, secondary);
+    const int column = width / 2;
+    const auto metric = [&](int dx, const QString& label, const QString& value) {
+        QFont font = p.font();
+        font.setPointSizeF(11);
+        font.setBold(false);
+        p.setFont(font);
+        p.setPen(secondary);
+        p.drawText(QRect(x + dx, panel.y() + 127, column, 18), Qt::AlignVCenter, label);
+        font.setPointSizeF(18);
+        font.setBold(true);
+        p.setFont(font);
+        p.setPen(primary);
+        p.drawText(QRect(x + dx, panel.y() + 146, column, 29), Qt::AlignVCenter, value);
+    };
+    metric(0, QStringLiteral("车辆 / km/h"), speedValid ? QString::number(s.speedMps * 3.6, 'f', 1) : unavailable);
+    metric(column + 4, QStringLiteral("相对气流 / m/s"), airValid ? QString::number(airMps, 'f', 1) : unavailable);
+    evidence = {{"shaft", electric ? "motor" : "engine"}, {"rpm", rpmValid ? QJsonValue(rpm) : QJsonValue()}, {"vehicleKmh", speedValid ? QJsonValue(s.speedMps * 3.6) : QJsonValue()}, {"relativeAirMps", airValid ? QJsonValue(airMps) : QJsonValue()}, {"displayRangeRpm", rpmValid ? QJsonValue(rangeRpm) : QJsonValue()}, {"x", panel.x()}, {"y", panel.y()}, {"width", panel.width()}, {"height", panel.height()}, {"backgroundAlpha", 205}, {"redlineAvailable", false}};
+    p.restore();
+    return panel.bottom() + 1;
+}
+
 int drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
             const std::optional<vehicle::ExtendedSnapshot>& ext, bool airflow,
             double relativeSpeed, bool validMotion, bool tunnel, double flowY,
-            bool annotations, bool pressure, QJsonArray* evidence) {
+            bool annotations, bool pressure, QJsonArray* evidence, bool header = true) {
     namespace ui = vehicle::desktop::tokens;
     p.setRenderHint(QPainter::Antialiasing);
     QFont font = p.font();
@@ -1523,22 +1589,24 @@ int drawHud(QPainter& p, int w, int h, const vehicle::Snapshot& s,
             evidence->append(QJsonObject{{"text", text}, {"x", box.x()}, {"y", box.y()}, {"width", box.width()}, {"height", box.height()}, {"fontPt", font.pointSizeF()}, {"fontHeight", p.fontMetrics().height()}, {"foreground", color.name()}, {"background", ui::hudBackground.color().name()}, {"fits", QRect(0, 0, w, h).contains(box)}});
         y = box.bottom() + 1;
     };
-    textBand(statusText(s.status) + QStringLiteral(" · %1 km/h · t=%2 s")
-                                        .arg(s.speedMps * 3.6, 0, 'g', 5)
-                                        .arg(s.timeS, 0, 'g', 5),
-             s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : ui::hudText.color());
-    textBand(QStringLiteral("assumed / 未校准 · 未验证 / 非 CFD · 整车下压力 / Cp：缺失"),
-             ui::hudWarning.color());
-    if (!validMotion) {
-        textBand(QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"),
-                 QColor("#ff867a"));
-    } else if (airflow) {
-        const QString flow = !std::isfinite(relativeSpeed)             ? QStringLiteral("INVALID / unavailable")
-                             : std::hypot(relativeSpeed, flowY) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
-                                                                       : number(-relativeSpeed) + QStringLiteral(" m/s");
-        textBand((tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) +
-                     QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1),
-                 ui::secondaryText.color());
+    if (header) {
+        textBand(statusText(s.status) + QStringLiteral(" · %1 km/h · t=%2 s")
+                                            .arg(s.speedMps * 3.6, 0, 'g', 5)
+                                            .arg(s.timeS, 0, 'g', 5),
+                 s.status == vehicle::RunStatus::Failed ? QColor("#ff867a") : ui::hudText.color());
+        textBand(QStringLiteral("assumed / 未校准 · 未验证 / 非 CFD · 整车下压力 / Cp：缺失"),
+                 ui::hudWarning.color());
+        if (!validMotion) {
+            textBand(QStringLiteral("无效运动输入：已隐藏道路运动、轮转、气流及力 glyph；不是成功状态"),
+                     QColor("#ff867a"));
+        } else if (airflow) {
+            const QString flow = !std::isfinite(relativeSpeed)             ? QStringLiteral("INVALID / unavailable")
+                                 : std::hypot(relativeSpeed, flowY) < 1e-6 ? QStringLiteral("0 · 无相对流 / 无 tracers")
+                                                                           : number(-relativeSpeed) + QStringLiteral(" m/s");
+            textBand((tunnel ? QStringLiteral("参数化风洞 / ") : QStringLiteral("道路 / ")) +
+                         QStringLiteral("AIR body X: ") + flow + QStringLiteral(" / Y: %1 m/s").arg(flowY, 0, 'f', 1),
+                     ui::secondaryText.color());
+        }
     }
     if (annotations) {
         const auto glyphs = forces(s, ext);
@@ -1830,9 +1898,9 @@ struct VehicleScene::RenderCache {
         for (int i = 0; i < 3; ++i) {
             const auto p = static_cast<vehicle::display::BodyProfile>(i);
             compile(profileBody(p), [&] {
-                material(neutralPaint, 88);
+                material(neutralPaint, 72);
                 // A clearcoat-like specular lobe, not a calibrated BRDF.
-                const GLfloat coat[]{.82f, .86f, .90f, 1.f};
+                const GLfloat coat[]{.48f, .51f, .55f, 1.f};
                 glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, coat);
                 drawMesh(profileOpaque[i].data(), profileOpaque[i].size());
             });
@@ -2101,19 +2169,24 @@ std::shared_ptr<const ImportedPressure> VehicleScene::pressureField() const {
     return pressure_;
 }
 void VehicleScene::drawSmokeLegend(QPainter& painter) const {
-    if (!windTunnel || !showAirflow)
+    if (!windTunnel)
         return;
     namespace ui = vehicle::desktop::tokens;
     painter.save();
     const int margin = ui::hudMargin;
-    const QRect box(margin, height() - 72, 268, 56);
+    const int pressureLegendHeight = painter.fontMetrics().lineSpacing() * 4 + 40;
+    QFont font = painter.font();
+    font.setPointSizeF(10.5);
+    painter.setFont(font);
+    const int bottom = showPressure && pressure_ ? height() - margin - pressureLegendHeight - 8 : height() - 16;
+    const QRect box(margin, bottom - 42, std::min(290, width() - 190), 42);
     painter.fillRect(box, ui::hudBackground.color());
     painter.setPen(ui::hudText.color());
-    painter.drawText(box.adjusted(10, 2, -10, -28), Qt::AlignVCenter,
-                     QStringLiteral("示意气流 · 白色浓烟（非 CFD）"));
+    painter.drawText(box.adjusted(10, 1, -10, -21), Qt::AlignVCenter,
+                     QStringLiteral("示意气流 · 非 CFD / 未验证"));
     painter.setPen(ui::secondaryText.color());
-    painter.drawText(box.adjusted(10, 28, -10, -4), Qt::AlignVCenter,
-                     QStringLiteral("电影化视觉 · 非物理验证"));
+    painter.drawText(box.adjusted(10, 20, -10, -2), Qt::AlignVCenter,
+                     QStringLiteral("assumed · 整车下压力 / Cp：缺失"));
     painter.restore();
 }
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
@@ -2291,7 +2364,7 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
             painter.drawRect(bounds.intersected(QRectF(8, 8, w - 16, h - 16)));
         }
     }
-    if (showOrientation && w >= 620 && h >= 420) {
+    if (showOrientation && w >= 580 && h >= 420) {
         const int line = painter.fontMetrics().lineSpacing();
         const QPointF center(w - 56, h - line - 46);
         const double az = azimuthDeg_ * pi / 180., el = elevationDeg_ * pi / 180.;
@@ -2316,7 +2389,7 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
         painter.fillRect(axisLabel, ui::hudBackground.color());
         painter.drawText(axisLabel, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("X前 · Y左 · Z上"));
     }
-    if (!showHud) {
+    if (!showHud && !windTunnel) {
         painter.save();
         QFont compactFont = painter.font();
         compactFont.setPointSizeF(11);
@@ -2824,7 +2897,7 @@ void main() {
         obstacles = d::buildSmokeObstacles(triangles, parts, identity);
     }
 
-    void expand(const vehicle::display::SmokeGeometry& geometry, Vec carLo, Vec carHi) {
+    void expand(const vehicle::display::SmokeGeometry& geometry) {
         vertices.clear();
         quadIds.clear();
         GLdouble model[16];
@@ -2834,17 +2907,7 @@ void main() {
         const Vec view = unit({model[2], model[6], model[10]});
         const auto point = [](const auto& s) { return Vec{s.center.x, s.center.y, s.center.z}; };
 
-        // Renderer-only budget: the tested smoke geometry is untouched; visual
-        // layers (rear vortex trails) are fitted under the existing 12960-vertex
-        // compatibility VBO by thinning puffs deterministically.
-        constexpr std::size_t budget = 32768;
-        constexpr int vortexSegments = 56;
-        const std::size_t ribbonQuads = geometry.samples.size() > geometry.ribbons.size() ? geometry.samples.size() - geometry.ribbons.size() : 0;
-        const std::size_t vortexQuads = 4 * vortexSegments;
         const std::size_t puffCount = geometry.puffs.size();
-        (void)budget;
-        (void)ribbonQuads;
-        (void)vortexQuads;
 
         // Dense white smoke: wider, softer traces that remain inside the already
         // validated support radius; no centre/phase/path change.
@@ -2858,7 +2921,15 @@ void main() {
         const auto opacity = [&](const auto& sample, bool puff) {
             const double wake = wakeFraction(sample, puff);
             const double row = .90 + .07 * (sample.nozzle / 9) + .025 * (sample.nozzle % 4);
-            return sample.opacity * row * (puff ? .85 + .55 * wake : 1.35 - .25 * wake);
+            const auto smooth = [](double t) {
+                t = std::clamp(t, 0., 1.);
+                return t * t * (3. - 2. * t);
+            };
+            // Spatial fades in flow coordinates work for reverse and crosswind
+            // too. Every layer shares them; no detached downstream emitter.
+            const double boundary = smooth((sample.uM - vehicle::display::smokeInletM) / 1.4) *
+                                    smooth((vehicle::display::smokeOutletM - sample.uM) / 2.4);
+            return sample.opacity * row * boundary * (puff ? .55 + .45 * wake : 1.35 - .15 * wake);
         };
         const auto alongFade = [](std::size_t index, std::size_t count) {
             const double t = count <= 1 ? 1. : static_cast<double>(index) / static_cast<double>(count - 1);
@@ -2929,85 +3000,6 @@ void main() {
             quad(center - hr - hu, center - hr + hu, center + hr + hu, center + hr - hu,
                  opacity(puff, true) * .22, opacity(puff, true) * .22, true, haloId);
         }
-
-        // Illustrative rear vortex pair: two counter-rotating strands per side,
-        // starting behind the body and decaying downstream. Deterministic, no
-        // physical field claim; it is visual wake structure only.
-        if (geometry.identity && carHi.x > carLo.x && carHi.z > carLo.z) {
-            const double height = std::max(.5, carHi.z - carLo.z);
-            const double dir = geometry.identity->input.flowX >= 0 ? 1. : -1.;
-            const double rearX = dir > 0 ? carHi.x + .10 : carLo.x - .10;
-            const double baseZ = carLo.z + height * .55;
-            const double halfSpan = std::max(.30, (carHi.y - carLo.y) * .30);
-            constexpr double length = 4.6, turns = 2.6;
-            // Ambient volumetric haze: very soft, deterministic billboards filling
-            // the tunnel around the car so the airflow reads as a thick medium.
-            constexpr int ambientPuffs = 280;
-            for (int i = 0; i < ambientPuffs; ++i) {
-                const std::uint64_t seed = (std::uint64_t{0x68617A65} << 32) | static_cast<std::uint64_t>(i);
-                const double h0 = static_cast<double>((seed >> 3) & 255) / 255.;
-                const double h1 = static_cast<double>((seed >> 11) & 255) / 255.;
-                const double h2 = static_cast<double>((seed >> 19) & 255) / 255.;
-                const double h3 = static_cast<double>((seed >> 27) & 255) / 255.;
-                const double x = carLo.x - 1.2 + (carHi.x - carLo.x + 7.0) * h0;
-                const double y = (h1 - .5) * 3.4;
-                const double z = carLo.z + .15 + 2.05 * h2;
-                const double sigma = .28 + .82 * h3;
-                const double alpha = .002 + .006 * h2;
-                const Vec center{x, y, z};
-                const Vec r = right * sigma, u = up * sigma;
-                quad(center - r - u, center - r + u, center + r + u, center + r - u, alpha, alpha, true, seed);
-            }
-            // Rear turbulence cloud: deterministic large soft puffs in the wake.
-            constexpr int wakePuffs = 120;
-            for (int i = 0; i < wakePuffs; ++i) {
-                const std::uint64_t seed = (std::uint64_t{0x77616B65} << 32) | static_cast<std::uint64_t>(i);
-                const double h0 = static_cast<double>((seed >> 3) & 255) / 255.;
-                const double h1 = static_cast<double>((seed >> 11) & 255) / 255.;
-                const double h2 = static_cast<double>((seed >> 19) & 255) / 255.;
-                const double t = (i + .5) / wakePuffs;
-                const double x = rearX + dir * (.15 + length * 1.15 * t);
-                const double spread = .25 + 1.15 * t;
-                const double y = (h0 - .5) * 2. * (halfSpan + spread * .8);
-                const double z = baseZ + (h1 - .45) * spread * 1.3 + .15 * t;
-                const double sigma = .22 + .46 * t + .13 * h2;
-                const Vec center{x, y, z};
-                const Vec r = right * sigma, u = up * sigma;
-                const double alpha = .006 + .010 * (1. - t);
-                const std::uint64_t id = seed;
-                quad(center - r - u, center - r + u, center + r + u, center + r - u, alpha, alpha, true, id);
-            }
-            for (int side : {-1, 1}) {
-                for (int strand = 0; strand < 2; ++strand) {
-                    const double phase = strand ? pi * .5 : 0.;
-                    std::vector<Vec> centers(vortexSegments + 1);
-                    std::vector<double> widths(vortexSegments + 1), alphas(vortexSegments + 1);
-                    for (int i = 0; i <= vortexSegments; ++i) {
-                        const double t = static_cast<double>(i) / vortexSegments;
-                        const double angle = side * (2. * pi * turns * t) + phase;
-                        const double radius = .04 + .50 * t * t;
-                        const double y = side * (halfSpan + .55 * t) + radius * std::cos(angle);
-                        const double z = baseZ + .30 * t + radius * std::sin(angle) * .85;
-                        centers[i] = Vec{rearX + dir * (.05 + length * t), y, z};
-                        widths[i] = .040 + .180 * t;
-                        const double head = std::min(1., t / .06);
-                        alphas[i] = .78 * head * std::pow(1. - t, .82);
-                    }
-                    for (int i = 1; i <= vortexSegments; ++i) {
-                        const Vec tangent = unit(centers[i] - centers[i - 1]);
-                        Vec strandSide = cross(view, tangent);
-                        if (dot(strandSide, strandSide) < 1e-12)
-                            strandSide = up - tangent * dot(up, tangent);
-                        strandSide = unit(strandSide);
-                        const double w0 = widths[i - 1], w1 = widths[i];
-                        const std::uint64_t id = (std::uint64_t{0x766F7274} << 32) | (static_cast<std::uint64_t>(side > 0 ? 1 : 0) << 13) |
-                                                 (static_cast<std::uint64_t>(strand) << 8) | static_cast<std::uint64_t>(i);
-                        quad(centers[i - 1] - strandSide * w0, centers[i - 1] + strandSide * w0, centers[i] + strandSide * w1,
-                             centers[i] - strandSide * w1, alphas[i - 1], alphas[i], false, id);
-                    }
-                }
-            }
-        }
     }
 };
 
@@ -3063,20 +3055,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
         r.reason = QStringLiteral("Smoke geometry status=%1 reason=%2").arg(static_cast<int>(geometry.status)).arg(static_cast<int>(geometry.reason));
         return false;
     }
-#if VEHICLE_INTERNAL_ORIGINAL_BODY
-    const auto& boundsFaces = neutralBody ? neutralShellGeometry(bodyProfile) : shellGeometry();
-#else
-    const auto& boundsFaces = neutralShellGeometry(bodyProfile);
-#endif
-    Vec carLo{1e9, 1e9, 1e9}, carHi{-1e9, -1e9, -1e9};
-    for (const auto& face : boundsFaces)
-        for (const auto& v : face.vertices) {
-            carLo = Vec{std::min(carLo.x, static_cast<double>(v.position[0])), std::min(carLo.y, static_cast<double>(v.position[1])),
-                        std::min(carLo.z, static_cast<double>(v.position[2]))};
-            carHi = Vec{std::max(carHi.x, static_cast<double>(v.position[0])), std::max(carHi.y, static_cast<double>(v.position[1])),
-                        std::max(carHi.z, static_cast<double>(v.position[2]))};
-        }
-    r.expand(geometry, carLo, carHi);
+    r.expand(geometry);
     auto* f = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_2_1>(context());
     if (!f || r.vertices.size() > 32768) {
         r.reason = QStringLiteral("Smoke compatibility functions or vertex budget unavailable");
@@ -3821,8 +3800,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         arguments[dirArg + 1].startsWith("--") ||
         (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation" &&
          arguments[caseArg + 1] != "matrix" && arguments[caseArg + 1] != "lifecycle" && arguments[caseArg + 1] != "paired" &&
-         arguments[caseArg + 1] != "fallback" && arguments[caseArg + 1] != "timing")) {
-        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback|timing");
+         arguments[caseArg + 1] != "fallback" && arguments[caseArg + 1] != "timing" && arguments[caseArg + 1] != "hud")) {
+        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback|timing|hud");
         return 4;
     }
     const QDir directory(arguments[dirArg + 1]);
@@ -3873,6 +3852,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         return tunnelDepthQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "presentation")
         return tunnelPresentationQa(directory.absolutePath());
+    if (arguments[caseArg + 1] == "hud")
+        return tunnelHudQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "matrix")
         return tunnelMatrixQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "lifecycle")
@@ -4136,6 +4117,161 @@ int VehicleScene::tunnelDepthQa(const QString& output) {
     QTimer::singleShot(10000, &host, [] { QApplication::exit(5); });
     return QApplication::exec();
 }
+int VehicleScene::tunnelHudQa(const QString& output) {
+    const QDir directory(output);
+    QApplication::setQuitOnLastWindowClosed(false);
+    QWidget host;
+    host.resize(1200, 850);
+    host.show();
+    QTimer::singleShot(200, &host, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            VehicleScene scene(&host);
+            scene.setProperty("tunnelQa", true);
+            scene.setProperty("uiQaDiagnostics", true);
+            scene.windTunnel = true;
+            scene.airflowDensity = 3;
+            scene.showThermal = false;
+            scene.setInspectionView(1);
+            scene.show();
+            QJsonArray frames;
+            const auto capture = [&](const QString& name) {
+                scene.clearFocus();
+                scene.repaint();
+                const auto image = scene.grab().toImage();
+                require(!image.isNull() && scene.glReady_, "HUD native capture unavailable");
+                const auto png = name + QStringLiteral(".png");
+                require(image.save(directory.filePath(png)), "HUD PNG write failed");
+                const auto telemetry = QJsonObject::fromVariantMap(scene.property("tunnelTelemetry").toMap());
+                if (scene.showHud) {
+                    const QRect panel(telemetry["x"].toInt(), telemetry["y"].toInt(), telemetry["width"].toInt(), telemetry["height"].toInt());
+                    require(!panel.isEmpty() && scene.rect().contains(panel) && panel.bottom() < scene.height() - 100,
+                            "HUD overlaps provenance/axes or leaves viewport");
+                    require(!telemetry["redlineAvailable"].toBool() && telemetry["backgroundAlpha"].toInt() < 255,
+                            "HUD invented a redline or lost native transparency");
+                } else
+                    require(telemetry.empty(), "hidden HUD retained telemetry");
+                frames.append(QJsonObject{{"name", name}, {"png", png}, {"width", scene.width()}, {"height", scene.height()}, {"telemetry", telemetry}});
+                return image;
+            };
+            // Explicit synthetic display fixtures: not calibrated vehicle data.
+            for (const QSize size : {QSize(580, 420), QSize(1200, 850), QSize(1920, 1080)}) {
+                host.resize(size);
+                scene.resize(size);
+                for (bool electric : {false, true}) {
+                    scene.electric = electric;
+                    scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+                    scene.state.timeS = 2;
+                    scene.state.speedMps = 12.5;
+                    scene.state.shaftSpeedRadS = 1800 * (2 * pi / 60.);
+                    scene.windMps = -20;
+                    scene.crossWindMps = 4;
+                    scene.extendedState.reset();
+                    if (electric) {
+                        vehicle::ExtendedSnapshot ext;
+                        ext.motion = scene.state;
+                        ext.motion.speedMps = 25;
+                        ext.motion.shaftSpeedRadS = 4200 * (2 * pi / 60.);
+                        ext.relativeAirSpeedMps = -16;
+                        ext.lateralVelocityMps = 3;
+                        scene.extendedState = ext;
+                    }
+                    QApplication::processEvents();
+                    const auto before = lifecycleSnapshot(scene.state);
+                    const auto accepted = lifecycleSnapshot(scene.extendedState ? scene.extendedState->motion : scene.state);
+                    capture(QStringLiteral("hud-%1-%2x%3").arg(electric ? "ev" : "ice").arg(size.width()).arg(size.height()));
+                    const auto values = frames.last().toObject()["telemetry"].toObject();
+                    require(values["shaft"] == (electric ? "motor" : "engine") &&
+                                std::abs(values["rpm"].toDouble() - (electric ? 4200. : 1800.)) < 1e-9 &&
+                                values["vehicleKmh"].toDouble() == (electric ? 90. : 45.) &&
+                                std::abs(values["relativeAirMps"].toDouble() - (electric ? std::hypot(16., 1.) : std::hypot(32.5, 4.))) < 1e-9,
+                            "HUD units, shaft identity or authoritative snapshot mismatch");
+                    require(before == lifecycleSnapshot(scene.state) && accepted == lifecycleSnapshot(scene.extendedState ? scene.extendedState->motion : scene.state),
+                            "HUD changed published snapshots");
+                    require(scene.smoke_->enhanced && !scene.smoke_->fallback && scene.smoke_->glError == 0,
+                            "HUD degraded smoke rendering");
+                    const auto& smoke = scene.smoke_->cache.current();
+                    const std::size_t expectedQuads = 2 * (smoke.samples.size() - smoke.ribbons.size() + smoke.puffs.size());
+                    require(scene.smoke_->vertices.size() == expectedQuads * 6, "detached emitter returned");
+                }
+            }
+            scene.extendedState.reset();
+            scene.electric = false;
+            host.resize(1200, 850);
+            scene.resize(1200, 850);
+            scene.state.shaftSpeedRadS = std::numeric_limits<double>::quiet_NaN();
+            capture(QStringLiteral("hud-missing-rpm"));
+            require(frames.last().toObject()["telemetry"].toObject()["rpm"].isNull(), "missing RPM became a number");
+            scene.state.shaftSpeedRadS = 1800 * (2 * pi / 60.);
+            scene.windMps = std::numeric_limits<double>::quiet_NaN();
+            capture(QStringLiteral("hud-missing-air"));
+            require(frames.last().toObject()["telemetry"].toObject()["relativeAirMps"].isNull(), "missing air became a number");
+            scene.windMps = -20;
+            scene.state.speedMps = std::numeric_limits<double>::quiet_NaN();
+            capture(QStringLiteral("hud-invalid-motion"));
+            const auto invalid = frames.last().toObject()["telemetry"].toObject();
+            require(invalid["rpm"].isNull() && invalid["vehicleKmh"].isNull() && invalid["relativeAirMps"].isNull(), "invalid motion masqueraded as valid");
+            scene.state.speedMps = 12.5;
+            scene.windMps = 32.5;
+            scene.crossWindMps = 0;
+            capture(QStringLiteral("hud-reverse-air"));
+            require(scene.smoke_->enhanced && frames.last().toObject()["telemetry"].toObject()["relativeAirMps"].toDouble() == 20,
+                    "reverse air failed");
+            scene.electric = true;
+            scene.state.speedMps = scene.state.shaftSpeedRadS = scene.windMps = 0;
+            capture(QStringLiteral("hud-zero-ev"));
+            const auto zero = frames.last().toObject()["telemetry"].toObject();
+            require(zero["rpm"].toDouble(-1) == 0 && zero["vehicleKmh"].toDouble(-1) == 0 && zero["relativeAirMps"].toDouble(-1) == 0 && scene.smoke_->vertices.empty(),
+                    "valid zero values became unavailable or emitted smoke");
+            scene.windMps = -20;
+            scene.state.timeS = 2;
+            QApplication::processEvents();
+            scene.clearFocus();
+            scene.repaint();
+            const auto visible = scene.grab().toImage();
+            QString error;
+            const auto visibleExportPath = directory.filePath("hud-visible-export.png");
+            require(scene.saveViewportImage(visibleExportPath, &error) && lifecyclePixels(QImage(visibleExportPath)) == lifecyclePixels(visible),
+                    "visible HUD export did not preserve pixels");
+            const auto before = lifecycleSnapshot(scene.state);
+            scene.showHud = false;
+            const auto hidden = capture(QStringLiteral("hud-hidden"));
+            const QRect topLeft(12, 12, 292, 180);
+            require(visible.copy(topLeft) != hidden.copy(topLeft), "HUD toggle did not change native pixels");
+            const auto exportPath = directory.filePath("hud-hidden-export.png");
+            require(scene.saveViewportImage(exportPath, &error), "HUD export failed");
+            require(lifecyclePixels(QImage(exportPath)) == lifecyclePixels(hidden) && QFileInfo::exists(exportPath + ".json"), "export omitted HUD state or metadata");
+            scene.state.timeS = 2.08;
+            scene.repaint();
+            const auto advanced = scene.grab().toImage();
+            require(advanced != hidden && advanced.save(directory.filePath("hud-motion-next.png")), "smoke animation frozen");
+            require(scene.grab().toImage() == advanced, "paused HUD/smoke pixels changed");
+            scene.state.timeS = 2.16;
+            scene.repaint();
+            const auto next = scene.grab().toImage();
+            require(next != advanced && next.save(directory.filePath("hud-motion-end.png")), "smoke animation stopped at midpoint");
+            const QJsonArray motionDifferences{lifecycleDifference(hidden, advanced), lifecycleDifference(advanced, next)};
+            scene.state.timeS = 2;
+            require(lifecycleSnapshot(scene.state) == before, "HUD hide/export changed accepted state");
+            QSaveFile file(directory.filePath("hud.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"snapshotsUnchanged", true}, {"hudToggle", true}, {"exportMatches", true}, {"animationChanged", true}, {"pauseEqual", true}, {"noDetachedSources", true}, {"motionDifferences", motionDifferences}, {"frames", frames}, {"scope", "synthetic native display QA; not CFD/scientific validation"}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "HUD report write failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            QFile diagnostic(directory.filePath("error.txt"));
+            if (diagnostic.open(QIODevice::WriteOnly))
+                diagnostic.write(error.what());
+            qCritical("Tunnel HUD QA failed: %s", error.what());
+            QApplication::exit(4);
+        }
+    });
+    QTimer::singleShot(40000, &host, [] { QApplication::exit(5); });
+    return QApplication::exec();
+}
+
 int VehicleScene::tunnelPresentationQa(const QString& output) {
     const QDir directory(output);
     QApplication::setQuitOnLastWindowClosed(false);
@@ -4196,6 +4332,10 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
                     scene.crossWindMps = i == 8 ? 8. : -8.;
                 }
                 QApplication::processEvents();
+                // Hold the input state fixed as well as time/camera. Native
+                // activation may otherwise remove the legitimate focus ring
+                // between shots. Keyboard focus is covered by camera QA.
+                scene.clearFocus();
                 // Pixel-exact repeat checks must never grab a stale queued paint under CI load.
                 scene.repaint();
                 const auto image = scene.grab().toImage();
@@ -4660,6 +4800,7 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
             for (int i = 0; i < 2; ++i) {
                 auto scene = std::make_unique<VehicleScene>(&host);
                 scene->setProperty("tunnelQa", true);
+                scene->setProperty("uiQaDiagnostics", true);
                 scene->resize(580, 420);
                 scene->neutralBody = true;
                 scene->electric = true;
@@ -4684,6 +4825,8 @@ int VehicleScene::tunnelFallbackQa(const QString& output) {
                 auto& r = *scene->smoke_;
                 require(!r.enhanced && r.fallback && r.legacyDraws == 3 && !r.reason.isEmpty() && r.glError == 0,
                         "fallback state mismatch");
+                require(scene->property("smokeNotice").toString().startsWith(QStringLiteral("Smoke fallback / basic lines:")),
+                        "render failure was mislabelled as missing air input");
                 frames.append(QJsonObject{{"case", "fallback"}, {"index", i}, {"png", png}, {"enhanced", r.enhanced}, {"fallback", r.fallback}, {"legacyDraws", static_cast<int>(r.legacyDraws)}, {"reason", r.reason}, {"pressureLoaded", scene->pressureScale().has_value()}, {"width", scene->width()}, {"height", scene->height()}, {"glError", static_cast<int>(r.glError)}});
                 scene->hide();
                 scene->releaseGL();
@@ -5506,13 +5649,13 @@ void VehicleScene::paintGL() {
     GLdouble model[16]{}, projection[16]{};
     glGetDoublev(GL_MODELVIEW_MATRIX, model);
     glGetDoublev(GL_PROJECTION_MATRIX, projection);
-    const GLfloat ambient[]{.30f, .32f, .35f, 1};
+    const GLfloat ambient[]{.20f, .22f, .25f, 1};
     const GLfloat sun[]{.45f, -.65f, 1.f, 0};
     const GLfloat sunColor[]{.84f, .82f, .79f, 1};
     const GLfloat fill[]{.35f, .85f, .50f, 0};
-    const GLfloat fillColor[]{.48f, .57f, .68f, 1};
+    const GLfloat fillColor[]{.28f, .33f, .40f, 1};
     const GLfloat rim[]{-.8f, -.15f, .70f, 0};
-    const GLfloat rimColor[]{.38f, .48f, .60f, 1};
+    const GLfloat rimColor[]{.30f, .37f, .46f, 1};
     glLightModelfv(GL_LIGHT_MODEL_AMBIENT, ambient);
     glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_TRUE);
     glLightfv(GL_LIGHT0, GL_POSITION, sun);
@@ -5787,22 +5930,48 @@ void VehicleScene::paintGL() {
         painter.setFont(hudFont);
         QJsonArray hudEvidence;
         int hudBottom = 88;
-        if (showHud)
+        QJsonObject telemetry;
+        if (showHud && windTunnel) {
+            hudBottom = drawTunnelTelemetry(painter, width(), s, electric, relativeSpeed, flowY, validMotion, telemetry);
+            if (property("uiQaDiagnostics").toBool()) {
+                const int panelWidth = std::min(292, width() - 24);
+                hudEvidence.append(QJsonObject{{"id", "tunnelTelemetry"},
+                                               {"fits", panelWidth >= 200 && height() >= 220},
+                                               {"width", panelWidth},
+                                               {"height", 180}});
+            }
+            if (showForces && !isolated && !exploded && width() >= 650 && height() >= 460)
+                drawHud(painter, width(), height(), s, ext, false, relativeSpeed, validMotion, true, flowY, true,
+                        pressure_ && showPressure, nullptr, false);
+        } else if (showHud)
             hudBottom = drawHud(painter, width(), height(), s, ext, showAirflow && !exploded,
                                 relativeSpeed, validMotion, windTunnel, flowY, showForces && !isolated && !exploded,
                                 pressure_ && showPressure && !isolated && !exploded,
                                 property("uiQaDiagnostics").toBool() ? &hudEvidence : nullptr);
         if (property("uiQaDiagnostics").toBool())
+            setProperty("tunnelTelemetry", telemetry.toVariantMap());
+        if (property("uiQaDiagnostics").toBool())
             setProperty("hudLayout", hudEvidence.toVariantList());
+        if (property("uiQaDiagnostics").toBool())
+            setProperty("smokeNotice", QString{});
         if (windTunnel && showAirflow && smoke_ && !smoke_->reason.isEmpty()) {
-            const QString text = (smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines: ")
-                                                   : QStringLiteral("Smoke unavailable / cleared: ")) +
-                                 smoke_->reason;
-            const auto bounds = painter.fontMetrics().boundingRect(QRect(0, 0, width() - 48, 1000), Qt::TextWordWrap, text);
-            const QRect notice(12, hudBottom + 8, width() - 24, bounds.height() + 16);
+            // A shader failure can happen before the geometry cache is filled;
+            // its default status must not misreport valid air as missing input.
+            const bool noFlow = !smoke_->fallback && smoke_->cache.current().status == vehicle::display::SmokeStatus::EmptyNoFlow;
+            const QString text = noFlow ? QStringLiteral("无相对气流 · 烟雾已停止")
+                                 : !smoke_->fallback && smoke_->cache.current().status == vehicle::display::SmokeStatus::InvalidInput
+                                     ? QStringLiteral("气流输入不可用 · 已清除烟雾")
+                                     : (smoke_->fallback ? QStringLiteral("Smoke fallback / basic lines: ")
+                                                         : QStringLiteral("Smoke unavailable / cleared: ")) +
+                                           smoke_->reason;
+            const int noticeWidth = std::min(width() - 24, noFlow ? 292 : 600);
+            const auto bounds = painter.fontMetrics().boundingRect(QRect(0, 0, noticeWidth - 24, 1000), Qt::TextWordWrap, text);
+            const QRect notice(12, hudBottom + 8, noticeWidth, bounds.height() + 16);
             painter.fillRect(notice, vehicle::desktop::tokens::hudBackground.color());
-            painter.setPen(vehicle::desktop::tokens::hudWarning.color());
+            painter.setPen(noFlow ? vehicle::desktop::tokens::secondaryText.color() : vehicle::desktop::tokens::hudWarning.color());
             painter.drawText(notice.adjusted(12, 8, -12, -8), Qt::TextWordWrap, text);
+            if (property("uiQaDiagnostics").toBool())
+                setProperty("smokeNotice", text);
             hudBottom = notice.bottom() + 1;
         }
         drawInspectionOverlay(painter, width(), height(), hudBottom + 8);
@@ -5815,8 +5984,8 @@ void VehicleScene::paintGL() {
             painter.drawText(r.adjusted(8, 0, -4, -r.height() + 24), Qt::AlignVCenter, electric ? QStringLiteral("共享电驱组件 / assumed") : QStringLiteral("共享动力总成 / assumed"));
             painter.restore();
         }
+        drawSmokeLegend(painter);
         if (!(windTunnel && smokeOnly) && !explodedView) {
-            drawSmokeLegend(painter);
             drawPressureLegend(painter);
         }
         if (showCameraHelp) {
