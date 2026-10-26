@@ -1,0 +1,309 @@
+#pragma once
+#include "vehicle/wheel_contact.hpp"
+#include <array>
+#include <cstddef>
+#include <map>
+#include <memory>
+#include <utility>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// DES-033/037. SI, W right-handed Z up, B X forward/Y left. Pure value API.
+namespace vehicle::component_suspension {
+using component::Parameter;
+using component::Range;
+using component::SourceRecord;
+using component::Tensor3;
+using component::Vector3;
+using component::WheelId;
+using Matrix18 = std::array<double, 324>;
+using Matrix14 = std::array<double, 196>;
+inline constexpr std::string_view configSchema = "component-guided-full-config-1";
+inline constexpr std::string_view kinematicsContract = "component-guided-seven-vertical-1";
+inline constexpr std::string_view massContract = "component-partition-spin-cross-1";
+inline constexpr std::string_view suspensionContract = "preloaded-guide-radial-1";
+inline constexpr std::string_view rotorContract = "balanced-axisymmetric-rotor-at-wheel-center-1";
+inline constexpr std::string_view integratorContract = "dormand-prince-54-full-guided-1";
+inline constexpr std::string_view programContract = "full-guided-port-program-1";
+enum class ErrorCode {
+    MissingParameter,
+    MissingSource,
+    MissingDomain,
+    InvalidSource,
+    InvalidUnits,
+    InvalidParameter,
+    InvalidProgram,
+    UnknownContract,
+    ConfigurationMismatch,
+    MissingRotorPartition,
+    UnsupportedRotor,
+    StaticEquilibriumUnavailable,
+    StaticTangentialBiasUnsupported,
+    MissingSteeringKinematics,
+    UnsupportedRoad,
+    AngleDomain,
+    TravelLimit,
+    LiftUnsupported,
+    ContactFailure,
+    NonFiniteInput,
+    NonFiniteForce,
+    NonFiniteEvaluation,
+    MassMatrixInvalid,
+    SpectrumNotConverged,
+    SolveResidual,
+    DerivativeFailure,
+    OwnershipViolation,
+    PowerResidual,
+    EnergyBudget,
+    InvalidTargetTime,
+    NumericalStepLimit,
+    StepExhausted,
+    EventUnresolved,
+    ResourceFailure
+};
+std::string_view errorCodeName(ErrorCode);
+struct ErrorContext {
+    std::string configurationSha256, requestId, trialId, stageId;
+    std::optional<double> timeS, suggestedUpperStepS, uncommittedCandidateTimeS;
+    unsigned uncommittedAcceptedInternalSteps{};
+    ErrorContext() = default;
+    ErrorContext(std::string config, std::string request, std::string trial, std::string stage,
+                 std::optional<double> time)
+        : configurationSha256(std::move(config)), requestId(std::move(request)),
+          trialId(std::move(trial)), stageId(std::move(stage)), timeS(time) {}
+};
+class FullError final : public std::invalid_argument {
+  public:
+    FullError(ErrorCode, std::string path, std::string reason, ErrorContext = {},
+              std::optional<WheelId> = {}, std::optional<wheel_contact::ErrorCode> = {},
+              std::optional<component::ErrorCode> = {});
+    ErrorCode code() const noexcept { return code_; }
+    const std::string& fieldPath() const noexcept { return path_; }
+    const std::string& reason() const noexcept { return reason_; }
+    const ErrorContext& context() const noexcept { return context_; }
+    std::optional<WheelId> wheelId() const noexcept { return wheel_; }
+    std::optional<wheel_contact::ErrorCode> upstreamCode() const noexcept { return upstream_; }
+    std::optional<component::ErrorCode> componentCode() const noexcept { return component_; }
+
+  private:
+    ErrorCode code_;
+    std::string path_, reason_;
+    ErrorContext context_;
+    std::optional<WheelId> wheel_;
+    std::optional<wheel_contact::ErrorCode> upstream_;
+    std::optional<component::ErrorCode> component_;
+};
+enum class FunctionKind { Constant,
+                          SinePowerPulse,
+                          QuinticHermiteSegments };
+struct TimeJet {
+    double value{}, first{}, second{};
+    bool operator==(const TimeJet&) const = default;
+};
+struct HermiteSegment {
+    double startS{}, endS{};
+    TimeJet left, right;
+};
+struct TimeFunction {
+    std::optional<FunctionKind> kind;
+    std::optional<double> constant, amplitude, startS, durationS;
+    std::optional<unsigned> power;
+    std::vector<HermiteSegment> segments;
+};
+enum class AeroMode { Disabled,
+                      PrescribedBodyFixedWrench };
+struct FullAeroPort {
+    std::optional<AeroMode> mode;
+    std::string referencePointId;
+    Parameter<Vector3> pointB;
+    std::array<TimeFunction, 3> forceB, momentAtPointBNm;
+    std::optional<Vector3> uniformWindWorldMps;
+};
+struct WheelProgram {
+    TimeFunction steerRad, driveTorqueNm, brakeMagnitudeNm, roadHeightM;
+    std::array<TimeFunction, 2> roadTangentVelocityWorldMps;
+};
+struct FullProgram {
+    std::string version;
+    SourceRecord source;
+    std::map<std::string, SourceRecord> quantitySources;
+    std::optional<Range> timeS;
+    std::array<WheelProgram, 4> wheels;
+    FullAeroPort aero;
+};
+struct GuidedWheelDefinition {
+    std::optional<WheelId> wheelId;
+    Parameter<double> springRateNpm, damperNspm, radialRateNpm, radialDamperNspm,
+        installationLengthM, rotorMassKg, rotorTransverseInertiaKgM2, temperatureK, pressurePa;
+};
+struct FullDomain {
+    std::string version;
+    SourceRecord source;
+    std::optional<Range> timeS;
+    std::array<std::optional<Range>, 14> q, v;
+    std::array<std::optional<Range>, 4> lM, ldotMps, springCompressionM, radialCompressionM,
+        currentRadiusM, normalLoadN, spinRelativeRadS;
+    std::optional<Range> steerRad, steerRateRadS, steerAccelerationRadS2,
+        roadHeightM, roadRateMps, roadTangentVelocityMps, driveTorqueNm, brakeMagnitudeNm,
+        aeroForceComponentN, aeroMomentComponentNm;
+};
+struct FullDP54Settings {
+    std::string integratorContract;
+    SourceRecord source;
+    std::optional<double> relativeTolerance, positionAbsoluteToleranceM, angleAbsoluteToleranceRad,
+        linearVelocityAbsoluteToleranceMps, angularVelocityAbsoluteToleranceRadS,
+        workAbsoluteToleranceJ, initialInternalStepS, maxInternalStepS, safetyFactor,
+        minimumFactor, maximumFactor, rateTimeScaleS, rateCoordinateScaleM,
+        rateCoordinateScaleRad, rateLinearVelocityScaleMps, rateAngularVelocityScaleRadS,
+        eventSpinToleranceRadS, eventTimeToleranceS;
+    std::optional<unsigned> maxTrials, maxConsecutiveRejected, resolutionDivisor, eventMaxIterations;
+    std::optional<std::size_t> scratchLimitBytes, trialLimitBytes;
+};
+struct Ownership {
+    std::string normal, contact, guide, planarLocks, oldTransfer;
+};
+struct FullDefinition {
+    std::string schema, configurationId, kinematicsContract, massContract, suspensionContract,
+        rotorContract, otherMechanicalLosses;
+    SourceRecord kinematicsSource, massSource, suspensionSource, rotorSource;
+    std::optional<wheel_contact::ContactDefinition> contact;
+    Parameter<double> gravityMps2, crossPreloadN;
+    std::array<GuidedWheelDefinition, 4> wheels;
+    std::optional<FullProgram> program;
+    std::optional<FullDomain> domain;
+    std::optional<FullDP54Settings> solver;
+    Ownership ownership;
+};
+struct Preload {
+    std::array<double, 4> springForceN{}, normalLoadN{}, springCompressionM{}, radialCompressionM{};
+    std::array<std::array<double, 18>, 4> referenceLGradient{}, referenceCGradient{};
+    double EstaticJ{};
+    std::vector<std::string> parentPaths;
+};
+enum class InitialMode { ReferenceEquilibrium,
+                         CheckedDynamic };
+struct FullInitial {
+    std::optional<InitialMode> mode;
+    Parameter<double> timeS, excitationScaleJ;
+    std::array<Parameter<double>, 14> q, v;
+};
+struct InitialAnchor {
+    double time0S{}, excitationScale0J{};
+    std::array<double, 14> q0{}, v0{};
+    std::string initialSourcesCanonicalBytes;
+    bool operator==(const InitialAnchor&) const = default;
+};
+// q14, v14, Wdrive/Waero/WroadTangent/Dslip/Dbrake/Wsteer/WroadNormal/Dsusp/Dradial/Aexternal.
+struct FullState {
+    std::string configurationSha256, initialStateSha256;
+    double timeS{}, E0J{}, EstaticJ{}, excitationScaleJ{};
+    std::array<double, 38> y{};
+    InitialAnchor anchor;
+    bool operator==(const FullState&) const = default;
+};
+struct PointMotion {
+    std::string pointId;
+    Vector3 positionWorldM{}, pointBFromO_m{}, linearVelocityWorldMps{}, pointRateInB_Mps{};
+    std::array<double, 54> linearJacobianWorld{};
+    Vector3 velocityBiasWorldMps{};
+    std::optional<Vector3> accelerationBiasWorldMps2, accelerationWorldMps2;
+};
+struct AngularMotion {
+    Vector3 velocityWorldRadS{}, accelerationBiasWorldRadS2{};
+    std::array<double, 54> jacobianWorld{};
+    std::optional<Vector3> accelerationWorldRadS2;
+};
+struct FullInputs {
+    std::array<TimeJet, 4> steer, drive, brake, road;
+    std::array<Vector3, 4> roadTangentVelocityWorldMps{};
+    Vector3 aeroForceB{}, aeroMomentBNm{};
+};
+struct FullKinematics {
+    Tensor3 bodyToWorld{};
+    std::array<Tensor3, 4> carrierToWorld{};
+    PointMotion S, O, G;
+    std::array<PointMotion, 4> U, W, P, springUpper;
+    std::optional<PointMotion> Q;
+    AngularMotion body;
+    std::array<AngularMotion, 4> carrier, rotor;
+    std::array<Vector3, 4> axleWorld{};
+    std::array<double, 4> lM{}, ldotMps{}, cM{}, cdotMps{}, currentRadiusM{};
+};
+struct GuideAudit {
+    Vector3 forceOnUnsprungWorldN{}, momentAtUnsprungWorldNm{}, momentAtWheelWorldNm{};
+    double axialForceResidualN{}, axialMomentResidualNm{}, pairPowerResidualW{};
+};
+struct FullStage {
+    std::string configurationSha256, contactConfigurationSha256, stageId;
+    double timeS{};
+    std::array<double, 38> rhs{};
+    FullKinematics kinematics;
+    FullInputs inputs;
+    wheel_contact::ContactEvaluation contact;
+    Matrix18 massMatrix{};
+    std::array<double, 18> christoffel{}, potentialGradient{}, nonconservativeForce{};
+    std::array<double, 14> acceleration{};
+    std::array<double, 4> steerTorqueNm{}, springForceN{}, normalLoadN{}, spinRelativeRadS{}, omegaAbsoluteRadS{};
+    std::array<GuideAudit, 4> guides;
+    std::array<double, 784> mechanicalJacobian{}; // 28 x 28, physical SI derivatives
+    double kineticEnergyJ{}, gravityEnergyJ{}, springEnergyJ{}, radialEnergyJ{}, potentialEnergyJ{}, energyJ{},
+        powerResidualW{}, energyResidualJ{}, scaledConditionNumber{}, solveResidual{}, RfastPerS{},
+        massReconstructionResidualJ{}, forceResidualN{}, angularMomentumResidualNm{};
+    std::array<double, 10> ledgerPowerW{};
+    std::string normalLoadRole = "state_radial";
+    bool verticalDynamics = true;
+};
+struct EventBracket {
+    WheelId wheel;
+    double leftS{}, rightS{}, residualSpinRadS{};
+};
+struct FullTrial {
+    double hS{}, errorNorm{};
+    std::array<double, 38> y5{}, y4{};
+    FullState state5, state4;
+    std::array<FullStage, 7> stages;
+    std::optional<EventBracket> event;
+};
+enum class Outcome { TargetReached,
+                     StopBoundary };
+struct FullAdvanceRequest {
+    std::string requestId;
+    std::optional<double> targetTimeS;
+};
+struct FullAdvance {
+    FullState finalState;
+    FullStage endpointStage;
+    std::array<double, 10> intervalIntegralsJ{};
+    unsigned acceptedInternalSteps{}, rejectedTrials{}, totalTrials{};
+    double maxErrorNorm{}, minInternalStepS{}, maxInternalStepS{};
+    Outcome outcome = Outcome::TargetReached;
+    std::optional<EventBracket> stop;
+};
+class SevenVerticalVehicle final {
+  public:
+    explicit SevenVerticalVehicle(FullDefinition);
+    const FullDefinition& definition() const noexcept { return definition_; }
+    const std::string& canonicalBytes() const noexcept { return bytes_; }
+    const std::string& configurationSha256() const noexcept { return hash_; }
+    const Preload& preload() const noexcept { return preload_; }
+    FullState initialize(const FullInitial&) const;
+    FullKinematics deriveKinematics(const FullState&, std::string stageId) const;
+    FullStage evaluate(const FullState&, std::string stageId) const;
+    FullTrial trial(const FullState&, double hS, std::string trialId) const;
+    FullAdvance advance(const FullState&, FullAdvanceRequest) const;
+
+  private:
+    FullDefinition definition_;
+    wheel_contact::FourWheelContact contact_;
+    Preload preload_;
+    std::string bytes_, hash_;
+    void validateState(const FullState&, const ErrorContext&) const;
+    FullStage evaluateAt(const FullState&, ErrorContext, bool rate,
+                         const std::array<int, 4>* brakeSide = nullptr) const;
+    std::unique_ptr<FullTrial> trialAt(const FullState&, double, const std::string&, const std::string&,
+                                       const std::array<int, 4>* brakeSide = nullptr) const;
+};
+} // namespace vehicle::component_suspension

@@ -1,5 +1,6 @@
 #pragma once
 #include "vehicle/wheel_contact.hpp"
+#include "vehicle/component_suspension.hpp"
 #include <array>
 #include <map>
 #include <optional>
@@ -7,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <variant>
 
 namespace vehicle::component_dynamics {
 using component::Parameter;
@@ -185,4 +187,22 @@ class FourWheelPlanar final {
     LoadKnot sample(double, const ErrorContext&) const;
     double kinetic(const std::array<double, 19>&, const ErrorContext& context = {}) const;
 };
+enum class MechanicsModel { PlanarFixed,
+                            GuidedFull14 };
+using MechanicalDefinition = std::variant<PlanarDefinition, component_suspension::FullDefinition>;
+using MechanicalSolver = std::variant<FourWheelPlanar, component_suspension::SevenVerticalVehicle>;
+MechanicsModel selectMechanics(std::string_view schema);
+MechanicalSolver makeMechanicalSolver(MechanicsModel, MechanicalDefinition);
+struct MechanicalSnapshot {
+    MechanicsModel model;
+    std::string configurationSha256, initialStateSha256;
+    double timeS{}, yawUnwrappedRad{}, yawRateRadS{};
+    Vector3 totalCgPositionWorldM{}, totalCgYawVelocityMps{};
+    std::array<double, 4> spinRelativeRadS{}, omegaAbsoluteRadS{}, normalLoadN{};
+    std::optional<Vector3> sprungPositionWorldM;
+    std::optional<double> rollRad, pitchRad;
+};
+MechanicalSnapshot mechanicalSnapshot(const FourWheelPlanar&, const PlanarState&);
+MechanicalSnapshot mechanicalSnapshot(const component_suspension::SevenVerticalVehicle&,
+                                      const component_suspension::FullState&);
 } // namespace vehicle::component_dynamics
