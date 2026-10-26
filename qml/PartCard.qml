@@ -11,17 +11,25 @@ Card {
     required property var bridge
     property var ui: bridge.ui
     readonly property var parts: ui.parts || []
-    // Wheel instance is a command target, not a second canonical selection.
-    property string wheelInstance: ""
+    // All selection paths, including native picking, read the same host snapshot.
+    readonly property string wheelInstance: ui.selectedInstance || ""
     readonly property var selected: {
         const id = ui.selectedPart || ""
+        if (id === "wheels" && typeof ui.selectedInstance !== "string") return null
         return parts.find(function(p) { return p.canonicalPart === id && (id !== "wheels" || (p.instance || "") === card.wheelInstance) }) || null
     }
     property var vectorTarget: null
     property real vectorX: 0
     property real vectorY: 0
     property real vectorZ: 0
-    property real requestedRate: 0
+    readonly property string selectedKey: selected ? selected.canonicalPart + "/" + (selected.instance || "") : ""
+    readonly property real hostRate: selected && typeof selected.spinRateDegPerSec === "number" && isFinite(selected.spinRateDegPerSec) && selected.spinRateDegPerSec >= 0 && selected.spinRateDegPerSec <= 180 ? selected.spinRateDegPerSec : NaN
+    property real requestedRate: hostRate
+    onSelectedKeyChanged: {
+        vectorTarget = null
+        requestedRate = hostRate
+    }
+    onHostRateChanged: requestedRate = hostRate
     function mergedName(id) {
         const owner = parts.find(function(p) { return p.canonicalPart === id })
         return owner ? owner.displayName : id
@@ -52,9 +60,7 @@ Card {
                 enabled: !card.vectorTarget
                 primary: card.selected !== null && card.selected.canonicalPart === modelData.canonicalPart && (card.selected.instance || "") === (modelData.instance || "")
                 motionEnabled: card.motionEnabled
-                onClicked: {
-                    if (card.send("select", modelData, {})) card.wheelInstance = modelData.instance || ""
-                }
+                onClicked: card.send("select", modelData, {})
             }
         }
     }
@@ -68,7 +74,7 @@ Card {
                 objectName: modelData.name; text: modelData.text
                 motionEnabled: card.motionEnabled
                 enabled: card.parts.length > 0 && !card.vectorTarget
-                helpText: modelData.action === "reset" ? "仅复位显示，不重置实验" : modelData.text
+                helpText: modelData.action === "reset" ? "仅复位显示，不重置实验" : modelData.action === "pause" ? "仅暂停拆解时间轴，分析自转独立继续" : modelData.text
                 onClicked: card.send(modelData.action, null, {})
             }
         }
@@ -82,11 +88,14 @@ Card {
     }
     Text {
         width: parent.width; text: card.ui.timelinePlaying ? "显示时间轴播放中" : "显示时间轴已暂停 · 手动调整后请按继续"
+        objectName: "partTimelineStatus"
         color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap
     }
+    Text { width: parent.width; text: "暂停拆解仅暂停时间轴；分析自转由独立开关控制。"; color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap }
     Text {
         width: parent.width
-        text: card.selected ? "选中：" + card.selected.displayName + "\n原始几何距离由视口测量显示" : "请选择部件；车轮实例需从列表明确选择。"
+        objectName: "partSelectionStatus"
+        text: card.selected ? "选中：" + card.selected.displayName + (card.selected.instance ? " · " + card.selected.instance : "") + "\n原始几何距离由视口测量显示" : "请选择部件；车轮实例与场景选择同步。"
         color: "#EAF6FC"; font.pixelSize: 14; wrapMode: Text.Wrap
     }
     Text {
@@ -112,11 +121,12 @@ Card {
         }
         TextArea {
             id: vectorDiagnostic
+            objectName: "partVectorDiagnostic"
             width: parent.width
             visible: text.length > 0
             text: card.ui.diagnostic || ""
             textFormat: TextEdit.PlainText
-            readOnly: true; selectByMouse: true
+            readOnly: true; selectByMouse: true; activeFocusOnTab: true
             wrapMode: TextEdit.Wrap
             color: "#E7B38C"; font.pixelSize: 14
             Accessible.name: "向量编辑诊断"
@@ -156,13 +166,13 @@ Card {
     }
     TinySlider {
         width: parent.width; objectName: "partSpinRate"; label: "目标自转速率"; unit: "°/s"
-        enabled: card.selected !== null && card.selected.separable && !card.vectorTarget
+        enabled: card.selected !== null && card.selected.separable && !card.vectorTarget && isFinite(card.hostRate)
         value: card.requestedRate; minimum: 0; maximum: 180; step: 1; decimals: 0; motionEnabled: card.motionEnabled
         onValueEdited: function(v) { card.requestedRate = v }
     }
     ActionButton {
         width: parent.width; objectName: "partSpinRateApply"; text: "设置目标速率"
-        enabled: card.selected !== null && card.selected.separable && !card.vectorTarget
+        enabled: card.selected !== null && card.selected.separable && !card.vectorTarget && isFinite(card.hostRate) && isFinite(card.requestedRate)
         motionEnabled: card.motionEnabled; onClicked: card.send("spinRate", card.selected, {rateDegPerSec:card.requestedRate})
     }
 }

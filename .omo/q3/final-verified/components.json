@@ -1,0 +1,13 @@
+{
+    "command":  [
+                    "rtk",
+                    "V:/tools/.venv/Scripts/ctest.exe",
+                    "--test-dir",
+                    "Y:/.omo/q3/build",
+                    "-R",
+                    "q3.native_components",
+                    "--no-tests=error",
+                    "--output-on-failure"
+                ],
+    "exitCode":  0
+}
