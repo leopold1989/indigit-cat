@@ -4,6 +4,7 @@
 #include "vehicle/experiment_report.hpp"
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle_scene.hpp"
+#include "model_studio.hpp"
 #include "paired_window.hpp"
 #include "vehicle/road.hpp"
 #include "baseline_params.hpp"
@@ -829,6 +830,17 @@ class MainWindow : public QMainWindow {
         title->setObjectName("brand");
         brand->addWidget(title);
         brand->addStretch();
+        auto* modelStudio = new QPushButton(QStringLiteral("造型与发动机"));
+        modelStudio->setObjectName("openModelStudio");
+        modelStudio->setToolTip(QStringLiteral("查看原创流线车身、开启机盖及四缸教学结构；不修改当前实验。"));
+        brand->addWidget(modelStudio);
+        connect(modelStudio, &QPushButton::clicked, this, [this] {
+            if (!modelStudio_)
+                modelStudio_ = createModelStudio(this);
+            modelStudio_->show();
+            modelStudio_->raise();
+            modelStudio_->activateWindow();
+        });
         cardModeToggle_ = new QPushButton(QStringLiteral("经典面板"));
         cardModeToggle_->setObjectName("toggleCardPanel");
         cardModeToggle_->setToolTip(QStringLiteral("切换卡片 / 完整经典工作台；保留实验、草稿与视图。"));
@@ -4143,6 +4155,27 @@ class MainWindow : public QMainWindow {
                 settle(350);
                 const auto baseline = session_->snapshot();
                 require(baseline.status == RunStatus::Paused, "inspection QA requires a paused snapshot");
+                const auto ledgerBeforeStudio = provenanceLedger();
+                auto* studioEntry = findChild<QPushButton*>(QStringLiteral("openModelStudio"));
+                require(studioEntry, "model studio entry missing");
+                QJsonArray studioClosures;
+                for (int reopen = 0; reopen < 2; ++reopen) {
+                    studioEntry->click();
+                    settle(250);
+                    require(modelStudio_ && modelStudio_->isVisible(), "model studio entry did not open window");
+                    require(modelStudio_->findChild<QWidget*>(QStringLiteral("studioViewport")), "model studio viewport missing");
+                    require(modelStudio_->testAttribute(Qt::WA_DeleteOnClose), "model studio does not own its close lifecycle");
+                    require(modelStudio_->close(), "model studio rejected close");
+                    settle(150);
+                    require(!modelStudio_ || !modelStudio_->isVisible(), "closed model studio stayed visible");
+                    const bool pendingDelete = !modelStudio_.isNull();
+                    // This QA callback has not returned to its outer event loop.
+                    if (modelStudio_)
+                        QApplication::sendPostedEvents(modelStudio_.data(), QEvent::DeferredDelete);
+                    require(modelStudio_.isNull(), "closed model studio was not destroyed");
+                    studioClosures.append(QJsonObject{{"pendingDeferredDelete", pendingDelete}, {"releasedAfterDispatch", true}});
+                }
+                require(provenanceLedger() == ledgerBeforeStudio, "model studio changed provenance ledger");
                 QJsonArray captures;
                 const auto capture = [&](const char* name) {
                     scene_->repaint();
@@ -4287,6 +4320,9 @@ class MainWindow : public QMainWindow {
                             finalState.speedMps == baseline.speedMps,
                         "display inspection changed the solver snapshot");
                 QJsonObject report{{"passed", true},
+                                   {"modelStudioOpenCloseReopen", true},
+                                   {"modelStudioLedgerUnchanged", true},
+                                   {"modelStudioClosures", studioClosures},
                                    {"baselineStatus", static_cast<int>(baseline.status)},
                                    {"baselineTimeS", baseline.timeS},
                                    {"finalTimeS", finalState.timeS},
@@ -5265,6 +5301,7 @@ class MainWindow : public QMainWindow {
                 QMessageBox::critical(this, QStringLiteral("求解停止"), QString::fromStdString(error));
         }
     }
+    QPointer<QWidget> modelStudio_;
     QTabWidget* sidePanel_ = nullptr;
     QWidget* sidePanelHost_ = nullptr;
     QStackedLayout* panelStack_ = nullptr;
@@ -5342,6 +5379,16 @@ int main(int argc, char** argv) {
     app.setPalette(palette);
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
     app.setStyleSheet(vehicle::desktop::theme());
+    const int studioQa = app.arguments().indexOf("--model-studio-qa-dir");
+    if (studioQa >= 0) {
+        if (!VEHICLE_DESKTOP_NATIVE_QA || studioQa + 1 >= app.arguments().size())
+            return 3;
+        return runModelStudioQa(app.arguments().at(studioQa + 1));
+    }
+    if (app.arguments().contains("--model-studio")) {
+        createModelStudio()->show();
+        return app.exec();
+    }
     vehicle::desktop::CardQaOptions cardQa;
     try {
         cardQa = vehicle::desktop::cardQaOptions(app.arguments(), VEHICLE_DESKTOP_NATIVE_QA);
