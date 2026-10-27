@@ -31,6 +31,7 @@
 |---|---|---|
 | 卡片与显示部件（2026-10-26） | [REQ-052](requirements/REQ-052.md)、[DES-054](design/DES-054.md)、[能力快照 DES-055](design/DES-055.md) | 已批准实施契约与基线源码快照；区分待交付显示功能、未合并根工作区车体实验和离线网格失败，不继承运行/科学验收结论 |
 | 分层与技术路线 | [ARCHITECTURE](ARCHITECTURE.md)、[真实性状态](PHYSICS_AERO_STATUS.md) | 当前 Qt/OpenGL 降阶应用与未来 VTK/Chrono/CFD 分开 |
+| 双轨 AI-RAG 适配提案（2026-10-27） | [风洞与行驶模拟方案](design/dual-track-ai-rag.md) | 对照 main `30fb666`；复用现有 CLI/CFD/MCP 契约，明确两种 AeroMap 的消费缺口；RAG 待实现，本次未构建或测试 |
 | 模型选型与因素 | [MODEL_SELECTION](MODEL_SELECTION.md)、[MODELS_AND_DATA](MODELS_AND_DATA.md)、[MODELS_EXTENSIONS](MODELS_EXTENSIONS.md)、[DRIVING_FACTORS](DRIVING_FACTORS.md) | 候选清单和公式参考，不是已实现或已核准参数表 |
 | 燃油 / 后驱 / 动态接线 | [FUEL_MODEL](FUEL_MODEL.md)、[RWD_MODEL](RWD_MODEL.md)、[DYNAMIC_FUEL_MODEL](DYNAMIC_FUEL_MODEL.md) | S0/S1 历史切片与后续动态 CLI/Qt 记录分别读取 |
 | 横向、轮胎与坡度 | [LATERAL_MODEL](LATERAL_MODEL.md)、[ROAD_GRADE_MODEL](ROAD_GRADE_MODEL.md)、[DES-008](design/DES-008.md) | 线性侧向、轮胎模块与 assumed 恒坡源码；不代表全车六自由度/实车验证 |
