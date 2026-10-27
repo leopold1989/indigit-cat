@@ -73,6 +73,8 @@ class VehicleScene : public QOpenGLWidget {
     bool showHud = true;
     bool showOrientation = true;
     vehicle::display::BodyProfile bodyProfile = vehicle::display::BodyProfile::Fastback;
+    // Display-only: use the original sculpted studio shell in the driving/tunnel views.
+    bool sculptedBody = false;
     void importPressure(const QString& path);
     void clearPressure(const QString& reason = QStringLiteral("局部压力：缺失"));
     QString pressureSummary();
@@ -199,6 +201,8 @@ class VehicleScene : public QOpenGLWidget {
     static int tunnelFallbackQa(const QString& directory);
     static int tunnelTimingQa(const QString& directory);
     bool drawSmoke(const vehicle::display::FlowInput& flow);
+    void drawSculptedCar(const std::optional<vehicle::ExtendedSnapshot>& ext, const vehicle::Snapshot& s,
+                         bool validMotion);
     void releaseGL();
     struct Hotspot {
         QString id, label, detail;

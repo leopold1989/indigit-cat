@@ -1396,6 +1396,7 @@ class MainWindow : public QMainWindow {
         fuelPanel_->setObjectName("warning");
         results->addWidget(fuelPanel_);
         scene_ = new VehicleScene;
+        scene_->sculptedBody = true;
         scene_->setObjectName("mainViewport");
         scene_->setMinimumSize(280, 160);
         scene_->explodeFraction = explodeSlider_->value() / 100.;

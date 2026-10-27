@@ -848,6 +848,26 @@ class StudioWindow final : public QDialog {
 };
 } // namespace
 
+namespace vehicle::studio {
+void renderDisplayBody(bool electric) {
+    bodyShell();
+    trim(electric);
+    upperBody(2); // closed hood surface
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    upperBody(1); // windows/glass
+    glDisable(GL_BLEND);
+}
+
+void renderDisplayCabin() {
+    cabin();
+}
+
+void renderDisplayWheel(int side) {
+    wheel(0, (side >= 0 ? 1. : -1.) * wheelY);
+}
+} // namespace vehicle::studio
+
 QWidget* createModelStudio(QWidget* parent) {
     return new StudioWindow(parent);
 }

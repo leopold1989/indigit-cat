@@ -1,5 +1,7 @@
 #include "vehicle/smoke_geometry.hpp"
 #include "vehicle_scene.hpp"
+#include "model_studio.hpp"
+#include "vehicle/studio_model.hpp"
 #include "desktop_theme.hpp"
 #include "vehicle/display_geometry.hpp"
 #include "vehicle/road.hpp"
@@ -2854,46 +2856,92 @@ void main() {
         return true;
     }
 
-    void prepareObstacles(vehicle::display::BodyProfile profile, bool internal, bool electric) {
+    void prepareObstacles(vehicle::display::BodyProfile profile, bool internal, bool electric, bool sculpted) {
         namespace d = vehicle::display;
-        const d::SmokeSourceIdentity identity{profile, internal, electric, 1, 1, 1};
+        // Different display bodies must invalidate the cached obstacle set.
+        const d::SmokeSourceIdentity identity{profile, internal, electric, sculpted ? 2u : 1u, 1, 1};
         if (source == identity)
             return;
         source = identity;
-#if VEHICLE_INTERNAL_ORIGINAL_BODY
-        const auto& shell = internal ? shellGeometry() : neutralShellGeometry(profile);
-#else
-        const auto& shell = neutralShellGeometry(profile);
-#endif
         std::vector<d::SmokeTriangle> triangles;
-        triangles.reserve(shell.size() * 2);
-        for (const auto& face : shell) {
-            const auto point = [&](int i) {
-                const auto& p = face.vertices[i].position;
-                return d::Point{p[0], p[1], p[2]};
-            };
-            triangles.push_back({point(0), point(1), point(2)});
-            triangles.push_back({point(0), point(2), point(3)});
-        }
         std::vector<d::SmokeBox> parts;
-        const auto box = [&](d::Point center, d::Point half) { parts.push_back({center - half, center + half}); };
-        const double track = internal ? wheelY : d::neutralWheelY;
-        double radius = .351, halfWidth = .17;
-        for (const auto& section : d::wheelProfile) {
-            radius = std::max(radius, section[0]);
-            halfWidth = std::max(halfWidth, std::abs(section[1]));
+        const auto point = [](vehicle::studio::Vec p) { return d::Point{p.x, p.y, p.z}; };
+        const auto triangle = [&](vehicle::studio::Vec a, vehicle::studio::Vec b, vehicle::studio::Vec c) {
+            triangles.push_back({point(a), point(b), point(c)});
+        };
+        if (sculpted) {
+            // Sample the same original display surfaces used by the studio body.
+            // This is display collision/occlusion geometry, not a solver mesh.
+            constexpr int nx = 48, nt = 18, nu = 12;
+            for (int i = 0; i < nx; ++i) {
+                const double x0 = -2.35 + 4.70 * i / nx, x1 = -2.35 + 4.70 * (i + 1) / nx;
+                for (int j = 0; j < nt; ++j) {
+                    const double t0 = -1. + 2. * j / nt, t1 = -1. + 2. * (j + 1) / nt;
+                    const auto a = vehicle::studio::top(x0, t0), b = vehicle::studio::top(x1, t0);
+                    const auto c = vehicle::studio::top(x1, t1), e = vehicle::studio::top(x0, t1);
+                    triangle(a, b, c);
+                    triangle(a, c, e);
+                }
+                for (double s : {-1., 1.})
+                    for (int j = 0; j < nu; ++j) {
+                        const double u0 = double(j) / nu, u1 = double(j + 1) / nu;
+                        const auto a = vehicle::studio::side(x0, u0, s), b = vehicle::studio::side(x1, u0, s);
+                        const auto c = vehicle::studio::side(x1, u1, s), e = vehicle::studio::side(x0, u1, s);
+                        triangle(a, b, c);
+                        triangle(a, c, e);
+                    }
+            }
+            for (double x : {-2.35, 2.35})
+                for (int i = 0; i < nt; ++i)
+                    for (int j = 0; j < nu; ++j) {
+                        const double u0 = double(j) / nu, u1 = double(j + 1) / nu;
+                        const double t0 = -1. + 2. * i / nt, t1 = -1. + 2. * (i + 1) / nt;
+                        const auto a = vehicle::studio::endFace(x, u0, t0), b = vehicle::studio::endFace(x, u1, t0);
+                        const auto c = vehicle::studio::endFace(x, u1, t1), e = vehicle::studio::endFace(x, u0, t1);
+                        triangle(a, b, c);
+                        triangle(a, c, e);
+                    }
+            const auto box = [&](d::Point center, d::Point half) { parts.push_back({center - half, center + half}); };
+            for (double x : {-wheelX, wheelX})
+                for (double side : {-1., 1.})
+                    box({x, side * vehicle::studio::wheelY, wheelZ}, {.40, .18, .36});
+            const double track = vehicle::studio::wheelY;
+            for (double side : {-1., 1.}) {
+                box({.62, side * 1.03, 1.02}, {.13, .10, .065});
+                box({.68, side * .90, .98}, {.065, .11, .055});
+            }
+            (void)track;
+        } else {
+#if VEHICLE_INTERNAL_ORIGINAL_BODY
+            const auto& shell = internal ? shellGeometry() : neutralShellGeometry(profile);
+#else
+            const auto& shell = neutralShellGeometry(profile);
+#endif
+            triangles.reserve(shell.size() * 2);
+            for (const auto& face : shell) {
+                const auto p = [&](int i) { const auto& q = face.vertices[i].position; return d::Point{q[0], q[1], q[2]}; };
+                triangles.push_back({p(0), p(1), p(2)});
+                triangles.push_back({p(0), p(2), p(3)});
+            }
+            const auto box = [&](d::Point center, d::Point half) { parts.push_back({center - half, center + half}); };
+            const double track = internal ? wheelY : d::neutralWheelY;
+            double radius = .351, halfWidth = .17;
+            for (const auto& section : d::wheelProfile) {
+                radius = std::max(radius, section[0]);
+                halfWidth = std::max(halfWidth, std::abs(section[1]));
+            }
+            for (double x : {-wheelX, wheelX})
+                for (double side : {-1., 1.})
+                    box({x, side * track, wheelZ}, x > 0 ? d::Point{std::hypot(radius, halfWidth), std::hypot(radius, halfWidth), radius}
+                                                         : d::Point{radius, halfWidth, radius});
+            for (double side : {-1., 1.}) {
+                box({.62, side * 1.115, 1.11}, internal ? d::Point{.15, .145, .07} : d::Point{.135, .11, .065});
+                box({.68, side * .975, 1.07}, {.065, .14, .055});
+            }
+            if (!internal && profile == d::BodyProfile::Track)
+                for (const auto& trim : d::trackTrimBoxes())
+                    box(trim.center, trim.halfSize);
         }
-        for (double x : {-wheelX, wheelX})
-            for (double side : {-1., 1.})
-                box({x, side * track, wheelZ}, x > 0 ? d::Point{std::hypot(radius, halfWidth), std::hypot(radius, halfWidth), radius}
-                                                     : d::Point{radius, halfWidth, radius});
-        for (double side : {-1., 1.}) {
-            box({.62, side * 1.115, 1.11}, internal ? d::Point{.15, .145, .07} : d::Point{.135, .11, .065});
-            box({.68, side * .975, 1.07}, {.065, .14, .055});
-        }
-        if (!internal && profile == d::BodyProfile::Track)
-            for (const auto& trim : d::trackTrimBoxes())
-                box(trim.center, trim.halfSize);
         obstacles = d::buildSmokeObstacles(triangles, parts, identity);
     }
 
@@ -3045,7 +3093,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
             (viewport[2] == r.viewport[2] && viewport[3] == r.viewport[3]) || !r.initialize(context(), false))
             return false;
     }
-    r.prepareObstacles(bodyProfile, !neutralBody, electric);
+    r.prepareObstacles(bodyProfile, !neutralBody, electric, sculptedBody);
     r.smokeTimeS = static_cast<float>(flow.timeS);
     const auto& geometry = r.cache.generate(flow, r.obstacles);
     r.inputCurrent = geometry.identity && geometry.identity->input == flow;
@@ -3081,7 +3129,7 @@ bool VehicleScene::drawSmoke(const vehicle::display::FlowInput& flow) {
             const auto& faces = neutralShellGeometry(bodyProfile);
 #endif
             for (std::size_t i = 0; i < faces.size(); ++i)
-                if (!smokeOnly && (showStructure || faces[i].window))
+                if (!sculptedBody && !smokeOnly && (showStructure || faces[i].window))
                     r.queue.push_back({distance(faces[i].center), i, &faces[i], 0, faces[i].window ? 1 : 2});
             for (std::size_t i = 0; i < r.quadIds.size(); ++i) {
                 Vec center{};
@@ -4290,6 +4338,7 @@ int VehicleScene::tunnelPresentationQa(const QString& output) {
             scene.resize(1200, 850);
             scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
             scene.windTunnel = true;
+            scene.sculptedBody = true;
             scene.windMps = -20;
             scene.airflowDensity = 3;
             scene.showThermal = false;
@@ -5490,6 +5539,90 @@ void VehicleScene::drawTrail() const {
     glEnable(GL_LIGHTING);
 }
 
+void VehicleScene::drawSculptedCar(const std::optional<vehicle::ExtendedSnapshot>& ext, const vehicle::Snapshot& s,
+                                   bool validMotion) {
+    using Cache = RenderCache;
+    const bool parts = partsActive_;
+    const bool exploded = displayDisplaced();
+    const double explode = explodedView ? std::clamp(explodeFraction, 0., 1.) : 0.;
+    const double bodyLift = .55 * explode;
+    const double cabinLift = 1.05 * explode;
+    const double wheelOut = .42 * explode;
+    const double axleOut = .10 * explode;
+    const auto part = [&](const QString& id, auto draw, const QString& instance = QString{}) {
+        glPushMatrix();
+        if (parts)
+            glMultMatrixd(partTransform(id, instance).matrix().data());
+        draw();
+        glPopMatrix();
+    };
+    if (showStructure || exploded) {
+        const auto structure = [&](const QString& id, Cache::List list) {
+            part(id, [&] {
+                if (neutralBody)
+                    glScaled(1, vehicle::display::neutralWheelY / wheelY, 1);
+                renderCache_->call(list);
+            });
+        };
+        structure("engine", electric ? Cache::EvEngine : Cache::IceEngine);
+        structure("drivetrain", electric ? Cache::EvDrivetrain : ext && ext->gearIndexApplicable ? Cache::AwdDrivetrain
+                                                                                                 : Cache::RwdDrivetrain);
+        structure("suspension", Cache::Suspension);
+        if (!electric && showThermal && ext && ext->engineThermalAndBoostSupported && validTemperature(ext->engineTemperatureK))
+            part("engine", [&] { material(temperatureColor(ext->engineTemperatureK, true), 52); renderCache_->call(Cache::Heat); });
+    }
+    if (parts) {
+        part("interior", [] { vehicle::studio::renderDisplayCabin(); });
+    } else {
+        glPushMatrix();
+        if (exploded)
+            glTranslated(-.30 * explode, 0, cabinLift);
+        vehicle::studio::renderDisplayCabin();
+        glPopMatrix();
+    }
+    const double track = vehicle::studio::wheelY;
+    for (std::size_t axle = 0; axle < 2; ++axle)
+        for (double y : {-track, track}) {
+            const double x = axle ? -wheelX : wheelX;
+            const QString instance = axle ? (y > 0 ? "RL" : "RR") : (y > 0 ? "FL" : "FR");
+            const int side = y > 0 ? 1 : -1;
+            const auto wheelDraw = [&] {
+                glTranslated(x + (parts ? 0. : (axle == 0 ? axleOut : -axleOut)),
+                             y + (parts ? 0. : std::copysign(wheelOut, y)), wheelZ);
+                if (!axle && ext && std::isfinite(ext->steerAngleRad))
+                    glRotated(ext->steerAngleRad * 180 / pi, 0, 0, 1);
+                if (parts) {
+                    if (!displayParts_.part("wheels", instance.toStdString())->spinEnabled)
+                        glRotated(std::remainder(sourceWheelAngle(instance), 2 * pi) * 180 / pi, 0, 1, 0);
+                } else if (validMotion) {
+                    const double angle = ext ? ext->axles[axle].wheelAngleRad : s.wheelAngleRad;
+                    if (std::isfinite(angle))
+                        glRotated(std::remainder(angle, 2 * pi) * 180 / pi, 0, 1, 0);
+                }
+                // The studio wheel is authored around +/-studio::wheelY; cancel that
+                // local track offset so the part transform owns the wheel position.
+                glTranslated(0, -side * track, 0);
+                vehicle::studio::renderDisplayWheel(side);
+            };
+            if (parts)
+                part("wheels", wheelDraw, instance);
+            else {
+                glPushMatrix();
+                wheelDraw();
+                glPopMatrix();
+            }
+        }
+    if (parts) {
+        part("body", [&] { vehicle::studio::renderDisplayBody(electric); });
+    } else {
+        glPushMatrix();
+        if (exploded)
+            glTranslated(0, 0, bodyLift);
+        vehicle::studio::renderDisplayBody(electric);
+        glPopMatrix();
+    }
+}
+
 void VehicleScene::paintGL() {
     // Existing Widgets publish these legacy public fields directly. An explicit
     // old control edit takes ownership back from the part controller, restoring
@@ -5707,7 +5840,9 @@ void VehicleScene::paintGL() {
     if (!isolateSmoke) {
         drawContactShadows(halfTrack);
         applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
-        if (partsActive_) {
+        if (sculptedBody) {
+            drawSculptedCar(ext, s, validMotion);
+        } else if (partsActive_) {
             const auto drawPart = [&](const QString& id, auto draw, const QString& instance = QString{}) {
                 glPushMatrix();
                 const auto matrix = partTransform(id, instance).matrix();
@@ -5817,7 +5952,7 @@ void VehicleScene::paintGL() {
         renderCache_->lastFlow.reset();
     }
     const bool handled = windTunnel && showAirflow && validMotion && !exploded && drawSmoke(flow);
-    if (!handled && !isolateSmoke) {
+    if (!handled && !isolateSmoke && !sculptedBody) {
         applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
         if (partsActive_)
             renderCache_->partShell(showStructure, neutralBody, toLocal(eye), toLocal(forward), bodyProfile,
