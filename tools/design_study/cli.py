@@ -17,6 +17,10 @@ class ArgumentParser(argparse.ArgumentParser):
         raise StudyError(ErrorCode.INPUT, "$arguments", message)
 
 
+def _pretty_json(payload) -> str:
+    return json.dumps(payload, ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+
+
 def plan_document(plan: StudyPlan) -> str:
     payload = asdict(plan)
     payload["schema"] = "longitudinal-design-plan-1"
@@ -26,7 +30,7 @@ def plan_document(plan: StudyPlan) -> str:
         "binding": "each case's model_version; unselected native options are not wrapper parameters",
         "limitations": "extended air-density-kg-m3 is compatibility input; native ambient/altitude atmosphere replaces it",
     }
-    return json.dumps(payload, ensure_ascii=True, allow_nan=False, sort_keys=True, indent=2)
+    return _pretty_json(payload)
 
 
 def main() -> int:
@@ -78,20 +82,20 @@ def main() -> int:
                 from .bundle import create_bundle
                 io_path, input_path = str(args.output), str(args.rights)
                 result = create_bundle(args.study, args.output, args.rights)
-                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                print(_pretty_json(asdict(result)))
                 return 0
             case "verify":
                 from .bundle_verify import verify_bundle
                 io_path, input_path = str(args.bundle), str(args.bundle / "bundle.json")
                 result = verify_bundle(args.bundle)
-                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                print(_pretty_json(asdict(result)))
                 return 0
             case "report":
                 from .report import write_report
                 io_path = str(args.output)
                 input_path = str(args.study / "definition.json")
                 result = write_report(args.study, args.output)
-                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                print(_pretty_json(asdict(result)))
                 return 0
             case "sensitivity":
                 from .record_io import MAX_METADATA_BYTES
@@ -99,7 +103,7 @@ def main() -> int:
                 io_path = str(args.study)
                 input_path = str(args.study / "definition.json")
                 result = sensitivity_study(args.study, SensitivitySelection(args.group, args.parameter, args.metric, args.declaration))
-                payload = json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+                payload = _pretty_json(asdict(result))
                 if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
                     raise StudyError(ErrorCode.BUDGET, "$stdout", "sensitivity exceeds bounded metadata output")
                 print(payload)
@@ -110,7 +114,7 @@ def main() -> int:
                 io_path = str(args.study)
                 input_path = str(args.study / "definition.json")
                 result = compare_study(args.study)
-                payload = json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+                payload = _pretty_json(asdict(result))
                 if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
                     raise StudyError(ErrorCode.BUDGET, "$stdout", "comparison exceeds bounded metadata output")
                 print(payload)
@@ -121,7 +125,7 @@ def main() -> int:
                 io_path = str(args.study)
                 input_path = str(args.study / "definition.json")
                 result = evaluate_study(args.study)
-                payload = json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2)
+                payload = _pretty_json(asdict(result))
                 if len(payload.encode("utf-8")) > MAX_METADATA_BYTES:
                     raise StudyError(ErrorCode.BUDGET, "$stdout", "evaluation exceeds bounded metadata output")
                 print(payload)
@@ -132,13 +136,13 @@ def main() -> int:
                 result = inspect_study(args.study)
                 if args.seal:
                     seal_index(args.study.resolve(), result)
-                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                print(_pretty_json(asdict(result)))
                 return 0 if result.complete else 1
             case "replay":
                 from .replay import replay_study
                 io_path = str(args.study)
                 result = replay_study(args.study, args.solver)
-                print(json.dumps(asdict(result), ensure_ascii=True, sort_keys=True, allow_nan=False, indent=2))
+                print(_pretty_json(asdict(result)))
                 return 0 if result.state == "reproduced" else 1
             case "run":
                 from .execution import run_study
