@@ -23,6 +23,8 @@
 
 ## 运行与开发
 
+按模块定位实现与测试，请查阅[代码索引](docs/CODE_INDEX.md)。
+
 先读[环境清单](docs/ENVIRONMENT.md)。参考机使用 Qt 6.8.3、MinGW 13.1.0、CMake/CTest 3.31.6；其他 clone 不自动具备 SDK。新环境需要 Git、Python 3.12、网络和空闲 `V:`，在仓库根目录执行：
 
 ```powershell
