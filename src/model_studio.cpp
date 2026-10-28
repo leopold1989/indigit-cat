@@ -10,6 +10,9 @@
 #include <QEventLoop>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QFontDatabase>
+#include <QFontInfo>
+#include <QScreen>
 #include <QGroupBox>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -43,6 +46,11 @@ struct Color {
 };
 constexpr Color paint{.58f, .64f, .69f}, graphite{.055f, .068f, .080f}, aluminium{.52f, .57f, .60f},
     steel{.68f, .72f, .76f}, rubber{.026f, .031f, .035f}, bronze{.48f, .32f, .19f}, blue{.08f, .40f, .56f};
+
+// Point sizes follow Qt logical DPI; devicePixelRatio is applied by Qt once.
+struct StudioType {
+    static constexpr int body = 11, caption = 11, heading = 16, projection = 16;
+};
 void material(Color c, float shine = 40) {
     glColor4f(c.r, c.g, c.b, c.a);
     const GLfloat spec[]{.55f, .57f, .60f, 1};
@@ -543,7 +551,7 @@ class StudioView final : public QOpenGLWidget {
         }
     }
     bool engine() const { return object == 2; }
-    QJsonObject metadata() const { return {{"bodyId", bodyId}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"glError", error}}; }
+    QJsonObject metadata() const { return {{"bodyId", bodyId}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}}; }
     bool save(const QString& path) {
         const QImage img = grabFramebuffer();
         if (img.isNull() || !img.save(path))
@@ -683,11 +691,11 @@ class StudioView final : public QOpenGLWidget {
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(light ? QColor("#213343") : QColor("#dbe9f2"));
         QFont title = p.font();
-        title.setPixelSize(20);
+        title.setPointSize(font().pointSize() >= StudioType::projection ? 22 : StudioType::heading);
         title.setBold(true);
         p.setFont(title);
         p.drawText(QRect(24, 18, width() - 48, 32), Qt::AlignLeft, engine() ? QStringLiteral("I4 / 机械教学总成") : QStringLiteral("S01 / 原创流线车身"));
-        title.setPixelSize(12);
+        title.setPointSize(font().pointSize() >= StudioType::projection ? StudioType::projection : StudioType::caption);
         title.setBold(false);
         p.setFont(title);
         p.drawText(QRect(24, 54, width() - 48, 44), Qt::TextWordWrap, engine() ? QStringLiteral("直列四缸 · 单涡轮 · 四冲程 · 独立教学时钟") : QStringLiteral("固定轮心 · 连续主曲面 · 原创展示几何"));
@@ -739,7 +747,10 @@ class StudioWindow final : public QDialog {
     StudioView* canvas;
     QComboBox *object, *mode, *view, *materialChoice;
     QSlider *hood, *cycle;
-    QCheckBox *playing, *light;
+    QCheckBox *playing, *light, *projection;
+    QPushButton* resetCamera;
+    QLabel *hoodValue, *cycleValue;
+    QFormLayout* form;
     QTimer timer;
     QElapsedTimer clock;
     QLabel* detail;
@@ -748,6 +759,12 @@ class StudioWindow final : public QDialog {
         resize(1440, 900);
         setMinimumSize(920, 650);
         setObjectName("modelStudio");
+        QFont readingFont = font();
+        const auto families = QFontDatabase::families();
+        if (families.contains(QStringLiteral("Microsoft YaHei UI")))
+            readingFont.setFamilies({QStringLiteral("Microsoft YaHei UI"), QStringLiteral("Segoe UI")});
+        readingFont.setPointSize(StudioType::body);
+        setFont(readingFont);
         setAttribute(Qt::WA_DeleteOnClose);
         auto* row = new QHBoxLayout(this);
         row->setContentsMargins(0, 0, 0, 0);
@@ -764,7 +781,7 @@ class StudioWindow final : public QDialog {
         auto* notice = new QLabel(QStringLiteral("原创展示资产\n物理基线与 CFD 结果保持独立"));
         notice->setWordWrap(true);
         layout->addWidget(notice);
-        auto* form = new QFormLayout;
+        form = new QFormLayout;
         form->setRowWrapPolicy(QFormLayout::WrapAllRows);
         form->setVerticalSpacing(12);
         layout->addLayout(form);
@@ -792,17 +809,29 @@ class StudioWindow final : public QDialog {
         hood->setObjectName("studioHood");
         hood->setRange(0, 65);
         form->addRow(QStringLiteral("机盖开启 · 0–65°"), hood);
+        hoodValue = new QLabel(QStringLiteral("0 °"));
+        hoodValue->setAlignment(Qt::AlignRight);
+        form->addRow(hoodValue);
         cycle = new QSlider(Qt::Horizontal);
         cycle->setObjectName("studioCycle");
         cycle->setRange(0, 720);
         cycle->setValue(30);
         form->addRow(QStringLiteral("四冲程位置 · 0–720°"), cycle);
+        cycleValue = new QLabel(QStringLiteral("30 °"));
+        cycleValue->setAlignment(Qt::AlignRight);
+        form->addRow(cycleValue);
         playing = new QCheckBox(QStringLiteral("慢速演示 · 教学曲轴 15 RPM"));
         playing->setObjectName("studioPlay");
         layout->addWidget(playing);
         light = new QCheckBox(QStringLiteral("浅色工作灯背景"));
         light->setObjectName("studioLight");
         layout->addWidget(light);
+        projection = new QCheckBox(QStringLiteral("教学大字"));
+        projection->setObjectName("studioProjection");
+        layout->addWidget(projection);
+        resetCamera = new QPushButton(QStringLiteral("重置观察视角"));
+        resetCamera->setObjectName("studioResetCamera");
+        layout->addWidget(resetCamera);
         detail = new QLabel;
         detail->setObjectName("studioDetail");
         detail->setWordWrap(true);
@@ -817,12 +846,42 @@ class StudioWindow final : public QDialog {
         auto* scroll = new QScrollArea;
         scroll->setWidget(panel);
         scroll->setWidgetResizable(true);
-        scroll->setFixedWidth(290);
+        scroll->setFixedWidth(330);
         scroll->setFrameShape(QFrame::NoFrame);
         row->addWidget(scroll);
         canvas = new StudioView;
         row->addWidget(canvas, 1);
-        setStyleSheet(QStringLiteral("QDialog{background:#0a1018;color:#d7e3ef;} QWidget#studioPanel{background:#111e2b;} QLabel{color:#c3d3df;font-size:13px;} QLabel#studioTitle{font-size:21px;font-weight:600;color:#f0f5f9;} QLabel#studioDetail{color:#9bb3c6;font-size:12px;} QComboBox,QPushButton{background:#203448;color:#e2edf4;border:1px solid #35516a;border-radius:5px;padding:7px;} QComboBox QAbstractItemView{background:#182a3b;color:#e2edf4;selection-background-color:#315978;} QCheckBox{color:#d7e3ef;font-size:12px;} QSlider::groove:horizontal{height:4px;background:#32495b;} QSlider::handle:horizontal{width:14px;margin:-5px 0;background:#73bdd6;border-radius:6px;} QComboBox:disabled,QCheckBox:disabled{color:#7a8c99;} QPushButton:hover{background:#2c4a61;} QScrollArea{background:#111e2b;border:0;}"));
+        setStyleSheet(QStringLiteral("QDialog{background:#0a1018;color:#d7e3ef;} QWidget#studioPanel{background:#111e2b;} QLabel{color:#c3d3df;font-size:11pt;} QLabel#studioTitle{font-size:16pt;font-weight:600;color:#f0f5f9;} QLabel#studioDetail{color:#9bb3c6;font-size:11pt;} QComboBox,QPushButton{background:#203448;color:#e2edf4;border:1px solid #2a4050;border-radius:5px;padding:7px;} QComboBox QAbstractItemView{background:#182a3b;color:#e2edf4;selection-background-color:#315978;} QCheckBox{color:#d7e3ef;font-size:11pt;} QSlider::groove:horizontal{height:4px;background:#32495b;} QSlider::handle:horizontal{width:14px;margin:-5px 0;background:#73bdd6;border-radius:6px;} QComboBox:disabled,QCheckBox:disabled{color:#7a8c99;} QPushButton:hover{background:#2c4a61;} QScrollArea{background:#111e2b;border:0;}"));
+        const QString personalStyle = QStringLiteral("QWidget{font-size:%1pt;}").arg(StudioType::body) + styleSheet();
+        setStyleSheet(personalStyle);
+        connect(projection, &QCheckBox::toggled, this, [this, scroll, personalStyle](bool enabled) {
+            QString style = personalStyle;
+            if (enabled) {
+                style.replace("11pt", "16pt").replace("16pt;font-weight:600", "22pt;font-weight:600");
+            }
+            QFont f = font();
+            f.setPointSize(enabled ? StudioType::projection : StudioType::body);
+            setFont(f);
+            setStyleSheet(style);
+            scroll->setFixedWidth(enabled ? 430 : 330);
+            form->setRowVisible(view, !enabled);
+            form->setRowVisible(materialChoice, !enabled);
+            canvas->update();
+        });
+        connect(resetCamera, &QPushButton::clicked, this, [this] {
+            canvas->distance = canvas->engine() ? 3.1 : 7.6;
+            view->setCurrentIndex(0);
+            canvas->yaw = -35;
+            canvas->pitch = canvas->engine() ? 24 : 19;
+            canvas->orthographic = false;
+            canvas->update();
+        });
+        connect(hood, &QSlider::valueChanged, this, [this](int value) {
+            hoodValue->setText(QString::number(value) + QStringLiteral(" °"));
+        });
+        connect(cycle, &QSlider::valueChanged, this, [this](int value) {
+            cycleValue->setText(QString::number(value) + QStringLiteral(" °"));
+        });
         connect(object, &QComboBox::currentIndexChanged, this, [this](int value) {canvas->object=value;canvas->distance=value==2?3.1:7.6;canvas->yaw=-35;canvas->pitch=value==2?24:19;canvas->orthographic=false;view->setCurrentIndex(0);playing->setChecked(false);refreshControls();canvas->update(); });
         connect(mode, &QComboBox::currentIndexChanged, this, [this](int value) {canvas->engineMode=value;playing->setChecked(false);refreshControls();canvas->update(); });
         connect(view, &QComboBox::currentIndexChanged, this, [this](int value) {static constexpr double ys[]{-35,145,0,180,-90,-90},ps[]{19,21,0,0,0,89.9};canvas->yaw=ys[value];canvas->pitch=ps[value];canvas->orthographic=value>=2;canvas->update(); });
@@ -832,13 +891,19 @@ class StudioWindow final : public QDialog {
         connect(light, &QCheckBox::toggled, this, [this](bool v) {canvas->light=v;canvas->update(); });
         timer.setInterval(16);
         connect(playing, &QCheckBox::toggled, this, [this](bool on) {if(on){clock.restart();timer.start();}else timer.stop(); });
-        connect(&timer, &QTimer::timeout, this, [this] {const double dt=std::min(.1,clock.restart()/1000.);canvas->cycleDegrees=std::fmod(canvas->cycleDegrees+dt*90,720.);const QSignalBlocker block(cycle);cycle->setValue(qRound(canvas->cycleDegrees));canvas->update(); });
+        connect(&timer, &QTimer::timeout, this, [this] {const double dt=std::min(.1,clock.restart()/1000.);canvas->cycleDegrees=std::fmod(canvas->cycleDegrees+dt*90,720.);const QSignalBlocker block(cycle);cycle->setValue(qRound(canvas->cycleDegrees));cycleValue->setText(QString::number(cycle->value())+QStringLiteral(" °"));canvas->update(); });
         connect(returnButton, &QPushButton::clicked, this, &QDialog::close);
         connect(save, &QPushButton::clicked, this, [this] {const auto path=QFileDialog::getSaveFileName(this,QStringLiteral("保存原创展示视图"),"model-studio.png","PNG (*.png)");if(!path.isEmpty()&&!canvas->save(path)){detail->setText(QStringLiteral("保存失败：请检查目标目录和磁盘空间。"));} });
         refreshControls();
     }
     void refreshControls() {
         const bool engine = canvas->engine();
+        form->setRowVisible(mode, engine);
+        form->setRowVisible(hood, !engine);
+        form->setRowVisible(cycle, engine);
+        playing->setVisible(engine);
+        hoodValue->setVisible(!engine);
+        cycleValue->setVisible(engine);
         mode->setEnabled(engine);
         hood->setEnabled(!engine);
         cycle->setEnabled(engine && canvas->engineMode >= 2);
@@ -888,6 +953,37 @@ int runModelStudioQa(const QString& directory) {
             shots.append(QJsonObject{{"name",name},{"state",window->canvas->metadata()}}); };
         try {
             capture("body-front");
+            const auto originalCameraPixels = window->canvas->grabFramebuffer();
+            // Exercise Qt input handlers without depending on desktop capture/activation.
+            const QPointF start(300, 200), end(380, 240);
+            QMouseEvent press(QEvent::MouseButtonPress, start, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(window->canvas, &press);
+            QMouseEvent move(QEvent::MouseMove, end, end, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(window->canvas, &move);
+            if (window->canvas->yaw == -35 || window->canvas->pitch == 19)
+                throw std::runtime_error("drag did not rotate camera");
+            capture("camera-drag");
+            QWheelEvent zoom(end, end, {}, QPoint(0, 120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(window->canvas, &zoom);
+            if (window->canvas->distance >= 7.6)
+                throw std::runtime_error("wheel did not zoom camera");
+            capture("camera-zoom");
+            const auto wheelInput = [&](int delta) {
+                QWheelEvent event(end, end, {}, QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                QApplication::sendEvent(window->canvas, &event);
+            };
+            wheelInput(120000);
+            if (window->canvas->distance != 4.)
+                throw std::runtime_error("body minimum zoom bound failed");
+            wheelInput(-120000);
+            if (window->canvas->distance != 18.)
+                throw std::runtime_error("maximum zoom bound failed");
+            window->resetCamera->click();
+            if (window->canvas->distance != 7.6 || window->canvas->yaw != -35 || window->canvas->pitch != 19)
+                throw std::runtime_error("camera reset incomplete");
+            capture("camera-reset");
+            if (window->canvas->grabFramebuffer() != originalCameraPixels)
+                throw std::runtime_error("camera reset did not restore pixels");
             window->view->setCurrentIndex(1);
             capture("body-rear");
             for (int i = 2; i < 6; ++i) {
@@ -911,6 +1007,15 @@ int runModelStudioQa(const QString& directory) {
             window->hood->setValue(65);
             capture("ev-bay");
             window->object->setCurrentIndex(2);
+            wheelInput(120000);
+            if (window->canvas->distance != 1.4)
+                throw std::runtime_error("engine minimum zoom bound failed");
+            wheelInput(-120000);
+            if (window->canvas->distance != 18.)
+                throw std::runtime_error("engine maximum zoom bound failed");
+            window->resetCamera->click();
+            if (window->canvas->distance != 3.1 || window->canvas->pitch != 24)
+                throw std::runtime_error("engine reset failed");
             for (int i = 0; i < 4; ++i) {
                 window->mode->setCurrentIndex(i);
                 capture(QStringLiteral("engine-%1").arg(i));
@@ -944,6 +1049,18 @@ int runModelStudioQa(const QString& directory) {
             window->cycle->setValue(270);
             window->light->setChecked(true);
             capture("engine-light");
+            window->projection->setChecked(true);
+            capture("engine-projection");
+            if (window->canvas->font().pointSize() != StudioType::projection ||
+                window->view->isVisible() || window->materialChoice->isVisible() ||
+                window->canvas->cycleDegrees != 270 || !window->cycleValue->text().contains("270"))
+                throw std::runtime_error("projection mode changed state or failed type/control policy");
+            window->projection->setChecked(false);
+            QApplication::processEvents();
+            if (window->canvas->font().pointSize() != StudioType::body ||
+                !window->view->isVisible() || !window->materialChoice->isVisible() ||
+                window->canvas->cycleDegrees != 270)
+                throw std::runtime_error("personal mode restore failed");
             window->resize(1000, 700);
             capture("engine-compact");
             window->findChild<QScrollArea*>()->verticalScrollBar()->setValue(window->findChild<QScrollArea*>()->verticalScrollBar()->maximum());

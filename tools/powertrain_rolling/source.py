@@ -217,13 +217,18 @@ def configuration(transcript, fixture, step):
     d["mechanicalMap"].update(speedAxisRadS=mechanical_axis, controlAxis=[.25, .35],
                               torqueNm=[u * interpolate(wot_w, wot_t, w) for w in mechanical_axis for u in (.25, .35)], temperatureK=[350, 350])
     d["mechanicalMap"]["source"].update(sourceReference=f"REQ-041 assumed fraction-of-WOT control u in [.25,.35]; {MEMBER} full_throttle arrays sha256={MEMBER_SHA}; not measured throttle response",
-                                        modelVersion="assumed-wot-fraction-v1", dataIdentity=MAP_SHA + ":assumed-wot-fraction-v1")
+                                        modelVersion="assumed-wot-fraction-v1", dataIdentity=MAP_SHA + ":assumed-wot-fraction-v1",
+                                        extractionDate=source["extractionDate"], licenseStatus=source["licenseStatus"],
+                                        uncertainty="assumed fraction-of-WOT control and 350 K bookkeeping label; EPA envelope is not a measured throttle map")
     m = d["fuelModel"]
     m.pop("bsfc")
     m["directRate"] = dict(speedAxisRadS=ws, torqueAxisNm=ts, fuelRateKgS=[rates[j][i] * .001 for i in si for j in ti],
                            temperatureK=[350, 350], station="EngineBrakeOutputBeforeExternalAccessories", source=source)
     m["idleSpeedRadS"]["value"] = vec("idle_speed_radps.table")[0]
-    m["idleSpeedRadS"]["source"].update(provenance="estimated", sourceReference=f"{MEMBER} idle_speed_radps.table; threshold only, no idle mode", dataIdentity=MAP_SHA + ":idle-threshold")
+    m["idleSpeedRadS"]["source"].update(provenance="estimated", sourceReference=f"{MEMBER} sha256={MEMBER_SHA}; idle_speed_radps.table; threshold only, no idle mode",
+                                      dataIdentity=MAP_SHA + ":idle-threshold", modelVersion="EPA-L15B7-Tier2-2018-05",
+                                      extractionDate=source["extractionDate"], licenseStatus=source["licenseStatus"],
+                                      uncertainty="published threshold only; no idle fuel or start/coupling validation")
     d["accessory"]["powerW"] = 0
     d["accessory"]["source"].update(sourceReference="REQ-041 explicit additional external accessory=0 W; source test already includes stock FEAD and no electrical alternator output; not zero total engine accessory losses")
     for key, value in (("driveEfficiency", .9), ("backdriveEfficiency", .85)):

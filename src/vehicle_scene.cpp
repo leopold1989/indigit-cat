@@ -5599,9 +5599,10 @@ void VehicleScene::drawSculptedCar(const std::optional<vehicle::ExtendedSnapshot
                     if (std::isfinite(angle))
                         glRotated(std::remainder(angle, 2 * pi) * 180 / pi, 0, 1, 0);
                 }
-                // The studio wheel is authored around +/-studio::wheelY; cancel that
-                // local track offset so the part transform owns the wheel position.
-                glTranslated(0, -side * track, 0);
+                // Authored wheel center is (0, +/-track, .35) in body SI metres.
+                // Remove the entire local center BEFORE spin/steer; otherwise its
+                // height rotates around the axle and is added to wheelZ twice.
+                glTranslated(0, -side * track, -vehicle::studio::wheelRadius);
                 vehicle::studio::renderDisplayWheel(side);
             };
             if (parts)

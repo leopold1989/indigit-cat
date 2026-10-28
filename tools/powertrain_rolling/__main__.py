@@ -48,7 +48,11 @@ def invoke(argv, cwd, output, timeout=60, env=None):
 
 
 def build(args):
-    root, out = args.source.resolve(), args.out.resolve()
+    # resolve() dereferences Windows SUBST drives back to a Unicode checkout;
+    # MinGW's linker then loses its runtime paths. Keep the verified ASCII alias.
+    root, out = Path(os.path.abspath(args.source)), Path(os.path.abspath(args.out))
+    if not str(root).isascii() or not str(out).isascii():
+        raise ValueError("MinGW build requires an existing ASCII source/output alias; no drive mapping is changed")
     out.mkdir(parents=True, exist_ok=False)
     native = out / "native"
     before = native_sources(root)
@@ -67,7 +71,7 @@ def build(args):
     env["GCC_EXEC_PREFIX"] = (root / "tools/qt/Tools/mingw1310_64/lib/gcc").as_posix() + "/"
     env["PATH"] = str(locations["cxx"].parent) + os.pathsep + str(root / "tools/qt/6.8.3/mingw_64/bin") + os.pathsep + env.get("PATH", "")
     invoke([locations["cmake"], "--preset", "windows-mingw-debug", "-S", root, "-B", native,
-            "-DVEHICLE_DESKTOP=ON", "-DBUILD_TESTING=ON"], root, out / "configure.json", 120, env)
+            "-DVEHICLE_DESKTOP=" + ("OFF" if args.headless else "ON"), "-DBUILD_TESTING=ON"], root, out / "configure.json", 120, env)
     invoke([locations["cmake"], "--build", native, "--parallel", "4"], root, out / "build.json", 300, env)
     after = native_sources(root)
     write_json(out / "source-after.json", after)
@@ -77,6 +81,7 @@ def build(args):
     receipt = {"schema": "req041-local-build-receipt-1", "source_root": str(root), "source_commit": git["stdout"].strip(),
                "source_files": before, "solver": str(solver), "solver_sha256": file_hash(solver), "tools": tools,
                "artifacts": {name: file_hash(native / name) for name in ("CMakeCache.txt", "build.ninja")},
+               "desktop_enabled": not args.headless,
                "provenance": "actual-local-operator-record; dirty source files hashed; not third-party attestation"}
     write_json(out / "build-receipt.json", receipt)
     print(json.dumps({"build": "passed", "receipt": str(out / "build-receipt.json"), "solver_sha256": receipt["solver_sha256"]}))
@@ -96,6 +101,9 @@ def prepare(args):
     write_json(out / "inputs.json", {"schema": "req041-rolling-inputs-1", "files": files,
                                      "refinement_scales_si": SCALES, "refinement_gate": .01,
                                      "source_family": transcript["source_family"], "holdout": None,
+                                     "fixture_sha256": file_hash(args.fixture),
+                                     "generator_files": {p.name: file_hash(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
+                                     "python_version": sys.version.split()[0],
                                      "provenance": "estimated source maps; assumed vehicle/control/thermal conditions"})
     print(json.dumps({"inputs": str(out), "source_node_checks": len(transcript["xlsx_node_checks"]), "scientific_validation": "unvalidated"}))
 
@@ -168,6 +176,9 @@ def run(args):
     for name, sha in manifest["files"].items():
         if Path(name).name != name or file_hash(inputs / name) != sha:
             raise ValueError("input bytes changed")
+    generators = {p.name: file_hash(p) for p in sorted(Path(__file__).parent.glob("*.py"))}
+    if manifest.get("generator_files") != generators:
+        raise ValueError("input generator identity missing or changed; prepare a new version")
     receipt = json.loads(args.build_receipt.read_text(encoding="utf-8"))
     root = Path(receipt["source_root"])
     if receipt.get("schema") != "req041-local-build-receipt-1" or solver.name != "vehicle_cli.exe" or file_hash(solver) != receipt["solver_sha256"]:
@@ -176,10 +187,12 @@ def run(args):
         raise ValueError("source changed since actual build")
     out.mkdir(parents=True, exist_ok=False)
     results, grids = {}, {}
+    env = dict(os.environ)
+    env["PATH"] = str(Path(receipt["tools"]["cxx"]["path"]).parent) + os.pathsep + str(root / "tools/qt/6.8.3/mingw_64/bin") + os.pathsep + env.get("PATH", "")
     for label in ("h", "h2", "h4"):
         config_file, csv_file = inputs / (label + ".json"), out / (label + ".csv")
-        invoke([solver, "--model", "dynamic", "--dynamic-config", config_file, "--output", csv_file], root, out / (label + "-run.json"))
-        invoke([solver, "--replay", str(csv_file) + ".manifest.json"], root, out / (label + "-replay.json"))
+        invoke([solver, "--model", "dynamic", "--dynamic-config", config_file, "--output", csv_file], root, out / (label + "-run.json"), env=env)
+        invoke([solver, "--replay", str(csv_file) + ".manifest.json"], root, out / (label + "-replay.json"), env=env)
         config = json.loads(config_file.read_text(encoding="utf-8"))
         results[label], grids[label] = analyze(csv_file, config)
     differences = {}
@@ -197,11 +210,11 @@ def run(args):
                "limitations": ["fixed mass", "open mechanical budget; no chemical closure", "assumed control and chassis",
                                "no start/idle/shift/DFCO/cycle fuel economy", "not a complete Honda/BMW/Tesla vehicle",
                                "source-family checks are not independent real-world validation"]}
+    if file_hash(solver) != receipt["solver_sha256"] or native_sources(root) != receipt["source_files"]:
+        raise ValueError("source or solver changed during experiment")
     write_json(out / "summary.json", summary)
     files = {p.name: file_hash(p) for p in out.iterdir() if p.is_file()}
     write_json(out / "files.json", files)
-    if file_hash(solver) != receipt["solver_sha256"] or native_sources(root) != receipt["source_files"]:
-        raise ValueError("source or solver changed during experiment")
     print(json.dumps(summary, ensure_ascii=False))
     if not summary["refinement_gate_passed"]:
         raise ValueError("frozen refinement check failed; preserve result")
@@ -213,6 +226,7 @@ def main():
     b = sub.add_parser("build")
     b.add_argument("--source", type=Path, required=True)
     b.add_argument("--out", type=Path, required=True)
+    b.add_argument("--headless", action="store_true", help="Build applicable core tests without Qt")
     a = sub.add_parser("prepare")
     for name in ("map-zip", "test-zip", "out"):
         a.add_argument("--" + name, type=Path, required=True)

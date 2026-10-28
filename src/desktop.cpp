@@ -4190,6 +4190,28 @@ class MainWindow : public QMainWindow {
                 };
                 capture("inspection-baseline.png");
 
+                // Regression views for the authored wheel-center offset: sweep a
+                // full turn in the paused display snapshot, without solver commands.
+                const auto savedCamera = scene_->cameraState();
+                const auto savedMotion = scene_->state;
+                const auto savedExtended = scene_->extendedState;
+                for (int phase = 0; phase < 4; ++phase) {
+                    const double angle = phase * std::numbers::pi / 2;
+                    scene_->state.wheelAngleRad = angle;
+                    if (scene_->extendedState)
+                        for (auto& axle : scene_->extendedState->axles)
+                            axle.wheelAngleRad = angle;
+                    auto camera = savedCamera;
+                    camera.azimuthDeg = phase % 2 ? 145 : -90;
+                    camera.elevationDeg = phase % 2 ? 22 : 0;
+                    scene_->setCameraState(camera);
+                    const auto name = QStringLiteral("wheel-phase-%1.png").arg(phase).toLatin1();
+                    capture(name.constData());
+                }
+                scene_->state = savedMotion;
+                scene_->extendedState = savedExtended;
+                scene_->setCameraState(savedCamera);
+
                 explodedToggle_->setChecked(true);
                 explodeSlider_->setValue(75);
                 settle();

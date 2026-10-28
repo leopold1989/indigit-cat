@@ -1,5 +1,23 @@
 # DES-004 / REQ-006：共享 DP5(4) 后驱动态燃油与生产记录
 
+## 2026-10-26：REQ-041 正功直接率增量
+
+以下历史 BSFC 合同保留。新增 schema `vehicle-dynamic-fuel-config-2` 显式选择
+`generic-rwd-epa-honda-l15b7-tier2-rate-v1`，模型版本
+`exploratory-rwd-fixed-coupled-slip-direct-rate-v0.1`、CSV `dynamic-rwd-slip-direct-rate-1`、manifest3。
+直接在规范化 kg/s 图上双线性插值，BSFC 与 directRate 互斥；仅 FiredCoupled，域外明确失败。
+固定后驱实际轮速→轴端/附件→传动→接触/纵向运动→同 DP54 阶段燃油求积/原子库存提交已实现。
+记录与 replay 依配置选择完整冻结身份；`identity::current` 保存合同副本，因此按版本值选择合同，不能比较地址。
+旧 schema1 仍只接受合成身份，不放宽混合身份检查。
+
+EPA L15B7 拼接图已用于本地窄域滚动，整车/控制/温度仍为 assumed；这不补齐 BMW/Tesla 真实参数。
+2026-10-26 同源码构建的核心回归262/262、格式检查、三步长2秒滚动与3次原生重放已执行。
+不支持新路径起步/怠速/换挡/循环油耗，化学能未闭合，实车验证 unvalidated，独立把关 pending。
+来源/许可/具体构建绑定见 [POWERTRAIN-ROLLING-001](evidence/POWERTRAIN-ROLLING-001.md)，
+复现入口见 [工具说明](../tools/powertrain_rolling/README.md)。
+
+## 历史 BSFC 合同说明
+
 本文件说明阶段 A 内存模型及下文阶段 B 生产配置/记录；不修改 DES/REQ 或科学状态。身份
 `exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.1`。真实参数**缺失**，
 整车、独立高精度时序对照、实时性能均 **unvalidated**。固定质量、开放
