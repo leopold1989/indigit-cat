@@ -13,8 +13,7 @@
 #include <utility>
 #include <vector>
 
-// REQ-022: real manifest/CSV records. These tests have not been run under the
-// current no-build instruction; no red/green result is claimed.
+// REQ-022 / REQ-054: real manifest/CSV records and path preservation.
 namespace {
 namespace fs = std::filesystem;
 using namespace vehicle::app;
@@ -370,6 +369,29 @@ void malformed() {
     f.reject("legacy position cannot be empty");
 }
 void paths() {
+    {
+        Fixture unicode("unicode");
+        const auto originalDirectory = unicode.directory;
+        unicode.directory += fs::path(u8" 中文 空格");
+        fs::rename(originalDirectory, unicode.directory);
+        unicode.csv = unicode.directory / fs::path(u8"记录 A.csv");
+        unicode.manifest = unicode.directory / fs::path(u8"清单 A.json");
+        unicode.html = unicode.directory / fs::path(u8"报告 A.html");
+        fs::rename(unicode.directory / "A.csv", unicode.csv);
+        fs::rename(unicode.directory / "A.csv.manifest.json", unicode.manifest);
+        unicode.seal();
+        const auto csv = read(unicode.csv), manifest = read(unicode.manifest);
+        unicode.report();
+        const auto html = read(unicode.html);
+        require(html.find("<tr><th>清单文件</th><td>清单 A.json</td></tr>\n") != std::string::npos &&
+                    html.find("<tr><th>CSV 文件</th><td>记录 A.csv</td></tr>\n") != std::string::npos,
+                "Unicode manifest and CSV leaf names retain exact UTF-8 display");
+        require(html.find("中文 空格") == std::string::npos,
+                "Unicode absolute directory is not displayed");
+        require(csv == read(unicode.csv) && manifest == read(unicode.manifest),
+                "Unicode input records stay byte-identical");
+        require(fs::is_regular_file(unicode.html), "Unicode report output is written");
+    }
     for (const auto* path : {"../A.csv", "sub/A.csv", "sub\\A.csv", "C:A.csv", "/A.csv", ".", ".."}) {
         Fixture f("path");
         f.record.csvFile = path;
@@ -380,6 +402,7 @@ void paths() {
     Fixture outside("outside");
     std::error_code error;
     fs::create_symlink(outside.csv, f.directory / "alias.csv", error);
+    std::cout << "input_symlink_supported=" << !error << " error=" << error.value() << ":" << error.message() << '\n';
     if (!error) {
         f.record.csvFile = "alias.csv";
         writeManifest(f.record, f.manifest);
@@ -464,6 +487,7 @@ void output() {
     const auto dangling = f.directory / "dangling.html";
     std::error_code error;
     fs::create_symlink(f.directory / "absent.html", dangling, error);
+    std::cout << "output_symlink_supported=" << !error << " error=" << error.value() << ":" << error.message() << '\n';
     if (!error) {
         failed = false;
         try {
