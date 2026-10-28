@@ -36,4 +36,6 @@ were already ancestors of main at inventory time.
 Local detailed evidence remains under
 car-data/engine-workbench-review/20261028-fix-01/closeout (not committed/uploaded).
 Original worktrees were not switched, reset, stashed, cleaned or overwritten.
-`nIntegration quick checks: native targeted 3/3 PASS (34.99 s) on the matched build; rolling-tool unittest 10/10 PASS after using the approved task-local TEMP. Initial sandbox permission failures are preserved in local logs.
+Integration quick checks: native targeted 3/3 PASS (34.99 s) on the matched build; rolling-tool unittest 10/10 PASS after using the approved task-local TEMP. Initial sandbox permission failures are preserved in local logs.
+
+Follow-up: the previously excluded neutral-body/export/preview code is now integrated alongside the studio body. See REMAINING_CODE_INTEGRATION.md for the full include/exclude list and historical numbering policy. The earlier EXE hash above belongs to the first increment; the follow-up is rebuilt separately.

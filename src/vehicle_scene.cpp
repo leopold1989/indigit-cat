@@ -4,6 +4,7 @@
 #include "vehicle/studio_model.hpp"
 #include "desktop_theme.hpp"
 #include "vehicle/display_geometry.hpp"
+#include "vehicle/neutral_body.hpp"
 #include "vehicle/road.hpp"
 
 #include <QApplication>
@@ -59,9 +60,9 @@
 namespace {
 constexpr double pi = std::numbers::pi_v<double>;
 constexpr double sceneNearPlane = .15, sceneFarPlane = 450;
-constexpr double wheelX = 1.40;
+constexpr double wheelX = vehicle::display::neutralWheelX;
 constexpr double wheelY = 1.00;
-constexpr double wheelZ = 0.35;
+constexpr double wheelZ = vehicle::display::neutralWheelZ;
 constexpr double tireRadius = 0.35;
 QString partText(std::string_view text);
 QJsonArray partVector(const std::array<double, 3>& p);
@@ -423,43 +424,13 @@ const Shell& shellGeometry() {
 // surfaces. The pure display helper also supplies the conservative flow envelope.
 const Shell& neutralShellGeometry() {
     static const Shell shell = [] {
-        namespace d = vehicle::display;
         Shell result;
         result.reserve(12000);
-        constexpr std::array<double, 4> ends{-2.35, -1.35, 1.02, 2.35};
-        constexpr std::array<int, 3> counts{40, 96, 48};
-        for (int band = 0; band < 3; ++band)
-            for (int strip = 0; strip < 48; ++strip) {
-                // Real cabin opening: no opaque bonnet sheet through the windows.
-                if (band == 1 && strip >= 16 && strip < 32)
-                    continue;
-                patch(result, counts[band], 1, [=](double u, double v) {
-                    const auto p = d::sedanBodySurface(ends[band] + (ends[band + 1] - ends[band]) * u, (strip + v) / 48.);
-                    return Vec{p.x, p.y, p.z};
-                });
-            }
-        patch(result, 44, 28, [](double u, double v) {
-            const auto p = d::sedanRoofPatch(u, v);
-            return Vec{p.x, p.y, p.z};
+        vehicle::display::visitNeutralBodyPatches([&](const char*, int rows, int columns, auto surface, bool window = false, bool reverse = false) {
+            patch(result, rows, columns, [surface](double u, double v) {
+                const auto p = surface(u, v);
+                return Vec{p.x, p.y, p.z}; }, window, reverse);
         });
-        // Shared pure callbacks are also sampled by the envelope regression.
-        patch(result, 26, 28, [](double u, double v) {
-            const auto p=d::sedanWindshield(u,v); return Vec{p.x,p.y,p.z}; }, true);
-        patch(result, 26, 28, [](double u, double v) {
-            const auto p=d::sedanBacklight(u,v); return Vec{p.x,p.y,p.z}; }, true);
-        for (double side : {-1., 1.}) {
-            // Distinct front/rear panes leave an actual opaque B-pillar gap.
-            for (int door = 0; door < 2; ++door)
-                patch(result, 28, 18, [=](double u, double v) {
-                    const auto p=d::sedanSideWindow(u,v,door,side);
-                    return Vec{p.x,p.y,p.z}; }, true, side > 0);
-        }
-        for (double x : {-2.35, 2.35})
-            patch(result, 16, 48, [=](double u, double v) {
-            const auto p=d::sedanBodySurface(x,v);
-            const double edge=std::clamp(std::abs(p.y)/d::sedanWidth(x),0.,1.);
-            const double bow=std::copysign(.035,x)*std::sin(pi*u)*(1-edge*edge);
-            return Vec{x+bow,p.y,.25+(p.z-.25)*u}; }, false, x > 0);
         return result;
     }();
     return shell;

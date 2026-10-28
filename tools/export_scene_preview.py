@@ -1,16 +1,17 @@
 """Export the authored Qt shell to an offline design preview. No C++ build.
 
 The small, fail-closed translator only accepts the current pure sedan helpers
-and neutralShellGeometry patch lambda. Geometry expressions are extracted from
+and shared neutral-body patch visitor. Geometry expressions are extracted from
 C++ on every export, rather than maintaining a second styled vehicle model.
 """
 from pathlib import Path
 import hashlib
 import re
+import argparse
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "include/vehicle/display_geometry.hpp"
-SCENE = ROOT / "src/vehicle_scene.cpp"
+MASTER = ROOT / "include/vehicle/neutral_body.hpp"
 
 
 def balanced(text, start):
@@ -46,24 +47,58 @@ def translate(body):
     return body
 
 
-def export():
-    header, scene = HEADER.read_text(encoding="utf-8"), SCENE.read_text(encoding="utf-8")
+def preview_patch_calls(body):
+    """Drop the visitor's first (component) argument with balanced parentheses."""
+    result = []
+    cursor = 0
+    for match in re.finditer(r'\bvisit\(', body):
+        result.append(body[cursor:match.start()])
+        start = match.end()
+        depth = 0
+        quoted = False
+        for i in range(start, len(body)):
+            char = body[i]
+            if char == '"':
+                quoted = not quoted
+            elif not quoted:
+                if char == '(':
+                    depth += 1
+                elif char == ')':
+                    depth -= 1
+                elif char == ',' and depth == 0:
+                    break
+        else:
+            raise ValueError('missing component argument')
+        result.append('patch(result,')
+        cursor = i + 1
+    result.append(body[cursor:])
+    return ''.join(result)
+
+
+def export(target=None):
+    header, master = HEADER.read_text(encoding="utf-8"), MASTER.read_text(encoding="utf-8")
     js = "const pi=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copySign=(a,b)=>Math.abs(a)*(b<0?-1:1),point=(x,y,z)=>({x,y,z});\n"
-    track = re.search(r"neutralWheelY\s*=\s*([\d.]+)", header).group(1)
-    js += f"const neutralWheelY={track};\n"
+    for name in ('neutralWheelY', 'sedanArchRadius'):
+        value = re.search(rf"{name}\s*=\s*([\d.]+)", header).group(1)
+        js += f"const {name}={value};\n"
     for name, args in (("sedanWidth", "x"), ("sedanDeck", "x"), ("sedanArchBottom", "x"), ("sedanRoof", "x"), ("sedanRoofPatch", "u,v"), ("sedanBodySurface", "x,t"), ("sedanWindshield", "u,v"), ("sedanBacklight", "u,v"), ("sedanSideWindow", "u,v,door,side")):
         start = header.index("{", header.index(name + "("))
         js += f"function {name}({args}){{{translate(balanced(header,start))}}}\n"
-    begin = scene.index("static const Shell shell = [] {", scene.index("const Shell& neutralShellGeometry()"))
-    start = scene.index("{", begin)
-    js += "function sourceShell(){" + translate(balanced(scene, start)) + "}\n"
+    body = balanced(master, master.index("{", master.index("void visitNeutralBodyPatches")))
+    # Discard component labels only; retain the shared callback expressions.
+    body = preview_patch_calls(body)
+    body = re.sub(r'return Point\{([^{}]+)\};', r'return Vec{\1};', body)
+    body = "Shell result;" + body + "return result;"
+    js += "function sourceShell(){" + translate(body) + "}\n"
     template = (ROOT / "tools/design-review/scene-preview-template.html").read_text(encoding="utf-8")
-    digest = hashlib.sha256((header + scene).encode()).hexdigest()
+    digest = hashlib.sha256((header + master).encode()).hexdigest()
     output = template.replace("/* SOURCE_GEOMETRY */", js).replace("SOURCE_SHA256", digest)
-    target = ROOT / "tools/design-review/scene-upgrade.html"
+    target = target or ROOT / "tools/design-review/scene-upgrade.html"
     target.write_text("\n".join(line.rstrip() for line in output.splitlines()) + "\n", encoding="utf-8")
-    print(f"Wrote {target.relative_to(ROOT)}; C++ source SHA256 {digest}")
+    print(f"Wrote {target}; C++ source SHA256 {digest}")
 
 
 if __name__ == "__main__":
-    export()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path)
+    export(parser.parse_args().output)

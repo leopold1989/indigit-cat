@@ -1,6 +1,6 @@
 // Offline artifact sanity check only. Does not compile/run Qt or physics.
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, 'design-review/scene-upgrade.html'), 'utf8');
+const html = fs.readFileSync(process.argv[2] || path.join(__dirname, 'design-review/scene-upgrade.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const context = new Proxy({}, {get: (o,k) => o[k] || (()=>{})});
 const elements = {};

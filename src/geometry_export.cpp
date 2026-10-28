@@ -1,0 +1,138 @@
+#include "vehicle/neutral_body.hpp"
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+// Inspection export only. Deliberately no CFD/force/Qt dependency.
+int main(int argc, char** argv) {
+    namespace d = vehicle::display;
+    try {
+        if (argc == 2 && std::string(argv[1]) == "--identity") {
+            double radius = 0;
+            for (const auto& row : d::wheelProfile)
+                radius = std::max(radius, row[0]);
+            std::cout << std::setprecision(17) << "{\"sourceFingerprint\":\"" << VEHICLE_GEOMETRY_SOURCE_FINGERPRINT
+                      << "\",\"archRadius_m\":" << d::sedanArchRadius << ",\"tireRadius_m\":" << radius << ",\"wheelCenters_m\":[";
+            bool first = true;
+            for (bool front : {true, false})
+                for (bool left : {true, false}) {
+                    std::cout << (first ? "" : ",") << '[' << (front ? d::neutralWheelX : -d::neutralWheelX) << ',' << (left ? d::neutralWheelY : -d::neutralWheelY) << ',' << d::neutralWheelZ << ']';
+                    first = false;
+                }
+            std::cout << "]}\n";
+            return 0;
+        }
+        const bool engineering = argc == 4 && std::string(argv[3]) == "--engineering-input";
+        if (argc != 3 && !engineering)
+            throw std::invalid_argument("usage: vehicle_geometry_export coupe|fastback|track NEW.obj [--engineering-input]");
+        const std::string name = argv[1];
+        const auto profile = name == "coupe" ? d::BodyProfile::Coupe : name == "fastback" ? d::BodyProfile::Fastback
+                                                                   : name == "track"      ? d::BodyProfile::Track
+                                                                                          : throw std::invalid_argument("unknown profile");
+        if (std::ifstream(argv[2]).good())
+            throw std::invalid_argument("output already exists");
+        std::ofstream out(argv[2]);
+        out.exceptions(std::ios::failbit | std::ios::badbit);
+        out << std::setprecision(17) << "# " << d::neutralBodyContract << " " << d::bodyProfileSpec(profile).id << "\n# assumed; m; body X-forward Y-left Z-up; unsealed inspection surface\n";
+        std::size_t count = 0;
+        double maximumDisplacement = 0;
+        const auto triangle = [&](d::Point a, d::Point b, d::Point c) {
+            for (const auto p : {a, b, c}) {
+                if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
+                    throw std::runtime_error("nonfinite authored surface");
+                out << "v " << p.x << ' ' << p.y << ' ' << p.z << '\n';
+            }
+            out << "f " << count + 1 << ' ' << count + 2 << ' ' << count + 3 << '\n';
+            count += 3;
+        };
+        const auto quad = [&](std::array<d::Point, 4> p, bool reverse) {
+            if (reverse)
+                std::reverse(p.begin(), p.end());
+            triangle(p[0], p[1], p[2]);
+            triangle(p[0], p[2], p[3]);
+        };
+        d::visitNeutralBodyPatches([&](const char* group, int rows, int columns, auto surface, bool = false, bool reverse = false) {
+            const std::string part = group;
+            if (engineering && (part == "front_cap" || part == "rear_cap"))
+                return; // Rebuilt from the original body perimeter, never generic hole filling.
+            out << "g " << group << '\n';
+            const auto point = [&](double u, double v) {
+                const auto original = d::profilePoint(surface(u, v), profile);
+                auto p = original;
+                if (engineering && part.starts_with("window_"))
+                    p = d::profilePoint(surface(u, v) + d::Point{0, 0, .0125 * (1 - v)}, profile);
+                if (engineering && (part == "windshield" || part == "backlight")) {
+                    const auto rail = [&](int segments, auto curve) {
+                        const double t = v * segments;
+                        const int j = std::min(static_cast<int>(t), segments - 1);
+                        return curve(double(j) / segments) * (1 - (t - j)) + curve(double(j + 1) / segments) * (t - j);
+                    };
+                    const bool front = part == "windshield";
+                    const auto roof = rail(28, [&](double w) { return d::profilePoint(d::sedanRoofPatch(front ? 1 : 0, w), profile); });
+                    // Preserve the original glass lateral coordinate. Match its
+                    // lower edge to the existing body polyline at the SAME Y,
+                    // rather than moving points tangentially along that curve.
+                    const double targetY = d::profilePoint(surface(front ? 1 : 0, v), profile).y;
+                    std::array<d::Point, 17> bodyRail;
+                    for (int k = 0; k <= 16; ++k)
+                        bodyRail[k] = d::profilePoint(d::sedanBodySurface(front ? 1.02 : -1.35, (1 + double(k) / 16) / 3), profile);
+                    int segment = 0;
+                    while (segment < 15 && bodyRail[segment + 1].y < targetY)
+                        ++segment;
+                    if (targetY < bodyRail.front().y || targetY > bodyRail.back().y)
+                        throw std::runtime_error("glass outside authored body rail");
+                    const double weight = (targetY - bodyRail[segment].y) / (bodyRail[segment + 1].y - bodyRail[segment].y);
+                    const auto body = bodyRail[segment] * (1 - weight) + bodyRail[segment + 1] * weight;
+                    const auto a = d::profilePoint(surface(0, v), profile), b = d::profilePoint(surface(1, v), profile);
+                    p = p + ((front ? roof : body) - a) * (1 - u) + ((front ? body : roof) - b) * u;
+                }
+                maximumDisplacement = std::max(maximumDisplacement, std::hypot(p.x - original.x, p.y - original.y, p.z - original.z));
+                return p;
+            };
+            std::vector<double> stations;
+            if (engineering && (part == "windshield" || part == "backlight")) {
+                for (int j = 0; j <= 28; ++j)
+                    stations.push_back(double(j) / 28);
+                const bool front = part == "windshield";
+                const double y0 = d::profilePoint(surface(front ? 1 : 0, 0), profile).y, y1 = d::profilePoint(surface(front ? 1 : 0, 1), profile).y;
+                for (int j = 0; j <= 16; ++j) {
+                    const double y = d::profilePoint(d::sedanBodySurface(front ? 1.02 : -1.35, (1 + double(j) / 16) / 3), profile).y;
+                    const double v = (y - y0) / (y1 - y0);
+                    if (v > 0 && v < 1)
+                        stations.push_back(v);
+                }
+                std::sort(stations.begin(), stations.end());
+                // Algebraically identical rail stations can differ at roundoff.
+                // This parameter tolerance is <2pm on the authored glass width.
+                stations.erase(std::unique(stations.begin(), stations.end(), [](double a, double b) { return std::abs(a - b) < 1e-12; }), stations.end());
+            } else
+                for (int j = 0; j <= columns; ++j)
+                    stations.push_back(double(j) / columns);
+            for (int i = 0; i < rows; ++i)
+                for (std::size_t j = 0; j + 1 < stations.size(); ++j) {
+                    const double u = double(i) / rows, v = stations[j], u1 = double(i + 1) / rows, v1 = stations[j + 1];
+                    quad({point(u, v), point(u1, v), point(u1, v1), point(u, v1)}, reverse);
+                }
+        });
+        for (bool front : {true, false})
+            for (bool left : {true, false}) {
+                out << "g wheel_" << (front ? "F" : "R") << (left ? "L" : "R") << '\n';
+                const auto point = [&](std::size_t j, int i) {
+                    const double angle = 2 * d::pi * i / 72, r = d::wheelProfile[j][0];
+                    return d::Point{(front ? d::neutralWheelX : -d::neutralWheelX) + r * std::cos(angle), (left ? d::neutralWheelY : -d::neutralWheelY) + d::wheelProfile[j][1], d::neutralWheelZ + r * std::sin(angle)};
+                };
+                for (std::size_t j = 1; j < d::wheelProfile.size(); ++j)
+                    for (int i = 0; i < 72; ++i)
+                        // Profile order: radial then lateral. Outward tire winding.
+                        quad({point(j - 1, i), point(j - 1, i + 1), point(j, i + 1), point(j, i)}, true);
+            }
+        out << "# maxDerivedDisplacement_m " << maximumDisplacement << '\n';
+        out.flush();
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "geometry-export: " << e.what() << '\n';
+        return 1;
+    }
+}
