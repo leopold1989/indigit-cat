@@ -10,6 +10,44 @@ void require(bool ok, const char* message) {
 }
 int main() {
     try {
+        require(std::string(engineId) == "original-i4-turbo-teaching-v2", "REQ-057 enriched teaching identity missing");
+        for (int rpm : {5, 15, 30}) {
+            require(std::abs(advanceTeaching(30, .1, rpm) - (30 + rpm * .6)) < 1e-12, "teaching RPM conversion incorrect");
+            require(advanceTeaching(30, 0, rpm) == 30, "paused teaching phase drifted");
+        }
+        require(std::abs(advanceTeaching(719, .1, 30) - 17) < 1e-12, "teaching cycle failed to wrap");
+        require(advanceTeaching(630, 0, 15, true) == 0, "90 degree single step failed to wrap");
+        require(advanceTeaching(30, 0, 5, true) == 120, "single step depends on speed");
+        require(advanceTeaching(30, 24, 5) == 30, "whole teaching cycle failed to return to phase");
+        const auto intakeCue = teachingCue(cylinderPose(0, 2.5 * pi));
+        require(intakeCue.intake && !intakeCue.exhaust && !intakeCue.ignition && intakeCue.travel == .5,
+                "mid-intake marker does not follow the four-stroke cycle");
+        require(teachingCue(cylinderPose(0, 0)).ignition && !teachingCue(cylinderPose(0, pi / 6)).ignition,
+                "assumed 30 degree ignition window changed");
+        for (int degree = 0; degree < 720; ++degree) {
+            const auto pose = cylinderPose(0, degree * pi / 180);
+            const auto cue = teachingCue(pose);
+            require(cue.intake == (pose.intakeLift > 0) && cue.exhaust == (pose.exhaustLift > 0), "flow cue disagrees with valve event");
+            require(cue.ignition == (pose.stroke == Stroke::Power && pose.cyclePhase < pi / 6), "ignition cue left assumed teaching window");
+            require(cue.travel >= 0 && cue.travel <= 1, "cue travel out of bounds");
+            require(teachingCue(cylinderPose(0, degree * pi / 180)).travel == cue.travel, "cue seek is not deterministic");
+        }
+        bool invalidClockRefused = false;
+        try {
+            advanceTeaching(30, .1, 12);
+        } catch (const std::invalid_argument&) {
+            invalidClockRefused = true;
+        }
+        require(invalidClockRefused, "unsupported teaching speed silently accepted");
+        for (double elapsed : {-1., std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
+            bool refused = false;
+            try {
+                advanceTeaching(30, elapsed, 15);
+            } catch (const std::invalid_argument&) {
+                refused = true;
+            }
+            require(refused, "invalid teaching elapsed time silently accepted");
+        }
         // Link length is independently recovered from the returned joint positions.
         for (int degree = 0; degree <= 1440; ++degree)
             for (int i = 0; i < 4; ++i) {
@@ -85,7 +123,7 @@ int main() {
         require(opened.z > tip.z + .9, "hood failed to open");
         require(std::abs(dot(opened - hinge, opened - hinge) - dot(tip - hinge, tip - hinge)) < 1e-12, "hood opening deformed geometry");
         require(std::string(bodyId).find("display") != std::string::npos && std::string(engineId).find("teaching") != std::string::npos, "asset identity ambiguous");
-        std::cout << "studio geometry: C2 auxiliary profile, smooth hood crown, cabin clearance, hinge rigidity; I4: rod length, crank circle, 720-cycle, valves, invalid input passed\n";
+        std::cout << "studio geometry: C2 auxiliary profile, smooth hood crown, cabin clearance, hinge rigidity; I4: rod length, crank circle, 720-cycle, valves; teaching: RPM, step, wrap, deterministic cues, invalid input passed\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
