@@ -1,0 +1,71 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "attempt": "remote-preflight-002",
+  "observed_at_utc": "2026-10-29 07:39:48 UTC",
+  "scope": "Connection and installed-file inspection; denied Python execution was not bypassed",
+  "connection_evidence": {
+    "content": [
+      {
+        "type": "text",
+        "text": "gpu: root@[host-redacted]:22 [connected] sessions=0 role=admin"
+      }
+    ]
+  },
+  "python_execution_attempt": {
+    "content": [
+      {
+        "type": "text",
+        "text": "APPROVAL_DENIED: User did not approve this command"
+      }
+    ],
+    "isError": true,
+    "command_record": "execution.json#remote_python_probe.command"
+  },
+  "installed_python_metadata": {
+    "content": [
+      {
+        "type": "text",
+        "text": "home = /usr/bin\ninclude-system-site-packages = false\nversion = 3.12.3\nexecutable = /usr/bin/python3.12\ncommand = /usr/bin/python3 -m venv --without-pip /data/indigit-cat-leiwu/envs/domino-cu129-20261029\n"
+      }
+    ]
+  },
+  "installed_torch_metadata": {
+    "content": [
+      {
+        "type": "text",
+        "text": "from typing import Optional\n\n__all__ = ['__version__', 'debug', 'cuda', 'git_version', 'hip', 'rocm', 'xpu']\n__version__ = '2.10.0+cu129'\ndebug = False\ncuda: Optional[str] = '12.9'\ngit_version = '449b1768410104d3ed79d3bcfe4ba1d65c7f22c0'\nhip: Optional[str] = None\nrocm: Optional[str] = None\nxpu: Optional[str] = None\n"
+      }
+    ]
+  },
+  "filesystem_capacity": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Filesystem         Size  Used Avail Use% Mounted on\n/dev/vdb1          2.0T   82G  2.0T   4% /data\n[nfs-host]:/nfs    4.0T  226G  3.7T   6% /nfs\n"
+      }
+    ]
+  },
+  "project_directory_permissions": {
+    "content": [
+      {
+        "type": "text",
+        "text": "lrwxrwxrwx 1 root root   7 Oct 29 13:22 /data/indigit-cat-leiwu/envs/domino-cu129-20261029/bin/python -> python3\ndrwx------ 3 root root 104 Oct 29 09:54 /nfs/indigit-cat-leiwu\ndrwx------ 5 root root 266 Oct 29 10:02 /nfs/indigit-cat-leiwu/bootstrap-20261029\n"
+      }
+    ]
+  },
+  "connector_policy": {
+    "profile": "gpu",
+    "role": "admin",
+    "approval_policy": "ask-destructive",
+    "active_config_sha256": "4eaf2df9ac8b53fac765466b519c06bda07a27c0444071e23d595886cc0bdbc0",
+    "configuration_changed": false,
+    "diagnosis": "Connection is root/admin. Approval was not accepted by the MCP client. Exact client-side reason remains unknown.",
+    "diagnostic_basis": "Installed ssh-mcp 2.22.0 guard/elicitation.js and tools/pipeline.js distinguish rejected approval from unavailable approval; this call returned APPROVAL_DENIED."
+  },
+  "redactions": "Server and NFS host addresses removed; other quoted output retained",
+  "runtime_import_test": "not_run",
+  "gpu_calculation": "not_run",
+  "alternate_execution_attempted": false,
+  "scientific_status": "not_validated",
+  "next_dependency": "MCP client must accept the command approval before remote execution can continue"
+}
