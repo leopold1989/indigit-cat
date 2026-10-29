@@ -1,0 +1,1671 @@
+{
+  "observed_at_utc": "2026-10-29T06:09:45.993223+00:00",
+  "repository_head": "9a31c231b4589b01295e92d6e1efd7b419859b91",
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "root": "C:\\Users\\leiwu\\indigit-cat",
+  "script_sha256": "6b67441e4fbc669d9cfcd4df25f0da7ec0533055ae38aea497fd3dd0278cd275",
+  "collector_source": "\"\"\"One-off observation script; writes only a new audit-output directory.\"\"\"\nimport csv\nimport hashlib\nimport json\nimport math\nimport platform\nimport re\nimport subprocess\nimport sys\nimport zipfile\nfrom collections import Counter\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nROOT = Path.cwd()\nOUT = ROOT / 'build/data-report-20261029/observations'\nOUT.mkdir(parents=True, exist_ok=False)\nsys.path.insert(0, str(ROOT))\nfrom tools.simulation_data.common import verify_package\n\ndef sha(p):\n    with Path(p).open('rb') as f:\n        return hashlib.file_digest(f, 'sha256').hexdigest()\n\ndef rows(p):\n    with Path(p).open(encoding='utf-8-sig', newline='') as f:\n        return list(csv.DictReader(f))\n\nresult = {'observed_at_utc': datetime.now(timezone.utc).isoformat(),\n          'repository_head': '9a31c231b4589b01295e92d6e1efd7b419859b91',\n          'python': sys.version, 'platform': platform.platform(),\n          'root': str(ROOT), 'script_sha256': sha(__file__),\n          'collector_source': Path(__file__).read_text(encoding='utf-8'),\n          'commands': [], 'checks': {}}\n\ndef command(args):\n    p = subprocess.run([sys.executable, '-B', *args], cwd=ROOT,\n                       capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)\n    result['commands'].append({'argv': [sys.executable, '-B', *args],\n                               'exit_code': p.returncode, 'stdout': p.stdout, 'stderr': p.stderr})\n    print('COMMAND', args[0], p.returncode, flush=True)\n\ndef check(name, fn):\n    try:\n        result['checks'][name] = fn()\n    except Exception as e:\n        result['checks'][name] = {'check_execution': 'failed', 'error': repr(e)}\n    print('CHECK', name, flush=True)\n\ndef inventory():\n    return [{'path': p.as_posix(), 'bytes': p.stat().st_size, 'sha256': sha(p)}\n            for p in sorted(Path('car-data').rglob('*')) if p.is_file()]\n\ncheck('inventory', inventory)\ncommand(['tools/verify-baseline-epa.py'])\ncommand(['tools/cfd/mean_flow.py', '--input', 'car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat', '--output-dir', str(OUT/'mean-flow')])\ncommand(['tools/cfd/drivaer_review.py', '--input-dir', 'car-data/Mean Results', '--output-dir', str(OUT/'drivaer-review')])\nfor folder, pattern in [('tools/cfd/tests','test_dataset_extract.py'), ('tools/cfd/tests','test_mean_flow.py'), ('tools/simulation_data/tests','test_*.py')]:\n    command(['-m','unittest','discover','-s',folder,'-p',pattern,'-q'])\n\ndef baselines():\n    output = {}\n    for p in Path('data/baseline').glob('*.params'):\n        data = [s.split('\\t') for s in p.read_text().splitlines() if '\\t' in s and not s.startswith('name\\t') and not s.startswith('#')]\n        output[p.name] = {'sha256': sha(p), 'rows': len(data), 'missing': [x[0] for x in data if x[1]=='missing'], 'units': sorted({x[2] for x in data}), 'source_counts': dict(Counter(x[3] for x in data))}\n    return output\ncheck('baselines', baselines)\n\ndef manifests():\n    output = {}\n    for d in ['car-data/argonne-d3/raw','car-data/drivaernet']:\n        p=Path(d)/'SHA256SUMS.txt'; entries=[]\n        for line in p.read_text().splitlines():\n            if not line.strip(): continue\n            expected,name=line.split(maxsplit=1); q=p.parent/name.lstrip('* ')\n            entries.append({'path':q.as_posix(),'expected_sha256':expected.lower(),'actual_sha256':sha(q),'matches':sha(q)==expected.lower()})\n        output[d]=entries\n    return output\ncheck('published_local_manifests', manifests)\n\ndef cycles():\n    output={}\n    for p in Path('car-data/epa/cycles').glob('*col.txt'):\n        pairs=[list(map(float,s.split())) for s in p.read_text().splitlines()[2:] if s.strip()]\n        output[p.name]={'rows':len(pairs),'finite':all(len(v)==2 and all(math.isfinite(x) for x in v) for v in pairs),\n                       'time_strictly_increasing':all(b[0]>a[0] for a,b in zip(pairs,pairs[1:])),\n                       'speed_nonnegative':all(s>=0 for t,s in pairs), 'duration_s':pairs[-1][0]-pairs[0][0],\n                       'distance_m_trapezoid':sum((b[0]-a[0])*(a[1]+b[1])*.5*.44704 for a,b in zip(pairs,pairs[1:])),\n                       'speed_unit_input':'mph','speed_unit_output':'m/s','factor':.44704}\n    return output\ncheck('epa_cycles', cycles)\n\ndef xlsx():\n    p=Path('car-data/epa/test-car-list/24-testcar-2025-05.xlsx')\n    with zipfile.ZipFile(p) as z: bad=z.testzip()\n    return {'sha256':sha(p),'expected_sha256':'e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9','zip_crc_error_member':bad,'identity_join':'not_checked'}\ncheck('epa_xlsx',xlsx)\n\ndef drivaernet():\n    d=Path('car-data/drivaernet'); output={}; ids={}\n    for name in ['DrivAerNetPlusPlus_CarDesign_Areas.csv','DrivAerNetPlusPlus_Cd_8k_Updated.csv','DrivAerNet_ParametricData.csv']:\n        data=rows(d/name); key=next(iter(data[0])); unique={r[key] for r in data}; ids[name]=unique\n        output[name]={'rows':len(data),'unique_ids':len(unique),'malformed_rows':sum(None in r or None in r.values() for r in data),\n                      'nonfinite_numeric_cells':sum(not math.isfinite(float(v)) for r in data for k,v in r.items() if k!=key),\n                      'columns':list(data[0]), 'sha256':sha(d/name)}\n    split={k:set((d/(k+'_design_ids.txt')).read_text().splitlines()) for k in ['train','val','test']}\n    output['split']={'counts':{k:len(v) for k,v in split.items()},'duplicates':{k:len((d/(k+'_design_ids.txt')).read_text().splitlines())-len(v) for k,v in split.items()},\n                     'overlap':{a+'_'+b:len(split[a]&split[b]) for a,b in [('train','val'),('train','test'),('val','test')]},\n                     'ids_absent_from_tables':{name:len(set.union(*split.values())-v) for name,v in ids.items()}}\n    output['exact_id_intersection_all_csv']=len(set.intersection(*ids.values()))\n    return output\ncheck('drivaernet',drivaernet)\n\ndef mean_data():\n    d=Path('car-data/Mean Results'); output={}\n    fs=list(d.rglob('*')); fs=[p for p in fs if p.is_file()]\n    output['inventory']={'files':len(fs),'bytes':sum(p.stat().st_size for p in fs),'extensions':dict(Counter(p.suffix for p in fs))}\n    reg=json.loads(Path('tools/cfd/dataset_registry.json').read_text())['sources']\n    force=[]\n    for p in (d/'Force_Mean').glob('*.csv'):\n        data=rows(p); expect=next(r['coefficients_sha256'] for r in reg if r['dataset']=='lboro' and r['case_id']==p.stem.split('_')[0])\n        diffs=[]\n        for r in data:\n            q=.5*float(r['Air Density (kg/m^3)'])*float(r['Freestream Velocity (m/s)'])**2*float(r['Frontal Area (m^2)'])\n            diffs.append(float(r['Drag Force (N)'])/q-float(r['Drag Coefficient']))\n        force.append({'file':p.name,'rows':len(data),'sha256_matches_registry':sha(p)==expect,\n                      'finite':all(math.isfinite(float(v)) for r in data for k,v in r.items() if k!='PIV Plane'),\n                      'max_abs_Cd_recomputed_minus_published_using_CSV_reference':max(map(abs,diffs)),\n                      'physical_verdict':'not_assigned; published rounding and reference-area precision differ; no fitted correction'})\n    output['force']=force\n    pressure=[]\n    for p in (d/'Pressure_Mean').glob('*.csv'):\n        data=rows(p); nums=[float(v) for r in data for k,v in r.items() if k!=next(iter(r))]\n        pressure.append({'file':p.name,'rows':len(data),'columns':len(data[0]),'finite':all(map(math.isfinite,nums)), 'sentinel_cells':nums.count(-9999.)})\n    output['pressure']=pressure\n    flow=[]\n    for p in (d/'FlowField_Mean').glob('*.dat'):\n        n=bad=partial=nonfinite=width=negative_rms=0\n        with p.open() as f:\n            title,variables,zone=next(f),next(f),next(f)\n            dims={a:int(b) for a,b in re.findall(r'([IJK])=(\\d+)',zone)}\n            for s in f:\n                if not s.strip(): continue\n                v=list(map(float,s.split())); n+=1\n                if len(v)!=8: width+=1; continue\n                nonfinite+=sum(not math.isfinite(x) for x in v)\n                k=sum(x==-9999. for x in v[3:]); bad+=k==5; partial+=0<k<5\n                negative_rms+=k==0 and (v[5]<0 or v[6]<0)\n        flow.append({'file':p.name,'rows':n,'expected_rows':math.prod(dims.values()),'masked_rows':bad,'partial_sentinel_rows':partial,'nonfinite_cells':nonfinite,'bad_width_rows':width,'negative_valid_rms_rows':negative_rms})\n    output['flow']=flow\n    p=OUT/'mean-flow/flow.json'\n    if p.exists():\n        f=json.loads(p.read_text()); output['extracted']={k:v for k,v in f.items() if k not in ['x','z','u','w','valid','x_m','z_m','u_mps','w_mps'] and not isinstance(v,list)}\n        output['extracted']['sha256']=sha(p)\n    return output\ncheck('mean_results',mean_data)\n\ndef packages():\n    output={}; base=Path('C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat/external-cfd/req033')\n    for key,p in [('A',base/'A-powertrain-final'),('B',Path('tools/simulation_data/results/B-tires-ride')),('C',base/'C-aerodynamics-final')]:\n        m=verify_package(p); v=json.loads((p/'validation.json').read_text())\n        brief={k:x for k,x in v.items() if k not in ['cases']}\n        output[key]={'path':str(p),'manifest_sha256':sha(p/'manifest.json'),'verified_files':len(m['files']),'bytes':sum(x['bytes'] for x in m['files'].values()),'science':m['scientific_state'],'independent_review':m['independent_review'],'validation_record_not_rerun':brief}\n        if 'cases' in v and key in ['A','B']:\n            output[key]['historical_case_count']=len(v['cases'])\n            output[key]['historical_max_energy_error_normalized']=max(level['normalized_energy_balance'] for case in v['cases'] for level in case['levels'])\n        if key in ['A','B']:\n            count=bad=0; max_balance=0.; min_load=float('inf'); max_capacity_ratio=0.\n            for file in (p/'data').glob('*.csv'):\n                data=rows(file)\n                for row in data:\n                    for val in row.values():\n                        if val not in [None,'']: bad+=not math.isfinite(float(val))\n                    if 'time_s' in row:\n                        count+=1\n                        if key=='A': balance=float(row['dc_energy_J'])-float(row['edu_loss_J'])-float(row['road_loss_J'])-.5*1600*float(row['speed_mps'])**2\n                        else:\n                            balance=float(row['incremental_energy_J'])+float(row['damper_loss_J'])-float(row['external_work_J'])\n                            min_load=min(min_load,*(float(row['Fz_'+wheel+'_N']) for wheel in ['FL','FR','RL','RR']))\n                        max_balance=max(max_balance,abs(balance))\n                    if 'mu0' in row:\n                        fz=float(row['Fz_N']); cap=float(row['mu0'])*(fz/4000)**(-.1)*fz\n                        max_capacity_ratio=max(max_capacity_ratio,math.hypot(float(row['Fx_N']),float(row['Fy_N']))/cap)\n            output[key]['current_csv_observations']={'timeseries_rows':count,'nonfinite_numeric_cells':bad,'max_abs_balance_from_rounded_csv_J':max_balance,'min_wheel_load_N':min_load if math.isfinite(min_load) else None,'max_assumed_tire_capacity_ratio':max_capacity_ratio if key=='B' else None}\n    return output\ncheck('simulation_packages',packages)\nresult['completed_at_utc']=datetime.now(timezone.utc).isoformat()\n(OUT/'local-checks.json').write_text(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False)+'\\n',encoding='utf-8')\nprint('SAVED',OUT/'local-checks.json')\n",
+  "commands": [
+    {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-B",
+        "tools/verify-baseline-epa.py"
+      ],
+      "exit_code": 1,
+      "stdout": "MISMATCH vehicles.csv sha256 b1ff0e3071c46cdc1c99e0015878b98a01851462d7e447237ce2fc1294ccf303 != 33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a\nEPA baseline transcription: 1 mismatch(es)\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-B",
+        "tools/cfd/mean_flow.py",
+        "--input",
+        "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat",
+        "--output-dir",
+        "C:\\Users\\leiwu\\indigit-cat\\build\\data-report-20261029\\observations\\mean-flow"
+      ],
+      "exit_code": 0,
+      "stdout": "C:\\Users\\leiwu\\indigit-cat\\build\\data-report-20261029\\observations\\mean-flow\\flow.json\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-B",
+        "tools/cfd/drivaer_review.py",
+        "--input-dir",
+        "car-data/Mean Results",
+        "--output-dir",
+        "C:\\Users\\leiwu\\indigit-cat\\build\\data-report-20261029\\observations\\drivaer-review"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\leiwu\\indigit-cat\\tools\\cfd\\drivaer_review.py\", line 10, in <module>\n    from tools.cfd import dataset_extract, mean_flow, smoke_preview\nModuleNotFoundError: No module named 'tools'\n"
+    },
+    {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/cfd/tests",
+        "-p",
+        "test_dataset_extract.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "----------------------------------------------------------------------\nRan 51 tests in 0.984s\n\nOK\n"
+    },
+    {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/cfd/tests",
+        "-p",
+        "test_mean_flow.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "----------------------------------------------------------------------\nRan 12 tests in 0.180s\n\nOK\n"
+    },
+    {
+      "argv": [
+        "C:\\Python312\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/simulation_data/tests",
+        "-p",
+        "test_*.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "----------------------------------------------------------------------\nRan 27 tests in 0.418s\n\nOK (skipped=1)\n"
+    }
+  ],
+  "checks": {
+    "inventory": [
+      {
+        "path": "car-data/argonne-d3/raw/2020_Tesla_Model_3_TestSummary__20211112.xlsx",
+        "bytes": 123104,
+        "sha256": "f85bd1313278e7e88bccb0bb63a6d511781504bed248c716757d8e223ee0230a"
+      },
+      {
+        "path": "car-data/argonne-d3/raw/62005011 Test Data.txt",
+        "bytes": 19558589,
+        "sha256": "50d5b79b4ce03f1390fe4e568648056e24edc5f7b8523398e942fa666dd6589b"
+      },
+      {
+        "path": "car-data/argonne-d3/raw/62005012 Test Data.txt",
+        "bytes": 15277414,
+        "sha256": "c10195906f89ed0a748f6c53220977c4ca8523f738e5bcbfc22ac11601a10336"
+      },
+      {
+        "path": "car-data/argonne-d3/raw/62005019 Test Data.txt",
+        "bytes": 28764501,
+        "sha256": "f44051646d56175dbc0bc6f5c17eff48feb86ca76c08334ab20137656ca9b8b1"
+      },
+      {
+        "path": "car-data/argonne-d3/raw/62005021 Test Data.txt",
+        "bytes": 42663657,
+        "sha256": "ffc9e1f731d9063922ead5f8d9a02921b6c2e74015e551c9aa940c1ea2fd3de5"
+      },
+      {
+        "path": "car-data/argonne-d3/raw/SHA256SUMS.txt",
+        "bytes": 473,
+        "sha256": "86e1e74459945e2299944fe5148b58561cb5f1dcf814dff9c4a9605f90ca49a8"
+      },
+      {
+        "path": "car-data/argonne-d3/README.md",
+        "bytes": 3673,
+        "sha256": "1b7ce8843cb23cd6ad0aece170c9d01d22c62680a24decf3a6a63245133d1731"
+      },
+      {
+        "path": "car-data/argonne-d3/tesla-model-3-2020-summary.json",
+        "bytes": 1860,
+        "sha256": "d49c1def3ee0ac94331f9f1bb431da58fb50934498503da38151b5c468253b26"
+      },
+      {
+        "path": "car-data/chrono/HMMWV_FialaTire.json",
+        "bytes": 1471,
+        "sha256": "97a3a185d320cd32c0b6b5dade5f76dd0a020b2447a94bea06ef000017bf50bf"
+      },
+      {
+        "path": "car-data/chrono/HMMWV_Pac89Tire.json",
+        "bytes": 4695,
+        "sha256": "3abfe910a62e5e12fd2ff0452e8f4ce283a2194188f3f7440bdb0185bcad1fcc"
+      },
+      {
+        "path": "car-data/chrono/HMMWV_pacejka.tir",
+        "bytes": 17176,
+        "sha256": "6b8c060ee5c6acdf445c16ac0ed73239a2d28541331d7aee674727d42f749416"
+      },
+      {
+        "path": "car-data/chrono/HMMWV_TMeasyTire.json",
+        "bytes": 1339,
+        "sha256": "6e2979166a3bf46fb6855b95f541325060a5da99d0fca2e8022e1a418a7b05da"
+      },
+      {
+        "path": "car-data/chrono/HMMWV_Vehicle.json",
+        "bytes": 1508,
+        "sha256": "80a21b9749a348811888d7b293a73f61e8e06db9c82c87c7b64690917c3daa2a"
+      },
+      {
+        "path": "car-data/chrono/Sedan.json",
+        "bytes": 766,
+        "sha256": "109f55ea13a067d7eb60bdf1b5f25d78b0e9049fcc375691f971d5de5434c440"
+      },
+      {
+        "path": "car-data/chrono/Sedan_Pac02Tire.json",
+        "bytes": 478,
+        "sha256": "93f8945e5fea8a03364e1549791683292bc446dd8eb1585e782e67628b3a811f"
+      },
+      {
+        "path": "car-data/chrono/Sedan_Pac02Tire.tir",
+        "bytes": 12375,
+        "sha256": "ef4c08a321d06927616416d6af2eb3c6db41fa8461927650b194c0ed79ac4af1"
+      },
+      {
+        "path": "car-data/chrono/Sedan_TMeasyTire.json",
+        "bytes": 1331,
+        "sha256": "74a8bbf8cff3b7c1afeda9d884aed18b51d2c10c81ab83fc11cb2874e7e9e4f4"
+      },
+      {
+        "path": "car-data/drivaernet/DrivAerNet_ParametricData.csv",
+        "bytes": 1441150,
+        "sha256": "9570826656321b9a7f468c8ef38e71709392b830917353aed97839170f26a7bd"
+      },
+      {
+        "path": "car-data/drivaernet/DrivAerNetPlusPlus_CarDesign_Areas.csv",
+        "bytes": 197291,
+        "sha256": "1b789ee3108b20570f53d671dc3754569691fe02ff4de5142a83efd8b813268f"
+      },
+      {
+        "path": "car-data/drivaernet/DrivAerNetPlusPlus_Cd_8k_Updated.csv",
+        "bytes": 273749,
+        "sha256": "0df89b29c5857218b3528663a977503fca9122fecc9cb84ff378df901eb09886"
+      },
+      {
+        "path": "car-data/drivaernet/SHA256SUMS.txt",
+        "bytes": 568,
+        "sha256": "36b7c3b6e48fd80c438aaf0ff3816f24e6736c0e678ae5486c87d4c64bd89547"
+      },
+      {
+        "path": "car-data/drivaernet/test_design_ids.txt",
+        "bytes": 17155,
+        "sha256": "62ca17d733e9e15603dc773e36e87e26995cdface58b7e3a4838c16657aa2d0a"
+      },
+      {
+        "path": "car-data/drivaernet/train_design_ids.txt",
+        "bytes": 86235,
+        "sha256": "297375d80e600bfcb44e9eb9b2e79a8ca943d6216a9d792a5640570de81aa583"
+      },
+      {
+        "path": "car-data/drivaernet/val_design_ids.txt",
+        "bytes": 17048,
+        "sha256": "d86254aac8116f531ee82caf50f69b131d66ec538c9a2576bd1c8b2079135934"
+      },
+      {
+        "path": "car-data/epa/cycles/ftp5spd.txt",
+        "bytes": 3523,
+        "sha256": "06feae2dfb1f86f559939cbd58de9cce5d6bec86a43d71d154ffd9b039781951"
+      },
+      {
+        "path": "car-data/epa/cycles/ftpcol.txt",
+        "bytes": 17689,
+        "sha256": "9791a45a7fb2415de0bf01948b96e8aeff499bfd63744a8c6ca781ae88826f8a"
+      },
+      {
+        "path": "car-data/epa/cycles/hwfetdds.gif",
+        "bytes": 5666,
+        "sha256": "e6103581acabf959613c79b6f1607f8c6fa600510925332a414457ebe4550a49"
+      },
+      {
+        "path": "car-data/epa/cycles/hwy5spd.txt",
+        "bytes": 917,
+        "sha256": "5de7350c03883d26839148907f78cf66e3a920778fabd073afdb89c9150960c8"
+      },
+      {
+        "path": "car-data/epa/cycles/hwycol.txt",
+        "bytes": 7266,
+        "sha256": "e48e278a40312dfe84d31b5f448b601e7046c72487a6a20d3db1d4f85fb3e10a"
+      },
+      {
+        "path": "car-data/epa/cycles/uddscol.txt",
+        "bytes": 12611,
+        "sha256": "cc9f3edf2f0626976a6552d9f5c88867e1805ed3f321df9ec943a3e0353687b6"
+      },
+      {
+        "path": "car-data/epa/cycles/uddsdds.gif",
+        "bytes": 7698,
+        "sha256": "3a87f73e8ecb4d24ef77fd52b2b4aa6fdaa099886c9561bebdeb0e413124a4a8"
+      },
+      {
+        "path": "car-data/epa/cycles/us06col.txt",
+        "bytes": 5700,
+        "sha256": "84e9d8cc16fcd4ee3c30c3880f333eb25b61352e56f24e453411a7245c725ad2"
+      },
+      {
+        "path": "car-data/epa/test-car-list/24-testcar-2025-05.xlsx",
+        "bytes": 1533005,
+        "sha256": "e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9"
+      },
+      {
+        "path": "car-data/epa/test-car-list/field-definitions-2000-2009.pdf",
+        "bytes": 1766127,
+        "sha256": "e38af9b1d7ac9e15ebf4e934b8a7fe2d63ca850daf68e583e2f365736092f6b5"
+      },
+      {
+        "path": "car-data/epa/vehicles.csv",
+        "bytes": 21802629,
+        "sha256": "b1ff0e3071c46cdc1c99e0015878b98a01851462d7e447237ce2fc1294ccf303"
+      },
+      {
+        "path": "car-data/maps/beijing-sample.osm",
+        "bytes": 1051501,
+        "sha256": "0ace2220fbfd858f822896c25ec6d35827f856a4e81e6cb73d9163ea3406d6e9"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-00475_FlowField.csv",
+        "bytes": 5361255,
+        "sha256": "67b6acc284d18b01fe47ea5c61549910cd106693ad25ed3881618b922ad86174"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-00475_FlowField_Mean.dat",
+        "bytes": 8512842,
+        "sha256": "6022b6f4382ffa986180150a61eeace96dabf9118669511fdf3c7d69a66bf081"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-0095_FlowField.csv",
+        "bytes": 5380672,
+        "sha256": "11bbca4d957dd8c811094366879e85ccfe55def7dcb8776c5a913737dcef291f"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-0095_FlowField_Mean.dat",
+        "bytes": 8545974,
+        "sha256": "06fa248c27e9588da659e7215279a7377e31a67d3b286bc7f15225cdf57870f4"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-01425_FlowField.csv",
+        "bytes": 5272147,
+        "sha256": "eed04ece8cf238d629ade2ad39916c817788d9d98b3c910d5238448bedfcf961"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-01425_FlowField_Mean.dat",
+        "bytes": 8368990,
+        "sha256": "e08adb9cca671d78763859cf45e666414b5f0819497deed1e2c8ac1bdb1ad7ff"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-0190_FlowField.csv",
+        "bytes": 5273890,
+        "sha256": "5540ae0acafb5dd65e45218a7721a0159bd5c3c245560524b5e8a903153fc0bc"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=-0190_FlowField_Mean.dat",
+        "bytes": 8373613,
+        "sha256": "f1d420764040554ff32d31f7330dec0e45d1b236f70a98b91d5ed8591742f98f"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=00475_FlowField.csv",
+        "bytes": 5396129,
+        "sha256": "1a68dea0c583cefebefe7ceb4755db0baa807ff617d9d65cd7442a9379e5aeae"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=00475_FlowField_Mean.dat",
+        "bytes": 8657950,
+        "sha256": "9c5b35c25b417568df86ea84c2b95403d8048c0b7cf0cd46caa1ca3a5da750e8"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=0095_FlowField.csv",
+        "bytes": 5591141,
+        "sha256": "4dadda780d325397fed466f033693a73920f8832db224b801f2f31cdd64599cb"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=0095_FlowField_Mean.dat",
+        "bytes": 8965302,
+        "sha256": "f1f51821ca7f8967687dd5f36091ee84b8a106a4835738583b642801987cb891"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=0_FlowField.csv",
+        "bytes": 5373631,
+        "sha256": "1dd769d085d4cfa2ff39667de2af490e21d1d06d9eec6dc526456c73019410e7"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=0_FlowField_Mean.dat",
+        "bytes": 8614907,
+        "sha256": "d1f930a83dd0229a1cfd7a47f7f9df9316ecd10a4c99109596c3f55da61b6a35"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=0FRONTEND_FlowField.csv",
+        "bytes": 1748604,
+        "sha256": "cbd6e37e07495760c2c6666ad88dffdf3ee55a4001db86ec0c95c35f18d27310"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/ESTATEBACK_Y=0FRONTEND_FlowField_Mean.dat",
+        "bytes": 2818441,
+        "sha256": "b918ac18624ba2331da1febc70c37a0930a93b41e70afedb46bfede2537c8a41"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-00475_FlowField.csv",
+        "bytes": 5352410,
+        "sha256": "dc3f9b892f0480f5b4a17772c48bde691778a71afa91913cab306b03f9c4aad7"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-00475_FlowField_Mean.dat",
+        "bytes": 8506320,
+        "sha256": "b620adad30692bf078243c8a3199786195a5db3bafa2157ce602a07593d8aecb"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-0095_FlowField.csv",
+        "bytes": 5347028,
+        "sha256": "db5733bb4dc2311fa3112adfe7ba0ee2538b776993b2dcbd1d5a2c5aae4aace6"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-0095_FlowField_Mean.dat",
+        "bytes": 8509900,
+        "sha256": "09e4ff455334934c7729dfa2d9318e644e0fa332a8e08585288d5640da529f74"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-01425_FlowField.csv",
+        "bytes": 5220422,
+        "sha256": "9a839e4f91b2490471265e9ca84c0b51847e900b000de7117ca0a65e30f744c9"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-01425_FlowField_Mean.dat",
+        "bytes": 8305616,
+        "sha256": "637e27f59b093ee3d0fde35e78dd9947c1793a8eb55d1d8c11121ab90b8d6808"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-0190_FlowField.csv",
+        "bytes": 5248384,
+        "sha256": "d7f8afc6aed2a51a9838ee0a341f49bbfd1100bf9b01a502cc27a06268e272ec"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=-0190_FlowField_Mean.dat",
+        "bytes": 8342827,
+        "sha256": "85f998561ef8e8d6b027502ecc6c48e1eec7b1ee026561d0b0531e7b60b5bf37"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=00475_FlowField.csv",
+        "bytes": 5388249,
+        "sha256": "379bf942254a948728054223bfbd6deae6c1e8e6b75f9b7f87152079010bf327"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=00475_FlowField_Mean.dat",
+        "bytes": 8653772,
+        "sha256": "f05407878c849258f7fe9e4430af40182b60c0ab2867cf5f1c315702385737c9"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0095_FlowField.csv",
+        "bytes": 5566042,
+        "sha256": "9bc1b4a017c497621357ee7d135c7dbd7564f0e0f415dc7afbf8fdfa1764e924"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0095_FlowField_Mean.dat",
+        "bytes": 8938511,
+        "sha256": "8f1063eeadc73db40cd42b4e3c46e0b25603d3b8835309867d1b6c6cadfb7b27"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField.csv",
+        "bytes": 5364069,
+        "sha256": "318296f0fb4174502f0e51e028d40a1e27f89366e62c0867a7e8d46506e4513e"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat",
+        "bytes": 8605768,
+        "sha256": "25a150c29bfc0c978b4d4a4d54157b8ed870c2869b12e588253f51c195f2b7dc"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0FRONTEND_FlowField.csv",
+        "bytes": 1750499,
+        "sha256": "514bfcce83432283039061c6e4f2a72bb76542fba7141a80afa28c304e884ea0"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0FRONTEND_FlowField_Mean.dat",
+        "bytes": 2820384,
+        "sha256": "a94d740308a09abad3860d09b3f3778ae168cad04d8774976177449c85d2223e"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-00475_FlowField.csv",
+        "bytes": 5341963,
+        "sha256": "bbd6eb4631abd776e0b2f81ee7cadb002843eb4662b78a6187d7cde29e46e774"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-00475_FlowField_Mean.dat",
+        "bytes": 8493037,
+        "sha256": "eee493a2386f1fdef7cdb0dbb51e579f0f9ac34901c66423168527f215734fb6"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-0095_FlowField.csv",
+        "bytes": 5340230,
+        "sha256": "51269a70f9e169b1d62f2c9849e256535d58892422155d9b9cf21553ae4300d6"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-0095_FlowField_Mean.dat",
+        "bytes": 8500356,
+        "sha256": "72f02a1ba3c8ab195c421fd1a08d6296ccbc76849b9c9071814ec9b8ec0c73b8"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-01425_FlowField.csv",
+        "bytes": 5212472,
+        "sha256": "ca63a4c8747e34ad1c30e0ba1862054225686adfe109255f899a1c6856041865"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-01425_FlowField_Mean.dat",
+        "bytes": 8296022,
+        "sha256": "aa6c5005a7d3ec07a690e4d2ff89f5f17a65dfa1c3cbb54f367ba41341f4c381"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-0190_FlowField.csv",
+        "bytes": 5233373,
+        "sha256": "37e21586214afb442c2138915acd2f66dabc06a6947568db67d22653d49ead5c"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=-0190_FlowField_Mean.dat",
+        "bytes": 8324740,
+        "sha256": "e6add9603a3529b51ffe5a298673fe482d930f1562e17d38746bf180c5194fbb"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=00475_FlowField.csv",
+        "bytes": 5376388,
+        "sha256": "dc2464633c76f53742078073b1865c8150cf9f2444cc613729778a98fec9d208"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=00475_FlowField_Mean.dat",
+        "bytes": 8639240,
+        "sha256": "ddd1f9610c7d3210bbc5b242395938990da89bd851486799238d4cb8369f0f4a"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=0095_FlowField.csv",
+        "bytes": 5555039,
+        "sha256": "504da9bb0cd2d0ff61bc38c500a67db81af045306051c39e02b7051b93d6d7fa"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=0095_FlowField_Mean.dat",
+        "bytes": 8925087,
+        "sha256": "b15154134d2a0937352217b9d6f7daf714b7322ca0f06829db5707bb7d525345"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=0_FlowField.csv",
+        "bytes": 5339081,
+        "sha256": "0967b49cf4df67356b62e2eec1e0150495bfa42d6a090c22cf64ce403d863ba5"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=0_FlowField_Mean.dat",
+        "bytes": 8575271,
+        "sha256": "4c3cae025ec6407d3e457526f70cb8c192d998274ca6a91147f0ac78110ca720"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=0FRONTEND_FlowField.csv",
+        "bytes": 1749121,
+        "sha256": "8a9979c9002c30d8eeec29640c8cad2d4cd685b6c8c55a6d587f4051caf0a835"
+      },
+      {
+        "path": "car-data/Mean Results/FlowField_Mean/NOTCHBACK_Y=0FRONTEND_FlowField_Mean.dat",
+        "bytes": 2819023,
+        "sha256": "bc59e829f0147ab59ddf8a0389dce211d44d226d78e731b1306cf3ecaa12d5f2"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Force.csv",
+        "bytes": 1423,
+        "sha256": "1b0fa036f1eaaa242873fbc68ae907654a99c82e0286017999f99da4cfbad8ec"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=-00475_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "aad5c928687220aafdaae36c11a2a0e37b4003e03ea5e5393c5755c51f54c4d7"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=-0095_Force_Mean.dat",
+        "bytes": 551,
+        "sha256": "0201906b2a602056531817764463e88c750e3d314221c9e74b0b1ba7a0b89e3e"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=-01425_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "1a88b31066df24a8d0f8871840d7afc50a265424c259140eefa52084cfd8963b"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=-0190_Force_Mean.dat",
+        "bytes": 556,
+        "sha256": "c56fb40d40a98719e93c364031446ae7cbed5b6943e5757913a26445c2605c31"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=00475_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "fb7d15f20645c0a93d2013f890ae48ae222e79202328e89e55735239c5823342"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=0095_Force_Mean.dat",
+        "bytes": 554,
+        "sha256": "8e2b9e0208dcff153292f9e82f8573c8115b721b52144648d2995f036b9e6674"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=0_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "776c945530466bbc343310b0f6ca4a019f89eef4808e2defc7037989df7fc246"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/ESTATEBACK_Y=0FRONTEND_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "c9e647edae04a7a58390ce1b8348c6cf2bd8a355ddb34fe1672b157afebf6e78"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Force.csv",
+        "bytes": 1417,
+        "sha256": "0829a906e1dc3efe5b7b1b806f16d226113e17829954af90c6cc13167a4de87a"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=-00475_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "e5a3885e237d9584f44c77c78628dc12b52a58af5bd1ae565a5f9a097f81fe5b"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=-0095_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "a622ba6b4d27a9b6a7fc3912da0f350fd9981dd229aebc9aeb114ee667094cca"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=-01425_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "1b9329f2549e2860e74a3f57e2965c1cdb3c5c180f2b456eeef230a7f5bdf67b"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=-0190_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "40fb303f0ca9c8d0b94538f7c6c03b46c2a6356ddd1a0dabfc1b7a9696ca267c"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=00475_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "aec6c6fd349e143588cea8a88963a4e2f31d8090d9902db14193d70112ea16a9"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=0095_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "25023e8c0d9e59a6d54dd9d69f034bbf6840576afa46003853c600180068b70b"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=0_Force_Mean.dat",
+        "bytes": 554,
+        "sha256": "462ae509fcaa145aeb7a163fca3261d60f71dd19c6d238753138480692dc5d97"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/FASTBACK_Y=0FRONTEND_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "48299a8008215e9869e9c0235a789b553b79b0846793e76b3ed5565b9f708b7b"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Force.csv",
+        "bytes": 1417,
+        "sha256": "d01becd6ea95e52ff4195358384221e11846ddfcad206cd3d8628fdcee645ff1"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=-00475_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "834936a04224e7e516b840f4bda23fdb2254fd7bfad99b2d0ee48d8e5878eff0"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=-0095_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "773dbc440a0caa71a987791a8348f4895b466863eb1d581ecd799bf44110fe33"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=-01425_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "4b1d57983f930b8ed5b4db825249ca206af6d90ce9c94bff2c3e2b27b51d325b"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=-0190_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "030462e3e0adbcf46875d1d9e369a33821236ffe6e2e1c1090f3a96ab335bae9"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=00475_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "73d209e892ad82a21dab632212c4887a9cc9e2cab14285ac312d9a5ecee12e5d"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=0095_Force_Mean.dat",
+        "bytes": 553,
+        "sha256": "38b9789d50452f06e18a1e2db3b1e847194a7fb970cb04adb01ad36f5435e54f"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=0_Force_Mean.dat",
+        "bytes": 554,
+        "sha256": "5b122df1ac2f5a81e541398903f98413f219eb543e5204b9da9bfd9a75391044"
+      },
+      {
+        "path": "car-data/Mean Results/Force_Mean/NOTCHBACK_Y=0FRONTEND_Force_Mean.dat",
+        "bytes": 552,
+        "sha256": "d5528538946a0249a5422c721d51678881444470393bd2f0b408007c35438e5b"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Pressure_Tapping_Map.csv",
+        "bytes": 1736,
+        "sha256": "38f5c03fe006c8493c41b78c1765b9a06ac6b69fdcb61b65901ff633059f2516"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Pressures_Averages.csv",
+        "bytes": 8826,
+        "sha256": "68af5e8747f720bbda430c8f1f17dd9ad51b9c1d40524c15949b12b4844497a0"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=-00475_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "0ef90e699ffaa36728ae6734b4aeed1ecee7342b1aacf00d94a9831314a0605f"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=-0095_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "fc3b4647460bc522aedfb9198a32f2be68afae8a9c5ab82b53bdc7a42e3adc61"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=-01425_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "546a293cd1be8915fbf2395154d9fddf1d72c1799401b52afe579886f3eff6c9"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=-0190_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "36ce12b4f88e11072d391bf42882b4d5958eb9b96e6bc1dbfb5973f5ad6e4de6"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=00475_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "21f20533b5c48cd713eacfb75f5d082f7665c68368e2413e08d5ec7f88517a28"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=0095_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "ee5e6d3e834701c23d79fb38c2e9541e00d0d5cc9c2430e960b1571179cc6580"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=0_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "8605ddfc264a6b24f9072961bf4283314d36fa18e0659bd2c9dc1658df4f9610"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/ESTATEBACK_Y=0FRONTEND_Pressure_Mean.dat",
+        "bytes": 2877,
+        "sha256": "dfddc6ac65ec2a9b0cb2a9bc97d0bc95aa6a1355c3f21e09f96a30b93b6b6b3d"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Pressure_Tapping_Map.csv",
+        "bytes": 1736,
+        "sha256": "3913f911f08bfbed136e7096a225552ecc0224a8377e59f8540c26ab094786d5"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Pressures_Averages.csv",
+        "bytes": 8814,
+        "sha256": "08df9c84f7c64557c2c2de4f68b768dcc5ee5939c7510616cf01d176f861a5ac"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=-00475_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "f353add0b1cbeca906d34102950ed3c2ba163f0c560c7255c2e914cb98fa9f07"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=-0095_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "9d5cf845fe73fef830fca8b4975c7a78024670d9a04d0269ccda41490030470a"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=-01425_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "d271ad1fe6a12460c75f35ee128f065dd6f654e5744ab234db19e7a9db91d6f9"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=-0190_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "0de3b1920119684656e89b85e0b7abdab62c627b7c29d1993a857973d49af114"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=00475_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "5b2097c9ecac786cfb1c532e725a4e072247c6addbc72f7e821d6a86942e1d5d"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=0095_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "3d9c9a8dbde2964316d94c952a88d14468739488c6c764417e639a48c0ff46e2"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=0_Pressure_Mean.dat",
+        "bytes": 2871,
+        "sha256": "47647bb29f13476f66a4bc6c59a228d36425f6862bd3d8eac2799db03a3c3aae"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/FASTBACK_Y=0FRONTEND_Pressure_Mean.dat",
+        "bytes": 2876,
+        "sha256": "19430ae17ceed6d8dfa03dc5bd16d2ada407283eb5ca606da07cb66634654a73"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Pressure_Tapping_Map.csv",
+        "bytes": 1681,
+        "sha256": "9f44e834aa94dd78a6869c2ca09e8b295ae8aa428c796ae06288296db3dfb99e"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Pressures_Averages.csv",
+        "bytes": 8523,
+        "sha256": "da7fd04ef430483ebdc9976b5515a18f1a4d118fcb273bb4819c485400479726"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=-00475_Pressure_Mean.dat",
+        "bytes": 2787,
+        "sha256": "fa10255f2c393fe74024d70724b165ad6c5f2ad1a02585ad92ebe2d62a90eec1"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=-0095_Pressure_Mean.dat",
+        "bytes": 2787,
+        "sha256": "0182772453285e43103961be61cf9b8fcb6a37a69c7f6f374c0079364fbe562e"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=-01425_Pressure_Mean.dat",
+        "bytes": 2787,
+        "sha256": "c05b7e4588005d0cbb37847eec01d253d72e95f3b34468a21acde351fb557f8d"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=-0190_Pressure_Mean.dat",
+        "bytes": 2787,
+        "sha256": "5db86b6f52bb0cd6f178edc7521afbed57a5a6e80b8fc87d8736e82768ac4f54"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=00475_Pressure_Mean.dat",
+        "bytes": 2787,
+        "sha256": "e388c82a4600bb69bbdb0aafeba9a33fb67b23ec732759a8248d9e79e41e888b"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=0095_Pressure_Mean.dat",
+        "bytes": 2786,
+        "sha256": "af2ab7a93c7ba2a240b8bfd73c8cd0a8f13f97c0e4a427a6a56f6adfab497979"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=0_Pressure_Mean.dat",
+        "bytes": 2784,
+        "sha256": "847d36d1cf2254207fdf998f37bd9fc13bddbac1544020a0e602a80fce41e8f6"
+      },
+      {
+        "path": "car-data/Mean Results/Pressure_Mean/NOTCHBACK_Y=0FRONTEND_Pressure_Mean.dat",
+        "bytes": 2787,
+        "sha256": "473ea3e421ce04c9f47af4f15d20a76623e4d08c99d2c802c96db412796daf84"
+      },
+      {
+        "path": "car-data/models/ToyCar.glb",
+        "bytes": 5422412,
+        "sha256": "01a60862de55cd4b9f3acfab0b0def86451800f9c42467fcd61052c16cb9838c"
+      },
+      {
+        "path": "car-data/nhtsa/decode-vin-sample.json",
+        "bytes": 3994,
+        "sha256": "ed399d02c4cc788607a7d0283f0ccc9a53520ddb1401aeba9c3b4447547f8d2f"
+      },
+      {
+        "path": "car-data/nhtsa/vpic-variable-list.json",
+        "bytes": 47838,
+        "sha256": "6247a098089a77b44ce3b52ab83e720e8ce29804e8c3978328ce87ca9746d957"
+      },
+      {
+        "path": "car-data/README.md",
+        "bytes": 5105,
+        "sha256": "022bfff4be51b5c6e68f93ec8578c5d954894f22bc3077e0653294971abc06ec"
+      },
+      {
+        "path": "car-data/terrain/N39E116.hgt.gz",
+        "bytes": 6012851,
+        "sha256": "1795e26860f965d414ff8924cf47af100e950370335d9989dc81ad78c49d57bf"
+      },
+      {
+        "path": "car-data/torcs/car1-ow1.xml",
+        "bytes": 19564,
+        "sha256": "7962876d0f54908671b27be6697fdcc7aaea4c902542aee00f38aecf2ae081cf"
+      },
+      {
+        "path": "car-data/torcs/kc-a110-infos.txt",
+        "bytes": 2057,
+        "sha256": "2deec44e1ce50d350f72e738aee4efa8d3cdbdc0d640a04e14926cb53d7d9efe"
+      },
+      {
+        "path": "car-data/torcs/kc-a110.xml",
+        "bytes": 19028,
+        "sha256": "28351ea13487b0d0b3200f3c19e287f6f371c4c658bedcdafadcc2db280458fb"
+      },
+      {
+        "path": "car-data/torcs/kc-gt40.xml",
+        "bytes": 18573,
+        "sha256": "09bfa96b6c1872610278345cb0d339d5b5e8c291500fac92962117b72d441e0d"
+      },
+      {
+        "path": "car-data/torcs/ow1-category.xml",
+        "bytes": 18094,
+        "sha256": "15cbbf2bc037e444bc04b0201bc405086162f948c846736798621e5a02204a93"
+      },
+      {
+        "path": "car-data/vdrift/M3-about.txt",
+        "bytes": 94,
+        "sha256": "0a38251a6be16df3d962b17a8de0423c5a5c61583b6b3a1be2bf85488c924b57"
+      },
+      {
+        "path": "car-data/vdrift/M3.car",
+        "bytes": 6027,
+        "sha256": "d26461bf37f5b9b151ec1040af669d96731014d51b0b59338ad7373b6fec0b4c"
+      },
+      {
+        "path": "car-data/vdrift/pacejka-default.txt",
+        "bytes": 1283,
+        "sha256": "2394e6314944c39f2c7e4396309214f3319a71929e0355c270bec9b313e83e3e"
+      },
+      {
+        "path": "car-data/vdrift/pacejka-tooltip.txt",
+        "bytes": 2029,
+        "sha256": "078cc5a2e4e9d8e0935f574e98bf56534aef0b540d6b8a9f716e3bf1ba84a4e4"
+      },
+      {
+        "path": "car-data/vdrift/Z06-about.txt",
+        "bytes": 79,
+        "sha256": "a4c357f95f359bd020f506af6576a56789334445a1a7fe8d52d8be23057255ff"
+      },
+      {
+        "path": "car-data/vdrift/Z06.car",
+        "bytes": 6909,
+        "sha256": "81c7946bff16242967477957a192dc506500e95435480326f3660538a14fdf5f"
+      },
+      {
+        "path": "car-data/weather/open-meteo-beijing.json",
+        "bytes": 7118,
+        "sha256": "74176b80ca317a08dc576aab43b60c2d8c6bf0a0f37eb38ad5d6f8cc777ced2a"
+      }
+    ],
+    "baselines": {
+      "bmw-330i-sedan-rwd-2024-us.params": {
+        "sha256": "1377ef1e548b209eaf0ace305e4d83e83abab927cd0301ea6ab78dd754823f24",
+        "rows": 25,
+        "missing": [
+          "curb_mass",
+          "test_mass",
+          "wheelbase",
+          "front_track",
+          "rear_track",
+          "cg_height",
+          "front_axle_load_fraction",
+          "drag_area_CdA",
+          "tire_size",
+          "tire_rolling_radius",
+          "road_load_A",
+          "road_load_B",
+          "road_load_C",
+          "final_drive_ratio",
+          "gear_ratios",
+          "engine_peak_power",
+          "engine_peak_torque",
+          "torque_curve"
+        ],
+        "units": [
+          "1",
+          "N",
+          "N*m",
+          "N*s/m",
+          "N*s2/m2",
+          "W",
+          "kg",
+          "m",
+          "m2",
+          "m3",
+          "text"
+        ],
+        "source_counts": {
+          "official_spec": 7,
+          "-": 18
+        }
+      },
+      "tesla-model3-rwd-2024-us.params": {
+        "sha256": "f430433da52f036da9d3938eb65c110db33524cd841a4e55055d3fa94ce8fce7",
+        "rows": 22,
+        "missing": [
+          "curb_mass",
+          "test_mass",
+          "wheelbase",
+          "front_track",
+          "rear_track",
+          "cg_height",
+          "front_axle_load_fraction",
+          "drag_area_CdA",
+          "tire_size",
+          "tire_rolling_radius",
+          "road_load_A",
+          "road_load_B",
+          "road_load_C",
+          "final_drive_ratio",
+          "battery_usable_energy",
+          "motor_peak_torque"
+        ],
+        "units": [
+          "1",
+          "J",
+          "J/m",
+          "N",
+          "N*m",
+          "N*s/m",
+          "N*s2/m2",
+          "W",
+          "kg",
+          "m",
+          "m2",
+          "text"
+        ],
+        "source_counts": {
+          "official_spec": 6,
+          "-": 16
+        }
+      }
+    },
+    "published_local_manifests": {
+      "car-data/argonne-d3/raw": [
+        {
+          "path": "car-data/argonne-d3/raw/2020_Tesla_Model_3_TestSummary__20211112.xlsx",
+          "expected_sha256": "f85bd1313278e7e88bccb0bb63a6d511781504bed248c716757d8e223ee0230a",
+          "actual_sha256": "f85bd1313278e7e88bccb0bb63a6d511781504bed248c716757d8e223ee0230a",
+          "matches": true
+        },
+        {
+          "path": "car-data/argonne-d3/raw/62005011 Test Data.txt",
+          "expected_sha256": "50d5b79b4ce03f1390fe4e568648056e24edc5f7b8523398e942fa666dd6589b",
+          "actual_sha256": "50d5b79b4ce03f1390fe4e568648056e24edc5f7b8523398e942fa666dd6589b",
+          "matches": true
+        },
+        {
+          "path": "car-data/argonne-d3/raw/62005012 Test Data.txt",
+          "expected_sha256": "c10195906f89ed0a748f6c53220977c4ca8523f738e5bcbfc22ac11601a10336",
+          "actual_sha256": "c10195906f89ed0a748f6c53220977c4ca8523f738e5bcbfc22ac11601a10336",
+          "matches": true
+        },
+        {
+          "path": "car-data/argonne-d3/raw/62005019 Test Data.txt",
+          "expected_sha256": "f44051646d56175dbc0bc6f5c17eff48feb86ca76c08334ab20137656ca9b8b1",
+          "actual_sha256": "f44051646d56175dbc0bc6f5c17eff48feb86ca76c08334ab20137656ca9b8b1",
+          "matches": true
+        },
+        {
+          "path": "car-data/argonne-d3/raw/62005021 Test Data.txt",
+          "expected_sha256": "ffc9e1f731d9063922ead5f8d9a02921b6c2e74015e551c9aa940c1ea2fd3de5",
+          "actual_sha256": "ffc9e1f731d9063922ead5f8d9a02921b6c2e74015e551c9aa940c1ea2fd3de5",
+          "matches": true
+        }
+      ],
+      "car-data/drivaernet": [
+        {
+          "path": "car-data/drivaernet/DrivAerNetPlusPlus_CarDesign_Areas.csv",
+          "expected_sha256": "1b789ee3108b20570f53d671dc3754569691fe02ff4de5142a83efd8b813268f",
+          "actual_sha256": "1b789ee3108b20570f53d671dc3754569691fe02ff4de5142a83efd8b813268f",
+          "matches": true
+        },
+        {
+          "path": "car-data/drivaernet/DrivAerNetPlusPlus_Cd_8k_Updated.csv",
+          "expected_sha256": "0df89b29c5857218b3528663a977503fca9122fecc9cb84ff378df901eb09886",
+          "actual_sha256": "0df89b29c5857218b3528663a977503fca9122fecc9cb84ff378df901eb09886",
+          "matches": true
+        },
+        {
+          "path": "car-data/drivaernet/DrivAerNet_ParametricData.csv",
+          "expected_sha256": "9570826656321b9a7f468c8ef38e71709392b830917353aed97839170f26a7bd",
+          "actual_sha256": "9570826656321b9a7f468c8ef38e71709392b830917353aed97839170f26a7bd",
+          "matches": true
+        },
+        {
+          "path": "car-data/drivaernet/test_design_ids.txt",
+          "expected_sha256": "62ca17d733e9e15603dc773e36e87e26995cdface58b7e3a4838c16657aa2d0a",
+          "actual_sha256": "62ca17d733e9e15603dc773e36e87e26995cdface58b7e3a4838c16657aa2d0a",
+          "matches": true
+        },
+        {
+          "path": "car-data/drivaernet/train_design_ids.txt",
+          "expected_sha256": "297375d80e600bfcb44e9eb9b2e79a8ca943d6216a9d792a5640570de81aa583",
+          "actual_sha256": "297375d80e600bfcb44e9eb9b2e79a8ca943d6216a9d792a5640570de81aa583",
+          "matches": true
+        },
+        {
+          "path": "car-data/drivaernet/val_design_ids.txt",
+          "expected_sha256": "d86254aac8116f531ee82caf50f69b131d66ec538c9a2576bd1c8b2079135934",
+          "actual_sha256": "d86254aac8116f531ee82caf50f69b131d66ec538c9a2576bd1c8b2079135934",
+          "matches": true
+        }
+      ]
+    },
+    "epa_cycles": {
+      "ftpcol.txt": {
+        "rows": 1875,
+        "finite": true,
+        "time_strictly_increasing": true,
+        "speed_nonnegative": true,
+        "duration_s": 1874.0,
+        "distance_m_trapezoid": 17769.437664,
+        "speed_unit_input": "mph",
+        "speed_unit_output": "m/s",
+        "factor": 0.44704
+      },
+      "hwycol.txt": {
+        "rows": 766,
+        "finite": true,
+        "time_strictly_increasing": true,
+        "speed_nonnegative": true,
+        "duration_s": 765.0,
+        "distance_m_trapezoid": 16506.549664,
+        "speed_unit_input": "mph",
+        "speed_unit_output": "m/s",
+        "factor": 0.44704
+      },
+      "uddscol.txt": {
+        "rows": 1370,
+        "finite": true,
+        "time_strictly_increasing": true,
+        "speed_nonnegative": true,
+        "duration_s": 1369.0,
+        "distance_m_trapezoid": 11990.238656,
+        "speed_unit_input": "mph",
+        "speed_unit_output": "m/s",
+        "factor": 0.44704
+      },
+      "us06col.txt": {
+        "rows": 601,
+        "finite": true,
+        "time_strictly_increasing": true,
+        "speed_nonnegative": true,
+        "duration_s": 600.0,
+        "distance_m_trapezoid": 12887.582048,
+        "speed_unit_input": "mph",
+        "speed_unit_output": "m/s",
+        "factor": 0.44704
+      }
+    },
+    "epa_xlsx": {
+      "sha256": "e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9",
+      "expected_sha256": "e3a5378fa5e6820861d705e36fd2f2046234be8d050026bcfde29f0b8e63a6f9",
+      "zip_crc_error_member": null,
+      "identity_join": "not_checked"
+    },
+    "drivaernet": {
+      "DrivAerNetPlusPlus_CarDesign_Areas.csv": {
+        "rows": 8007,
+        "unique_ids": 8007,
+        "malformed_rows": 0,
+        "nonfinite_numeric_cells": 0,
+        "columns": [
+          "Car Design",
+          "Frontal Area (m²)"
+        ],
+        "sha256": "1b789ee3108b20570f53d671dc3754569691fe02ff4de5142a83efd8b813268f"
+      },
+      "DrivAerNetPlusPlus_Cd_8k_Updated.csv": {
+        "rows": 8121,
+        "unique_ids": 8121,
+        "malformed_rows": 0,
+        "nonfinite_numeric_cells": 0,
+        "columns": [
+          "ID",
+          "Drag_Value"
+        ],
+        "sha256": "0df89b29c5857218b3528663a977503fca9122fecc9cb84ff378df901eb09886"
+      },
+      "DrivAerNet_ParametricData.csv": {
+        "rows": 4165,
+        "unique_ids": 4165,
+        "malformed_rows": 0,
+        "nonfinite_numeric_cells": 0,
+        "columns": [
+          "Experiment",
+          "B_Ramp_Angle",
+          "B_Diffusor_Angle",
+          "B_Trunklid_Angle",
+          "C_Side_Mirrors_Rotation",
+          "D_Rear_Window_Inclination",
+          "D_Winscreen_Inclination",
+          "C_Side_Mirrors_Translate_X",
+          "C_Side_Mirrors_Translate_Z",
+          "D_Winscreen_Length",
+          "D_Rear_Window_Length",
+          "E_A_B_C_Pillar_Thickness",
+          "G_Trunklid_Curvature",
+          "G_Trunklid_Length",
+          "H_Front_Bumper_Curvature",
+          "H_Front_Bumper_Length",
+          "F_Door_Handles_Thickness",
+          "F_Door_Handles_Z_Position",
+          "E_Fenders_Arch_Offset",
+          "A_Car_Length",
+          "F_Door_Handles_X_Position",
+          "A_Car_Width",
+          "A_Car_Roof_Height",
+          "A_Car_Green_House_Angle",
+          "Average Cd",
+          "Std Cd",
+          "Average Cl",
+          "Std Cl",
+          "Average Cl_f",
+          "Std Cl_f",
+          "Average Cl_r",
+          "Std Cl_r"
+        ],
+        "sha256": "9570826656321b9a7f468c8ef38e71709392b830917353aed97839170f26a7bd"
+      },
+      "split": {
+        "counts": {
+          "train": 5819,
+          "val": 1148,
+          "test": 1154
+        },
+        "duplicates": {
+          "train": 0,
+          "val": 0,
+          "test": 0
+        },
+        "overlap": {
+          "train_val": 0,
+          "train_test": 0,
+          "val_test": 0
+        },
+        "ids_absent_from_tables": {
+          "DrivAerNetPlusPlus_CarDesign_Areas.csv": 114,
+          "DrivAerNetPlusPlus_Cd_8k_Updated.csv": 0,
+          "DrivAerNet_ParametricData.csv": 3956
+        }
+      },
+      "exact_id_intersection_all_csv": 4051
+    },
+    "mean_results": {
+      "inventory": {
+        "files": 105,
+        "bytes": 306013281,
+        "extensions": {
+          ".csv": 33,
+          ".dat": 72
+        }
+      },
+      "force": [
+        {
+          "file": "ESTATEBACK_Force.csv",
+          "rows": 8,
+          "sha256_matches_registry": true,
+          "finite": true,
+          "max_abs_Cd_recomputed_minus_published_using_CSV_reference": 0.0011571656358868587,
+          "physical_verdict": "not_assigned; published rounding and reference-area precision differ; no fitted correction"
+        },
+        {
+          "file": "FASTBACK_Force.csv",
+          "rows": 8,
+          "sha256_matches_registry": true,
+          "finite": true,
+          "max_abs_Cd_recomputed_minus_published_using_CSV_reference": 0.0010396396412927222,
+          "physical_verdict": "not_assigned; published rounding and reference-area precision differ; no fitted correction"
+        },
+        {
+          "file": "NOTCHBACK_Force.csv",
+          "rows": 8,
+          "sha256_matches_registry": true,
+          "finite": true,
+          "max_abs_Cd_recomputed_minus_published_using_CSV_reference": 0.0010480238281473375,
+          "physical_verdict": "not_assigned; published rounding and reference-area precision differ; no fitted correction"
+        }
+      ],
+      "pressure": [
+        {
+          "file": "ESTATEBACK_Pressures_Averages.csv",
+          "rows": 16,
+          "columns": 63,
+          "finite": true,
+          "sentinel_cells": 0
+        },
+        {
+          "file": "ESTATEBACK_Pressure_Tapping_Map.csv",
+          "rows": 62,
+          "columns": 5,
+          "finite": true,
+          "sentinel_cells": 0
+        },
+        {
+          "file": "FASTBACK_Pressures_Averages.csv",
+          "rows": 16,
+          "columns": 63,
+          "finite": true,
+          "sentinel_cells": 0
+        },
+        {
+          "file": "FASTBACK_Pressure_Tapping_Map.csv",
+          "rows": 62,
+          "columns": 5,
+          "finite": true,
+          "sentinel_cells": 0
+        },
+        {
+          "file": "NOTCHBACK_Pressures_Averages.csv",
+          "rows": 16,
+          "columns": 61,
+          "finite": true,
+          "sentinel_cells": 0
+        },
+        {
+          "file": "NOTCHBACK_Pressure_Tapping_Map.csv",
+          "rows": 60,
+          "columns": 5,
+          "finite": true,
+          "sentinel_cells": 0
+        }
+      ],
+      "flow": [
+        {
+          "file": "ESTATEBACK_Y=-00475_FlowField_Mean.dat",
+          "rows": 112095,
+          "expected_rows": 112095,
+          "masked_rows": 48749,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=-0095_FlowField_Mean.dat",
+          "rows": 112625,
+          "expected_rows": 112625,
+          "masked_rows": 48322,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=-01425_FlowField_Mean.dat",
+          "rows": 109592,
+          "expected_rows": 109592,
+          "masked_rows": 48229,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=-0190_FlowField_Mean.dat",
+          "rows": 109560,
+          "expected_rows": 109560,
+          "masked_rows": 47429,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=00475_FlowField_Mean.dat",
+          "rows": 116242,
+          "expected_rows": 116242,
+          "masked_rows": 47810,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=0095_FlowField_Mean.dat",
+          "rows": 119966,
+          "expected_rows": 119966,
+          "masked_rows": 51492,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=0FRONTEND_FlowField_Mean.dat",
+          "rows": 38520,
+          "expected_rows": 38520,
+          "masked_rows": 9963,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "ESTATEBACK_Y=0_FlowField_Mean.dat",
+          "rows": 115275,
+          "expected_rows": 115275,
+          "masked_rows": 48820,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=-00475_FlowField_Mean.dat",
+          "rows": 112095,
+          "expected_rows": 112095,
+          "masked_rows": 46185,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=-0095_FlowField_Mean.dat",
+          "rows": 112625,
+          "expected_rows": 112625,
+          "masked_rows": 45809,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=-01425_FlowField_Mean.dat",
+          "rows": 109592,
+          "expected_rows": 109592,
+          "masked_rows": 45533,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=-0190_FlowField_Mean.dat",
+          "rows": 109560,
+          "expected_rows": 109560,
+          "masked_rows": 45824,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=00475_FlowField_Mean.dat",
+          "rows": 116242,
+          "expected_rows": 116242,
+          "masked_rows": 45569,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=0095_FlowField_Mean.dat",
+          "rows": 119966,
+          "expected_rows": 119966,
+          "masked_rows": 48586,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=0FRONTEND_FlowField_Mean.dat",
+          "rows": 38520,
+          "expected_rows": 38520,
+          "masked_rows": 9965,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "FASTBACK_Y=0_FlowField_Mean.dat",
+          "rows": 115275,
+          "expected_rows": 115275,
+          "masked_rows": 46182,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=-00475_FlowField_Mean.dat",
+          "rows": 112095,
+          "expected_rows": 112095,
+          "masked_rows": 45645,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=-0095_FlowField_Mean.dat",
+          "rows": 112625,
+          "expected_rows": 112625,
+          "masked_rows": 45309,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=-01425_FlowField_Mean.dat",
+          "rows": 109592,
+          "expected_rows": 109592,
+          "masked_rows": 44942,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=-0190_FlowField_Mean.dat",
+          "rows": 109560,
+          "expected_rows": 109560,
+          "masked_rows": 44809,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=00475_FlowField_Mean.dat",
+          "rows": 116242,
+          "expected_rows": 116242,
+          "masked_rows": 44883,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=0095_FlowField_Mean.dat",
+          "rows": 119966,
+          "expected_rows": 119966,
+          "masked_rows": 47767,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=0FRONTEND_FlowField_Mean.dat",
+          "rows": 38520,
+          "expected_rows": 38520,
+          "masked_rows": 9964,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        },
+        {
+          "file": "NOTCHBACK_Y=0_FlowField_Mean.dat",
+          "rows": 115275,
+          "expected_rows": 115275,
+          "masked_rows": 45125,
+          "partial_sentinel_rows": 0,
+          "nonfinite_cells": 0,
+          "bad_width_rows": 0,
+          "negative_valid_rms_rows": 0
+        }
+      ],
+      "extracted": {
+        "schema": "mean-flow-2d-1",
+        "source": {
+          "id": "10.17028/rd.lboro.12881213.v1;file=24605960",
+          "sha256": "25a150c29bfc0c978b4d4a4d54157b8ed870c2869b12e588253f51c195f2b7dc",
+          "member": "FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat",
+          "url": "https://ndownloader.figshare.com/files/24605960",
+          "license": "CC-BY-NC-4.0",
+          "authors": [
+            "Varney",
+            "Passmore",
+            "Wittmeier",
+            "Kuthada"
+          ],
+          "provenance": "measured"
+        },
+        "scientificState": "unvalidated",
+        "map_eligible": false,
+        "frame": "source_xz",
+        "units": {
+          "position": "m",
+          "velocity": "m/s"
+        },
+        "y_m": 0,
+        "sha256": "03cae550724dc71b5e49c25043e0a1dc5dc10e68858d1dda01f4e66f71679de0"
+      }
+    },
+    "simulation_packages": {
+      "A": {
+        "path": "C:\\Users\\leiwu\\.codex\\worktrees\\fc92\\indigit-cat\\external-cfd\\req033\\A-powertrain-final",
+        "manifest_sha256": "595ab16ba1b52e546d0e6e4469caa66882c553669bbc368119e350d074be755a",
+        "verified_files": 27,
+        "bytes": 2614738,
+        "science": "unvalidated",
+        "independent_review": "missing",
+        "validation_record_not_rerun": {
+          "application_import": "not_integrated",
+          "execution": "complete",
+          "full_target_gaps": [
+            "combustion map",
+            "battery SOC/temperature",
+            "independent measurements"
+          ],
+          "independent_reference": "missing",
+          "map_rows": 2562,
+          "science": "unvalidated"
+        },
+        "historical_case_count": 6,
+        "historical_max_energy_error_normalized": 3.0543849097763674e-12,
+        "current_csv_observations": {
+          "timeseries_rows": 10818,
+          "nonfinite_numeric_cells": 0,
+          "max_abs_balance_from_rounded_csv_J": 20000.00001270161,
+          "min_wheel_load_N": null,
+          "max_assumed_tire_capacity_ratio": null
+        }
+      },
+      "B": {
+        "path": "tools\\simulation_data\\results\\B-tires-ride",
+        "manifest_sha256": "effff26a4b129c726818c0b926fa747da263c71de809acc1a040d6be860fc6f4",
+        "verified_files": 32,
+        "bytes": 5491028,
+        "science": "unvalidated",
+        "independent_review": "missing",
+        "validation_record_not_rerun": {
+          "application_import": "not_integrated",
+          "execution": "complete",
+          "full_target_gaps": [
+            "measured tire parameters",
+            "hardpoint geometry",
+            "coupled planar/contact dynamics"
+          ],
+          "independent_reference": "missing",
+          "science": "unvalidated",
+          "tire_rows": 1848
+        },
+        "historical_case_count": 8,
+        "historical_max_energy_error_normalized": 1.022897917619334e-06,
+        "current_csv_observations": {
+          "timeseries_rows": 14424,
+          "nonfinite_numeric_cells": 0,
+          "max_abs_balance_from_rounded_csv_J": 1.8417097045642095e-05,
+          "min_wheel_load_N": 3421.49481002,
+          "max_assumed_tire_capacity_ratio": 0.9999269333615458
+        }
+      },
+      "C": {
+        "path": "C:\\Users\\leiwu\\.codex\\worktrees\\fc92\\indigit-cat\\external-cfd\\req033\\C-aerodynamics-final",
+        "manifest_sha256": "d74d48b084bbac091fc86bae7232945608a18f7c478937cadbb2cdae6b3535d7",
+        "verified_files": 728,
+        "bytes": 529502678,
+        "science": "unvalidated",
+        "independent_review": "missing",
+        "validation_record_not_rerun": {
+          "application_import": "not_integrated",
+          "conditions": 16,
+          "execution": "complete",
+          "full_target_gaps": [
+            "wheels/detail/cooling geometry",
+            "independent benchmark",
+            "full-wrench dynamics consumer"
+          ],
+          "grid_anchor_extra_levels": 2,
+          "grid_study": {
+            "formal_CFD_gate": "not_admitted; no independent method or standard benchmark evidence",
+            "last_two_normalized_difference": [
+              0.07074544536344296,
+              0.02735171764243685,
+              0.03849358370447453,
+              0.001031640107822411,
+              0.007019875094433383,
+              0.03275427923256374
+            ],
+            "levels": [
+              {
+                "case": "H1.2-V20-B5-h0.15-m1",
+                "cells": 15132,
+                "coefficients": [
+                  -0.6836668952043574,
+                  0.2361635452525302,
+                  -0.2339858084554516,
+                  -0.016120347011155695,
+                  0.021646413354917484,
+                  0.03303526419595071
+                ]
+              },
+              {
+                "case": "H1.2-V20-B5-h0.15-m1.5",
+                "cells": 51912,
+                "coefficients": [
+                  -0.7913202607820861,
+                  0.17978044913977645,
+                  -0.11303625452112073,
+                  -0.012365367651216883,
+                  0.01694025536370649,
+                  -0.026502363120664205
+                ]
+              },
+              {
+                "case": "H1.2-V20-B5-h0.15-m2",
+                "cells": 121056,
+                "coefficients": [
+                  -0.862065706145529,
+                  0.2071321667822133,
+                  -0.0745426708166462,
+                  -0.013397007759039294,
+                  0.009920380269273107,
+                  -0.05925664235322795
+                ]
+              }
+            ],
+            "method": "grid refinement; same inputs and solver settings; no fitting",
+            "normalization_scale": 1.0,
+            "within_two_percent_with_declared_scale": false
+          },
+          "independent_reference": "missing",
+          "science": "unvalidated"
+        }
+      }
+    }
+  },
+  "completed_at_utc": "2026-10-29T06:10:04.047461+00:00"
+}

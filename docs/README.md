@@ -45,6 +45,8 @@
 
 ## 数据与科学证据
 
+当前数据排查入口：[2026-10-29 数据检查报告](evidence/DATA-CHECK-2026-10-29.md)及[结构化记录](evidence/data-checks/2026-10-29/report.json)。逐项区分格式、物理一致性、参考比对和科学验证，保留实际失败、数据缺项与未执行检查；此快照不更新冻结验收状态。
+
 [汽车三维重建资料清单](CAR_3D_DATA_SOURCES.md)：多视图/RGB-D、汽车视频与厂家媒体资料、气动基准和生成工具入口，含其他主机获取清单；登记不代表已下载或已接入。
 
 [BASELINE_PARAMETERS](BASELINE_PARAMETERS.md) 管真实基线身份与缺项；[DATA_DOWNLOADS](DATA_DOWNLOADS.md) 管获取入口与仓库存放；[car-data](../car-data/README.md) 管历史来源样本。[DOWNLOAD-MANIFEST-001](evidence/DOWNLOAD-MANIFEST-001.md) 是另行下载的元数据清单，不表示已下载或已使用。

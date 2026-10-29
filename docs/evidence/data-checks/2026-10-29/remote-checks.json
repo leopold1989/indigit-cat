@@ -1,0 +1,256 @@
+{
+  "observed_at_utc": "2026-10-29 06:14:15 UTC",
+  "mode": "read_existing_receipts_via_ssh_mcp; no new inference or full remote hash verification",
+  "manifest_path": "/nfs/indigit-cat-leiwu/bootstrap-20261029/manifest.json",
+  "manifest_metadata_origin": "HF mirror; source hashes not independently authenticated for large files",
+  "manifest_records": [
+    {
+      "path": "models/README.md",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 8410,
+      "bytes": 8410,
+      "sha256": "992acaccd0c4d80f1f20dba30d22ad64c466eca7876344f1be3654c9434ee10b",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "575c442da39003003b9afd75663d89be1a61edae",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/bias.md",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 529,
+      "bytes": 529,
+      "sha256": "844c8d0b50c39e5979d005b2b053f684c6f3bee66fb78aa0b80cbe58b4f1decb",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "c3e87f3e4ff97c4cdf1f4c109e55fa1ac6e4112d",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/config.json",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 35,
+      "bytes": 35,
+      "sha256": "f81efe64d068a57b1c3990080416e9f60c89b704abddc03eac73004329c7b1ac",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "7d1daf384efbf742520678e112c27f08a6db7f12",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_surface_checkpoint/DoMINO.0.501.mdlus",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 40384646,
+      "bytes": 40384646,
+      "sha256": "ad45e9477a7c0336c07a039ba70db7ddc9a2254d4ff94104d9c297ae7d7b662b",
+      "expected_lfs_sha256": "ad45e9477a7c0336c07a039ba70db7ddc9a2254d4ff94104d9c297ae7d7b662b",
+      "expected_git_blob": "e00e311cb4df84196fb0bcd11974d0bbc62b8e27",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_surface_checkpoint/config.yaml",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 11537,
+      "bytes": 11537,
+      "sha256": "43a3e7360e319b239d3d946aa04e3ac310dde1b20f7eb71be38943dd3bb27202",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "541f6d718af5f57c908947dc5b74b49b92789543",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_surface_checkpoint/global_stats.json",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 2745,
+      "bytes": 2745,
+      "sha256": "6cea892d398a2d2ee3a0e87c67d5f2587fba7825a9b2d38505081a27e448d41c",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "a1b3f234d9802423158ae5db7a6c0f34ca4fcf31",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_surface_checkpoint/scaling_factors.pkl",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 1417,
+      "bytes": 1417,
+      "sha256": "895b876ab7a2f32b4c714e4eafc7b2e7d94029e037bfc2950cf8c6cb2a818c2d",
+      "expected_lfs_sha256": "895b876ab7a2f32b4c714e4eafc7b2e7d94029e037bfc2950cf8c6cb2a818c2d",
+      "expected_git_blob": "77d37060228d036ec01a36b456f4d5cbabad3d22",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_volume_checkpoint/DoMINO.0.501.mdlus",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 48226146,
+      "bytes": 48226146,
+      "sha256": "faf54e217ca7855fa085122fb3a77b3aeae39f0a09a9b14c1652f1a6c9902882",
+      "expected_lfs_sha256": "faf54e217ca7855fa085122fb3a77b3aeae39f0a09a9b14c1652f1a6c9902882",
+      "expected_git_blob": "2bb687b127caf5c4e93b4c758fa47b013fb5eadc",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_volume_checkpoint/config.yaml",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 11535,
+      "bytes": 11535,
+      "sha256": "2c9670c7c3139e9c4e12799e66efdd94a7793e4516c0bfbb4fc98d592e209f73",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "7408fc79010ecfe153d52226e0d023f37d56d0ec",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_volume_checkpoint/global_stats.json",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 3039,
+      "bytes": 3039,
+      "sha256": "f926a7346138f334ebf23c8da7073198ef4835ade955c121a6bd54771aee6ff3",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "455e3f05e0dbcb1df79e2d6fedae70768a905509",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/domino_drivaerml_volume_checkpoint/scaling_factors.pkl",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 1417,
+      "bytes": 1417,
+      "sha256": "895b876ab7a2f32b4c714e4eafc7b2e7d94029e037bfc2950cf8c6cb2a818c2d",
+      "expected_lfs_sha256": "895b876ab7a2f32b4c714e4eafc7b2e7d94029e037bfc2950cf8c6cb2a818c2d",
+      "expected_git_blob": "77d37060228d036ec01a36b456f4d5cbabad3d22",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/explainability.md",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 4405,
+      "bytes": 4405,
+      "sha256": "9a831c74debce32d0dddcd28db97d47fad5a04e2d043addf70ce17cc9811c518",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "2c511ed493488fe8b76335fc72828db6751ceeaa",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/privacy.md",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 1645,
+      "bytes": 1645,
+      "sha256": "508e23baf05420f2b8f292a8f3d8e1e9592f195a85d90b66e899836c6c9c1350",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "933e9623d9e039b3cc48a54c574cc2f55bc2431e",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "models/safety.md",
+      "revision": "35b1bf1edafdaa2600d16182825890cd51c07427",
+      "expected_bytes": 1638,
+      "bytes": 1638,
+      "sha256": "ce6c0fe2cefc86f4115a95c6fd9de8d2a76f33b9518e4bb7a1cd7a24d64e4f01",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "2fe71dcfc7c17819bcbb075f08091f533a1c2373",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/boundary_1.vtp",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 659606189,
+      "bytes": 659606189,
+      "sha256": "01d388402dad7a783db9c666ddb18e6db745aac16a3193c275e0726dd108bb40",
+      "expected_lfs_sha256": "01d388402dad7a783db9c666ddb18e6db745aac16a3193c275e0726dd108bb40",
+      "expected_git_blob": "4d7cd520433e88d4a7c3b4fac6d2a64cfff2ab98",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/boundary_cell_area_1.npy",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 35312508,
+      "bytes": 35312508,
+      "sha256": "786c7e55dd4252c8f60a4ef549e4008b1c607a8e5f83d1ab65c8b0b513946f10",
+      "expected_lfs_sha256": "786c7e55dd4252c8f60a4ef549e4008b1c607a8e5f83d1ab65c8b0b513946f10",
+      "expected_git_blob": "a2cf86e720ff4d94ad80bc2e310a5b46351fcd55",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/drivaer_1.stl",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 142385186,
+      "bytes": 142385186,
+      "sha256": "411e6651284a26fc94924106b833fd79febc6deba63922c929dd8acfc99720d2",
+      "expected_lfs_sha256": "411e6651284a26fc94924106b833fd79febc6deba63922c929dd8acfc99720d2",
+      "expected_git_blob": "832330b94adfbff7f8f0496274f423c106fed615",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/force_mom_1.csv",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 83,
+      "bytes": 83,
+      "sha256": "0c03f93dde4cd8caa310ece063e2e56a0a03b53a8fbed9f3adeef50f5400c71f",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "e892968be2d2be0bee1bfd7470ea6c94688ba5eb",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/force_mom_constref_1.csv",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 83,
+      "bytes": 83,
+      "sha256": "5fcc20a839f614e0113633a976d473ef91b0764a90bf54ea97666bb5ab369cee",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "08a9af48325a3232196c372013cafaef3439d0d4",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/geo_parameters_1.csv",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 413,
+      "bytes": 413,
+      "sha256": "b1dffcadbccf67228848daebf07a17531a62985ebb59f5097a22aa05a8ae2ea4",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "58a459facfac4b5ba236a0467b75b5ab5cc4e032",
+      "status": "verified_against_mirror_metadata"
+    },
+    {
+      "path": "data/run_1/geo_ref_1.csv",
+      "revision": "5d448b209bf654503c64ce7261c34fa125f46392",
+      "expected_bytes": 125,
+      "bytes": 125,
+      "sha256": "ff4439f3d49ae8bedad6f9407c2ae269b01cfcc9496e2189db127b8908da6660",
+      "expected_lfs_sha256": null,
+      "expected_git_blob": "af810369aed215720ab576e22100e4933e299345",
+      "status": "verified_against_mirror_metadata"
+    }
+  ],
+  "run1_comparison": {
+    "scientific_status": "UNVALIDATED",
+    "method": "upstream inward normal pressure minus wall shear stress, integrated over STL faces",
+    "caveats": [
+      "single case may be in training set",
+      "mesh normals and force sign require independent verification",
+      "no physical or statistical acceptance claimed"
+    ],
+    "velocity_m_s": 38.889,
+    "density_kg_m3": 1,
+    "reference_area_m2": 2.223,
+    "force_xyz_N": [
+      515.8010357941569,
+      59.66969649344908,
+      728.1222651764568
+    ],
+    "predicted_cd_x": 0.30684509925477554,
+    "cfd_reference_cd": 0.3035117,
+    "relative_difference_percent": 1.0982770202188412,
+    "surface_cells": 753234,
+    "finite": true,
+    "vtk_sha256": "0213f36be85957b647387229fcc3783b622de0a0e8892305856f665d8416a5c3",
+    "dataset_paper": "https://arxiv.org/html/2408.11969"
+  },
+  "registry_verification_receipt": {
+    "force_mom_1.csv": true,
+    "force_mom_constref_1.csv": true,
+    "geo_ref_1.csv": true
+  },
+  "environment_receipts": "{\n  \"stage\": \"INFERENCE_EXECUTED_UNVALIDATED\",\n  \"details\": {\n    \"output\": \"/data/indigit-cat-leiwu/scratch/domino-run1-cu129-20261029/input.vtk\",\n    \"bytes\": 106956139,\n    \"note\": \"Requires independent surface integration and comparison; run_1 may be training data\"\n  },\n  \"utc\": \"2026-10-29T05:33:24.726140+00:00\"\n}No broken requirements found.\nWarp 1.18.0 initialized:\n   CUDA Toolkit 13.4, Driver 13.2\n   Devices:\n     \"cpu\"      : \"x86_64\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 4090\" (24 GiB, sm_89, mempool enabled)\n     \"cuda:1\"   : \"NVIDIA GeForce RTX 4090\" (24 GiB, sm_89, mempool enabled)\n     \"cuda:2\"   : \"NVIDIA GeForce RTX 4090\" (24 GiB, sm_89, mempool enabled)\n   CUDA peer access:\n     Not supported\n   Kernel cache:\n     /root/.cache/warp/1.18.0\n2.10.0+cu129 12.9 26.02.000 13.6.0\n",
+  "run4_receipts": "{\n  \"pid\": 3881210,\n  \"script\": \"/data/indigit-cat-leiwu/evidence/domino-run4-20261029/run4-check.py\",\n  \"nvidia_split_url\": \"https://github.[REDACTED:entropy:123].csv\",\n  \"model_membership\": \"unconfirmed\"\n}{\n  \"stage\": \"FAILED\",\n  \"detail\": \"download failed drivaer_4.stl: curl: (28) Operation timed out after 595204 milliseconds with 57403549 out of 142424711 bytes received\\n\",\n  \"utc\": \"2026-10-29T05:57:59.446456+00:00\"\n}Traceback (most recent call last):\n  File \"/data/indigit-cat-leiwu/evidence/domino-run4-20261029/run4-check.py\", line 12, in <module>\n    if p.returncode:raise RuntimeError(\"download failed \"+name+\": \"+p.stderr[-500:])\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: download failed drivaer_4.stl: curl: (28) Operation timed out after 595204 milliseconds with 57403549 out of 142424711 bytes received\n\n",
+  "current_hash_recheck_result": "read-command only accepts read-only commands, got: safe",
+  "limitations": [
+    "Remote Python command refused by read-only connector approval policy; no alternate execution attempted.",
+    "sha256sum rejected by read-only command classifier; receipt hashes are historical, not freshly recomputed.",
+    "Source URLs elided by connector and omitted from manifest projection; consult pinned revisions and remote original.",
+    "Manifest inference_run=false describes original download phase; later execution receipt records run_1 inference."
+  ]
+}

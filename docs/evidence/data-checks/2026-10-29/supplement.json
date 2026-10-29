@@ -1,0 +1,79 @@
+{
+  "observed_at_utc": "2026-10-29T06:11:47.100719+00:00",
+  "collector_source": "import csv, hashlib, json, math, subprocess, sys\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nout=Path('build/data-report-20261029/observations')\nresult={'observed_at_utc':datetime.now(timezone.utc).isoformat(),'collector_source':Path(__file__).read_text()}\nraw=Path('car-data/epa/vehicles.csv').read_bytes()\nlf=raw.replace(b'\\r\\n',b'\\n')\nblob=subprocess.run(['git','show','HEAD:car-data/epa/vehicles.csv'],capture_output=True,check=True).stdout\nresult['epa_bytes']={'raw_sha256':hashlib.sha256(raw).hexdigest(),'lf_sha256':hashlib.sha256(lf).hexdigest(),'crlf_sha256':hashlib.sha256(lf.replace(b'\\n',b'\\r\\n')).hexdigest(),'head_blob_sha256':hashlib.sha256(blob).hexdigest(),'worktree_equals_HEAD':raw==blob,'CRLF_count':raw.count(b'\\r\\n'),'LF_count':raw.count(b'\\n'),'note':'normalizations in memory only; no raw file changed'}\nargs=[sys.executable,'-B','-m','tools.cfd.drivaer_review','--input-dir','car-data/Mean Results','--output-dir',str(out/'drivaer-review-module')]\np=subprocess.run(args,capture_output=True,text=True,encoding='utf-8',errors='replace')\nresult['correct_module_invocation']={'argv':args,'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr}\nbase=Path('C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat/external-cfd/req033/A-powertrain-final')\nmax_abs=max_norm=max_reported_diff=0.; starts=set()\nfor path in (base/'data').glob('*.csv'):\n    with path.open() as f: rows=list(csv.DictReader(f))\n    if 'time_s' not in rows[0]: continue\n    v0=float(rows[0]['speed_mps']); starts.add(v0)\n    for r in rows:\n        residual=float(r['dc_energy_J'])-float(r['edu_loss_J'])-float(r['road_loss_J'])-.5*1600*(float(r['speed_mps'])**2-v0**2)\n        max_abs=max(max_abs,abs(residual))\n        max_norm=max(max_norm,abs(residual)/max(abs(float(r['dc_energy_J'])),1.))\n        max_reported_diff=max(max_reported_diff,abs(residual-float(r['energy_balance_error_J'])))\nresult['A_energy_corrected']={'initial_speed_mps':sorted(starts),'mass_kg':1600,'equation':'E_DC - E_EDU_loss - E_road_loss - 0.5*m*(v^2-v0^2)','max_abs_residual_J':max_abs,'max_normalized_residual_scale_max_abs_Edc_1J':max_norm,'max_abs_difference_vs_stored_residual_J':max_reported_diff,'prior_observation_error':'first diagnostic omitted initial kinetic energy (20000 J); superseded, not a data defect; CSV rounding remains visible'}\nresult['D3_structure']=[]\nfor path in Path('car-data/argonne-d3/raw').glob('*.txt'):\n    if path.name=='SHA256SUMS.txt':continue\n    with path.open() as f:\n        reader=csv.reader(f,delimiter='\\t'); header=next(reader); count=bad=invalid_time=0; times=[]\n        for r in reader:\n            if not r:continue\n            count+=1;bad+=len(r)!=len(header)\n            try: t=float(r[0])\n            except ValueError:invalid_time+=1;continue\n            if math.isfinite(t): times.append(t)\n            else:invalid_time+=1\n    result['D3_structure'].append({'file':path.name,'rows':count,'columns':len(header),'bad_width_rows':bad,'invalid_first_time_rows':invalid_time,'time_nondecreasing':all(b>=a for a,b in zip(times,times[1:])),'numeric_channels_checked':'first time column only; other channel semantics not validated'})\nfuel=Path('build/powertrain-rolling-req041/source/map.zip')\nresult['L15B7_current_checkout_source_present']=fuel.exists()\n(out/'supplement.json').write_text(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False)+'\\n',encoding='utf-8')\nprint(json.dumps({k:v for k,v in result.items() if k!='collector_source'},indent=2))\n",
+  "epa_bytes": {
+    "raw_sha256": "b1ff0e3071c46cdc1c99e0015878b98a01851462d7e447237ce2fc1294ccf303",
+    "lf_sha256": "33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a",
+    "crlf_sha256": "b1ff0e3071c46cdc1c99e0015878b98a01851462d7e447237ce2fc1294ccf303",
+    "head_blob_sha256": "33e3caeb63f7161b4d46036b6d3cb48f50d4497e23cdb3d0b2f7ec15b7ac770a",
+    "worktree_equals_HEAD": false,
+    "CRLF_count": 50408,
+    "LF_count": 50408,
+    "note": "normalizations in memory only; no raw file changed"
+  },
+  "correct_module_invocation": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-B",
+      "-m",
+      "tools.cfd.drivaer_review",
+      "--input-dir",
+      "car-data/Mean Results",
+      "--output-dir",
+      "build\\data-report-20261029\\observations\\drivaer-review-module"
+    ],
+    "exit_code": 2,
+    "stdout": "",
+    "stderr": "drivaer-review: [Errno 2] No such file or directory: 'car-data\\\\Mean Results\\\\ESTATEBACK_Force.csv'\n"
+  },
+  "A_energy_corrected": {
+    "initial_speed_mps": [
+      5.0
+    ],
+    "mass_kg": 1600,
+    "equation": "E_DC - E_EDU_loss - E_road_loss - 0.5*m*(v^2-v0^2)",
+    "max_abs_residual_J": 1.270161010324955e-05,
+    "max_normalized_residual_scale_max_abs_Edc_1J": 9.806270177663995e-11,
+    "max_abs_difference_vs_stored_residual_J": 8.099479600787198e-06,
+    "prior_observation_error": "first diagnostic omitted initial kinetic energy (20000 J); superseded, not a data defect; CSV rounding remains visible"
+  },
+  "D3_structure": [
+    {
+      "file": "62005011 Test Data.txt",
+      "rows": 8881,
+      "columns": 307,
+      "bad_width_rows": 0,
+      "invalid_first_time_rows": 0,
+      "time_nondecreasing": true,
+      "numeric_channels_checked": "first time column only; other channel semantics not validated"
+    },
+    {
+      "file": "62005012 Test Data.txt",
+      "rows": 7163,
+      "columns": 307,
+      "bad_width_rows": 0,
+      "invalid_first_time_rows": 0,
+      "time_nondecreasing": true,
+      "numeric_channels_checked": "first time column only; other channel semantics not validated"
+    },
+    {
+      "file": "62005019 Test Data.txt",
+      "rows": 13249,
+      "columns": 307,
+      "bad_width_rows": 0,
+      "invalid_first_time_rows": 0,
+      "time_nondecreasing": true,
+      "numeric_channels_checked": "first time column only; other channel semantics not validated"
+    },
+    {
+      "file": "62005021 Test Data.txt",
+      "rows": 19881,
+      "columns": 307,
+      "bad_width_rows": 0,
+      "invalid_first_time_rows": 0,
+      "time_nondecreasing": true,
+      "numeric_channels_checked": "first time column only; other channel semantics not validated"
+    }
+  ],
+  "L15B7_current_checkout_source_present": false
+}

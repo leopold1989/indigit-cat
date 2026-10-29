@@ -1,0 +1,1091 @@
+{
+  "schema": "project-data-check-report-1",
+  "snapshot_date": "2026-10-29",
+  "generated_at_utc": "2026-10-29T06:20:26.767352+00:00",
+  "repository_head": "9a31c231b4589b01295e92d6e1efd7b419859b91",
+  "scope": "car-data all 158 files inventory; selected content checks; A/B/C packages; remote DoMINO receipts; explicit gaps",
+  "not_covered": [
+    "all repository/generated build artifacts",
+    "current C++/Qt/CTest execution",
+    "new CFD/model training/inference",
+    "complete remote rehash",
+    "scientific acceptance and cross-family approval"
+  ],
+  "status_definition": {
+    "pass": "only the explicitly named check scope passed",
+    "fail": "check ran and failed; retain diagnostic",
+    "blocked": "required input/identity unavailable",
+    "not_verified": "no sufficient applicable check evidence; not a failure or a pass"
+  },
+  "status_axes": [
+    "format",
+    "physical_consistency",
+    "reference_agreement",
+    "scientific",
+    "integrity"
+  ],
+  "reference_agreement_rule": "same-source transcription must say so; only independent matched identity/conditions with preregistered metrics can support model validation; hash equality is not physics agreement",
+  "scientific_status": "unvalidated",
+  "independent_review": "not_independently_reviewed",
+  "items": [
+    {
+      "id": "DCHK-001",
+      "data_item": "EPA vehicles.csv 原始归档",
+      "paths": [
+        "car-data/epa/vehicles.csv"
+      ],
+      "source": "EPA / fueleconomy.gov 归档，固定 SHA 见 verify-baseline-epa.py",
+      "units": "原始 mph、mile、kWh/100mi、L 等；非全表 SI",
+      "provenance": [
+        "official_spec"
+      ],
+      "automatic_check_result": "转录检查 exit 1：仅原始 SHA 不符；13 个引用字段未报数值不匹配。HEAD blob 与冻结 SHA 相同。工作区 50,408 个 CRLF 在内存转 LF 后哈希相同。",
+      "abnormal_reason": "工作区换行字节漂移；git status 未提示该差异，不能只依赖工作树干净标记。未改源文件，也未放宽校验。",
+      "usable_scope": "故障定位、已归档字段转录研究；当前工作区原件完整性门未通过。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "blocked",
+        "scientific": "unvalidated",
+        "integrity": "fail"
+      },
+      "reference_kind": "same_source_transcription",
+      "evidence": [
+        "local-checks.json",
+        "supplement.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "另行修复任务中恢复精确 HEAD 原件字节，再运行原校验器；不得改 expected SHA 来迁就当前字节。",
+      "evidence_locations": [
+        "local-checks.json#/commands/0",
+        "supplement.json#/epa_bytes"
+      ]
+    },
+    {
+      "id": "DCHK-002",
+      "data_item": "Tesla US 2024 RWD 基线",
+      "paths": [
+        "data/baseline/tesla-model3-rwd-2024-us.params",
+        "docs/BASELINE_PARAMETERS.md"
+      ],
+      "source": "已引用 EPA 行与来源标签；未从其他年款移植",
+      "units": "kg、m、m²、W、J、J/m、N、N·m 等；字符串 text",
+      "provenance": [
+        "official_spec"
+      ],
+      "automatic_check_result": "TSV 可解析；仍有 16 项 missing；现有 EPA 字段算术转录未报错，原件哈希门失败。",
+      "abnormal_reason": "质量、几何、轮胎、传动与载荷等缺项；标签功率/能耗不能定义完整动力系统。",
+      "usable_scope": "身份/标签展示和参数缺口追踪；不能当作完成标定的整车模型。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "blocked",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "same_source_transcription",
+      "evidence": [
+        "local-checks.json",
+        "supplement.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/baselines/tesla-model3-rwd-2024-us.params"
+      ]
+    },
+    {
+      "id": "DCHK-003",
+      "data_item": "BMW US 2024 330i RWD 基线",
+      "paths": [
+        "data/baseline/bmw-330i-sedan-rwd-2024-us.params",
+        "docs/BASELINE_PARAMETERS.md"
+      ],
+      "source": "已引用 EPA 行与来源标签；未从其他年款移植",
+      "units": "kg、m、m²、W、J、J/m、N、N·m 等；字符串 text",
+      "provenance": [
+        "official_spec"
+      ],
+      "automatic_check_result": "TSV 可解析；仍有 18 项 missing；现有 EPA 字段算术转录未报错，原件哈希门失败。",
+      "abnormal_reason": "质量、几何、轮胎、传动与载荷等缺项；标签功率/能耗不能定义完整动力系统。",
+      "usable_scope": "身份/标签展示和参数缺口追踪；不能当作完成标定的整车模型。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "blocked",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "same_source_transcription",
+      "evidence": [
+        "local-checks.json",
+        "supplement.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/baselines/bmw-330i-sedan-rwd-2024-us.params"
+      ]
+    },
+    {
+      "id": "DCHK-004",
+      "data_item": "EPA 2024 测试车表",
+      "paths": [
+        "car-data/epa/test-car-list/24-testcar-2025-05.xlsx",
+        "docs/evidence/status-change-drafts/EPA-INPUT-001.md"
+      ],
+      "source": "EPA 测试车原件；归档 SHA e3a5378f…",
+      "units": "ETW 原始 lbs；道路负载列的定义/转换须按对应字段字典核对",
+      "provenance": [
+        "official_spec"
+      ],
+      "automatic_check_result": "SHA 与文档一致；XLSX ZIP CRC 检查无坏成员；本轮未重新选择或连接候选行。",
+      "abnormal_reason": "已有证据记录 Model 3 驱动字段冲突、330i 多套 Target/Set；model index 身份连接未完成。",
+      "usable_scope": "候选试验条件研究；不可直接填充试验质量和 A/B/C。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/epa_xlsx"
+      ]
+    },
+    {
+      "id": "DCHK-005",
+      "data_item": "EPA 四条目标速度循环",
+      "paths": [
+        "car-data/epa/cycles/ftpcol.txt",
+        "car-data/epa/cycles/hwycol.txt",
+        "car-data/epa/cycles/uddscol.txt",
+        "car-data/epa/cycles/us06col.txt"
+      ],
+      "source": "EPA 归档目标速度表",
+      "units": "s、mph；固定乘 0.44704 转 m/s；梯形积分 m",
+      "provenance": [
+        "official_spec"
+      ],
+      "automatic_check_result": "FTP/HWFET/UDDS/US06 分别 1875/766/1370/601 行；数值有限、时间严格递增、目标速度非负。",
+      "abnormal_reason": "限定检查未发现异常；未与独立官方距离/跟踪实测比对；另两份 5spd 文件和 GIF 仅做库存散列。",
+      "usable_scope": "驾驶循环输入；物理一致性通过仅指时间、速度符号与单位换算，不证明跟踪控制/能耗精度。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "pass",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/epa_cycles"
+      ]
+    },
+    {
+      "id": "DCHK-006",
+      "data_item": "Argonne D3 2020 Tesla 原始试验子集",
+      "paths": [
+        "car-data/argonne-d3/raw",
+        "car-data/argonne-d3/README.md"
+      ],
+      "source": "Argonne AMTL D3；现有 4 TXT + 1 XLSX，按 README 署名",
+      "units": "s、mph、N、mi、kW、A、V、°C 等原始混合单位",
+      "provenance": [
+        "measured"
+      ],
+      "automatic_check_result": "5/5 归档 SHA 一致；4 TXT 均 307 列，8881/7163/13249/19881 行；列宽和第一时间列检查通过。",
+      "abnormal_reason": "仅查第一时间列；其余测量通道的空缺、符号、标定与同步未逐列认证。2020 双电机身份不能映射到 2024 RWD。",
+      "usable_scope": "专属 2020 双电机研究及解析器输入；未成为当前基线独立验证集。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "supplement.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "supplement.json#/D3_structure",
+        "local-checks.json#/checks/published_local_manifests"
+      ]
+    },
+    {
+      "id": "DCHK-007",
+      "data_item": "DrivAerNet++ Cd 标签",
+      "paths": [
+        "car-data/drivaernet/DrivAerNetPlusPlus_Cd_8k_Updated.csv"
+      ],
+      "source": "已归档 DrivAerNet++ CFD 标签；非风洞实测",
+      "units": "Cd 无量纲",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "8121 行/8121 唯一 ID；数值有限；SHA 匹配本地来源清单。",
+      "abnormal_reason": "与面积和参数表不是等长全集；无本地逐几何 CFD 场/收敛日志与独立风洞对应关系。",
+      "usable_scope": "按 ID 做标签分析；不可拿 Cd 单值训练完整压力或速度场。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/drivaernet/DrivAerNetPlusPlus_Cd_8k_Updated.csv"
+      ]
+    },
+    {
+      "id": "DCHK-008",
+      "data_item": "DrivAerNet++ 迎风面积",
+      "paths": [
+        "car-data/drivaernet/DrivAerNetPlusPlus_CarDesign_Areas.csv"
+      ],
+      "source": "已归档几何派生面积",
+      "units": "m²",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "8007 行/8007 唯一 ID；数值有限，SHA 通过；相对 8121 个划分 ID 缺 114 个。",
+      "abnormal_reason": "跨表覆盖不齐；不能把缺失面积填零或按行号拼接。",
+      "usable_scope": "仅对精确 ID 匹配的案例使用；需核对几何尺度和投影定义。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "保存精确 ID 左连接缺项表；向原来源查缺失案例，不模糊匹配/补默认面积。",
+      "evidence_locations": [
+        "local-checks.json#/checks/drivaernet/DrivAerNetPlusPlus_CarDesign_Areas.csv",
+        "local-checks.json#/checks/drivaernet/split"
+      ]
+    },
+    {
+      "id": "DCHK-009",
+      "data_item": "DrivAerNet 几何参数及系数摘要",
+      "paths": [
+        "car-data/drivaernet/DrivAerNet_ParametricData.csv"
+      ],
+      "source": "已归档参数化设计表",
+      "units": "Cd/Cl 无量纲；几何偏移/角度的单位字典本轮未确认",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "4165 行/唯一 ID；数值有限、SHA 通过；划分 ID 缺 3956 个参数行；三 CSV 精确交集仅 4051。",
+      "abnormal_reason": "列名不等于 SI 定义；不能将偏移量当绝对尺寸，也不能将不同命名体系自动归一为同一个案例。",
+      "usable_scope": "字段研究及经身份/单位核对后的子集分析。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/drivaernet/DrivAerNet_ParametricData.csv",
+        "local-checks.json#/checks/drivaernet/split"
+      ]
+    },
+    {
+      "id": "DCHK-010",
+      "data_item": "DrivAerNet 本地数据划分",
+      "paths": [
+        "car-data/drivaernet/train_design_ids.txt",
+        "car-data/drivaernet/val_design_ids.txt",
+        "car-data/drivaernet/test_design_ids.txt"
+      ],
+      "source": "归档 train/val/test ID 文件",
+      "units": "ID 文本，无物理单位",
+      "provenance": [],
+      "automatic_check_result": "5819/1148/1154；各集合无重复，三组两两交集 0；三文件 SHA 通过。",
+      "abnormal_reason": "ID 不重叠只检查泄漏的一部分；近似几何泄漏、标签生成关系未知。此划分不是 DoMINO/DrivAerML 权重的训练履历。",
+      "usable_scope": "本地 DrivAerNet 划分元数据；不能据此声明预训练 DoMINO 留出独立。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/drivaernet/split"
+      ]
+    },
+    {
+      "id": "DCHK-011",
+      "data_item": "Mean Results 三种尾部的平均力",
+      "paths": [
+        "car-data/Mean Results/Force_Mean",
+        "tools/cfd/dataset_registry.json",
+        "docs/evidence/EVD-032.md"
+      ],
+      "source": "Varney 等，Loughborough，DOI 10.17028/rd.lboro.12881213.v1；CC-BY-NC-4.0",
+      "units": "m/s、K、Pa、kg/m³、N、N·m、m²、m；系数 1；源 x 下游",
+      "provenance": [
+        "measured"
+      ],
+      "automatic_check_result": "3 CSV × 8 行，数值有限；3 SHA 与固定 registry 一致；既有提取器及复合报告 exit 0。按 CSV 的 qA 重算 Cd，最大绝对差 0.00115717。",
+      "abnormal_reason": "CSV A=0.136 与 DAT 0.13560 等发布精度不同；本轮未冻结误差容差，未改用 DAT 数字消除差异。源力矩参考点未认证为项目 CG。",
+      "usable_scope": "25% DrivAer、约 40 m/s、固定地面/零偏航实验参考。与参考数据一致仅指固定来源转录/身份；不等于模型预测一致。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "pass",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "same_source_transcription",
+      "evidence": [
+        "local-checks.json",
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/mean_results/force",
+        "final-checks.json#/review_receipt"
+      ]
+    },
+    {
+      "id": "DCHK-012",
+      "data_item": "Mean Results 平均压力测点",
+      "paths": [
+        "car-data/Mean Results/Pressure_Mean",
+        "docs/evidence/EVD-032.md"
+      ],
+      "source": "同一 Loughborough 数据集，独立压力观测；非完整三角压力面",
+      "units": "MeanCp、RMSCp 无量纲；tapping 坐标 m",
+      "provenance": [
+        "measured"
+      ],
+      "automatic_check_result": "6 CSV 可解析、数值有限、无 -9999；三车尾部各 62/62/60 测点，总计 184。本轮未重验 24 份压力 DAT 的全部语义。",
+      "abnormal_reason": "缺面元拓扑、法向和面积；没有认证的 Cp→Pa→整车载荷转换链。",
+      "usable_scope": "同几何离散 Cp 对照；不可积分全车下压力，不可当作原创车壳完整压力场。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/mean_results/pressure"
+      ]
+    },
+    {
+      "id": "DCHK-013",
+      "data_item": "Mean Results 二维平均流场",
+      "paths": [
+        "car-data/Mean Results/FlowField_Mean",
+        "tools/cfd/mean-flow.md"
+      ],
+      "source": "同一 Loughborough 实测平均流场；CC-BY-NC-4.0",
+      "units": "坐标 m，u/w/RMS m/s；源 XZ；不是项目 body frame",
+      "provenance": [
+        "measured"
+      ],
+      "automatic_check_result": "24 DAT 共 2,501,625 行；尺寸声明与行数一致；1,012,911 行全字段 -9999（40.4901%），无部分哨兵、NaN/Inf、错列或有效负 RMS。固定 FASTBACK Y=0 提取 exit 0。",
+      "abnormal_reason": "缺 v 分量与时间序列；哨兵是无效观测，不能转零/任意补洞；105 文件集合重新清点，完整 ZIP 的发布者 MD5 未验。",
+      "usable_scope": "保留掩码的局部二维平均尾流/烟流演示；非瞬态三维 CFD、非全车气动力。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/mean_results/flow",
+        "final-checks.json#/flow_totals"
+      ]
+    },
+    {
+      "id": "DCHK-014",
+      "data_item": "A 包：电驱地图与纵向时序",
+      "paths": [
+        "tools/simulation_data/results/A-powertrain",
+        "C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat/external-cfd/req033/A-powertrain-final"
+      ],
+      "source": "EPA generic IPM 150 kW EDU 图 + assumed 通用车辆；DES-028",
+      "units": "rad/s、N·m、W、J、m/s、m；DC-link 至道路能量边界",
+      "provenance": [
+        "estimated",
+        "assumed"
+      ],
+      "automatic_check_result": "完整外部包 27/27 哈希通过；2562 地图点、10818 时序行无非有限数；按 ΔKE 复核最大闭合残差 1.27016e-5 J。",
+      "abnormal_reason": "无独立参考、SOC/温度与电池化学模型；Git 目录是摘要而非完整包。首个审计公式漏初始 20 kJ，已在补充记录纠正，不能当成数据缺陷。",
+      "usable_scope": "固定质量/RWD/无滑移通用电驱研究；能量算术核对不等于冻结封闭系统 10 s 试验通过。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "supplement.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/A",
+        "supplement.json#/A_energy_corrected"
+      ]
+    },
+    {
+      "id": "DCHK-015",
+      "data_item": "B 包：假设轮胎力表",
+      "paths": [
+        "tools/simulation_data/results/B-tires-ride/data/tire-map.csv",
+        "docs/design/DES-028.md"
+      ],
+      "source": "原创解析式；无厂家轮胎辨识",
+      "units": "Fz/Fx/Fy N；Mz N·m；滑移率 1；侧偏/外倾 rad",
+      "provenance": [
+        "assumed"
+      ],
+      "automatic_check_result": "1848 点数值有限；hypot(Fx,Fy)/(mu0*(Fz/4000)^(-0.1)*Fz) 最大 0.999926934，未超声明容量。所属 B 包 32/32 哈希通过。",
+      "abnormal_reason": "只有指定 Fz、滑移率/侧偏扫描；外倾=0，无胎温、胎压、磨耗、真实试验散点。",
+      "usable_scope": "物理一致性通过仅指已声明组合力容量约束；可作假设模型软件回归，不能作实测标定/独立验证。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "pass",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/B/current_csv_observations"
+      ]
+    },
+    {
+      "id": "DCHK-016",
+      "data_item": "B 包：七自由度姿态/悬架时序",
+      "paths": [
+        "tools/simulation_data/results/B-tires-ride/data",
+        "docs/design/DES-028.md"
+      ],
+      "source": "对称通用平台的小角度静平衡增量模型",
+      "units": "m、rad、m/s、rad/s、N、J；车体 X前/Y左/Z上",
+      "provenance": [
+        "assumed"
+      ],
+      "automatic_check_result": "14424 行有限且每条时间递增；最小轮载 3421.495 N；最大行程 0.016655 m、roll 0.023944 rad、pitch 0.009111 rad；阻尼累计耗散非负；能量残差 1.84171e-5 J。",
+      "abnormal_reason": "缺真实硬点、非线性减振器和闭环轮胎/平面耦合；增量能量不等于全车能量。",
+      "usable_scope": "物理一致性通过仅指正轮载、行程≤0.12 m、角度≤0.15 rad 和非负耗散；研究小扰动姿态。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "pass",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/B",
+        "final-checks.json#/B_domain"
+      ]
+    },
+    {
+      "id": "DCHK-017",
+      "data_item": "C 包：原创钝体 CFD/六分量表",
+      "paths": [
+        "tools/simulation_data/results/C-aerodynamics",
+        "C:/Users/leiwu/.codex/worktrees/fc92/indigit-cat/external-cfd/req033/C-aerodynamics-final"
+      ],
+      "source": "OpenFOAM 1912 simpleFoam kOmegaSST，原创无轮矩形钝体",
+      "units": "N、N·m、Pa、m/s；系数 1；力矩关于 CG=(0,0,0.55 m)",
+      "provenance": [
+        "assumed"
+      ],
+      "automatic_check_result": "完整包 728/728 哈希通过；历史 16 工况+2 网格层记录可读；末两级最大归一化差 7.07454%，冻结要求≤2%。本轮未重跑 CFD。",
+      "abnormal_reason": "网格检查失败；固定迭代预算不代表稳态收敛；缺同身份标准基准/独立参考。",
+      "usable_scope": "网格与收敛问题研究；不准作已验证 AeroMap，不删除非零六分量以适配消费端。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "fail",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "pass"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/C/validation_record_not_rerun/grid_study"
+      ]
+    },
+    {
+      "id": "DCHK-018",
+      "data_item": "DoMINO 权重及 DrivAerML run_1 输入",
+      "paths": [
+        "/nfs/indigit-cat-leiwu/bootstrap-20261029/manifest.json"
+      ],
+      "source": "NVIDIA DoMINO 权重 rev 35b1bf1edafdaa2600d16182825890cd51c07427；DrivAerML rev 5d448b209bf654503c64ce7261c34fa125f46392",
+      "units": "权重无单一物理单位；参考面积 m²、系数 1；几何尺度/场单位按冻结案例配置",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "读取既有 21/21 文件镜像元数据核对回执，总 925963731 B；3 CSV registry 记录为 true。当前未重新散列全部远程文件。",
+      "abnormal_reason": "镜像散列一致不等于发布者独立认证；精确权重的实际训练成员未知；体场权重虽已取得，尚无体场推理验收。",
+      "usable_scope": "已知参考案例的模型接入实验；不能证明对原创车壳泛化。",
+      "validation_status": {
+        "format": "not_verified",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "remote-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "在可执行的服务器校验入口重新散列；核对模型配置、训练清单和几何归一化，再固定留出案例。",
+      "evidence_locations": [
+        "remote-checks.json#/manifest_records",
+        "remote-checks.json#/limitations"
+      ]
+    },
+    {
+      "id": "DCHK-019",
+      "data_item": "DoMINO run_1 表面预测结果",
+      "paths": [
+        "/data/indigit-cat-leiwu/scratch/domino-run1-cu129-20261029/preliminary-comparison.json"
+      ],
+      "source": "预训练 DoMINO 表面推理；比较对象是 DrivAerML CFD 标签",
+      "units": [
+        "u=38.889 m/s",
+        "rho=1 kg/m³",
+        "A=2.223 m²",
+        "Fx N",
+        "Cd 1"
+      ],
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "既有回执：753234 面元、finite=true；Fx=515.801036 N，Cd=0.306845099，标签=0.3035117，偏差=+1.098277%。本轮仅读取回执。",
+      "abnormal_reason": "训练成员未确认；法向/剪切积分与力符号尚待独立复核；没有事前冻结的同身份模型误差判据。",
+      "usable_scope": "单例推理连通性及误差诊断；不能将 1.10% 外推为模型精度，也不套用整车≤5% 门槛。",
+      "validation_status": {
+        "format": "not_verified",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "remote-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "审查几何尺度/坐标、参考压力与载荷积分，冻结模型划分、指标及工况后再执行独立验证。",
+      "evidence_locations": [
+        "remote-checks.json#/run1_comparison"
+      ]
+    },
+    {
+      "id": "DCHK-020",
+      "data_item": "DoMINO run_4 候选验证输入",
+      "paths": [
+        "/data/indigit-cat-leiwu/evidence/domino-run4-20261029/stage.json"
+      ],
+      "source": "固定 DrivAerML run_4 下载作业；尚无推理输出",
+      "units": "STL 几何单位须绑定案例；目前为不完整字节流",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "stage=FAILED；curl(28)，595 s 后仅收到 57403549/142424711 B；没有 preliminary-comparison.json。",
+      "abnormal_reason": "下载超时；不能拿 .part 充当完整几何；此权重对 run_4 的训练成员关系仍未确认。",
+      "usable_scope": "下载失败排查；不可输入推理/训练或计入有效验证样本。",
+      "validation_status": {
+        "format": "blocked",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "remote-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "有界续传到新/明确拥有的任务目录，完整散列通过后再推理；保留本次失败回执。",
+      "evidence_locations": [
+        "remote-checks.json#/run4_receipts"
+      ]
+    },
+    {
+      "id": "DCHK-021",
+      "data_item": "EPA L15B7 燃油地图原件",
+      "paths": [
+        "tools/powertrain_rolling/README.md",
+        "docs/evidence/POWERTRAIN-ROLLING-001.md",
+        "build/powertrain-rolling-req041/source/map.zip"
+      ],
+      "source": "EPA 2016 Honda L15B7 Tier 2；历史来源证据存在",
+      "units": "原图 g/s→kg/s ×0.001；角速度 rad/s、转矩 N·m",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "当前 checkout 的文档约定 source/map.zip 不存在；本轮没有复验地图与 XLSX 转录。",
+      "abnormal_reason": "其他工作树可能有历史产物，不能据此把当前缺失改为通过；该引擎不是 BMW 基线。",
+      "usable_scope": "使用已有方法文档规划恢复；当前只读报告保留缺失。",
+      "validation_status": {
+        "format": "blocked",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "supplement.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "supplement.json#/L15B7_current_checkout_source_present"
+      ]
+    },
+    {
+      "id": "DCHK-022",
+      "data_item": "Chrono 示例轮胎/车辆文件",
+      "paths": [
+        "car-data/chrono"
+      ],
+      "source": "Project Chrono 样例；来源角色是示例而非目标轮胎实测",
+      "units": "JSONC / TIR 单位定义待逐字段映射；不能只凭扩展名认为 SI",
+      "provenance": [
+        "assumed"
+      ],
+      "automatic_check_result": "9 文件（7 JSON、2 TIR）均登记当前 SHA；本轮未调用 Chrono 注释模式解析器或复验轮胎语义。",
+      "abnormal_reason": "JSON 含注释，不可用标准 JSON 失败判为损坏；实测轮胎身份、温压/载荷域与参数估计过程缺证。",
+      "usable_scope": "接口和方程结构参考，完成专属验证前不替换实测轮胎。",
+      "validation_status": {
+        "format": "not_verified",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "final-checks.json#/generic_examples/chrono"
+      ]
+    },
+    {
+      "id": "DCHK-023",
+      "data_item": "TORCS / VDrift 游戏参数样例",
+      "paths": [
+        "car-data/torcs",
+        "car-data/vdrift"
+      ],
+      "source": "归档 TORCS XML 与 VDrift .car/Pacejka 说明；历史许可见 car-data/README",
+      "units": "混合参数格式；单位/坐标逐字段映射未执行",
+      "provenance": [
+        "assumed"
+      ],
+      "automatic_check_result": "TORCS 5、VDrift 6 文件已登记散列；未执行游戏或仿真语义校验。",
+      "abnormal_reason": "游戏调校值无目标车辆标定履历，不等于 measured。",
+      "usable_scope": "参数组织、交互/方法参考；不得用于真实精度声明。",
+      "validation_status": {
+        "format": "not_verified",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "final-checks.json#/generic_examples"
+      ]
+    },
+    {
+      "id": "DCHK-024",
+      "data_item": "Open-Meteo 气象样例",
+      "paths": [
+        "car-data/weather/open-meteo-beijing.json"
+      ],
+      "source": "2026-10-09～15 已归档 API 样例；不是当前天气",
+      "units": "wind km/h、降水 mm、湿度 %；温度/风向单位标签出现编码乱码",
+      "provenance": [
+        "estimated"
+      ],
+      "automatic_check_result": "JSON 可解析；6 列均 168 项、无 null；原始温度单位解码为 U+63B3+C，风向为 U+63B3，非正确度符号。",
+      "abnormal_reason": "源文本单位编码损坏，尚未修复；即使时间戳相近，也不是风洞来流测量。",
+      "usable_scope": "旧场景展示参考；在权威单位定义核对前不得自动进入 SI 环境边界。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "核对原始 API 字段字典与编码；保留原件，新建有显式换算/修订来源的派生文件。",
+      "evidence_locations": [
+        "final-checks.json#/weather"
+      ]
+    },
+    {
+      "id": "DCHK-025",
+      "data_item": "SRTM 高程瓦片",
+      "paths": [
+        "car-data/terrain/N39E116.hgt.gz"
+      ],
+      "source": "归档 SRTM 派生北京瓦片；来源说明见 car-data/README",
+      "units": "int16 大端；高程 m，空值 -32768；地理经纬度不是局部 m",
+      "provenance": [
+        "measured"
+      ],
+      "automatic_check_result": "gzip 可完整解压；25934402 B=3601×3601×2；空值计数 0。",
+      "abnormal_reason": "垂直基准、地理投影、坡度/路面细节与测量精度未复验。",
+      "usable_scope": "粗粒度地形参考；不作悬架路谱或实时轮胎接触实测。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "final-checks.json#/terrain"
+      ]
+    },
+    {
+      "id": "DCHK-026",
+      "data_item": "OpenStreetMap 道路样例",
+      "paths": [
+        "car-data/maps/beijing-sample.osm"
+      ],
+      "source": "OSM 归档 bbox；ODbL/署名参见 car-data/README",
+      "units": "经纬度 degree；道路属性混合文本，局部 SI 尚未转换",
+      "provenance": [],
+      "automatic_check_result": "XML 可解析；2948 node、464 way、107 relation。",
+      "abnormal_reason": "未查悬空引用、路网连通性、车道尺度及坐标投影。",
+      "usable_scope": "场景路网原料；不可当作已验证的道路几何/车辆接触面。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "final-checks.json#/osm"
+      ]
+    },
+    {
+      "id": "DCHK-027",
+      "data_item": "NHTSA vPIC 样例与字段字典",
+      "paths": [
+        "car-data/nhtsa"
+      ],
+      "source": "NHTSA 官方 API 归档",
+      "units": "字段字典/字符串；数值字段各自单位待选择",
+      "provenance": [
+        "official_spec"
+      ],
+      "automatic_check_result": "2 JSON 可解析，含 Count/Message/SearchCriteria/Results。",
+      "abnormal_reason": "样例 VIN 身份不是完整基线参数；未对全部 Results 建单位/缺失模型。",
+      "usable_scope": "VIN/字段检索接口参考；不可据此填入质量、质心等缺项。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "final-checks.json#/nhtsa"
+      ]
+    },
+    {
+      "id": "DCHK-028",
+      "data_item": "ToyCar glTF 渲染资产",
+      "paths": [
+        "car-data/models/ToyCar.glb"
+      ],
+      "source": "Khronos glTF sample，项目登记 CC0",
+      "units": "模型尺度、坐标变换与三角质量本轮未验",
+      "provenance": [],
+      "automatic_check_result": "GLB magic=glTF、version=2，header length=实际 5422412 B。仅文件头检查。",
+      "abnormal_reason": "渲染资产缺仿真几何认证；未验证网格闭合、法向、真实尺寸、惯量或 CFD 适用性。",
+      "usable_scope": "渲染链路样例；不得直接成为原型车体 CFD 几何或质量分布。",
+      "validation_status": {
+        "format": "pass",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "final-checks.json#/toycar"
+      ]
+    },
+    {
+      "id": "DCHK-029",
+      "data_item": "缺口：目标轮胎的独立试验数据",
+      "paths": [
+        "docs/evidence/status-change-drafts/DATA-REQUEST-001.md"
+      ],
+      "source": "缺失；现有 B/Chrono/游戏样例不能代替",
+      "units": "需要 N、N·m、rad、滑移率、Pa、K 和试验时间/载荷记录",
+      "provenance": [],
+      "automatic_check_result": "本次覆盖范围没有可核准为目标轮胎 measured 且独立留出的完整力/力矩曲线。",
+      "abnormal_reason": "胎压/胎温/载荷/速度/外倾域、设备标定与试验不确定度缺失。",
+      "usable_scope": "保留缺口；不能用多模型意见一致关闭。",
+      "validation_status": {
+        "format": "blocked",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "final-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "取得可追溯同轮胎试验曲线，事前封存标定/验证划分，补充单位和误差定义。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/B/validation_record_not_rerun/full_target_gaps"
+      ]
+    },
+    {
+      "id": "DCHK-030",
+      "data_item": "缺口：原创车体的独立气动对应证据",
+      "paths": [
+        "docs/evidence/EVD-032.md",
+        "docs/design/DES-028.md"
+      ],
+      "source": "缺失；Loughborough/DrivAerML 与原创钝体身份和边界不同",
+      "units": "几何 m、压力 Pa、速度 m/s、六分量 N/N·m",
+      "provenance": [],
+      "automatic_check_result": "未找到已冻结的原创几何→网格→边界条件→六分量载荷→独立参照对应链。",
+      "abnormal_reason": "缩比/地面/车轮/冷却/雷诺数不同；部分数据有力但无完整压力面。",
+      "usable_scope": "保留缺口；不能把不同车体/工况数据拼为同一验证样本。",
+      "validation_status": {
+        "format": "blocked",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json",
+        "remote-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "选定原创参数几何和同边界标准案例，冻结尺度/参考点/单位，先满足网格门再做独立对照。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/C/validation_record_not_rerun/independent_reference",
+        "remote-checks.json#/run1_comparison/caveats"
+      ]
+    },
+    {
+      "id": "DCHK-031",
+      "data_item": "缺口：动力系统状态域与传动损失",
+      "paths": [
+        "docs/BASELINE_PARAMETERS.md",
+        "tools/simulation_data/results/A-powertrain/sources.json"
+      ],
+      "source": "目标平台电池 SOC/温度/电压域、电机扭矩-效率、传动损失独立标定缺失",
+      "units": "V、A、W、J、N·m、rad/s、K、SOC 1",
+      "provenance": [],
+      "automatic_check_result": "A 包明确 battery SOC/temperature 与 independent measurements 缺失；基线大量 missing 保持可见。",
+      "abnormal_reason": "通用 EDU 或单个最大功率标签不足以建立目标动力链全域响应。",
+      "usable_scope": "假设平台灵敏度分析；非目标车型全域动力预测。",
+      "validation_status": {
+        "format": "blocked",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/A/validation_record_not_rerun/full_target_gaps"
+      ]
+    },
+    {
+      "id": "DCHK-032",
+      "data_item": "缺口：原型悬架/质量分布及动态参考",
+      "paths": [
+        "docs/design/DES-028.md",
+        "tools/simulation_data/results/B-tires-ride/sources.json"
+      ],
+      "source": "同一原型车硬点、惯量张量、减振器曲线与测量时序未取得",
+      "units": "m、kg、kg·m²、N、m/s、rad",
+      "provenance": [],
+      "automatic_check_result": "现有 B 为对称 assumed 平台，sources.independent_holdout=null。",
+      "abnormal_reason": "不能由外壳扫描直接推出簧下质量、惯量张量、悬架运动学和阻尼滞回。",
+      "usable_scope": "教学/小扰动组件趋势；不宣称原型车姿态定量精度。",
+      "validation_status": {
+        "format": "blocked",
+        "physical_consistency": "not_verified",
+        "reference_agreement": "not_verified",
+        "scientific": "unvalidated",
+        "integrity": "not_verified"
+      },
+      "reference_kind": "none",
+      "evidence": [
+        "local-checks.json"
+      ],
+      "independent_review": "not_independently_reviewed",
+      "next_action": "补齐对应身份、工况与独立参考证据后再评估。",
+      "evidence_locations": [
+        "local-checks.json#/checks/simulation_packages/B/validation_record_not_rerun/full_target_gaps"
+      ]
+    }
+  ],
+  "evidence_files": {
+    "final-checks.json": {
+      "sha256": "b44625e12b12af0cb8d928c7a17f50292705f57d9d8df8de751381277958bd1a",
+      "bytes": 9575
+    },
+    "local-checks.json": {
+      "sha256": "9faf7e49661d2cf21006213bb2924a9192dd6e9927bc72d68142a8c4f1871d9b",
+      "bytes": 72509
+    },
+    "remote-checks.json": {
+      "sha256": "4ca7e039f6e434c61bb22e0e577373e092ea5dda7c4cbe46e89119179761ee1a",
+      "bytes": 13113
+    },
+    "supplement.json": {
+      "sha256": "3b95e6f5f899928a6c7fdbd7983e5bce44c4a4e6a63731aefb17143ffeff0508",
+      "bytes": 6366
+    }
+  },
+  "independent_review_attempt": {
+    "role": "twin-validation-pm",
+    "agent": "/root/data_report_review",
+    "requested_model": "deepseek/deepseek-v4-flash",
+    "reasoning_effort": "high",
+    "result": "failed_before_review",
+    "error": "The 'deepseek/deepseek-v4-flash' model is not supported when using Codex with a ChatGPT account.",
+    "fallback_used": false,
+    "scientific_status_changed": false
+  },
+  "evidence_serialization": "UTF-8 with LF; repository JSON container serialization normalized before commit; source data bytes unchanged"
+}

@@ -1,0 +1,220 @@
+{
+  "observed_at_utc": "2026-10-29T06:13:08.210134+00:00",
+  "collector_source": "import csv,gzip,hashlib,json,math,shutil,struct,subprocess,sys\nfrom collections import Counter\nfrom datetime import datetime,timezone\nfrom pathlib import Path\nimport xml.etree.ElementTree as ET\n\nout=Path('build/data-report-20261029/observations')\nr={'observed_at_utc':datetime.now(timezone.utc).isoformat(),'collector_source':Path(__file__).read_text()}\nstage=out/'review-input';stage.mkdir(exist_ok=False)\nsources=list(Path('car-data/Mean Results/Force_Mean').glob('*.csv'))+[Path('car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat')]\nr['staging']={}\nfor p in sources:\n    target=stage/p.name;shutil.copyfile(p,target)\n    r['staging'][p.as_posix()]=hashlib.sha256(p.read_bytes()).hexdigest()==hashlib.sha256(target.read_bytes()).hexdigest()\nargs=[sys.executable,'-B','-m','tools.cfd.drivaer_review','--input-dir',str(stage),'--output-dir',str(out/'review-complete')]\np=subprocess.run(args,capture_output=True,text=True,encoding='utf-8',errors='replace')\nr['review_correct_input_layout']={'argv':args,'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr}\nreceipt=out/'review-complete/integration.json'\nif receipt.exists():r['review_receipt']=json.loads(receipt.read_text())\nlocal=json.loads((out/'local-checks.json').read_text(encoding='utf-8'))\nflow=local['checks']['mean_results']['flow']\nr['flow_totals']={k:sum(v[k] for v in flow) for k in ['rows','masked_rows','partial_sentinel_rows','nonfinite_cells','bad_width_rows','negative_valid_rms_rows']}\ninv=local['checks']['inventory']; r['inventory_by_directory']={}\nfor x in inv:\n    key=x['path'].split('/')[1];slot=r['inventory_by_directory'].setdefault(key,{'files':0,'bytes':0});slot['files']+=1;slot['bytes']+=x['bytes']\nr['generic_examples']={}\nfor key in ['chrono','torcs','vdrift']:\n    ps=[p for p in Path('car-data',key).iterdir() if p.is_file()]\n    r['generic_examples'][key]={'files':len(ps),'extensions':dict(Counter(p.suffix for p in ps)),'semantic_check':'not_run; only inventory and hashes'}\nweather=json.loads(Path('car-data/weather/open-meteo-beijing.json').read_text())\nr['weather']={'units':weather['hourly_units'],'lengths':{k:len(v) for k,v in weather['hourly'].items()},'first_time':weather['hourly']['time'][0],'last_time':weather['hourly']['time'][-1],'nulls':{k:sum(x is None for x in v) for k,v in weather['hourly'].items()}}\nosm=ET.parse('car-data/maps/beijing-sample.osm').getroot()\nr['osm']={'root':osm.tag,'elements':dict(Counter(x.tag for x in osm)),'georeference_to_local_SI':'not_checked'}\nwith gzip.open('car-data/terrain/N39E116.hgt.gz','rb') as f: raw=f.read()\nr['terrain']={'decompressed_bytes':len(raw),'matches_3601_square_int16':len(raw)==3601*3601*2,'void_count':sum(v[0]==-32768 for v in struct.iter_unpack('>h',raw)),'vertical_datum_and_georeference':'not_checked'}\nraw=Path('car-data/models/ToyCar.glb').read_bytes();magic,version,size=struct.unpack('<4sII',raw[:12])\nr['toycar']={'magic':magic.decode('ascii'),'version':version,'header_size':size,'actual_size':len(raw),'size_matches':size==len(raw),'geometry_and_scale':'not_checked'}\nr['nhtsa']={p.name:{'json_parse':'pass','top_keys':list(json.loads(p.read_text()))} for p in Path('car-data/nhtsa').glob('*.json')}\nr['B_domain']={'max_abs_roll_rad':0.,'max_abs_pitch_rad':0.,'max_abs_travel_m':0.,'min_damper_loss_J':0.,'time_strictly_increasing_all':True}\nfor p in Path('tools/simulation_data/results/B-tires-ride/data').glob('*.csv'):\n    with p.open() as f: data=list(csv.DictReader(f))\n    if 'time_s' not in data[0]:continue\n    r['B_domain']['time_strictly_increasing_all'] &= all(float(b['time_s'])>float(a['time_s']) for a,b in zip(data,data[1:]))\n    for row in data:\n        for k in ['roll_rad','pitch_rad']:r['B_domain']['max_abs_'+k]=max(r['B_domain']['max_abs_'+k],abs(float(row[k])))\n        r['B_domain']['max_abs_travel_m']=max(r['B_domain']['max_abs_travel_m'],*(abs(float(row['travel_'+w+'_m'])) for w in ['FL','FR','RL','RR']))\n        r['B_domain']['min_damper_loss_J']=min(r['B_domain']['min_damper_loss_J'],float(row['damper_loss_J']))\n(out/'final-checks.json').write_text(json.dumps(r,indent=2,ensure_ascii=False,allow_nan=False)+'\\n',encoding='utf-8')\nprint(json.dumps({k:v for k,v in r.items() if k not in ['collector_source','review_receipt','staging']},ensure_ascii=True,indent=2))\n",
+  "staging": {
+    "car-data/Mean Results/Force_Mean/ESTATEBACK_Force.csv": true,
+    "car-data/Mean Results/Force_Mean/FASTBACK_Force.csv": true,
+    "car-data/Mean Results/Force_Mean/NOTCHBACK_Force.csv": true,
+    "car-data/Mean Results/FlowField_Mean/FASTBACK_Y=0_FlowField_Mean.dat": true
+  },
+  "review_correct_input_layout": {
+    "argv": [
+      "C:\\Python312\\python.exe",
+      "-B",
+      "-m",
+      "tools.cfd.drivaer_review",
+      "--input-dir",
+      "build\\data-report-20261029\\observations\\review-input",
+      "--output-dir",
+      "build\\data-report-20261029\\observations\\review-complete"
+    ],
+    "exit_code": 0,
+    "stdout": "build\\data-report-20261029\\observations\\review-complete\\index.html\n",
+    "stderr": ""
+  },
+  "review_receipt": {
+    "schema": "drivaer-local-review-1",
+    "evidence": "EVD-032",
+    "inputs": [
+      {
+        "name": "ESTATEBACK_Force.csv",
+        "sha256": "1b0fa036f1eaaa242873fbc68ae907654a99c82e0286017999f99da4cfbad8ec"
+      },
+      {
+        "name": "FASTBACK_Force.csv",
+        "sha256": "0829a906e1dc3efe5b7b1b806f16d226113e17829954af90c6cc13167a4de87a"
+      },
+      {
+        "name": "NOTCHBACK_Force.csv",
+        "sha256": "d01becd6ea95e52ff4195358384221e11846ddfcad206cd3d8628fdcee645ff1"
+      },
+      {
+        "name": "FASTBACK_Y=0_FlowField_Mean.dat",
+        "sha256": "25a150c29bfc0c978b4d4a4d54157b8ed870c2869b12e588253f51c195f2b7dc"
+      }
+    ],
+    "scientificState": "unvalidated",
+    "map_eligible": false,
+    "independentReview": "not_independently_reviewed",
+    "license": "CC-BY-NC-4.0",
+    "use": "local noncommercial DrivAer geometry reference only",
+    "index_sha256": "e87cfc279602a9b4f1091aa16032bc9f78b3603ab839b96fc60d7587e9446de2"
+  },
+  "flow_totals": {
+    "rows": 2501625,
+    "masked_rows": 1012911,
+    "partial_sentinel_rows": 0,
+    "nonfinite_cells": 0,
+    "bad_width_rows": 0,
+    "negative_valid_rms_rows": 0
+  },
+  "inventory_by_directory": {
+    "argonne-d3": {
+      "files": 8,
+      "bytes": 106393271
+    },
+    "chrono": {
+      "files": 9,
+      "bytes": 41139
+    },
+    "drivaernet": {
+      "files": 7,
+      "bytes": 2033196
+    },
+    "epa": {
+      "files": 11,
+      "bytes": 25162831
+    },
+    "maps": {
+      "files": 1,
+      "bytes": 1051501
+    },
+    "Mean Results": {
+      "files": 105,
+      "bytes": 306013281
+    },
+    "models": {
+      "files": 1,
+      "bytes": 5422412
+    },
+    "nhtsa": {
+      "files": 2,
+      "bytes": 51832
+    },
+    "README.md": {
+      "files": 1,
+      "bytes": 5105
+    },
+    "terrain": {
+      "files": 1,
+      "bytes": 6012851
+    },
+    "torcs": {
+      "files": 5,
+      "bytes": 77316
+    },
+    "vdrift": {
+      "files": 6,
+      "bytes": 16421
+    },
+    "weather": {
+      "files": 1,
+      "bytes": 7118
+    }
+  },
+  "generic_examples": {
+    "chrono": {
+      "files": 9,
+      "extensions": {
+        ".json": 7,
+        ".tir": 2
+      },
+      "semantic_check": "not_run; only inventory and hashes"
+    },
+    "torcs": {
+      "files": 5,
+      "extensions": {
+        ".xml": 4,
+        ".txt": 1
+      },
+      "semantic_check": "not_run; only inventory and hashes"
+    },
+    "vdrift": {
+      "files": 6,
+      "extensions": {
+        ".txt": 4,
+        ".car": 2
+      },
+      "semantic_check": "not_run; only inventory and hashes"
+    }
+  },
+  "weather": {
+    "units": {
+      "time": "iso8601",
+      "temperature_2m": "掳C",
+      "relative_humidity_2m": "%",
+      "precipitation": "mm",
+      "wind_speed_10m": "km/h",
+      "wind_direction_10m": "掳"
+    },
+    "lengths": {
+      "time": 168,
+      "temperature_2m": 168,
+      "relative_humidity_2m": 168,
+      "precipitation": 168,
+      "wind_speed_10m": 168,
+      "wind_direction_10m": 168
+    },
+    "first_time": "2026-10-09T00:00",
+    "last_time": "2026-10-15T23:00",
+    "nulls": {
+      "time": 0,
+      "temperature_2m": 0,
+      "relative_humidity_2m": 0,
+      "precipitation": 0,
+      "wind_speed_10m": 0,
+      "wind_direction_10m": 0
+    }
+  },
+  "osm": {
+    "root": "osm",
+    "elements": {
+      "bounds": 1,
+      "node": 2948,
+      "way": 464,
+      "relation": 107
+    },
+    "georeference_to_local_SI": "not_checked"
+  },
+  "terrain": {
+    "decompressed_bytes": 25934402,
+    "matches_3601_square_int16": true,
+    "void_count": 0,
+    "vertical_datum_and_georeference": "not_checked"
+  },
+  "toycar": {
+    "magic": "glTF",
+    "version": 2,
+    "header_size": 5422412,
+    "actual_size": 5422412,
+    "size_matches": true,
+    "geometry_and_scale": "not_checked"
+  },
+  "nhtsa": {
+    "decode-vin-sample.json": {
+      "json_parse": "pass",
+      "top_keys": [
+        "Count",
+        "Message",
+        "SearchCriteria",
+        "Results"
+      ]
+    },
+    "vpic-variable-list.json": {
+      "json_parse": "pass",
+      "top_keys": [
+        "Count",
+        "Message",
+        "SearchCriteria",
+        "Results"
+      ]
+    }
+  },
+  "B_domain": {
+    "max_abs_roll_rad": 0.0239439252799,
+    "max_abs_pitch_rad": 0.0091112257402,
+    "max_abs_travel_m": 0.0166547139948,
+    "min_damper_loss_J": 0.0,
+    "time_strictly_increasing_all": true
+  }
+}
