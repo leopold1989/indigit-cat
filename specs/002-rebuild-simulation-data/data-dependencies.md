@@ -120,6 +120,7 @@ flowchart TD
 | 静载与准静态载荷转移 | 根参数 `assumed`；N | 总法向载荷误差 0；作用点专项解析测试通过 | 不含升力、动态悬架和俯仰转动 | 列明作用点下的准静态分配 | 格式通过；简化关系物理一致性通过；尚未验证 |
 | 135 点轮端需求与附着粗筛 | 根参数 `assumed`；N、W、N·m、rad/s | 有限参数；力/功关系；0 点超本轮粗筛边界 | 未检验动力能力/真实附着；工况仍可不可达 | 动力规格初选及设计敏感性 | 格式通过；简化关系物理一致性通过；尚未验证 |
 | 两工况机械功预算 | 新工况 + `assumed` 车辆；J、m、s | 正负功分段、耗散非负、预算残差低于事先容差 | 未计转动惯量、传动/辅助、储能；未测试实际轨迹跟踪 | 本模型轮端机械需求 | 格式通过；预算物理一致性通过；尚未验证 |
+| 三卡 GPU 与 CPU 对照 | 同一 `assumed` 参数和 EPA 工况；SI 单位、float64 | 81 组数值检查通过；最大归一化误差 `1.30939e-16 < 1e-10`；10 项标准库测试通过 | 共享物理假设；GPU 网格只保存误差汇总；缺独立实测及跨家族复核 | 验证本次算术执行链，见[原始回执](preliminary/gpu-run-001/README.md) | 格式通过；简化预算物理一致性通过；数值一致性通过；外部参考尚未验证 |
 | 弹簧/阻尼初选 | 根参数 `assumed`；N/m、N·s/m、m | 角点质量为正，按给定单自由度关系计算 | 无实际运动比、轮胎柔性、惯量和空间几何；未做耦合模态测试 | 单角点尺寸初选 | 格式通过；解析估计，动态物理检查尚未执行；尚未验证 |
 | 动力/轮胎/悬架正式标定数据 | 缺失；所需单位见依赖表 | 未执行 | 缺新取得的匹配试验及模型输入 | 不可用于精度结论 | 尚未验证 |
 | CFD / 代理标签 | 缺失；N、N·m、Pa、m/s 等 | 未执行 | 缺该实验几何、边界、网格与合格标签 | 尚不可生成受验证的气动映射 | 尚未验证 |
@@ -136,11 +137,13 @@ flowchart TD
 
 输出目录必须不存在，防止覆盖旧回执。输入固定在 [inputs.json](preliminary/inputs.json)，结果引用输入、计算器和 CSV 的 SHA-256。本轮首跑目录 `preliminary/run-001`；同机复算位于忽略目录 `build/spec002-preliminary-20261029/repeat-001`。验证摘要与哈希见 [validation.json](preliminary/validation.json)。C++/Qt 全量构建与 CTest 本轮未执行，因为没有修改产品代码；五个针对性解析测试检查匀速、无损加减速、区间内功率变号、非法输入及气阻作用高度。
 
-远程硬件只读查询成功：3 张 NVIDIA GeForce RTX 4090，各报告 24564 MiB 显存、1 MiB 占用、0% 利用率。随后 SSH MCP 的 Python 环境探测被审批层拒绝：`APPROVAL_DENIED: User did not approve this command`。未使用其他通道重试，也未启动 GPU 计算，因此本次 GPU 状态是 **未执行**。机器可见不等于 CUDA/PyTorch 运行验证通过。详细命令见 [execution.json](preliminary/execution.json)。
+首次远程硬件只读查询成功：3 张 NVIDIA GeForce RTX 4090，各报告 24564 MiB 显存、1 MiB 占用、0% 利用率。随后 SSH MCP 的 Python 环境探测被审批层拒绝：`APPROVAL_DENIED: User did not approve this command`。当时未使用其他通道重试，也未启动 GPU 计算，该次 GPU 状态是 **未执行**。机器可见不等于 CUDA/PyTorch 运行验证通过。详细命令见 [execution.json](preliminary/execution.json)。
 
 2026-10-29 07:39 UTC 后续排查：已确认连接用户为 root、角色为 admin。再次请求同一 Python 探测仍被连接器审批层拒绝，配置为 `ask-destructive`；未改变审批策略。只读文件显示远程虚拟环境元数据为 Python 3.12.3、PyTorch 2.10.0+cu129，NFS 项目目录为 root:root、0700。上述仅证明连接和安装文件可读，导入/CUDA 计算仍未执行；客户端为何未接受审批尚待确认。见[第二次远程探测回执](preliminary/remote-preflight-002.json)。
 
-随后用户手动执行了 CUDA 小算例，并提供三张 RTX 4090 各自得到 `14.0` 的[终端片段](preliminary/user-cuda-probe.json)，据此记录设备级计算成功；原始片段缺最终标记和退出码，不补造。135 点及两工况的项目 GPU 复算仍待执行，已另行准备[手动对照入口与范围说明](preliminary/GPU_VERIFY.md)。它继续使用原假设和 `1e-10` 门槛，不把基础设备检查升级为仿真验证。
+随后用户手动执行了 CUDA 小算例，并提供三张 RTX 4090 各自得到 `14.0` 的[终端片段](preliminary/user-cuda-probe.json)，据此记录设备级计算成功；原始片段缺最终标记和退出码，不补造。该阶段另行准备了[手动对照入口与范围说明](preliminary/GPU_VERIFY.md)，继续使用原假设和 `1e-10` 门槛。
+
+2026-10-29 08:28 UTC，用户执行离线包后，三卡各自完成 135 点及两个工况；原始 JSON 的 21 组 CPU/归档对照和 60 组 GPU 检查全部通过，最大归一化误差 `1.3093855289626934e-16`，内部脚本退出 0。后续通过终端 SSH 只读下载，9 份原始产物与服务器 SHA-256 一致，另核对包、脚本和来源哈希；见[归档说明](preliminary/gpu-run-001/README.md)与[收取核验回执](preliminary/gpu-run-001/receipt-checks.json)。服务器与 Windows 的需求 CSV 字节相同；两个逐段动能累加尾差各相差约 `9.09e-13 J`，已单独记录并用原容差核对，端点动能差均为 0。用户粘贴命令的外层出现 `SHbash` 错误，外层退出码未提供；没有把内部退出 0 解释为外层命令无错误。
 
 依赖调查由 GPT 家族的 physics-architect 只读协助；不能将此视为跨家族科学复核。最终模型/证据双关及任何对外精度结论仍按项目要求执行；本轮数据科学状态保持尚未验证。
 

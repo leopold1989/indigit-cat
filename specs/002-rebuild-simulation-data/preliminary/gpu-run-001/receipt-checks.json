@@ -1,0 +1,129 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "verification_performed_at_utc": "2026-10-29T08:41:50.353374+00:00",
+  "remote_report_observed_at_utc": "2026-10-29T08:28:20.328882+00:00",
+  "handoff_commit": "fb893afcc7f985c111bbe3e1891fd9d93e1ec7c3",
+  "remote_run_directory": "/nfs/indigit-cat-leiwu/spec002-verify-pbf389yX/gpu-run-ram4KWh9",
+  "retrieval": {
+    "channel": "terminal OpenSSH scp, read-only remote access",
+    "host_key_policy": "StrictHostKeyChecking=yes",
+    "reason": "MCP redacted three non-secret check labels and report paths",
+    "remote_commands": "sha256sum and read-only SFTP download through scp; no remote compute or write performed by this collection"
+  },
+  "result": "passed_for_receipt_integrity_and_numerical_consistency",
+  "raw_remote_artifacts": {
+    "gpu-validation.json": {
+      "sha256": "6371727563127092d3edaa4197b4e606a2c44fc05016a5d2ad42c64a625eec91",
+      "bytes": 14053
+    },
+    "exit-code.txt": {
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2
+    },
+    "gpu.log": {
+      "sha256": "af04e0d1127a52d33b79361d7d0c98d733b5baa9a8a11434533e7bbe0c82f0fc",
+      "bytes": 311
+    },
+    "bundle-check.log": {
+      "sha256": "cfb6d048d75aae3a085aefb72c3aaa1793737cdee90e9724e1dc01da377c04b2",
+      "bytes": 28
+    },
+    "scalar-tests.log": {
+      "sha256": "b1041454c8482d1c88ba7a305a289586858ae837d1364c913ca9a5f7fd5b2a00",
+      "bytes": 103
+    },
+    "preparation-tests.log": {
+      "sha256": "6afcb558278288108d2ada7aedd3e46b4e9893711260c2d74ab3ec4fc74ba613",
+      "bytes": 103
+    },
+    "cpu.log": {
+      "sha256": "cc491f18a0056e3e81221d66e51911041eb0cfce3714cc7c0940ba04a4828a2c",
+      "bytes": 1517
+    },
+    "cpu/results.json": {
+      "sha256": "e43c287e15f53390a7f91186fa9690e6a3af506925cb5bf41b7bd3f777df23bf",
+      "bytes": 3735
+    },
+    "cpu/demand-grid.csv": {
+      "sha256": "460bb5221e1acce4aeec99bd5dd74fe952de7be841dc63c8f36d493ec9a810c5",
+      "bytes": 18901
+    }
+  },
+  "remote_hashes_compared": 17,
+  "frozen_bundle_content_hashes_checked": 12,
+  "remote_standard_library_tests": {
+    "passed": 10,
+    "suites": 2
+  },
+  "gpu_check_groups": 60,
+  "cpu_archive_check_groups": 21,
+  "total_check_groups": 81,
+  "scalar_comparisons_in_report": 5307,
+  "maximum_normalized_error": 1.3093855289626934e-16,
+  "normalized_tolerance": 1e-10,
+  "devices": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_bytes": 25252724736,
+      "grid_rows": 135,
+      "max_normalized_error": 1.3093855289626934e-16
+    },
+    {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_bytes": 25252724736,
+      "grid_rows": 135,
+      "max_normalized_error": 1.3093855289626934e-16
+    },
+    {
+      "index": 2,
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_bytes": 25252724736,
+      "grid_rows": 135,
+      "max_normalized_error": 1.3093855289626934e-16
+    }
+  ],
+  "server_cpu_archive_comparison": {
+    "grid": "byte_identical",
+    "compared_reference_fields": "all_21_groups_exactly_equal",
+    "other_result_fields": "equal_except_python_version_and_two_interval_summed_kinetic_energy_residuals",
+    "archive_python": "3.12.6",
+    "server_python": "3.12.3",
+    "additional_differences": [
+      {
+        "cycle": "UDDS",
+        "field": "delta_ke_J",
+        "archive_J": 1.2738254895339196e-11,
+        "server_J": 1.3647749597112124e-11,
+        "difference_J": 9.094947017729282e-13,
+        "normalized_difference_with_1J_floor": 9.094947017729282e-13
+      },
+      {
+        "cycle": "HWFET",
+        "field": "delta_ke_J",
+        "archive_J": 3.126388037344441e-12,
+        "server_J": 2.2168933355715126e-12,
+        "difference_J": -9.094947017729282e-13,
+        "normalized_difference_with_1J_floor": 9.094947017729282e-13
+      }
+    ],
+    "first_collection_check": "Strict whole-JSON equality excluding only Python version failed; both kinetic accumulation tails were then explicitly compared using the unchanged 1e-10 normalized tolerance."
+  },
+  "collected_gpu_cycle_checks_recomputed": 30,
+  "gpu_raw_grid_tensors_exported": false,
+  "grid_evidence_limit": "The frozen CUDA verifier records maxima and counts; the collector checks its report and hashes, not an independent rerun of unexported GPU grid values.",
+  "inner_runner_exit_code": 0,
+  "outer_shell": {
+    "exit_code": "not_supplied",
+    "user_reported_errors": [
+      "here-document at line 8 delimited by end-of-file (wanted `SH')",
+      "SHbash: command not found"
+    ],
+    "diagnosis": "Consistent with a malformed pasted here-document terminator; exact outer command unavailable. These messages are absent from the archived inner runner logs."
+  },
+  "scientific_status": "not_validated",
+  "independent_cross_family_review": "not_completed",
+  "product_code_changed": false,
+  "full_cpp_build_and_ctest": "not_run_for_evidence_only_update"
+}

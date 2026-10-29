@@ -1,0 +1,585 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "execution": "completed",
+  "observed_at_utc": "2026-10-29T08:28:20.328882+00:00",
+  "inputs_sha256": "d51ada30e0bf1c648d22dab46dd1a6bf4ba39862126a99df40d213eb8e56f9ab",
+  "bundle_manifest_sha256": "5a78332acbeda39966e65ba90b14ebdce35bff984143daa524e639b3103b7b23",
+  "runtime": {
+    "python": "3.12.3",
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "dtype": "float64"
+  },
+  "devices": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_bytes": 25252724736,
+      "grid_rows": 135,
+      "cycles": [
+        {
+          "name": "UDDS",
+          "positive_J": 5364654.283916984,
+          "negative_J": -2144127.181969131,
+          "rolling_J": 2116513.330485523,
+          "aero_J": 1104013.7714623292,
+          "budget_residual_J": 4.656612873077393e-10
+        },
+        {
+          "name": "HWFET",
+          "positive_J": 7112668.912365943,
+          "negative_J": -612283.824120779,
+          "rolling_J": 2913731.194724381,
+          "aero_J": 3586653.8935207827,
+          "budget_residual_J": 9.313225746154785e-10
+        }
+      ],
+      "max_normalized_error": 1.3093855289626934e-16
+    },
+    {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_bytes": 25252724736,
+      "grid_rows": 135,
+      "cycles": [
+        {
+          "name": "UDDS",
+          "positive_J": 5364654.283916984,
+          "negative_J": -2144127.181969131,
+          "rolling_J": 2116513.330485523,
+          "aero_J": 1104013.7714623292,
+          "budget_residual_J": 4.656612873077393e-10
+        },
+        {
+          "name": "HWFET",
+          "positive_J": 7112668.912365943,
+          "negative_J": -612283.824120779,
+          "rolling_J": 2913731.194724381,
+          "aero_J": 3586653.8935207827,
+          "budget_residual_J": 9.313225746154785e-10
+        }
+      ],
+      "max_normalized_error": 1.3093855289626934e-16
+    },
+    {
+      "index": 2,
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_bytes": 25252724736,
+      "grid_rows": 135,
+      "cycles": [
+        {
+          "name": "UDDS",
+          "positive_J": 5364654.283916984,
+          "negative_J": -2144127.181969131,
+          "rolling_J": 2116513.330485523,
+          "aero_J": 1104013.7714623292,
+          "budget_residual_J": 4.656612873077393e-10
+        },
+        {
+          "name": "HWFET",
+          "positive_J": 7112668.912365943,
+          "negative_J": -612283.824120779,
+          "rolling_J": 2913731.194724381,
+          "aero_J": 3586653.8935207827,
+          "budget_residual_J": 9.313225746154785e-10
+        }
+      ],
+      "max_normalized_error": 1.3093855289626934e-16
+    }
+  ],
+  "checks": [
+    {
+      "label": "CPU/archive/drag_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/rolling_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/tractive_demand_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/wheel_power_W",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/total_wheel_torque_Nm",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/no_slip_wheel_speed_radps",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/front_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/rear_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/rwd_mu_limit_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/UDDS/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/UDDS/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/UDDS/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/UDDS/aero_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/UDDS/distance_m",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/UDDS/endpoint_delta_ke_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/HWFET/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/HWFET/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/HWFET/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/HWFET/aero_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/HWFET/distance_m",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "CPU/archive/HWFET/endpoint_delta_ke_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/drag_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/rolling_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/tractive_demand_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/wheel_power_W",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/total_wheel_torque_Nm",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/no_slip_wheel_speed_radps",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/front_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/rear_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/rwd_mu_limit_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/grid/traction_flags",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/UDDS/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/UDDS/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/UDDS/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/UDDS/aero_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/UDDS/normalized_budget",
+      "values": 1,
+      "max_normalized_error": 8.68017327237233e-17,
+      "passed": true
+    },
+    {
+      "label": "GPU0/HWFET/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/HWFET/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/HWFET/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU0/HWFET/aero_J",
+      "values": 1,
+      "max_normalized_error": 1.2983167630111922e-16,
+      "passed": true
+    },
+    {
+      "label": "GPU0/HWFET/normalized_budget",
+      "values": 1,
+      "max_normalized_error": 1.3093855289626934e-16,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/drag_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/rolling_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/tractive_demand_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/wheel_power_W",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/total_wheel_torque_Nm",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/no_slip_wheel_speed_radps",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/front_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/rear_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/rwd_mu_limit_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/grid/traction_flags",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/UDDS/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/UDDS/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/UDDS/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/UDDS/aero_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/UDDS/normalized_budget",
+      "values": 1,
+      "max_normalized_error": 8.68017327237233e-17,
+      "passed": true
+    },
+    {
+      "label": "GPU1/HWFET/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/HWFET/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/HWFET/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU1/HWFET/aero_J",
+      "values": 1,
+      "max_normalized_error": 1.2983167630111922e-16,
+      "passed": true
+    },
+    {
+      "label": "GPU1/HWFET/normalized_budget",
+      "values": 1,
+      "max_normalized_error": 1.3093855289626934e-16,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/drag_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/rolling_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/tractive_demand_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/wheel_power_W",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/total_wheel_torque_Nm",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/no_slip_wheel_speed_radps",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/front_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/rear_load_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/rwd_mu_limit_N",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/grid/traction_flags",
+      "values": 135,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/UDDS/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/UDDS/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/UDDS/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/UDDS/aero_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/UDDS/normalized_budget",
+      "values": 1,
+      "max_normalized_error": 8.68017327237233e-17,
+      "passed": true
+    },
+    {
+      "label": "GPU2/HWFET/positive_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/HWFET/negative_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/HWFET/rolling_J",
+      "values": 1,
+      "max_normalized_error": 0.0,
+      "passed": true
+    },
+    {
+      "label": "GPU2/HWFET/aero_J",
+      "values": 1,
+      "max_normalized_error": 1.2983167630111922e-16,
+      "passed": true
+    },
+    {
+      "label": "GPU2/HWFET/normalized_budget",
+      "values": 1,
+      "max_normalized_error": 1.3093855289626934e-16,
+      "passed": true
+    }
+  ],
+  "numerical_comparison": "passed",
+  "normalized_tolerance": 1e-10,
+  "physical_scale_floor": "1 SI unit per named quantity; budget normalized before comparison",
+  "quadrature": "CPU prepares sign splits and two-point Gauss nodes; CUDA evaluates cubic power and reductions",
+  "scientific_status": "not_validated",
+  "independent_scientific_review": "not_completed",
+  "scope": "Arithmetic consistency for assumed design, not CFD, neural inference, performance benchmark or vehicle validation"
+}
