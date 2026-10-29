@@ -6,7 +6,7 @@ Button {
     property bool primary: false
     property bool motionEnabled: true
     property string helpText: text
-    implicitHeight: Math.max(36, label.implicitHeight + 16)
+    implicitHeight: Math.max(40, label.implicitHeight + 18)
     implicitWidth: label.implicitWidth + 24
     padding: 8
     hoverEnabled: true
@@ -23,19 +23,18 @@ Button {
     contentItem: Text {
         id: label
         text: control.text
-        font.family: "Microsoft YaHei UI"
-        font.pixelSize: 14
+        font.pointSize: uiTheme.bodyPointSize
         font.weight: control.primary ? Font.DemiBold : Font.Normal
-        color: !control.enabled ? "#9DBBCA" : control.primary ? "#0A141C" : "#EAF6FC"
+        color: !control.enabled ? uiTheme.disabledText : control.primary ? uiTheme.accentText : uiTheme.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.Wrap
     }
     background: Rectangle {
-        radius: 9
-        color: !control.enabled ? "#192B37" : control.primary ? (control.down ? "#9CECF4" : "#72E0EC") : control.down ? "#345363" : control.hovered ? "#294452" : "#203540"
-        border.width: control.visualFocus ? 2 : 1
-        border.color: control.visualFocus ? "#72E0EC" : "#4D6B78"
+        radius: 7
+        color: !control.enabled ? uiTheme.disabledBackground : control.primary ? (control.down ? uiTheme.accent : control.hovered ? uiTheme.accentHover : uiTheme.accent) : control.down ? uiTheme.buttonPressed : control.hovered ? uiTheme.buttonHover : uiTheme.buttonBackground
+        border.width: control.activeFocus ? 2 : 1
+        border.color: control.activeFocus ? uiTheme.focus : !control.enabled ? uiTheme.disabledBorder : control.primary ? uiTheme.accent : uiTheme.buttonBorder
         Behavior on color { ColorAnimation { duration: control.motionEnabled ? 160 : 0 } }
     }
 }
