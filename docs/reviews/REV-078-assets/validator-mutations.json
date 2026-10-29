@@ -1,0 +1,37 @@
+[
+  {
+    "case": "valid",
+    "exitCode": 0,
+    "seconds": 7.543,
+    "expectedMessage": "",
+    "passed": true
+  },
+  {
+    "case": "false-check",
+    "exitCode": 1,
+    "seconds": 1.622,
+    "expectedMessage": "Failed native check 0",
+    "passed": true
+  },
+  {
+    "case": "wrong-type",
+    "exitCode": 1,
+    "seconds": 1.514,
+    "expectedMessage": "Failed native check 0",
+    "passed": true
+  },
+  {
+    "case": "missing-before",
+    "exitCode": 1,
+    "seconds": 2.312,
+    "expectedMessage": "not found",
+    "passed": true
+  },
+  {
+    "case": "zero-width",
+    "exitCode": 1,
+    "seconds": 2.317,
+    "expectedMessage": "Invalid visible QML target bounds",
+    "passed": true
+  }
+]

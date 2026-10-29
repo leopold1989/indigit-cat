@@ -12,6 +12,7 @@
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QFontInfo>
+#include <QFontMetrics>
 #include <QScreen>
 #include <QGroupBox>
 #include <QJsonArray>
@@ -488,16 +489,52 @@ void engineStatic(int mode, bool bay) {
         housing({1.42, s * .68, .76}, {.10, .10, .055}, paint);
     housing(transmissionCenter, transmissionHalf, aluminium);
 }
-void engineMoving(int mode, double angle) {
+// Fixed-count original details: all rotations read the one teaching crank phase.
+void teachingWheel(Vec center, double radius, double angle) {
+    torus(center, {1, 0, 0}, radius, .008, graphite, 32);
+    for (int i = 0; i < 5; ++i) {
+        const double a = angle + 2 * pi * i / 5;
+        const Vec rim = center + Vec{0, radius * std::sin(a), radius * std::cos(a)};
+        cylinder(center, rim, .006, aluminium, 8);
+    }
+    const Vec mark = center + Vec{0, radius * std::sin(angle), radius * std::cos(angle)};
+    cylinder(mark + Vec{-.01, 0, 0}, mark + Vec{.01, 0, 0}, .012, bronze, 12);
+}
+void engineMoving(int mode, double angle, bool effects) {
+    const double phase = wrapCycle(angle);
+    const double headLift = mode == 3 ? .28 : 0;
+    for (const Vec center : {Vec{1.69, 0, crankZ}, Vec{1.69, .20, .52}, Vec{1.69, -.15, .56}})
+        teachingWheel(center, .040, phase);
+    teachingWheel({.64, 0, crankZ}, .135, phase);
+    for (double y : {-.065, .065})
+        teachingWheel({1.69, y, .80 + headLift}, .058, phase / 2);
     if (mode == 0)
         return;
-    const double headLift = mode == 3 ? .28 : 0;
     if (mode >= 2)
         cylinder({.67, 0, crankZ}, {1.68, 0, crankZ}, .022, steel);
     constexpr Color cycleColors[]{{.71f, .30f, .11f}, {.56f, .48f, .36f}, {.13f, .48f, .67f}, {.38f, .55f, .48f}};
     for (int i = 0; i < 4; ++i) {
         const auto p = cylinderPose(i, angle);
         const double x = cylinderX[i];
+        if (effects && mode >= 2) {
+            const auto cue = teachingCue(p);
+            // Discrete path markers are illustrations, never velocities or mass.
+            for (int j = 0; j < 3; ++j) {
+                const double t = std::fmod(cue.travel + j / 3., 1.);
+                if (cue.intake) {
+                    const Vec marker{x, .30 * (1 - t), .86 + headLift - .12 * t};
+                    line({marker + Vec{0, .022, .015}, marker, marker + Vec{0, .018, -.012}}, {.18f, .75f, .95f}, 3);
+                }
+                if (cue.exhaust) {
+                    const Vec marker{x, -.04 - .30 * t, .76 + headLift};
+                    line({marker + Vec{0, .02, .014}, marker, marker + Vec{0, .02, -.014}}, {.95f, .53f, .24f}, 3);
+                }
+            }
+            if (cue.ignition) {
+                const Vec spark{x, -.025, .721 + headLift};
+                line({spark + Vec{-.025, 0, .018}, spark + Vec{.008, 0, .007}, spark + Vec{-.008, 0, -.007}, spark + Vec{.025, 0, -.018}}, {1.f, .89f, .35f}, 4);
+            }
+        }
         if (mode >= 2) {
             cylinder({x - .042, 0, crankZ}, {x + .042, 0, crankZ}, .030, steel);
             for (double d : {-.037, .037})
@@ -533,10 +570,12 @@ class StudioView final : public QOpenGLWidget {
   public:
     int object = 0, engineMode = 0, materialMode = 0;
     double hoodDegrees = 0, cycleDegrees = 30, yaw = -35, pitch = 19, distance = 7.6;
-    bool orthographic = false, light = false;
+    bool orthographic = false, light = false, effects = true;
+    int teachingRpm = 15;
     unsigned frames = 0;
     double lastCpuMs = 0;
     QString error;
+    bool overlayTextFits = true;
     explicit StudioView(QWidget* p = nullptr) : QOpenGLWidget(p) {
         setMinimumSize(340, 320);
         setFocusPolicy(Qt::StrongFocus);
@@ -551,7 +590,7 @@ class StudioView final : public QOpenGLWidget {
         }
     }
     bool engine() const { return object == 2; }
-    QJsonObject metadata() const { return {{"bodyId", bodyId}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}}; }
+    QJsonObject metadata() const { return {{"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", bodyId}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}}; }
     bool save(const QString& path) {
         const QImage img = grabFramebuffer();
         if (img.isNull() || !img.save(path))
@@ -594,6 +633,7 @@ class StudioView final : public QOpenGLWidget {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         if (!lists_) {
             QPainter diagnostic(this);
+            diagnostic.fillRect(rect().adjusted(24, 24, -24, -24), vehicle::desktop::tokens::warningBackground.color());
             diagnostic.setPen(vehicle::desktop::tokens::warningText.color());
             diagnostic.drawText(rect().adjusted(24, 24, -24, -24), Qt::AlignCenter | Qt::TextWordWrap, error);
             lastCpuMs = cpu.nsecsElapsed() / 1e6;
@@ -647,7 +687,7 @@ class StudioView final : public QOpenGLWidget {
             glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
         if (engine()) {
             glCallList(lists_ + 6 + engineMode);
-            engineMoving(engineMode, cycleDegrees * pi / 180);
+            engineMoving(engineMode, cycleDegrees * pi / 180, effects);
         } else {
             glCallList(lists_);
             glCallList(lists_ + 3 + (object == 1));
@@ -689,31 +729,57 @@ class StudioView final : public QOpenGLWidget {
         if (glError)
             error = QStringLiteral("OpenGL error %1").arg(glError);
         QPainter p(this);
+        overlayTextFits = true;
+        const auto drawOverlayText = [&](const QRect& area, int flags, const QString& text) {
+            QRect bounds;
+            p.drawText(area, flags, text, &bounds);
+            overlayTextFits = overlayTextFits && area.contains(bounds);
+        };
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(light ? vehicle::desktop::tokens::studioLightText.color() : vehicle::desktop::tokens::text.color());
         QFont title = p.font();
         title.setPointSize(font().pointSize() >= StudioType::projection ? 22 : StudioType::heading);
         title.setBold(true);
         p.setFont(title);
-        p.drawText(QRect(24, 18, width() - 48, 32), Qt::AlignLeft, engine() ? QStringLiteral("I4 / 机械教学总成") : QStringLiteral("S01 / 原创流线车身"));
+        const QString heading = engine() ? QStringLiteral("I4 / 机械教学总成") : QStringLiteral("S01 / 原创流线车身");
+        const int headingHeight = p.fontMetrics().boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, heading).height();
+        drawOverlayText(QRect(24, 18, width() - 48, headingHeight), Qt::TextWordWrap, heading);
         title.setPointSize(font().pointSize() >= StudioType::projection ? StudioType::projection : StudioType::caption);
         title.setBold(false);
         p.setFont(title);
-        p.drawText(QRect(24, 54, width() - 48, 44), Qt::TextWordWrap, engine() ? QStringLiteral("直列四缸 · 单涡轮 · 四冲程 · 独立教学时钟") : QStringLiteral("固定轮心 · 连续主曲面 · 原创展示几何"));
+        const auto metrics = p.fontMetrics();
+        const QString subtitle = engine() ? QStringLiteral("直列四缸 · 单涡轮 · 四冲程 · 独立教学时钟") : QStringLiteral("固定轮心 · 连续主曲面 · 原创展示几何");
+        const int subtitleHeight = metrics.boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, subtitle).height();
+        const QRect subtitleArea(24, 18 + headingHeight + 4, width() - 48, subtitleHeight);
+        drawOverlayText(subtitleArea, Qt::TextWordWrap, subtitle);
+        const QString scienceNotice = engine() ? QStringLiteral("假设尺寸 / 未验证 · 流程示意，非燃烧/CFD\n不表示流量、温度或功率") : QStringLiteral("假设尺寸 / 未验证 · 显示专用，非 CFD 或实机数字孪生");
+        const int noticeHeight = metrics.boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, scienceNotice).height();
+        const QRect noticeArea(24, height() - 18 - noticeHeight, width() - 48, noticeHeight);
         if (engine() && engineMode >= 2) {
             const QStringList strokes{QStringLiteral("做功"), QStringLiteral("排气"), QStringLiteral("进气"), QStringLiteral("压缩")};
             const int w = std::min(145, (width() - 48) / 4);
+            QStringList labels;
+            int rowHeight = 0;
             for (int i = 0; i < 4; ++i) {
                 const auto pose = cylinderPose(i, cycleDegrees * pi / 180);
-                const QRect r(24 + i * w, height() - 105, w - 8, 42);
+                QString label = QStringLiteral("%1 缸 · %2").arg(i + 1).arg(strokes[int(pose.stroke)]);
+                if (metrics.horizontalAdvance(label) > w - 19)
+                    label = QStringLiteral("%1 缸\n%2").arg(i + 1).arg(strokes[int(pose.stroke)]);
+                labels.append(label);
+                rowHeight = std::max(rowHeight, metrics.boundingRect(QRect(0, 0, w - 19, height()), Qt::TextWordWrap, labels.last()).height() + 12);
+            }
+            for (int i = 0; i < 4; ++i) {
+                const QRect r(24 + i * w, noticeArea.top() - 12 - rowHeight, w - 8, rowHeight);
                 p.fillRect(r, light ? vehicle::desktop::tokens::studioLightSurface.color() : vehicle::desktop::tokens::panelBackground.color());
-                p.drawText(r.adjusted(8, 0, -3, 0), Qt::AlignVCenter, QStringLiteral("%1 缸 · %2").arg(i + 1).arg(strokes[int(pose.stroke)]));
+                drawOverlayText(r.adjusted(8, 6, -3, -6), Qt::AlignVCenter | Qt::TextWordWrap, labels[i]);
             }
         }
-        p.drawText(QRect(24, height() - 50, width() - 48, 35), Qt::TextWordWrap, QStringLiteral("假设尺寸 / 未验证 · 显示专用，非 CFD 或实机数字孪生"));
+        drawOverlayText(noticeArea, Qt::TextWordWrap, scienceNotice);
         if (!error.isEmpty()) {
+            const QRect diagnosticArea(24, subtitleArea.bottom() + 12, width() - 48, noticeArea.top() - subtitleArea.bottom() - 24);
+            p.fillRect(diagnosticArea, vehicle::desktop::tokens::warningBackground.color());
             p.setPen(vehicle::desktop::tokens::warningText.color());
-            p.drawText(rect().adjusted(24, 100, -24, -70), Qt::AlignCenter | Qt::TextWordWrap, error);
+            p.drawText(diagnosticArea, Qt::AlignCenter | Qt::TextWordWrap, error);
         }
         lastCpuMs = cpu.nsecsElapsed() / 1e6;
     }
@@ -746,10 +812,10 @@ class StudioView final : public QOpenGLWidget {
 class StudioWindow final : public QDialog {
   public:
     StudioView* canvas;
-    QComboBox *object, *mode, *view, *materialChoice;
+    QComboBox *object, *mode, *view, *materialChoice, *speed;
     QSlider *hood, *cycle;
-    QCheckBox *playing, *light, *projection;
-    QPushButton* resetCamera;
+    QCheckBox *playing, *light, *projection, *effects;
+    QPushButton *resetCamera, *step;
     QLabel *hoodValue, *cycleValue;
     QFormLayout* form;
     QTimer timer;
@@ -818,9 +884,21 @@ class StudioWindow final : public QDialog {
         cycleValue = new QLabel(QStringLiteral("30 °"));
         cycleValue->setAlignment(Qt::AlignRight);
         form->addRow(cycleValue);
-        playing = new QCheckBox(QStringLiteral("慢速演示 · 教学曲轴 15 RPM"));
+        speed = new QComboBox;
+        speed->setObjectName("studioTeachingRpm");
+        speed->addItems({QStringLiteral("5 RPM"), QStringLiteral("15 RPM"), QStringLiteral("30 RPM")});
+        speed->setCurrentIndex(1);
+        form->addRow(QStringLiteral("教学曲轴转速"), speed);
+        playing = new QCheckBox(QStringLiteral("播放机械教学"));
         playing->setObjectName("studioPlay");
         layout->addWidget(playing);
+        step = new QPushButton(QStringLiteral("单步 90° · 暂停"));
+        step->setObjectName("studioStep");
+        layout->addWidget(step);
+        effects = new QCheckBox(QStringLiteral("进排气与点火示意"));
+        effects->setObjectName("studioEffects");
+        effects->setChecked(true);
+        layout->addWidget(effects);
         light = new QCheckBox(QStringLiteral("浅色工作灯背景"));
         light->setObjectName("studioLight");
         layout->addWidget(light);
@@ -890,11 +968,26 @@ class StudioWindow final : public QDialog {
         connect(view, &QComboBox::currentIndexChanged, this, [this](int value) {static constexpr double ys[]{-35,145,0,180,-90,-90},ps[]{19,21,0,0,0,89.9};canvas->yaw=ys[value];canvas->pitch=ps[value];canvas->orthographic=value>=2;canvas->update(); });
         connect(materialChoice, &QComboBox::currentIndexChanged, this, [this](int v) {canvas->materialMode=v;canvas->update(); });
         connect(hood, &QSlider::valueChanged, this, [this](int v) {canvas->hoodDegrees=v;canvas->update(); });
-        connect(cycle, &QSlider::valueChanged, this, [this](int v) {canvas->cycleDegrees=v;canvas->update(); });
+        connect(cycle, &QSlider::valueChanged, this, [this](int v) {playing->setChecked(false);canvas->cycleDegrees=v;canvas->update(); });
+        connect(speed, &QComboBox::currentIndexChanged, this, [this](int index) {
+            constexpr int rpms[]{5, 15, 30};
+            canvas->teachingRpm = rpms[index];
+            if (playing->isChecked())
+                clock.restart();
+        });
+        connect(step, &QPushButton::clicked, this, [this] {
+            playing->setChecked(false);
+            canvas->cycleDegrees = advanceTeaching(canvas->cycleDegrees, 0, canvas->teachingRpm, true);
+            const QSignalBlocker block(cycle);
+            cycle->setValue(qRound(canvas->cycleDegrees));
+            cycleValue->setText(QString::number(cycle->value()) + QStringLiteral(" °"));
+            canvas->update();
+        });
+        connect(effects, &QCheckBox::toggled, this, [this](bool on) {canvas->effects=on;canvas->update(); });
         connect(light, &QCheckBox::toggled, this, [this](bool v) {canvas->light=v;canvas->update(); });
         timer.setInterval(16);
-        connect(playing, &QCheckBox::toggled, this, [this](bool on) {if(on){clock.restart();timer.start();}else timer.stop(); });
-        connect(&timer, &QTimer::timeout, this, [this] {const double dt=std::min(.1,clock.restart()/1000.);canvas->cycleDegrees=std::fmod(canvas->cycleDegrees+dt*90,720.);const QSignalBlocker block(cycle);cycle->setValue(qRound(canvas->cycleDegrees));cycleValue->setText(QString::number(cycle->value())+QStringLiteral(" °"));canvas->update(); });
+        connect(playing, &QCheckBox::toggled, this, [this](bool on) {if(on && canvas->engine()){clock.restart();timer.start();}else timer.stop(); });
+        connect(&timer, &QTimer::timeout, this, [this] {const double dt=std::min(.1,clock.restart()/1000.);canvas->cycleDegrees=advanceTeaching(canvas->cycleDegrees,dt,canvas->teachingRpm);const QSignalBlocker block(cycle);cycle->setValue(qRound(canvas->cycleDegrees));cycleValue->setText(QString::number(cycle->value())+QStringLiteral(" °"));canvas->update(); });
         connect(returnButton, &QPushButton::clicked, this, &QDialog::close);
         connect(save, &QPushButton::clicked, this, [this] {const auto path=QFileDialog::getSaveFileName(this,QStringLiteral("保存原创展示视图"),"model-studio.png","PNG (*.png)");if(!path.isEmpty()&&!canvas->save(path)){detail->setText(QStringLiteral("保存失败：请检查目标目录和磁盘空间。"));} });
         refreshControls();
@@ -904,14 +997,18 @@ class StudioWindow final : public QDialog {
         form->setRowVisible(mode, engine);
         form->setRowVisible(hood, !engine);
         form->setRowVisible(cycle, engine);
+        form->setRowVisible(speed, engine);
         playing->setVisible(engine);
+        step->setVisible(engine);
+        effects->setVisible(engine);
+        effects->setEnabled(engine && canvas->engineMode >= 2);
         hoodValue->setVisible(!engine);
         cycleValue->setVisible(engine);
         mode->setEnabled(engine);
         hood->setEnabled(!engine);
-        cycle->setEnabled(engine && canvas->engineMode >= 2);
-        playing->setEnabled(engine && canvas->engineMode >= 2);
-        detail->setText(engine ? QStringLiteral("1—3—4—2 点火顺序\n曲轴两圈，凸轮轴一圈\n进气：滤清器 → 压气机 → 中冷器 → 歧管\n色块仅区分冲程，不代表燃烧或温度。") : QStringLiteral("轴距 2.80 m · 轮距 1.72 m\n展示尺寸为 assumed\n拖动旋转，滚轮缩放\n新车身具有独立几何身份，不承接旧压力场。"));
+        cycle->setEnabled(engine);
+        playing->setEnabled(engine);
+        detail->setText(engine ? QStringLiteral("1—3—4—2 点火顺序\n曲轴两圈，凸轮轴一圈\n蓝：进气 · 橙：排气 · 黄：点火\n流程示意，非燃烧/CFD\n不表示流量、温度或功率。\n全部展示参数 assumed / 未验证") : QStringLiteral("轴距 2.80 m · 轮距 1.72 m\n展示尺寸为 assumed\n拖动旋转，滚轮缩放\n新车身具有独立几何身份，不承接旧压力场。"));
     }
 };
 } // namespace
@@ -953,7 +1050,15 @@ int runModelStudioQa(const QString& directory) {
             window->canvas->repaint();
             const auto file=QDir(directory).filePath(name+".png");
             if(!window->canvas->save(file)||!window->grab().save(QDir(directory).filePath(name+"-ui.png"))||!window->canvas->error.isEmpty())throw std::runtime_error("studio screenshot or GL failure");
-            shots.append(QJsonObject{{"name",name},{"state",window->canvas->metadata()}}); };
+            if(!window->canvas->overlayTextFits)throw std::runtime_error(("studio overlay text clipped: "+name).toStdString());
+            window->canvas->update();
+            QEventLoop composition;
+            QTimer::singleShot(60, &composition, &QEventLoop::quit);
+            composition.exec();
+            if(!window || !window->isVisible() || !window->screen())throw std::runtime_error("studio QA window unavailable for native capture");
+            const auto nativePath=QDir(directory).filePath(name+"-native.png");
+            if(!window->screen()->grabWindow(window->winId()).save(nativePath))throw std::runtime_error("studio native capture failed");
+            shots.append(QJsonObject{{"name",name},{"state",window->canvas->metadata()},{"overlayTextFits",window->canvas->overlayTextFits},{"nativeCapture",nativePath}}); };
         try {
             capture("body-front");
             const auto originalCameraPixels = window->canvas->grabFramebuffer();
@@ -1023,6 +1128,34 @@ int runModelStudioQa(const QString& directory) {
                 window->mode->setCurrentIndex(i);
                 capture(QStringLiteral("engine-%1").arg(i));
             }
+            window->mode->setCurrentIndex(0);
+            window->cycle->setValue(30);
+            capture("engine-assembled-30");
+            const auto assembled = window->canvas->grabFramebuffer();
+            window->cycle->setValue(120);
+            capture("engine-assembled-120");
+            if (assembled == window->canvas->grabFramebuffer())
+                throw std::runtime_error("assembled external mechanisms did not rotate visibly");
+            for (int structure : {2, 3}) {
+                window->mode->setCurrentIndex(structure);
+                for (int degrees : {10, 270, 450}) {
+                    window->cycle->setValue(degrees);
+                    window->effects->setChecked(true);
+                    const auto name = QStringLiteral("engine-cues-%1-%2").arg(structure).arg(degrees);
+                    capture(name + "-on");
+                    const auto on = window->canvas->grabFramebuffer();
+                    window->effects->click();
+                    capture(name + "-off");
+                    if (on == window->canvas->grabFramebuffer())
+                        throw std::runtime_error("teaching effects toggle produced no pixel change");
+                    window->cycle->setValue(degrees + 90);
+                    window->cycle->setValue(degrees);
+                    window->effects->click();
+                    window->canvas->repaint();
+                    if (on != window->canvas->grabFramebuffer())
+                        throw std::runtime_error("same-phase teaching effects are not deterministic");
+                }
+            }
             window->mode->setCurrentIndex(2);
             window->cycle->setValue(180);
             capture("engine-phase-180");
@@ -1049,9 +1182,77 @@ int runModelStudioQa(const QString& directory) {
                 throw std::runtime_error("studio QA window closed during pause");
             if (window->canvas->cycleDegrees != stopped)
                 throw std::runtime_error("pause control failed to stop teaching clock");
+            window->canvas->repaint();
+            const auto stoppedPixels = window->canvas->grabFramebuffer();
+            settle(120);
+            window->canvas->repaint();
+            if (stoppedPixels != window->canvas->grabFramebuffer())
+                throw std::runtime_error("paused effects changed pixels");
+            if (window->canvas->teachingRpm != 15)
+                throw std::runtime_error("default teaching RPM is not 15");
+            for (int index = 0; index < 3; ++index) {
+                window->cycle->setValue(30);
+                window->playing->setChecked(true);
+                const double beforeSpeed = window->canvas->cycleDegrees;
+                window->speed->setCurrentIndex(index);
+                if (window->canvas->cycleDegrees != beforeSpeed)
+                    throw std::runtime_error("speed selection jumped teaching phase");
+                settle(220);
+                window->playing->setChecked(false);
+                const double advance = window->canvas->cycleDegrees - beforeSpeed;
+                if (advance <= 0 || advance > window->canvas->teachingRpm * 6 * .6)
+                    throw std::runtime_error("teaching RPM playback advance outside bounds");
+                capture(QStringLiteral("engine-speed-%1").arg(window->canvas->teachingRpm));
+            }
+            window->cycle->setValue(630);
+            window->playing->setChecked(true);
+            window->step->click();
+            if (window->playing->isChecked() || window->timer.isActive() || window->canvas->cycleDegrees != 0)
+                throw std::runtime_error("single step failed to pause and wrap 90 degrees");
+            capture("engine-single-step");
+            window->playing->setChecked(true);
+            window->mode->setCurrentIndex(0);
+            if (window->timer.isActive() || window->playing->isChecked() || !window->playing->isEnabled())
+                throw std::runtime_error("structure change failed pause or assembled playback disabled");
+            window->playing->setChecked(true);
+            window->object->setCurrentIndex(0);
+            const double bodyPhase = window->canvas->cycleDegrees;
+            settle(120);
+            if (window->timer.isActive() || window->playing->isChecked() || window->canvas->cycleDegrees != bodyPhase)
+                throw std::runtime_error("body view advanced teaching engine clock");
+            window->object->setCurrentIndex(2);
+            window->mode->setCurrentIndex(2);
+            window->speed->setCurrentIndex(1);
             window->cycle->setValue(270);
             window->light->setChecked(true);
             capture("engine-light");
+            // Exercise the actual error overlay on the optional light surface.
+            // This is an injected diagnostic, not a hardware failure claim.
+            const QString injected = QStringLiteral("QA diagnostic: renderer unavailable");
+            window->canvas->error = injected;
+            window->canvas->repaint();
+            const auto diagnosticImage = window->canvas->grabFramebuffer();
+            if (diagnosticImage.isNull() || window->canvas->error != injected ||
+                !diagnosticImage.save(QDir(directory).filePath("engine-light-diagnostic.png")))
+                throw std::runtime_error("injected studio diagnostic capture failed");
+            const auto luminance = [](const QColor& color) {
+                const auto linear = [](double value) { return value <= .04045 ? value / 12.92 : std::pow((value + .055) / 1.055, 2.4); };
+                return .2126 * linear(color.redF()) + .7152 * linear(color.greenF()) + .0722 * linear(color.blueF());
+            };
+            const auto ratio = [&](const QColor& foreground, const QColor& background) {
+                const double a = luminance(foreground), b = luminance(background);
+                return (std::max(a, b) + .05) / (std::min(a, b) + .05);
+            };
+            const double pixelScale = double(diagnosticImage.width()) / window->canvas->width();
+            const auto backing = diagnosticImage.pixelColor(qRound(25 * pixelScale), diagnosticImage.height() / 2);
+            const double diagnosticContrast = ratio(vehicle::desktop::tokens::warningText.color(), backing);
+            QSaveFile diagnosticReport(QDir(directory).filePath("diagnostic-contrast.json"));
+            const auto diagnosticBytes = QJsonDocument(QJsonObject{{"syntheticDiagnostic", true}, {"contrast", diagnosticContrast}, {"backingColor", backing.name()}, {"passed", diagnosticContrast >= 4.5}}).toJson();
+            if (!diagnosticReport.open(QIODevice::WriteOnly) || diagnosticReport.write(diagnosticBytes) != diagnosticBytes.size() || !diagnosticReport.commit())
+                throw std::runtime_error("studio diagnostic evidence write failed");
+            window->canvas->error.clear();
+            if (diagnosticContrast < 4.5)
+                throw std::runtime_error("studio light diagnostic text contrast below 4.5");
             window->projection->setChecked(true);
             capture("engine-projection");
             if (window->canvas->font().pointSize() != StudioType::projection ||
@@ -1073,12 +1274,17 @@ int runModelStudioQa(const QString& directory) {
             capture("engine-minimum");
             window->projection->setChecked(true);
             capture("engine-minimum-projection");
+            window->findChild<QScrollArea*>()->ensureWidgetVisible(window->effects);
+            capture("engine-minimum-projection-controls");
+            for (auto* control : {static_cast<QWidget*>(window->speed), static_cast<QWidget*>(window->step), static_cast<QWidget*>(window->effects), static_cast<QWidget*>(window->playing)})
+                if (control->width() < control->minimumSizeHint().width() || control->height() < control->minimumSizeHint().height())
+                    throw std::runtime_error("minimum-window teaching control text clipped");
             window->findChild<QScrollArea*>()->verticalScrollBar()->setValue(window->findChild<QScrollArea*>()->verticalScrollBar()->maximum());
             capture("engine-minimum-projection-bottom");
             if (window->size() != QSize(920, 650) || window->canvas->font().pointSize() != StudioType::projection)
                 throw std::runtime_error("minimum studio window or teaching font contract failed");
             QSaveFile f(QDir(directory).filePath("studio-qa.json"));
-            const auto data = QJsonDocument(QJsonObject{{"passed", true}, {"captures", shots}, {"pauseStable", true}, {"phaseChangesPixels", true}, {"playPauseControls", true}, {"scientificValidation", false}}).toJson();
+            const auto data = QJsonDocument(QJsonObject{{"passed", true}, {"captures", shots}, {"pauseStable", true}, {"phaseChangesPixels", true}, {"playPauseControls", true}, {"effectsTogglePixels", true}, {"phaseDeterministic", true}, {"assembledRotationPixels", true}, {"teachingRpmControls", true}, {"singleStepPauses", true}, {"scientificValidation", false}}).toJson();
             if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())
                 throw std::runtime_error("QA report write failed");
             completed = true;

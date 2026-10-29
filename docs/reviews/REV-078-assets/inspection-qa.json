@@ -1,0 +1,181 @@
+{
+    "baselineStatus": 2,
+    "baselineTimeS": 0.58,
+    "captures": [
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-baseline.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/wheel-phase-0.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/wheel-phase-1.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/wheel-phase-2.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/wheel-phase-3.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-exploded.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-section.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-hotspots.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-measure.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-surface-measure.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-power-flow.png",
+        "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/inspection-no-hud.png"
+    ],
+    "displayOnly": true,
+    "finalTimeS": 0.58,
+    "hotspotCount": 6,
+    "inspection": {
+        "camera": [
+            -36.2,
+            22,
+            8.4
+        ],
+        "explodeFraction": 0,
+        "exploded": false,
+        "hotspots": [
+            {
+                "canonicalPart": "body",
+                "displayAnchor": [
+                    0,
+                    0,
+                    1.02
+                ],
+                "id": "body",
+                "instance": "",
+                "label": "车身外壳",
+                "sourceAnchor": [
+                    0,
+                    0,
+                    1.02
+                ],
+                "x": 485.97999876737595,
+                "y": 194.65807186619887
+            },
+            {
+                "canonicalPart": "cabin",
+                "displayAnchor": [
+                    -0.28,
+                    0,
+                    1.1
+                ],
+                "id": "cabin",
+                "instance": "",
+                "label": "座舱",
+                "sourceAnchor": [
+                    -0.28,
+                    0,
+                    1.1
+                ],
+                "x": 467.10852234176826,
+                "y": 178.13111984333614
+            },
+            {
+                "canonicalPart": "wheels",
+                "displayAnchor": [
+                    1.4,
+                    0.98,
+                    0.4
+                ],
+                "id": "front-axle",
+                "instance": "FL",
+                "label": "前轴 / 轮胎",
+                "sourceAnchor": [
+                    1.4,
+                    0.98,
+                    0.4
+                ],
+                "x": 673.8892482813103,
+                "y": 281.39827839255906
+            },
+            {
+                "canonicalPart": "wheels",
+                "displayAnchor": [
+                    -1.4,
+                    0.98,
+                    0.4
+                ],
+                "id": "rear-axle",
+                "instance": "RL",
+                "label": "后轴 / 轮胎",
+                "sourceAnchor": [
+                    -1.4,
+                    0.98,
+                    0.4
+                ],
+                "x": 477.7566307262439,
+                "y": 194.33395394934084
+            },
+            {
+                "canonicalPart": "engine",
+                "displayAnchor": [
+                    1.1,
+                    0,
+                    0.57
+                ],
+                "id": "engine",
+                "instance": "",
+                "label": "发动机 / 传动",
+                "sourceAnchor": [
+                    1.1,
+                    0,
+                    0.57
+                ],
+                "x": 567.9626558811613,
+                "y": 281.89482150882213
+            },
+            {
+                "canonicalPart": "aeroTrim",
+                "displayAnchor": [
+                    -2.3,
+                    0.74,
+                    0.36
+                ],
+                "id": "aero",
+                "instance": "",
+                "label": "尾部扩散器",
+                "sourceAnchor": [
+                    -2.3,
+                    0.74,
+                    0.36
+                ],
+                "x": 413.44774059866165,
+                "y": 180.8293956831559
+            }
+        ],
+        "hud": true,
+        "measureAnchors": [
+        ],
+        "measureDistanceM": -1,
+        "measureMode": false,
+        "measurePoints": [
+        ],
+        "measureStatus": "测量：关闭",
+        "measurementLabel": "原始几何距离",
+        "orientation": true,
+        "partFocus": false,
+        "partHotspots": false,
+        "pickDiagnostic": "ray hit (1.855,-0.814,0.849) distance=6.429",
+        "powerFlow": false,
+        "powerFlowW": 2235.6882544843306,
+        "section": false,
+        "sectionAxis": 0,
+        "sectionOffsetM": 0.8,
+        "sectionRetainPositive": false,
+        "selectedPart": "front-axle",
+        "turntable": false
+    },
+    "measuredDistanceM": 2.8,
+    "modelStudioClosures": [
+        {
+            "pendingDeferredDelete": true,
+            "releasedAfterDispatch": true
+        },
+        {
+            "pendingDeferredDelete": true,
+            "releasedAfterDispatch": true
+        }
+    ],
+    "modelStudioLedgerUnchanged": true,
+    "modelStudioOpenCloseReopen": true,
+    "passed": true,
+    "scientificStatus": "unvalidated",
+    "selectedPart": "front-axle",
+    "surfaceMeasuredDistanceM": 0.28695563800229845,
+    "turntableAzimuthDeltaDeg": 1.7999999999999972,
+    "viewportMetadata": "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/viewport-export.png.json",
+    "viewportPng": "C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/inspection-qa-555e9d4dc6df/viewport-export.png"
+}

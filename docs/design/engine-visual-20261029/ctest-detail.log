@@ -1,0 +1,53 @@
+Start testing: Oct 29 23:04 中国标准时间
+----------------------------------------------------------
+1/309 Testing: scene.studio_model
+1/309 Test: scene.studio_model
+Command: "C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate/vehicle_studio_model_tests.exe"
+Directory: C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate
+"scene.studio_model" start time: Oct 29 23:04 中国标准时间
+Output:
+----------------------------------------------------------
+studio geometry: C2 auxiliary profile, smooth hood crown, cabin clearance, hinge rigidity; I4: rod length, crank circle, 720-cycle, valves; teaching: RPM, step, wrap, deterministic cues, invalid input passed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"scene.studio_model" end time: Oct 29 23:04 中国标准时间
+"scene.studio_model" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/309 Testing: desktop.model_studio
+2/309 Test: desktop.model_studio
+Command: "C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate/vehicle_desktop.exe" "--model-studio-qa-dir" "C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate/model-studio-qa"
+Directory: C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate
+"desktop.model_studio" start time: Oct 29 23:04 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =  12.94 sec
+----------------------------------------------------------
+Test Passed.
+"desktop.model_studio" end time: Oct 29 23:05 中国标准时间
+"desktop.model_studio" time elapsed: 00:00:12
+----------------------------------------------------------
+
+279/309 Testing: desktop.inspection_qa
+279/309 Test: desktop.inspection_qa
+Command: "C:/Users/leiwu/indigit-cat/tools/.venv/Lib/site-packages/cmake/data/bin/cmake.exe" "-DDESKTOP=C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate/vehicle_desktop.exe" "-DBINARY_ROOT=C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate" "-P" "C:/Users/leiwu/indigit-cat-worktrees/engine-visual-20261029/tests/desktop_inspection_test.cmake"
+Directory: C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate
+"desktop.inspection_qa" start time: Oct 29 23:05 中国标准时间
+Output:
+----------------------------------------------------------
+-- Inspection QA artifacts: C:/Users/leiwu/indigit-cat/build/engine-visual-20261029/candidate/inspection-qa-1cd1cb8d976e
+<end of output>
+Test time =  20.03 sec
+----------------------------------------------------------
+Test Passed.
+"desktop.inspection_qa" end time: Oct 29 23:05 中国标准时间
+"desktop.inspection_qa" time elapsed: 00:00:20
+----------------------------------------------------------
+
+End testing: Oct 29 23:05 中国标准时间
+
+native-qt =  32.97 sec*proc
+

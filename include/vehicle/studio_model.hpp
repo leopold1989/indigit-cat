@@ -10,7 +10,7 @@
 // This identity cannot be substituted for a solver or an imported CFD geometry.
 namespace vehicle::studio {
 inline constexpr const char* bodyId = "original-sculpted-fastback-display-v1";
-inline constexpr const char* engineId = "original-i4-turbo-teaching-v1";
+inline constexpr const char* engineId = "original-i4-turbo-teaching-v2";
 inline constexpr double pi = std::numbers::pi_v<double>;
 inline constexpr double wheelX = 1.4, wheelY = .86, wheelRadius = .35;
 struct Vec {
@@ -129,5 +129,25 @@ inline CylinderPose cylinderPose(int cylinder, double radians) {
         return p > start && p < start + pi ? .009 * std::pow(std::sin(p - start), 2) : 0.;
     };
     return {{cylinderX[cylinder], y, z}, {cylinderX[cylinder], 0, z + std::sqrt(rodLength * rodLength - y * y)}, p, lift(2 * pi), lift(pi), wrapCycle(radians) / 2, static_cast<Stroke>(static_cast<int>(p / pi))};
+}
+// Presentation clock only: RPM is converted at this display boundary, never sent
+// to the vehicle solver. A single step is 90 crank degrees, independent of RPM.
+inline double advanceTeaching(double degrees, double elapsedS, int rpm, bool step = false) {
+    if (!std::isfinite(degrees) || !std::isfinite(elapsedS) || elapsedS < 0 ||
+        (rpm != 5 && rpm != 15 && rpm != 30))
+        throw std::invalid_argument("invalid teaching clock input");
+    const double cycleDurationS = 120. / rpm; // Two crank revolutions per teaching cycle.
+    const double next = std::fmod(std::fmod(degrees, 720.) + (step ? 90. : std::fmod(elapsedS, cycleDurationS) * rpm * 6.), 720.);
+    return next < 0 ? next + 720 : next;
+}
+struct TeachingCue {
+    bool intake, exhaust, ignition;
+    double travel;
+};
+// Assumed event markers, not combustion, flow rate, temperature or CFD results.
+inline TeachingCue teachingCue(const CylinderPose& pose) {
+    return {pose.intakeLift > 0, pose.exhaustLift > 0,
+            pose.stroke == Stroke::Power && pose.cyclePhase < pi / 6,
+            std::fmod(pose.cyclePhase, pi) / pi};
 }
 } // namespace vehicle::studio

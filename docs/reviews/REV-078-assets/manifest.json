@@ -1,0 +1,350 @@
+{
+  "schema": "five-round-ui-review-1",
+  "baseline_commit": "a364ff6085e63a8744c0bb0f5950e9765704318a",
+  "source_commit": "80c160c02aaedda9377e7745f8ae2125ece8c81e",
+  "final_test_binary_sha256": "1eadf0da77f564fdc0bbbf7de40451c2e10f61e92a98f4c6a82ff962ee1b1659",
+  "independent_review": "inconclusive-model-unavailable",
+  "scientific_status": "unvalidated",
+  "artifacts": [
+    {
+      "path": "round-1-initial.log",
+      "stage": "baseline",
+      "source_relative_to_build": "round-1.log",
+      "bytes": 1447,
+      "sha256": "497fa3f45808ae89e06efff9e0561b03d6e7bbd626cd9b28bb83c931d6222601"
+    },
+    {
+      "path": "round-1-recheck-and-4.log",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "round-1-recheck-and-4.log",
+      "bytes": 722,
+      "sha256": "48872a5d42b36618d203b5d4a578792129b850f225692cec51245687683d36e2"
+    },
+    {
+      "path": "round-3.log",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "round-3.log",
+      "bytes": 794,
+      "sha256": "ba4fa9ab813b6a4fa859f8c46598fea10c0fb13ed70e517ebf5cf75ae4c3626a"
+    },
+    {
+      "path": "round-2-final-and-4.log",
+      "stage": "final-code",
+      "source_relative_to_build": "round-2-final-and-4.log",
+      "bytes": 572,
+      "sha256": "2deb761607230e94daf55f72b9e2da327528edbb255d5e60c1a7ab17327e3cf0"
+    },
+    {
+      "path": "build-final.log",
+      "stage": "final-code",
+      "source_relative_to_build": "build-final.log",
+      "bytes": 436,
+      "sha256": "565387fb679c349c9233a0a1cc870226f8839fe458e6c8800e4e217015ae75be"
+    },
+    {
+      "path": "evidence-integrity.json",
+      "stage": "integrity",
+      "source_relative_to_build": "evidence-integrity.json",
+      "bytes": 1831,
+      "sha256": "93d8d5a298c118cb8e0e9f463f7867b540cf2d9094b13f8512bd7e595e381f13"
+    },
+    {
+      "path": "validator-mutations.json",
+      "stage": "validator",
+      "source_relative_to_build": "validator-mutations.json",
+      "bytes": 732,
+      "sha256": "b1210fd1a156291023cb673a6c3facb64218d4b422662903382609a62e869e24"
+    },
+    {
+      "path": "diagnostic-before.png",
+      "stage": "red-diagnostic",
+      "source_relative_to_build": "round2-red/artifacts/engine-light-diagnostic.png",
+      "bytes": 117767,
+      "sha256": "367afb52015c733321d68a9092ad7da245093d9ed4cd1be0c919fef8a81da27d"
+    },
+    {
+      "path": "diagnostic-before.json",
+      "stage": "red-diagnostic",
+      "source_relative_to_build": "round2-red/artifacts/diagnostic-contrast.json",
+      "bytes": 124,
+      "sha256": "61465b2274ea21cfd08c666d3fdd67ae56216f3595ee7023fa7224379981544a"
+    },
+    {
+      "path": "diagnostic-before-process.json",
+      "stage": "red-diagnostic",
+      "source_relative_to_build": "round2-red/native-process.json",
+      "bytes": 513,
+      "sha256": "8b0208b24f1ff5097e544d45c83ebc81861dec1c8652c77d85ee7ad03080e087"
+    },
+    {
+      "path": "diagnostic-before-stderr.log",
+      "stage": "red-diagnostic",
+      "source_relative_to_build": "round2-red/stderr.log",
+      "bytes": 60,
+      "sha256": "d0dc6d03207f846d4219f135d2307ed0e210496205e46f58d95165bd227c6682"
+    },
+    {
+      "path": "layout-before-process.json",
+      "stage": "red-layout",
+      "source_relative_to_build": "round2-layout-red/native-process.json",
+      "bytes": 520,
+      "sha256": "eb09cf93ad4643df918205927c55e3695c7439fbe725435cb980cb3ced86216b"
+    },
+    {
+      "path": "layout-before-stderr.log",
+      "stage": "red-layout",
+      "source_relative_to_build": "round2-layout-red/stderr.log",
+      "bytes": 59,
+      "sha256": "133aa4076c761723e8952c340355ec99d34ad256eeb104679beed2adedf9a461"
+    },
+    {
+      "path": "diagnostic-after.png",
+      "stage": "final-code",
+      "source_relative_to_build": "model-studio-qa/engine-light-diagnostic.png",
+      "bytes": 22838,
+      "sha256": "d6a7b5f4d28d3a9aa1347707a13740c7a1bbb6ed917c61da59a3515ce5b12edf"
+    },
+    {
+      "path": "diagnostic-after.json",
+      "stage": "final-code",
+      "source_relative_to_build": "model-studio-qa/diagnostic-contrast.json",
+      "bytes": 122,
+      "sha256": "d8f617fc9aab47ed238f8b4ebe71045b7c4122701a8af4202ff7f1b02e30501c"
+    },
+    {
+      "path": "studio-text-before.png",
+      "stage": "before-layout-fix",
+      "source_relative_to_build": "round2-green/artifacts/engine-minimum-projection-bottom.png",
+      "bytes": 86160,
+      "sha256": "667917688bce59d2af92eae3697cea6a41618b2f30207da4650497604ce41d13"
+    },
+    {
+      "path": "studio-text-after-native.png",
+      "stage": "final-code",
+      "source_relative_to_build": "model-studio-qa/engine-minimum-projection-bottom-native.png",
+      "bytes": 139784,
+      "sha256": "d93e28244ffea0119204c4d11f1dfb02158862d3823953f1b0bf84303611fddd"
+    },
+    {
+      "path": "studio-qa.json",
+      "stage": "final-code",
+      "source_relative_to_build": "model-studio-qa/studio-qa.json",
+      "bytes": 33151,
+      "sha256": "df57e6d5182a4cc4c68f989183907962013460baca541d3ead5b116d2e9c0555"
+    },
+    {
+      "path": "turbine.json",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "tunnel-qt/turbine-71ed00b0eb4f/turbine.json",
+      "bytes": 3119,
+      "sha256": "578c81280bf60f7d651614cf2480565f7f9481a5dea34c0c10ade9b592babc82"
+    },
+    {
+      "path": "turbine-native-start.json",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "tunnel-qt/turbine-71ed00b0eb4f/native-start.json",
+      "bytes": 622,
+      "sha256": "171eb02357c16be787a15741c4e505d10fc3804510bdb814b9b80c3b86fcc4db"
+    },
+    {
+      "path": "turbine-forward.png",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "tunnel-qt/turbine-71ed00b0eb4f/turbine-forward.png",
+      "bytes": 258054,
+      "sha256": "8d0c59f2f7dc063194907770b23b1b9c2edd694d30868239ffa62c83e6dd019b"
+    },
+    {
+      "path": "cards-before-process.json",
+      "stage": "baseline",
+      "source_relative_to_build": "card-cards-ff457af0719a/native-process.json",
+      "bytes": 686,
+      "sha256": "58295d1ea1bb1dcfb7099620db8e4812aa9e7a533933f13b2638418de61c47b2"
+    },
+    {
+      "path": "cards-after-process.json",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "card-cards-52160f2196b2/native-process.json",
+      "bytes": 686,
+      "sha256": "a16db06be33a0aff0c8bbb84324116940649838a99623e30f635bf147a905319"
+    },
+    {
+      "path": "overview-native.png",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "card-cards-52160f2196b2/artifacts/cards-initial.native.png",
+      "bytes": 144032,
+      "sha256": "7d86063d454bbac91abcb7723bd1472c33be394ffb4b0b582f503539c2faaa67"
+    },
+    {
+      "path": "validator-valid.log",
+      "stage": "validator",
+      "source_relative_to_build": "validator-valid.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "validator-false-check.log",
+      "stage": "validator",
+      "source_relative_to_build": "validator-false-check.log",
+      "bytes": 144,
+      "sha256": "8c1ccf9ef3ad0e1af4fea9bb4c88d912863db2aabd2a204f09a67e3b28bc3b12"
+    },
+    {
+      "path": "validator-wrong-type.log",
+      "stage": "validator",
+      "source_relative_to_build": "validator-wrong-type.log",
+      "bytes": 143,
+      "sha256": "20862345e892afadb702b89c7d292f07c5d1e7abda5c2420bb50ba374f0067b2"
+    },
+    {
+      "path": "validator-missing-before.log",
+      "stage": "validator",
+      "source_relative_to_build": "validator-missing-before.log",
+      "bytes": 176,
+      "sha256": "1c98f37cc4883627383db8d946a654e741a259b5cbadcfd0125524440495c6c9"
+    },
+    {
+      "path": "validator-zero-width.log",
+      "stage": "validator",
+      "source_relative_to_build": "validator-zero-width.log",
+      "bytes": 156,
+      "sha256": "963919249fc26eb5a2eaf4c9fde8fc539781922dea42bd7a34f029ed89908e4c"
+    },
+    {
+      "path": "inspection-qa.json",
+      "stage": "final-code",
+      "source_relative_to_build": "inspection-qa-555e9d4dc6df\\inspection-qa.json",
+      "bytes": 6340,
+      "sha256": "be5ce62860d1244aeb5c87e742116926dce79b62853e3fce844dd07beeb0aca1"
+    },
+    {
+      "path": "cards-before.json.gz",
+      "stage": "baseline",
+      "source_relative_to_build": "card-cards-ff457af0719a/artifacts/card-ui.json",
+      "bytes": 532189,
+      "sha256": "4cdfedb65776287a6e64d59c107a4fac2536e847cb5bc2c1b65a3d55c0ec22ef",
+      "encoding": "gzip",
+      "uncompressed_bytes": 11640923,
+      "uncompressed_sha256": "4b29ba5e56e8f170eb30fccc7a1d243910bb20b38365d3fe76129dd7e8e543af"
+    },
+    {
+      "path": "cards-after.json.gz",
+      "stage": "contrast-fix",
+      "source_relative_to_build": "card-cards-52160f2196b2/artifacts/card-ui.json",
+      "bytes": 532151,
+      "sha256": "5e5f1c9a5f3a330d54a9cf72f08fb21c0acdbfad79912ff35a7d75dfc249b854",
+      "encoding": "gzip",
+      "uncompressed_bytes": 11640677,
+      "uncompressed_sha256": "1056a90ecc0302bf97a1ed41987b921637f6473ea7759c7bc76f505fb180f084"
+    },
+    {
+      "path": "configure-release.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "configure-release.log",
+      "bytes": 1758,
+      "sha256": "3ec6e517f5cff5a850e54b032738e28e8fb2fcf065d1370ee0b5c6c83353ba80"
+    },
+    {
+      "path": "build-release.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "build-release.log",
+      "bytes": 9484,
+      "sha256": "e1a43966f58c9f8ee759f0f270da3092d3ec2782846579d786f75d81a8f45147"
+    },
+    {
+      "path": "install-release.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "install-release.log",
+      "bytes": 31864,
+      "sha256": "b0f32a5b1492adfc04b0e04895b00cc197f7ec4ad9fc1795ccdfaf9441cd378c"
+    },
+    {
+      "path": "release-imports.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "release-imports.log",
+      "bytes": 236,
+      "sha256": "ef6c523c0fc3f66b1791a76b7bfc75eb5c214550c2d2f8c72f785205df51efe1"
+    },
+    {
+      "path": "release-package-validation.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "release-package-validation.json",
+      "bytes": 3956,
+      "sha256": "743274fae67baa9fe1c52fd7ba5ee124771abfee43d87a473617805ce20149ac"
+    },
+    {
+      "path": "package-workbench-process.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-workbench-run/native-process.json",
+      "bytes": 544,
+      "sha256": "9c2c4e710f4412bda7d857ed68a89ae253e6d493f71457f86b60ddcfee91a21d"
+    },
+    {
+      "path": "package-workbench.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-workbench-run/artifacts/workbench.json",
+      "bytes": 384,
+      "sha256": "0c20080ee54b20970584a790d781ed35618e30878657568f4893a5e282d9ca06"
+    },
+    {
+      "path": "package-workbench-stderr.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-workbench-run/stderr.log",
+      "bytes": 14005,
+      "sha256": "a2fa1a2e3cfda06984ab9604540d4b69b5889131c90fe09223da76b299626097"
+    },
+    {
+      "path": "package-inspection-process.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-inspection-run/native-process.json",
+      "bytes": 546,
+      "sha256": "63d9747c504f4cd61784def2af248165ecb356d05287b0dd27d7119a657dfa90"
+    },
+    {
+      "path": "package-inspection.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-inspection-run/artifacts/inspection-qa.json",
+      "bytes": 6429,
+      "sha256": "c56370fb51ac98810e2d660920039ad185142c68a83e84a70a6cfbdd4d155b8e"
+    },
+    {
+      "path": "package-inspection-stderr.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-inspection-run/stderr.log",
+      "bytes": 9209,
+      "sha256": "1d17b464fbf7d66a524042952ff711cebef4c823f76f519199a1ec0382174648"
+    },
+    {
+      "path": "package-disabled-card-process.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-disabled-card/native-process.json",
+      "bytes": 542,
+      "sha256": "30443715cd43d796d13ab58c853adf4d106ea4ff14540fb86847a21061b2c37f"
+    },
+    {
+      "path": "package-disabled-card-stderr.log",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-disabled-card/stderr.log",
+      "bytes": 2249,
+      "sha256": "6fcf77cb898ec182438984e373afb94edab4e60180e4bea832721ddf634f8f37"
+    },
+    {
+      "path": "package-disabled-studio-process.json",
+      "stage": "release-no-tests",
+      "source_relative_to_build": "package-disabled-studio/native-process.json",
+      "bytes": 549,
+      "sha256": "8b723fcef1e82811ab7eced706c36762a741194a70bd208a6f6bea0d5e51d5db"
+    }
+  ],
+  "release_binary_sha256": "642e600ca4158460783d056c4bd8e9fba876a55145a7aa237b742b7c9a8ea6d4",
+  "stage_notes": {
+    "final-code": "Sources match source_commit; BUILD_TESTING=ON. Commits were recorded after affected checks passed.",
+    "release-no-tests": "Clean BUILD_TESTING=OFF build after source_commit.",
+    "baseline": "Fresh a364ff6 build before repairs.",
+    "contrast-fix": "Intermediate build with diagnostic contrast repair, before typography repair; main panel, bridge and turbine code unchanged thereafter.",
+    "red-diagnostic": "Deliberately failing injected diagnostic regression before production contrast repair; binary hash not retained.",
+    "red-layout": "Deliberately failing painter-bounds regression before production layout repair; binary hash not retained.",
+    "before-layout-fix": "Frame buffer with clipped text, before layout repair.",
+    "validator": "Existing native report plus four altered fixtures; original raw report left intact.",
+    "integrity": "Read-only hash and protected-path comparison."
+  }
+}
