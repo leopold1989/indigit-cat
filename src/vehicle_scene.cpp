@@ -1738,6 +1738,11 @@ struct VehicleScene::RenderCache {
                            AwdDrivetrain,
                            Suspension,
                            Heat,
+                           SculptIce,
+                           SculptEv,
+                           SculptCabin,
+                           SculptWheelLeft,
+                           SculptWheelRight,
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
                            Body,
                            Trim,
@@ -1960,6 +1965,13 @@ struct VehicleScene::RenderCache {
         compile(AwdDrivetrain, [] { drawStructure(false, true, StructurePart::Drivetrain); });
         compile(Suspension, [] { drawSuspension(); });
         compile(Heat, [] { drawEngineHeatSurface({}); });
+        // The authored studio body is immutable display geometry. Compile it
+        // once per GL context; per-frame transforms and simulation remain live.
+        compile(SculptIce, [] { vehicle::studio::renderDisplayBody(false); });
+        compile(SculptEv, [] { vehicle::studio::renderDisplayBody(true); });
+        compile(SculptCabin, [] { vehicle::studio::renderDisplayCabin(); });
+        compile(SculptWheelLeft, [] { vehicle::studio::renderDisplayWheel(1); });
+        compile(SculptWheelRight, [] { vehicle::studio::renderDisplayWheel(-1); });
         return glGetError() == GL_NO_ERROR;
     }
     void call(List list) const { glCallList(base + list); }
@@ -5683,12 +5695,12 @@ void VehicleScene::drawSculptedCar(const std::optional<vehicle::ExtendedSnapshot
             part("engine", [&] { material(temperatureColor(ext->engineTemperatureK, true), 52); renderCache_->call(Cache::Heat); });
     }
     if (parts) {
-        part("interior", [] { vehicle::studio::renderDisplayCabin(); });
+        part("interior", [&] { renderCache_->call(Cache::SculptCabin); });
     } else {
         glPushMatrix();
         if (exploded)
             glTranslated(-.30 * explode, 0, cabinLift);
-        vehicle::studio::renderDisplayCabin();
+        renderCache_->call(Cache::SculptCabin);
         glPopMatrix();
     }
     const double track = vehicle::studio::wheelY;
@@ -5714,7 +5726,7 @@ void VehicleScene::drawSculptedCar(const std::optional<vehicle::ExtendedSnapshot
                 // Remove the entire local center BEFORE spin/steer; otherwise its
                 // height rotates around the axle and is added to wheelZ twice.
                 glTranslated(0, -side * track, -vehicle::studio::wheelRadius);
-                vehicle::studio::renderDisplayWheel(side);
+                renderCache_->call(side > 0 ? Cache::SculptWheelLeft : Cache::SculptWheelRight);
             };
             if (parts)
                 part("wheels", wheelDraw, instance);
@@ -5725,12 +5737,12 @@ void VehicleScene::drawSculptedCar(const std::optional<vehicle::ExtendedSnapshot
             }
         }
     if (parts) {
-        part("body", [&] { vehicle::studio::renderDisplayBody(electric); });
+        part("body", [&] { renderCache_->call(electric ? Cache::SculptEv : Cache::SculptIce); });
     } else {
         glPushMatrix();
         if (exploded)
             glTranslated(0, 0, bodyLift);
-        vehicle::studio::renderDisplayBody(electric);
+        renderCache_->call(electric ? Cache::SculptEv : Cache::SculptIce);
         glPopMatrix();
     }
 }
