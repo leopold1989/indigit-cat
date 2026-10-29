@@ -17,7 +17,7 @@ Column {
     property string editBuffer: ""
     property bool editorDirty: false
     signal valueEdited(real newValue)
-    spacing: 4
+    spacing: 6
     function commit() {
         if (!editorDirty) return
         if (!enabled || !available) { editorDirty = false; return }
@@ -34,17 +34,19 @@ Column {
     RowLayout {
         width: parent.width
         spacing: 8
-        Text { Layout.fillWidth: true; text: control.label + (control.unit ? " / " + control.unit : ""); color: "#EAF6FC"; font.family: "Microsoft YaHei UI"; font.pixelSize: 14; wrapMode: Text.Wrap }
+        Text { Layout.fillWidth: true; text: control.label + (control.unit ? " / " + control.unit : ""); color: control.enabled ? uiTheme.text : uiTheme.disabledText; font.pointSize: uiTheme.bodyPointSize; wrapMode: Text.Wrap }
         TextField {
             id: editor
             objectName: control.objectName + "Editor"
-            Layout.preferredWidth: 88
-            Layout.preferredHeight: 34
+            Layout.preferredWidth: 104
+            Layout.preferredHeight: 40
             enabled: control.available
             placeholderText: "缺失"
-            color: "#EAF6FC"
-            selectionColor: "#345363"
-            font.pixelSize: 14
+            color: enabled ? uiTheme.text : uiTheme.disabledText
+            placeholderTextColor: uiTheme.mutedText
+            selectionColor: uiTheme.selectionBackground
+            selectedTextColor: uiTheme.text
+            font.pointSize: uiTheme.bodyPointSize
             selectByMouse: true
             horizontalAlignment: TextInput.AlignRight
             Accessible.name: control.label
@@ -60,7 +62,7 @@ Column {
                 if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab && !(event.modifiers & Qt.ControlModifier))
                     event.accepted = true
             }
-            background: Rectangle { radius: 6; color: "#0C1922"; border.color: control.inputError ? "#E7B38C" : editor.activeFocus ? "#72E0EC" : "#4D6B78"; border.width: editor.activeFocus ? 2 : 1 }
+            background: Rectangle { radius: 6; color: editor.enabled ? uiTheme.inputBackground : uiTheme.disabledBackground; border.color: control.inputError ? uiTheme.warningBorder : editor.activeFocus ? uiTheme.focus : !editor.enabled ? uiTheme.disabledBorder : editor.hovered ? uiTheme.buttonBorder : uiTheme.inputBorder; border.width: editor.activeFocus ? 2 : 1 }
             ToolTip.visible: hovered
             ToolTip.text: Accessible.description
         }
@@ -92,17 +94,17 @@ Column {
         }
         background: Rectangle {
             x: slider.leftPadding; y: slider.topPadding + slider.availableHeight / 2 - height / 2
-            width: slider.availableWidth; height: 4; radius: 2; color: "#345363"
-            Rectangle { width: slider.visualPosition * parent.width; height: parent.height; radius: 2; color: slider.enabled ? "#72E0EC" : "#4D6B78" }
+            width: slider.availableWidth; height: 4; radius: 2; color: slider.enabled ? uiTheme.inputBorder : uiTheme.disabledBorder
+            Rectangle { width: slider.visualPosition * parent.width; height: parent.height; radius: 2; color: slider.enabled ? uiTheme.accent : uiTheme.disabledBorder }
         }
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
             implicitWidth: slider.pressed ? 16 : 13; implicitHeight: implicitWidth; radius: width / 2
-            color: slider.enabled ? "#EAF6FC" : "#9DBBCA"
-            border.width: slider.visualFocus ? 3 : 0; border.color: "#72E0EC"
+            color: slider.enabled ? uiTheme.text : uiTheme.disabledText
+            border.width: slider.activeFocus ? 3 : 0; border.color: uiTheme.focus
             Behavior on implicitWidth { NumberAnimation { duration: control.motionEnabled ? 120 : 0 } }
         }
     }
-    Text { width: parent.width; visible: text.length > 0; text: control.inputError; color: "#E7B38C"; font.pixelSize: 12; wrapMode: Text.Wrap }
+    Text { width: parent.width; visible: text.length > 0; text: control.inputError; color: uiTheme.warningText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap }
 }
