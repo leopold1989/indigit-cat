@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
@@ -16,6 +17,13 @@
 #include <sstream>
 #include <type_traits>
 #include <future>
+
+// Stage-A diagnostics: the build supplies the source HEAD (short, as VERSION.txt records it).
+#ifndef VEHICLE_SOURCE_HEAD
+#define VEHICLE_SOURCE_HEAD unknown
+#endif
+#define VEHICLE_TEXT_(x) #x
+#define VEHICLE_TEXT(x) VEHICLE_TEXT_(x)
 
 namespace {
 using Vec = std::array<double, 3>;
@@ -1237,6 +1245,59 @@ bool dispatch(std::string_view name) {
     return true;
 }
 } // namespace full_test
+namespace {
+// Stage-A failure reporting: the harness labels identify this selector and executable, and the
+// bounded first-failure records (one per failing worker thread) are printed on failure only.
+std::string executableIdentity(const char* argv0) {
+    namespace fs = std::filesystem;
+    std::error_code error;
+    const fs::path path = fs::absolute(fs::path(argv0 == nullptr ? "" : argv0), error);
+    if (error)
+        return "unknown";
+    std::string hash = "unavailable";
+    try {
+        hash = vehicle::common::sha256File(path);
+    } catch (const std::exception&) {
+        hash = "unreadable";
+    }
+    return path.string() + " sha256=" + hash;
+}
+std::string numberText(const std::optional<double>& value) {
+    if (!value)
+        return "unknown";
+    std::ostringstream text;
+    text << std::setprecision(17) << *value;
+    return text.str();
+}
+void printFirstFailureRecords() {
+    const auto records = vehicle::component_suspension::firstFailureRecords();
+    std::cout << std::setprecision(17) << "diag_first_failure_records=" << records.size() << '\n';
+    for (std::size_t r = 0; r < records.size(); ++r) {
+        const auto& record = records[r];
+        const auto& balance = record.balance;
+        std::cout << "diag_record=" << r << " selector=" << record.selector << " source_head=" << record.sourceHead
+                  << " executable=" << record.executableIdentity << " configuration=" << record.configurationSha256
+                  << " scenario=" << record.requestId << " trial=" << record.trialId << " stage=" << record.stageId
+                  << " divisor=" << (record.divisor ? std::to_string(*record.divisor) : std::string("unknown"))
+                  << " time_s=" << numberText(record.timeS) << " h_s=" << numberText(record.stepS)
+                  << " step_captured=" << (record.stepCaptured ? 1 : 0)
+                  << " accepted=" << record.acceptedInternalSteps << " rejected=" << record.rejectedTrials
+                  << " trials=" << record.totalTrials << " worker_thread=" << record.workerThread
+                  << " failing_axis=" << balance.failingAxis << " force_failed=" << (balance.forceFailed ? 1 : 0)
+                  << " angular_failed=" << (balance.angularFailed ? 1 : 0) << '\n';
+        for (unsigned channel = 0; channel < 2; ++channel) {
+            const auto& axes = channel == 0 ? balance.force : balance.angularMomentum;
+            for (std::size_t axis = 0; axis < axes.size(); ++axis) {
+                const auto& a = axes[axis];
+                std::cout << "diag_axis=" << r << " channel=" << (channel == 0 ? "force" : "angularMomentum")
+                          << " axis=" << axis << " lhs=" << a.lhs << " rhs=" << a.rhs << " residual=" << a.residual
+                          << " scale=" << a.scale << " threshold=" << a.threshold << " ratio=" << a.exceedanceRatio
+                          << " exceeded=" << (a.exceeded ? 1 : 0) << '\n';
+            }
+        }
+    }
+}
+} // namespace
 int main(int argc, char** argv) {
     if (argc != 2 && argc != 4)
         return 2;
@@ -1245,6 +1306,9 @@ int main(int argc, char** argv) {
     if (argc == 4 && (std::string_view(argv[2]) != "--inject" || !((mode == "static_load_oracle" && inject == "total-as-sprung") || (mode == "ownership_oracle" && inject == "double-transfer"))))
         return 2;
     try {
+        vehicle::component_suspension::setDiagnosticHarness(
+            {std::string(mode) + (inject.empty() ? "" : "/" + std::string(inject)),
+             VEHICLE_TEXT(VEHICLE_SOURCE_HEAD), executableIdentity(argv[0])});
         std::cout << std::setprecision(17) << "contract=DES033-9/DES037 provenance=assumed validation=UNVALIDATED scale=1_SI tolerance=1e-10\n";
         if (mode == "static_load_oracle")
             staticLoadOracle(inject);
@@ -1262,6 +1326,7 @@ int main(int argc, char** argv) {
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "oracle_failure=" << error.what() << '\n';
+        printFirstFailureRecords();
         return 1;
     }
 }

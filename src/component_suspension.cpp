@@ -4,10 +4,13 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <numbers>
 #include <numeric>
+#include <thread>
 #include <type_traits>
 #include <tuple>
 #include <utility>
@@ -62,6 +65,73 @@ FullError::FullError(ErrorCode c, std::string p, std::string r, ErrorContext x,
     : std::invalid_argument("full:" + std::string(errorCodeName(c)) + ":" + p + ":" + r),
       code_(c), path_(std::move(p)), reason_(std::move(r)), context_(std::move(x)),
       wheel_(w), upstream_(u), component_(cc) {}
+namespace {
+// Stage-A failure capture is bounded by construction: one record per worker thread and at most
+// maximumFailureRecords per process. Nothing here runs unless the momentum gate already failed.
+struct FailureLog {
+    std::mutex mutex;
+    std::vector<FailureRecord> records;
+};
+FailureLog& failureLog() {
+    static FailureLog log;
+    return log;
+}
+thread_local bool failureRecorded = false;
+DiagnosticHarness& diagnosticHarness() {
+    static DiagnosticHarness harness;
+    return harness;
+}
+constexpr std::size_t maximumFailureRecords = 16;
+// Mirrors the momentum gate's per-axis arithmetic one-to-one (same literals, same order) so the
+// recorded scale, threshold and verdict are the values the gate actually used.
+BalanceAxisDiagnostic balanceSample(double lhs, double rhs) {
+    BalanceAxisDiagnostic sample;
+    sample.lhs = lhs;
+    sample.rhs = rhs;
+    sample.residual = lhs - rhs;
+    sample.scale = std::max({1., std::abs(lhs), std::abs(rhs)});
+    sample.threshold = 1e-10 * sample.scale;
+    sample.exceedanceRatio = std::abs(sample.residual) / sample.threshold;
+    sample.exceeded = std::abs(sample.residual) > sample.threshold;
+    return sample;
+}
+void captureBalanceFailure(ErrorContext& ctx, const BalanceDiagnostics& balance,
+                           std::optional<unsigned> divisor) {
+    auto record = std::make_shared<FailureRecord>();
+    record->selector = diagnosticHarness().selector;
+    record->sourceHead = diagnosticHarness().sourceHead;
+    record->executableIdentity = diagnosticHarness().executableIdentity;
+    record->configurationSha256 = ctx.configurationSha256;
+    record->requestId = ctx.requestId;
+    record->trialId = ctx.trialId;
+    record->stageId = ctx.stageId;
+    record->timeS = ctx.timeS;
+    record->divisor = divisor;
+    record->workerThread = static_cast<unsigned long long>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+    if (ctx.progress) {
+        record->stepCaptured = true;
+        record->stepS = ctx.progress->stepS;
+        record->acceptedInternalSteps = ctx.progress->acceptedInternalSteps;
+        record->rejectedTrials = ctx.progress->rejectedTrials;
+        record->totalTrials = ctx.progress->totalTrials;
+    }
+    record->balance = balance;
+    ctx.failure = record;
+    if (!failureRecorded) {
+        failureRecorded = true;
+        std::lock_guard<std::mutex> lock(failureLog().mutex);
+        if (failureLog().records.size() < maximumFailureRecords)
+            failureLog().records.push_back(*record);
+    }
+}
+} // namespace
+void setDiagnosticHarness(DiagnosticHarness value) {
+    diagnosticHarness() = std::move(value);
+}
+std::vector<FailureRecord> firstFailureRecords() {
+    std::lock_guard<std::mutex> lock(failureLog().mutex);
+    return failureLog().records;
+}
 namespace {
 constexpr std::size_t N = 18;
 constexpr double pi = std::numbers::pi;
@@ -2050,11 +2120,23 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
         externalForce = add(externalForce, af);
         externalMoment = add(externalMoment, add(cross(values(k.Q), af), am));
     }
+    // Stage-A diagnostics: the per-axis values are computed before the unchanged gate so a
+    // failure keeps the signed lhs/rhs/residual/scale/threshold instead of only the OR outcome.
+    BalanceDiagnostics balance;
+    for (std::size_t j = 0; j < 3; ++j) {
+        balance.force[j] = balanceSample(forceRate[j], externalForce[j]);
+        balance.angularMomentum[j] = balanceSample(momentumRate[j], externalMoment[j]);
+    }
     for (std::size_t j = 0; j < 3; ++j) {
         out.forceResidualN = std::max(out.forceResidualN, std::abs(forceRate[j] - externalForce[j]));
         out.angularMomentumResidualNm = std::max(out.angularMomentumResidualNm, std::abs(momentumRate[j] - externalMoment[j]));
-        if (std::abs(forceRate[j] - externalForce[j]) > 1e-10 * std::max({1., std::abs(forceRate[j]), std::abs(externalForce[j])}) || std::abs(momentumRate[j] - externalMoment[j]) > 1e-10 * std::max({1., std::abs(momentumRate[j]), std::abs(externalMoment[j])}))
-            fail(ErrorCode::PowerResidual, "momentum.fixedWorldOrigin", "force/angular momentum", ctx);
+        if (std::abs(forceRate[j] - externalForce[j]) > 1e-10 * std::max({1., std::abs(forceRate[j]), std::abs(externalForce[j])}) || std::abs(momentumRate[j] - externalMoment[j]) > 1e-10 * std::max({1., std::abs(momentumRate[j]), std::abs(externalMoment[j])})) {
+            balance.failingAxis = static_cast<int>(j);
+            balance.forceFailed = balance.force[j].exceeded;
+            balance.angularFailed = balance.angularMomentum[j].exceeded;
+            captureBalanceFailure(ctx, balance, d.solver->resolutionDivisor);
+            throw FullError(ErrorCode::PowerResidual, "momentum.fixedWorldOrigin", "force/angular momentum", ctx);
+        }
     }
     if (rate) {
         std::array<double, 784> envelope{};
@@ -2192,9 +2274,12 @@ void energyCheck(const FullState& s, const FullStage& stage, const ErrorContext&
 }
 } // namespace
 std::unique_ptr<FullTrial> SevenVerticalVehicle::trialAt(const FullState& s, double h, const std::string& trialId,
-                                                         const std::string& requestId, const std::array<int, 4>* forcedSide) const try {
+                                                         const std::string& requestId, const std::array<int, 4>* forcedSide,
+                                                         StepProgress progress) const try {
     const auto& settings = *definition_.solver;
     ErrorContext ctx{hash_, requestId, trialId, {}, s.timeS};
+    progress.stepS = h;
+    ctx.progress = progress;
     need(trialId, "trialId");
     finite(h, "hS", ctx);
     if (!(h > 0) || h > *settings.maxInternalStepS || !(s.timeS + h > s.timeS))
@@ -2308,7 +2393,7 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
             std::unique_ptr<FullTrial> candidate;
             try {
                 ++result.totalTrials;
-                candidate = trialAt(result.finalState, h, request.requestId + "/trial" + std::to_string(result.totalTrials), request.requestId);
+                candidate = trialAt(result.finalState, h, request.requestId + "/trial" + std::to_string(result.totalTrials), request.requestId, nullptr, StepProgress{result.acceptedInternalSteps, result.rejectedTrials, result.totalTrials});
             } catch (const FullError& e) {
                 if (e.code() != ErrorCode::NumericalStepLimit)
                     throw;
@@ -2345,7 +2430,7 @@ FullAdvance SevenVerticalVehicle::advance(const FullState& initial, FullAdvanceR
                     if (!(leftState.timeS + mid > leftState.timeS))
                         fail(ErrorCode::EventUnresolved, "event.timeS", "unrepresentable bracket", ctx);
                     ++result.totalTrials;
-                    auto test = trialAt(leftState, mid, request.requestId + "/event" + std::to_string(iteration), request.requestId, &side);
+                    auto test = trialAt(leftState, mid, request.requestId + "/event" + std::to_string(iteration), request.requestId, &side, StepProgress{result.acceptedInternalSteps, result.rejectedTrials, result.totalTrials});
                     bool positive = !test->event;
                     for (std::size_t i = 0; i < 4; ++i)
                         if (test->stages[6].inputs.brake[i].value > 0 && side[i] * test->y5[24 + i] < 0)

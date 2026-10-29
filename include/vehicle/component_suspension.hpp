@@ -65,10 +65,51 @@ enum class ErrorCode {
     ResourceFailure
 };
 std::string_view errorCodeName(ErrorCode);
+// Stage-A (2026-10-29) first-failure diagnostics for the fixed-world-origin momentum audit.
+// Recognition only: the gate, its thresholds and every physical equation are unchanged, and
+// no decision reads these values back. They exist so one future failure is explainable.
+struct BalanceAxisDiagnostic {
+    double lhs{};             // Pdot[j] (N) or Hdot_O[j] (N*m), signed world component
+    double rhs{};             // Fext[j] (N) or Mext_O[j] (N*m), signed world component
+    double residual{};        // lhs - rhs, signed
+    double scale{};           // max(1, abs(lhs), abs(rhs)), the gate scale
+    double threshold{};       // 1e-10 * scale, the unchanged gate threshold
+    double exceedanceRatio{}; // abs(residual) / threshold; above 1 is over threshold
+    bool exceeded{};          // abs(residual) > threshold, the same comparison as the gate
+};
+struct BalanceDiagnostics {
+    std::array<BalanceAxisDiagnostic, 3> force{}, angularMomentum{}; // world X, Y, Z
+    int failingAxis{-1};
+    bool forceFailed{}, angularFailed{};
+};
+struct StepProgress {
+    StepProgress() = default;
+    StepProgress(unsigned accepted, unsigned rejected, unsigned total)
+        : acceptedInternalSteps(accepted), rejectedTrials(rejected), totalTrials(total) {}
+    unsigned acceptedInternalSteps{}, rejectedTrials{}, totalTrials{};
+    std::optional<double> stepS;
+};
+struct FailureRecord {
+    // Harness labels copied at capture time so a worker record is self-contained.
+    std::string selector, sourceHead, executableIdentity;
+    // Evaluation identity; requestId doubles as the scenario label used by the test harness.
+    std::string configurationSha256, requestId, trialId, stageId;
+    std::optional<double> timeS, stepS;
+    std::optional<unsigned> divisor;
+    unsigned long long workerThread{};
+    bool stepCaptured{};
+    unsigned acceptedInternalSteps{}, rejectedTrials{}, totalTrials{};
+    BalanceDiagnostics balance;
+};
+struct DiagnosticHarness {
+    std::string selector, sourceHead, executableIdentity;
+};
 struct ErrorContext {
     std::string configurationSha256, requestId, trialId, stageId;
     std::optional<double> timeS, suggestedUpperStepS, uncommittedCandidateTimeS;
     unsigned uncommittedAcceptedInternalSteps{};
+    std::optional<StepProgress> progress;         // trial step h and solver counters
+    std::shared_ptr<const FailureRecord> failure; // stage-A first-failure record, if captured
     ErrorContext() = default;
     ErrorContext(std::string config, std::string request, std::string trial, std::string stage,
                  std::optional<double> time)
@@ -96,6 +137,10 @@ class FullError final : public std::invalid_argument {
     std::optional<wheel_contact::ErrorCode> upstream_;
     std::optional<component::ErrorCode> component_;
 };
+// Stage-A diagnostics boundary: set the harness labels once before running cases, then read the
+// bounded first-failure records (at most one per failing worker thread, 16 per process).
+void setDiagnosticHarness(DiagnosticHarness);
+std::vector<FailureRecord> firstFailureRecords();
 enum class FunctionKind { Constant,
                           SinePowerPulse,
                           QuinticHermiteSegments };
@@ -304,6 +349,7 @@ class SevenVerticalVehicle final {
     FullStage evaluateAt(const FullState&, ErrorContext, bool rate,
                          const std::array<int, 4>* brakeSide = nullptr) const;
     std::unique_ptr<FullTrial> trialAt(const FullState&, double, const std::string&, const std::string&,
-                                       const std::array<int, 4>* brakeSide = nullptr) const;
+                                       const std::array<int, 4>* brakeSide = nullptr,
+                                       StepProgress progress = {}) const;
 };
 } // namespace vehicle::component_suspension
