@@ -1307,6 +1307,68 @@ void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
     glDisable(GL_BLEND);
     glEnable(GL_LIGHTING);
 }
+// Original assumed display geometry, metres; local +X follows the air stream.
+// Neither dimensions nor animation define pressure, shaft speed, power or force.
+double turbinePhase(const vehicle::display::FlowInput& flow) {
+    return vehicle::display::validFlowInput(flow) ? 2 * pi * wrap(flow.timeS * .18, 1.) : 0.;
+}
+void drawTunnelTurbine(const vehicle::display::FlowInput& flow) {
+    const double yaw = vehicle::display::validFlowInput(flow) ? std::atan2(flow.flowY, flow.flowX) : pi;
+    glPushMatrix();
+    glRotated(yaw * 180 / pi, 0, 0, 1);
+    glTranslated(-6.15, 0, 1.70);
+    const auto point = [](double x, double r, double a) { return Vec{x, r * std::cos(a), r * std::sin(a)}; };
+    const auto ring = [&](double x0, double x1, double inner, double outer, Color c) {
+        material(c, 64);
+        glBegin(GL_QUADS);
+        for (int i = 0; i < 80; ++i) {
+            const double a = 2 * pi * i / 80, b = 2 * pi * (i + 1) / 80;
+            quad(point(x0, outer, a), point(x1, outer, a), point(x1, outer, b), point(x0, outer, b));
+            quad(point(x1, inner, a), point(x0, inner, a), point(x0, inner, b), point(x1, inner, b));
+            for (double x : {x0, x1})
+                quad(point(x, inner, a), point(x, outer, a), point(x, outer, b), point(x, inner, b));
+        }
+        glEnd();
+    };
+    ring(-.35, .35, 1.44, 1.62, {.23f, .29f, .33f});
+    for (double x : {-.37, .32})
+        ring(x, x + .05, 1.42, 1.65, {.48f, .57f, .61f});
+    ring(.375, .39, 1.51, 1.55, {.30f, .72f, .69f});
+    for (double y : {-.98, .98}) {
+        box({0, y, -1.44}, {.48, .22, .22}, {.13f, .18f, .22f});
+        cylinder({0, y, -1.30}, {0, y * 1.25, -.95}, .085, metal, 12);
+    }
+    for (int i = 0; i < 16; ++i) {
+        const double a = 2 * pi * i / 16;
+        cylinder(point(.40, 1.59, a), point(.43, 1.59, a), .025, dark, 8);
+    }
+    cylinder({-.32, 0, 0}, {.30, 0, 0}, .28, metal, 40);
+    ellipsoid({.30, 0, 0}, {.18, .28, .28}, {.35f, .44f, .49f}, 12, 32);
+    // Seven pitched, swept blades; decorative 0.18 cycles/s shares the smoke
+    // snapshot clock, so paused snapshots and zero air remain stationary.
+    for (int blade = 0; blade < 7; ++blade) {
+        const double a = turbinePhase(flow) + 2 * pi * blade / 7;
+        material(blade == 0 ? Color{.39f, .68f, .67f} : Color{.53f, .61f, .65f}, 72);
+        glBegin(GL_QUADS);
+        for (int j = 0; j < 8; ++j) {
+            const double r = .24 + 1.14 * j / 8, next = .24 + 1.14 * (j + 1) / 8;
+            const auto edge = [&](double radius, bool trailing) {
+                const double u = (radius - .24) / 1.14;
+                return point(trailing ? -.12 + .16 * u : .14 - .08 * u,
+                             radius, a + .30 * u + (trailing ? .31 - .12 * u : -.12));
+            };
+            quad(edge(r, false), edge(next, false), edge(next, true), edge(r, true));
+        }
+        glEnd();
+    }
+    for (int i = 0; i < 12; ++i) {
+        const double a = 2 * pi * i / 12;
+        cylinder(point(.44, .30, a), point(.44, 1.43, a), .009, {.20f, .28f, .32f}, 6);
+    }
+    for (double r : {.65, 1.02})
+        ring(.435, .447, r, r + .012, {.26f, .34f, .38f});
+    glPopMatrix();
+}
 // Open sided measurement chamber: geometry is a display reference, not a CFD
 // mesh or fixed-car boundary constraint. Same accepted road snapshot throughout.
 void drawTunnel(const vehicle::display::FlowInput& flow) {
@@ -2152,14 +2214,18 @@ void VehicleScene::drawSmokeLegend(QPainter& painter) const {
     font.setPointSizeF(10.5);
     painter.setFont(font);
     const int bottom = showPressure && pressure_ ? height() - margin - pressureLegendHeight - 8 : height() - 16;
-    const QRect box(margin, bottom - 42, std::min(290, width() - 190), 42);
+    const int turbineLine = smokeOnly ? 0 : painter.fontMetrics().lineSpacing() + 6;
+    const QRect box(margin, bottom - 42 - turbineLine, std::min(smokeOnly ? 290 : 420, width() - 190), 42 + turbineLine);
     painter.fillRect(box, ui::hudBackground.color());
     painter.setPen(ui::hudText.color());
-    painter.drawText(box.adjusted(10, 1, -10, -21), Qt::AlignVCenter,
+    painter.drawText(QRect(box.left() + 10, box.top() + 1, box.width() - 20, 20), Qt::AlignVCenter,
                      QStringLiteral("示意气流 · 非 CFD / 未验证"));
     painter.setPen(ui::secondaryText.color());
-    painter.drawText(box.adjusted(10, 20, -10, -2), Qt::AlignVCenter,
+    painter.drawText(QRect(box.left() + 10, box.top() + 20, box.width() - 20, 20), Qt::AlignVCenter,
                      QStringLiteral("assumed · 整车下压力 / Cp：缺失"));
+    if (!smokeOnly)
+        painter.drawText(QRect(box.left() + 10, box.top() + 42, box.width() - 20, turbineLine), Qt::AlignVCenter,
+                         QStringLiteral("涡轮示意 · 非 CFD / 实体设备模型"));
     painter.restore();
 }
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
@@ -3812,6 +3878,76 @@ VehicleScene::VehicleScene(QWidget* parent)
     setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位；E 分解，C 剖切，H 热点，M 测量，P 功率流，T 环绕，F2 精简 HUD，F1 显示帮助。"));
     setToolTip(accessibleDescription() + QStringLiteral("\n") + QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
+int VehicleScene::tunnelTurbineQa(const QString& directory) {
+    QApplication::setQuitOnLastWindowClosed(false);
+    VehicleScene scene;
+    scene.resize(1200, 850);
+    scene.setProperty("turbineQaDiagnostics", true);
+    scene.windTunnel = true;
+    scene.windMps = -20;
+    scene.state = vehicle::Experiment(vehicle::Config{}).snapshot();
+    scene.state.timeS = 2;
+    scene.showThermal = false;
+    scene.setCameraState({-38, 18, 18});
+    scene.show();
+    QTimer::singleShot(300, &scene, [&] {
+        try {
+            const auto require = [](bool ok, const char* message) {
+                if (!ok)
+                    throw std::runtime_error(message);
+            };
+            QJsonArray frames;
+            const auto capture = [&](const QString& name) {
+                const auto before = lifecycleSnapshot(scene.state);
+                scene.repaint();
+                QApplication::processEvents();
+                const auto image = scene.grab().toImage();
+                require(scene.glReady_ && image.save(QDir(directory).filePath(name + ".png")), "turbine capture failed");
+                require(before == lifecycleSnapshot(scene.state), "turbine modified snapshot");
+                auto data = QJsonObject::fromVariantMap(scene.property("turbineState").toMap());
+                data["name"] = name;
+                data["png"] = name + ".png";
+                frames.append(data);
+                return image;
+            };
+            const auto first = capture("turbine-forward");
+            require(frames.last().toObject()["upstreamX"].toDouble() > 6., "forward inlet not upstream");
+            require(capture("turbine-paused") == first, "paused turbine moved");
+            scene.showAirflow = false;
+            const auto rotor = capture("turbine-rotor-start");
+            scene.state.timeS += .5;
+            require(capture("turbine-rotor-next") != rotor, "rotor animation frozen");
+            scene.showAirflow = true;
+            scene.windMps = 20;
+            capture("turbine-reverse");
+            require(frames.last().toObject()["upstreamX"].toDouble() < -6., "reverse inlet not upstream");
+            scene.crossWindMps = 5;
+            capture("turbine-crossflow");
+            require(frames.last().toObject()["upstreamY"].toDouble() < 0., "crossflow inlet not upstream");
+            scene.windMps = scene.crossWindMps = 0;
+            const auto zero = capture("turbine-zero");
+            require(!frames.last().toObject()["moving"].toBool(), "zero air marked moving");
+            scene.state.timeS += .5;
+            require(capture("turbine-zero-next") == zero, "zero air rotor moved");
+            scene.windMps = -20;
+            scene.smokeOnly = true;
+            capture("turbine-smoke-only");
+            require(!frames.last().toObject()["visible"].toBool() && scene.smoke_->enhanced, "smoke-only semantics changed");
+            scene.smokeOnly = false;
+            scene.windTunnel = false;
+            capture("turbine-off");
+            require(!frames.last().toObject()["visible"].toBool(), "road contains turbine");
+            QSaveFile file(QDir(directory).filePath("turbine.json"));
+            const auto bytes = QJsonDocument(QJsonObject{{"passed", true}, {"frames", frames}, {"scope", "synthetic display QA; not CFD or engineering validation"}}).toJson();
+            require(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit(), "turbine report failed");
+            QApplication::exit(0);
+        } catch (const std::exception& error) {
+            qCritical("Turbine QA failed: %s", error.what());
+            QApplication::exit(2);
+        }
+    });
+    return QApplication::exec();
+}
 int VehicleScene::tunnelQa(const QStringList& arguments) {
     const int dirArg = arguments.indexOf("--tunnel-qa-dir"), caseArg = arguments.indexOf("--tunnel-qa-case");
     if (arguments.size() != 5 || arguments.count("--tunnel-qa-dir") != 1 || arguments.count("--tunnel-qa-case") != 1 ||
@@ -3819,8 +3955,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         arguments[dirArg + 1].startsWith("--") ||
         (arguments[caseArg + 1] != "shader" && arguments[caseArg + 1] != "depth" && arguments[caseArg + 1] != "presentation" &&
          arguments[caseArg + 1] != "matrix" && arguments[caseArg + 1] != "lifecycle" && arguments[caseArg + 1] != "paired" &&
-         arguments[caseArg + 1] != "fallback" && arguments[caseArg + 1] != "timing" && arguments[caseArg + 1] != "hud")) {
-        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback|timing|hud");
+         arguments[caseArg + 1] != "fallback" && arguments[caseArg + 1] != "timing" && arguments[caseArg + 1] != "hud" && arguments[caseArg + 1] != "turbine")) {
+        qCritical("tunnel QA requires --tunnel-qa-dir DIR --tunnel-qa-case shader|depth|presentation|matrix|lifecycle|paired|fallback|timing|hud|turbine");
         return 4;
     }
     const QDir directory(arguments[dirArg + 1]);
@@ -3867,6 +4003,8 @@ int VehicleScene::tunnelQa(const QStringList& arguments) {
         qCritical("Cannot persist native QA process identity");
         return 4;
     }
+    if (arguments[caseArg + 1] == "turbine")
+        return tunnelTurbineQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "depth")
         return tunnelDepthQa(directory.absolutePath());
     if (arguments[caseArg + 1] == "presentation")
@@ -5674,6 +5812,17 @@ void VehicleScene::paintGL() {
     const double relativeTravel = s.positionM - windMps * s.timeS;
     const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody, bodyProfile};
     const bool isolateSmoke = windTunnel && smokeOnly;
+    if (property("turbineQaDiagnostics").toBool()) {
+        const bool moving = validMotion && vehicle::display::validFlowInput(flow);
+        const double speed = std::hypot(flow.flowX, flow.flowY);
+        setProperty("turbineState", QJsonObject{{"visible", windTunnel && !isolateSmoke},
+                                                {"moving", windTunnel && !isolateSmoke && moving},
+                                                {"phaseRad", moving ? turbinePhase(flow) : 0.},
+                                                {"upstreamX", moving ? -6.15 * flow.flowX / speed : 6.15},
+                                                {"upstreamY", moving ? -6.15 * flow.flowY / speed : 0.},
+                                                {"illustrativeOnly", true}}
+                                        .toVariantMap());
+    }
     if (smoke_) {
         smoke_->enhanced = false;
         smoke_->inputCurrent = false;
@@ -5801,6 +5950,8 @@ void VehicleScene::paintGL() {
     if (windTunnel) {
         if (!isolateSmoke)
             drawTunnel(flow);
+        if (!isolateSmoke)
+            drawTunnelTurbine(validMotion ? flow : vehicle::display::FlowInput{});
     } else
         drawRoad(validMotion ? s.positionM : 0);
     glDisable(GL_FOG);

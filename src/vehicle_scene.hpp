@@ -192,6 +192,7 @@ class VehicleScene : public QOpenGLWidget {
     bool qaBadShader_ = false;
     int qaDepthFailure_ = 0;
     bool qaBadLink_ = false;
+    static int tunnelTurbineQa(const QString& directory);
     static int tunnelDepthQa(const QString& directory);
     static int tunnelPresentationQa(const QString& directory);
     static int tunnelHudQa(const QString& directory);
