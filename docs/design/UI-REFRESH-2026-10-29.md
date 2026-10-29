@@ -80,3 +80,7 @@ ctest --test-dir <build> -R '^desktop\.(card_ui_dpi150|ui_layout_dpi150)$' --out
 完整卡片原件较大，仓库保存带原件 SHA 的摘要，不将摘要冒充完整原始报告。结构与字段见 [manifest.json](ui-refresh-20261029/manifest.json)。最终安装包位于本机 `build/ui-refresh-20261029/package/`，`VERSION.txt` 指向代码提交 `e84de51`；不是新增的外部分发或公开科学认证。
 
 已人工查看并归档的 [概览](ui-refresh-20261029/overview-100.png)、[完整配置](ui-refresh-20261029/configuration-125.png)、[涡轮](ui-refresh-20261029/turbine-forward.png)、[双方案小窗口](ui-refresh-20261029/paired-760x640.png) 和 [教学大字](ui-refresh-20261029/studio-920x650-teaching.png) 均来自最终二进制。[首次集成的风洞总览](ui-refresh-20261029/wind-tunnel-overview-initial-integration.png) 明确单列较早二进制身份；不作为最终构建的重复验证。
+
+## 后续五轮复核修正
+
+用户追加的五轮工程复查见 [REV-078](../reviews/REV-078.md)。复查修复了浅色渲染错误提示对比度、大字模式固定文字区域截断，以及 CMake 重复解析完整 QA 报告导致的超时。旧教学 Widget 截图还存在本机 OpenGL 文字层合成缺失，因此该旧截图不再作为完整文字呈现的充分证据；新归档保留帧缓冲与实际原生窗口截图。上文历史测试结果和限制没有改写，最新代码、发布构建、RED/通过回执及未关闭项以 REV-078 为准；仍未经独立复核。

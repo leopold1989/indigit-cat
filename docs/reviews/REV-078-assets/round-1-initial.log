@@ -1,0 +1,37 @@
+[OUTPUT] 
+Internal ctest changing into directory: C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029
+
+[HANDLER_OUTPUT] 
+Test project C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029
+
+    Start 252: desktop.workbench
+1/6 Test #252: desktop.workbench ................   Passed    0.42 sec
+    Start 253: desktop.card_ui_cli
+2/6 Test #253: desktop.card_ui_cli ..............   Passed    0.04 sec
+    Start 254: desktop.card_ui
+3/6 Test #254: desktop.card_ui ..................***Timeout 180.02 sec
+-- Native cards QA evidence: C:/Users/leiwu/indigit-cat/build/ui-review-five-20261029/card-cards-ff457af0719a
+
+    Start 255: desktop.card_ui_fallback
+4/6 Test #255: desktop.card_ui_fallback .........   Passed    3.54 sec
+    Start 260: desktop.card_bridge
+5/6 Test #260: desktop.card_bridge ..............   Passed    0.14 sec
+    Start 278: desktop.workbench_native
+6/6 Test #278: desktop.workbench_native .........   Passed    3.65 sec
+
+83% tests passed, 1 tests failed out of 6
+
+Label Time Summary:
+native-qt      = 187.21 sec*proc (3 tests)
+qa-contract    =   0.04 sec*proc (1 test)
+qt-core        =   0.04 sec*proc (1 test)
+qt-widgets     =   0.56 sec*proc (2 tests)
+req052         = 183.56 sec*proc (2 tests)
+
+Total Test time (real) = 187.83 sec
+
+The following tests FAILED:
+	254 - desktop.card_ui (Timeout)                         native-qt req052
+[ERROR_MESSAGE] 
+Errors while running CTest
+
