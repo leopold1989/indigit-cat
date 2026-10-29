@@ -14,6 +14,8 @@ def environment() -> dict[str, str]:
 
 
 def arguments(role: str, directory: Path, base_url: str) -> list[str]:
+    from .current_routes import require_live_routes
+    require_live_routes()
     if role not in SLUGS or not directory.is_absolute():
         raise LabError('config_invalid', 'native launch role or directory invalid')
     if not re.fullmatch(r'http://127\.0\.0\.1:[0-9]{1,5}/[0-9a-f]{64}/v1', base_url):

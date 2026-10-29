@@ -19,7 +19,7 @@ from tools.mcp_lab.runtime_store import release
 from tools.mcp_lab.store import uid
 
 
-def probe(store, campaign_id: str, evidence: Path, mode: str, *, alias: str = "opencode-go/glm-5.3-flash", role: str = "A") -> dict:
+def probe(store, campaign_id: str, evidence: Path, mode: str, *, alias: str = "offline-fixture-A-disabled", role: str = "A") -> dict:
     cli, fixed = fixed_cli()
     lease = store.acquire('batch', campaign_id, uid(), uid())
     prompt = b'Offline diagnostic: return only {"ok":true}. Do not invoke tools.\n'

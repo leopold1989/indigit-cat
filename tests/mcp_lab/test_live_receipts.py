@@ -11,9 +11,17 @@ from tools.mcp_lab.model_routes import verify_route
 
 REQUEST = 'ocx-' + '3' * 32
 
+# Archived-only synthetic receipt metadata. These values are patched into the
+# pure validator for regression coverage; they never configure a live route.
+HISTORICAL_A = {'slug': 'opencode-go/glm-5.3-flash', 'family': 'GLM',
+    'provider': 'opencode-go', 'adapter': 'openai-chat', 'effort': 'high',
+    'effortContract': 'requested-and-effective', 'selectedModel': 'glm-5.3-flash',
+    'resolvedModels': ('glm-5.3-flash',)}
+TEST_ROUTES = {'A': HISTORICAL_A, 'B': CURRENT_ROUTES['B']}
+
 
 def row(role='A'):
-    route = CURRENT_ROUTES[role]
+    route = TEST_ROUTES[role]
     provider, model, slug = route['provider'], route['selectedModel'], route['slug']
     if route['effortContract'] == 'requested-and-effective':
         effort = {'requestedEffort': 'high', 'effectiveEffort': 'high',
@@ -36,10 +44,23 @@ def row(role='A'):
 
 
 def selected(role='A'):
-    return CURRENT_ROUTES[role]['selectedModel']
+    return TEST_ROUTES[role]['selectedModel']
 
 
 class LiveReceiptTests(unittest.TestCase):
+    def setUp(self):
+        # Exercise old immutable receipt parsing without restoring a live route.
+        from tools.mcp_lab import live_meter
+        for function, key in (('route_provider', 'provider'), ('route_slug', 'slug'),
+                              ('route_adapter', 'adapter'), ('effort_contract', 'effortContract'),
+                              ('route_effort', 'effort'), ('resolved_models', 'resolvedModels')):
+            original = getattr(live_meter, function)
+            mock = patch('tools.mcp_lab.live_meter.' + function,
+                         side_effect=lambda role, k=key, actual=original:
+                             HISTORICAL_A[k] if role == 'A' else actual(role))
+            mock.start()
+            self.addCleanup(mock.stop)
+
     def test_single_canonical_attempt_maps_exact_a_and_alias_b_without_claiming_provider_effort(self):
         for role in ROLES:
             result = validate(row(role), role=role, selected_model=selected(role))
@@ -169,3 +190,9 @@ class LiveReceiptTests(unittest.TestCase):
             path.write_bytes((canonical(row()) + b'\n') * 2 if mode == 'duplicate' else b'{' if mode == 'partial' else b'')
             with self.subTest(mode=mode), self.assertRaises(LabError):
                 witness.collect(REQUEST, lambda: None, seconds=0)
+
+
+class DisabledReceiptTests(unittest.TestCase):
+    def test_historical_a_cannot_be_admitted_as_current_route(self):
+        with self.assertRaisesRegex(LabError, 'disabled'):
+            validate(row('A'), role='A', selected_model=selected('A'))

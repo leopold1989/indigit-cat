@@ -1,6 +1,6 @@
 # 角色卡、模型与技能矩阵
 
-更新：2026-10-24。现行允许模型为 GPT（`gpt-6.1-sol`，生产链难题 `gpt-6-astra`）与 DeepSeek（`deepseek-v4-flash`）；`deepseek-v4-pro` 与 GLM 已停用。本文记录配置设计及第 6.3 节列明的实际验证范围；未执行的角色任务不视为通过。`parallel-implementer` 仅表示可并行处理互不重叠的文件范围，不改变两道独立复核。
+规则入口以 [MODEL_ROUTING](../MODEL_ROUTING.md) 为准；本表分工为 2026-10-24，2026-10-29 用户确认沿用且 GLM 在实验室也全面停用。允许模型为 GPT（`gpt-6.1-sol`，生产链难题 `gpt-6-astra`）与 DeepSeek（`deepseek-v4-flash`）；`deepseek-v4-pro` 与 GLM 已停用。本文记录配置设计及第 6.3 节列明的实际验证范围；未执行的角色任务不视为通过。`parallel-implementer` 仅表示可并行处理互不重叠的文件范围，不改变两道把关的家族边界；两关同族，不是彼此独立。
 
 ## 1. 设计原则
 

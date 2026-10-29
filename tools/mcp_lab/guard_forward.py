@@ -90,6 +90,9 @@ def validate_headers(headers: list[tuple[bytes, bytes]], *, require_auth: bool =
 
 def forward(target: Target, message: HttpMessage, check, *, observations, rejected_directory: Path | None = None,
             rejection: RejectionHandler | None = None) -> HttpMessage:
+    if not isinstance(target, OfflineTarget):
+        from .current_routes import require_live_routes
+        require_live_routes()
     headers = list(message.start.headers)
     validate_headers(headers)
     target.check()

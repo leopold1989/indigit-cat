@@ -27,7 +27,7 @@ def main():
     store, lease = Store(Path(spec['store'])), Lease(**spec['lease'])
     call = store.dispatch(spec['campaign'], lease, 1, 'A', 'wire-http', 'a' * 64, uid())
     slot = GuardSlot(store, lease, call)
-    data = {'model': 'opencode-go/glm-5.3-flash', 'instructions': 'sealed', 'input': [{'role': 'user',
+    data = {'model': 'deepseek/deepseek-v4-flash', 'instructions': 'sealed', 'input': [{'role': 'user',
         'content': [{'type': 'input_text', 'text': 'test'}]}], 'parallel_tool_calls': False,
         'stream': True, 'reasoning': {'effort': 'high'}, 'text': {'format': {'type': 'json_schema', 'schema': {}}}}
     binding = RequestBinding(data['model'], digest(canonical(data['input'])),

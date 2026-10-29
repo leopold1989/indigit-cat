@@ -40,6 +40,9 @@ def generation_environment() -> dict[str, str]:
 def exec_argv(cli: Path, model: str, directory: Path, schema: Path, response: Path,
               *, loopback_port: int) -> list[str]:
     """Diagnostic-only provider override; never used as a live provider route."""
+    from .current_routes import is_retired
+    if not isinstance(model, str) or not model.strip() or is_retired(model):
+        raise LabError('isolation_failed', 'missing or retired model rejected before diagnostic launch')
     if type(loopback_port) is not int or not 1 <= loopback_port <= 65535:
         raise LabError('config_invalid', 'invalid loopback port')
     if not directory.is_absolute() or schema.parent != directory or response.parent != directory:

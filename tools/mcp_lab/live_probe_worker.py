@@ -24,6 +24,8 @@ from .store import Lease, Store, uid
 
 
 def run(spec: JsonObject) -> None:
+    from .current_routes import require_live_routes
+    require_live_routes()
     store, lease = Store(Path(spec['store'])), Lease(**spec['lease'])
     role, probe_id = spec['role'], spec['probeId']
     evidence = Path(spec['output'])

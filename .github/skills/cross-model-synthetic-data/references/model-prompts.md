@@ -1,4 +1,6 @@
-# 各模型提示词（可直接复制）
+# 历史各模型提示词（暂停，不执行）
+
+> 2026-10-29：GLM 全面停用，A/B 工作流暂停；以下内容仅供历史追溯，不授权外部调用或自动选择替代。现行规则见 [MODEL_ROUTING](../../../../docs/MODEL_ROUTING.md)。
 
 运行时先冻结公共任务卡，再分发给 A/B；A/B 之间严格隔离。公共占位符：`{quantity}`、`{unit}`、`{context}`、`{availableRealData}`、`{constraints}`。
 

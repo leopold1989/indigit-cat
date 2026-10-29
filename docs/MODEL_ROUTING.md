@@ -1,8 +1,8 @@
 # Agent 模型路由与配置边界
 
-> 2026-10-29 审查发现任务记录与本页存在冲突；当前适用模型选择待用户确认。以下保留既有声明供追溯，不视为本次新授权。
+> 唯一现行规则入口。用户于 2026-10-29 14:37 UTC 确认：沿用 GPT-6.1 Sol 需求/设计/实现、DeepSeek V4 Flash 复核、Astra 仅生产链难题；GLM 全面停用，包含代理和 MCP 实验室。既有 DeepSeek V4 Pro 停用不变。此决定不授权自动启动、外部调用、费用或数据传输。
 
-更新：2026-10-24，允许模型为 `gpt-6.1-sol`（实现与设计链）、`deepseek/deepseek-v4-flash`（复核与证据链）和 `gpt-6-astra`（仅生产链难题升级），均 `high` effort；`deepseek-v4-pro` 与 GLM 家族按用户决定停用。角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
+2026-10-24 已有角色分工，经 2026-10-29 用户确认继续沿用：允许模型为 `gpt-6.1-sol`（实现与设计链）、`deepseek/deepseek-v4-flash`（复核与证据链）和 `gpt-6-astra`（仅生产链难题升级）；生产与复核为 `high`，只读定位及构建为 `low`；`deepseek-v4-pro` 与 GLM 家族按用户决定停用。角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
 
 ## 1. 仓库声明的配置
 
@@ -44,7 +44,7 @@
 - 并行实现不是角色替换：`parallel-implementer` 只处理登记过的独立文件范围；物理/数值核心仍由 `cpp-implementer`（GPT-6.1 Sol high，难题可升级 `gpt-6-astra`）负责。每个并行实例都必须声明 worktree、分支和互不重叠的写入范围。
 - `parallel-implementer` 当前是派发标签，不是已注册的仓库原生 `agent_type`。在 Codex 中使用可用的 worker 角色并显式传 `model=gpt-6.1-sol`、`reasoning_effort=high`（难题用 `gpt-6-astra`）；宿主拒绝该组合时记录实际错误，不静默改回已停用的 GLM 或 `deepseek-v4-pro`。
 - 定位/命令用 low；资料研究、需求/设计/实现/复核/证据一律 high；委派只用目标模型支持的 low/medium/high，不传 xhigh/max。DeepSeek V4 Flash 只支持 low/high；GPT 角色按 profile 使用 high。
-- 默认使用 profile 模型，不静默替换。模型不可用或 effort 被拒绝时，记录实际错误；有意换模须有当前入口的可用性/兼容性证据，显式传 `model` 和兼容 effort，并保持家族独立性。
+- 模型不可用或 effort 被拒绝时停止该调用并记录错误；不得自动更换模型、服务或 fallback。任何替代须有适用的用户授权及当前入口兼容性证据，再显式选择并保持复核家族边界。
 - 切换模型时同时核对 effort；旧日志支持列表不能保证当前入口兼容。显式兼容值仍被运行时覆盖时保留证据，不重复重试同一失败组合，也不省略 effort。
 - 核对代理发现、实际 selected/configured 模型、effort 和权限；仅查看 Markdown 或选择 persona 不足以证明派发生效。
 
@@ -54,9 +54,9 @@
 
 现行设计/实现为 GPT 家族（`gpt-6.1-sol`，生产链难题可升级 `gpt-6-astra`），把关 1 与把关 2 均为 DeepSeek 家族。两道把关均与设计者和实现者不同家族，但把关 1 与把关 2 彼此同族；评审记录必须写明“两关同族”，不得宣称两关彼此独立。实际模型身份与输入证据决定独立性，角色名或 provider 前缀不能替代核查。
 
-`deepseek-v4-pro` 与 GLM 家族已按用户决定停用，禁止派发、路由或静默回退。`gpt-6-astra` 属 GPT 家族，只用于生产链难题，不得用于把关 1/2，否则会把复核拉回设计/实现家族。第三审计模型保持 `disabled / reserved`。在引入第三家族前，两道最终结论无法做到三家族互不相关，保持“未经独立复核”，不得报告为科学完成。模型共识、路由冒烟和 CTest 均不等于科学验收；对外精度表述仍须适用证据卡。
+`deepseek-v4-pro` 和 GLM 家族停用；GLM 禁止用于代理派发、MCP 实验室、显式请求和回退。实验室 A 无获准替代，故 live A/B 停用并拒绝，不能用其他模型自动填补。DeepSeek Flash B 保留配置身份，不证明可用或自动授权调用；requested/effective 及实际返回别名必须按实记录。`gpt-6-astra` 属 GPT 家族，只用于生产链难题，不得用于把关 1/2，否则会把复核拉回设计/实现家族。第三审计模型保持 `disabled / reserved`。在引入第三家族前，两道最终结论无法做到三家族互不相关，保持“未经独立复核”，不得报告为科学完成。模型共识、路由冒烟和 CTest 均不等于科学验收；对外精度表述仍须适用证据卡。
 
-`vehicle-lead` 写的战略、AGENTS、角色流程及本文件由用户审核，不以编排者自检批准。此次整理不构成新的模型路由批准。
+`vehicle-lead` 写的战略、AGENTS、角色流程及本文件由用户审核，不以编排者自检批准。2026-10-29 的用户确认只确定本页分工和 GLM 停用范围，不改变科学验收或授予外部调用。
 
 ## 5. 启动入口与使用前核对
 
@@ -111,7 +111,9 @@ Codex 使用项目 `.codex/agents/*.toml` 和本机 `~/.codex/agents/*.toml`，C
 
 当前 9 个 Codex 角色保留中文描述和指令，内部 `name` 与 `nickname_candidates` 使用 ASCII。此版本会拒绝中文昵称并忽略整张卡。配置文件不等于左侧常驻卡片；派发与验证记录见 [角色矩阵](agents/ROLE_MODEL_MATRIX.md)。
 
-## OMO 路由同步（2026-10-24）
+## OMO 路由同步记录（2026-10-24，历史）
+
+以下仅记录当时配置，不授权修改用户级配置、改变当前会话模型或自动执行派发；现行规则以本页顶部为准。
 
 用户要求增加 GPT 生产工作量。主会话默认 gpt-6.1-sol / high；plan、metis、三个 worker、default、qa-executor 及项目生产角色使用 gpt-6.1-sol / high。explorer、code-explorer、build-runner 使用 deepseek/deepseek-v4-flash / low；librarian、momus、代码/视觉/最终复核及证据角色使用 deepseek/deepseek-v4-flash / high。QA 场景设计与实现由 GPT 负责，按既定命令执行构建仍由 Flash low 负责。
 

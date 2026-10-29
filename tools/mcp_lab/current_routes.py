@@ -1,19 +1,21 @@
-"""Single source of truth for the currently approved model routes.
+"""Code mirror of docs/MODEL_ROUTING.md; no automatic authorization.
 
 By user decision (2026-10-24) the allowed agent models are ``gpt-6.1-sol``,
 ``gpt-6-astra`` (production hard problems only) and
 ``deepseek/deepseek-v4-flash``.  ``deepseek-v4-pro`` and the GLM family are
-retired for agent dispatch.  Every module that pins a model slug, family,
+retired for all agent and lab live dispatch.  Every module that pins a model slug, family,
 provider, adapter, reasoning effort or identity expectation reads it from
 here so a stale reference cannot survive in one corner of the lab.
 
-``CURRENT_ROUTES`` describes the optional lab's two live campaign roles, whose
-provider/adapter/effort contracts were verified against its own gateway; it is
-not the agent dispatch table.  ``ROLE_PROFILES`` describes the repository
+``CURRENT_ROUTES`` describes the optional lab's roles. A is disabled; B retains
+its historical provider/adapter/effort contract. It is not the agent dispatch table.  ``ROLE_PROFILES`` describes the repository
 agent routing table that the Codex TOML cards, the Copilot CLI profiles and
 the routing documents all mirror.
 """
 
+import re
+
+from .errors import LabError
 from .json_types import JsonObject
 
 EFFORT = 'high'
@@ -26,21 +28,10 @@ RETIRED_SLUGS = ('gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol',
                  'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'deepseek/deepseek-v4-pro',
                  'deepseek/deepseek-reasoner', 'deepseek/deepseek-v4-flash-vision-exp')
 
-#: Optional lab campaign routes.  These stay pinned to the gateway contracts
-#: verified for the lab; they are not the agent dispatch table below.
+#: Lab route A is disabled; B is retained for historical identity only.
+#: The whole live A/B lab is disabled until an authorized replacement exists.
 CURRENT_ROUTES: JsonObject = {
-    'A': {
-        'slug': 'opencode-go/glm-5.3-flash',
-        'family': 'GLM',
-        'provider': 'opencode-go',
-        'adapter': 'openai-chat',
-        'effort': EFFORT,
-        # The gateway normalizes the requested effort and reports it on the
-        # wire, so a missing effective or wire effort is a real failure.
-        'effortContract': 'requested-and-effective',
-        'selectedModel': 'glm-5.3-flash',
-        'resolvedModels': ('glm-5.3-flash',),
-    },
+    'A': {'slug': None, 'family': None, 'disabled': True},
     'B': {
         'slug': 'deepseek/deepseek-v4-flash',
         'family': 'DeepSeek',
@@ -79,7 +70,11 @@ ROLE_PROFILES: JsonObject = {
 def route(role: str) -> JsonObject:
     if role not in CURRENT_ROUTES:
         raise KeyError(role)
-    return CURRENT_ROUTES[role]
+    entry = CURRENT_ROUTES[role]
+    if (entry.get('disabled') or not isinstance(entry.get('slug'), str) or
+            not entry['slug'].strip() or is_retired(entry['slug'])):
+        raise LabError('isolation_failed', 'lab route disabled, missing or retired; no replacement authorized')
+    return entry
 
 
 def slug(role: str) -> str:
@@ -115,12 +110,25 @@ def resolved_models(role: str) -> tuple[str, ...]:
 
 
 def families() -> dict[str, str]:
-    return {role: CURRENT_ROUTES[role]['family'] for role in ROLES}
+    return {role: route(role)['family'] for role in ROLES}
 
 
 def slugs() -> dict[str, str]:
-    return {role: CURRENT_ROUTES[role]['slug'] for role in ROLES}
+    return {role: route(role)['slug'] for role in ROLES}
 
 
 def is_retired(value: str) -> bool:
-    return value in RETIRED_SLUGS
+    if not isinstance(value, str):
+        return False
+    normalized = value.lower()
+    return (normalized in RETIRED_SLUGS or
+            bool(re.search(r'(?:^|[/_-])glm', normalized)) or
+            bool(re.search(r'(?:^|[/_-])deepseek-v4-pro(?:[-_.0-9]|$)', normalized)))
+
+
+def require_live_routes() -> None:
+    if any(CURRENT_ROUTES[role].get('disabled') for role in ROLES):
+        raise LabError('isolation_failed', 'live A/B lab disabled: GLM retired, no replacement authorized; zero external dispatch')
+    if any(not isinstance(CURRENT_ROUTES[role].get('slug'), str) or
+           not CURRENT_ROUTES[role]['slug'].strip() or is_retired(CURRENT_ROUTES[role]['slug']) for role in ROLES):
+        raise LabError('isolation_failed', 'missing or retired live model rejected; zero external dispatch')

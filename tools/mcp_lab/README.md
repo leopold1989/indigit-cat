@@ -6,24 +6,12 @@
 heartbeat 属后续 G004/G005，未实现或 not_run。软件测试不构成科学验收。
 REV-035 复核的是固定 parent snapshot；本轮 CLI/回执增量仍需父线程 delta 复核。
 
-## 现行模型路由（2026-10-24）
+## 路由状态（2026-10-29）
 
-Agent 派发路由：生产链 `gpt-6.1-sol`，生产链难题 `gpt-6-astra` high，复核与证据链
-`deepseek/deepseek-v4-flash`；`deepseek-v4-pro` 与 GLM 已停用，禁止派发、路由或静默回退。
-Codex TOML、Copilot profiles 与路由文档均镜像 `tools/mcp_lab/current_routes.py` 的
-`ROLE_PROFILES`。
+现行规则以 [MODEL_ROUTING](../../docs/MODEL_ROUTING.md) 为准。用户确认 GLM 在代理和实验室全面停用；A 无获准替代，live A/B 必须拒绝，不能自动回退或启动外部调用。B 的 DeepSeek Flash 配置保留，不保证服务可用；requested 与 effective 以及实际返回别名分开记录。
 
-可选实验室活动链路与 agent 派发分开，仍固定为网关已核实的 A/B 两条：
+旧 2026-10-24 A=GLM、B=DeepSeek 网关合同仅供历史证据回溯；历史回执不改写。离线 fixture 不产生真实模型路由或 live 回执；campaign-1 的历史 A 家族标签仅用于旧 schema 兼容，不是获准模型。
 
-| 角色 | 模型 | provider | adapter | effort | effort 合同 |
-|---|---|---|---|---|---|
-| A | `opencode-go/glm-5.3-flash` | `opencode-go` | `openai-chat` | high | requested-and-effective |
-| B | `deepseek/deepseek-v4-flash` | `deepseek` | `openai-responses` | high | requested-only |
-
-- 活动链路的 provider/adapter/effort 合同绑定本机网关回执；改用 GPT 需先重新核实网关路由，不能只改 slug。
-- 第三审计模型保持 `disabled / reserved`，不参与现行 A/B 链路。
-- 首跳兼容接口的 `openai` provider 与最终模型 provider 是两件事：回执里分别记 `firstHopProviderId` 与
-  `roleProvider`，不得用首跳 `openai` 冒充模型真实 provider。
 - fixture 与 live 证据严格分列：fixture 不生成 live `RouteReceipt`，不写 `tokens=0`，不预留供应商费用。
 - 科学状态保持 `unvalidated`；模型一致、CTest 与 fixture/live 成功都不等于科学验收。
 

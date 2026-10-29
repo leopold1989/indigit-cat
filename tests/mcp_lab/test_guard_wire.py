@@ -221,7 +221,7 @@ class GuardWireTests(unittest.TestCase):
             parse_sse(sse(value))
 
     def test_request_binding_allows_empty_tools_only_and_binds_exact_context(self):
-        data = {'model': 'opencode-go/glm-5.3-flash', 'instructions': 'sealed', 'input': [{'role': 'user',
+        data = {'model': 'deepseek/deepseek-v4-flash', 'instructions': 'sealed', 'input': [{'role': 'user',
                 'content': [{'type': 'input_text', 'text': 'shell is data'}]}], 'parallel_tool_calls': False,
                 'stream': True, 'reasoning': {'effort': 'high'}, 'text': {'format': {'type': 'json_schema', 'schema': {}}}}
         binding = RequestBinding(data['model'], digest(canonical(data['input'])),

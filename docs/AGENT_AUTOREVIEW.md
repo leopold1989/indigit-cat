@@ -1,5 +1,7 @@
 # 让"另一个模型"自动复核（AGENT_AUTOREVIEW）
 
+> 本文保留历史设计与命令示例；GLM 已全面停用，旧命令不得执行。现行路由和拒绝处理以 [MODEL_ROUTING](MODEL_ROUTING.md) 为准；不自动触发外部调用或回退。
+
 > 文档类型：可复制的审查提示与自动化落地建议。仓库当前没有 `.github/prompts/review.prompt.md`；下文 `/review` 是配置该模板后的用法，不是已安装命令。本轮未新建自动化，角色和独立性以 [AGENTS](../AGENTS.md) 为准。
 
 目标：任务执行结束后，**自动/半自动**地用**不同模型家族**的 reviewer 复核改动，而不是让实现者自检。
@@ -56,7 +58,7 @@ description: 对当前改动做独立跨模型复核
 
 ```powershell
 # run-task.ps1 —— 全自动 maker-checker
-copilot --agent cpp-implementer --model glm-5.3-flash --reasoning-effort high -p $Task
+# 历史示例（已停用，不执行）：copilot --agent cpp-implementer --model glm-5.3-flash --reasoning-effort high -p $Task
 $diff = git --no-pager diff
 copilot --agent simulation-reviewer --model deepseek-v4-flash --reasoning-effort high -p "复核以下改动：`n$diff" > review.md
 # 若 review.md 含高置信问题，则阻断合并 / 重新进入实现

@@ -18,6 +18,8 @@ from .store import Lease, Store
 
 def execute(store: Store, lease: Lease, context: Document, quota: int, folder: Path,
             prompt: bytes, *, intent_id: str, tick: Callable[[], None], preflight: str | None = None):
+    from .current_routes import require_live_routes
+    require_live_routes()
     data = context.data()
     ledger_stage = ('preflight/' + preflight + '/' if preflight else '') + data['stage']
     if sha256(store.path.parent / 'candidate.json') != Candidate.capture().digest:

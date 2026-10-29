@@ -51,7 +51,10 @@ class ProbeBinding:
 
 
 def parsed_request(raw: bytes, model: str) -> JsonObject:
+    from .current_routes import is_retired
     data = strict(raw)
+    if is_retired(model) or is_retired(data.get('model')):
+        raise LabError('isolation_failed', 'retired model rejected before forwarding')
     schema = obj({'model': {'const': model}, 'instructions': {'type': 'string'},
         'input': {'type': 'array', 'minItems': 1, 'items': obj({'id': {'type': 'string', 'pattern': '^msg_[0-9a-f-]+$'},
             'type': {'const': 'message'}, 'role': {'enum': ['developer', 'user', 'system']},

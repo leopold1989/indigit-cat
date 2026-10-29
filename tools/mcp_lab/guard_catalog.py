@@ -88,6 +88,8 @@ def derive(directory: Path, context, *, launch_config_hash: str) -> CatalogPolic
     Only the currently registered live catalog may be derived.  Archived
     catalogs are readable evidence, never a live source.
     """
+    from .current_routes import require_live_routes
+    require_live_routes()
     campaign, call, role, stage = (context[k] for k in ('campaign', 'call', 'role', 'stage'))
     if role not in SLUGS or stage not in {'propose', 'challenge', 'assessment'}:
         raise LabError('isolation_failed', 'unregistered catalog role or stage')

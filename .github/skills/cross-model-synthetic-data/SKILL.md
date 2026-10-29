@@ -1,14 +1,15 @@
 ---
 name: cross-model-synthetic-data
-description: |-
-  Use when the user asks to generate simulated or missing vehicle data by running independent estimator models (currently opencode-go/glm-5.3-flash as A and deepseek/deepseek-v4-flash as B) plus a reserved third adversarial cross-checker. Produces clearly-labelled assumed/estimated values with ranges and sensitivity. Never promotes generated data to measured/official_spec, never uses it for scientific acceptance, keeps missing values as 缺失, and marks the aggregate step 未经独立复核 while the third audit model stays disabled.
-  中文：用于用户要求用多个模型（现行 A=glm-5.3-flash、B=deepseek-v4-flash，第三审计模型预留禁用）交叉生成或估计车辆仿真缺失数据。两个模型各自独立估计，第三审计模型启用后再做分歧分析与区间聚合；结果只能标 assumed/estimated 并带区间，绝不升级为 measured/official_spec，绝不用于科学验收，缺失仍写缺失，聚合结论在 GPT 复核前标“未经独立复核”。触发词：多模型生成、交叉生成、模拟数据、假设数据、缺失数据估计、多模型、合成数据。
+description: >-
+  Guidance for clearly labelled assumed or estimated vehicle data and uncertainty. GLM is retired; the former two-model execution workflow is disabled until an authorized replacement is defined.
 metadata:
   unit-system: SI
-  status: active
+  status: historical-workflow-disabled
 ---
 
 # Cross-Model Synthetic Data（多模型交叉模拟数据）
+
+> 2026-10-29：GLM 全面停用，旧 A/B 执行流程暂停；不得派发 GLM，也不得自动选择替代模型。现行规则见 [MODEL_ROUTING](../../../docs/MODEL_ROUTING.md)。以下仅为方法与历史证据，不授权外部调用。
 
 Purpose: 为拿不到真实数据的量生成「有来源等级 + 有区间」的模拟估计，供显示、教学、开发、鲁棒性测试和降阶模型先验使用；**不生成科学验收证据**。本 skill 只规定协议，不产生任何数值本身。
 
@@ -26,17 +27,11 @@ Purpose: 为拿不到真实数据的量生成「有来源等级 + 有区间」�
 - 来源等级与验证状态分开记录；任何操作都不升级来源等级。
 - 引用本 skill 时必须同时遵守 `parameter-calibration` 和 `uncertainty-propagation` skill。
 
-## 3. 模型分工（现行）
+## 3. 历史模型分工与当前状态
 
-| 角色 | 模型 | 状态 | 交付物 |
-|---|---|---|---|
-| 独立估计者 A | `opencode-go/glm-5.3-flash`（high） | 启用 | 方法 A、中心值、区间、依据 |
-| 独立估计者 B | `deepseek/deepseek-v4-flash`（high） | 启用 | 方法 B、中心值、区间、依据 |
-| 对抗复核 + 区间聚合（C） | 第三审计模型 | **预留 / 禁用** | 启用后输出：一致性判定、分歧根因、最终卡 |
+2026-10-24 的 A 为 GLM、B 为 DeepSeek Flash，第三审计模型预留；这只是历史配置。2026-10-29 用户决定 GLM 全面停用，A 无获准替代，整个 A/B 运行流程暂停。历史输出保留且不得升级为科学验收；当前规则以 MODEL_ROUTING 为准。
 
-GPT 家族当前额度不可用，`deepseek-v4-pro` 已按用户决定停用：两者禁止派发、路由或静默回退。第三审计模型在启用前不得派发；此期间 A/B 的输出只能作为“未经独立复核”的双模型估计使用，聚合区间写为两模型并集并显式标注“未做第三方对抗复核”。
-
-## 4. 流程
+## 4. 历史流程（暂停，不执行）
 
 1. 冻结要估的量：名称、SI 单位、口径、适用工况、能否取得真实参考（先登记已有 `official_spec`/`measured`）。
 2. A、B 各自独立估计，互不见对方结果，也不见 C 的结论。
@@ -48,6 +43,6 @@ GPT 家族当前额度不可用，`deepseek-v4-pro` 已按用户决定停用：�
 
 每张卡必填：`quantity, unit, provenanceClass(assumed|estimated), methodA, methodB, center, range[lo,hi], crossModelAgreement(high|medium|low|disagree), sensitivity, purpose(display|dev|prior|robustness only), sourceBasis, date, notFor(validation)`。第三审计模型未启用时，`crossModelAgreement` 最高只能填 `low`，并在卡上写明“未经独立复核 / 待 GPT 复核”。
 
-## 6. 可直接复制的各模型提示词
+## 6. 历史模型提示词（暂停，不执行）
 
-见 [references/model-prompts.md](references/model-prompts.md)。运行时 A/B 必须隔离，只有 C 能同时看到 A/B 结果。
+见 [references/model-prompts.md](references/model-prompts.md)。历史 A/B 提示词仅供追溯，不得派发 GLM 或擅自选择替代。

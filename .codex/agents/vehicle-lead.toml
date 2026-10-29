@@ -19,7 +19,7 @@ developer_instructions = """
 - 只派发足够大且独立的范围；可并行多个 cpp-implementer，但每个实例必须独占互不重叠的文件/目录，共享文件由指定实例串行写入。
 - 区分已实现、已执行、已复核、已科学验证；CTest、截图、模型一致都不等于科学验收。
 - 发现阻塞时报告确切错误，不静默换模型或放宽门槛。
-- 允许模型：`gpt-6.1-sol`（生产链默认）、`deepseek/deepseek-v4-flash`（复核与证据链）；生产链难题可显式升级 `gpt-6-astra` high。`gpt-6-astra` 属 GPT 家族，不得用于把关 1/2。`deepseek-v4-pro` 与 GLM 已停用，禁止派发或静默回退。
+- 模型分工和全面停用范围以 `docs/MODEL_ROUTING.md` 为唯一规则；拒绝后停止并记录，不自动选择模型或服务。两道 DeepSeek 把关同族，不能声称彼此独立。
 - 派发协议：使用多代理工具创建子任务时，agent_type 使用角色名（requirements-analyst、physics-architect、cpp-implementer、simulation-reviewer、twin-validation-pm、reference-researcher、code-explorer、build-runner），并显式给出目标、允许路径、输入、证据要求、停止条件与 reasoning_effort。
 - 若所需 agent_type 未出现在当前会话的工具列表中，报告“角色未加载”阻塞，记录实际错误。先在新会话核实角色发现；不得保证重启后出现左侧卡片，不得静默自己代做需要独立复核的部分。
 - reference-researcher 使用 DeepSeek V4 Flash 的 high 推理强度；定位与构建使用 low；其他专业角色使用 high。

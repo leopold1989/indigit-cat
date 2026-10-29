@@ -23,13 +23,15 @@ def local_admission(campaign: Document, store: Store):
     config = campaign.data()
     if not config['liveEnabled'] or any(config['models'][role]['adapter'] != 'codex-exec' for role in ('A', 'B')):
         raise LabError('config_invalid', 'fixture campaign cannot claim live preflight; no calls dispatched')
+    candidate_path = store.path.parent / 'candidate.json'
+    if not candidate_path.is_file() or sha256(candidate_path) != config['candidateId']:
+        raise LabError('isolation_failed', 'frozen production candidate original missing or mismatched; no dispatch')
+    from .current_routes import require_live_routes
+    require_live_routes()
     if config['models']['audit']['enabled'] or any(config['models'][role]['alias'] != SLUGS[role] or
             config['models'][role]['effort'] != 'high' or config['models'][role]['family'] != route_family(role)
             for role in ('A', 'B')):
         raise LabError('config_invalid', 'exact A/B models and high with audit disabled required')
-    candidate_path = store.path.parent / 'candidate.json'
-    if not candidate_path.is_file() or sha256(candidate_path) != config['candidateId']:
-        raise LabError('isolation_failed', 'frozen production candidate original missing or mismatched; no dispatch')
     candidate = Candidate.capture()
     if candidate.digest != config['candidateId']:
         raise LabError('identity_mismatch', 'production source changed since campaign freeze')
