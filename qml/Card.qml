@@ -29,7 +29,7 @@ Item {
         onClicked: card.expanded = !card.expanded
         background: Rectangle { color: "transparent"; radius: 10; border.color: header.activeFocus ? uiTheme.focus : "transparent"; border.width: 2 }
         contentItem: Item {
-            Text { anchors.left: parent.left; anchors.leftMargin: 16; anchors.right: captionLabel.left; anchors.rightMargin: 12; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: card.title; color: uiTheme.text; font.pointSize: uiTheme.headingPointSize; font.weight: Font.DemiBold }
+            Text { anchors.left: parent.left; anchors.leftMargin: 16; anchors.right: captionLabel.left; anchors.rightMargin: 12; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: card.title; color: uiTheme.text; font.pointSize: uiTheme.headingPointSize; font.weight: Font.Bold }
             Text {
                 anchors.right: arrow.left; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                 id: captionLabel; text: card.caption; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize

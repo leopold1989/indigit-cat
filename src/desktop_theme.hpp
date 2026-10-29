@@ -160,6 +160,7 @@ QPushButton:focus, QComboBox:focus, QDoubleSpinBox:focus, QTextEdit:focus, QLine
 QCheckBox:focus, QTabBar::tab:focus { border: 1px solid @focus@; }
 QTabWidget::pane { border: 0; padding-top: 8px; }
 QTabBar::tab { background: @panelBackground@; color: @tabText@; padding: 10px 13px; border-bottom: 2px solid @border@; }
+QTabWidget#pairedTabs QTabBar::tab { padding: 6px 13px; }
 QTabBar::tab:selected { color: @accent@; background: @selectedTab@; border-bottom-color: @accent@; }
 QTabBar::tab:hover { background: @tabHover@; }
 QTabBar::tab:disabled { color: @disabledInputText@; border-bottom-color: @disabledTabBorder@; }

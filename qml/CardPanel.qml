@@ -38,7 +38,7 @@ Rectangle {
         x: 12; y: 12; width: parent.width - 24; spacing: 8
         RowLayout {
             width: parent.width
-            Text { Layout.fillWidth: true; text: "实验概览"; color: uiTheme.text; font.pointSize: uiTheme.headingPointSize; font.weight: Font.DemiBold }
+            Text { Layout.fillWidth: true; text: "实验概览"; color: uiTheme.text; font.pointSize: uiTheme.headingPointSize; font.weight: Font.Bold }
             ActionButton { objectName: "panelClassic"; text: "完整配置"; helpText: "打开工作台配置页；视图、结果、证据与 CFD 使用上方导航"; motionEnabled: panel.motionEnabled; onClicked: panel.bridge.showClassic() }
         }
         Text { width: parent.width; text: "未标定原型 · 显示不代表科学验收"; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap }
@@ -64,7 +64,7 @@ Rectangle {
                 Column {
                     width: parent.width; spacing: 2
                     Text { text: "当前速度 / km/h"; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize }
-                    Text { width: parent.width; text: panel.numericText(panel.ui.speedKmh, 1, ""); color: uiTheme.text; font.pointSize: uiTheme.metricPointSize; font.weight: Font.DemiBold }
+                    Text { width: parent.width; text: panel.numericText(panel.ui.speedKmh, 1, ""); color: uiTheme.text; font.pointSize: uiTheme.metricPointSize; font.weight: Font.Bold }
                 }
                 RowLayout {
                     width: parent.width; spacing: 16

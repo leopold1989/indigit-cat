@@ -414,7 +414,7 @@ struct PairedWindow::Impl {
         outer->setSpacing(3);
         auto* content = new QWidget;
         auto* layout = new QVBoxLayout(content);
-        layout->setContentsMargins(4, 4, 4, 4);
+        layout->setContentsMargins(4, 0, 4, 0);
         layout->setSpacing(3);
         auto* title = new QLabel(QStringLiteral("双车对比  /  并排实验台"));
         title->setObjectName("pairTitle");
@@ -482,7 +482,7 @@ struct PairedWindow::Impl {
             group->setProperty("comparisonSide", side ? "A" : "B");
             auto* v = new QVBoxLayout(group);
             v->setContentsMargins(4, 6, 4, 4);
-            v->setSpacing(4);
+            v->setSpacing(2);
             auto* settingsGroup = new QGroupBox(side ? QStringLiteral("A · 假设阻力与显示外壳") : QStringLiteral("B · 假设阻力与显示外壳"));
             auto* configuration = new QVBoxLayout(settingsGroup);
             settingsLayout->addWidget(settingsGroup);
@@ -745,6 +745,10 @@ void PairedWindow::smoke(const QString& directory) {
                         }
                         for (auto* scene : {p.a, p.b}) {
                             const QRect bounds(scene->mapTo(this, QPoint{}), scene->size());
+                            qInfo("paired layout window=%dx%d scene=%d,%d %dx%d visible=%dx%d contained=%d",
+                                  width(), height(), bounds.x(), bounds.y(), scene->width(), scene->height(),
+                                  scene->visibleRegion().boundingRect().width(), scene->visibleRegion().boundingRect().height(),
+                                  rect().contains(bounds));
                             check(rect().contains(bounds) && scene->visibleRegion().boundingRect().size() == scene->size() &&
                                       scene->height() >= height() * .4,
                                   "paired viewport clipped or squeezed outside the first screen");

@@ -24,7 +24,7 @@ Button {
         id: label
         text: control.text
         font.pointSize: uiTheme.bodyPointSize
-        font.weight: control.primary ? Font.DemiBold : Font.Normal
+        font.weight: control.primary ? Font.Bold : Font.Normal
         color: !control.enabled ? uiTheme.disabledText : control.primary ? uiTheme.accentText : uiTheme.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

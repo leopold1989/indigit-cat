@@ -8,6 +8,7 @@
 #include "paired_window.hpp"
 #include "vehicle/road.hpp"
 #include "baseline_params.hpp"
+#include "desktop_font.hpp"
 #include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
 #include "cfd_job_client.hpp"
@@ -1615,7 +1616,7 @@ class MainWindow : public QMainWindow {
         cameraButton(QStringLiteral("俯视"), "cameraTop", QStringLiteral("高位俯视 · 视口快捷键 3"), [this] { scene_->setInspectionView(2); });
         cameraButton(QStringLiteral("侧视"), "cameraSide", QStringLiteral("侧视 · 视口快捷键 4"), [this] { scene_->setInspectionView(3); });
         cameraButton(QStringLiteral("近车"), "cameraNear", QStringLiteral("近车检查 · 停止自动环绕"), [this] { auto c=scene_->cameraState();c.distanceM=5.9;scene_->setCameraState(c, true); });
-        cameraButton(QStringLiteral("全景"), "cameraOverview", QStringLiteral("全风洞与下游尾迹 · 停止自动环绕"), [this] { scene_->setCameraState({-38, 22, 14.8}, true); });
+        cameraButton(QStringLiteral("风洞总览"), "cameraOverview", QStringLiteral("查看入口涡轮、整车与尾迹 · 展示示意，非 CFD · 停止自动环绕"), [this] { scene_->setCameraState({-38, 18, 18}, true); });
         cameraButton(QStringLiteral("复位"), "cameraReset", QStringLiteral("相机复位 · R / Home；不重置实验"), [this] { scene_->setInspectionView(0); });
         cameraButton(QStringLiteral("帮助"), "cameraHelp", QStringLiteral("显示 / 隐藏视口快捷键帮助"), [this] { scene_->showCameraHelp=!scene_->showCameraHelp;scene_->update(); });
         auto* displayDetails = new QPushButton(QStringLiteral("显示详情"));
@@ -1985,6 +1986,9 @@ class MainWindow : public QMainWindow {
                 const auto path = QDir(directory).filePath(name + ".png");
                 check(grab().save(path), "capture " + name);
                 captures.append(path);
+                // Let the native compositor present the Qt/Quick frame before
+                // reading screen pixels; QWidget::grab alone is synchronous.
+                QTest::qWait(60);
                 const auto nativePath = QDir(directory).filePath(name + ".native.png");
                 check(screen()->grabWindow(winId()).save(nativePath), "native capture " + name);
                 captures.append(nativePath);
@@ -2335,6 +2339,13 @@ class MainWindow : public QMainWindow {
                             QTest::qWait(60);
                             check(sidePanel_->isVisible() && sidePanel_->currentIndex() == page && panelNavigation_->currentIndex() == page + 1, "workbench page shortcut " + QString::number(page));
                             capture("workbench-" + QString::number(page));
+                            auto* area = qobject_cast<QScrollArea*>(sidePanel_->widget(page));
+                            qInfo("workbench page=%d width=%d viewport=%d content=%d minimum=%d horizontal=%d visible=%d",
+                                  page, sidePanel_->width(), area->viewport()->width(), area->widget()->width(),
+                                  area->widget()->minimumSizeHint().width(), area->horizontalScrollBar()->maximum(),
+                                  area->horizontalScrollBar()->isVisible());
+                            check(area->horizontalScrollBar()->maximum() == area->horizontalScrollBar()->minimum(),
+                                  "functional page has no horizontal overflow " + QString::number(page));
                             QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
                             check(cardQuick_->isVisible(), "navigation returns to overview");
                             check(panelNavigation_->rect().contains(panelNavigation_->tabRect(page + 1)), "functional navigation target fits");
@@ -4079,6 +4090,8 @@ class MainWindow : public QMainWindow {
                     if (button) {
                         button->click();
                         settle();
+                        if (name == QStringLiteral("cameraOverview"))
+                            cameraControls = cameraControls && scene_->cameraState() == VehicleScene::CameraState{-38, 18, 18};
                         if (!grab().save(QDir(directory).filePath(name + ".png")))
                             throw std::runtime_error("Camera control screenshot failed");
                     }
@@ -5519,9 +5532,13 @@ int main(int argc, char** argv) {
     palette.setColor(QPalette::Highlight, vehicle::desktop::tokens::accent.color());
     palette.setColor(QPalette::HighlightedText, vehicle::desktop::tokens::accentText.color());
     app.setPalette(palette);
-    QFont uiFont(QStringLiteral("Microsoft YaHei UI"));
-    uiFont.setPointSizeF(vehicle::desktop::tokens::bodyPointSize);
-    app.setFont(uiFont);
+    const auto uiFont = vehicle::desktop::loadApplicationFont();
+    if (!uiFont) {
+        qCritical("%s", qPrintable(uiFont.error));
+        QMessageBox::critical(nullptr, QStringLiteral("界面字体加载失败"), uiFont.error);
+        return 1;
+    }
+    app.setFont(uiFont.font);
     app.setStyleSheet(vehicle::desktop::theme());
     const int studioQa = app.arguments().indexOf("--model-studio-qa-dir");
     if (studioQa >= 0) {

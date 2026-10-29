@@ -2211,21 +2211,22 @@ void VehicleScene::drawSmokeLegend(QPainter& painter) const {
     const int margin = ui::hudMargin;
     const int pressureLegendHeight = painter.fontMetrics().lineSpacing() * 4 + 40;
     QFont font = painter.font();
-    font.setPointSizeF(10.5);
+    font.setPointSizeF(ui::captionPointSize);
     painter.setFont(font);
     const int bottom = showPressure && pressure_ ? height() - margin - pressureLegendHeight - 8 : height() - 16;
-    const int turbineLine = smokeOnly ? 0 : painter.fontMetrics().lineSpacing() + 6;
-    const QRect box(margin, bottom - 42 - turbineLine, std::min(smokeOnly ? 290 : 420, width() - 190), 42 + turbineLine);
+    const int lineHeight = painter.fontMetrics().lineSpacing() + 4;
+    const int boxHeight = lineHeight * (smokeOnly ? 2 : 3);
+    const QRect box(margin, bottom - boxHeight, std::min(smokeOnly ? 290 : 420, width() - 190), boxHeight);
     painter.fillRect(box, ui::hudBackground.color());
     painter.setPen(ui::hudText.color());
-    painter.drawText(QRect(box.left() + 10, box.top() + 1, box.width() - 20, 20), Qt::AlignVCenter,
+    painter.drawText(QRect(box.left() + 10, box.top(), box.width() - 20, lineHeight), Qt::AlignVCenter,
                      QStringLiteral("示意气流 · 非 CFD / 未验证"));
     painter.setPen(ui::secondaryText.color());
-    painter.drawText(QRect(box.left() + 10, box.top() + 20, box.width() - 20, 20), Qt::AlignVCenter,
+    painter.drawText(QRect(box.left() + 10, box.top() + lineHeight, box.width() - 20, lineHeight), Qt::AlignVCenter,
                      QStringLiteral("assumed · 整车下压力 / Cp：缺失"));
     if (!smokeOnly)
-        painter.drawText(QRect(box.left() + 10, box.top() + 42, box.width() - 20, turbineLine), Qt::AlignVCenter,
-                         QStringLiteral("涡轮示意 · 非 CFD / 实体设备模型"));
+        painter.drawText(QRect(box.left() + 10, box.top() + 2 * lineHeight, box.width() - 20, lineHeight), Qt::AlignVCenter,
+                         QStringLiteral("涡轮示意 · 非 CFD / 非实物模型"));
     painter.restore();
 }
 void VehicleScene::drawPressureLegend(QPainter& painter) const {
@@ -2326,6 +2327,7 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
     if (showPartHotspots && selectedHotspot_ >= 0) {
         const auto& hotspot = hotspots_[static_cast<std::size_t>(selectedHotspot_)];
         if (w >= 820 && h >= 620) {
+            const QFont bodyFont = painter.font();
             const int line = painter.fontMetrics().lineSpacing();
             const auto bodyBounds = painter.fontMetrics().boundingRect(QRect(0, 0, 326, 1000), Qt::TextWordWrap, hotspot.detail);
             const int cardHeight = bodyBounds.height() + line * 2 + 32;
@@ -2339,7 +2341,7 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
             painter.setFont(title);
             painter.setPen(QColor("#ffd58a"));
             painter.drawText(QRectF(card.left() + 12, card.top() + 8, 326, line), Qt::AlignVCenter, hotspot.label);
-            painter.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
+            painter.setFont(bodyFont);
             painter.setPen(QColor("#c9deea"));
             painter.drawText(QRectF(card.left() + 12, card.top() + line + 16, 326, bodyBounds.height()), Qt::TextWordWrap, hotspot.detail);
             painter.setPen(QColor("#8fa9bb"));

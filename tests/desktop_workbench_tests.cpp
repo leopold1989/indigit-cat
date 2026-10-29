@@ -1,8 +1,15 @@
+#include "desktop_font.hpp"
 #include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
 
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QDoubleSpinBox>
+#include <QFile>
+#include <QFontInfo>
+#include <QImage>
+#include <QPainter>
+#include <QRawFont>
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -18,6 +25,43 @@ int main(int argc, char** argv) {
     app.setStyle("Fusion");
     app.setStyleSheet(vehicle::desktop::theme());
     try {
+        const auto missingFont = vehicle::desktop::loadApplicationFont(QStringLiteral(":/fonts/missing.ttf"));
+        require(!missingFont && missingFont.error.contains("missing.ttf"), "missing offline font must report its resource path");
+        QFile fontFile(QStringLiteral(":/fonts/SourceHanSansSC-VF.ttf"));
+        require(fontFile.open(QIODevice::ReadOnly), "bundled font resource must exist");
+        require(QCryptographicHash::hash(fontFile.readAll(), QCryptographicHash::Sha256).toHex() ==
+                    "68f866374d8ff04d2103c5b2907f1cab2dbec91ac0fb6ad0b801c6db0c1faa80",
+                "bundled font must match the documented upstream bytes");
+        const auto uiFont = vehicle::desktop::loadApplicationFont();
+        require(static_cast<bool>(uiFont), "bundled font must load offline");
+        app.setFont(uiFont.font);
+        require(QFontInfo(app.font()).family() == uiFont.font.family(), "application must use the loaded font without family fallback");
+        require(app.font().pointSizeF() == 11, "reading text retains the approved 11pt size");
+        const auto rawFont = QRawFont::fromFont(app.font());
+        require(rawFont.isValid(), "loaded font must provide actual glyphs");
+        for (const auto glyph : QStringLiteral("数字汽车实验配置质量速度时间距离风洞动力车身证据错误缺失未验证ABCxyz0123456789kgmsN℃μΩ°×±²–−"))
+            require(rawFont.supportsCharacter(glyph), "loaded font must cover Chinese, Latin and displayed scientific units");
+        const auto ink = [](QFont font) {
+            QImage sample(640, 96, QImage::Format_RGB32);
+            sample.fill(Qt::white);
+            {
+                QPainter painter(&sample);
+                painter.setFont(font);
+                painter.setPen(Qt::black);
+                painter.drawText(16, 60, QStringLiteral("数字汽车 VEHICLE LAB 0123456789"));
+            }
+            quint64 total = 0;
+            for (int y = 0; y < sample.height(); ++y) {
+                const auto* pixels = reinterpret_cast<const QRgb*>(sample.constScanLine(y));
+                for (int x = 0; x < sample.width(); ++x)
+                    total += 255 - qGray(pixels[x]);
+            }
+            return total;
+        };
+        auto emphasis = app.font();
+        emphasis.setWeight(QFont::Bold);
+        const auto regularInk = ink(app.font());
+        require(regularInk > 0 && ink(emphasis) > regularInk, "emphasis must render heavier than normal text, not only report a weight");
         const auto luminance = [](const QColor& color) {
             const auto linear = [](double value) {
                 return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);

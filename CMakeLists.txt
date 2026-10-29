@@ -71,6 +71,12 @@ endif()
 if(VEHICLE_DESKTOP)
     find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Qml Quick QuickWidgets)
     find_package(OpenGL REQUIRED)
+    add_library(vehicle_ui_font_resources OBJECT)
+    target_link_libraries(vehicle_ui_font_resources PRIVATE Qt6::Core)
+    qt_add_resources(vehicle_ui_font_resources vehicle_ui_font
+        PREFIX "/fonts"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts"
+        FILES assets/fonts/SourceHanSansSC-VF.ttf assets/fonts/LICENSE.txt)
     # Optional CFD presentation adapter: no Python or solver needed to build it.
     add_library(vehicle_cfd_job_client src/cfd_job_client.cpp src/cfd_job_client.hpp)
     set_target_properties(vehicle_cfd_job_client PROPERTIES AUTOMOC ON)
@@ -81,7 +87,7 @@ if(VEHICLE_DESKTOP)
     target_include_directories(vehicle_card_panel_bridge PUBLIC src)
     target_link_libraries(vehicle_card_panel_bridge PUBLIC Qt6::Widgets)
     add_executable(vehicle_desktop WIN32 src/desktop.cpp src/model_studio.cpp src/card_panel_host.cpp src/paired_window.cpp src/vehicle_scene.cpp src/pressure_surface_import.cpp)
-    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
+    target_link_libraries(vehicle_desktop PRIVATE vehicle_application vehicle_baseline_params vehicle_cfd_job_client vehicle_card_panel_bridge vehicle_ui_font_resources Qt6::Widgets Qt6::OpenGLWidgets Qt6::Qml Qt6::Quick Qt6::QuickWidgets OpenGL::GL)
     qt_add_resources(vehicle_desktop vehicle_card_panel
         PREFIX "/"
         FILES
@@ -148,6 +154,8 @@ if(MINGW AND NOT VEHICLE_DESKTOP)
 endif()
 if(VEHICLE_DESKTOP)
     install(TARGETS vehicle_desktop RUNTIME DESTINATION bin)
+    install(FILES assets/fonts/LICENSE.txt assets/fonts/README.md
+        DESTINATION share/licenses/indigit-cat/SourceHanSans)
     if(WIN32)
         get_target_property(VEHICLE_QMAKE_EXE Qt6::qmake IMPORTED_LOCATION)
         get_filename_component(VEHICLE_QT_BIN_DIR "${VEHICLE_QMAKE_EXE}" DIRECTORY)
@@ -501,7 +509,7 @@ if(BUILD_TESTING)
         endif()
         add_executable(vehicle_desktop_workbench_tests tests/desktop_workbench_tests.cpp)
         target_include_directories(vehicle_desktop_workbench_tests PRIVATE src include)
-        target_link_libraries(vehicle_desktop_workbench_tests PRIVATE Qt6::Widgets)
+        target_link_libraries(vehicle_desktop_workbench_tests PRIVATE Qt6::Widgets vehicle_ui_font_resources)
         if(MSVC)
             target_compile_options(vehicle_desktop_workbench_tests PRIVATE /utf-8)
         endif()
@@ -589,7 +597,7 @@ if(BUILD_TESTING)
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tunnel-qt"
             -DMODE=presentation "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/tunnel_qt_test.cmake")
         set_tests_properties(scene.smoke_qt_presentation PROPERTIES LABELS "native-qt" TIMEOUT 150)
-        foreach(pair "matrix;600" "lifecycle;240" "paired;120" "fallback;120" "timing;60" "hud;60")
+        foreach(pair "matrix;600" "lifecycle;240" "paired;120" "fallback;120" "timing;60" "hud;60" "turbine;60")
             list(GET pair 0 mode)
             list(GET pair 1 limit)
             add_test(NAME scene.smoke_qt_${mode} COMMAND "${CMAKE_COMMAND}"
@@ -601,7 +609,7 @@ if(BUILD_TESTING)
             set_tests_properties(scene.smoke_qt_shader PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
             set_tests_properties(scene.smoke_qt_depth PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
             set_tests_properties(scene.smoke_qt_presentation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
-            set_tests_properties(scene.smoke_qt_matrix scene.smoke_qt_lifecycle scene.smoke_qt_paired
+            set_tests_properties(scene.smoke_qt_matrix scene.smoke_qt_lifecycle scene.smoke_qt_paired scene.smoke_qt_turbine
                 scene.smoke_qt_fallback scene.smoke_qt_timing scene.smoke_qt_hud PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
         endif()
         add_test(NAME paired.qt_native COMMAND "${CMAKE_COMMAND}"
