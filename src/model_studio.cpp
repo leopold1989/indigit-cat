@@ -854,7 +854,7 @@ class StudioWindow final : public QDialog {
             const int bodySize = teaching ? StudioType::projection : StudioType::body;
             return theme(bodySize, bodySize) +
                    QStringLiteral("QWidget#studioPanel { background: %1; }"
-                                  "QLabel#studioTitle { font-size: %2pt; font-weight: 600; color: %3; }"
+                                  "QLabel#studioTitle { font-size: %2pt; font-weight: 700; color: %3; }"
                                   "QLabel#studioDetail { color: %4; }")
                        .arg(tokens::panelBackground.color().name())
                        .arg(teaching ? 22 : StudioType::heading)
@@ -1068,6 +1068,15 @@ int runModelStudioQa(const QString& directory) {
             capture("engine-compact");
             window->findChild<QScrollArea*>()->verticalScrollBar()->setValue(window->findChild<QScrollArea*>()->verticalScrollBar()->maximum());
             capture("engine-compact-bottom");
+            window->resize(window->minimumSize());
+            window->findChild<QScrollArea*>()->verticalScrollBar()->setValue(0);
+            capture("engine-minimum");
+            window->projection->setChecked(true);
+            capture("engine-minimum-projection");
+            window->findChild<QScrollArea*>()->verticalScrollBar()->setValue(window->findChild<QScrollArea*>()->verticalScrollBar()->maximum());
+            capture("engine-minimum-projection-bottom");
+            if (window->size() != QSize(920, 650) || window->canvas->font().pointSize() != StudioType::projection)
+                throw std::runtime_error("minimum studio window or teaching font contract failed");
             QSaveFile f(QDir(directory).filePath("studio-qa.json"));
             const auto data = QJsonDocument(QJsonObject{{"passed", true}, {"captures", shots}, {"pauseStable", true}, {"phaseChangesPixels", true}, {"playPauseControls", true}, {"scientificValidation", false}}).toJson();
             if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())

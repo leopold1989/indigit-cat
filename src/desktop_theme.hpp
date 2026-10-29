@@ -115,12 +115,12 @@ inline QString theme(qreal bodyPointSize = tokens::bodyPointSize, qreal captionP
 QWidget { background: @background@; color: @text@; font-size: @bodyPointSize@pt; }
 QLabel { background: transparent; }
 QWidget#workspaceHeader { background: @panelBackground@; border: 1px solid @border@; border-radius: 10px; }
-QLabel#brand { font-size: 16pt; font-weight: 600; padding: 0; }
+QLabel#brand { font-size: 16pt; font-weight: 700; padding: 0; }
 QLabel#brandCaption { font-size: @captionPointSize@pt; color: @mutedText@; }
 QWidget#modelNotice { background: @panelBackground@; border: 1px solid @border@; border-radius: 8px; }
 QWidget#sidePanelHost { background: @panelBackground@; border-radius: 10px; }
 QLabel#validationBadge { background: @badgeBackground@; color: @warningText@; border: 1px solid @badgeBorder@;
-  border-radius: 6px; padding: 7px 10px; font-size: @captionPointSize@pt; font-weight: 600; }
+  border-radius: 6px; padding: 7px 10px; font-size: @captionPointSize@pt; font-weight: 700; }
 QLabel#warning { background: @warningBackground@; color: @warningText@; border: 1px solid @warningBorder@;
   border-radius: 5px; padding: 8px 10px; }
 QLabel#validationSummary { color: @warningText@; font-size: @captionPointSize@pt; padding: 2px 4px; }
@@ -132,14 +132,14 @@ QLabel#notice { color: @noticeText@; background: @noticeBackground@; border-radi
 QLabel#detail, QLabel#statusLine { color: @mutedText@; font-size: @captionPointSize@pt; padding: 6px; }
 QLabel#statusLine { border-top: 1px solid @border@; }
 QLabel#forceReadout { background: @inputBackground@; border: 1px solid @border@; border-radius: 5px; padding: 10px; }
-QLabel#metricValue { color: @accent@; font-size: 17pt; font-weight: 600; padding: 4px; }
+QLabel#metricValue { color: @accent@; font-size: 17pt; font-weight: 700; padding: 4px; }
 QLabel#pairTitle { font-size: 14pt; font-weight: 700; padding: 2px; }
-QLabel#pairMetric { color: @text@; font-size: 11pt; font-weight: 600; padding: 2px; }
+QLabel#pairMetric { color: @text@; font-size: 11pt; font-weight: 700; padding: 2px; }
 QGroupBox[comparisonSide="A"] { border-color: @chartA@; margin-top: 8px; padding: 5px 4px 4px; }
 QGroupBox[comparisonSide="B"] { border-color: @chartB@; margin-top: 8px; padding: 5px 4px 4px; }
 QGroupBox { background: @panelBackground@; border: 1px solid @border@; border-radius: 10px;
   margin-top: 15px; padding: 16px 12px 12px; }
-QGroupBox::title { subcontrol-origin: margin; left: 12px; color: @groupTitle@; padding: 0 6px; font-weight: 600; }
+QGroupBox::title { subcontrol-origin: margin; left: 12px; color: @groupTitle@; padding: 0 6px; font-weight: 700; }
 QGroupBox#sceneStage { background: @panelBackground@; border-color: @border@; }
 QPushButton { background: @buttonBackground@; border: 1px solid @buttonBorder@; border-radius: 7px;
   padding: 8px 12px; color: @text@; }
@@ -174,7 +174,7 @@ QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 QCheckBox { background: transparent; spacing: 7px; padding: 3px; border: 1px solid transparent; }
 QCheckBox:disabled { color: @disabledInputText@; }
-QLabel#inspectionHeading { color: @mutedText@; font-weight: 600; padding: 4px 0 2px; }
+QLabel#inspectionHeading { color: @mutedText@; font-weight: 700; padding: 4px 0 2px; }
 QLabel#inspectionValue { color: @accent@; }
 QSlider { background: transparent; min-height: 24px; }
 QSlider::groove:horizontal { height: 4px; background: @inputBorder@; border-radius: 2px; }
