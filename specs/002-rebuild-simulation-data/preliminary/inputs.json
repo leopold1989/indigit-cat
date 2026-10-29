@@ -1,0 +1,64 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "source_revision": "bcefd87d210721a1ef4c8e767eddaa673a374c05",
+  "purpose": "New generic design experiment; no inherited vehicle parameters or validation status",
+  "model": "Prescribed nonnegative speed, level road, no wind, no slip, no rotating inertia, constant rolling coefficient and CdA",
+  "parameters": {
+    "mass_kg": {"value": 1500.0, "unit": "kg", "source": "assumed"},
+    "sprung_mass_kg": {"value": 1320.0, "unit": "kg", "source": "assumed"},
+    "unsprung_mass_per_wheel_kg": {"value": 45.0, "unit": "kg", "source": "assumed"},
+    "wheelbase_m": {"value": 2.7, "unit": "m", "source": "assumed"},
+    "front_static_fraction": {"value": 0.54, "unit": "1", "source": "assumed"},
+    "cg_height_m": {"value": 0.5, "unit": "m", "source": "assumed"},
+    "effective_radius_m": {"value": 0.32, "unit": "m", "source": "assumed"},
+    "gravity_mps2": {"value": 9.80665, "unit": "m/s^2", "source": "assumed", "note": "Conventional reference, not site measurement"},
+    "air_density_kgpm3": {"value": 1.2, "unit": "kg/m^3", "source": "assumed"},
+    "cda_m2": {"value": 0.7, "unit": "m^2", "source": "assumed"},
+    "rolling_coefficient": {"value": 0.012, "unit": "1", "source": "assumed"},
+    "tire_mu": {"value": 0.9, "unit": "1", "source": "assumed"},
+    "ride_frequency_hz": {"value": 1.5, "unit": "Hz", "source": "assumed"},
+    "damping_ratio": {"value": 0.3, "unit": "1", "source": "assumed"}
+  },
+  "sweep": {
+    "cda_m2": [0.5, 0.7, 0.9],
+    "rolling_coefficient": [0.008, 0.012, 0.016],
+    "speed_mps": [5.0, 10.0, 20.0, 30.0, 40.0],
+    "acceleration_mps2": [0.0, 2.0, 4.0],
+    "source": "assumed",
+    "interpretation": "Design sensitivity grid, not a probability distribution or a reference uncertainty interval"
+  },
+  "cycles": [
+    {
+      "name": "UDDS",
+      "filename": "uddscol.txt",
+      "url": "https://www.epa.gov/sites/default/files/2015-10/uddscol.txt",
+      "retrieved_date": "2026-10-29",
+      "sha256": "cc9f3edf2f0626976a6552d9f5c88867e1805ed3f321df9ec943a3e0353687b6",
+      "source": "official_spec",
+      "source_units": {"time": "s", "speed": "mph"},
+      "role": "prescribed_input_not_validation_reference"
+    },
+    {
+      "name": "HWFET",
+      "filename": "hwycol.txt",
+      "url": "https://www.epa.gov/sites/default/files/2015-10/hwycol.txt",
+      "retrieved_date": "2026-10-29",
+      "sha256": "e48e278a40312dfe84d31b5f448b601e7046c72487a6a20d3db1d4f85fb3e10a",
+      "source": "official_spec",
+      "source_units": {"time": "s", "speed": "mph"},
+      "role": "prescribed_input_not_validation_reference"
+    }
+  ],
+  "conventions": {
+    "frame": "Right-handed body: X forward, Y left, Z up",
+    "road_forces": "Tractive demand +X and rolling resistance -X at tire-road contact; normal load +Z",
+    "aero_force": "Drag -X at assumed CG height; lift and aerodynamic pitch moment omitted",
+    "load_transfer": "Quasi-static level-road rigid body; rolling at ground and drag at CG; no suspension dynamics",
+    "spring_sizing": "Independent sprung corners, unit motion ratio, rigid tire, no anti-roll or pitch coupling"
+  },
+  "check_policy": {
+    "normalized_tolerance": 1e-10,
+    "physical_scales": {"energy_J": 1.0, "force_N": 1.0, "mass_kg": 1.0},
+    "scope": "Arithmetic and simplified-model budget checks only; not vehicle or solver validation"
+  }
+}

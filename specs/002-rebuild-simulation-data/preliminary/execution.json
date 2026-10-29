@@ -1,0 +1,44 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "observed_date": "2026-10-29",
+  "source_revision": "bcefd87d210721a1ef4c8e767eddaa673a374c05",
+  "local_runtime": {
+    "path": "C:/Python312/python.exe",
+    "version_observed": "3.12.6",
+    "additional_packages": [],
+    "role": "optional_isolated_preliminary_experiment_not_application_dependency"
+  },
+  "fresh_downloads": {
+    "tool": "curl.exe",
+    "flags": ["--fail", "--location", "--max-time", "45", "--silent", "--show-error"],
+    "source_records": "inputs.json.cycles",
+    "exit_codes": {"UDDS": 0, "HWFET": 0},
+    "local_directory": "build/spec002-preliminary-20261029/sources",
+    "old_project_data_loaded": false
+  },
+  "remote_hardware_probe": {
+    "tool": "ssh-mcp.run_command",
+    "profile": "gpu",
+    "command": "nvidia-smi --query-gpu=index,name,memory.total,memory.used,utilization.gpu --format=csv,noheader",
+    "status": "completed",
+    "observations": [
+      {"index": 0, "name": "NVIDIA GeForce RTX 4090", "memory_total_MiB": 24564, "memory_used_MiB": 1, "utilization_percent": 0},
+      {"index": 1, "name": "NVIDIA GeForce RTX 4090", "memory_total_MiB": 24564, "memory_used_MiB": 1, "utilization_percent": 0},
+      {"index": 2, "name": "NVIDIA GeForce RTX 4090", "memory_total_MiB": 24564, "memory_used_MiB": 1, "utilization_percent": 0}
+    ],
+    "evidence_kind": "normalized_observations_from_tool_output_not_an_archived_remote_log"
+  },
+  "remote_python_probe": {
+    "tool": "ssh-mcp.run_command",
+    "profile": "gpu",
+    "command": "/data/indigit-cat-leiwu/envs/domino-cu129-20261029/bin/python -c 'import sys,torch; print(sys.version); print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0))'",
+    "status": "denied_before_execution",
+    "tool_response": "APPROVAL_DENIED: User did not approve this command",
+    "tool_is_error": true,
+    "alternate_execution_attempted": false
+  },
+  "gpu_calculation": {"status": "not_run", "outputs": []},
+  "application_tests": {"cpp_qt_ctest": "not_run_no_application_code_changed"},
+  "independent_scientific_gates": "not_completed",
+  "scientific_status": "not_validated"
+}
