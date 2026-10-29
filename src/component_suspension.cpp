@@ -66,6 +66,35 @@ FullError::FullError(ErrorCode c, std::string p, std::string r, ErrorContext x,
       code_(c), path_(std::move(p)), reason_(std::move(r)), context_(std::move(x)),
       wheel_(w), upstream_(u), component_(cc) {}
 namespace {
+// Neumaier compensation preserves low bits when world-origin moment terms cancel.
+// Each component stays binary64; all physical terms keep their original frame and point.
+struct BalanceSum {
+    Vector3 sum{}, correction{};
+    void addComponent(std::size_t j, double term) {
+        const double next = sum[j] + term;
+        correction[j] += std::abs(sum[j]) >= std::abs(term) ? (sum[j] - next) + term : (term - next) + sum[j];
+        sum[j] = next;
+    }
+    void addTerm(const Vector3& term) {
+        for (std::size_t j = 0; j < 3; ++j)
+            addComponent(j, term[j]);
+    }
+    // Retain each product's low part before the large world-origin terms cancel.
+    // FMA recovers a*b - rounded(a*b) in binary64; no rounded cross product is formed.
+    void addCross(const Vector3& a, const Vector3& b) {
+        for (std::size_t j = 0; j < 3; ++j) {
+            const auto k = (j + 1) % 3, l = (j + 2) % 3;
+            const double positive = a[k] * b[l], negative = a[l] * b[k];
+            addComponent(j, positive);
+            addComponent(j, std::fma(a[k], b[l], -positive));
+            addComponent(j, -negative);
+            addComponent(j, -std::fma(a[l], b[k], -negative));
+        }
+    }
+    Vector3 value() const {
+        return {sum[0] + correction[0], sum[1] + correction[1], sum[2] + correction[2]};
+    }
+};
 // Stage-A failure capture is bounded by construction: one record per worker thread and at most
 // maximumFailureRecords per process. Nothing here runs unless the momentum gate already failed.
 struct FailureLog {
@@ -2083,16 +2112,23 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     Vector3 forceRate = mul(*out.kinematics.S.accelerationWorldMps2, mass.sprungKg), externalForce{0, 0, -mass.sprungKg * *d.gravityMps2.value};
     auto alpha = *out.kinematics.body.accelerationWorldRadS2;
     Vector3 momentumRate = add(cross(values(k.S), forceRate), add(mv(is, alpha), cross(omega, mv(is, omega))));
-    Vector3 externalMoment = cross(values(k.S), externalForce);
+    BalanceSum forceRateSum, externalForceSum, momentumRateSum, externalMomentSum;
+    forceRateSum.addTerm(forceRate);
+    externalForceSum.addTerm(externalForce);
+    momentumRateSum.addTerm(momentumRate);
+    externalMomentSum.addCross(values(k.S), externalForce);
     for (std::size_t i = 0; i < 4; ++i) {
         auto aU = *out.kinematics.U[i].accelerationWorldMps2;
         auto fc = add(f.force[i], Vector3{0, 0, f.normal[i]});
         auto grav = Vector3{0, 0, -mass.unsprungKg[i] * *d.gravityMps2.value};
-        forceRate = add(forceRate, mul(aU, mass.unsprungKg[i]));
-        externalForce = add(externalForce, add(fc, grav));
+        forceRateSum.addTerm(mul(aU, mass.unsprungKg[i]));
+        externalForceSum.addTerm(fc);
+        externalForceSum.addTerm(grav);
         auto p = values(k.W[i]);
         p[2] = in.road[i].value;
-        externalMoment = add(externalMoment, add(cross(p, fc), add(f.couple[i], cross(values(k.U[i]), grav))));
+        externalMomentSum.addCross(p, fc);
+        externalMomentSum.addTerm(f.couple[i]);
+        externalMomentSum.addCross(values(k.U[i]), grav);
         auto ri = matrixValues(k.Ri[i]);
         auto iu = mm(mm(ri, mass.lockedInertiaAtUnsprungCgKgM2[i]), transpose(ri));
         auto oc = f.carrier[i];
@@ -2100,7 +2136,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
         auto axis = f.axis[i];
         auto adot = cross(oc, axis);
         auto hdot = add(add(mv(iu, ac), cross(oc, mv(iu, oc))), add(mul(axis, mass.spinInertiaKgM2[i] * acc[10 + i]), mul(adot, mass.spinInertiaKgM2[i] * u[10 + i])));
-        momentumRate = add(momentumRate, add(cross(values(k.U[i]), mul(aU, mass.unsprungKg[i])), hdot));
+        momentumRateSum.addTerm(add(cross(values(k.U[i]), mul(aU, mass.unsprungKg[i])), hdot));
         auto b3 = Vector3{R[2], R[5], R[8]};
         auto rg = add(sub(mul(aU, mass.unsprungKg[i]), add(fc, grav)), mul(b3, f.spring[i]));
         auto mu = sub(hdot, add(add(cross(sub(p, values(k.U[i])), fc), f.couple[i]), add(cross(sub(values(k.W[i]), values(k.U[i])), mul(b3, -f.spring[i])), mul(b3, out.steerTorqueNm[i]))));
@@ -2117,9 +2153,14 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     }
     if (*d.program->aero.mode == AeroMode::PrescribedBodyFixedWrench) {
         auto af = mv(R, in.aeroForceB), am = mv(R, in.aeroMomentBNm);
-        externalForce = add(externalForce, af);
-        externalMoment = add(externalMoment, add(cross(values(k.Q), af), am));
+        externalForceSum.addTerm(af);
+        externalMomentSum.addCross(values(k.Q), af);
+        externalMomentSum.addTerm(am);
     }
+    forceRate = forceRateSum.value();
+    externalForce = externalForceSum.value();
+    momentumRate = momentumRateSum.value();
+    const Vector3 externalMoment = externalMomentSum.value();
     // Stage-A diagnostics: the per-axis values are computed before the unchanged gate so a
     // failure keeps the signed lhs/rhs/residual/scale/threshold instead of only the OR outcome.
     BalanceDiagnostics balance;
