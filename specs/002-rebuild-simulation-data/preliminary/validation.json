@@ -1,0 +1,230 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "observed_date": "2026-10-29",
+  "status": "passed_for_listed_local_checks_only",
+  "python_version": "3.12.6",
+  "targeted_tests": {
+    "command": "C:/Python312/python.exe specs/002-rebuild-simulation-data/preliminary/test_calculate.py",
+    "exit_code": 0,
+    "tests": 5,
+    "output": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.021s\n\nOK\n"
+  },
+  "test_first_evidence": {
+    "initial_execution_exit_code": 1,
+    "initial_failures": 5,
+    "reason": "Calculator did not yet exist; all five explicit existence assertions failed"
+  },
+  "repeated_run_byte_equality": {
+    "results.json": true,
+    "demand-grid.csv": true
+  },
+  "source_hash_checks": {
+    "checked": 2,
+    "matched": 2
+  },
+  "csv_check": {
+    "rows": 135,
+    "finite_numeric_values": true,
+    "wheel_power_identity": true
+  },
+  "requirements_checks": {
+    "functional_requirements": 17,
+    "success_criteria": 7,
+    "stories": 4,
+    "acceptance_scenarios": 12,
+    "quality_checklist_passed": 16,
+    "unresolved_clarifications": 0
+  },
+  "local_markdown_links_checked": 35,
+  "local_markdown_links": [
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "spec.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/component_vehicle.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/component_vehicle.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/extended.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/ROAD_GRADE_MODEL.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/cycle.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/cycle.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/rwd.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/extended.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/DYNAMIC_FUEL_MODEL.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/tire.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/wheel_contact.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/component_suspension.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/component_suspension.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/component_dynamics.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/fuel.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/DYNAMIC_FUEL_MODEL.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../include/vehicle/aero.hpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../src/aero.cpp"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/PHYSICS_AERO_STATUS.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/ACCEPTANCE_CONDITIONS.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/BASELINE_PARAMETERS.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "../../docs/CODE_INDEX.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "preliminary/inputs.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "preliminary/run-001/demand-grid.csv"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "preliminary/run-001/results.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "preliminary/inputs.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "preliminary/validation.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "preliminary/execution.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/data-dependencies.md",
+      "target": "spec.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/spec.md",
+      "target": "data-dependencies.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/spec.md",
+      "target": "preliminary/inputs.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/spec.md",
+      "target": "preliminary/run-001/results.json"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/spec.md",
+      "target": "checklists/requirements.md"
+    },
+    {
+      "document": "specs/002-rebuild-simulation-data/checklists/requirements.md",
+      "target": "../spec.md"
+    }
+  ],
+  "utf8_and_replacement_character_check": "passed_for_feature_markdown",
+  "files": [
+    {
+      "path": "inputs.json",
+      "bytes": 3381,
+      "sha256": "d51ada30e0bf1c648d22dab46dd1a6bf4ba39862126a99df40d213eb8e56f9ab"
+    },
+    {
+      "path": "calculate.py",
+      "bytes": 12028,
+      "sha256": "6d3d60551ee0c4d2b539181e2fc8f77fd710056b2f731db837e7d1de330d75c1"
+    },
+    {
+      "path": "test_calculate.py",
+      "bytes": 2882,
+      "sha256": "d06154070d43bd951ea85cae2b0e9496e6b411c51b1b630df1d5061b57313682"
+    },
+    {
+      "path": "execution.json",
+      "bytes": 2163,
+      "sha256": "bb657e720440fe6a3977b67100c0490392f026c9008c108891f3e82fcd846b24"
+    },
+    {
+      "path": "run-001/results.json",
+      "bytes": 3734,
+      "sha256": "c9eb8732d2a903d2073d83b4356b5b98a1daad0820de9ba14cc36e231514d7f5"
+    },
+    {
+      "path": "run-001/demand-grid.csv",
+      "bytes": 18901,
+      "sha256": "460bb5221e1acce4aeec99bd5dd74fe952de7be841dc63c8f36d493ec9a810c5"
+    }
+  ],
+  "same_family_design_check": {
+    "role": "physics-architect",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "status": "no_blocking_findings_in_bounded_scope",
+    "scope": [
+      "piecewise wheel work",
+      "drag-height load transfer",
+      "single-corner spring sizing",
+      "provenance and capability limits"
+    ],
+    "independent_scientific_gate": false
+  },
+  "application_cpp_qt_ctest": "not_run_no_application_code_changed",
+  "gpu_calculation": "not_run_ssh_mcp_approval_denied",
+  "scientific_status": "not_validated"
+}
