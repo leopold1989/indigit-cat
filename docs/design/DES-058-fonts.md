@@ -1,0 +1,19 @@
+# REQ-056：离线开源字体与造型工作台主题
+
+## 实现与交接
+
+选择官方 Adobe Source Han Sans SC 2.005R 完整简体中文可变 TTF；固定提交、原始下载链接、36,035,552 字节大小、SHA-256 与 OFL 1.1 见 [字体来源清单](../../assets/fonts/README.md)。字体和许可均从固定提交下载并核对散列，无子集处理和额外生成器。正常正文、控件与状态保持 11 pt；重点依靠字重与原有标题层级。无医学“护眼”声明。
+
+`src/desktop_font.hpp` 提供 `vehicle::desktop::loadApplicationFont(path)`，默认资源 `:/fonts/SourceHanSansSC-VF.ttf`；必须在 QApplication 构造后、窗口创建前调用一次。返回 `ApplicationFontResult`，包含 `font` 和 `error`，显式布尔转换表示成功。调用者成功后 `app.setFont(result.font)`；失败须展示/记录包含资源路径和修复建议的错误，不得静默报告成功。Qt 解析实际字体族而非依赖系统安装字体。API 使用 [Qt 6.8 QFontDatabase](https://doc.qt.io/qt-6.8/qfontdatabase.html#addApplicationFont)。
+
+root 独占 CMake/qrc、主入口与测试，需注册 `assets/fonts/SourceHanSansSC-VF.ttf` 的资源别名 `fonts/SourceHanSansSC-VF.ttf`（前缀 `/`），并把 `assets/fonts/LICENSE.txt` 与 README 安装到包内可读的 `share/licenses/indigit-cat/SourceHanSans/`。字体作为原始资产提交，不引入构建或运行时下载。
+
+`src/model_studio.cpp` 移除 Microsoft YaHei UI/Segoe UI 的局部覆盖，使字体继承 QApplication。控件、焦点、滚动条、禁用态和面板使用 `desktop_theme.hpp`。画布暗色背景、文字及警告也使用共享 token；工作灯浅色背景保留专用展示 token，车体/发动机材质和几何不变。共享 `theme(bodyPointSize, captionPointSize)` 保留默认 11 pt；教学模式显式传入 16 pt、标题 22 pt，恢复正常模式回到 11 pt/16 pt 标题，不再替换 QSS 字符串。
+
+## 验证记录
+
+- 固定 CMake 3.31.6、Ninja、GCC 13.1.0、Qt 6.8.3 独立 probe 构建退出 0，目录 `C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/open-font/`。探针直接编译实际 `src/model_studio.cpp` 与新字体头；环境显式指定共享只读 SDK、GCC_EXEC_PREFIX 和独立 TEMP/TMP，构建并行度 2，不改 V:。
+- 无窗口字体探针执行退出 0：实际加载原始 TTF，检查 QFontInfo 匹配返回族、11 pt、中文/拉丁/数字与 SI/希腊字符样本的 QRawFont 字形，并检查错误路径返回明确失败。此项为磁盘原件路径测试，最终 qrc 加载测试由 root 集成执行。
+- 固定 clang-format 23.1.3 对三个修改 C++ 文件 `--dry-run --Werror` 退出 0。首次 `-i` 覆盖 model_studio.cpp 遭权限拒绝；通过 formatter 标准输出写回同一自有文件后复检通过，未修改 ACL。
+- 实际 GUI、最小尺寸及投影截图待原生测试时隙释放后执行；集成构建、部署/许可与主界面字体测试由 root 记录。
+- 本轮仅展示工程，未执行科学验证；未经跨家族独立复核，不改变科学状态或冻结门槛。

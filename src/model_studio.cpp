@@ -1,4 +1,5 @@
 #include "model_studio.hpp"
+#include "desktop_theme.hpp"
 #include "vehicle/studio_model.hpp"
 
 #include <QApplication>
@@ -10,7 +11,6 @@
 #include <QEventLoop>
 #include <QFileDialog>
 #include <QFormLayout>
-#include <QFontDatabase>
 #include <QFontInfo>
 #include <QScreen>
 #include <QGroupBox>
@@ -589,11 +589,12 @@ class StudioView final : public QOpenGLWidget {
         QElapsedTimer cpu;
         cpu.start();
         ++frames;
-        glClearColor(light ? .83f : .035f, light ? .86f : .048f, light ? .88f : .062f, 1);
+        const auto background = light ? vehicle::desktop::tokens::studioLightBackground.color() : vehicle::desktop::tokens::background.color();
+        glClearColor(background.redF(), background.greenF(), background.blueF(), 1);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         if (!lists_) {
             QPainter diagnostic(this);
-            diagnostic.setPen(QColor("#ff987e"));
+            diagnostic.setPen(vehicle::desktop::tokens::warningText.color());
             diagnostic.drawText(rect().adjusted(24, 24, -24, -24), Qt::AlignCenter | Qt::TextWordWrap, error);
             lastCpuMs = cpu.nsecsElapsed() / 1e6;
             return;
@@ -689,7 +690,7 @@ class StudioView final : public QOpenGLWidget {
             error = QStringLiteral("OpenGL error %1").arg(glError);
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.setPen(light ? QColor("#213343") : QColor("#dbe9f2"));
+        p.setPen(light ? vehicle::desktop::tokens::studioLightText.color() : vehicle::desktop::tokens::text.color());
         QFont title = p.font();
         title.setPointSize(font().pointSize() >= StudioType::projection ? 22 : StudioType::heading);
         title.setBold(true);
@@ -705,13 +706,13 @@ class StudioView final : public QOpenGLWidget {
             for (int i = 0; i < 4; ++i) {
                 const auto pose = cylinderPose(i, cycleDegrees * pi / 180);
                 const QRect r(24 + i * w, height() - 105, w - 8, 42);
-                p.fillRect(r, light ? QColor("#d0dce5") : QColor("#152735"));
+                p.fillRect(r, light ? vehicle::desktop::tokens::studioLightSurface.color() : vehicle::desktop::tokens::panelBackground.color());
                 p.drawText(r.adjusted(8, 0, -3, 0), Qt::AlignVCenter, QStringLiteral("%1 缸 · %2").arg(i + 1).arg(strokes[int(pose.stroke)]));
             }
         }
         p.drawText(QRect(24, height() - 50, width() - 48, 35), Qt::TextWordWrap, QStringLiteral("假设尺寸 / 未验证 · 显示专用，非 CFD 或实机数字孪生"));
         if (!error.isEmpty()) {
-            p.setPen(QColor("#ff987e"));
+            p.setPen(vehicle::desktop::tokens::warningText.color());
             p.drawText(rect().adjusted(24, 100, -24, -70), Qt::AlignCenter | Qt::TextWordWrap, error);
         }
         lastCpuMs = cpu.nsecsElapsed() / 1e6;
@@ -760,9 +761,6 @@ class StudioWindow final : public QDialog {
         setMinimumSize(920, 650);
         setObjectName("modelStudio");
         QFont readingFont = font();
-        const auto families = QFontDatabase::families();
-        if (families.contains(QStringLiteral("Microsoft YaHei UI")))
-            readingFont.setFamilies({QStringLiteral("Microsoft YaHei UI"), QStringLiteral("Segoe UI")});
         readingFont.setPointSize(StudioType::body);
         setFont(readingFont);
         setAttribute(Qt::WA_DeleteOnClose);
@@ -851,18 +849,23 @@ class StudioWindow final : public QDialog {
         row->addWidget(scroll);
         canvas = new StudioView;
         row->addWidget(canvas, 1);
-        setStyleSheet(QStringLiteral("QDialog{background:#0a1018;color:#d7e3ef;} QWidget#studioPanel{background:#111e2b;} QLabel{color:#c3d3df;font-size:11pt;} QLabel#studioTitle{font-size:16pt;font-weight:600;color:#f0f5f9;} QLabel#studioDetail{color:#9bb3c6;font-size:11pt;} QComboBox,QPushButton{background:#203448;color:#e2edf4;border:1px solid #2a4050;border-radius:5px;padding:7px;} QComboBox QAbstractItemView{background:#182a3b;color:#e2edf4;selection-background-color:#315978;} QCheckBox{color:#d7e3ef;font-size:11pt;} QSlider::groove:horizontal{height:4px;background:#32495b;} QSlider::handle:horizontal{width:14px;margin:-5px 0;background:#73bdd6;border-radius:6px;} QComboBox:disabled,QCheckBox:disabled{color:#7a8c99;} QPushButton:hover{background:#2c4a61;} QScrollArea{background:#111e2b;border:0;}"));
-        const QString personalStyle = QStringLiteral("QWidget{font-size:%1pt;}").arg(StudioType::body) + styleSheet();
-        setStyleSheet(personalStyle);
-        connect(projection, &QCheckBox::toggled, this, [this, scroll, personalStyle](bool enabled) {
-            QString style = personalStyle;
-            if (enabled) {
-                style.replace("11pt", "16pt").replace("16pt;font-weight:600", "22pt;font-weight:600");
-            }
+        const auto studioStyle = [](bool teaching) {
+            using namespace vehicle::desktop;
+            const int bodySize = teaching ? StudioType::projection : StudioType::body;
+            return theme(bodySize, bodySize) +
+                   QStringLiteral("QWidget#studioPanel { background: %1; }"
+                                  "QLabel#studioTitle { font-size: %2pt; font-weight: 600; color: %3; }"
+                                  "QLabel#studioDetail { color: %4; }")
+                       .arg(tokens::panelBackground.color().name())
+                       .arg(teaching ? 22 : StudioType::heading)
+                       .arg(tokens::text.color().name(), tokens::mutedText.color().name());
+        };
+        setStyleSheet(studioStyle(false));
+        connect(projection, &QCheckBox::toggled, this, [this, scroll, studioStyle](bool enabled) {
             QFont f = font();
             f.setPointSize(enabled ? StudioType::projection : StudioType::body);
             setFont(f);
-            setStyleSheet(style);
+            setStyleSheet(studioStyle(enabled));
             scroll->setFixedWidth(enabled ? 430 : 330);
             form->setRowVisible(view, !enabled);
             form->setRowVisible(materialChoice, !enabled);
