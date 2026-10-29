@@ -1,8 +1,10 @@
 # 文档导航与核对说明
 
+> 先读[版本化当前状态](CURRENT_STATUS.md)。以下为 2026-10-18 文档整理快照；[CSV 清单](DOCUMENTATION_INVENTORY.csv)仅覆盖该时点，不是现行全量清单。
+
 更新：2026-10-18；核对基线 `8752261`，对应最新产品源码 `50ceeb4`。本轮整理文档、核对源码与仓内证据，未构建或运行产品。**文档中确有过期描述和可确认错误；下表列出已修正项，未核实部分仍明确保留边界。**
 
-先读 [项目首页](../README.md) → [项目状态摘要](PROJECT_SUMMARY.md) → [当前推进计划](NEXT_STEPS.md)。开发接手按 [AGENT_HANDOFF](AGENT_HANDOFF.md) 的阅读顺序；逐文件分类见 [完整清单（CSV）](DOCUMENTATION_INVENTORY.csv)。
+先读 [项目首页](../README.md) → [项目状态摘要](PROJECT_SUMMARY.md) → [当前推进计划](NEXT_STEPS.md)。开发接手按 [AGENT_HANDOFF](AGENT_HANDOFF.md) 的阅读顺序；当时逐文件分类见 [历史清单（CSV）](DOCUMENTATION_INVENTORY.csv)。
 
 ## 如何判断一条说明是否适用
 
@@ -13,6 +15,8 @@
 - **历史记录**：保留当时的成功、失败、缺项与决定。后续变化通过当前入口链接，不回写原卡冒充重新执行。
 
 文件路径与 REQ / DES / EVD / REV 编号保持稳定；分类通过本页和清单完成，不批量移动历史文档。查到旧段落时，先看它的日期、身份和后继交接。
+
+[车身历史设计与现行编号映射](BODY_DESIGN_IDENTITIES.md)
 
 ## 当前管理与冻结契约
 

@@ -4,6 +4,10 @@
 
 ## 1. 现状
 
+> 以下为原工作树的历史草案，未获战略批准，不自动构成当前优先级。
+
+2026-10-26 动力阶段更新（执行依据 REQ-041；战略文字仍待用户审核）：当前本地主线明确为数据优先的通用燃油固定挡滚动实验，选用 EPA L15B7 图谱而非 BMW 品牌复刻。BMW 330i 保留为后续同身份验证候选；Tesla 保留最小 EV 接口/回归，实车深化延后。两车原始资料及 PRD 首期燃油/电动需求均保留，延后不写成完成；冻结门槛不变。计划与 PRD 的分阶段口径见 [PRD-REV-003](archive/body-tools-uncommitted-20261025/docs/requirements/prd-revision-drafts/PRD-REV-003-powertrain-staging.md)，当前执行证据见 [POWERTRAIN-ROLLING-001](evidence/POWERTRAIN-ROLLING-001.md)。下文历史“最新代码”仅代表原日期。
+
 项目是未校准的 C++ / Qt 车辆教学与实验复现原型。当前源码范围及后续优先级见 [NEXT_STEPS](NEXT_STEPS.md)，模型边界见 [PHYSICS_AERO_STATUS](PHYSICS_AERO_STATUS.md)。最新七轮代码截至 `50ceeb4`；对应 [EVD-009](evidence/EVD-009.md) 明确 C++ / CTest / Qt 未运行、未经跨家族独立复核。历史 CI、截图及 SDK 冒烟结果各自绑定版本，不代表当前版本通过。
 
 尚无完成真实整车对照的完整证据卡，M0 尚无整体通过记录，科研验证版尚不具备发布条件。官方标签与部分 D3 原始数据已取得，但完整工程参数、车型适用性、方法和分发条件仍有缺口。实际现金、收入、客户名单和可投入工时**缺少已核实输入**，不能据此断言实际为零。

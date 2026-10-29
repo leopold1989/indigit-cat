@@ -1,5 +1,7 @@
 # Agent 模型路由与配置边界
 
+> 2026-10-29 审查发现任务记录与本页存在冲突；当前适用模型选择待用户确认。以下保留既有声明供追溯，不视为本次新授权。
+
 更新：2026-10-24，允许模型为 `gpt-6.1-sol`（实现与设计链）、`deepseek/deepseek-v4-flash`（复核与证据链）和 `gpt-6-astra`（仅生产链难题升级），均 `high` effort；`deepseek-v4-pro` 与 GLM 家族按用户决定停用。角色权限、流水线及交接物统一见 [AGENTS](../AGENTS.md)，项目契约见 [copilot-instructions](../.github/copilot-instructions.md)。
 
 ## 1. 仓库声明的配置

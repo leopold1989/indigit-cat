@@ -1,5 +1,7 @@
 # 数字汽车 · C++ / Qt 工程原型
 
+> 接手请先看[版本化当前状态](docs/CURRENT_STATUS.md)。下方能力表是 `50ceeb4` 的历史整理，后续源码和执行情况须按状态入口核对。
+
 用于车辆工程教学与可检查实验的 C++20 / Qt 桌面原型，包含燃油、电动、纵向与简化侧向模型。参数和显示外形主要为 `assumed`；当前不是已验证的 BMW/Tesla 数字孪生或 CFD 平台。原创车壳的用途边界见[外形说明](docs/EXTERIOR_DESIGN_IP.md)。
 
 [文档分类总入口](docs/README.md) · [当前进度与下一步](docs/NEXT_STEPS.md) · [构建环境](docs/ENVIRONMENT.md) · [Agent 接手](docs/AGENT_HANDOFF.md)
@@ -25,7 +27,7 @@
 
 按模块定位实现与测试，请查阅[代码索引](docs/CODE_INDEX.md)。
 
-先读[环境清单](docs/ENVIRONMENT.md)。参考机使用 Qt 6.8.3、MinGW 13.1.0、CMake/CTest 3.31.6；其他 clone 不自动具备 SDK。新环境需要 Git、Python 3.12、网络和空闲 `V:`，在仓库根目录执行：
+先读[环境清单](docs/ENVIRONMENT.md)。参考机使用 Qt 6.8.3、MinGW 13.1.0、CMake/CTest 3.31.6；其他 clone 不自动具备 SDK。新环境需要 Git、Python 3.12、网络及空闲或已映射到本检出的 `V:`，在仓库根目录执行：
 
 ```powershell
 .\tools\setup.ps1

@@ -1,5 +1,22 @@
 # 下一阶段任务计划（NEXT_STEPS）
 
+> 以下为历史任务记录，含当时路由和授权；先查[版本化当前状态](CURRENT_STATUS.md)，不要把旧模型选择、任务安排或机器路径当成现行指令。现行模型路由待用户确认。
+
+## 2026-10-26：动力单项收尾与顺序交接（历史记录，战略待审）
+
+用户授权顺序：动力单项失败 → Qt 剩余功能验收 → 气动诊断 → 之前生成数据接入。本轮只执行动力，未接入 DES-042 或编辑 Qt/气动实现、未启动 CFD。
+
+REQ-041 当前源码已包含合同副本按版本值判别的修复；重新构建后 `direct_rate.config_replay` 通过，核心回归262/262（含最小 EV）、format-check退出0。通用固定后驱2秒直接燃油率实验、h/h2/h4、3次原生 replay 及实际拒绝路径完成；来源标签修正后最新归档 `car-data/powertrain/req041-close-20261026-v1/inputs-03` / `rolling-02`。具体版本绑定与限制见 [动力复核](evidence/POWERTRAIN-ROLLING-001.md)。原75/76失败日志保留。工程执行完成不等于科学批准；两道异家族把关 pending，calibration/holdout仍缺失。
+
+后续明确拆分：
+
+1. 由规定复核家族审当前 patch/源码和归档，形成把关1、把关2；未经独立复核不可对外声称车辆精度。
+2. 父任务按用户顺序完成 Qt 剩余验收，再推进气动诊断和旧数据接入；消费现有版本化动力 CSV/manifest，不能把 assumed 控制或图谱移植当作 BMW/Tesla 标定。
+3. 新编号需求单独做起步/离合或变矩器、怠速耦合，须取得适用参数及状态/能量边界；然后单独做换挡和瞬态验证。
+4. 前项证据充分后再定义完整循环燃油验收及独立实测 holdout；最后扩展电池侧损耗/SOC/再生与 EV 电耗，保留现有 EV 回归。
+
+BMW 为后续验证候选，Tesla 实车深化延后，原数据和 PRD 需求不删除。分阶段修订文本见 [PRD-REV-003](archive/body-tools-uncommitted-20261025/docs/requirements/prd-revision-drafts/PRD-REV-003-powertrain-staging.md)（待用户审核，不改冻结门槛）。
+
 ## 2026-10-25：DrivAer 接入与 REQ-040 布局并入 main
 
 用户要求收口 main：把已完成的 DrivAer 本地实测基准接入与 REQ-040 Qt 布局增量提交、合并并验证。本次实际完成：

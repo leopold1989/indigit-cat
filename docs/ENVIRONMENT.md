@@ -52,7 +52,7 @@
 
 ## 4. 新开发机与日常入口
 
-先装 Git、Python 3.12（本机 3.12.6），确认 `python --version` 非 Store 占位程序。clone 后进入仓库，保留空闲 `V:`，用 Windows PowerShell 执行：
+先装 Git、Python 3.12（本机 3.12.6），确认 `python --version` 非 Store 占位程序。clone 后进入仓库，确认 `V:` 空闲或已映射到同一检出，用 Windows PowerShell 执行：
 
 ```powershell
 .\tools\setup.ps1
