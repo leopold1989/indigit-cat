@@ -823,12 +823,22 @@ class MainWindow : public QMainWindow {
         auto* root = new QWidget;
         setCentralWidget(root);
         auto* layout = new QVBoxLayout(root);
-        layout->setContentsMargins(12, 8, 12, 8);
-        layout->setSpacing(6);
-        auto* brand = new QHBoxLayout;
+        layout->setContentsMargins(16, 12, 16, 8);
+        layout->setSpacing(10);
+        auto* header = new QWidget;
+        header->setObjectName("workspaceHeader");
+        auto* brand = new QHBoxLayout(header);
+        brand->setContentsMargins(16, 12, 16, 12);
+        brand->setSpacing(8);
+        auto* identity = new QVBoxLayout;
+        identity->setSpacing(3);
         auto* title = new QLabel(QStringLiteral("数字汽车  /  VEHICLE LAB"));
         title->setObjectName("brand");
-        brand->addWidget(title);
+        identity->addWidget(title);
+        auto* subtitle = new QLabel(QStringLiteral("原型设计工作台 · PROTOTYPE WORKSPACE"));
+        subtitle->setObjectName("brandCaption");
+        identity->addWidget(subtitle);
+        brand->addLayout(identity);
         brand->addStretch();
         auto* modelStudio = new QPushButton(QStringLiteral("造型与发动机"));
         modelStudio->setObjectName("openModelStudio");
@@ -854,8 +864,11 @@ class MainWindow : public QMainWindow {
         auto* validation = new QLabel(QStringLiteral("研究原型 · 未验证 / UNVALIDATED"));
         validation->setObjectName("validationBadge");
         brand->addWidget(validation);
-        layout->addLayout(brand);
-        auto* summaryRow = new QHBoxLayout;
+        layout->addWidget(header);
+        auto* modelNotice = new QWidget;
+        modelNotice->setObjectName("modelNotice");
+        auto* summaryRow = new QHBoxLayout(modelNotice);
+        summaryRow->setContentsMargins(8, 4, 8, 4);
         auto* summary = new QLabel(QStringLiteral("未验证 / 非 CFD · 整车下压力 / Cp / 实车数据：缺失"));
         summary->setObjectName("validationSummary");
         summary->setWordWrap(true);
@@ -864,7 +877,7 @@ class MainWindow : public QMainWindow {
         details->setObjectName("validationDetails");
         details->setToolTip(QStringLiteral("展开完整模型假设、限制与当前冻结配置；不改变实验。"));
         summaryRow->addWidget(details);
-        layout->addLayout(summaryRow);
+        layout->addWidget(modelNotice);
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         auto* warning = new QLabel(QStringLiteral("默认中性演示车身 / 非厂家 CAD；内部原创外形仅限非商业。燃油扩展为假设四驱8挡固定扭矩分配（非任何厂家控制器标定）。全部物理参数 assumed、未校准。气流不是 CFD；热源非燃油模型。基线参数未接入动力学。"));
 #else
@@ -1555,9 +1568,10 @@ class MainWindow : public QMainWindow {
         });
 #endif
         auto* stage = new QGroupBox(QStringLiteral("AERO STUDIO · 原创概念外壳"));
+        stage->setObjectName("sceneStage");
         stage->setToolTip(QStringLiteral("拖动旋转 / 滚轮缩放；研究原型，非 CFD。"));
         auto* stageLayout = new QVBoxLayout(stage);
-        stageLayout->setContentsMargins(6, 8, 6, 6);
+        stageLayout->setContentsMargins(10, 10, 10, 10);
         auto* cameraBar = new QHBoxLayout;
         cameraBar->setSpacing(4);
         const auto cameraButton = [&](const QString& label, const char* name, const QString& tip, auto action) {
@@ -1850,6 +1864,7 @@ class MainWindow : public QMainWindow {
         cardQuick_->setFocusPolicy(Qt::StrongFocus);
         cardQuick_->setAccessibleName(QStringLiteral("实验控制卡片"));
         cardQuick_->rootContext()->setContextProperty("cardBridge", cardBridge_);
+        cardQuick_->rootContext()->setContextProperty("uiTheme", vehicle::desktop::qmlTheme());
         panelStack_->addWidget(cardQuick_);
         connect(cardQuick_, &QQuickWidget::statusChanged, this, [this, alive](QQuickWidget::Status status) {
             if (!alive || status != QQuickWidget::Error)
@@ -4660,6 +4675,9 @@ class MainWindow : public QMainWindow {
         return find(find, cardQuick_->rootObject());
     }
     QQuickItem* revealCardItem(const QString& name) {
+        // Finish the previous event's deferred focus reveal before measuring and
+        // scrolling the next target; otherwise it can overwrite this scroll.
+        QTest::qWait(60);
         auto* item = cardItem(name);
         auto* scroll = cardItem("cardScroll");
         if (!item || !scroll || !cardQuick_->isVisible() || !item->isVisible())
@@ -5452,7 +5470,9 @@ int main(int argc, char** argv) {
     palette.setColor(QPalette::Highlight, vehicle::desktop::tokens::accent.color());
     palette.setColor(QPalette::HighlightedText, vehicle::desktop::tokens::accentText.color());
     app.setPalette(palette);
-    app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 11));
+    QFont uiFont(QStringLiteral("Microsoft YaHei UI"));
+    uiFont.setPointSizeF(vehicle::desktop::tokens::bodyPointSize);
+    app.setFont(uiFont);
     app.setStyleSheet(vehicle::desktop::theme());
     const int studioQa = app.arguments().indexOf("--model-studio-qa-dir");
     if (studioQa >= 0) {
