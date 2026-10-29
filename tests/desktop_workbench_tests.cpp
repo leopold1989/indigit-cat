@@ -1,7 +1,10 @@
+#include "desktop_theme.hpp"
 #include "desktop_workbench.hpp"
 
 #include <QApplication>
 #include <QDoubleSpinBox>
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
@@ -12,7 +15,27 @@ static void require(bool condition, const char* message) {
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
+    app.setStyle("Fusion");
+    app.setStyleSheet(vehicle::desktop::theme());
     try {
+        const auto luminance = [](const QColor& color) {
+            const auto linear = [](double value) {
+                return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+            };
+            return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+        };
+        const auto contrast = [&luminance](const QColor& first, const QColor& second) {
+            const double a = luminance(first), b = luminance(second);
+            return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+        };
+        using namespace vehicle::desktop::tokens;
+        require(contrast(inputBorder.color(), inputBackground.color()) >= 3.0,
+                "editable control boundary must remain distinguishable from its input surface");
+        require(contrast(text.color(), panelBackground.color()) >= 4.5, "body text contrast");
+        require(contrast(mutedText.color(), panelBackground.color()) >= 4.5, "secondary text contrast");
+        require(contrast(accentText.color(), accent.color()) >= 4.5, "primary action text contrast");
+        require(contrast(warningText.color(), warningBackground.color()) >= 4.5, "warning text contrast");
+        require(contrast(focus.color(), buttonBackground.color()) >= 3.0, "keyboard focus contrast");
         QWidget page;
         QFormLayout form(&page);
         auto* mass = new QDoubleSpinBox;
