@@ -626,6 +626,20 @@ if(BUILD_TESTING)
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_ui_test.cmake")
+        foreach(window_scale IN ITEMS 1 1.25 1.5)
+            string(REPLACE "." "_" scale_suffix "${window_scale}")
+            set(window_fit_test "desktop.window_fit_${scale_suffix}")
+            add_test(NAME ${window_fit_test} COMMAND "${CMAKE_COMMAND}"
+                "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>" "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"
+                "-DSCALE=${window_scale}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_window_fit_test.cmake")
+            set_tests_properties(${window_fit_test} PROPERTIES LABELS "native-qt;geometry-only" TIMEOUT 60
+                SKIP_REGULAR_EXPRESSION "WINDOW_FIT_LIMITED_ENVIRONMENT")
+            if(WIN32)
+                set_tests_properties(${window_fit_test} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+            else()
+                set_tests_properties(${window_fit_test} PROPERTIES DISABLED TRUE)
+            endif()
+        endforeach()
         add_test(NAME desktop.workbench_native COMMAND "${CMAKE_COMMAND}"
             "-DDESKTOP=$<TARGET_FILE:vehicle_desktop>"
             "-DBINARY_ROOT=${CMAKE_CURRENT_BINARY_DIR}"

@@ -1876,7 +1876,12 @@ class MainWindow : public QMainWindow {
                 cardFocus_ = item;
         });
         setCardMode(!classic);
-        QTimer::singleShot(0, this, [this] { fitSidebar(true); });
+        QTimer::singleShot(0, this, [this] {
+            // Native decorations are known after show(). Keep the complete
+            // window on the monitor even when DPI reduces its logical area.
+            fitAvailableScreen();
+            fitSidebar(true);
+        });
         refreshTimer_ = new QTimer(this);
         connect(refreshTimer_, &QTimer::timeout, this, [this] { refresh(); });
         refreshTimer_->start(33);
@@ -3653,6 +3658,38 @@ class MainWindow : public QMainWindow {
             QApplication::exit(exitCode);
         });
     }
+    void windowFitQa(const QString& directory) {
+        if (QFileInfo::exists(directory) || !QDir().mkpath(directory))
+            throw std::runtime_error("Window fit QA requires a NEW output directory");
+        QTimer::singleShot(600, this, [this, directory] {
+            const auto available = screen()->availableGeometry();
+            const auto geometry = [](const QRect& rectangle) {
+                return QJsonObject{{"x", rectangle.x()}, {"y", rectangle.y()}, {"width", rectangle.width()}, {"height", rectangle.height()}};
+            };
+            const auto initial = frameGeometry();
+            const auto expected = QSize(1200, 760);
+            const bool supported = availableClientSize().width() >= expected.width() && availableClientSize().height() >= expected.height();
+            const bool initialFits = available.contains(initial);
+            resize(900, 495);
+            QTimer::singleShot(200, this, [this, directory, available, initial, expected, initialFits, supported, geometry] {
+                const QRect viewport(scene_->mapTo(this, QPoint{}), scene_->size());
+                const bool minimumEnforced = minimumSize() == expected && size() == QSize(900, 495).expandedTo(expected);
+                const bool viewportAccessible = scene_->isVisible() && scene_->isValid() && rect().contains(viewport);
+                const bool frameFits = available.contains(frameGeometry());
+                const bool nativeSaved = screen()->grabWindow(winId()).save(QDir(directory).filePath("window-fit.native.png"));
+                const bool passed = initialFits && frameFits && minimumEnforced && viewportAccessible && nativeSaved;
+                const QJsonObject report{{"passed", passed}, {"scientificStatus", "unvalidated"}, {"scope", "available-screen geometry only; full logical-size matrix and native pixels are separate gates"}, {"available", geometry(available)}, {"initialFrame", geometry(initial)}, {"frame", geometry(frameGeometry())}, {"viewport", geometry(viewport)}, {"supportedClientArea", supported}, {"initialFits", initialFits}, {"frameFits", frameFits}, {"minimumEnforced", minimumEnforced}, {"viewportAccessible", viewportAccessible}, {"minimumWidth", minimumWidth()}, {"minimumHeight", minimumHeight()}, {"dpr", devicePixelRatioF()}, {"nativeCaptureSaved", nativeSaved}};
+                QSaveFile file(QDir(directory).filePath("window-fit.json"));
+                const auto bytes = QJsonDocument(report).toJson();
+                if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+                    QApplication::exit(4);
+                    return;
+                }
+                QApplication::exit(!supported ? 77 : passed ? 0
+                                                            : 4);
+            });
+        });
+    }
     void uiQa(const QString& directory) {
         if (!QDir().mkpath(directory))
             throw std::runtime_error("Cannot create UI QA directory");
@@ -4575,6 +4612,21 @@ class MainWindow : public QMainWindow {
     }
 
   private:
+    QSize availableClientSize() const {
+        const auto margins = windowHandle()->frameMargins();
+        return screen()->availableGeometry().size() -
+               QSize(margins.left() + margins.right(), margins.top() + margins.bottom());
+    }
+    void fitAvailableScreen() {
+        const auto available = screen()->availableGeometry();
+        const auto client = availableClientSize();
+        // Keep the declared 1200x760 minimum. A monitor smaller than that
+        // remains unsupported by the full matrix; do not weaken its gate.
+        resize(size().boundedTo(client).expandedTo(minimumSize()));
+        const auto frame = frameGeometry();
+        move(std::clamp(frame.x(), available.left(), std::max(available.left(), available.right() - frame.width() + 1)),
+             std::clamp(frame.y(), available.top(), std::max(available.top(), available.bottom() - frame.height() + 1)));
+    }
 #if VEHICLE_DESKTOP_NATIVE_QA
     static QString fileSha256(const QString& path) {
         QFile file(path);
@@ -5431,6 +5483,13 @@ int main(int argc, char** argv) {
         MainWindow window(classicQa, arguments.contains("--card-ui-fail-source"));
         window.show();
 #if VEHICLE_DESKTOP_NATIVE_QA
+        const int windowFit = arguments.indexOf("--window-fit-qa-dir");
+        if (windowFit >= 0) {
+            if (windowFit + 1 >= arguments.size())
+                throw std::invalid_argument("--window-fit-qa-dir requires a NEW output directory");
+            window.windowFitQa(arguments[windowFit + 1]);
+            return app.exec();
+        }
         if (cardQa.active()) {
             try {
                 window.cardUiQa(cardQa.directory, cardQa.explode, cardQa.failSource,
