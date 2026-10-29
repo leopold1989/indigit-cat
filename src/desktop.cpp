@@ -68,6 +68,7 @@
 #include <QSplitter>
 #include <QStackedLayout>
 #include <QTabWidget>
+#include <QTabBar>
 #include <QTemporaryFile>
 #include <QTextEdit>
 #include <QFileInfo>
@@ -851,10 +852,10 @@ class MainWindow : public QMainWindow {
             modelStudio_->raise();
             modelStudio_->activateWindow();
         });
-        cardModeToggle_ = new QPushButton(QStringLiteral("经典面板"));
-        cardModeToggle_->setObjectName("toggleCardPanel");
-        cardModeToggle_->setToolTip(QStringLiteral("切换卡片 / 完整经典工作台；保留实验、草稿与视图。"));
-        brand->addWidget(cardModeToggle_);
+        overviewButton_ = new QPushButton(QStringLiteral("实验概览"));
+        overviewButton_->setObjectName("toggleCardPanel");
+        overviewButton_->setToolTip(QStringLiteral("打开工作台概览；配置、视图、结果与证据在工作区导航中。"));
+        brand->addWidget(overviewButton_);
         panelToggle_ = new QPushButton(QStringLiteral("工作区"));
         panelToggle_->setObjectName("toggleSidePanel");
         panelToggle_->setCheckable(true);
@@ -945,12 +946,38 @@ class MainWindow : public QMainWindow {
         sidePanelHost_->setObjectName("sidePanelHost");
         sidePanelHost_->setMinimumWidth(320);
         sidePanelHost_->setMaximumWidth(420);
-        panelStack_ = new QStackedLayout(sidePanelHost_);
+        auto* panelLayout = new QVBoxLayout(sidePanelHost_);
+        panelLayout->setContentsMargins(0, 0, 0, 0);
+        panelLayout->setSpacing(0);
+        panelNavigation_ = new QTabBar;
+        panelNavigation_->setObjectName("workbenchNavigation");
+        panelNavigation_->setAccessibleName(QStringLiteral("工作台功能导航"));
+        panelNavigation_->setExpanding(true);
+        panelNavigation_->setDrawBase(false);
+        for (const auto& title : {QStringLiteral("概览"), QStringLiteral("配置"), QStringLiteral("视图"), QStringLiteral("结果"), QStringLiteral("证据")})
+            panelNavigation_->addTab(title);
+        for (int page = 1; page <= 4; ++page)
+            panelNavigation_->setTabToolTip(page, QStringLiteral("%1 · Ctrl+%2").arg(panelNavigation_->tabText(page)).arg(page));
+        panelLayout->addWidget(panelNavigation_);
+        sidePanel_->tabBar()->hide();
+        panelStack_ = new QStackedLayout;
+        panelLayout->addLayout(panelStack_, 1);
         panelStack_->setContentsMargins(0, 0, 0, 0);
         panelStack_->addWidget(sidePanel_);
         body->addWidget(sidePanelHost_);
-        connect(cardModeToggle_, &QPushButton::clicked, this, [this] {
-            setCardMode(panelStack_->currentWidget() == sidePanel_);
+        connect(overviewButton_, &QPushButton::clicked, this, [this] {
+            showOverview(true);
+        });
+        connect(panelNavigation_, &QTabBar::currentChanged, this, [this](int page) {
+            if (page > 0)
+                sidePanel_->setCurrentIndex(page - 1);
+            showOverview(page == 0);
+        });
+        connect(sidePanel_, &QTabWidget::currentChanged, this, [this](int page) {
+            if (panelStack_->currentWidget() == sidePanel_) {
+                const QSignalBlocker blocker(panelNavigation_);
+                panelNavigation_->setCurrentIndex(page + 1);
+            }
         });
         connect(panelToggle_, &QPushButton::toggled, this, [this](bool visible) {
             if (!visible && sidePanelHost_->isVisible())
@@ -966,7 +993,7 @@ class MainWindow : public QMainWindow {
                 sidebarWidth_ = sidePanelHost_->width();
         });
         connect(details, &QPushButton::clicked, this, [this, dataScroll] {
-            setCardMode(false);
+            showOverview(false);
             panelToggle_->setChecked(true);
             sidePanel_->setCurrentIndex(evidencePage);
             dataScroll->ensureWidgetVisible(warning_);
@@ -1604,7 +1631,7 @@ class MainWindow : public QMainWindow {
             sceneDetails_->setVisible(shown);
             thermalScale_->setVisible(shown);
             if (shown) {
-                setCardMode(false);
+                showOverview(false);
                 panelToggle_->setChecked(true);
                 sidePanel_->setCurrentIndex(evidencePage);
                 dataScroll->ensureWidgetVisible(sceneDetails_);
@@ -1778,7 +1805,7 @@ class MainWindow : public QMainWindow {
             auto* shortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(page + 1)), this);
             shortcut->setAutoRepeat(false);
             connect(shortcut, &QShortcut::activated, this, [this, page] {
-                setCardMode(false);
+                showOverview(false);
                 panelToggle_->setChecked(true);
                 sidePanel_->setCurrentIndex(page);
                 sidePanel_->setFocus(Qt::ShortcutFocusReason);
@@ -1787,7 +1814,7 @@ class MainWindow : public QMainWindow {
         auto* searchShortcut = new QShortcut(QKeySequence::Find, this);
         searchShortcut->setAutoRepeat(false);
         connect(searchShortcut, &QShortcut::activated, this, [this] {
-            setCardMode(false);
+            showOverview(false);
             panelToggle_->setChecked(true);
             sidePanel_->setCurrentIndex(configPage);
             if (parameterSearch_->isEnabled()) {
@@ -1852,8 +1879,10 @@ class MainWindow : public QMainWindow {
             return accepted;
         };
         bindings.showClassic = [this, alive] {
-            if (alive)
-                setCardMode(false);
+            if (alive) {
+                showOverview(false);
+                sidePanel_->setCurrentIndex(configPage);
+            }
         };
         cardBridge_ = new vehicle::desktop::CardPanelBridge(std::move(bindings), this);
         resetSession();
@@ -1883,14 +1912,14 @@ class MainWindow : public QMainWindow {
                                                   : QStringLiteral("qrc:/qml/CardPanel.qml")));
         connect(qApp, &QApplication::focusChanged, this, [this](QWidget*, QWidget* now) {
             if (now && sidePanel_->isAncestorOf(now))
-                classicFocus_ = now;
+                pageFocus_[sidePanel_->currentIndex()] = now;
         });
         connect(cardQuick_->quickWindow(), &QQuickWindow::activeFocusItemChanged, this, [this] {
             auto* item = cardQuick_->quickWindow()->activeFocusItem();
             if (item && item != cardQuick_->rootObject() && item->isVisible() && item->isEnabled())
                 cardFocus_ = item;
         });
-        setCardMode(!classic);
+        showOverview(!classic);
         QTimer::singleShot(0, this, [this] {
             // Native decorations are known after show(). Keep the complete
             // window on the monitor even when DPI reduces its logical area.
@@ -1971,17 +2000,17 @@ class MainWindow : public QMainWindow {
                 report["binarySha256"] = fileSha256(QCoreApplication::applicationFilePath());
                 report["qmlStatus"] = static_cast<int>(cardQuick_->status());
                 report["graphicsError"] = cardError_;
-                check(cardModeToggle_->isVisible(), "external mode switch visible");
+                check(panelNavigation_->isVisible() && panelNavigation_->count() == 5 && !sidePanel_->tabBar()->isVisible(), "single five-page workbench navigation");
                 if (expectFallback) {
-                    check(!cardError_.isEmpty() && sidePanel_->isVisible() && !cardQuick_->isVisible(), "visible classic fallback");
+                    check(!cardError_.isEmpty() && sidePanel_->isVisible() && !cardQuick_->isVisible(), "visible functional fallback");
                     check(notice_->isVisible() && notice_->text().contains(cardError_), "readable fallback diagnostic");
-                    QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
-                    check(sidePanel_->isVisible() && cardModeToggle_->isEnabled(), "fallback keeps switch and controls available");
+                    QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                    check(sidePanel_->isVisible() && overviewButton_->isEnabled(), "fallback keeps navigation and controls available");
                     check(mass_->isEnabled() && startButton_->isEnabled(), "fallback retains real controls");
                     capture("fallback");
                 } else {
                     check(cardQuick_->status() == QQuickWidget::Ready && cardError_.isEmpty() && cardQuick_->isVisible(), "QML Ready and visible");
-                    check(!sidePanel_->isVisible() && cardQuick_->focusPolicy() == Qt::StrongFocus, "classic hidden and Quick StrongFocus");
+                    check(!sidePanel_->isVisible() && cardQuick_->focusPolicy() == Qt::StrongFocus, "overview visible and Quick StrongFocus");
                     report["renderer"] = cardRendererInfo();
                     check(scene_->isValid() && cardQuick_->quickWindow()->rendererInterface()->graphicsApi() == QSGRendererInterface::OpenGL,
                           "actual scene and Quick OpenGL");
@@ -2008,8 +2037,12 @@ class MainWindow : public QMainWindow {
                         capture(QStringLiteral("layout-%1").arg(size.width()));
                     }
                     const QRect cards(cardQuick_->mapTo(this, QPoint{}), cardQuick_->size());
+                    const QRect navigation(panelNavigation_->mapTo(this, QPoint{}), panelNavigation_->size());
+                    const QRect host(sidePanelHost_->mapTo(this, QPoint{}), sidePanelHost_->size());
                     const QRect viewport(scene_->mapTo(this, QPoint{}), scene_->size());
-                    check(!cards.intersects(viewport) && cards.size() == sidePanelHost_->size(), "panel geometry follows host without viewport overlap");
+                    check(!cards.intersects(viewport) && !navigation.intersects(viewport) && !cards.intersects(navigation) &&
+                              cards.united(navigation) == host && cards.height() + navigation.height() == host.height(),
+                          "navigation and content fill host without gaps or viewport overlap");
                     capture("cards-initial");
                     const auto native = screen()->grabWindow(winId()).toImage();
                     check(!native.isNull() && native.save(QDir(directory).filePath("native-co-render.png")), "native co-render capture");
@@ -2123,17 +2156,17 @@ class MainWindow : public QMainWindow {
                             }
                             throw std::runtime_error("required part row missing");
                         };
-                        // Measurement enters via the visible classic control, then
+                        // Measurement enters via the visible view-page control, then
                         // native mouse events hit the actual rendered hotspots.
                         QTest::keyClick(this, Qt::Key_2, Qt::ControlModifier);
                         for (auto* ancestor = measureToggle_->parentWidget(); ancestor; ancestor = ancestor->parentWidget())
                             if (auto* area = qobject_cast<QScrollArea*>(ancestor))
                                 area->ensureWidgetVisible(measureToggle_);
                         QTest::qWait(80);
-                        check(measureToggle_->isVisible(), "classic measurement entry visible");
+                        check(measureToggle_->isVisible(), "view measurement entry visible");
                         QTest::mouseClick(measureToggle_, Qt::LeftButton);
-                        check(scene_->measureMode && scene_->showPartHotspots, "measurement enabled through real classic control");
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
+                        check(scene_->measureMode && scene_->showPartHotspots, "measurement enabled through real view control");
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
                         const auto hotspot = [this](const QString& id) {
                             scene_->repaint();
                             if (scene_->grabFramebuffer().isNull())
@@ -2295,28 +2328,34 @@ class MainWindow : public QMainWindow {
                         capture("cards-paused");
                         click("runReset");
                         check(session_->snapshot().status == RunStatus::Ready && session_->snapshot().timeS == 0, "experiment reset Ready");
+                        check(QTest::qWaitForWindowActive(this), "native workbench active before keyboard navigation");
                         const auto frozen = cardQaState().value("experiment");
                         for (int page = 0; page != 4; ++page) {
-                            QTest::keyClick(this, static_cast<Qt::Key>(Qt::Key_1 + page), Qt::ControlModifier);
+                            QTest::keyClick(QApplication::focusWidget(), static_cast<Qt::Key>(Qt::Key_1 + page), Qt::ControlModifier);
                             QTest::qWait(60);
-                            check(sidePanel_->isVisible() && sidePanel_->currentIndex() == page, "classic page shortcut " + QString::number(page));
-                            capture("classic-" + QString::number(page));
-                            QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
-                            check(cardQuick_->isVisible(), "external switch returns to cards");
+                            check(sidePanel_->isVisible() && sidePanel_->currentIndex() == page && panelNavigation_->currentIndex() == page + 1, "workbench page shortcut " + QString::number(page));
+                            capture("workbench-" + QString::number(page));
+                            QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                            check(cardQuick_->isVisible(), "navigation returns to overview");
+                            check(panelNavigation_->rect().contains(panelNavigation_->tabRect(page + 1)), "functional navigation target fits");
+                            QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(page + 1).center());
+                            check(sidePanel_->isVisible() && sidePanel_->currentIndex() == page, "visible functional navigation " + QString::number(page));
+                            QTest::mouseClick(overviewButton_, Qt::LeftButton);
+                            check(cardQuick_->isVisible() && panelNavigation_->currentIndex() == 0, "overview entry opens overview");
                         }
                         click("panelClassic");
-                        check(sidePanel_->isVisible(), "QML classic entry");
+                        check(sidePanel_->isVisible(), "overview configuration entry");
                         QTest::keyClick(this, Qt::Key_F, Qt::ControlModifier);
-                        check(parameterSearch_->hasFocus(), "Ctrl+F classic search focus");
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
-                        check(cardQaState().value("experiment") == frozen, "mode roundtrip preserves experiment");
+                        check(parameterSearch_->hasFocus(), "Ctrl+F configuration search focus");
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                        check(cardQaState().value("experiment") == frozen, "navigation preserves experiment");
                         QJsonArray focus;
-                        cardModeToggle_->setFocus();
+                        overviewButton_->setFocus();
                         for (int i = 0; i != 64; ++i) {
                             QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
                             QTest::qWait(10);
                             auto* widget = QApplication::focusWidget();
-                            check(widget && widget->isVisible() && !sidePanel_->isAncestorOf(widget), "Tab never enters hidden classic controls");
+                            check(widget && widget->isVisible() && !sidePanel_->isAncestorOf(widget), "Tab never enters hidden functional pages");
                             focus.append(QJsonObject{{"widget", widget->objectName()},
                                                      { "item",
                                                        cardQuick_->quickWindow()->activeFocusItem() ? cardQuick_->quickWindow()->activeFocusItem()->objectName() : QString {} }});
@@ -2336,20 +2375,25 @@ class MainWindow : public QMainWindow {
                         const auto camera = scene_->cameraState();
                         QTest::keyClick(cardQuick_, Qt::Key_Left);
                         check(scene_->cameraState() == camera, "editing arrow never changes camera");
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
+                        QTest::qWait(60);
+                        const auto overviewScroll = cardItem("cardScroll")->property("contentY").toDouble();
+                        const auto draftMass = mass_->value();
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                        QTest::qWait(60);
                         check(cardQuick_->quickWindow()->activeFocusItem() == editor, "Quick operation focus restored");
+                        check(std::abs(cardItem("cardScroll")->property("contentY").toDouble() - overviewScroll) < 1 && mass_->value() == draftMass, "overview scroll and draft retained");
                         scene_->setFocus();
                         QTest::keyClick(scene_, Qt::Key_Left);
                         check(scene_->cameraState() != camera, "viewport key works only at viewport focus");
                         scene_->setCameraState(camera);
                         QTest::keyClick(this, Qt::Key_F, Qt::ControlModifier);
                         QTest::keyClicks(parameterSearch_, "mass");
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
-                        check(parameterSearch_->hasFocus() && parameterSearch_->text() == "mass", "classic search context restored");
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
+                        check(parameterSearch_->hasFocus() && parameterSearch_->text() == "mass", "configuration search context restored");
                         parameterSearch_->clear();
-                        QTest::mouseClick(cardModeToggle_, Qt::LeftButton);
+                        QTest::mouseClick(panelNavigation_, Qt::LeftButton, Qt::NoModifier, panelNavigation_->tabRect(panelStack_->currentWidget() == cardQuick_ ? sidePanel_->currentIndex() + 1 : 0).center());
                         QTest::keyClick(QApplication::focusWidget(), Qt::Key_Backtab);
                         check(QApplication::focusWidget()->isVisible(), "Shift+Tab visible focus");
                         if (!dynamicPath.isEmpty()) {
@@ -4787,18 +4831,22 @@ class MainWindow : public QMainWindow {
     void cardFallback(const QString& message) {
         cardError_ = message;
         qWarning("%s", qPrintable(message));
-        notice_->setText(QStringLiteral("已回到经典面板。") + message);
+        notice_->setText(QStringLiteral("概览加载失败；配置、视图、结果及证据仍可操作。") + message);
         notice_->show();
-        setCardMode(false);
+        showOverview(false);
     }
-    void setCardMode(bool cards) {
+    void showOverview(bool cards) {
         if (!panelStack_)
             return;
         const bool usable = cardQuick_ && cardQuick_->status() == QQuickWidget::Ready && cardError_.isEmpty();
-        panelStack_->setCurrentWidget(cards && usable ? static_cast<QWidget*>(cardQuick_) : sidePanel_);
-        cardModeToggle_->setText(cards && usable ? QStringLiteral("经典面板") : QStringLiteral("卡片面板"));
+        const bool overview = cards && usable;
+        // Keep the existing page objects alive: their drafts, scroll positions
+        // and focused editors belong to the page, not to the navigation shell.
+        panelStack_->setCurrentWidget(overview ? static_cast<QWidget*>(cardQuick_) : sidePanel_);
+        const QSignalBlocker blocker(panelNavigation_);
+        panelNavigation_->setCurrentIndex(overview ? 0 : sidePanel_->currentIndex() + 1);
         if (cards && !usable && !cardError_.isEmpty()) {
-            notice_->setText(QStringLiteral("卡片不可用；经典控件仍可操作。") + cardError_);
+            notice_->setText(QStringLiteral("概览不可用；其他功能页仍可操作。") + cardError_);
             notice_->show();
         }
         panelToggle_->setChecked(true);
@@ -4807,8 +4855,8 @@ class MainWindow : public QMainWindow {
                 cardQuick_->setFocus(Qt::OtherFocusReason);
                 if (cardFocus_ && cardFocus_->isVisible() && cardFocus_->isEnabled())
                     cardFocus_->forceActiveFocus(Qt::OtherFocusReason);
-            } else if (classicFocus_ && classicFocus_->isVisible() && classicFocus_->isEnabled())
-                classicFocus_->setFocus(Qt::OtherFocusReason);
+            } else if (auto* focus = pageFocus_[sidePanel_->currentIndex()].data(); focus && focus->isVisible() && focus->isEnabled())
+                focus->setFocus(Qt::OtherFocusReason);
             else
                 sidePanel_->setFocus(Qt::OtherFocusReason);
         }
@@ -5347,7 +5395,7 @@ class MainWindow : public QMainWindow {
         }
         status_->setToolTip(status_->text());
         if (!cardError_.isEmpty() && !notice_->text().contains(cardError_))
-            notice_->setText(notice_->text() + QStringLiteral("\n卡片不可用；经典面板可继续操作。\n") + cardError_);
+            notice_->setText(notice_->text() + QStringLiteral("\n概览不可用；其他功能页可继续操作。\n") + cardError_);
         if (cardBridge_) {
             static const QStringList kinds{"ready", "running", "paused", "completed", "failed"};
             auto snapshot = scene_->partStateJson().toVariantMap();
@@ -5398,13 +5446,14 @@ class MainWindow : public QMainWindow {
     QTabWidget* sidePanel_ = nullptr;
     QWidget* sidePanelHost_ = nullptr;
     QStackedLayout* panelStack_ = nullptr;
-    QPushButton* cardModeToggle_ = nullptr;
+    QTabBar* panelNavigation_ = nullptr;
+    QPushButton* overviewButton_ = nullptr;
     QObject* cardLifetime_ = nullptr;
     vehicle::desktop::CardPanelBridge* cardBridge_ = nullptr;
     QQuickWidget* cardQuick_ = nullptr;
     QTimer* refreshTimer_ = nullptr;
     QString cardError_;
-    QPointer<QWidget> classicFocus_;
+    QPointer<QWidget> pageFocus_[4];
     QPointer<QQuickItem> cardFocus_;
     QPointer<CfdJobPanel> cfdJobPanel_;
     QPointer<QDialog> cfdJobDialog_;
