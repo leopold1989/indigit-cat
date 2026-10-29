@@ -1209,7 +1209,50 @@ void derivativeDiagnostics() {
     close(k.S.linearJacobianWorld[18 + 14], -1. / 1400);
     close(100 * k.S.linearJacobianWorld[14] * .1, 1. / 280);
 }
+void momentumCancellation() {
+    // Captured binary64 stage states at 9a31c23, assumed DES037-B fixtures.
+    // The unmodified evaluator rejects both at momentum.fixedWorldOrigin (Y).
+    for (bool driven : {true, false}) {
+        auto d = definition();
+        if (driven) {
+            tight(d);
+            d.solver->maxInternalStepS = d.solver->initialInternalStepS = .004;
+            d.solver->resolutionDivisor = 1;
+            for (auto& w : d.program->wheels)
+                w.driveTorqueNm = pulse(80, 2, 4);
+            bindProgram(d);
+        }
+        f::SevenVerticalVehicle m(d);
+        auto i = initial(m, true);
+        if (driven) {
+            for (std::size_t w = 0; w < 4; ++w)
+                setInitial(i.v[10 + w], (1. + 1. / 9) * 3.2 / .32);
+        } else {
+            setInitial(i.q[4], .001);
+            setInitial(i.q[5], -.001);
+        }
+        auto s = m.initialize(i);
+        if (driven) {
+            s.timeS = 6.327813923993075;
+            s.y = {23.06140973541407, -1.4906399339122113e-16, -1.6996011378367042e-17, 0.5916666666546643, -1.3217428877928724e-17, -2.4076026920271027e-11, 0.3000000000045297, 0.3000000000045297, 0.29999999998843074, 0.29999999998843074, 72.66139977885884, 72.66139977885884, 72.63614285336993, 72.63614285336993, 3.726192154095513, -4.7263120944588126e-17, 1.2830220541286689e-20, -1.8637746077283804e-10, 2.648505811297216e-17, -1.8461349210727723e-10, -2.0059842733244236e-11, -2.0059478050338802e-11, -1.2188126190668176e-11, -1.2187786080151669e-11, 11.644350481947297, 11.644350481947297, 11.644350481947297, 11.644350481947297, 2728.3961457876517, 0.0, 0.0, 128.5020564044229, 0.0, 0.0, 0.0, 0.20207883849226313, 0.0, 2728.3961457876517};
+        } else {
+            s.timeS = 7.264639063417554;
+            s.y = {23.246858224707374, 0.0012325036171495613, 6.0927349394579906e-05, 0.5916666666666639, 5.7185295038668275e-08, 1.5747684868203012e-13, 0.30000000753717054, 0.29999999246279196, 0.3000000075372079, 0.2999999924628295, 72.64449932299176, 72.64480187170527, 72.64449965207109, 72.64480220211638, 3.200000000049546, 0.00018261432105441385, 7.956055841027073e-07, 1.0473582381986403e-13, -1.5731876124626656e-08, -1.9700681917006845e-12, -2.0884187964143703e-09, 2.0896649297244275e-09, -2.0896603160709696e-09, 2.088421234762007e-09, 9.999998008689381, 10.00000202404519, 9.999998008689381, 10.00000202404519, 0.0, 0.0, 0.0, 0.002254394829382466, 0.0, 0.0, 0.0, 0.202288701992612, 0.0, 0.0};
+        }
+        const auto before = s;
+        auto e = m.evaluate(s, driven ? "captured-driven-r1" : "captured-open-dissipative");
+        require(s.timeS == before.timeS && s.y == before.y, "captured stage evaluation mutated state");
+        close(e.angularMomentumResidualNm, 0, 1e-10, 1, "captured fixed-world-origin moment");
+        close(e.forceResidualN, 0, 1e-10, 1, "captured world force");
+        std::cout << std::setprecision(17) << "captured_momentum driven=" << driven << " time=" << s.timeS
+                  << " angular_residual_Nm=" << e.angularMomentumResidualNm << " force_residual_N=" << e.forceResidualN << '\n';
+    }
+}
 bool dispatch(std::string_view name) {
+    if (name == "momentum_cancellation") {
+        momentumCancellation();
+        return true;
+    }
     if (name == "initial_anchors")
         initialAnchors();
     else if (name == "derivative_diagnostics")

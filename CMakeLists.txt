@@ -229,7 +229,7 @@ if(BUILD_TESTING)
     target_link_libraries(vehicle_component_suspension_tests PRIVATE vehicle_core)
     # Stage-A diagnostics: the failure record names the source HEAD it was built from.
     target_compile_definitions(vehicle_component_suspension_tests PRIVATE VEHICLE_SOURCE_HEAD=${VEHICLE_GIT_HASH})
-    foreach(name static_load_oracle ownership_oracle static_equilibrium accel_brake left_right single_bump coupled_energy refinement lift_rejected travel_limit angle_domain double_transfer_guard atomic_failure)
+    foreach(name momentum_cancellation static_load_oracle ownership_oracle static_equilibrium accel_brake left_right single_bump coupled_energy refinement lift_rejected travel_limit angle_domain double_transfer_guard atomic_failure)
         add_test(NAME suspension.${name} COMMAND vehicle_component_suspension_tests ${name})
     endforeach()
     add_executable(vehicle_wheel_contact_tests tests/wheel_contact_tests.cpp)
