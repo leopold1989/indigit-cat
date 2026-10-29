@@ -63,6 +63,10 @@ inline constexpr Rgb chartSecondaryAxis{194, 166, 159};
 inline constexpr Rgb hudBackground{22, 29, 39};
 inline constexpr Rgb hudText{237, 242, 248};
 inline constexpr Rgb hudWarning{242, 196, 125};
+// Model Studio's optional working lamp changes only the display background.
+inline constexpr Rgb studioLightBackground{212, 219, 224};
+inline constexpr Rgb studioLightText{33, 51, 67};
+inline constexpr Rgb studioLightSurface{208, 220, 229};
 inline constexpr qreal chartLineWidth = 2.2;
 inline constexpr int hudMargin = 12;
 inline constexpr qreal bodyPointSize = 11;
@@ -106,7 +110,7 @@ inline QVariantMap qmlTheme() {
 }
 
 // Native spin-box subcontrols retain arrows and key handling.
-inline QString theme() {
+inline QString theme(qreal bodyPointSize = tokens::bodyPointSize, qreal captionPointSize = tokens::captionPointSize) {
     QString sheet = QStringLiteral(R"qss(
 QWidget { background: @background@; color: @text@; font-size: @bodyPointSize@pt; }
 QLabel { background: transparent; }
@@ -185,8 +189,8 @@ QDialog, QMessageBox { background: @panelBackground@; }
 )qss");
     // Resolve QSS once when a window installs its stylesheet, never per frame.
     sheet.replace(QStringLiteral("@background@"), tokens::background.color().name());
-    sheet.replace(QStringLiteral("@bodyPointSize@"), QString::number(tokens::bodyPointSize));
-    sheet.replace(QStringLiteral("@captionPointSize@"), QString::number(tokens::captionPointSize));
+    sheet.replace(QStringLiteral("@bodyPointSize@"), QString::number(bodyPointSize));
+    sheet.replace(QStringLiteral("@captionPointSize@"), QString::number(captionPointSize));
     sheet.replace(QStringLiteral("@chartA@"), tokens::chartA.color().name());
     sheet.replace(QStringLiteral("@chartB@"), tokens::chartB.color().name());
     sheet.replace(QStringLiteral("@text@"), tokens::text.color().name());
