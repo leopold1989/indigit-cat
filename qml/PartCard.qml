@@ -7,7 +7,7 @@ Card {
     id: card
     objectName: "partCard"
     title: "部件分析"
-    caption: "PARTS"
+    caption: "显示分析"
     required property var bridge
     property var ui: bridge.ui
     readonly property var parts: ui.parts || []
@@ -45,8 +45,8 @@ Card {
             vectorX = selected.offsetM[0]; vectorY = selected.offsetM[1]; vectorZ = selected.offsetM[2]
         }
     }
-    Text { width: parent.width; text: "显示层拆解，非 CAD/BOM/工程验证"; color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap }
-    Text { width: parent.width; visible: card.parts.length === 0; text: "暂无可用部件。可返回经典面板检查模型。"; color: "#9DBBCA"; font.pixelSize: 14; wrapMode: Text.Wrap }
+    Text { width: parent.width; text: "显示层拆解，非 CAD/BOM/工程验证"; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap }
+    Text { width: parent.width; visible: card.parts.length === 0; text: "暂无可用部件。可返回经典面板检查模型。"; color: uiTheme.secondaryText; font.pointSize: uiTheme.bodyPointSize; wrapMode: Text.Wrap }
     Column {
         width: parent.width; spacing: 6
         Repeater {
@@ -89,19 +89,19 @@ Card {
     Text {
         width: parent.width; text: card.ui.timelinePlaying ? "显示时间轴播放中" : "显示时间轴已暂停 · 手动调整后请按继续"
         objectName: "partTimelineStatus"
-        color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap
+        color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap
     }
-    Text { width: parent.width; text: "暂停拆解仅暂停时间轴；分析自转由独立开关控制。"; color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap }
+    Text { width: parent.width; text: "暂停拆解仅暂停时间轴；分析自转由独立开关控制。"; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap }
     Text {
         width: parent.width
         objectName: "partSelectionStatus"
         text: card.selected ? "选中：" + card.selected.displayName + (card.selected.instance ? " · " + card.selected.instance : "") + "\n原始几何距离由视口测量显示" : "请选择部件；车轮实例与场景选择同步。"
-        color: "#EAF6FC"; font.pixelSize: 14; wrapMode: Text.Wrap
+        color: uiTheme.text; font.pointSize: uiTheme.bodyPointSize; wrapMode: Text.Wrap
     }
     Text {
         width: parent.width; visible: card.selected !== null
         text: card.selected ? "偏移向量 / m：" + card.selected.offsetM.join(", ") + "\n枢轴 / m：" + card.selected.pivot.join(", ") : ""
-        color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap
+        color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap
     }
     ActionButton {
         width: parent.width; objectName: "partVectorBegin"; text: "编辑偏移向量"
@@ -110,7 +110,7 @@ Card {
     }
     Column {
         width: parent.width; spacing: 6; visible: card.vectorTarget !== null
-        Text { width: parent.width; text: "编辑：" + (card.vectorTarget ? card.vectorTarget.displayName : "") + "\n向量 / m · X 前、Y 左、Z 上\n应用长度须为 0.05–1.5 m"; color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap }
+        Text { width: parent.width; text: "编辑：" + (card.vectorTarget ? card.vectorTarget.displayName : "") + "\n向量 / m · X 前、Y 左、Z 上\n应用长度须为 0.05–1.5 m"; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap }
         TinySlider { width: parent.width; objectName: "partVectorX"; label: "X"; unit: "m"; value: card.vectorX; minimum: -1.5; maximum: 1.5; step: 0.1; motionEnabled: card.motionEnabled; onValueEdited: function(v) { card.vectorX = v } }
         TinySlider { width: parent.width; objectName: "partVectorY"; label: "Y"; unit: "m"; value: card.vectorY; minimum: -1.5; maximum: 1.5; step: 0.1; motionEnabled: card.motionEnabled; onValueEdited: function(v) { card.vectorY = v } }
         TinySlider { width: parent.width; objectName: "partVectorZ"; label: "Z"; unit: "m"; value: card.vectorZ; minimum: -1.5; maximum: 1.5; step: 0.1; motionEnabled: card.motionEnabled; onValueEdited: function(v) { card.vectorZ = v } }
@@ -128,9 +128,9 @@ Card {
             textFormat: TextEdit.PlainText
             readOnly: true; selectByMouse: true; activeFocusOnTab: true
             wrapMode: TextEdit.Wrap
-            color: "#E7B38C"; font.pixelSize: 14
+            color: uiTheme.warningText; font.pointSize: uiTheme.bodyPointSize
             Accessible.name: "向量编辑诊断"
-            background: Rectangle { color: "transparent"; border.width: 1; border.color: vectorDiagnostic.activeFocus ? "#72E0EC" : "transparent" }
+            background: Rectangle { color: "transparent"; border.width: 1; border.color: vectorDiagnostic.activeFocus ? uiTheme.focus : "transparent" }
         }
     }
     ActionButton {
@@ -162,7 +162,7 @@ Card {
     }
     Text {
         width: parent.width; text: card.selected && isFinite(card.selected.spinAngleRad) ? "显示转角：" + (card.selected.spinAngleRad * 180 / Math.PI).toFixed(1) + "°" : "显示转角：缺失"
-        color: "#9DBBCA"; font.pixelSize: 12; wrapMode: Text.Wrap
+        color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap
     }
     TinySlider {
         width: parent.width; objectName: "partSpinRate"; label: "目标自转速率"; unit: "°/s"
