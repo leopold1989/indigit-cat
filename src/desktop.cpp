@@ -1929,6 +1929,7 @@ class MainWindow : public QMainWindow {
         });
         refreshTimer_ = new QTimer(this);
         connect(refreshTimer_, &QTimer::timeout, this, [this] { refresh(); });
+        refreshTimer_->setTimerType(Qt::PreciseTimer);
         refreshTimer_->start(33);
     }
     ~MainWindow() override {
