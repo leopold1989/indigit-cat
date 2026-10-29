@@ -12,6 +12,7 @@
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QFontInfo>
+#include <QFontMetrics>
 #include <QScreen>
 #include <QGroupBox>
 #include <QJsonArray>
@@ -537,6 +538,7 @@ class StudioView final : public QOpenGLWidget {
     unsigned frames = 0;
     double lastCpuMs = 0;
     QString error;
+    bool overlayTextFits = true;
     explicit StudioView(QWidget* p = nullptr) : QOpenGLWidget(p) {
         setMinimumSize(340, 320);
         setFocusPolicy(Qt::StrongFocus);
@@ -594,6 +596,7 @@ class StudioView final : public QOpenGLWidget {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         if (!lists_) {
             QPainter diagnostic(this);
+            diagnostic.fillRect(rect().adjusted(24, 24, -24, -24), vehicle::desktop::tokens::warningBackground.color());
             diagnostic.setPen(vehicle::desktop::tokens::warningText.color());
             diagnostic.drawText(rect().adjusted(24, 24, -24, -24), Qt::AlignCenter | Qt::TextWordWrap, error);
             lastCpuMs = cpu.nsecsElapsed() / 1e6;
@@ -689,31 +692,57 @@ class StudioView final : public QOpenGLWidget {
         if (glError)
             error = QStringLiteral("OpenGL error %1").arg(glError);
         QPainter p(this);
+        overlayTextFits = true;
+        const auto drawOverlayText = [&](const QRect& area, int flags, const QString& text) {
+            QRect bounds;
+            p.drawText(area, flags, text, &bounds);
+            overlayTextFits = overlayTextFits && area.contains(bounds);
+        };
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(light ? vehicle::desktop::tokens::studioLightText.color() : vehicle::desktop::tokens::text.color());
         QFont title = p.font();
         title.setPointSize(font().pointSize() >= StudioType::projection ? 22 : StudioType::heading);
         title.setBold(true);
         p.setFont(title);
-        p.drawText(QRect(24, 18, width() - 48, 32), Qt::AlignLeft, engine() ? QStringLiteral("I4 / 机械教学总成") : QStringLiteral("S01 / 原创流线车身"));
+        const QString heading = engine() ? QStringLiteral("I4 / 机械教学总成") : QStringLiteral("S01 / 原创流线车身");
+        const int headingHeight = p.fontMetrics().boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, heading).height();
+        drawOverlayText(QRect(24, 18, width() - 48, headingHeight), Qt::TextWordWrap, heading);
         title.setPointSize(font().pointSize() >= StudioType::projection ? StudioType::projection : StudioType::caption);
         title.setBold(false);
         p.setFont(title);
-        p.drawText(QRect(24, 54, width() - 48, 44), Qt::TextWordWrap, engine() ? QStringLiteral("直列四缸 · 单涡轮 · 四冲程 · 独立教学时钟") : QStringLiteral("固定轮心 · 连续主曲面 · 原创展示几何"));
+        const auto metrics = p.fontMetrics();
+        const QString subtitle = engine() ? QStringLiteral("直列四缸 · 单涡轮 · 四冲程 · 独立教学时钟") : QStringLiteral("固定轮心 · 连续主曲面 · 原创展示几何");
+        const int subtitleHeight = metrics.boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, subtitle).height();
+        const QRect subtitleArea(24, 18 + headingHeight + 4, width() - 48, subtitleHeight);
+        drawOverlayText(subtitleArea, Qt::TextWordWrap, subtitle);
+        const QString scienceNotice = QStringLiteral("假设尺寸 / 未验证 · 显示专用，非 CFD 或实机数字孪生");
+        const int noticeHeight = metrics.boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, scienceNotice).height();
+        const QRect noticeArea(24, height() - 18 - noticeHeight, width() - 48, noticeHeight);
         if (engine() && engineMode >= 2) {
             const QStringList strokes{QStringLiteral("做功"), QStringLiteral("排气"), QStringLiteral("进气"), QStringLiteral("压缩")};
             const int w = std::min(145, (width() - 48) / 4);
+            QStringList labels;
+            int rowHeight = 0;
             for (int i = 0; i < 4; ++i) {
                 const auto pose = cylinderPose(i, cycleDegrees * pi / 180);
-                const QRect r(24 + i * w, height() - 105, w - 8, 42);
+                QString label = QStringLiteral("%1 缸 · %2").arg(i + 1).arg(strokes[int(pose.stroke)]);
+                if (metrics.horizontalAdvance(label) > w - 19)
+                    label = QStringLiteral("%1 缸\n%2").arg(i + 1).arg(strokes[int(pose.stroke)]);
+                labels.append(label);
+                rowHeight = std::max(rowHeight, metrics.boundingRect(QRect(0, 0, w - 19, height()), Qt::TextWordWrap, labels.last()).height() + 12);
+            }
+            for (int i = 0; i < 4; ++i) {
+                const QRect r(24 + i * w, noticeArea.top() - 12 - rowHeight, w - 8, rowHeight);
                 p.fillRect(r, light ? vehicle::desktop::tokens::studioLightSurface.color() : vehicle::desktop::tokens::panelBackground.color());
-                p.drawText(r.adjusted(8, 0, -3, 0), Qt::AlignVCenter, QStringLiteral("%1 缸 · %2").arg(i + 1).arg(strokes[int(pose.stroke)]));
+                drawOverlayText(r.adjusted(8, 6, -3, -6), Qt::AlignVCenter | Qt::TextWordWrap, labels[i]);
             }
         }
-        p.drawText(QRect(24, height() - 50, width() - 48, 35), Qt::TextWordWrap, QStringLiteral("假设尺寸 / 未验证 · 显示专用，非 CFD 或实机数字孪生"));
+        drawOverlayText(noticeArea, Qt::TextWordWrap, scienceNotice);
         if (!error.isEmpty()) {
+            const QRect diagnosticArea(24, subtitleArea.bottom() + 12, width() - 48, noticeArea.top() - subtitleArea.bottom() - 24);
+            p.fillRect(diagnosticArea, vehicle::desktop::tokens::warningBackground.color());
             p.setPen(vehicle::desktop::tokens::warningText.color());
-            p.drawText(rect().adjusted(24, 100, -24, -70), Qt::AlignCenter | Qt::TextWordWrap, error);
+            p.drawText(diagnosticArea, Qt::AlignCenter | Qt::TextWordWrap, error);
         }
         lastCpuMs = cpu.nsecsElapsed() / 1e6;
     }
@@ -953,7 +982,15 @@ int runModelStudioQa(const QString& directory) {
             window->canvas->repaint();
             const auto file=QDir(directory).filePath(name+".png");
             if(!window->canvas->save(file)||!window->grab().save(QDir(directory).filePath(name+"-ui.png"))||!window->canvas->error.isEmpty())throw std::runtime_error("studio screenshot or GL failure");
-            shots.append(QJsonObject{{"name",name},{"state",window->canvas->metadata()}}); };
+            if(!window->canvas->overlayTextFits)throw std::runtime_error(("studio overlay text clipped: "+name).toStdString());
+            window->canvas->update();
+            QEventLoop composition;
+            QTimer::singleShot(60, &composition, &QEventLoop::quit);
+            composition.exec();
+            if(!window || !window->isVisible() || !window->screen())throw std::runtime_error("studio QA window unavailable for native capture");
+            const auto nativePath=QDir(directory).filePath(name+"-native.png");
+            if(!window->screen()->grabWindow(window->winId()).save(nativePath))throw std::runtime_error("studio native capture failed");
+            shots.append(QJsonObject{{"name",name},{"state",window->canvas->metadata()},{"overlayTextFits",window->canvas->overlayTextFits},{"nativeCapture",nativePath}}); };
         try {
             capture("body-front");
             const auto originalCameraPixels = window->canvas->grabFramebuffer();
@@ -1052,6 +1089,33 @@ int runModelStudioQa(const QString& directory) {
             window->cycle->setValue(270);
             window->light->setChecked(true);
             capture("engine-light");
+            // Exercise the actual error overlay on the optional light surface.
+            // This is an injected diagnostic, not a hardware failure claim.
+            const QString injected = QStringLiteral("QA diagnostic: renderer unavailable");
+            window->canvas->error = injected;
+            window->canvas->repaint();
+            const auto diagnosticImage = window->canvas->grabFramebuffer();
+            if (diagnosticImage.isNull() || window->canvas->error != injected ||
+                !diagnosticImage.save(QDir(directory).filePath("engine-light-diagnostic.png")))
+                throw std::runtime_error("injected studio diagnostic capture failed");
+            const auto luminance = [](const QColor& color) {
+                const auto linear = [](double value) { return value <= .04045 ? value / 12.92 : std::pow((value + .055) / 1.055, 2.4); };
+                return .2126 * linear(color.redF()) + .7152 * linear(color.greenF()) + .0722 * linear(color.blueF());
+            };
+            const auto ratio = [&](const QColor& foreground, const QColor& background) {
+                const double a = luminance(foreground), b = luminance(background);
+                return (std::max(a, b) + .05) / (std::min(a, b) + .05);
+            };
+            const double pixelScale = double(diagnosticImage.width()) / window->canvas->width();
+            const auto backing = diagnosticImage.pixelColor(qRound(25 * pixelScale), diagnosticImage.height() / 2);
+            const double diagnosticContrast = ratio(vehicle::desktop::tokens::warningText.color(), backing);
+            QSaveFile diagnosticReport(QDir(directory).filePath("diagnostic-contrast.json"));
+            const auto diagnosticBytes = QJsonDocument(QJsonObject{{"syntheticDiagnostic", true}, {"contrast", diagnosticContrast}, {"backingColor", backing.name()}, {"passed", diagnosticContrast >= 4.5}}).toJson();
+            if (!diagnosticReport.open(QIODevice::WriteOnly) || diagnosticReport.write(diagnosticBytes) != diagnosticBytes.size() || !diagnosticReport.commit())
+                throw std::runtime_error("studio diagnostic evidence write failed");
+            window->canvas->error.clear();
+            if (diagnosticContrast < 4.5)
+                throw std::runtime_error("studio light diagnostic text contrast below 4.5");
             window->projection->setChecked(true);
             capture("engine-projection");
             if (window->canvas->font().pointSize() != StudioType::projection ||
