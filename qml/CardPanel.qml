@@ -15,7 +15,7 @@ Rectangle {
     // qmllint enable unqualified
     property bool motionEnabled: true
     color: uiTheme.panelBackground
-    Accessible.name: "实验控制卡片"
+    Accessible.name: "实验概览"
     function numericText(value, digits, unit) {
         return typeof value === "number" && isFinite(value) ? value.toFixed(digits) + unit : "缺失"
     }
@@ -38,8 +38,8 @@ Rectangle {
         x: 12; y: 12; width: parent.width - 24; spacing: 8
         RowLayout {
             width: parent.width
-            Text { Layout.fillWidth: true; text: "实验工作台"; color: uiTheme.text; font.pointSize: uiTheme.headingPointSize; font.weight: Font.DemiBold }
-            ActionButton { objectName: "panelClassic"; text: "经典面板"; helpText: "打开完整配置、视图、结果、证据与 CFD 工作台"; motionEnabled: panel.motionEnabled; onClicked: panel.bridge.showClassic() }
+            Text { Layout.fillWidth: true; text: "实验概览"; color: uiTheme.text; font.pointSize: uiTheme.headingPointSize; font.weight: Font.DemiBold }
+            ActionButton { objectName: "panelClassic"; text: "完整配置"; helpText: "打开工作台配置页；视图、结果、证据与 CFD 使用上方导航"; motionEnabled: panel.motionEnabled; onClicked: panel.bridge.showClassic() }
         }
         Text { width: parent.width; text: "未标定原型 · 显示不代表科学验收"; color: uiTheme.secondaryText; font.pointSize: uiTheme.captionPointSize; wrapMode: Text.Wrap }
     }
