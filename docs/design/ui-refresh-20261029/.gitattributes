@@ -1,0 +1,5 @@
+*.png -text
+# Raw Windows receipts retain CRLF bytes for the archived SHA-256 values.
+*.json -text whitespace=cr-at-eol
+# CTest emits trailing spaces and platform newlines; preserve the raw logs.
+*.log -text -diff

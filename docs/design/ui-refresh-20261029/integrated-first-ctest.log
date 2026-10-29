@@ -1,0 +1,83 @@
+[OUTPUT] 
+Internal ctest changing into directory: C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate
+
+[HANDLER_OUTPUT] 
+Test project C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate
+
+      Start   2: desktop.model_studio
+ 1/21 Test   #2: desktop.model_studio .............   Passed    4.61 sec
+      Start 252: desktop.workbench
+ 2/21 Test #252: desktop.workbench ................   Passed    0.46 sec
+      Start 253: desktop.card_ui_cli
+ 3/21 Test #253: desktop.card_ui_cli ..............   Passed    0.04 sec
+      Start 254: desktop.card_ui
+ 4/21 Test #254: desktop.card_ui ..................   Passed  103.65 sec
+      Start 255: desktop.card_ui_fallback
+ 5/21 Test #255: desktop.card_ui_fallback .........   Passed    3.48 sec
+      Start 256: desktop.card_ui_dpi125
+ 6/21 Test #256: desktop.card_ui_dpi125 ...........   Passed  104.21 sec
+      Start 257: desktop.card_ui_dpi150
+ 7/21 Test #257: desktop.card_ui_dpi150 ...........***Failed   33.77 sec
+-- Native cards QA evidence: C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate/card-cards-fb89ea741d2b
+CMake Error at C:/Users/leiwu/.codex/worktrees/ui-refresh-20261029/tests/desktop_card_ui_test.cmake:55 (message):
+  Native cards QA failed: 6;
+  C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate/card-cards-fb89ea741d2b
+
+
+
+      Start 258: desktop.explode_parts
+ 8/21 Test #258: desktop.explode_parts ............   Passed  167.64 sec
+      Start 260: desktop.card_bridge
+ 9/21 Test #260: desktop.card_bridge ..............   Passed    0.13 sec
+      Start 263: scene.smoke_qt_presentation
+10/21 Test #263: scene.smoke_qt_presentation ......   Passed    7.02 sec
+      Start 269: scene.smoke_qt_hud
+11/21 Test #269: scene.smoke_qt_hud ...............   Passed    4.37 sec
+      Start 270: scene.smoke_qt_turbine
+12/21 Test #270: scene.smoke_qt_turbine ...........   Passed    2.14 sec
+      Start 271: paired.qt_native
+13/21 Test #271: paired.qt_native .................***Failed    4.34 sec
+-- Native paired artifacts: C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate/paired-qt/native-comparison-851611295682
+CMake Error at C:/Users/leiwu/.codex/worktrees/ui-refresh-20261029/tests/paired_qt_test.cmake:12 (message):
+  native paired smoke failed: 4
+
+
+
+      Start 274: desktop.ui_layout
+14/21 Test #274: desktop.ui_layout ................   Passed   44.48 sec
+      Start 275: desktop.window_fit_1
+15/21 Test #275: desktop.window_fit_1 .............   Passed    3.49 sec
+      Start 276: desktop.window_fit_1_25
+16/21 Test #276: desktop.window_fit_1_25 ..........   Passed    3.40 sec
+      Start 277: desktop.window_fit_1_5
+17/21 Test #277: desktop.window_fit_1_5 ...........   Passed    3.33 sec
+      Start 278: desktop.workbench_native
+18/21 Test #278: desktop.workbench_native .........   Passed    3.48 sec
+      Start 279: desktop.inspection_qa
+19/21 Test #279: desktop.inspection_qa ............   Passed   19.50 sec
+      Start 280: desktop.ui_layout_dpi125
+20/21 Test #280: desktop.ui_layout_dpi125 .........   Passed   46.45 sec
+      Start 281: desktop.ui_layout_dpi150
+21/21 Test #281: desktop.ui_layout_dpi150 .........***Skipped  50.19 sec
+
+90% tests passed, 2 tests failed out of 21
+
+Label Time Summary:
+geometry-only    =  10.22 sec*proc (3 tests)
+native-qt        = 609.56 sec*proc (18 tests)
+qa-contract      =   0.04 sec*proc (1 test)
+qt-core          =   0.04 sec*proc (1 test)
+qt-widgets       =   0.58 sec*proc (2 tests)
+req052           = 412.76 sec*proc (5 tests)
+
+Total Test time (real) = 610.21 sec
+
+The following tests did not run:
+	281 - desktop.ui_layout_dpi150 (Skipped)
+
+The following tests FAILED:
+	257 - desktop.card_ui_dpi150 (Failed)                   native-qt req052
+	271 - paired.qt_native (Failed)                         native-qt
+[ERROR_MESSAGE] 
+Errors while running CTest
+

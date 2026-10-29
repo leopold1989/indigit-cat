@@ -1,0 +1,35 @@
+[OUTPUT] 
+Internal ctest changing into directory: C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate
+
+[HANDLER_OUTPUT] 
+Test project C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/candidate
+
+      Start   2: desktop.model_studio
+ 1/10 Test   #2: desktop.model_studio .............   Passed    4.50 sec
+      Start 252: desktop.workbench
+ 2/10 Test #252: desktop.workbench ................   Passed    0.46 sec
+      Start 254: desktop.card_ui
+ 3/10 Test #254: desktop.card_ui ..................   Passed  105.68 sec
+      Start 255: desktop.card_ui_fallback
+ 4/10 Test #255: desktop.card_ui_fallback .........   Passed    3.56 sec
+      Start 256: desktop.card_ui_dpi125
+ 5/10 Test #256: desktop.card_ui_dpi125 ...........   Passed  106.66 sec
+      Start 263: scene.smoke_qt_presentation
+ 6/10 Test #263: scene.smoke_qt_presentation ......   Passed    7.11 sec
+      Start 269: scene.smoke_qt_hud
+ 7/10 Test #269: scene.smoke_qt_hud ...............   Passed    4.42 sec
+      Start 270: scene.smoke_qt_turbine
+ 8/10 Test #270: scene.smoke_qt_turbine ...........   Passed    2.13 sec
+      Start 271: paired.qt_native
+ 9/10 Test #271: paired.qt_native .................   Passed    5.55 sec
+      Start 279: desktop.inspection_qa
+10/10 Test #279: desktop.inspection_qa ............   Passed   19.35 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Label Time Summary:
+native-qt     = 258.97 sec*proc (9 tests)
+qt-widgets    =   0.46 sec*proc (1 test)
+req052        = 215.90 sec*proc (3 tests)
+
+Total Test time (real) = 259.46 sec
