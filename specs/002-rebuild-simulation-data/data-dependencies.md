@@ -140,6 +140,8 @@ flowchart TD
 
 2026-10-29 07:39 UTC 后续排查：已确认连接用户为 root、角色为 admin。再次请求同一 Python 探测仍被连接器审批层拒绝，配置为 `ask-destructive`；未改变审批策略。只读文件显示远程虚拟环境元数据为 Python 3.12.3、PyTorch 2.10.0+cu129，NFS 项目目录为 root:root、0700。上述仅证明连接和安装文件可读，导入/CUDA 计算仍未执行；客户端为何未接受审批尚待确认。见[第二次远程探测回执](preliminary/remote-preflight-002.json)。
 
+随后用户手动执行了 CUDA 小算例，并提供三张 RTX 4090 各自得到 `14.0` 的[终端片段](preliminary/user-cuda-probe.json)，据此记录设备级计算成功；原始片段缺最终标记和退出码，不补造。135 点及两工况的项目 GPU 复算仍待执行，已另行准备[手动对照入口与范围说明](preliminary/GPU_VERIFY.md)。它继续使用原假设和 `1e-10` 门槛，不把基础设备检查升级为仿真验证。
+
 依赖调查由 GPT 家族的 physics-architect 只读协助；不能将此视为跨家族科学复核。最终模型/证据双关及任何对外精度结论仍按项目要求执行；本轮数据科学状态保持尚未验证。
 
 ## 7. 规划交接

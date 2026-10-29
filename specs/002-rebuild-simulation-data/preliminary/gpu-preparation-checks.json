@@ -1,0 +1,36 @@
+{
+  "scope": "Local preparation checks; no PyTorch or CUDA execution",
+  "tests": [
+    {
+      "test": "test_calculate.py",
+      "exit_code": 0,
+      "output": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.022s\n\nOK\n"
+    },
+    {
+      "test": "test_gpu_verify.py",
+      "exit_code": 0,
+      "output": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.036s\n\nOK\n"
+    }
+  ],
+  "shell_syntax_exit_code": 0,
+  "ast_parse": "passed",
+  "full_cycle_scalar_gauss_checks": [
+    {
+      "name": "UDDS",
+      "quadrature_nodes": 2738,
+      "max_normalized_error": 0.0
+    },
+    {
+      "name": "HWFET",
+      "quadrature_nodes": 1532,
+      "max_normalized_error": 0.0
+    }
+  ],
+  "torch_available_locally": false,
+  "gpu_execution": "pending_user_run",
+  "same_family_design_review": "no_blocking_formula_or_false_PASS_findings; not an independent gate",
+  "scientific_status": "not_validated",
+  "bundle_manifest_sha256": "5a78332acbeda39966e65ba90b14ebdce35bff984143daa524e639b3103b7b23",
+  "archive_crc_and_all_file_bytes": "passed",
+  "archive_source_hashes_matched": 2
+}

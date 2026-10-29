@@ -1,0 +1,20 @@
+{
+  "evidence_kind": "user_supplied_terminal_excerpt",
+  "received_date": "2026-10-29",
+  "scope": "Three small float64 sum-of-squares CUDA computations",
+  "output_verbatim": "Python: 3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]\nPyTorch: 2.10.0+cu129\nCUDA version: 12.9\nCUDA available: True\nGPU count: 3\nGPU 0: NVIDIA GeForce RTX 4090, 23.52 GiB, result=14.0\nGPU 1: NVIDIA GeForce RTX 4090, 23.52 GiB, result=14.0\nGPU 2: NVIDIA GeForce RTX 4090, 23.52 GiB, result=14.0",
+  "interpretation": {
+    "python_and_torch_import": "observed_in_user_output",
+    "cuda_available": true,
+    "visible_gpu_count": 3,
+    "reported_gpu_results": [14.0, 14.0, 14.0],
+    "expected_gpu_results": [14.0, 14.0, 14.0],
+    "device_results_match": true,
+    "final_CUDA_CHECK_PASS_marker_present": false,
+    "process_exit_code": null,
+    "original_terminal_log_or_hash_available": false
+  },
+  "project_135_case_and_cycle_gpu_comparison": "not_run_yet",
+  "scientific_status": "not_validated",
+  "note": "Do not rewrite prior MCP-denied attempts. This later user-run excerpt confirms device computations but supplies no final marker or process exit code."
+}

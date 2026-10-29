@@ -1,0 +1,12 @@
+{
+  "purpose": "Optional manual SPEC002 arithmetic verification; not an application build dependency",
+  "python": "3.12.3",
+  "torch": "2.10.0+cu129",
+  "cuda": "12.9",
+  "gpu_count": 3,
+  "python_path": "/data/indigit-cat-leiwu/envs/domino-cu129-20261029/bin/python",
+  "installation": "Use the existing environment; this package performs no installation or upgrade",
+  "verification_entry": "run-gpu-validation.sh",
+  "evidence": "user-cuda-probe.json",
+  "windows_runtime": "PyTorch absent; only standard-library preparation tests run locally"
+}

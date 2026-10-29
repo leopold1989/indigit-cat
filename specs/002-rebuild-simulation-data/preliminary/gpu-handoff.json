@@ -1,0 +1,36 @@
+{
+  "experiment_id": "SPEC002-PRELIMINARY-20261029",
+  "status": "prepared_for_user_upload_and_execution",
+  "gpu_execution": "pending_user_run",
+  "automatic_staging": {
+    "empty_directory_created": "/nfs/indigit-cat-leiwu/spec002-gpu-42144c3ec64d",
+    "uploaded_files": 0,
+    "first_file_attempt": "calculate.py",
+    "tool": "ssh-mcp.sftp_upload",
+    "tool_response": "APPROVAL_DENIED: User did not approve this command",
+    "alternative_automatic_write_attempted": false,
+    "approval_configuration_changed": false
+  },
+  "manual_entry": "Verify the offline ZIP SHA-256, extract into a new private directory, then bash run-gpu-validation.sh",
+  "anonymous_github_download_probe": "HTTP 404 for the known committed inputs.json; anonymous download is not used for this handoff",
+  "archive": {
+    "local_path": "build/spec002-preliminary-20261029/spec002-gpu-5a78332acbed.zip",
+    "remote_path": "/nfs/indigit-cat-leiwu/spec002-gpu-5a78332acbed.zip",
+    "sha256": "edee7744c3d1ef99e748cfb28360202b60e7d5c8c8d4752f63b30ea4b24fcc9a",
+    "bytes": 28130,
+    "files": 13,
+    "bundle_manifest_sha256": "5a78332acbeda39966e65ba90b14ebdce35bff984143daa524e639b3103b7b23"
+  },
+  "remote_tool_files_observed": [
+    "/usr/bin/bash",
+    "/usr/bin/curl",
+    "/usr/bin/mktemp"
+  ],
+  "result_location": "A newly created gpu-run-XXXXXXXX directory inside the downloaded bundle",
+  "required_success_markers": [
+    "SPEC002_GPU_COMPARE_PASS",
+    "EXIT_CODE=0"
+  ],
+  "verification_receipt": "gpu-preparation-checks.json",
+  "scientific_status": "not_validated"
+}
