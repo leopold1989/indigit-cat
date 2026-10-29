@@ -15,5 +15,18 @@ root 独占 CMake/qrc、主入口与测试，需注册 `assets/fonts/SourceHanSa
 - 固定 CMake 3.31.6、Ninja、GCC 13.1.0、Qt 6.8.3 独立 probe 构建退出 0，目录 `C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/open-font/`。探针直接编译实际 `src/model_studio.cpp` 与新字体头；环境显式指定共享只读 SDK、GCC_EXEC_PREFIX 和独立 TEMP/TMP，构建并行度 2，不改 V:。
 - 无窗口字体探针执行退出 0：实际加载原始 TTF，检查 QFontInfo 匹配返回族、11 pt、中文/拉丁/数字与 SI/希腊字符样本的 QRawFont 字形，并检查错误路径返回明确失败。此项为磁盘原件路径测试，最终 qrc 加载测试由 root 集成执行。
 - 固定 clang-format 23.1.3 对三个修改 C++ 文件 `--dry-run --Werror` 退出 0。首次 `-i` 覆盖 model_studio.cpp 遭权限拒绝；通过 formatter 标准输出写回同一自有文件后复检通过，未修改 ACL。
-- 首轮原生 ModelStudio QA 退出 0，报告 `open-font/qa/studio-qa.json`：实际字体族 `Source Han Sans SC VF`，normal 11 pt、projection 16 pt、所有记录的 glError 为空。已人工查看 body-front-ui、engine-projection-ui、engine-compact-ui 和 engine-compact-bottom-ui：中文/数字/单位可读，教学模式和 1000×700 紧凑窗口底部按钮可滚动到达。普通字体实际 QFontInfo/QRawFont 字重均为 400，131 字符字形样本通过。`920×650` 最小窗口补测等待原生时隙；集成构建、部署/许可与主界面字体测试由 root 记录。
+- 首轮原生 ModelStudio QA 退出 0，报告 `open-font/qa/studio-qa.json`：实际字体族 `Source Han Sans SC VF`，normal 11 pt、projection 16 pt、所有记录的 glError 为空。已人工查看 body-front-ui、engine-projection-ui、engine-compact-ui 和 engine-compact-bottom-ui：中文/数字/单位可读，教学模式和 1000×700 紧凑窗口底部按钮可滚动到达。普通字体实际 QFontInfo/QRawFont 字重均为 400，131 字符字形样本通过。最终补测 `open-font/qa-final/studio-qa.json` 退出 0、passed=true、28 组 captures：新增 `920×650` normal、projection 顶部/底部截图已实际查看，700 标题正常加粗、中文可读、保存/关闭按钮滚动可达；字号分别为 11/16 pt，glError 均为空。集成构建、部署/许可与主界面字体测试由 root 记录。
 - 本轮仅展示工程，未执行科学验证；未经跨家族独立复核，不改变科学状态或冻结门槛。
+
+实际定向命令（`$sdk=C:/Users/leiwu/indigit-cat/tools`，`$probe=C:/Users/leiwu/indigit-cat/build/ui-refresh-20261029/open-font`；SDK PATH、GCC_EXEC_PREFIX、TEMP/TMP 按上述隔离约定设置）：
+
+```powershell
+& "$sdk/.venv/Scripts/cmake.exe" --build "$probe/bin" --parallel 2
+& "$probe/bin/font_studio_probe.exe"
+& "$probe/bin/font_studio_probe.exe" "$probe/qa-final"
+& "$sdk/llvm/python/clang_format/data/bin/clang-format.exe" --dry-run --Werror src/desktop_font.hpp src/desktop_theme.hpp src/model_studio.cpp
+Get-FileHash assets/fonts/SourceHanSansSC-VF.ttf,assets/fonts/LICENSE.txt -Algorithm SHA256
+git diff --check
+```
+
+`font_studio_probe` 为本机构建输出内的定向验证程序：调用真实新字体 API，检查坏路径、实际字体族、正文 11 pt 和 131 字符字形，使用 QPainter 实际绘制中文/拉丁 400/600/700 对照，再调用工程既有 `runModelStudioQa`。它不取代 root 在工程 CMake 中登记的最终 qrc/字体回归测试或部署验收。
