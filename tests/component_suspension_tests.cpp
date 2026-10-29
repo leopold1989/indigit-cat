@@ -17,6 +17,7 @@
 #include <sstream>
 #include <type_traits>
 #include <future>
+#include <syncstream>
 
 // Stage-A diagnostics: the build supplies the source HEAD (short, as VERSION.txt records it).
 #ifndef VEHICLE_SOURCE_HEAD
@@ -710,9 +711,14 @@ Run integrate(const f::SevenVerticalVehicle& m, f::FullState state, double durat
         run.maxH = std::max(run.maxH, out.maxInternalStepS);
         state = out.finalState;
         save(state, out.endpointStage);
+        if (i % 50 == 0 || i == n)
+            std::osyncstream(std::cout) << std::setprecision(17) << "run_progress=" << label << " config=" << m.configurationSha256()
+                                        << " sample=" << i << "/" << n << " time_s=" << state.timeS
+                                        << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials
+                                        << " wall_s=" << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << std::endl;
     }
     run.wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    std::cout << "run=" << label << " config=" << m.configurationSha256() << " initial=" << state.initialStateSha256 << " samples=" << run.samples.size() << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials << " min_h=" << run.minH << " max_h=" << run.maxH << " mean_h=" << duration / run.accepted << " wall_s=" << run.wall << " budget_normalized_max=" << run.maxResidual << std::endl;
+    std::osyncstream(std::cout) << "run=" << label << " config=" << m.configurationSha256() << " initial=" << state.initialStateSha256 << " samples=" << run.samples.size() << " accepted=" << run.accepted << " rejected=" << run.rejected << " trials=" << run.trials << " min_h=" << run.minH << " max_h=" << run.maxH << " mean_h=" << duration / run.accepted << " wall_s=" << run.wall << " budget_normalized_max=" << run.maxResidual << std::endl;
     return run;
 }
 template <class F>
@@ -1210,9 +1216,10 @@ void derivativeDiagnostics() {
     close(100 * k.S.linearJacobianWorld[14] * .1, 1. / 280);
 }
 void momentumCancellation() {
-    // Captured binary64 stage states at 9a31c23, assumed DES037-B fixtures.
-    // The unmodified evaluator rejects both at momentum.fixedWorldOrigin (Y).
-    for (bool driven : {true, false}) {
+    // Captured binary64 stage states at 9a31c23 and eac9330, assumed DES037-B fixtures.
+    // The original evaluator rejects the first pair; eac9330 rejects the later pair.
+    for (unsigned captured = 0; captured < 4; ++captured) {
+        const bool driven = captured % 2 == 0;
         auto d = definition();
         if (driven) {
             tight(d);
@@ -1239,12 +1246,20 @@ void momentumCancellation() {
             s.timeS = 7.264639063417554;
             s.y = {23.246858224707374, 0.0012325036171495613, 6.0927349394579906e-05, 0.5916666666666639, 5.7185295038668275e-08, 1.5747684868203012e-13, 0.30000000753717054, 0.29999999246279196, 0.3000000075372079, 0.2999999924628295, 72.64449932299176, 72.64480187170527, 72.64449965207109, 72.64480220211638, 3.200000000049546, 0.00018261432105441385, 7.956055841027073e-07, 1.0473582381986403e-13, -1.5731876124626656e-08, -1.9700681917006845e-12, -2.0884187964143703e-09, 2.0896649297244275e-09, -2.0896603160709696e-09, 2.088421234762007e-09, 9.999998008689381, 10.00000202404519, 9.999998008689381, 10.00000202404519, 0.0, 0.0, 0.0, 0.002254394829382466, 0.0, 0.0, 0.0, 0.202288701992612, 0.0, 0.0};
         }
+        if (captured == 2) {
+            s.timeS = 7.051912700668487;
+            s.y = {25.759540915855048, -1.8620238693451575e-16, -1.7185193702493836e-17, 0.591666666662525, -4.569674273804939e-17, -1.1589785033356112e-13, 0.29999999999901145, 0.2999999999990115, 0.29999999999984306, 0.29999999999984306, 81.09305971769882, 81.09305971769882, 81.06780279220992, 81.06780279220992, 3.7261921540997296, -4.358601657814926e-17, 1.3740792759348565e-18, 2.1605093204783574e-11, -3.1080879131975235e-16, 4.165540920268848e-11, -1.3162091248126846e-12, -1.31937121326276e-12, 1.4600041722297175e-11, 1.4600245108387278e-11, 11.644350481485539, 11.644350481485539, 11.644350481485539, 11.644350481485539, 2728.3961457876517, 0.0, 0.0, 128.5020564044229, 0.0, 0.0, 0.0, 0.20207883849226313, 0.0, 2728.3961457876517};
+        }
+        if (captured == 3) {
+            s.timeS = 9.611706044535874;
+            s.y = {30.757472563598334, 0.001674233324109838, 6.20157322072092e-05, 0.5916666666666639, 2.7138431623750734e-08, -2.2972896394765125e-16, 0.3000000035655332, 0.29999999643446684, 0.30000000356553325, 0.2999999964344667, 96.11516642605878, 96.1154744677267, 96.1151667551381, 96.11547479813781, 3.1999999994373627, 0.00019257605688214458, 2.402275010989921e-07, 6.931639536207364e-14, -9.489881654648173e-09, 8.827641661868627e-16, -1.2500489204517494e-09, 1.2500517360988425e-09, -1.2500546773085212e-09, 1.2500546152801142e-09, 9.99999941013578, 10.000000622530528, 9.99999941013578, 10.000000622530528, 0.0, 0.0, 0.0, 0.0022545245785177558, 0.0, 0.0, 0.0, 0.20228870199401433, 0.0, 0.0};
+        }
         const auto before = s;
         auto e = m.evaluate(s, driven ? "captured-driven-r1" : "captured-open-dissipative");
         require(s.timeS == before.timeS && s.y == before.y, "captured stage evaluation mutated state");
         close(e.angularMomentumResidualNm, 0, 1e-10, 1, "captured fixed-world-origin moment");
         close(e.forceResidualN, 0, 1e-10, 1, "captured world force");
-        std::cout << std::setprecision(17) << "captured_momentum driven=" << driven << " time=" << s.timeS
+        std::cout << std::setprecision(17) << "captured_momentum index=" << captured << " driven=" << driven << " time=" << s.timeS
                   << " angular_residual_Nm=" << e.angularMomentumResidualNm << " force_residual_N=" << e.forceResidualN << '\n';
     }
 }

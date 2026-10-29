@@ -70,11 +70,25 @@ namespace {
 // Each component stays binary64; all physical terms keep their original frame and point.
 struct BalanceSum {
     Vector3 sum{}, correction{};
+    void addComponent(std::size_t j, double term) {
+        const double next = sum[j] + term;
+        correction[j] += std::abs(sum[j]) >= std::abs(term) ? (sum[j] - next) + term : (term - next) + sum[j];
+        sum[j] = next;
+    }
     void addTerm(const Vector3& term) {
+        for (std::size_t j = 0; j < 3; ++j)
+            addComponent(j, term[j]);
+    }
+    // Retain each product's low part before the large world-origin terms cancel.
+    // FMA recovers a*b - rounded(a*b) in binary64; no rounded cross product is formed.
+    void addCross(const Vector3& a, const Vector3& b) {
         for (std::size_t j = 0; j < 3; ++j) {
-            const double next = sum[j] + term[j];
-            correction[j] += std::abs(sum[j]) >= std::abs(term[j]) ? (sum[j] - next) + term[j] : (term[j] - next) + sum[j];
-            sum[j] = next;
+            const auto k = (j + 1) % 3, l = (j + 2) % 3;
+            const double positive = a[k] * b[l], negative = a[l] * b[k];
+            addComponent(j, positive);
+            addComponent(j, std::fma(a[k], b[l], -positive));
+            addComponent(j, -negative);
+            addComponent(j, -std::fma(a[l], b[k], -negative));
         }
     }
     Vector3 value() const {
@@ -2102,7 +2116,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     forceRateSum.addTerm(forceRate);
     externalForceSum.addTerm(externalForce);
     momentumRateSum.addTerm(momentumRate);
-    externalMomentSum.addTerm(cross(values(k.S), externalForce));
+    externalMomentSum.addCross(values(k.S), externalForce);
     for (std::size_t i = 0; i < 4; ++i) {
         auto aU = *out.kinematics.U[i].accelerationWorldMps2;
         auto fc = add(f.force[i], Vector3{0, 0, f.normal[i]});
@@ -2112,9 +2126,9 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
         externalForceSum.addTerm(grav);
         auto p = values(k.W[i]);
         p[2] = in.road[i].value;
-        externalMomentSum.addTerm(cross(p, fc));
+        externalMomentSum.addCross(p, fc);
         externalMomentSum.addTerm(f.couple[i]);
-        externalMomentSum.addTerm(cross(values(k.U[i]), grav));
+        externalMomentSum.addCross(values(k.U[i]), grav);
         auto ri = matrixValues(k.Ri[i]);
         auto iu = mm(mm(ri, mass.lockedInertiaAtUnsprungCgKgM2[i]), transpose(ri));
         auto oc = f.carrier[i];
@@ -2140,7 +2154,7 @@ FullStage SevenVerticalVehicle::evaluateAt(const FullState& s, ErrorContext ctx,
     if (*d.program->aero.mode == AeroMode::PrescribedBodyFixedWrench) {
         auto af = mv(R, in.aeroForceB), am = mv(R, in.aeroMomentBNm);
         externalForceSum.addTerm(af);
-        externalMomentSum.addTerm(cross(values(k.Q), af));
+        externalMomentSum.addCross(values(k.Q), af);
         externalMomentSum.addTerm(am);
     }
     forceRate = forceRateSum.value();
