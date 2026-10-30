@@ -381,14 +381,16 @@ if(BUILD_TESTING)
     add_executable(vehicle_lateral_tests tests/lateral_tests.cpp)
     target_link_libraries(vehicle_lateral_tests PRIVATE vehicle_core)
     foreach(name steady_gain_understeer neutral_steer steady_radius stability_boundary
-                 convergence_order invalid_input)
+                 convergence_order invalid_input nonfinite_state stage_overflow endpoint_overflow
+                 radius_nonfinite_steer gradient_invalid_parameters analytic_overflow
+                 singular_steady_state analytic_reference external_equilibrium)
         add_test(NAME lateral.${name} COMMAND vehicle_lateral_tests ${name})
     endforeach()
     add_executable(vehicle_aero_tests tests/aero_tests.cpp)
     target_link_libraries(vehicle_aero_tests PRIVATE vehicle_aero_import)
     target_compile_definitions(vehicle_aero_tests PRIVATE
         VEHICLE_AERO_EXAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-demo.aeromap")
-    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain stage_parse stage_reject stage_lookup)
+    foreach(name import_reject_missing_units frame_conversion_equivalence out_of_domain unsupported_attitude stage_parse stage_reject stage_lookup)
         add_test(NAME aero.${name} COMMAND vehicle_aero_tests aero.${name})
     endforeach()
     add_executable(vehicle_aeromap_integration_tests tests/aeromap_integration_tests.cpp)

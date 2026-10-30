@@ -88,6 +88,8 @@ Lookup lookup(const AeroMap& m, const Query& q, LookupPolicy policy) {
     Lookup out;
     double speed = q.speedMps, beta = q.betaRad, ride = q.rideHeightM;
     if (policy == LookupPolicy::Scientific) {
+        if (q.pitchRad != 0.0 || q.rollRad != 0.0)
+            throw std::domain_error("aeromap: non-zero attitude requires a map with attitude axes");
         if (outside(speed, d.speedMps) || outside(beta, d.betaRad) || outside(ride, d.rideHeightM) ||
             outside(q.pitchRad, d.pitchRad) || outside(q.rollRad, d.rollRad))
             throw std::domain_error("aeromap: query outside declared validity domain (scientific mode rejects extrapolation)");

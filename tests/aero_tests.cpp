@@ -170,6 +170,38 @@ void outOfDomain() {
             "in-domain exploratory has no warning");
 }
 
+void unsupportedAttitude() {
+    const auto original = parseAeroMap(bodyText());
+    auto map = original;
+    map.validity.pitchRad = {-0.1, 0.1};
+    map.validity.rollRad = {-0.1, 0.1};
+    validate(map);
+    const Query zero{20, 0.05, 0.125, 0, 0};
+    const auto reference = lookup(original, zero, LookupPolicy::Scientific);
+    const auto compare = [&](const Lookup& result) {
+        const auto& a = result.coefficients;
+        const auto& b = reference.coefficients;
+        const std::array<double, 6> actual{a.cx, a.cy, a.cz, a.cmx, a.cmy, a.cmz};
+        const std::array<double, 6> expected{b.cx, b.cy, b.cz, b.cmx, b.cmy, b.cmz};
+        for (std::size_t i = 0; i < actual.size(); ++i)
+            near(actual[i], expected[i], 1e-15, 1, "attitude policy preserves coefficients");
+        require(result.warnings == NoWarning, "in-domain exploratory warnings unchanged");
+    };
+    compare(lookup(map, zero, LookupPolicy::Scientific));
+    unsigned rejected = 0;
+    for (const Query q : {Query{20, 0.05, 0.125, 0.01, 0}, Query{20, 0.05, 0.125, -0.01, 0},
+                          Query{20, 0.05, 0.125, 0, 0.01}, Query{20, 0.05, 0.125, 0, -0.01}}) {
+        // All queries lie inside declared validity, but the table has no attitude axes.
+        try {
+            (void)lookup(map, q, LookupPolicy::Scientific);
+        } catch (const std::domain_error&) {
+            ++rejected;
+        }
+        compare(lookup(map, q, LookupPolicy::Exploratory));
+    }
+    require(rejected == 4, "scientific mode must reject both signs of pitch and roll; rejected=" +
+                               std::to_string(rejected));
+}
 std::string stageText(std::string_view schema = "aeromap-component-cell-2",
                       std::string_view sourceType = "synthetic_fixture", std::string_view provenance = "assumed",
                       bool mapEligible = false, std::string_view qualityStatus = "fixture_only",
@@ -305,6 +337,7 @@ struct Case {
 constexpr Case cases[]{{"aero.import_reject_missing_units", importRejectMissingUnits},
                        {"aero.frame_conversion_equivalence", frameConversionEquivalence},
                        {"aero.out_of_domain", outOfDomain},
+                       {"aero.unsupported_attitude", unsupportedAttitude},
                        {"aero.stage_parse", stageParse},
                        {"aero.stage_reject", stageReject},
                        {"aero.stage_lookup", stageLookup}};

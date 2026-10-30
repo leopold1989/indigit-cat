@@ -38,14 +38,18 @@ inline constexpr double minimumSpeedMps = 0.5;
 // Throws std::invalid_argument for non-physical parameters or speed.
 void validate(const Parameters& parameters, double speedMps);
 
+// Analytic helpers validate parameters; non-finite computations throw std::runtime_error.
 // Understeer gradient K = (m / L) * (b / Cf - a / Cr), in rad per (m/s^2).
 // K > 0 is understeer, K = 0 neutral steer, K < 0 oversteer.
 double understeerGradient(const Parameters& parameters);
 
 // Steady-state yaw-rate gain r / delta = v / (L + K v^2) at constant speed.
+// Gain and radius throw std::domain_error at L + K v^2 == 0; finite negative
+// denominators remain available for oversteer analysis.
 double steadyStateYawGain(const Parameters& parameters, double speedMps);
 
 // Steady-state path radius R = (L + K v^2) / delta for a constant steer angle.
+// A non-finite or zero steer angle throws std::invalid_argument.
 double steadyStateRadiusM(const Parameters& parameters, double speedMps, double steerRad);
 
 // True if the linearized system is asymptotically stable at this speed.
@@ -63,6 +67,8 @@ struct ExternalInput {
 
 // Advances the state by one fixed step with classical RK4 at constant speed
 // and constant front steer angle; optional external force/moment at the CG.
+// Invalid/non-finite inputs throw std::invalid_argument. Non-finite forces,
+// derivatives, stages or endpoint throw std::runtime_error; inputs remain unchanged.
 State advance(const Parameters& parameters, const State& state, double speedMps,
               double steerRad, double stepS, const ExternalInput& input = {});
 
