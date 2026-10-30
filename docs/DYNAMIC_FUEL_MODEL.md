@@ -1,5 +1,7 @@
 # DES-004 / REQ-006：共享 DP5(4) 后驱动态燃油与生产记录
 
+> 2026-10-30 阅读说明：下文“历史 BSFC 合同”中的“最小步 1e-12 s”已被末节“REQ-036-F04 / DES-030 任务 6：可表示短终段”取代。当前 [共享积分实现](../src/extended.cpp) 要求有限正步长使时间可表示前进且不越过边界，并无统一 `h<=1e-12` 拒绝规则；状态/求积/库存的非零增量丢失保护仍保留。历史 v0.1 与测试结果不代表当前运行身份或重新执行；现行身份见 [model_identity.hpp](../include/vehicle/model_identity.hpp)，跨模型入口见 [求解核心总览](design/SOLVER_CORE_OVERVIEW.md)。
+
 ## 2026-10-26：REQ-041 正功直接率增量
 
 以下历史 BSFC 合同保留。新增 schema `vehicle-dynamic-fuel-config-2` 显式选择

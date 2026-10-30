@@ -33,6 +33,7 @@
 
 | 主题 | 当前说明 | 设计 / 交接的适用范围 |
 |---|---|---|
+| 物理求解核心与 CLI（2026-10-30） | [求解核心总览与补齐计划](design/SOLVER_CORE_OVERVIEW.md) | 核对 `72baa10` 的模型、状态量、积分/耦合、CLI 与记录边界；纯文档核对，未运行仿真或 Qt，不继承科学验收 |
 | 原创造型与 I4 工作台（2026-10-28） | [使用与构建](MODEL_STUDIO.md)、[本机路径](LOCAL_BUILD_GUIDE.md)、[REQ-053](requirements/REQ-053.md)、[DES-056](design/DES-056-model-studio.md) | 独立展示与教学视图；[工程证据](evidence/MODEL-STUDIO-001.md)及[代码复核](reviews/REV-077.md)不等于实车/CFD 科学验收 |
 | 卡片与显示部件（2026-10-26） | [REQ-052](requirements/REQ-052.md)、[DES-054](design/DES-054.md)、[能力快照 DES-055](design/DES-055.md) | 已批准实施契约与基线源码快照；区分待交付显示功能、未合并根工作区车体实验和离线网格失败，不继承运行/科学验收结论 |
 | 分层与技术路线 | [ARCHITECTURE](ARCHITECTURE.md)、[真实性状态](PHYSICS_AERO_STATUS.md) | 当前 Qt/OpenGL 降阶应用与未来 VTK/Chrono/CFD 分开 |

@@ -1,5 +1,7 @@
 # 横向动力学模型（LATERAL_MODEL）
 
+> 2026-10-30 阅读说明：本文描述线性自行车层及其扩展接线；下方“非线性轮胎与纵侧联合滑移待做”仅指该层，不能理解为全仓缺少这些模块。当前已有独立 [轮胎](../src/tire.cpp)、[轮地接触](../src/wheel_contact.cpp) 和 [四轮部件动力学](../src/component_dynamics.cpp)，不表示它们已替换 extended 的聚合轴模型。积分与接入边界见 [求解核心总览](design/SOLVER_CORE_OVERVIEW.md)。本文历史 compiled-verified/PASS 保留原意，不是当前 HEAD 重跑结果。
+
 **状态：已实现并通过解析验证（compiled-verified）；参数为假设值（`assumed`），未与任何实测数据比对。已作为扩展模型的可选层接入 GUI/CLI（见 §5），legacy 模型无侧向层。**
 
 对应 PRD §5.6 的场景（恒定半径转弯、侧风）；线性轮胎对应 §5.4 的侧向滑移要求，但本模型仅线性、未含纵向/侧向联合滑移；并对应 ACCEPTANCE_CONDITIONS §4 的"横向动力学（稳态增益/不足转向梯度/解析圆周）"门槛。
