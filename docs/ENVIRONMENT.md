@@ -333,3 +333,17 @@ Codex CLI 自动更新后旧身份登记路径 `OpenAI/Codex/bin/a96ca4c1eee0cf3
 验证（真实 LOCALAPPDATA，固定 Python）：`test_host_native` 普通模式 exit 1（`mcp-list.projection.json` 观测 `targetCount=0, foreignEnabledCount=0`，命中同一 host_incompatible）；保留证据模式 exit 0（`targetCount=1, foreignEnabledCount=0`）。受影响子集普通/保留均 exit 0：`test_host_origin`、`test_host_config`、`test_host_probe`、`test_host_rpc_notifications`、`test_host_auth_acl`、`test_host_list_user_level`。新护栏 4/4 exit 0。未跑 schedule/campaign/automation，未派生代理，未发起真实模型调用；科学状态 unvalidated。
 
 每次补：日期、任务/用途/原因、旧版、新固定版、来源及安装命令、项目路径、许可、状态（待安装/已安装/已验证/已集成）、版本输出、验证命令和退出码。保留当前失败和身份差异，不用历史成功覆盖。许可标签参考 tools/versions.json；发行再单独核对再分发权，不下载或提交厂家 CAD。
+
+### REQ-059 Three.js 独立工作台（2026-10-30，安装前登记）
+
+本阶段使用新隔离副本与 `workbench/`，不替换默认 C++/Qt 工具链。用户明确要求 Three.js 迁移。当前本机重新读取 Node.js `v24.20.0`、npm `10.9.2`、Python `3.12.6`；后两者与本页历史参考一致。Node标准库用于本地服务/测试，Python标准库用于独立计算核验，不需第三方Python包。
+
+| 固定候选依赖 | 用途 | 许可 | 来源 / 路径 |
+|---|---|---|---|
+| `three@0.180.0` | Three.js三维渲染运行时 | MIT | npm官方registry / `workbench/node_modules` |
+| `@types/three@0.180.0` | Three.js TypeScript类型 | MIT | 同上 |
+| `typescript@5.9.3` | 编译与静态类型检查 | Apache-2.0 | 同上 |
+
+安装入口（在 `workbench/`）：`npm install --save-exact three@0.180.0`、`npm install --save-dev --save-exact @types/three@0.180.0 typescript@5.9.3`。传递依赖和完整性由 `package-lock.json` 固定；干净检出使用 `npm ci --ignore-scripts`。不得假设agent浏览器或未固定全局npm包是项目构建前提。
+
+初始状态：待安装/未验证。拟定检查入口 `npm run build`、`npm test`、Python独立reference测试，实际脚本与退出码随后记录。真实界面另用本机浏览器交互核验；浏览器连通工具只是本轮QA设施，不进入工程依赖。
