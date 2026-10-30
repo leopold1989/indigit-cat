@@ -16,6 +16,7 @@ type Car = {
   root: THREE.Group;
   wheels: THREE.Group[];
   rear: THREE.Group;
+  rearSupports: THREE.Mesh[];
   side: THREE.Group[];
   rearSurface: THREE.Mesh;
   sideSurfaces: THREE.Mesh[];
@@ -68,6 +69,7 @@ export class VehicleScene {
   private readonly roadFrame = new THREE.Group();
   private readonly road = new THREE.Group();
   private readonly tunnel = new THREE.Group();
+  private readonly airflow = new THREE.Group();
   private readonly cube = new THREE.BoxGeometry(1, 1, 1);
   private readonly shellGeometry = shell([
     [-BODY.length / 2, .60, .43, .65], [-2.08, .81, .32, .78],
@@ -263,7 +265,8 @@ export class VehicleScene {
     const rear = new THREE.Group();
     rear.position.set(BODY.rearX, 0, BODY.rearZ);
     const rearSurface = this.box(rear, this.wingMaterial, 0, 0, 0, 1, 1, .035);
-    for (const y of [-.48, .48]) this.box(rear, this.dark, .02, y, -.32, .065, .045, .64);
+    const rearSupports: THREE.Mesh[] = [];
+    for (const y of [-.48, .48]) rearSupports.push(this.box(rear, this.dark, .02, y, -.32, .065, .045, .64));
     root.add(rear);
     const side: THREE.Group[] = [], sideSurfaces: THREE.Mesh[] = [];
     for (const sign of [-1, 1]) {
@@ -284,7 +287,7 @@ export class VehicleScene {
     const badge = this.label(id, `#${COLORS[id].toString(16)}`, .64, .32);
     badge.position.set(1.25, 0, 1.72);
     root.add(badge);
-    return { root, wheels, rear, side, rearSurface, sideSurfaces, drag, down, badge };
+    return { root, wheels, rear, rearSupports, side, rearSurface, sideSurfaces, drag, down, badge };
   }
 
   private makeTrail(color: number): THREE.Line {
@@ -322,8 +325,9 @@ export class VehicleScene {
     }
     const flow = new THREE.BufferGeometry();
     flow.setAttribute('position', new THREE.Float32BufferAttribute(flowPoints, 3));
-    this.tunnel.add(new THREE.LineSegments(flow, new THREE.LineBasicMaterial({ color: 0x6c9cb2, transparent: true, opacity: .32, depthWrite: false })));
-    for (const y of [-2.6, 0, 2.6]) this.tunnel.add(new THREE.ArrowHelper(BACKWARD, new THREE.Vector3(6.4, y, 2.55), .7, 0x769eb3, .16, .09));
+    this.airflow.add(new THREE.LineSegments(flow, new THREE.LineBasicMaterial({ color: 0x6c9cb2, transparent: true, opacity: .32, depthWrite: false })));
+    for (const y of [-2.6, 0, 2.6]) this.airflow.add(new THREE.ArrowHelper(BACKWARD, new THREE.Vector3(6.4, y, 2.55), .7, 0x769eb3, .16, .09));
+    this.tunnel.add(this.airflow);
   }
 
   update(config: Config, pair: PairSample | null, mode: ViewMode, history: PairSample[]): void {
@@ -336,6 +340,7 @@ export class VehicleScene {
     this.roadFrame.rotation.y = mode === 'tunnel' ? 0 : -Math.atan(config.grade);
     this.road.visible = mode !== 'tunnel';
     this.tunnel.visible = mode === 'tunnel';
+    this.airflow.visible = mode === 'tunnel' && (pair?.B.airSpeed ?? 0) > 0;
     this.cars.A.root.visible = mode !== 'tunnel';
     for (const id of ['A', 'B'] as const) {
       const car = this.cars[id], sample = pair?.[id] ?? null;
@@ -373,6 +378,9 @@ export class VehicleScene {
     }
     car.rear.visible = vehicle.rear.enabled;
     this.updateWing(car.rearSurface, vehicle.rear);
+    car.rearSupports.forEach((support, index) => {
+      support.position.y = (index === 0 ? -1 : 1) * Math.min(.48, vehicle.rear.span * .3);
+    });
     car.side.forEach((mount, index) => {
       mount.visible = vehicle.side.enabled;
       mount.position.y = (index === 0 ? -1 : 1) * (BODY.width / 2 + vehicle.side.span / 2);
