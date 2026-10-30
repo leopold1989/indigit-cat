@@ -4,6 +4,8 @@
 #include "vehicle/display_parts.hpp"
 #include "vehicle/scientific_colormap.hpp"
 #include "pressure_surface_import.hpp"
+#include "mean_flow_import.hpp"
+#include "vehicle/tunnel_presentation.hpp"
 
 #include <QOpenGLWidget>
 #include <QJsonArray>
@@ -12,7 +14,9 @@
 #include <QStringList>
 #include <QVariantMap>
 #include <array>
+#include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -24,6 +28,7 @@ class QKeyEvent;
 class QMouseEvent;
 class QWheelEvent;
 class QTimer;
+class QThread;
 
 // Presentation adapter only. The parent publishes value snapshots on the GUI
 // thread and calls update(); this widget never advances or modifies a solver.
@@ -88,6 +93,20 @@ class VehicleScene : public QOpenGLWidget {
     std::shared_ptr<const ImportedPressure> pressureField() const;
 
     bool windTunnel = false; // display mode only; accepted solver state unchanged
+    void setTunnelMode(vehicle::display::TunnelMode mode);
+    vehicle::display::TunnelMode tunnelMode() const { return tunnelMode_; }
+    void importMeanFlows(const QStringList& paths);
+    void cancelMeanFlowImport();
+    bool meanFlowImportBusy() const { return meanFlowWorker_ != nullptr || !pendingMeanFlowPaths_.empty(); }
+    std::function<void()> meanFlowChanged;
+    void clearMeanFlows();
+    QStringList meanFlowSlices() const;
+    void selectMeanFlow(int index);
+    int selectedMeanFlow() const { return selectedMeanFlow_; }
+    QString meanFlowSummary() const;
+    void playMeanFlow(bool playing);
+    bool meanFlowPlaying() const { return sliceClock_.playing; }
+    void resetMeanFlow();
     bool smokeOnly = false;  // isolate smoke; retain its original obstacles and input data
     int airflowDensity = 1;  // bounded display density, never a physical input
     double crossWindMps = 0; // frozen body +Y air input (flat-road layer)
@@ -142,6 +161,31 @@ class VehicleScene : public QOpenGLWidget {
     void wheelEvent(QWheelEvent* event) override;
 
   private:
+    vehicle::display::TunnelMode tunnelMode_ = vehicle::display::TunnelMode::RoadSimulation;
+    vehicle::display::SliceClock sliceClock_;
+    vehicle::display::FanPhase roadFan_, measuredFan_;
+    double fanPhaseRad_ = 0;
+    double measuredFanPhaseRad_ = 0;
+    QTimer* sliceTimer_ = nullptr;
+    std::chrono::steady_clock::time_point sliceLast_{};
+    struct MeasuredSlice {
+        std::shared_ptr<const vehicle::flow_io::MeanFlow> field;
+        std::vector<vehicle::flow_io::TraceResult> traces;
+        std::vector<std::array<double, 3>> glyphs;
+        std::vector<std::array<double, 2>> maskedGlyphs;
+        double displayScale = 1;
+        double durationS = 0;
+    };
+    std::vector<MeasuredSlice> measuredSlices_;
+    int selectedMeanFlow_ = -1;
+    QString meanFlowDiagnostic_;
+    QThread* meanFlowWorker_ = nullptr; // GUI owner; joined before scene destruction.
+    std::shared_ptr<std::atomic_bool> meanFlowCancel_;
+    QStringList pendingMeanFlowPaths_;
+    std::uint64_t meanFlowGeneration_ = 0;
+    void startMeanFlowImport();
+    void drawMeasuredSlice(QPainter& painter) const;
+    void drawMeasuredPlane() const;
     struct RenderCache;
     std::unique_ptr<RenderCache> renderCache_;
     vehicle::display::DisplayParts displayParts_;

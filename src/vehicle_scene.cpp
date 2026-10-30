@@ -1,5 +1,6 @@
 #include "vehicle/smoke_geometry.hpp"
 #include "vehicle_scene.hpp"
+#include "vehicle/tunnel_geometry.hpp"
 #include "model_studio.hpp"
 #include "vehicle/studio_model.hpp"
 #include "desktop_theme.hpp"
@@ -1309,132 +1310,71 @@ void drawAirflow(const std::vector<vehicle::display::FlowSegment>& lines) {
 }
 // Original assumed display geometry, metres; local +X follows the air stream.
 // Neither dimensions nor animation define pressure, shaft speed, power or force.
-double turbinePhase(const vehicle::display::FlowInput& flow) {
-    return vehicle::display::validFlowInput(flow) ? 2 * pi * wrap(flow.timeS * .18, 1.) : 0.;
+void drawTunnelParts(const std::vector<vehicle::display::tunnel::Part>& parts, double phase, int rotorFilter = -1) {
+    namespace t = vehicle::display::tunnel;
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_CURRENT_BIT);
+    glEnable(GL_NORMALIZE);
+    for (const auto& part : parts) {
+        if (rotorFilter >= 0 && part.rotor != bool(rotorFilter))
+            continue;
+        Color tint{.20f, .27f, .31f};
+        switch (part.material) {
+        case t::Material::Floor:
+            tint = {.065f, .08f, .10f};
+            break;
+        case t::Material::Shell:
+            tint = {.32f, .40f, .44f};
+            break;
+        case t::Material::Metal:
+            tint = {.45f, .52f, .55f};
+            break;
+        case t::Material::Accent:
+            tint = {.25f, .65f, .74f};
+            break;
+        case t::Material::Dark:
+            tint = {.06f, .09f, .11f};
+            break;
+        }
+        material(tint, 36);
+        glPushMatrix();
+        if (part.rotor)
+            glRotated(phase * 180 / pi, 1, 0, 0);
+        glBegin(GL_TRIANGLES);
+        for (const auto index : part.mesh.indices) {
+            const auto& v = part.mesh.vertices[index];
+            glNormal3d(v.normal.x, v.normal.y, v.normal.z);
+            glVertex3d(v.position.x, v.position.y, v.position.z);
+        }
+        glEnd();
+        glPopMatrix();
+    }
+    glPopAttrib();
 }
-void drawTunnelTurbine(const vehicle::display::FlowInput& flow) {
-    const double yaw = vehicle::display::validFlowInput(flow) ? std::atan2(flow.flowY, flow.flowX) : pi;
+void drawTunnelTurbine(const vehicle::display::FlowInput& flow, double phase, GLuint fixedList, GLuint rotorList) {
+    (void)flow;
+    // Fixed assumed mounting; crosswind never moves hardware off its base.
+    const double yaw = pi;
     glPushMatrix();
+    glTranslated(-6.15 * std::cos(yaw), -6.15 * std::sin(yaw), 1.70);
     glRotated(yaw * 180 / pi, 0, 0, 1);
-    glTranslated(-6.15, 0, 1.70);
-    const auto point = [](double x, double r, double a) { return Vec{x, r * std::cos(a), r * std::sin(a)}; };
-    const auto ring = [&](double x0, double x1, double inner, double outer, Color c) {
-        material(c, 64);
-        glBegin(GL_QUADS);
-        for (int i = 0; i < 80; ++i) {
-            const double a = 2 * pi * i / 80, b = 2 * pi * (i + 1) / 80;
-            quad(point(x0, outer, a), point(x1, outer, a), point(x1, outer, b), point(x0, outer, b));
-            quad(point(x1, inner, a), point(x0, inner, a), point(x0, inner, b), point(x1, inner, b));
-            for (double x : {x0, x1})
-                quad(point(x, inner, a), point(x, outer, a), point(x, outer, b), point(x, inner, b));
-        }
-        glEnd();
-    };
-    ring(-.35, .35, 1.44, 1.62, {.23f, .29f, .33f});
-    for (double x : {-.37, .32})
-        ring(x, x + .05, 1.42, 1.65, {.48f, .57f, .61f});
-    ring(.375, .39, 1.51, 1.55, {.30f, .72f, .69f});
-    for (double y : {-.98, .98}) {
-        box({0, y, -1.44}, {.48, .22, .22}, {.13f, .18f, .22f});
-        cylinder({0, y, -1.30}, {0, y * 1.25, -.95}, .085, metal, 12);
-    }
-    for (int i = 0; i < 16; ++i) {
-        const double a = 2 * pi * i / 16;
-        cylinder(point(.40, 1.59, a), point(.43, 1.59, a), .025, dark, 8);
-    }
-    cylinder({-.32, 0, 0}, {.30, 0, 0}, .28, metal, 40);
-    ellipsoid({.30, 0, 0}, {.18, .28, .28}, {.35f, .44f, .49f}, 12, 32);
-    // Seven pitched, swept blades; decorative 0.18 cycles/s shares the smoke
-    // snapshot clock, so paused snapshots and zero air remain stationary.
-    for (int blade = 0; blade < 7; ++blade) {
-        const double a = turbinePhase(flow) + 2 * pi * blade / 7;
-        material(blade == 0 ? Color{.39f, .68f, .67f} : Color{.53f, .61f, .65f}, 72);
-        glBegin(GL_QUADS);
-        for (int j = 0; j < 8; ++j) {
-            const double r = .24 + 1.14 * j / 8, next = .24 + 1.14 * (j + 1) / 8;
-            const auto edge = [&](double radius, bool trailing) {
-                const double u = (radius - .24) / 1.14;
-                return point(trailing ? -.12 + .16 * u : .14 - .08 * u,
-                             radius, a + .30 * u + (trailing ? .31 - .12 * u : -.12));
-            };
-            quad(edge(r, false), edge(next, false), edge(next, true), edge(r, true));
-        }
-        glEnd();
-    }
-    for (int i = 0; i < 12; ++i) {
-        const double a = 2 * pi * i / 12;
-        cylinder(point(.44, .30, a), point(.44, 1.43, a), .009, {.20f, .28f, .32f}, 6);
-    }
-    for (double r : {.65, 1.02})
-        ring(.435, .447, r, r + .012, {.26f, .34f, .38f});
+    glCallList(fixedList);
+    glRotated(phase * 180 / pi, 1, 0, 0);
+    glCallList(rotorList);
     glPopMatrix();
 }
-// Open sided measurement chamber: geometry is a display reference, not a CFD
-// mesh or fixed-car boundary constraint. Same accepted road snapshot throughout.
-void drawTunnel(const vehicle::display::FlowInput& flow) {
-    material({.065f, .080f, .10f}, 18);
-    glBegin(GL_QUADS);
-    quad({-7, -3.4, -.018}, {7, -3.4, -.018}, {7, 3.4, -.018}, {-7, 3.4, -.018});
-    glEnd();
+void drawTunnel(const vehicle::display::FlowInput&, double roadPositionM, GLuint chamberList) {
+    glCallList(chamberList);
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_LINE_BIT);
     glDisable(GL_LIGHTING);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glLineWidth(1);
-    color({.18f, .23f, .28f, .25f});
+    color({.22f, .32f, .37f});
     glBegin(GL_LINES);
-    for (int i = -7; i <= 7; ++i) {
-        vertex({static_cast<double>(i), -3.4, .003});
-        vertex({static_cast<double>(i), 3.4, .003});
-    }
-    for (int i = -3; i <= 3; ++i) {
-        vertex({-7, static_cast<double>(i), .003});
-        vertex({7, static_cast<double>(i), .003});
-    }
-    for (double x : {-6., -3., 0., 3., 6.}) {
-        for (double y : {-3.4, 3.4}) {
-            vertex({x, y, 0});
-            vertex({x, y, 3.2});
-        }
-        vertex({x, -3.4, 3.2});
-        vertex({x, 3.4, 3.2});
+    const double shift = std::fmod(roadPositionM, 1.);
+    for (int i = -6; i <= 6; ++i) {
+        glVertex3d(i - shift, -1.15, .015);
+        glVertex3d(i - shift, 1.15, .015);
     }
     glEnd();
-    glDisable(GL_BLEND);
-    glEnable(GL_LIGHTING);
-    for (double x : {-6., 6.})
-        for (double y : {-3.4, 3.4})
-            box({x, y, 1.6}, {.045, .045, 1.6}, {.32f, .38f, .44f});
-    glDisable(GL_LIGHTING);
-    const double speed = std::hypot(flow.flowX, flow.flowY);
-    if (vehicle::display::validFlowInput(flow)) {
-        const Vec direction{flow.flowX / speed, flow.flowY / speed, 0}, side{-direction.y, direction.x, 0};
-        for (double u : {-5.4, 5.4}) {
-            const Vec tip = direction * u + Vec{0, 0, 2.8};
-            const Vec tail = tip - direction * .7;
-            color(u < 0 ? Color{.57f, .77f, .85f} : Color{.77f, .68f, .45f});
-            glLineWidth(2);
-            glBegin(GL_LINES);
-            vertex(tail);
-            vertex(tip);
-            vertex(tip);
-            vertex(tip - direction * .20 + side * .10);
-            vertex(tip);
-            vertex(tip - direction * .20 - side * .10);
-            glEnd();
-        }
-        const auto nozzles = vehicle::display::flowNozzles(flow);
-        for (int row = 0; row < 3; ++row) {
-            const auto a = vehicle::display::flowPathPoint(flow, nozzles[row * 9], -5.4);
-            const auto b = vehicle::display::flowPathPoint(flow, nozzles[row * 9 + 8], -5.4);
-            cylinder({a.x, a.y, a.z}, {b.x, b.y, b.z}, .012, {.24f, .32f, .39f}, 6);
-        }
-        for (const auto& nozzle : nozzles) {
-            const auto p = vehicle::display::flowPathPoint(flow, nozzle, -5.4);
-            box({p.x, p.y, p.z}, {.035, .015, .015}, {.58f, .78f, .94f});
-        }
-    }
-    glLineWidth(1);
-    glEnable(GL_LIGHTING);
+    glPopAttrib();
 }
 void drawTunnelParticles(const std::vector<vehicle::display::FlowParticle>& particles) {
     if (!particles.empty()) {
@@ -1748,6 +1688,9 @@ struct VehicleScene::RenderCache {
                            Trim,
                            GhostTrim,
 #endif
+                           TunnelChamber,
+                           TunnelFixed,
+                           TunnelRotor,
                            Count };
     GLuint base = 0;
     struct Boundary {
@@ -1923,6 +1866,10 @@ struct VehicleScene::RenderCache {
             draw();
             glEndList();
         };
+        compile(TunnelChamber, [] { drawTunnelParts(vehicle::display::tunnel::chamberGeometry(), 0); });
+        const auto turbine = vehicle::display::tunnel::turbineGeometry();
+        compile(TunnelFixed, [&] { drawTunnelParts(turbine, 0, 0); });
+        compile(TunnelRotor, [&] { drawTunnelParts(turbine, 0, 1); });
 #if VEHICLE_INTERNAL_ORIGINAL_BODY
         compile(Body, [&] {
             // Glossier automotive paint: stronger, tighter specular highlight.
@@ -3892,6 +3839,331 @@ VehicleScene::VehicleScene(QWidget* parent)
     setAccessibleDescription(QStringLiteral("拖动旋转，滚轮缩放；焦点位于视口时，1 至 6 切换视角，R 复位；E 分解，C 剖切，H 热点，M 测量，P 功率流，T 环绕，F2 精简 HUD，F1 显示帮助。"));
     setToolTip(accessibleDescription() + QStringLiteral("\n") + QStringLiteral("原创钛灰概念外壳；动力身份来自当前快照。非厂家 CAD；外形、烟丝和传动示意未验证。左键环绕、滚轮缩放。"));
 }
+void VehicleScene::setTunnelMode(vehicle::display::TunnelMode mode) {
+    if (mode != tunnelMode_) {
+        playMeanFlow(false);
+        tunnelMode_ = mode;
+        roadFan_.reset();
+        measuredFan_.reset();
+        for (auto& hotspot : hotspots_)
+            hotspot.visible = false;
+    }
+    update();
+}
+void VehicleScene::playMeanFlow(bool playing) {
+    sliceClock_.playing = playing && windTunnel &&
+                          tunnelMode_ == vehicle::display::TunnelMode::MeasuredSlice && selectedMeanFlow_ >= 0;
+    if (!sliceTimer_) {
+        sliceTimer_ = new QTimer(this);
+        sliceTimer_->setInterval(33);
+        connect(sliceTimer_, &QTimer::timeout, this, [this] {
+            if (!windTunnel || tunnelMode_ != vehicle::display::TunnelMode::MeasuredSlice || !isVisible()) {
+                playMeanFlow(false);
+                return;
+            }
+            const auto now = std::chrono::steady_clock::now();
+            // Assumed display slow motion; trace timestamps remain physical SI seconds.
+            sliceClock_.advance(.05 * std::chrono::duration<double>(now - sliceLast_).count());
+            sliceLast_ = now;
+            const auto& field = *measuredSlices_[selectedMeanFlow_].field;
+            measuredFanPhaseRad_ = measuredFan_.update(sliceClock_.timeS, field.maxSpeed, 0);
+            update();
+        });
+    }
+    if (sliceClock_.playing) {
+        measuredFanPhaseRad_ = measuredFan_.update(sliceClock_.timeS, measuredSlices_[selectedMeanFlow_].field->maxSpeed, 0);
+        sliceLast_ = std::chrono::steady_clock::now();
+        sliceTimer_->start();
+    } else {
+        sliceTimer_->stop();
+    }
+    update();
+}
+void VehicleScene::resetMeanFlow() {
+    playMeanFlow(false);
+    sliceClock_.reset();
+    measuredFan_.reset();
+    measuredFanPhaseRad_ = 0;
+    update();
+}
+void VehicleScene::clearMeanFlows() {
+    cancelMeanFlowImport();
+    resetMeanFlow();
+    measuredSlices_.clear();
+    selectedMeanFlow_ = -1;
+    meanFlowDiagnostic_.clear();
+    update();
+    if (meanFlowChanged)
+        meanFlowChanged();
+}
+QStringList VehicleScene::meanFlowSlices() const {
+    QStringList result;
+    for (const auto& slice : measuredSlices_)
+        result.append(QStringLiteral("%1 · y=%2 m").arg(QString::fromStdString(slice.field->sourceMember)).arg(slice.field->yM));
+    return result;
+}
+void VehicleScene::selectMeanFlow(int index) {
+    if (index < 0 || index >= static_cast<int>(measuredSlices_.size()))
+        return;
+    resetMeanFlow();
+    selectedMeanFlow_ = index;
+    update();
+}
+void VehicleScene::cancelMeanFlowImport() {
+    ++meanFlowGeneration_;
+    pendingMeanFlowPaths_.clear();
+    if (meanFlowCancel_)
+        meanFlowCancel_->store(true);
+    if (meanFlowWorker_)
+        meanFlowWorker_->requestInterruption();
+    meanFlowDiagnostic_ = QStringLiteral("导入已取消，保留原场");
+    update();
+    if (meanFlowChanged)
+        meanFlowChanged();
+}
+void VehicleScene::importMeanFlows(const QStringList& paths) {
+    if (paths.empty())
+        return;
+    ++meanFlowGeneration_;
+    pendingMeanFlowPaths_.clear();
+    if (meanFlowCancel_)
+        meanFlowCancel_->store(true);
+    if (meanFlowWorker_)
+        meanFlowWorker_->requestInterruption();
+    if (paths.size() > 24) {
+        meanFlowDiagnostic_ = QStringLiteral("导入失败，保留原场：每批最多24个切片");
+    } else {
+        pendingMeanFlowPaths_ = paths;
+        meanFlowDiagnostic_ = QStringLiteral("正在后台导入并准备切片；原场保持可用，可取消");
+        if (!meanFlowWorker_)
+            startMeanFlowImport();
+    }
+    update();
+    if (meanFlowChanged)
+        meanFlowChanged();
+}
+void VehicleScene::startMeanFlowImport() {
+    // Only the GUI thread owns scheduling and the current scene. Workers never
+    // capture this or access QObjects/widgets, except their own interruption flag.
+    if (meanFlowWorker_ || pendingMeanFlowPaths_.empty())
+        return;
+    std::vector<std::filesystem::path> paths;
+    for (const auto& path : pendingMeanFlowPaths_)
+        paths.emplace_back(path.toStdWString());
+    pendingMeanFlowPaths_.clear();
+    const auto generation = meanFlowGeneration_;
+    struct Result {
+        std::vector<MeasuredSlice> candidate;
+        std::string error;
+    };
+    auto result = std::make_shared<Result>();
+    auto cancel = std::make_shared<std::atomic_bool>(false);
+    meanFlowCancel_ = cancel;
+    auto* worker = QThread::create([result, cancel, paths = std::move(paths)] {
+        // The atomic also covers cancellation before QThread has begun running.
+        const auto cancelled = [&cancel] { return cancel->load() || QThread::currentThread()->isInterruptionRequested(); };
+        try {
+            for (const auto& path : paths) {
+                if (cancelled())
+                    return;
+                auto field = std::make_shared<const vehicle::flow_io::MeanFlow>(
+                    vehicle::flow_io::loadMeanFlow(path));
+                if (cancelled())
+                    return;
+                MeasuredSlice slice;
+                slice.field = field;
+                slice.displayScale = std::min(10. / (field->x.back() - field->x.front()), 2.6 / (field->z.back() - field->z.front()));
+                if (std::abs(field->yM) > 0)
+                    slice.displayScale = std::min(slice.displayScale, 2.8 / std::abs(field->yM));
+                slice.durationS = field->maxSpeed > 0 ? std::min(2., (field->x.back() - field->x.front()) / field->maxSpeed) : 1.;
+                // Bounded display samples and traces are prepared once, never in paint.
+                const auto strideX = std::max<std::size_t>(1, (field->x.size() + 95) / 96);
+                const auto strideZ = std::max<std::size_t>(1, (field->z.size() + 63) / 64);
+                for (std::size_t iz = 0; iz < field->z.size(); iz += strideZ)
+                    for (std::size_t ix = 0; ix < field->x.size(); ix += strideX) {
+                        const auto i = iz * field->x.size() + ix;
+                        if (field->valid[i])
+                            slice.glyphs.push_back({field->x[ix], field->z[iz], std::hypot(field->u[i], field->w[i])});
+                        else
+                            slice.maskedGlyphs.push_back({field->x[ix], field->z[iz]});
+                    }
+                for (int iz = 0; iz < 18; ++iz) {
+                    const double z = field->z.front() + (field->z.back() - field->z.front()) * (iz + .5) / 18.;
+                    for (double fraction : {.02, .50, .98}) {
+                        if (cancelled())
+                            return;
+                        slice.traces.push_back(vehicle::flow_io::trace(*field,
+                                                                       {field->x.front() + (field->x.back() - field->x.front()) * fraction, z}, slice.durationS, 512));
+                    }
+                }
+                if (cancelled())
+                    return;
+                result->candidate.push_back(std::move(slice));
+            }
+
+        } catch (const std::exception& error) {
+            result->error = error.what();
+        }
+    });
+    meanFlowWorker_ = worker;
+    worker->setParent(this); // GUI-thread object; destructor joins before child cleanup.
+    connect(worker, &QThread::finished, this, [this, worker, result, generation] {
+        // Explicit queued delivery and join publish all candidate writes before
+        // GUI access. A cancelled/superseded generation never replaces old data.
+        worker->wait();
+        meanFlowWorker_=nullptr;
+        meanFlowCancel_.reset();
+        worker->deleteLater();
+        if (generation==meanFlowGeneration_) {
+            if (!result->error.empty())
+                meanFlowDiagnostic_=QStringLiteral("导入失败，保留原场：")+QString::fromUtf8(result->error.c_str());
+            else {
+                resetMeanFlow();
+                measuredSlices_=std::move(result->candidate);
+                selectedMeanFlow_=0;
+                meanFlowDiagnostic_.clear();
+            }
+        }
+        if (!pendingMeanFlowPaths_.empty()) startMeanFlowImport();
+        update();
+        if (meanFlowChanged) meanFlowChanged(); }, Qt::QueuedConnection);
+    worker->start();
+}
+QString VehicleScene::meanFlowSummary() const {
+    QString text = QStringLiteral("measured · unvalidated · 1:4 参考模型\n源坐标：X 下游 / Z 向上，坐标 m，u/w m/s；v 缺失，不跨切片插值\n参考几何未加载 / 非当前车身流场\n试验来流速度：缺失；道路速度 / 轮速：不适用\n");
+    if (selectedMeanFlow_ < 0)
+        text += QStringLiteral("实测数据：缺失");
+    else {
+        const auto& f = *measuredSlices_[selectedMeanFlow_].field;
+        text += QStringLiteral("%1\n%2\nSHA256 %3\nX [%4, %5] m · Z [%6, %7] m · y=%8 m\n局部速度模长上限 %9 m/s · 字节核验 %10\n显示示踪：二维平均场，固定地面；风机比例 assumed，非设备 RPM")
+                    .arg(QString::fromStdString(f.sourceId), QString::fromStdString(f.bodyIdentity), QString::fromStdString(f.sourceHash))
+                    .arg(f.x.front())
+                    .arg(f.x.back())
+                    .arg(f.z.front())
+                    .arg(f.z.back())
+                    .arg(f.yM)
+                    .arg(f.maxSpeed)
+                    .arg(f.sourceBytesVerified ? QStringLiteral("是") : QStringLiteral("否"));
+        int budget = 0;
+        for (const auto& trace : measuredSlices_[selectedMeanFlow_].traces)
+            if (trace.status == vehicle::flow_io::TraceStatus::BudgetExceeded)
+                ++budget;
+        text += QStringLiteral("\n示踪预算耗尽 %1 条（已截停）").arg(budget);
+        text += QStringLiteral("\n源X下游→场景-X，源Y→场景-Y，源Z→场景+Z（绕Z旋转180°）；仅整体展示缩放 %1× / 平移，源单位不变\n颜色：局部两分量模长，青低 / 橙高；红叉：采样遮罩节点\n独立示踪时间 %2 s；到末点停止，播放不循环，重置重新示踪")
+                    .arg(measuredSlices_[selectedMeanFlow_].displayScale)
+                    .arg(sliceClock_.timeS, 0, 'f', 3);
+    }
+    text += QStringLiteral("\n作者：Varney / Passmore / Wittmeier / Kuthada\n许可：CC-BY-NC-4.0\n来源：https://doi.org/10.17028/rd.lboro.12881213.v1");
+    if (selectedMeanFlow_ >= 0) {
+        const auto& f = *measuredSlices_[selectedMeanFlow_].field;
+        text += QStringLiteral("\npackageHash（本次输入字节 SHA256）：%1\nsourceHash（源DAT身份声明）：%2\nsourceBytesVerified=%3；JSON源声明不等于本次重新验真DAT")
+                    .arg(QString::fromStdString(f.packageHash), QString::fromStdString(f.sourceHash), f.sourceBytesVerified ? QStringLiteral("true") : QStringLiteral("false"));
+    }
+    if (!meanFlowDiagnostic_.isEmpty())
+        text += '\n' + meanFlowDiagnostic_;
+    return text;
+}
+void VehicleScene::drawMeasuredPlane() const {
+    if (selectedMeanFlow_ < 0)
+        return;
+    const auto& slice = measuredSlices_[selectedMeanFlow_];
+    const auto& f = *slice.field;
+    const auto point = [&](double x, double z) {
+        const auto p = vehicle::display::sourceToTunnelPoint({x, f.yM, z},
+                                                             {(f.x.front() + f.x.back()) * .5, 0, f.z.front()}, slice.displayScale, {0, 0, .20});
+        return Vec{p[0], p[1], p[2]};
+    };
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_POINT_BIT | GL_LINE_BIT | GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_LIGHTING);
+    glDepthMask(GL_FALSE);
+    color({.42f, .62f, .69f});
+    glBegin(GL_LINE_LOOP);
+    vertex(point(f.x.front(), f.z.front()));
+    vertex(point(f.x.back(), f.z.front()));
+    vertex(point(f.x.back(), f.z.back()));
+    vertex(point(f.x.front(), f.z.back()));
+    glEnd();
+    glPointSize(2);
+    glBegin(GL_POINTS);
+    for (const auto& g : slice.glyphs) {
+        const float level = f.maxSpeed > 0 ? static_cast<float>(g[2] / f.maxSpeed) : 0;
+        color({.18f + .65f * level, .65f, .95f - .60f * level});
+        vertex(point(g[0], g[1]));
+    }
+    glEnd();
+    // Discrete mask crosses, not interpolated velocity or a reconstructed body.
+    color({.9f, .36f, .3f});
+    glBegin(GL_LINES);
+    for (const auto& g : slice.maskedGlyphs) {
+        const auto p = point(g[0], g[1]);
+        vertex(p + Vec{-.012, 0, -.012});
+        vertex(p + Vec{.012, 0, .012});
+        vertex(p + Vec{-.012, 0, .012});
+        vertex(p + Vec{.012, 0, -.012});
+    }
+    glEnd();
+    color({.36f, .57f, .66f});
+    glBegin(GL_LINES);
+    for (const auto& trace : slice.traces)
+        for (std::size_t i = 1; i < trace.points.size(); ++i) {
+            vertex(point(trace.points[i - 1].x, trace.points[i - 1].z));
+            vertex(point(trace.points[i].x, trace.points[i].z));
+        }
+    glEnd();
+    color({.83f, .98f, 1.f});
+    glPointSize(5);
+    glBegin(GL_POINTS);
+    for (const auto& trace : slice.traces) {
+        if (trace.elapsedS == 0 && trace.status != vehicle::flow_io::TraceStatus::Complete)
+            continue;
+        const auto cursor = vehicle::display::traceCursor(trace.timesS, sliceClock_.timeS);
+        if (!cursor)
+            continue;
+        auto p = trace.points[cursor->index];
+        if (cursor->fraction > 0) {
+            const auto q = trace.points[cursor->index + 1];
+            p.x = std::lerp(p.x, q.x, cursor->fraction);
+            p.z = std::lerp(p.z, q.z, cursor->fraction);
+        }
+        vertex(point(p.x, p.z));
+    }
+    glEnd();
+    glPopAttrib();
+}
+void VehicleScene::drawMeasuredSlice(QPainter& painter) const {
+    painter.save();
+    QFont font = painter.font();
+    font.setPointSizeF(11);
+    painter.setFont(font);
+    QString text = QStringLiteral("实测切片 · measured / unvalidated\n");
+    if (selectedMeanFlow_ < 0) {
+        text += QStringLiteral("1:4参考模型 · 数据 / 源y：缺失\nu/w：缺失；v：缺失\n示踪未开始 · 独立显示时钟\n预算 / 遮罩：不适用；导入详情见面板");
+    } else {
+        const auto& slice = measuredSlices_[selectedMeanFlow_];
+        const auto& f = *slice.field;
+        int budget = 0, masked = 0;
+        for (const auto& trace : slice.traces) {
+            if (trace.status == vehicle::flow_io::TraceStatus::BudgetExceeded)
+                ++budget;
+            if (trace.status == vehicle::flow_io::TraceStatus::Masked)
+                ++masked;
+        }
+        text += QStringLiteral("1:4参考模型 · 源y=%1 m\nu/w (m/s)；v缺失 · 平均场\n示踪 %2 s · %3 · 0.05×慢放\n预算截停 %4 / 遮罩 %5 条 · 末点停止")
+                    .arg(f.yM)
+                    .arg(sliceClock_.timeS, 0, 'f', 3)
+                    .arg(sliceClock_.playing ? QStringLiteral("播放") : QStringLiteral("暂停"))
+                    .arg(budget)
+                    .arg(masked);
+    }
+    text += QStringLiteral("\n参考几何未加载 / 非当前车身流场");
+    const int panelWidth = std::min(width() - 24, 420);
+    const auto bounds = painter.fontMetrics().boundingRect(QRect(0, 0, panelWidth - 20, 1000), Qt::TextWordWrap, text);
+    const QRect box(12, 12, panelWidth, std::min(height() - 24, bounds.height() + 16));
+    painter.fillRect(box, vehicle::desktop::tokens::hudBackground.color());
+    painter.setPen(vehicle::desktop::tokens::hudText.color());
+    painter.drawText(box.adjusted(10, 8, -10, -8), Qt::TextWordWrap, text);
+    painter.restore();
+}
 int VehicleScene::tunnelTurbineQa(const QString& directory) {
     QApplication::setQuitOnLastWindowClosed(false);
     VehicleScene scene;
@@ -3934,10 +4206,10 @@ int VehicleScene::tunnelTurbineQa(const QString& directory) {
             scene.showAirflow = true;
             scene.windMps = 20;
             capture("turbine-reverse");
-            require(frames.last().toObject()["upstreamX"].toDouble() < -6., "reverse inlet not upstream");
+            require(frames.last().toObject()["upstreamX"].toDouble() == 6.15, "reverse flow moved fixed hardware");
             scene.crossWindMps = 5;
             capture("turbine-crossflow");
-            require(frames.last().toObject()["upstreamY"].toDouble() < 0., "crossflow inlet not upstream");
+            require(frames.last().toObject()["upstreamY"].toDouble() == 0., "crossflow moved fixed hardware");
             scene.windMps = scene.crossWindMps = 0;
             const auto zero = capture("turbine-zero");
             require(!frames.last().toObject()["moving"].toBool(), "zero air marked moving");
@@ -5153,6 +5425,16 @@ int VehicleScene::tunnelTimingQa(const QString& output) {
 }
 
 VehicleScene::~VehicleScene() {
+    pendingMeanFlowPaths_.clear();
+    if (meanFlowCancel_)
+        meanFlowCancel_->store(true);
+    if (meanFlowWorker_) {
+        disconnect(meanFlowWorker_, nullptr, this, nullptr);
+        meanFlowWorker_->requestInterruption();
+        meanFlowWorker_->wait(); // At most the current bounded file/trace operation.
+        delete meanFlowWorker_;
+        meanFlowWorker_ = nullptr;
+    }
     if (context())
         disconnect(context(), nullptr, this, nullptr);
     releaseGL();
@@ -5275,6 +5557,10 @@ void VehicleScene::clearMeasurements() {
 }
 
 bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>& point) {
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
+        pickDiagnostic_ = QStringLiteral("实测切片不使用当前车身拾取");
+        return false;
+    }
     if (!lastProjectionValid_) {
         pickDiagnostic_ = QStringLiteral("projection unavailable");
         return false;
@@ -5398,6 +5684,10 @@ bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>&
 }
 
 bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
+        pickDiagnostic_ = QStringLiteral("实测切片不使用当前车身测量");
+        return false;
+    }
     if (lastProjectionValid_)
         rebuildHotspots(lastModel_.data(), lastProjection_.data());
     std::array<double, 3> picked{};
@@ -5446,6 +5736,11 @@ bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
 }
 
 void VehicleScene::rebuildHotspots(const double* model, const double* projection) {
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
+        for (auto& hotspot : hotspots_)
+            hotspot.visible = false;
+        return;
+    }
     constexpr double e = 0, bodyLift = 0, cabinShift = 0, wheelOut = 0, axleOut = 0;
     auto& h = hotspots_;
     h[0] = {QStringLiteral("body"), QStringLiteral("车身外壳"), QStringLiteral("原创参数化显示几何；非厂家 CAD，不推导 CdA 或结构强度。"), {}, {0, 0, 1.02 + bodyLift}, false};
@@ -5472,6 +5767,8 @@ void VehicleScene::rebuildHotspots(const double* model, const double* projection
 }
 
 QJsonArray VehicleScene::partHotspots() const {
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_))
+        return {};
     QJsonArray result;
     if (!lastProjectionValid_)
         return result;
@@ -5554,6 +5851,36 @@ bool VehicleScene::saveViewportImage(const QString& path, QString* error) {
                          {"speedMps", s.speedMps},
                          {"camera", QJsonObject{{"azimuthDeg", azimuthDeg_}, {"elevationDeg", elevationDeg_}, {"distanceM", distanceM_}}},
                          {"inspection", inspectionState()}};
+    const bool measured = windTunnel && tunnelMode_ == vehicle::display::TunnelMode::MeasuredSlice;
+    metadata["tunnelMode"] = !windTunnel ? "RoadView" : measured ? "MeasuredSlice"
+                                                                 : "RoadSimulation";
+    if (measured) {
+        metadata["geometry"] = "reference geometry not loaded; not current vehicle flow";
+        metadata["stateTimeS"] = "notApplicable";
+        metadata["speedMps"] = "notApplicable";
+        metadata["inspection"] = "notApplicable";
+        metadata["sliceClockTimeS"] = sliceClock_.timeS;
+        metadata["playbackRate"] = .05;
+        metadata["referenceModelScale"] = "1:4";
+        metadata["sourceCoordinateUnits"] = "m";
+        metadata["sourceVelocityUnits"] = "m/s; u,w only; v missing";
+        metadata["displayTransform"] = "Rz(pi) then uniform scale and translation; source unchanged";
+        metadata["dataStatus"] = selectedMeanFlow_ < 0 ? "missing" : "loaded, unvalidated";
+        if (selectedMeanFlow_ >= 0) {
+            const auto& slice = measuredSlices_[selectedMeanFlow_];
+            const auto& f = *slice.field;
+            metadata["sourceMember"] = QString::fromStdString(f.sourceMember);
+            metadata["sourceHash"] = QString::fromStdString(f.sourceHash);
+            metadata["packageHash"] = QString::fromStdString(f.packageHash);
+            metadata["bodyIdentity"] = QString::fromStdString(f.bodyIdentity);
+            metadata["sourceId"] = QString::fromStdString(f.sourceId);
+            metadata["yM"] = f.yM;
+            metadata["sourceBytesVerified"] = f.sourceBytesVerified;
+            metadata["displayScale"] = slice.displayScale;
+            metadata["sourceOriginM"] = QJsonArray{(f.x.front() + f.x.back()) * .5, 0, f.z.front()};
+            metadata["displayOriginM"] = QJsonArray{0, 0, .20};
+        }
+    }
     QSaveFile sidecar(path + QStringLiteral(".json"));
     const auto bytes = QJsonDocument(metadata).toJson(QJsonDocument::Indented);
     if (!sidecar.open(QIODevice::WriteOnly) || sidecar.write(bytes) != bytes.size() || !sidecar.commit()) {
@@ -5825,15 +6152,18 @@ void VehicleScene::paintGL() {
                                                                               : crossWindMps;
     const double relativeTravel = s.positionM - windMps * s.timeS;
     const vehicle::display::FlowInput flow{-relativeSpeed, flowY, s.timeS, relativeTravel, airflowDensity, !neutralBody, bodyProfile};
-    const bool isolateSmoke = windTunnel && smokeOnly;
+    const bool measured = windTunnel && tunnelMode_ == vehicle::display::TunnelMode::MeasuredSlice;
+    const bool isolateSmoke = windTunnel && (smokeOnly || measured);
+    if (!measured && validMotion && std::isfinite(flow.flowX) && std::isfinite(flow.flowY))
+        fanPhaseRad_ = roadFan_.update(s.timeS, flow.flowX, flow.flowY);
     if (property("turbineQaDiagnostics").toBool()) {
         const bool moving = validMotion && vehicle::display::validFlowInput(flow);
-        const double speed = std::hypot(flow.flowX, flow.flowY);
         setProperty("turbineState", QJsonObject{{"visible", windTunnel && !isolateSmoke},
                                                 {"moving", windTunnel && !isolateSmoke && moving},
-                                                {"phaseRad", moving ? turbinePhase(flow) : 0.},
-                                                {"upstreamX", moving ? -6.15 * flow.flowX / speed : 6.15},
-                                                {"upstreamY", moving ? -6.15 * flow.flowY / speed : 0.},
+                                                {"phaseRad", fanPhaseRad_},
+                                                {"upstreamX", 6.15},
+                                                {"upstreamY", 0.},
+                                                {"mounting", "fixed assumed; crosswind does not reposition hardware"},
                                                 {"illustrativeOnly", true}}
                                         .toVariantMap());
     }
@@ -5948,7 +6278,7 @@ void VehicleScene::paintGL() {
         glEnable(GL_FOG);
     // Camera/sky stay world level. Shared road/body frame rotates about +Y
     // by -atan(grade), so uphill raises the nose and normal tilts backwards.
-    const double angle = validMotion ? s.roadAngleRad : 0;
+    const double angle = !measured && validMotion ? s.roadAngleRad : 0;
     const double ca = std::cos(angle), sa = std::sin(angle);
     const auto toLocal = [&](Vec p) { return Vec{ca * p.x + sa * p.z, p.y, -sa * p.x + ca * p.z}; };
     glPushMatrix();
@@ -5962,13 +6292,15 @@ void VehicleScene::paintGL() {
     const double wheelOut = .42 * explode;
     const double axleOut = .10 * explode;
     if (windTunnel) {
-        if (!isolateSmoke)
-            drawTunnel(flow);
-        if (!isolateSmoke)
-            drawTunnelTurbine(validMotion ? flow : vehicle::display::FlowInput{});
+        if (!isolateSmoke || measured)
+            drawTunnel(flow, !measured && validMotion ? s.positionM : 0, renderCache_->base + RenderCache::TunnelChamber);
+        if (!isolateSmoke || measured)
+            drawTunnelTurbine(validMotion ? flow : vehicle::display::FlowInput{}, measured ? measuredFanPhaseRad_ : fanPhaseRad_, renderCache_->base + RenderCache::TunnelFixed, renderCache_->base + RenderCache::TunnelRotor);
     } else
         drawRoad(validMotion ? s.positionM : 0);
     glDisable(GL_FOG);
+    if (measured)
+        drawMeasuredPlane();
     updateTrail();
     if (validMotion && !windTunnel)
         drawTrail();
@@ -6088,7 +6420,7 @@ void VehicleScene::paintGL() {
         renderCache_->flowParticles.clear();
         renderCache_->lastFlow.reset();
     }
-    const bool handled = windTunnel && showAirflow && validMotion && !exploded && drawSmoke(flow);
+    const bool handled = windTunnel && !measured && showAirflow && validMotion && !exploded && drawSmoke(flow);
     if (!handled && !isolateSmoke && !sculptedBody) {
         applySectionClip(sectionActive, sectionAxis, sectionOffsetM, sectionRetainPositive);
         if (partsActive_)
@@ -6103,7 +6435,7 @@ void VehicleScene::paintGL() {
         }
         glDisable(GL_CLIP_PLANE0);
     }
-    if (showAirflow && validMotion && !exploded) {
+    if (!measured && showAirflow && validMotion && !exploded) {
         auto legacyFlow = flow;
         legacyFlow.density = std::clamp(airflowDensity, 1, 3);
         if (!handled) {
@@ -6137,7 +6469,7 @@ void VehicleScene::paintGL() {
             drawForce(f);
     if (sectionActive && !isolateSmoke)
         drawSectionOutline(sectionAxis, sectionOffsetM);
-    if (measureA_) {
+    if (!measured && measureA_) {
         glPointSize(7);
         glColor4f(1.f, .76f, .36f, 1.f);
         glBegin(GL_POINTS);
@@ -6178,7 +6510,7 @@ void VehicleScene::paintGL() {
     std::copy_n(projectionCopy.begin(), 16, lastProjection_.begin());
     glGetIntegerv(GL_VIEWPORT, lastViewport_);
     lastProjectionValid_ = lastViewport_[2] > 0 && lastViewport_[3] > 0;
-    if (showPartHotspots || measureMode)
+    if (!measured && (showPartHotspots || measureMode))
         rebuildHotspots(lastModel_.data(), lastProjection_.data());
     auto* overlay = static_cast<HudOverlay*>(hud_);
     overlay->setGeometry(rect());
@@ -6196,6 +6528,11 @@ void VehicleScene::paintGL() {
             painter.drawRect(rect().adjusted(1, 1, -2, -2));
             painter.restore();
         }
+        const bool measured = windTunnel && tunnelMode_ == vehicle::display::TunnelMode::MeasuredSlice;
+        if (measured) {
+            drawMeasuredSlice(painter);
+            return;
+        }
         const bool isolated = windTunnel && smokeOnly;
         QFont hudFont = painter.font();
         hudFont.setPointSizeF(11);
@@ -6205,6 +6542,14 @@ void VehicleScene::paintGL() {
         QJsonObject telemetry;
         if (showHud && windTunnel) {
             hudBottom = drawTunnelTelemetry(painter, width(), s, electric, relativeSpeed, flowY, validMotion, telemetry);
+            const QString wheels = ext ? QStringLiteral("轮速 前 %1 / 后 %2 rad/s（快照）").arg(number(ext->axles[0].wheelSpeedRadS), number(ext->axles[1].wheelSpeedRadS))
+                                       : QStringLiteral("轮速：缺失；快照轮角 %1 rad").arg(number(s.wheelAngleRad));
+            const QString line = QStringLiteral("道路 %1 m/s · 相对来流 %2 m/s\n%3\n风机固定安装 · 有界 assumed 动画比例，非设备 RPM")
+                                     .arg(number(s.speedMps), number(std::hypot(relativeSpeed, flowY)), wheels);
+            painter.fillRect(QRect(12, hudBottom + 6, std::min(width() - 24, 560), 80), vehicle::desktop::tokens::hudBackground.color());
+            painter.setPen(vehicle::desktop::tokens::hudText.color());
+            painter.drawText(QRect(20, hudBottom + 10, std::min(width() - 40, 544), 76), Qt::TextWordWrap, line);
+            hudBottom += 92;
             if (property("uiQaDiagnostics").toBool()) {
                 const int panelWidth = std::min(292, width() - 24);
                 hudEvidence.append(QJsonObject{{"id", "tunnelTelemetry"},
@@ -6414,6 +6759,11 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
 void VehicleScene::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         setFocus(Qt::MouseFocusReason);
+        if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
+            lastMouse_ = event->position();
+            event->accept();
+            return;
+        }
         if (partsActive_ && !displayParts_.selectedPart().empty() && (event->modifiers() & Qt::ShiftModifier)) {
             const auto* p = displayParts_.part(displayParts_.selectedPart(), displayParts_.selectedInstance());
             if (!lastProjectionValid_) {
@@ -6489,7 +6839,8 @@ void VehicleScene::mousePressEvent(QMouseEvent* event) {
         QOpenGLWidget::mousePressEvent(event);
 }
 void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
-    if (vectorDragging_ && (event->buttons() & Qt::LeftButton)) {
+    const bool inspectBody = vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_);
+    if (inspectBody && vectorDragging_ && (event->buttons() & Qt::LeftButton)) {
         const auto delta = event->position() - vectorDragStart_;
         auto value = vectorDragBefore_;
         if (dragAxis_ < 0) {
@@ -6511,7 +6862,7 @@ void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
         event->accept();
         return;
     }
-    if ((event->buttons() & Qt::LeftButton) && !measureMode) {
+    if ((event->buttons() & Qt::LeftButton) && (!measureMode || !inspectBody)) {
         const QPointF delta = event->position() - lastMouse_;
         const CameraState camera{enteringCamera_ ? azimuthDeg_ + delta.x() * .35 : std::clamp(azimuthDeg_ + delta.x() * .35, -175., 175.),
                                  enteringCamera_ ? elevationDeg_ + delta.y() * .25 : std::clamp(elevationDeg_ + delta.y() * .25, 9., 68.), distanceM_};

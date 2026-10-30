@@ -143,6 +143,10 @@ Rectangle {
                     }
                 }
                 TinySlider { width: parent.width; objectName: "density"; label: "流线密度"; enabled: panel.ui.numberEnabled && panel.ui.numberEnabled.density === true; value: typeof panel.ui.density === "number" ? panel.ui.density : NaN; minimum: 1; maximum: 3; step: 1; decimals: 0; motionEnabled: panel.motionEnabled; onValueEdited: function(v) { panel.bridge.number("density", v) } }
+                ActionButton {
+                    width: parent.width; objectName: "tunnelControls"; text: "风洞工况与实测数据…"
+                    motionEnabled: panel.motionEnabled; onClicked: panel.bridge.command("tunnelControls")
+                }
             }
             Card {
                 width: parent.width; objectName: "telemetryCard"; title: "实时遥测"; caption: "显示历史"; motionEnabled: panel.motionEnabled

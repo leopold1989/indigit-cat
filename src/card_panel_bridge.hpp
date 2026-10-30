@@ -30,6 +30,7 @@ class CardPanelBridge : public QObject {
         std::function<void(bool)> setTunnel;
         std::function<bool(const QString&, const QString&, const QVariantMap&)> partCommand;
         std::function<void()> showClassic;
+        std::function<void()> showTunnelControls;
     };
 
     // A thread-contract violation throws std::logic_error before reading widgets,

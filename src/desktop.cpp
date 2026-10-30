@@ -1277,6 +1277,9 @@ class MainWindow : public QMainWindow {
         sceneMode_->addItems({QStringLiteral("道路视图"), QStringLiteral("参数化风洞 · 非 CFD")});
         sceneMode_->setToolTip(QStringLiteral("仅切换展示；车速与风速来自同一冻结实验和接受快照。来流变更使用环境页风速，再应用配置/重置。"));
         viewModes->addWidget(sceneMode_);
+        auto* tunnelControls = new QPushButton(QStringLiteral("风洞工况与实测数据…"));
+        viewModes->addWidget(tunnelControls);
+        connect(tunnelControls, &QPushButton::clicked, this, [this] { showTunnelControls(); });
         flowDensity_ = new QComboBox;
         flowDensity_->addItems({QStringLiteral("风洞气流：疏"), QStringLiteral("风洞气流：中"), QStringLiteral("风洞气流：密")});
         flowDensity_->setToolTip(QStringLiteral("仅显示密度，不改变动力学气动力或 CFD 网格"));
@@ -1467,7 +1470,7 @@ class MainWindow : public QMainWindow {
             pressureReadout_->setText(scene_->pressureSummary());
         });
         connect(inspector, &QCheckBox::toggled, this, [this](bool value) { scene_->showPowerInspector=value;scene_->update(); });
-        connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;scene_->update(); });
+        connect(sceneMode_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->windTunnel=index==1;if(index!=1)scene_->playMeanFlow(false);scene_->update(); });
         connect(flowDensity_, &QComboBox::currentIndexChanged, this, [this](int index) {scene_->airflowDensity=index+1;scene_->update(); });
         connect(explodedToggle_, &QCheckBox::toggled, this, [this](bool enabled) {
             scene_->explodedView = enabled;
@@ -1868,6 +1871,7 @@ class MainWindow : public QMainWindow {
         bindings.grade = grade_;
         bindings.density = flowDensity_;
         bindings.tunnel = sceneMode_;
+        bindings.showTunnelControls = [this, alive] { if (alive) showTunnelControls(); };
         bindings.airflow = air;
         bindings.smokeOnly = smokeOnly;
         bindings.structure = structure;
@@ -2639,6 +2643,85 @@ class MainWindow : public QMainWindow {
         resetSession();
     }
     void useTunnel() { sceneMode_->setCurrentIndex(1); }
+    void showTunnelControls() {
+        if (tunnelDialog_) {
+            tunnelDialog_->raise();
+            tunnelDialog_->activateWindow();
+            return;
+        }
+        auto* dialog = new QDialog(this);
+        tunnelDialog_ = dialog;
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setWindowTitle(QStringLiteral("风洞工况与实测数据"));
+        dialog->resize(680, 640);
+        auto* layout = new QVBoxLayout(dialog);
+        auto* mode = new QComboBox(dialog);
+        mode->setObjectName("tunnelCondition");
+        mode->setAccessibleName(QStringLiteral("风洞工况"));
+        mode->addItems({QStringLiteral("道路模拟 · 接受快照 / assumed 烟流"), QStringLiteral("实测切片 · 1:4 参考模型 / unvalidated")});
+        mode->setCurrentIndex(scene_->tunnelMode() == vehicle::display::TunnelMode::MeasuredSlice ? 1 : 0);
+        layout->addWidget(mode);
+        auto* slices = new QComboBox(dialog);
+        slices->setAccessibleName(QStringLiteral("已导入源坐标切片，不插值 v"));
+        layout->addWidget(slices);
+        auto* summary = new QLabel(dialog);
+        summary->setWordWrap(true);
+        summary->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+        summary->setFocusPolicy(Qt::StrongFocus);
+        auto* sourceScroll = new QScrollArea(dialog);
+        sourceScroll->setWidgetResizable(true);
+        sourceScroll->setAccessibleName(QStringLiteral("实测来源与显示边界详情"));
+        sourceScroll->setWidget(summary);
+        layout->addWidget(sourceScroll, 1);
+        auto* import = new QPushButton(QStringLiteral("导入 DAT / flow.json（可多选）…"), dialog);
+        auto* clear = new QPushButton(QStringLiteral("清除实测数据"), dialog);
+        auto* play = new QPushButton(QStringLiteral("播放切片"), dialog);
+        auto* pause = new QPushButton(QStringLiteral("暂停切片"), dialog);
+        auto* reset = new QPushButton(QStringLiteral("重置显示时钟"), dialog);
+        auto* cancel = new QPushButton(QStringLiteral("取消导入"), dialog);
+        layout->addWidget(new vehicle::desktop::ActionBar({import, clear, play, pause, reset, cancel}, dialog));
+        const auto refreshPanel = [this, slices, summary, play, pause, reset, mode, cancel] {
+            const QSignalBlocker blocker(slices);
+            slices->clear();
+            slices->addItems(scene_->meanFlowSlices());
+            slices->setCurrentIndex(scene_->selectedMeanFlow());
+            const bool measured = mode->currentIndex() == 1;
+            summary->setText((measured ? QString{} : QStringLiteral("道路模拟：轮转取接受快照，地面带取道路位移。\n来流、道路速度与轮转速分开显示；不修改实验状态。\n风机固定安装，转速为有界 assumed 视觉比例；横风不移动硬件。\n切片播放时钟独立于车辆求解时钟。\n\n实测资料：\n")) + scene_->meanFlowSummary());
+            play->setEnabled(measured && slices->count() > 0 && !scene_->meanFlowPlaying());
+            pause->setEnabled(scene_->meanFlowPlaying());
+            reset->setEnabled(measured && slices->count() > 0);
+            cancel->setEnabled(scene_->meanFlowImportBusy());
+        };
+        scene_->meanFlowChanged = [guard = QPointer<QDialog>(dialog), refreshPanel] {if(guard)refreshPanel(); };
+        connect(mode, &QComboBox::currentIndexChanged, dialog, [this, refreshPanel](int index) {
+            sceneMode_->setCurrentIndex(1);
+            scene_->setTunnelMode(index == 1 ? vehicle::display::TunnelMode::MeasuredSlice : vehicle::display::TunnelMode::RoadSimulation);
+            refreshPanel();
+        });
+        connect(slices, &QComboBox::currentIndexChanged, dialog, [this, refreshPanel](int index) {scene_->selectMeanFlow(index);refreshPanel(); });
+        connect(import, &QPushButton::clicked, dialog, [this, dialog, refreshPanel] {
+            const auto paths = QFileDialog::getOpenFileNames(dialog, QStringLiteral("导入登记的实测流场"), {}, QStringLiteral("实测流场 (*.dat *.DAT *.json)"));
+            if (!paths.empty())
+                scene_->importMeanFlows(paths);
+            refreshPanel();
+        });
+        connect(clear, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->clearMeanFlows();refreshPanel(); });
+        connect(play, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->playMeanFlow(true);refreshPanel(); });
+        connect(pause, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->playMeanFlow(false);refreshPanel(); });
+        connect(reset, &QPushButton::clicked, dialog, [this, refreshPanel] {scene_->resetMeanFlow();refreshPanel(); });
+        connect(cancel, &QPushButton::clicked, dialog, [this] { scene_->cancelMeanFlowImport(); });
+        connect(dialog, &QDialog::finished, this, [this] {
+            scene_->meanFlowChanged = {};
+            scene_->cancelMeanFlowImport();
+            scene_->playMeanFlow(false);
+        });
+        auto* close = new QPushButton(QStringLiteral("关闭"), dialog);
+        connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
+        layout->addWidget(close);
+        sceneMode_->setCurrentIndex(1);
+        refreshPanel();
+        dialog->show();
+    }
     void useView(int view) { scene_->setInspectionView(view); }
     void useWind(double value) {
         wind_->setValue(std::clamp(value, -30., 30.));
@@ -5486,6 +5569,7 @@ class MainWindow : public QMainWindow {
     QComboBox* bodyStyle_;
 #endif
     QComboBox* sceneMode_;
+    QPointer<QDialog> tunnelDialog_;
     QComboBox* bodyProfile_;
     QLabel* pressureReadout_;
     QLabel *sceneDetails_ = nullptr, *thermalScale_ = nullptr;

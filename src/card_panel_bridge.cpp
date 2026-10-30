@@ -133,6 +133,13 @@ void CardPanelBridge::refresh(bool historyChanged) {
 bool CardPanelBridge::command(QString name) {
     if (!guiThread())
         return false;
+    if (name == "tunnelControls") {
+        if (!bindings_.host || !bindings_.showTunnelControls)
+            return reject("Tunnel controls unavailable");
+        const auto callback = bindings_.showTunnelControls;
+        callback();
+        return true;
+    }
     QPointer<QPushButton> button;
     if (name == "start")
         button = bindings_.start;
