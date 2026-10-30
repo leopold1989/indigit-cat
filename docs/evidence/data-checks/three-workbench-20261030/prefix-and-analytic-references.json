@@ -1,0 +1,61 @@
+{
+  "prefix_checks": {
+    "A": {
+      "first_5001_data_rows_and_header_equal": true,
+      "historical_data_rows": 5001,
+      "new_data_rows": 30001
+    },
+    "B": {
+      "first_5001_data_rows_and_header_equal": true,
+      "historical_data_rows": 5001,
+      "new_data_rows": 30001
+    }
+  },
+  "analytic_fixtures": [
+    {
+      "name": "constant_force",
+      "provenance": "assumed",
+      "purpose": "mathematical_fixture_not_vehicle_parameters",
+      "M_kg": 1000.0,
+      "F_N": 2000.0,
+      "t_s": 5.0,
+      "v0_m_s": 0.0,
+      "expected_v_m_s": 10.0,
+      "expected_x_m": 25.0
+    },
+    {
+      "name": "drag_only_coastdown",
+      "provenance": "assumed",
+      "purpose": "mathematical_fixture_not_vehicle_parameters",
+      "M_kg": 1000.0,
+      "k_kg_m": 0.5,
+      "t_s": 5.0,
+      "v0_m_s": 10.0,
+      "expected_v_m_s": 9.756097560975611,
+      "expected_x_m": 49.385225180743
+    },
+    {
+      "name": "constant_force_plus_drag",
+      "provenance": "assumed",
+      "purpose": "mathematical_fixture_not_vehicle_parameters",
+      "M_kg": 1000.0,
+      "F_N": 2000.0,
+      "k_kg_m": 0.5,
+      "t_s": 5.0,
+      "v0_m_s": 0.0,
+      "expected_v_m_s": 9.917491652031137,
+      "expected_x_m": 24.896522549796885
+    },
+    {
+      "name": "constant_power_no_drag",
+      "provenance": "assumed",
+      "purpose": "mathematical_fixture_not_vehicle_parameters",
+      "M_kg": 1000.0,
+      "P_W": 10000.0,
+      "t_s": 5.0,
+      "v0_m_s": 10.0,
+      "expected_v_m_s": 14.142135623730951,
+      "expected_x_m": 60.947570824873004
+    }
+  ]
+}

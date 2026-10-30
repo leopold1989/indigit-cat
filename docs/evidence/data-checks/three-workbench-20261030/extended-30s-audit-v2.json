@@ -1,0 +1,443 @@
+{
+  "scope": "Independent historical algebra/time/identity audit; not native replay or scientific validation",
+  "source_root": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\audit-evidence",
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+  "script_sha256": "1c96897e5fbc5fdde2b928bbb371e0cf2930a0e3b478be4c4ce6755fad44a69f",
+  "tolerances": {
+    "algebra_relative_with_unit_floor": 1e-09,
+    "time_s": 1e-12
+  },
+  "runs": {
+    "extended-30s-single": {
+      "sides": {
+        "A": {
+          "csv_sha256": "9084d6f62f00682b81aecdcd58a235c847a238e8ab5adb13fdf21bc4a8162a17",
+          "manifest_sha256": "b3ba7941ca2cc69b1bd6ed03f402dfa652ebfae3f161089fdca7ad50c30b324e",
+          "model_version": "assumed-fixed-split-slip-thermal-v0.8",
+          "samples": 30001,
+          "hash_checks": "pass",
+          "all_numeric_finite": true,
+          "identity_failures": {},
+          "max_abs_identity_errors": {
+            "time_grid_s": 0,
+            "relative_air_m_s": 0,
+            "aero_N": 0,
+            "contact_sum_N": 0,
+            "newton_N": 9.094947017729282e-13,
+            "normal_sum_N": 0,
+            "load_transfer_N": 1.2214513844810426e-09,
+            "body_kinetic_J": 4.656612873077393e-10,
+            "wheel_kinetic_J": 1.4551915228366852e-11,
+            "power_axles_W": 0,
+            "power_shaft_W": 5.820766091346741e-11,
+            "shaft_speed_rad_s": 0,
+            "energy_residual_recomputed_J": 2.6193447411060333e-10,
+            "front_slip_power_W": 0,
+            "front_wheel_load_N": 0,
+            "rear_slip_power_W": 0,
+            "rear_wheel_load_N": 0
+          },
+          "events": [
+            {
+              "time_s": 2.29,
+              "gear": 2,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 2.469,
+              "gear": 2,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 5.2700000000000005,
+              "gear": 3,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 5.449,
+              "gear": 3,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 8.272,
+              "gear": 4,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 8.451,
+              "gear": 4,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 12.284,
+              "gear": 5,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 12.463000000000001,
+              "gear": 5,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 19.802,
+              "gear": 6,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 19.981,
+              "gear": 6,
+              "shift_phase": 0
+            }
+          ],
+          "max_abs_mechanical_residual_J": 5.454057827591896e-08,
+          "max_abs_thermal_residual_J": 1.2563832569867373e-06,
+          "independent_trapezoid_position_error_m": 5.4475549404742196e-08,
+          "independent_trapezoid_speed_error_m_s": -0.00033848480196496666,
+          "quadrature_note": "Post-hoc trapezoid is a diagnostic, not the DP54 internal quadrature; discontinuities are not resolved by endpoint samples.",
+          "max_rear_slip_ratio": 1.2073382220383706,
+          "milestones": [
+            {
+              "time_s": 0.0,
+              "position_x_m": 0.0,
+              "speed_x_m_s": 0.0,
+              "acceleration_x_m_s2": 0.0,
+              "gear": 1.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 0.0,
+              "aero_x_N": -0.0
+            },
+            {
+              "time_s": 1.0,
+              "position_x_m": 0.6927612554710069,
+              "speed_x_m_s": 1.4836186500540354,
+              "acceleration_x_m_s2": 1.7231128757658576,
+              "gear": 1.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 4593.831594823818,
+              "aero_x_N": -0.5300828169576107
+            },
+            {
+              "time_s": 2.0,
+              "position_x_m": 3.475669225842852,
+              "speed_x_m_s": 4.785173758813263,
+              "acceleration_x_m_s2": 5.784623983680514,
+              "gear": 1.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 60653.656513845315,
+              "aero_x_N": -5.5143532458266264
+            },
+            {
+              "time_s": 3.0,
+              "position_x_m": 10.212931389790503,
+              "speed_x_m_s": 8.287466752352547,
+              "acceleration_x_m_s2": 3.547965611155576,
+              "gear": 2.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 52860.77024527687,
+              "aero_x_N": -16.540276168797778
+            },
+            {
+              "time_s": 4.0,
+              "position_x_m": 20.364909859421672,
+              "speed_x_m_s": 12.09259585420948,
+              "acceleration_x_m_s2": 4.011601325901088,
+              "gear": 2.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 87988.07268105452,
+              "aero_x_N": -35.21585487935861
+            },
+            {
+              "time_s": 5.0,
+              "position_x_m": 34.482361429724705,
+              "speed_x_m_s": 16.11878495381942,
+              "acceleration_x_m_s2": 3.9198751431764,
+              "gear": 2.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 114808.60182472583,
+              "aero_x_N": -62.56965507488262
+            },
+            {
+              "time_s": 10.0,
+              "position_x_m": 145.811624725762,
+              "speed_x_m_s": 27.666407749231855,
+              "acceleration_x_m_s2": 2.0338665761377417,
+              "gear": 4.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 105984.41837239738,
+              "aero_x_N": -184.33368493672964
+            },
+            {
+              "time_s": 15.0,
+              "position_x_m": 306.0677195999836,
+              "speed_x_m_s": 35.77105243294136,
+              "acceleration_x_m_s2": 1.458833090387728,
+              "gear": 5.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 105959.9198496584,
+              "aero_x_N": -308.1502994460998
+            },
+            {
+              "time_s": 20.0,
+              "position_x_m": 502.47556531444684,
+              "speed_x_m_s": 42.33631733735804,
+              "acceleration_x_m_s2": 0.4939277241469216,
+              "gear": 6.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 82386.66075410736,
+              "aero_x_N": -431.64360797457726
+            },
+            {
+              "time_s": 25.0,
+              "position_x_m": 725.7796950147498,
+              "speed_x_m_s": 47.0215709451939,
+              "acceleration_x_m_s2": 0.9202680137548469,
+              "gear": 6.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 106863.60662598241,
+              "aero_x_N": -532.4678948708612
+            },
+            {
+              "time_s": 30.0,
+              "position_x_m": 971.9943373447948,
+              "speed_x_m_s": 51.3856403982615,
+              "acceleration_x_m_s2": 0.8259844907109517,
+              "gear": 6.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 114026.16144634355,
+              "aero_x_N": -635.8910391245265
+            }
+          ],
+          "endpoint": {
+            "time_s": 30.0,
+            "position_x_m": 971.9943373447948,
+            "speed_x_m_s": 51.3856403982615,
+            "acceleration_x_m_s2": 0.8259844907109517,
+            "source_work_J": 2816318.3648520885,
+            "aero_work_J": -380654.57631132746,
+            "slip_J": 72836.22409542726,
+            "rolling_J": 186782.04132335057,
+            "body_kinetic_J": 2112387.2313115555,
+            "wheel_kinetic_J": 63658.29181038774
+          }
+        },
+        "B": {
+          "csv_sha256": "9b4b95e2aa8e77e9b135047fffb92ac76f4b2a57848779564c366cd4e0d14a2a",
+          "manifest_sha256": "26fd23ad1e37c407d43f730c6b543c50e8330efe9bb38b26d2f3e26fc04a4433",
+          "model_version": "assumed-fixed-split-slip-thermal-v0.8",
+          "samples": 30001,
+          "hash_checks": "pass",
+          "all_numeric_finite": true,
+          "identity_failures": {},
+          "max_abs_identity_errors": {
+            "time_grid_s": 0,
+            "relative_air_m_s": 0,
+            "aero_N": 0,
+            "contact_sum_N": 0,
+            "newton_N": 9.094947017729282e-13,
+            "normal_sum_N": 0,
+            "load_transfer_N": 1.2223608791828156e-09,
+            "body_kinetic_J": 4.656612873077393e-10,
+            "wheel_kinetic_J": 7.275957614183426e-12,
+            "power_axles_W": 0,
+            "power_shaft_W": 4.3655745685100555e-11,
+            "shaft_speed_rad_s": 0,
+            "energy_residual_recomputed_J": 1.4551915228366852e-10,
+            "front_slip_power_W": 0,
+            "front_wheel_load_N": 0,
+            "rear_slip_power_W": 0,
+            "rear_wheel_load_N": 0
+          },
+          "events": [
+            {
+              "time_s": 2.29,
+              "gear": 2,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 2.469,
+              "gear": 2,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 5.291,
+              "gear": 3,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 5.47,
+              "gear": 3,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 8.38,
+              "gear": 4,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 8.559000000000001,
+              "gear": 4,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 12.705,
+              "gear": 5,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 12.884,
+              "gear": 5,
+              "shift_phase": 0
+            },
+            {
+              "time_s": 21.905,
+              "gear": 6,
+              "shift_phase": 1
+            },
+            {
+              "time_s": 22.084,
+              "gear": 6,
+              "shift_phase": 0
+            }
+          ],
+          "max_abs_mechanical_residual_J": 6.624031811952591e-08,
+          "max_abs_thermal_residual_J": 7.366616046056151e-07,
+          "independent_trapezoid_position_error_m": 2.911269803007599e-08,
+          "independent_trapezoid_speed_error_m_s": -0.0003386065477144484,
+          "quadrature_note": "Post-hoc trapezoid is a diagnostic, not the DP54 internal quadrature; discontinuities are not resolved by endpoint samples.",
+          "max_rear_slip_ratio": 1.2081506005365668,
+          "milestones": [
+            {
+              "time_s": 0.0,
+              "position_x_m": 0.0,
+              "speed_x_m_s": 0.0,
+              "acceleration_x_m_s2": 0.0,
+              "gear": 1.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 0.0,
+              "aero_x_N": -0.0
+            },
+            {
+              "time_s": 1.0,
+              "position_x_m": 0.6927327949495495,
+              "speed_x_m_s": 1.4834969016498016,
+              "acceleration_x_m_s2": 1.7227108780377192,
+              "gear": 1.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 4593.455295706905,
+              "aero_x_N": -1.1924905982312737
+            },
+            {
+              "time_s": 2.0,
+              "position_x_m": 3.474699417762018,
+              "speed_x_m_s": 4.7823874140736695,
+              "acceleration_x_m_s2": 5.780005242005331,
+              "gear": 1.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 60580.6913450405,
+              "aero_x_N": -12.39284979558202
+            },
+            {
+              "time_s": 3.0,
+              "position_x_m": 10.205166243353618,
+              "speed_x_m_s": 8.275071858874236,
+              "acceleration_x_m_s2": 3.534751288259086,
+              "gear": 2.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 52770.51184223055,
+              "aero_x_N": -37.10438383901692
+            },
+            {
+              "time_s": 4.0,
+              "position_x_m": 20.33593374083515,
+              "speed_x_m_s": 12.060045767590053,
+              "acceleration_x_m_s2": 3.983231001488323,
+              "gear": 2.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 87707.32112978309,
+              "aero_x_N": -78.80968440242098
+            },
+            {
+              "time_s": 5.0,
+              "position_x_m": 34.40478578443053,
+              "speed_x_m_s": 16.052092687483963,
+              "acceleration_x_m_s2": 3.8778277234100074,
+              "gear": 2.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 114481.21897840759,
+              "aero_x_N": -139.61915137711165
+            },
+            {
+              "time_s": 10.0,
+              "position_x_m": 144.78081461365534,
+              "speed_x_m_s": 27.251355450497403,
+              "acceleration_x_m_s2": 1.9033660023560333,
+              "gear": 4.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 104492.58112619603,
+              "aero_x_N": -402.3999270927896
+            },
+            {
+              "time_s": 15.0,
+              "position_x_m": 301.6874599546553,
+              "speed_x_m_s": 34.6977433311549,
+              "acceleration_x_m_s2": 1.256697493429824,
+              "gear": 5.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 103201.23192666323,
+              "aero_x_N": -652.3552121998487
+            },
+            {
+              "time_s": 20.0,
+              "position_x_m": 490.10614867937187,
+              "speed_x_m_s": 40.49613232990322,
+              "acceleration_x_m_s2": 1.0472515805183291,
+              "gear": 5.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 115803.07848189857,
+              "aero_x_N": -888.6050364244011
+            },
+            {
+              "time_s": 25.0,
+              "position_x_m": 702.3551287645192,
+              "speed_x_m_s": 44.0197845420026,
+              "acceleration_x_m_s2": 0.6244840211012938,
+              "gear": 6.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 101435.39656016201,
+              "aero_x_N": -1049.9714773266453
+            },
+            {
+              "time_s": 30.0,
+              "position_x_m": 929.8352021574459,
+              "speed_x_m_s": 46.88529617899721,
+              "acceleration_x_m_s2": 0.5215468915576983,
+              "gear": 6.0,
+              "shift_phase": 0.0,
+              "wheel_source_W": 106656.38585487533,
+              "aero_x_N": -1191.1185936288648
+            }
+          ],
+          "endpoint": {
+            "time_s": 30.0,
+            "position_x_m": 929.8352021574459,
+            "speed_x_m_s": 46.88529617899721,
+            "acceleration_x_m_s2": 0.5215468915576983,
+            "source_work_J": 2792062.1372493184,
+            "aero_work_J": -727035.3913460025,
+            "slip_J": 74550.52174658755,
+            "rolling_J": 178841.93145954589,
+            "body_kinetic_J": 1758584.798233832,
+            "wheel_kinetic_J": 53049.494463387215
+          }
+        }
+      },
+      "record_kind": "separate_single_vehicle_runs; no paired atomicity claim",
+      "common_options_equal_except_cda": true,
+      "delta_end_A_minus_B": {
+        "speed_x_m_s": 4.500344219264292,
+        "position_x_m": 42.15913518734885
+      }
+    }
+  },
+  "status": "pass_with_scientific_validation_unvalidated"
+}

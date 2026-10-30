@@ -1,0 +1,85 @@
+{
+  "binary": "C:\\Users\\94720\\Documents\\Codex\\2026-10-29\\task-2\\cda-build-20261030\\vehicle_cli.exe",
+  "binary_sha256": "43affb5b4c70b053873aedc29a3c28eeec213154b89a203b07e9c05df0969101",
+  "new_build": false,
+  "paired_attempt": {
+    "arguments": [
+      "--compare-dir",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\audit-evidence\\extended-30s",
+      "--model",
+      "extended",
+      "--powertrain",
+      "combustion",
+      "--duration",
+      "30",
+      "--step-s",
+      "0.001",
+      "--cda-a-m2",
+      "0.4",
+      "--cda-b-m2",
+      "0.9",
+      "--body-a",
+      "coupe",
+      "--body-b",
+      "coupe"
+    ],
+    "exit_code": 2,
+    "outcome": "rejected before output directory creation: complete journal/report capacity"
+  },
+  "single_runs": {
+    "A": {
+      "arguments": [
+        "--model",
+        "extended",
+        "--powertrain",
+        "combustion",
+        "--duration",
+        "30",
+        "--step-s",
+        "0.001",
+        "--drag-area-m2",
+        "0.4",
+        "--output",
+        "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\audit-evidence\\extended-30s-single\\A.csv"
+      ],
+      "receipt": {
+        "side": "A",
+        "start_utc": "2026-10-30T18:28:23.8808224Z",
+        "end_utc": "2026-10-30T18:28:27.5681729Z",
+        "exit_code": 0,
+        "duration_s": 30,
+        "step_s": 0.001,
+        "cda_m2": 0.4,
+        "binary_sha256": "43affb5b4c70b053873aedc29a3c28eeec213154b89a203b07e9c05df0969101",
+        "execution": "separate_single_vehicle_no_pair_atomic_transaction"
+      }
+    },
+    "B": {
+      "arguments": [
+        "--model",
+        "extended",
+        "--powertrain",
+        "combustion",
+        "--duration",
+        "30",
+        "--step-s",
+        "0.001",
+        "--drag-area-m2",
+        "0.9",
+        "--output",
+        "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\audit-evidence\\extended-30s-single\\B.csv"
+      ],
+      "receipt": {
+        "side": "B",
+        "start_utc": "2026-10-30T18:28:23.8807842Z",
+        "end_utc": "2026-10-30T18:28:27.5200332Z",
+        "exit_code": 0,
+        "duration_s": 30,
+        "step_s": 0.001,
+        "cda_m2": 0.9,
+        "binary_sha256": "43affb5b4c70b053873aedc29a3c28eeec213154b89a203b07e9c05df0969101",
+        "execution": "separate_single_vehicle_no_pair_atomic_transaction"
+      }
+    }
+  }
+}

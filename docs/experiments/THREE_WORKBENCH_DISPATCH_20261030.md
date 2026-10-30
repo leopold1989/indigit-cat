@@ -13,4 +13,8 @@ Baseline: remote main read on 2026-10-30 is `eed2418d8a396fa729db9eabeb44042a884
 | astra_cfd | production CFD capability diagnosis | `cfd-evidence/` only; no source writes | read installed solvers/contracts |
 | astra_implementation | production implementation / design | new `workbench/`, `docs/design/DES-061-three-workbench.md`, `docs/THREE_WORKBENCH.md`; local build outputs | REQ-059, read audit findings; do not touch global route/status gates |
 
+2026-10-30 renderer split: `astra_renderer` exclusively owns `workbench/src/renderer.ts`, separate sparse worktree `vehicle-three-renderer`, branch `feat/three-renderer-20261030`, from 82c0fb1. This file is excluded from astra_implementation's scope until renderer commit is integrated by root. It reads the main implementation's frozen `model.ts` contract. No overlapping generated outputs; root runs integration build.
+
+2026-10-30 independent Python implementation split: `astra_reference` exclusively owns `workbench/reference.py` and `workbench/tests/test_reference.py`, separate sparse worktree `vehicle-three-reference`, branch `feat/three-reference-20261030`, from 82c0fb1. Those two files are excluded from astra_implementation's scope. It reads the frozen model/records contract, implements independent Python numerical replay, and reports limitations; this is cross-language verification, not cross-family scientific review.
+
 Existing specs/003 remain historical Qt work and are not marked complete by this new implementation. The new work is a separate explicitly authorized migration increment. Existing C++ models and uncalibrated/scientific gates are preserved. No raw car-data or build directories are newly committed.

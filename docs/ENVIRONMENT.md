@@ -347,3 +347,5 @@ Codex CLI 自动更新后旧身份登记路径 `OpenAI/Codex/bin/a96ca4c1eee0cf3
 安装入口（在 `workbench/`）：`npm install --save-exact three@0.180.0`、`npm install --save-dev --save-exact @types/three@0.180.0 typescript@5.9.3`。传递依赖和完整性由 `package-lock.json` 固定；干净检出使用 `npm ci --ignore-scripts`。不得假设agent浏览器或未固定全局npm包是项目构建前提。
 
 初始状态：待安装/未验证。拟定检查入口 `npm run build`、`npm test`、Python独立reference测试，实际脚本与退出码随后记录。真实界面另用本机浏览器交互核验；浏览器连通工具只是本轮QA设施，不进入工程依赖。
+
+安装阶段实测：普通沙箱npm解析DNS报 `ENOTFOUND`，正规网络权限升级后固定包安装成功（10包），没有换源或升级版本。根线程随后在 `workbench/` 执行 `npm ls --depth=0` 退出0，读回 three0.180.0、@types/three0.180.0、typescript5.9.3；`package-lock.json`记录官方registry URL/integrity及传递依赖许可。此时仅证明安装/版本，不代替后续构建和应用验证。Node直接执行新model默认30s案例产生601对样本，计算正常返回；完整软件与界面检查另见本轮执行记录。
