@@ -39,6 +39,7 @@ struct TraceResult {
     std::vector<Point2> points;
     double elapsedS = 0;
     TraceStatus status = TraceStatus::Complete;
+    std::vector<double> timesS; // one actual elapsed time per point, starting at 0 s
 };
 MeanFlow loadMeanFlow(const std::filesystem::path&);
 std::optional<Velocity2> sample(const MeanFlow&, Point2);

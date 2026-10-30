@@ -14,6 +14,16 @@ void check(bool ok) {
 void near(double a, double b) {
     check(std::abs(a - b) < 1e-12);
 }
+void checkTimes(const TraceResult& result) {
+    check(result.timesS.size() == result.points.size());
+    check(!result.timesS.empty());
+    near(result.timesS.front(), 0);
+    near(result.timesS.back(), result.elapsedS);
+    for (std::size_t i = 1; i < result.timesS.size(); ++i) {
+        check(std::isfinite(result.timesS[i]));
+        check(result.timesS[i] > result.timesS[i - 1]);
+    }
+}
 template <class F>
 void rejects(F f) {
     bool bad = false;
@@ -39,9 +49,27 @@ int main(int argc, char** argv) {
         check(r.status == TraceStatus::Complete);
         near(r.points.back().x, .6);
         near(r.elapsedS, .5);
+        checkTimes(r);
+        r = trace(uniform, {.1, 1}, .6);
+        checkTimes(r);
+        check(r.timesS.size() == 4);
+        near(r.timesS[1], .25);
+        near(r.timesS[2], .5);
+        near(r.timesS[3], .6);
+        near(r.points.back().x, .7);
         r = trace(uniform, {.1, 1}, 1, 1);
         check(r.status == TraceStatus::BudgetExceeded);
         near(r.elapsedS, .25);
+        checkTimes(r);
+        check(r.timesS.size() == 2);
+        checkTimes(trace(uniform, {.1, 1}, 1, 0));
+        checkTimes(trace(uniform, {.1, 1}, 0));
+        checkTimes(trace(uniform, {-1, 1}, 1));
+        r = trace(uniform, {2.6, 1}, 1);
+        checkTimes(r);
+        check(r.status == TraceStatus::OutsideDomain);
+        near(r.elapsedS, .25);
+        check(r.timesS.size() == 2);
         check(!sample(uniform, {-1, 1}));
         check(trace(uniform, {-1, 1}, 0).status == TraceStatus::OutsideDomain);
         check(trace(uniform, {2.9, 1}, 1).status == TraceStatus::OutsideDomain);
@@ -49,6 +77,7 @@ int main(int argc, char** argv) {
         r = trace(zero, {.5, .5}, 123);
         near(r.points.back().x, .5);
         near(r.elapsedS, 123);
+        checkTimes(r);
         const MeanFlow reverse({0, 1}, {0, 1}, {-1, -1, -1, -1}, {0, 0, 0, 0}, {true, true, true, true});
         near(trace(reverse, {.8, .5}, .5).points.back().x, .3);
         // assumed analytic u=2*x+3*z+x*z, w=x-z on nonuniform axes.
@@ -62,6 +91,13 @@ int main(int argc, char** argv) {
         r = trace(masked, {.9, .5}, .5);
         check(r.status == TraceStatus::Masked);
         near(r.elapsedS, 0);
+        checkTimes(r);
+        check(r.timesS.size() == 1);
+        r = trace(masked, {.6, .5}, 1);
+        checkTimes(r);
+        check(r.status == TraceStatus::Masked);
+        near(r.elapsedS, .25);
+        check(r.timesS.size() == 2);
         rejects([&] { trace(uniform, {0, 0}, -1); });
         rejects([&] { sample(uniform, {std::numeric_limits<double>::quiet_NaN(), 0}); });
         rejects([] { MeanFlow f({0, 0}, {0, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}, {true, true, true, true}); });

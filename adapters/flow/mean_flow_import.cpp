@@ -283,7 +283,7 @@ TraceResult trace(const MeanFlow& f, Point2 start, double durationS, std::size_t
     finitePoint(start);
     require(std::isfinite(durationS) && durationS >= 0, "duration must be finite and nonnegative");
     require(maxSteps <= 1000000, "trace step budget exceeds hard limit");
-    TraceResult result{{start}, 0, TraceStatus::Complete};
+    TraceResult result{{start}, 0, TraceStatus::Complete, {0}};
     if (outside(f, start)) {
         result.status = TraceStatus::OutsideDomain;
         return result;
@@ -316,6 +316,7 @@ TraceResult trace(const MeanFlow& f, Point2 start, double durationS, std::size_t
             return result;
         result.points.push_back(end);
         result.elapsedS += h;
+        result.timesS.push_back(result.elapsedS);
     }
     return result;
 }
