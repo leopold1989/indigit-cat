@@ -281,6 +281,7 @@ class PairPlot : public QWidget {
                     curve.lineTo(at);
                 points.push_back(at);
             }
+            p.setBrush(Qt::NoBrush);
             p.drawPath(curve);
             // Filled circles A / hollow squares B preserve coincident samples.
             p.setPen(QPen(seriesPen(a).color(), 1.4));
@@ -330,6 +331,22 @@ void checkPairPlotRendering() {
     counts = colorsInPlot();
     require(counts[0] > 0 && counts[1] > 0); // zero constant records remain visible
     require(PairPlot::seriesPen(true).style() == Qt::SolidLine && PairPlot::seriesPen(false).style() == Qt::DashLine);
+    // Coincident curved series must not fill the area between the curve and
+    // its closing chord: that area is not an A/B difference.
+    plot.samples.clear();
+    for (int i = 0; i < 3; ++i) {
+        auto sample = std::make_shared<PairFrame>();
+        sample->a.timeS = sample->b.timeS = i;
+        sample->a.speedMps = sample->b.speedMps = i * i;
+        plot.samples.push_back(sample);
+    }
+    QImage curved(plot.size(), QImage::Format_ARGB32);
+    curved.fill(Qt::transparent);
+    plot.render(&curved);
+    const QRectF area = plot.plotArea();
+    const QPoint between(qRound(area.left() + area.width() * .5),
+                         qRound(area.bottom() - area.height() * (1.5 / (4. * 1.08))));
+    require(curved.pixelColor(between) != PairPlot::seriesPen(true).color());
 }
 } // namespace
 
