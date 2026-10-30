@@ -44,6 +44,7 @@
 | 横向、轮胎与坡度 | [LATERAL_MODEL](LATERAL_MODEL.md)、[ROAD_GRADE_MODEL](ROAD_GRADE_MODEL.md)、[DES-008](design/DES-008.md) | 线性侧向、轮胎模块与 assumed 恒坡源码；不代表全车六自由度/实车验证 |
 | AeroMap / 循环 / 参数 | [aero](../adapters/aero/README.md)、[cycle](../adapters/cycle/README.md)、[params](../adapters/params/README.md) | 格式导入、受限平面图消费、轮端循环积分各有独立边界 |
 | Qt、风洞和内部结构 | [REQ-021](requirements/REQ-021.md)、[REQ-024](requirements/REQ-024.md)、[七轮交接](../tools/design-review/seven-round-handoff.md) | 原创外壳、共享结构与烟流示意；局部静态压力不等于实时 CFD 或整车下压力 |
+| 风洞工况与圆角场景（2026-10-30） | [REQ-058](requirements/REQ-058.md)、[设计与分工](design/DES-060-tunnel-modes-studio.md)、[交付及验证边界](design/TUNNEL-STUDIO-2026-10-30.md) | 道路模拟 / 源坐标实测切片、24份登记DAT、圆角设施；本轮不构建或启动Qt，桌面与科学验收未完成 |
 | 离线报告 / 双车 | [报告交接](../tools/design-review/experiment-report-handoff.md)、[双车交接](../tools/design-review/dual-vehicle-handoff.md)、[REQ-025](requirements/REQ-025.md) | 同动力配置、手工 assumed CdA；不推断真实外形 CdA，也不保证瞬时输出功率相同 |
 | 候选视觉平台 | [DES-017](design/DES-017.md)、[DES-018](design/DES-018.md) | 设计快照；REQ-025 只承接有界子集，PBR/ROM/ThemeManager 等不能据此算已实现 |
 | 独立技术原型 | [Chrono](../adapters/chrono/README.md)、[VTK](../tools/verify/vtk/README.md)、[CFD](../tools/cfd/README.md) | 有日期的独立工程记录，未接入应用；执行前读 ENVIRONMENT |

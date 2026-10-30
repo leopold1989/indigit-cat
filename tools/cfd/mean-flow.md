@@ -52,7 +52,7 @@ C:/Python312/python.exe -m unittest discover -s tools/cfd/tests -p test_smoke_pr
 
 `packageHash` 是本次输入文件字节哈希。JSON 的 `sourceHash` 仅为经登记合同校验的来源声明，`sourceBytesVerified=false`；不能宣称从JSON重新验真原DAT。DAT 的 `sourceBytesVerified=true` 仅表示本次输入原字节匹配固定允许列表；不表示重新核查ZIP、科学验证或当前车身几何匹配。两种入口都保持 `unvalidated`、`map_eligible=false`、`source_xz`、m及m/s；UI须显示声明/验真差别、作者 Varney/Passmore/Wittmeier/Kuthada、许可 CC-BY-NC-4.0、1:4参考几何身份与“非当前车身流场”。真实数据不提交。
 
-`sample(field,Point2{x,z})` 只在四角有效的单元做非均匀网格双线性插值，域外/遮罩返回空。`trace(field,start,durationS,maxSteps=2048)` 做中点RK2；子步 <= minSpacing/(4*maxSpeed)，检查起点、中点、终点及线段每个穿越单元，避免斜穿遮罩角。返回所有接受的子步端点、实际 `elapsedS` 与 `Complete/OutsideDomain/Masked/BudgetExceeded`；拒绝的步不计时间、不提交端点，不重新播种或补洞。零速保持静止、逆流保持符号。非法输入抛诊断，用户步预算超过1000000拒绝，耗尽或浮点时钟无法前进返回预算状态。位置/时间预算是软件保护，不是测量精度门槛。
+`sample(field,Point2{x,z})` 只在四角有效的单元做非均匀网格双线性插值，域外/遮罩返回空。`trace(field,start,durationS,maxSteps=2048)` 做中点RK2；子步 <= minSpacing/(4*maxSpeed)，检查起点、中点、终点及线段每个穿越单元，避免斜穿遮罩角。返回所有接受的子步端点、逐点实际累计时间 `timesS`、实际 `elapsedS` 与 `Complete/OutsideDomain/Masked/BudgetExceeded`；拒绝的步不计时间、不提交端点，不重新播种或补洞。播放必须使用 `timesS`，不能把最后一个不足整步的时间间隔按端点数量均分。零速保持静止、逆流保持符号。非法输入抛诊断，用户步预算超过1000000拒绝，耗尽或浮点时钟无法前进返回预算状态。位置/时间预算是软件保护，不是测量精度门槛。
 
 标准库软件回归 `tests/mean_flow_tests.cpp` 包含 assumed 匀速/零速/逆流、非均匀双线性oracle、`x'=x`解析解二阶细化、端点有效但跨遮罩的路径、预算、非法数组/来源/单位/状态/超大文件。测试可选接收若干本地DAT/JSON路径作额外导入检查；这些文件不作为已登记CTest必需输入。构建需链接本适配器、现有 `adapters/dynamic/strict_json.cpp`、`src/common/io.cpp`、`src/common/sha256.cpp`，并包含 `include` 与 `adapters/flow`；CMake注册由集成者负责。
 
