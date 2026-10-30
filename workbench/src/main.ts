@@ -71,6 +71,8 @@ function fmt(value:number,digits=2):string{return value.toFixed(digits);}
 function metric(label:string,a:number,b:number,digits=2,small=false){return `<div class="metric"><div class="metric-label">${label}</div><div class="metric-values ${small?'small':''}"><span class="a-color">${fmt(a,digits)}</span><span class="b-color">${fmt(b,digits)}</span></div></div>`;}
 function renderView(){
   const config=displayConfig(),history=displayHistory();let pair=currentPair();
+  $('visual-panel').hidden=mode==='data';$('data-panel').hidden=mode!=='data';
+  try{validateConfig(config);}catch(e){notice('草稿参数无效，预览保留上一有效状态；尚未运行。'+String(e),'error');updateControls();return;}
   const p=selected?.payload;
   $('identity').textContent=p&&!active()?`${p.runId.slice(0,13)} · config ${p.configHash.slice(0,12)} · ${p.model}`:runId&&active()?`${runId.slice(0,13)} · 参数已冻结 · ${MODEL}`:`${MODEL} · RK4 · 固定 dt 0.01 s`;
   $('view-title').textContent=active()?'当前运行 · '+statusNames[phase]:selected?selected.label+' · '+({accepted:'工程接受',quarantined:'隔离审查',rejected:'拒绝'}[selected.verdict.status]):'新实验草稿';
@@ -160,7 +162,7 @@ async function finish(completion:'completed'|'cancelled'){
 async function startRun(){
   if(active()||pool.length>=12)return;
   try{validateConfig(draft);}catch(e){notice(String(e),'error');return;}
-  stopPlayback();generation++;const token=generation;phase='preparing';selected=null;live=[];cursor=0;frozen=structuredClone(draft);runId=crypto.randomUUID();updateControls();
+  stopPlayback();resetRequested=false;generation++;const token=generation;phase='preparing';selected=null;live=[];cursor=0;frozen=structuredClone(draft);runId=crypto.randomUUID();updateControls();
   const configHash=await hash(canonical(frozen));if(token!==generation)return;
   worker=new Worker(new URL('./solver-worker.js',import.meta.url),{type:'module'});
   worker.onmessage=(event:MessageEvent)=>{
@@ -175,11 +177,11 @@ async function startRun(){
   worker.postMessage({type:'start',config:frozen,runId,generation});renderPool();renderView();
 }
 function failRun(message:string){
-  worker?.terminate();worker=null;phase='error';generation++;
+  worker?.terminate();worker=null;phase='error';generation++;resetRequested=false;
   const item:Item={id:crypto.randomUUID(),label:'求解失败',envelope:null,payload:null,verdict:{status:'rejected',checks:[{code:'solver',passed:false,detail:message+`；已产生${live.length}对前缀样本，未作为完成记录提交`}]}};
   pool.unshift(item);selected=item;live=[];frozen=null;cursor=0;notice('求解失败：'+message,'error');renderPool();renderView();
 }
-function clearView(){stopPlayback();worker?.terminate();worker=null;generation++;phase='idle';selected=null;live=[];frozen=null;cursor=0;runId='';notice('视图已重置；数据池中的记录保留，草稿参数保留。');renderPool();renderView();}
+function clearView(){stopPlayback();worker?.terminate();worker=null;generation++;resetRequested=false;phase='idle';selected=null;live=[];frozen=null;cursor=0;runId='';notice('视图已重置；数据池中的记录保留，草稿参数保留。');renderPool();renderView();}
 function download(text:string,name:string,type:string){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 buttons('run').addEventListener('click',()=>void startRun());
 buttons('pause').addEventListener('click',()=>{if(phase==='running'){phase='pausing';worker?.postMessage({type:'pause'});}else if(phase==='paused'){phase='resuming';worker?.postMessage({type:'resume'});}updateControls();});
