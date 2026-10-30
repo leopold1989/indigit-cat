@@ -17,3 +17,15 @@ test('missing, null, repeated time, units, old model, config and sample count re
 test('re-signed x jump passes fast identities but independent dynamics rejects it',async()=>{const env=await mutate(p=>p.samples[7]!.A.x+=12);assert.equal((await inspectEnvelope(env)).verdict.status,'accepted','fast-check scope only');const verdict=reference(env);assert.equal(verdict.status,'rejected');assert.ok(verdict.checks.some((c:{passed:boolean})=>!c.passed));});
 test('configuration canonical hash stable across object property insertion order',async()=>{const c=defaultConfig();assert.equal(await hash(canonical(c)),await hash(canonical(Object.fromEntries(Object.entries(c).reverse()))));});
 test('non-finite values cannot be serialized and imported nonstandard NaN fails',async()=>{assert.throws(()=>canonical({v:NaN}));assert.throws(()=>canonical({v:Infinity}));const env=await fixture();env.payloadJson=env.payloadJson.replace('"acceleration":','"acceleration":NaN,"bad":');env.sha256=await hash(env.payloadJson);assert.equal((await inspectEnvelope(env)).verdict.status,'rejected');assert.equal(reference(env).status,'rejected');});
+test('120 s half-step replay accepts roundoff in near-zero energy residual but rejects corruption',async()=>{
+  const c=defaultConfig();c.duration=120;c.dt=.005;
+  const samples=simulate(c),env=await makeEnvelope(c,samples,'long-energy-000001','completed');
+  assert.equal((await inspectEnvelope(env)).verdict.status,'accepted');
+  const replay=reference(env);assert.equal(replay.status,'accepted',JSON.stringify(replay));
+  const partial=await makeEnvelope(c,samples.slice(0,2300),'long-cancel-000001','cancelled');
+  assert.equal(reference(partial).status,'quarantined');
+  const p=getPayload(env);p.samples[2198]!.A.energyResidual+=1;
+  const payloadJson=canonical(p),bad={...env,payloadJson,sha256:await hash(payloadJson)};
+  assert.equal((await inspectEnvelope(bad)).verdict.status,'rejected','1 J residual corruption must fail');
+  assert.equal(reference(bad).status,'rejected');
+});

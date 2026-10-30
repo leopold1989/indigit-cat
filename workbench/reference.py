@@ -52,6 +52,16 @@ def exact_keys(value, expected, path):
         raise ValueError(f"{path}: missing or unknown fields")
 
 
+def comparison_scale(sample, key):
+    # A residual is a cancellation of large energy terms, not its own scale.
+    # Local checks use recorded work terms; full replay uses independently
+    # integrated work terms. Both include coastdown, with no input scale field.
+    if key == "energyResidual":
+        return max(1., *(abs(sample[k]) for k in
+                         ("driveEnergy", "dragEnergy", "rollingEnergy", "gradeEnergy")))
+    return max(1., abs(sample[key]))
+
+
 def finite_number(value, path):
     # bool is an int subclass in Python, but is not a JSON number.
     if type(value) not in (int, float) or not math.isfinite(value):
@@ -364,7 +374,7 @@ def inspect_envelope(value):
                     raise ValueError(f"{path}: frozen initial state mismatch")
                 local = evaluate(c, c[label], sample, sample["t"])
                 for key in UNITS:
-                    error = abs(sample[key] - local[key]) / max(1., abs(local[key]))
+                    error = abs(sample[key] - local[key]) / comparison_scale(local, key)
                     if error > REFERENCE_TOLERANCE:
                         raise ValueError(f"{path}.{key}: local force/power/energy mismatch ({error:.6g})")
                 max_energy = max(max_energy, abs(sample["energyResidual"]) /
@@ -380,7 +390,7 @@ def inspect_envelope(value):
             for label in ("A", "B"):
                 expected_sample = evaluate(c, c[label], states[label], index * c["sampleDt"])
                 for key in UNITS:
-                    error = abs(pair[label][key] - expected_sample[key]) / max(1., abs(expected_sample[key]))
+                    error = abs(pair[label][key] - expected_sample[key]) / comparison_scale(expected_sample, key)
                     maximum_error = max(maximum_error, error)
                     if error > REFERENCE_TOLERANCE:
                         raise ValueError(f"samples[{index}].{label}.{key}: independent RK4 mismatch {error:.6g} > {REFERENCE_TOLERANCE}")

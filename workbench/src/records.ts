@@ -23,6 +23,10 @@ export async function makeEnvelope(config:Config,samples:PairSample[],runId:stri
 }
 export function getPayload(e:Envelope):Payload {return JSON.parse(e.payloadJson) as Payload;}
 function keys(o:unknown,expected:string[],name:string):asserts o is Record<string,unknown> {if(!o||typeof o!=='object'||Array.isArray(o)||Object.keys(o).sort().join('|')!==[...expected].sort().join('|')) throw new Error(name+': 缺失或未知字段');}
+function comparisonScale(sample:Sample,key:keyof Sample):number {
+  // A near-zero residual subtracts large energies. Python replay independently checks these work terms.
+  return key==='energyResidual'?Math.max(1,...(['driveEnergy','dragEnergy','rollingEnergy','gradeEnergy'] as const).map(k=>Math.abs(sample[k]))):Math.max(1,Math.abs(sample[key]));
+}
 export async function inspectEnvelope(value:unknown):Promise<{payload:Payload|null;verdict:Verdict}> {
   const checks:Check[]=[];
   function pass(code:string,detail:string){checks.push({code,passed:true,detail});}
@@ -54,7 +58,7 @@ export async function inspectEnvelope(value:unknown):Promise<{payload:Payload|nu
         if(Math.abs(s.t-i*p.config.sampleDt)>1e-10||s.v<0||s.x<0) throw new Error(`样本${i}/${id}: 时间重复/越界/位移无效`);
         if(i===0&&(s.x!==0||s.v!==p.config.initialSpeed||s.driveEnergy!==0||s.dragEnergy!==0||s.rollingEnergy!==0||s.gradeEnergy!==0)) throw new Error('首样本不是冻结初始状态');
         const computed=evaluate(p.config,p.config[id],s,s.t);
-        for(const k of Object.keys(UNITS) as (keyof Sample)[]) if(Math.abs(s[k]-computed[k])>1e-8*Math.max(1,Math.abs(computed[k]))) throw new Error(`样本${i}/${id}.${k}: 力/功率恒等式不一致`);
+        for(const k of Object.keys(UNITS) as (keyof Sample)[]) if(Math.abs(s[k]-computed[k])>1e-8*comparisonScale(computed,k)) throw new Error(`样本${i}/${id}.${k}: 力/功率恒等式不一致`);
         maxEnergy=Math.max(maxEnergy,Math.abs(s.energyResidual)/Math.max(1,s.driveEnergy,Math.abs(s.gradeEnergy)));
       }
     }
