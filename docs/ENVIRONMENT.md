@@ -349,3 +349,5 @@ Codex CLI 自动更新后旧身份登记路径 `OpenAI/Codex/bin/a96ca4c1eee0cf3
 初始状态：待安装/未验证。拟定检查入口 `npm run build`、`npm test`、Python独立reference测试，实际脚本与退出码随后记录。真实界面另用本机浏览器交互核验；浏览器连通工具只是本轮QA设施，不进入工程依赖。
 
 安装阶段实测：普通沙箱npm解析DNS报 `ENOTFOUND`，正规网络权限升级后固定包安装成功（10包），没有换源或升级版本。根线程随后在 `workbench/` 执行 `npm ls --depth=0` 退出0，读回 three0.180.0、@types/three0.180.0、typescript5.9.3；`package-lock.json`记录官方registry URL/integrity及传递依赖许可。此时仅证明安装/版本，不代替后续构建和应用验证。Node直接执行新model默认30s案例产生601对样本，计算正常返回；完整软件与界面检查另见本轮执行记录。
+
+最终集成实测（REQ-059，源码a34b162）：`npm run check`退出0，TypeScript通过、Node24/24、Python20/20；独立源码归档解压目录中`npm ci --ignore-scripts --no-audit --no-fund`安装10个固定包、`npm run build`退出0。Node本地服务与Python真实HTTP复算12项通过；本机浏览器已核验初轮运行/暂停/继续/模式切换，但下载等待被用户中断，最终GUI全流程未完成。依赖状态为已安装/已验证/已集成；科学状态不变。详见 [最终交付记录](experiments/THREE_WORKBENCH_FINAL_20261030.md) 的实际命令、源身份、失败与证据，不将工程依赖集成等同科学验收。

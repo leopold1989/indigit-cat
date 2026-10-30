@@ -1,0 +1,284 @@
+{
+  "executedAt": "2026-10-30T19:13:49.979Z",
+  "base": "http://127.0.0.1:4173",
+  "node": "v24.20.0",
+  "health": {
+    "status": "ok",
+    "node": "v24.20.0",
+    "python": "Python 3.12.6",
+    "model": "generic-awd-1.0.0",
+    "cfd": "not-integrated-controlled-solver-blocked"
+  },
+  "scope": "HTTP and filesystem integration; no browser interactions",
+  "passed": 12,
+  "results": [
+    {
+      "name": "health and exact runtime",
+      "status": "passed",
+      "elapsedMs": 18.885999999999996,
+      "detail": {
+        "status": "ok",
+        "node": "v24.20.0",
+        "python": "Python 3.12.6",
+        "model": "generic-awd-1.0.0",
+        "cfd": "not-integrated-controlled-solver-blocked"
+      }
+    },
+    {
+      "name": "real compiled application assets",
+      "status": "passed",
+      "elapsedMs": 89.7988,
+      "detail": {
+        "served": 6,
+        "nonpublicSource": 404,
+        "missing": 404,
+        "unsupportedMethod": 405
+      }
+    },
+    {
+      "name": "default 30 s complete paired record accepted by HTTP Python replay",
+      "status": "passed",
+      "elapsedMs": 458.40909999999997,
+      "detail": {
+        "pairs": 601,
+        "finalSpeedA": 63.65451248711503,
+        "finalSpeedB": 63.11157256706037,
+        "deltaBMinusAKmh": -1.954583712196765,
+        "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+        "sha256": "137b20ca82813e40199432e73db921fe64e4c57a73058a0a5a9ddfcb033eabf3",
+        "maxReferenceError": 3.817835930484431e-16,
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          },
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "Canonical JSON and payload SHA-256 match; historical review is not trusted"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "Current schema/model/solver, SI frame/units and assumed/unvalidated provenance match"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "Frozen configuration ranges, integer time grid and canonical SHA-256 match"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601 complete paired samples pass time, finite-value and force/energy checks; energy residual 1.90887e-13"
+          },
+          {
+            "code": "reference",
+            "passed": true,
+            "detail": "Independent Python RK4 recomputed every frozen substep; maximum normalized error 3.81784e-16 <= 1e-08"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "Complete engineering record; scientific status remains unvalidated"
+          }
+        ]
+      }
+    },
+    {
+      "name": "serialized JSON export/reload and CSV preserve record data",
+      "status": "passed",
+      "elapsedMs": 443.5331,
+      "detail": {
+        "validation": "accepted",
+        "pairs": 601,
+        "csvDataRows": 1202,
+        "scope": "filesystem serialization and HTTP reload; browser download/file-picker not covered"
+      }
+    },
+    {
+      "name": "120 s half-step energy roundoff regression through HTTP",
+      "status": "passed",
+      "elapsedMs": 1812.5650999999998,
+      "detail": {
+        "status": "accepted",
+        "pairs": 2401,
+        "dt": 0.005,
+        "maxReferenceError": 1.214306433183765e-15
+      }
+    },
+    {
+      "name": "cancelled prefix remains quarantined",
+      "status": "passed",
+      "elapsedMs": 143.36929999999984,
+      "detail": {
+        "status": "quarantined",
+        "pairs": 8
+      }
+    },
+    {
+      "name": "bad hash cannot inherit an accepted historic review",
+      "status": "passed",
+      "elapsedMs": 23.929599999999937,
+      "detail": {
+        "status": "rejected",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": false,
+            "detail": "SHA-256不一致，数据已损坏或被修改"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resigned displacement jump rejected by independent dynamics",
+      "status": "passed",
+      "elapsedMs": 334.1115999999997,
+      "detail": {
+        "status": "rejected",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          },
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "Canonical JSON and payload SHA-256 match; historical review is not trusted"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "Current schema/model/solver, SI frame/units and assumed/unvalidated provenance match"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "Frozen configuration ranges, integer time grid and canonical SHA-256 match"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601 complete paired samples pass time, finite-value and force/energy checks; energy residual 1.90887e-13"
+          },
+          {
+            "code": "reference",
+            "passed": false,
+            "detail": "samples[7].A.x: independent RK4 mismatch 12 > 1e-08"
+          }
+        ],
+        "maxReferenceError": 12
+      }
+    },
+    {
+      "name": "duplicate timestamp rejected",
+      "status": "passed",
+      "elapsedMs": 28.19470000000001,
+      "detail": {
+        "status": "rejected",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": false,
+            "detail": "样本7/A: 时间重复/越界/位移无效"
+          }
+        ]
+      }
+    },
+    {
+      "name": "old model identity rejected",
+      "status": "passed",
+      "elapsedMs": 27.879100000000108,
+      "detail": {
+        "status": "rejected",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": false,
+            "detail": "模型/版本/坐标/来源不匹配；旧模型不可混用"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign origin blocked before validation",
+      "status": "passed",
+      "elapsedMs": 21.260800000000017,
+      "detail": {
+        "httpStatus": 403
+      }
+    },
+    {
+      "name": "UTF-8 JSON transport split within Chinese code point",
+      "status": "passed",
+      "elapsedMs": 189.57279999999992,
+      "detail": {
+        "status": "accepted",
+        "splitInsideUtf8": true
+      }
+    }
+  ]
+}

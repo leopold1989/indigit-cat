@@ -1,0 +1,49 @@
+
+> vehicle-three-workbench@1.0.0 check
+> npm run build && npm test && python tests/test_reference.py
+
+
+> vehicle-three-workbench@1.0.0 build
+> tsc -p tsconfig.json
+
+
+> vehicle-three-workbench@1.0.0 test
+> node --test tests/*.test.ts
+
+✔ constant wheel force closed form includes wheel inertia (8.2499ms)
+✔ zero drive coasts with analytic quadratic drag (3.5781ms)
+✔ constant force plus quadratic drag has tanh solution (5.3354ms)
+✔ constant wheel power closed form and transmitted mechanical power limit (2.5456ms)
+✔ RK4 step refinement converges on analytic drag case (8.7531ms)
+✔ traction limit applies to contact force, not generalized wheel drive (0.4466ms)
+✔ all default samples obey SI force, power, energy and actual contact bound (20.4058ms)
+✔ identical A/B parameters remain identical with no visual or numerical offset (13.9915ms)
+✔ wings alter coefficients, mass, drag, downforce and actual trajectory (15.2619ms)
+✔ downforce can improve ideal traction while increasing aero resistance (0.4548ms)
+✔ density, headwind, uphill grade and wheel inertia have expected effects (0.4611ms)
+✔ zero drive at rest uses named holding constraint without power or motion (6.1853ms)
+✔ boundary input failures are explicit; unsupported fields never default (0.899ms)
+✔ out-of-domain non-rolling grip and stopping cannot silently clamp (0.727ms)
+✔ complete JSON roundtrip preserves every value, identity and CSV rows (224.99ms)
+✔ cancelled prefix is quarantined in both implementations (189.3324ms)
+✔ bad digest is rejected; historical review cannot grant acceptance (169.9971ms)
+✔ missing, null, repeated time, units, old model, config and sample count rejected (1572.2289ms)
+✔ re-signed x jump passes fast identities but independent dynamics rejects it (178.7735ms)
+✔ configuration canonical hash stable across object property insertion order (1.253ms)
+✔ non-finite values cannot be serialized and imported nonstandard NaN fails (164.0336ms)
+✔ 120 s half-step replay accepts roundoff in near-zero energy residual but rejects corruption (4135.1123ms)
+✔ real worker acknowledges pause, preserves time, resumes and cancels at output boundary (338.5996ms)
+✔ repeat worker runs are deterministic and carry distinct identity without dropped output (1334.1373ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6811.5981
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 1.836s
+
+OK

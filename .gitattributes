@@ -13,6 +13,8 @@ car-data/chrono/*.json -text
 
 # Preserve audit evidence bytes referenced by SHA-256 in data-check reports.
 docs/evidence/data-checks/**/*.json -text
+# Keep REQ-059 captured command logs byte-exact against artifact-manifest.json.
+docs/evidence/data-checks/three-workbench-20261030/final-qa/*.txt -text -whitespace
 
 # Preserve genuine model identity fixture bytes for SHA-256 and replay.
 tests/data/model-identity/c939731/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

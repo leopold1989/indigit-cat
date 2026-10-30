@@ -1,0 +1,30 @@
+✖ 120 s half-step replay accepts roundoff in near-zero energy residual but rejects corruption (1703.5655ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1850.2852
+
+✖ failing tests:
+
+test at tests\records.test.ts:20:1
+✖ 120 s half-step replay accepts roundoff in near-zero energy residual but rejects corruption (1703.5655ms)
+  AssertionError [ERR_ASSERTION]: {"status":"rejected","checks":[{"code":"envelope","passed":true,"detail":"Canonical JSON and payload SHA-256 match; historical review is not trusted"},{"code":"identity","passed":true,"detail":"Current schema/model/solver, SI frame/units and assumed/unvalidated provenance match"},{"code":"configuration","passed":true,"detail":"Frozen configuration ranges, integer time grid and canonical SHA-256 match"},{"code":"samples","passed":true,"detail":"2401 complete paired samples pass time, finite-value and force/energy checks; energy residual 2.03174e-14"},{"code":"reference","passed":false,"detail":"samples[2198].A.energyResidual: independent RK4 mismatch 1.02445e-08 > 1e-08"}],"maxReferenceError":1.0244548320770264e-8}
+  + actual - expected
+  
+  + 'rejected'
+  - 'accepted'
+  
+      at TestContext.<anonymous> (file:///C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/records.test.ts:24:38)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'rejected',
+    expected: 'accepted',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
