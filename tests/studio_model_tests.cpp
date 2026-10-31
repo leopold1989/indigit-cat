@@ -1,4 +1,5 @@
 #include "vehicle/studio_model.hpp"
+#include "vehicle/studio_assembly.hpp"
 #include "vehicle/studio_geometry.hpp"
 #include <iostream>
 #include <limits>

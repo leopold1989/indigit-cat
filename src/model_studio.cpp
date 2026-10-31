@@ -1,6 +1,7 @@
 #include "model_studio.hpp"
 #include "desktop_theme.hpp"
 #include "vehicle/studio_model.hpp"
+#include "vehicle/studio_assembly.hpp"
 #include "vehicle/studio_geometry.hpp"
 #include "vehicle/common/sha256.hpp"
 #include <map>
@@ -65,6 +66,12 @@ void material(Color c, float shine = 40) {
 }
 void vertex(Vec p) {
     glVertex3d(p.x, p.y, p.z);
+}
+void applyAssemblyTransform(const AssemblyTransform& transform) {
+    const Vec o = transform.apply({}), x = transform.apply({1, 0, 0}) - o,
+              y = transform.apply({0, 1, 0}) - o, z = transform.apply({0, 0, 1}) - o;
+    const GLdouble matrix[]{x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, o.x, o.y, o.z, 1};
+    glMultMatrixd(matrix);
 }
 void normal(Vec p) {
     glNormal3d(p.x, p.y, p.z);
@@ -444,8 +451,9 @@ void wheel(double x, double y) {
 // Shared engine surfaces support four explicit modes: assembled, inspection,
 // cutaway and exploded. The -Y side is open in the latter two for legible internals.
 void engineStatic(int mode, bool bay) {
-    const bool cut = mode >= 2, explode = mode == 3;
-    const double headLift = explode ? .28 : 0, coverLift = explode ? .52 : 0;
+    const auto layout = engineLayout(static_cast<EngineMode>(mode));
+    const bool cut = layout.cutaway, explode = mode == 3;
+    const double headLift = layout.headLiftM, coverLift = layout.coverLiftM;
     if (!cut)
         housing(engineBlockCenter, engineBlockHalf, aluminium);
     else {
@@ -466,8 +474,8 @@ void engineStatic(int mode, bool bay) {
                 housing({x, s * .16, .57}, {.055, .024, .037}, aluminium);
         }
     glPushMatrix();
-    glTranslated(0, 0, explode ? -.20 : 0);
-    if (!cut || explode) {
+    glTranslated(0, 0, layout.sumpLiftM);
+    if (layout.sumpVisible) {
         housing({1.155, 0, .404}, {.44, .16, .055}, graphite);
         box({1.155, 0, .46}, {.455, .177, .008}, aluminium);
     }
@@ -489,7 +497,7 @@ void engineStatic(int mode, bool bay) {
         housing({x, 0, .842}, {.034, .033, .018}, graphite);
     }
     glPopMatrix();
-    if (mode == 0 || explode) {
+    if (layout.coverVisible) {
         glPushMatrix();
         glTranslated(0, 0, coverLift);
         housing({1.155, 0, .835}, {.445, .18, .035}, graphite);
@@ -571,20 +579,22 @@ void teachingWheel(Vec center, double radius, double angle) {
     cylinder(mark + Vec{-.01, 0, 0}, mark + Vec{.01, 0, 0}, .012, bronze, 12);
 }
 void engineMoving(int mode, double angle, bool effects) {
-    const double phase = wrapCycle(angle);
-    const double headLift = mode == 3 ? .28 : 0;
-    for (const Vec center : {Vec{1.69, 0, crankZ}, Vec{1.69, .20, .52}, Vec{1.69, -.15, .56}})
-        teachingWheel(center, .040, phase);
-    teachingWheel({.64, 0, crankZ}, .135, phase);
-    for (double y : {-.065, .065})
-        teachingWheel({1.69, y, .80 + headLift}, .058, phase / 2);
+    AssemblyRequest request;
+    request.mode = static_cast<EngineMode>(mode);
+    request.crankRadians = angle;
+    const auto assembly = makeStudioAssembly(request);
+    const double headLift = assembly.layout.headLiftM;
+    if (!assembly.cylinders) return;
+    for (const auto& accessory : assembly.accessories)
+        teachingWheel(accessory.center, accessory.radiusM, accessory.angleRadians);
     if (mode == 0)
         return;
     if (mode >= 2)
-        cylinder({.67, 0, crankZ}, {1.68, 0, crankZ}, .022, steel);
+        for (const auto& journal : assembly.journals)
+            cylinder(journal.a, journal.b, journal.radiusM, steel);
     constexpr Color cycleColors[]{{.71f, .30f, .11f}, {.56f, .48f, .36f}, {.13f, .48f, .67f}, {.38f, .55f, .48f}};
     for (int i = 0; i < 4; ++i) {
-        const auto p = cylinderPose(i, angle);
+        const auto p = assembly.cylinders->at(i);
         const double x = cylinderX[i];
         if (effects && mode >= 2) {
             const auto cue = teachingCue(p);
@@ -606,26 +616,26 @@ void engineMoving(int mode, double angle, bool effects) {
             }
         }
         if (mode >= 2) {
-            cylinder({x - .042, 0, crankZ}, {x + .042, 0, crankZ}, .030, steel);
             for (double d : {-.037, .037})
                 cylinder({x + d, 0, crankZ}, {x + d, p.crankPin.y, p.crankPin.z}, .025, steel, 16);
             cylinder(p.crankPin + Vec{-.035, 0, 0}, p.crankPin + Vec{.035, 0, 0}, .018, bronze);
-            cylinder(p.crankPin, p.wristPin, .012, aluminium, 16);
+            cylinder(p.crankPin, p.wristPin, rodRadiusM, aluminium, 16);
             cylinder(p.wristPin + Vec{0, -.045, 0}, p.wristPin + Vec{0, .045, 0}, .010, steel, 16);
-            cylinder(p.wristPin + Vec{0, 0, -.020}, p.wristPin + Vec{0, 0, .035}, .061, aluminium, 40);
+            cylinder(p.wristPin + Vec{0, 0, -.020}, p.wristPin + Vec{0, 0, .035}, pistonRadiusM, aluminium, 40);
             for (double z : {.020, .027})
-                torus(p.wristPin + Vec{0, 0, z}, {0, 0, 1}, .061, .0018, graphite, 40);
+                torus(p.wristPin + Vec{0, 0, z}, {0, 0, 1}, pistonRadiusM, pistonRingTubeM, graphite, 40);
             cylinder(p.wristPin + Vec{0, 0, .035}, p.wristPin + Vec{0, 0, .036}, .056, cycleColors[static_cast<int>(p.stroke)], 40);
         }
-        for (double s : {-1., 1.}) {
-            const double lift = s > 0 ? p.intakeLift : p.exhaustLift;
-            for (double dx : {-.027, .027}) {
-                const Vec valve{x + dx, s * .048, .729 + headLift - lift};
-                cylinder(valve, valve + Vec{0, 0, .065}, .004, steel, 10);
+        for (const auto& v : assembly.valves) {
+            if (v.cylinder == i) {
+                const Vec valve = v.seat;
+                cylinder(valve, v.stemEnd, .004, steel, 10);
                 cylinder(valve, valve + Vec{0, 0, .003}, .017, steel, 20);
                 for (int k = 0; k < 5; ++k)
                     torus(valve + Vec{0, 0, .031 + k * .0045}, {0, 0, 1}, .009, .0015, steel, 14);
             }
+        }
+        for (double s : {-1., 1.}) {
             // The cam lobe axis follows the same prescribed valve event.
             const double event = s > 0 ? 2.5 * pi : 1.5 * pi;
             const double cam = (p.cyclePhase - event) / 2;
@@ -660,7 +670,25 @@ class StudioView final : public QOpenGLWidget {
         }
     }
     bool engine() const { return object == 2; }
-    QJsonObject metadata() const { return {{"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}}; }
+    StudioAssembly assembly() const {
+        AssemblyRequest request;
+        request.mode = engine() ? static_cast<EngineMode>(engineMode) : EngineMode::Assembled;
+        request.crankRadians = cycleDegrees * pi / 180;
+        request.hoodDegrees = engine() ? 0 : hoodDegrees;
+        return makeStudioAssembly(request);
+    }
+    QJsonObject metadata() const {
+        const auto shared = assembly();
+        const auto manifest = QJsonDocument::fromJson(QByteArray::fromStdString(studioAssemblyManifest(shared))).object();
+        QJsonArray joints;
+        if (shared.cylinders)
+            for (const auto& p : *shared.cylinders)
+                joints.append(QJsonObject{{"crankPin", QJsonArray{p.crankPin.x,p.crankPin.y,p.crankPin.z}},
+                                          {"wristPin", QJsonArray{p.wristPin.x,p.wristPin.y,p.wristPin.z}},
+                                          {"intakeLiftM",p.intakeLift},{"exhaustLiftM",p.exhaustLift},{"stroke",strokeName(p.stroke)}});
+        return {{"mechanismAssembly",manifest},{"mechanismJoints",joints},
+                {"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}};
+    }
     bool save(const QString& path) {
         const QImage img = grabFramebuffer();
         if (img.isNull() || !img.save(path))
@@ -765,7 +793,10 @@ class StudioView final : public QOpenGLWidget {
             glCallList(lists_ + 10);
             if (hoodDegrees > .1) {
                 if (object == 0)
+                {
                     engineStatic(0, true);
+                    engineMoving(0, cycleDegrees * pi / 180, false);
+                }
                 else {
                     housing({1.15, 0, .52}, {.46, .34, .12}, aluminium);
                     housing({1.15, 0, .70}, {.34, .28, .055}, graphite);
@@ -777,10 +808,7 @@ class StudioView final : public QOpenGLWidget {
                 }
             }
             glPushMatrix();
-            const double z = top(1.02, 0).z;
-            glTranslated(1.02, 0, z);
-            glRotated(-hoodDegrees, 0, 1, 0);
-            glTranslated(-1.02, 0, -z);
+            applyAssemblyTransform(hoodTransform(hoodDegrees));
             glCallList(lists_ + 2);
             // The inner skin and folded edge provide visible thickness when opened.
             if (hoodDegrees > .1) {
@@ -1215,6 +1243,19 @@ int runModelStudioQa(const QString& directory) {
             for (int i = 0; i < 4; ++i) {
                 window->mode->setCurrentIndex(i);
                 capture(QStringLiteral("engine-%1").arg(i));
+            }
+            for (int structure = 0; structure < 4; ++structure) {
+                window->mode->setCurrentIndex(structure);
+                for (int degrees : {0,180,360,540,720}) {
+                    window->cycle->setValue(degrees);
+                    capture(QStringLiteral("assembly-%1-phase-%2").arg(structure).arg(degrees));
+                    const auto shared = window->canvas->assembly();
+                    if (!shared.cylinders || shared.request.kind != AssemblyKind::Teaching)
+                        throw std::runtime_error("Qt did not consume the shared teaching assembly");
+                    for (const auto& p : *shared.cylinders)
+                        if (std::abs(std::sqrt(dot(p.wristPin-p.crankPin,p.wristPin-p.crankPin))-.16)>1e-12)
+                            throw std::runtime_error("Qt assembly keyframe failed linkage closure");
+                }
             }
             window->mode->setCurrentIndex(0);
             window->cycle->setValue(30);
