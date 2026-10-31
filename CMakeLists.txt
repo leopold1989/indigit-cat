@@ -55,6 +55,13 @@ target_include_directories(vehicle_baseline_params PUBLIC adapters/params)
 target_link_libraries(vehicle_baseline_params PUBLIC vehicle_common)
 add_executable(vehicle_cli src/headless.cpp)
 target_link_libraries(vehicle_cli PRIVATE vehicle_application vehicle_cycle_import)
+add_executable(vehicle_workbench_worker src/workbench_worker.cpp)
+target_link_libraries(vehicle_workbench_worker PRIVATE vehicle_application vehicle_json)
+if(MSVC)
+    target_compile_options(vehicle_workbench_worker PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(vehicle_workbench_worker PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 add_executable(vehicle_data_checksum src/data_checksum.cpp)
 target_link_libraries(vehicle_data_checksum PRIVATE vehicle_common)
 add_executable(vehicle_geometry_export src/geometry_export.cpp)
@@ -144,7 +151,7 @@ if(VEHICLE_INSTALL_DESIGN_STUDY)
             DESTINATION "share/vehicle/tools/design_study/${directory}" COMPONENT design_study)
     endforeach()
 endif()
-install(TARGETS vehicle_cli RUNTIME DESTINATION bin)
+install(TARGETS vehicle_cli vehicle_workbench_worker RUNTIME DESTINATION bin)
 if(MINGW AND NOT VEHICLE_DESKTOP)
     # The headless Windows package has no windeployqt step. Use the runtime
     # belonging to the selected supported x64 POSIX/SEH compiler, not PATH.
@@ -211,6 +218,20 @@ if(VEHICLE_INTERNAL_ORIGINAL_BODY)
 endif()
 include(CPack)
 include(CTest)
+option(VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS "Register stdlib Python native worker subprocess tests" OFF)
+if(VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS)
+    if(NOT BUILD_TESTING)
+        message(FATAL_ERROR "VEHICLE_ENABLE_WORKBENCH_WORKER_TESTS requires BUILD_TESTING=ON")
+    endif()
+    find_package(Python3 3.12.6 EXACT REQUIRED COMPONENTS Interpreter)
+    add_test(NAME workbench.worker COMMAND "${CMAKE_COMMAND}" -E env
+        "PYTHONNOUSERSITE=1" "PYTHONDONTWRITEBYTECODE=1"
+        "VEHICLE_WORKER_BINARY=$<TARGET_FILE:vehicle_workbench_worker>"
+        "VEHICLE_CLI_BINARY=$<TARGET_FILE:vehicle_cli>"
+        "VEHICLE_WORKER_EVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/workbench-worker-artifacts"
+        "${Python3_EXECUTABLE}" -X utf8 -B -m unittest tests.workbench_worker_test -v)
+    set_tests_properties(workbench.worker PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 120)
+endif()
 if(VEHICLE_DESKTOP)
     target_compile_definitions(vehicle_desktop PRIVATE
         VEHICLE_DESKTOP_NATIVE_QA=$<BOOL:${BUILD_TESTING}>)
