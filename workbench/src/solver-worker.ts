@@ -3,7 +3,7 @@ import type {Config,PairSample,State} from './model.ts';
 type Command={type:'start';config:Config;runId:string;generation:number}|{type:'pause'|'resume'|'cancel'};
 let config:Config, a:State,b:State,index=0,generation=0,runId='',running=false,ended=false;
 let timer:ReturnType<typeof setTimeout>|undefined;
-function send(type:string,extra:Record<string,unknown>={}){self.postMessage({type,generation,runId,...extra});}
+function send(type:string,extra:Record<string,unknown>={}){self.postMessage({type,generation,runId,clientIdentity:'legacy-ts-demo',...extra});}
 function snapshot():PairSample{return {A:evaluate(config,config.A,a,index*config.sampleDt),B:evaluate(config,config.B,b,index*config.sampleDt)};}
 function tick(){
   if(!running||ended)return;

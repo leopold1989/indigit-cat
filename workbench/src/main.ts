@@ -4,7 +4,11 @@ import {canonical,getPayload,hash,inspectEnvelope,makeEnvelope,toCsv} from './re
 import type {Envelope,Payload,Verdict} from './records.ts';
 import {VehicleScene} from './renderer.ts';
 import type {ViewMode} from './renderer.ts';
+import {NativeClient, NativeError, MissingRunError} from './native-client.ts';
+import type {Identity, NativeCommand, NativeRun} from './native-client.ts';
+import {SessionStore} from './session-store.ts';
 
+function legacyMain(): void {
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const buttons=(id:string)=>$<HTMLButtonElement>(id);
 type Mode=ViewMode|'data';
@@ -166,7 +170,7 @@ async function startRun(){
   const configHash=await hash(canonical(frozen));if(token!==generation)return;
   worker=new Worker(new URL('./solver-worker.js',import.meta.url),{type:'module'});
   worker.onmessage=(event:MessageEvent)=>{
-    const m=event.data;if(m.generation!==generation||m.runId!==runId)return;
+    const m=event.data;if(m.clientIdentity!=='legacy-ts-demo'||m.generation!==generation||m.runId!==runId)return;
     if(m.type==='started'||m.type==='sample'){live.push(m.sample as PairSample);cursor=live.length-1;if(m.type==='started'){phase='running';notice('配置已冻结 '+configHash.slice(0,12)+'。计算时钟由固定步求解器控制；窗口帧率不改变结果。');}renderView();}
     else if(m.type==='paused'){phase='paused';notice('求解器已在记录边界暂停；科学时间与样本数保持不变。');updateControls();}
     else if(m.type==='resumed'){phase='running';notice('从原求解状态继续；未重新初始化。');updateControls();}
@@ -213,3 +217,160 @@ window.addEventListener('resize',()=>renderView());
 window.addEventListener('beforeunload',event=>{if(active()||pool.length){event.preventDefault();}});
 renderFields();renderPool();renderView();
 void fetch('/api/health').then(r=>r.json()).then(h=>{$('service').textContent=`${h.node} · ${h.python} · 本地复算就绪`;}).catch(()=>{$('service').textContent='本地复算服务不可用';notice('本地服务不可用，生成结果将不能被接受。','error');});
+}
+
+function element(id: string): HTMLElement {
+  const value = document.getElementById(id);
+  if (!value) throw new NativeError('MissingValue', 'Missing UI element: ' + id);
+  return value;
+}
+function button(id: string): HTMLButtonElement {
+  const value = element(id);
+  if (!(value instanceof HTMLButtonElement)) throw new NativeError('InvalidType', 'Expected a button: ' + id);
+  return value;
+}
+function message(value: unknown): string { return value instanceof Error ? value.message : String(value); }
+
+async function nativeMain(): Promise<void> {
+  document.body.classList.add('native-client');
+  const scene = new VehicleScene(element('scene'));
+  const geometry = defaultConfig(); geometry.B = structuredClone(geometry.A);
+  // An explicitly static illustration: no legacy sample or inferred native quantity is passed.
+  scene.update(geometry, null, 'compare', []);
+  const legacy = document.createElement('a'); legacy.href = '/?client=legacy'; legacy.textContent = '历史 TS 演示 / 记录复算'; legacy.className = 'text-button';
+  button('run').parentElement?.append(legacy);
+  const selector = document.createElement('select'); selector.id = 'native-config';
+  const label = document.createElement('label'); label.htmlFor = selector.id; label.textContent = '注册的冻结配置';
+  element('environment-fields').replaceChildren(label, selector);
+  const hint = document.createElement('p'); hint.className = 'tiny'; hint.textContent = '只提交服务登记的完整模板。动态燃油、重置、映射气动和完整参数面板待后续任务。'; element('environment-fields').append(hint);
+  document.querySelector('.vehicle-controls')?.setAttribute('hidden', '');
+  const project = document.querySelector('.project-title h2'); if (project) project.textContent = '原生持久实验';
+  const projectDetail = document.querySelector('.project-title p'); if (projectDetail) projectDetail.textContent = 'Python 服务拥有原生进程；浏览器仅读取已提交样本。';
+  const scope = document.querySelector('.scope-note'); if (scope) scope.textContent = '执行完成与科学待验证可并存。缺失的量、作用点及原因保持原样。';
+  document.querySelectorAll('[data-mode="tunnel"], [data-mode="trajectory"]').forEach(node=>node.setAttribute('hidden', ''));
+  element('charts').hidden = true; element('tunnel-controls').hidden = true;
+  element('scene-mode').textContent = '共用外形示意 · 原生运动显示待接入';
+  element('scene-note').textContent = '静态外形不代表注册几何；不投影运动、力或作用点。原生数值见右侧和数据池。';
+  const legend = document.querySelector('.legend'); if (legend) legend.textContent = '原生侧 A / 可选 B · 由记录决定';
+  const tiny = document.querySelector('.telemetry .tiny'); if (tiny) tiny.textContent = '原始 payload.durable=false 原样保留；服务的持久 ACK 决定可显示前缀。';
+  element('telemetry-title').textContent = '原生提交状态 / SI';
+  element('delta-summary').textContent = '未提供的物理量保持不可用';
+  const replayLabel = element('replay-bar').querySelector('span'); if(replayLabel) replayLabel.textContent='已提交前缀游标';
+  const poolDetail = document.querySelector('.pool-toolbar p'); if(poolDetail) poolDetail.textContent='已提交原生记录 → 按运行读取 → 保留原始量与原因';
+  button('run').textContent = '新建原生实验'; button('reset').textContent = '重新连接';
+  const newExperiment = document.createElement('button'); newExperiment.id = 'native-new-experiment'; newExperiment.textContent = '返回新实验（保留历史）'; newExperiment.hidden = true;
+  button('reset').after(newExperiment);
+  button('play').disabled = true; button('export-json').disabled = true; button('export-csv').disabled = true;
+  button('import').textContent = '旧格式独立复算'; button('import').onclick = () => { location.href = '/?client=legacy'; };
+  element('pool-filter').setAttribute('hidden', '');
+  const method = document.querySelector('.method'); if (method) method.textContent = '原生会话：服务冻结身份与配置，Python 持久记录精确 native payload，再发送原生 ACK。原始量的 null、frame、point 和原因保留。旧 TS 记录在独立入口重新检查，不会转换为原生身份。';
+  const headings = document.querySelectorAll('thead th');
+  ['运行 / 来源','身份','提交边界','原生模型','配置摘要','操作'].forEach((text,index)=>{ const th=headings[index]; if(th) th.textContent=text; });
+  let client = new NativeClient(), store: SessionStore | null = null, view: NativeRun | null = null;
+  let models: readonly Identity[] = [], connection = 'connecting', error = '', busy = false, epoch = 0, cursor = 0;
+  let reading = false, disposed = false, missingRunId: string | null = null;
+  let autoStart: string | null = null, timer: ReturnType<typeof setTimeout> | undefined;
+  function failure(value: unknown): void { connection = 'error'; error = message(value); missingRunId = null; autoStart = null; clearTimeout(timer); }
+  function render(): void {
+    const job = view?.job, s = job?.status, samples = view?.samples ?? [], current = samples[cursor];
+    const connected = connection === 'connected';
+    button('run').disabled = busy || !connected || !selector.value || !!job && ['queued','ready','running','paused'].includes(job.state);
+    selector.disabled = busy;
+    button('pause').disabled = busy || !connected || !job || !['ready','running','paused'].includes(job.state);
+    button('pause').textContent = job?.state === 'paused' ? '继续原生运行' : job?.state === 'ready' ? '开始原生运行' : '暂停原生运行';
+    button('cancel').disabled = busy || !connected || !job || !['ready','running','paused'].includes(job.state);
+    button('reset').disabled = busy;
+    newExperiment.hidden = missingRunId === null; newExperiment.disabled = busy;
+    element('status').textContent = '连接 ' + connection + ' · 生命周期 ' + (job?.state ?? '未创建') + ' · 工程 ' + (s?.engineeringValidation ?? 'pending') + ' · 科学 ' + (s?.scientificStatus ?? 'unvalidated');
+    element('status-dot').className = 'dot ' + (connection === 'error' || job?.state === 'unknown' ? 'error' : job?.state === 'running' ? 'running' : '');
+    element('service').textContent = 'Python / 原生进程 / 持久日志';
+    element('view-title').textContent = '原生持久会话 · ' + (job?.state ?? '新实验');
+    element('identity').textContent = job ? job.runId + ' · g' + (s?.generation ?? '未知') + ' · ' + (s?.identity.modelVersion ?? '等待原生准备') : '仅注册模板可提交 · 尚无原生数据';
+    element('progress').textContent = s ? 'accepted ' + s.acceptedStep + ' / committed ' + s.committedStep + ' / command ' + s.lastCommandSequence : '等待原生会话';
+    element('sample-count').textContent = samples.length ? samples.length + ' 个原生已提交样本 · 原始 P 哈希已核对' : '尚无已提交原生样本';
+    element('cursor-time').textContent = current ? String(current.sides[0]?.motion.timeS) + ' s · step ' + current.acceptedStep : '不可用';
+    const slider = element('replay'); if (slider instanceof HTMLInputElement) { slider.disabled = !samples.length; slider.max = String(Math.max(0,samples.length-1)); slider.value = String(cursor); }
+    element('metrics').replaceChildren();
+    if (current) for (const side of current.sides) for (const [key,title] of [['speedMps','车速 / m/s'],['positionM','路程 / m'],['accelerationMps2','加速度 / m/s²']]) {
+      if (!key || !title) continue;
+      const row = document.createElement('div'); row.className='metric';
+      const name = document.createElement('div'); name.className='metric-label'; name.textContent=side.id+' · '+title;
+      const reading = document.createElement('div'); reading.className='metric-values'; reading.dataset.quantity=side.id+'.motion.'+key;
+      reading.textContent=side.motion[key] === undefined ? '不可用' : String(side.motion[key]); row.append(name,reading); element('metrics').append(row);
+    }
+    else element('metrics').textContent='尚无已提交样本；物理量不可用。';
+    const notice = element('notice'); notice.className='notice '+(error || job?.error ? 'error' : '');
+    notice.textContent = error ? '原生连接失败：'+error+(missingRunId ? '。当前服务没有该运行；可重选历史运行，或点击“返回新实验（保留历史）”。' : '。已确认前缀保持只读；点击重新连接读取同一运行。') : job?.error ? job.error+'；保留原运行，不自动重启。' : '只显示原生已提交前缀。执行状态与科学验证独立；刷新或重连不会创建新运行。';
+    const records=store?.records ?? []; element('pool-count').textContent=String(records.length); element('pool-body').replaceChildren();
+    for (const record of records) {
+      const tr=document.createElement('tr');
+      for (const value of [record.runId,'原生持久 / 只读历史',record.committedStep === null ? '等待边界' : 'step '+record.committedStep,record.identity?.modelVersion ?? '等待身份',record.identity?.configSha256 ?? '不可用']) { const td=document.createElement('td'); td.textContent=value; tr.append(td); }
+      const td=document.createElement('td'), choose=document.createElement('button'); choose.textContent='读取同一运行'; choose.disabled=busy && !reading;
+      choose.onclick=()=>{ clearTimeout(timer); epoch++; autoStart=null; view=null; cursor=0; missingRunId=null; error=''; store?.select(record.runId); render(); void refresh(); }; td.append(choose); tr.append(td); element('pool-body').append(tr);
+    }
+    element('selection-detail').textContent=view ? JSON.stringify({runId:view.job.runId,state:view.job.state,status:view.job.status,artifacts:view.artifacts.map(a=>({artifactId:a.artifactId,sha256:a.sha256,bytes:a.bytes.length}))}) : '原生历史保存在 Python 服务；浏览器只保存运行引用。尚无运行时可新建实验。';
+    element('check-list').replaceChildren();
+    if(current) { const pre=document.createElement('pre'); pre.className='native-raw'; pre.textContent=JSON.stringify(current,null,2); element('check-list').append(pre); }
+  }
+  async function refresh(): Promise<void> {
+    if(busy || disposed) return;
+    const token=epoch, id=store?.activeRunId; busy=true; reading=true;
+    try {
+      if(id) { const next=await client.read(id,view); if(token!==epoch) return; store?.accept(next);
+        const follow=cursor===Math.max(0,(view?.samples.length ?? 0)-1); view=next; cursor=follow ? Math.max(0,next.samples.length-1) : Math.min(cursor,Math.max(0,next.samples.length-1));
+        if(autoStart===id && next.job.state==='ready') { autoStart=null; await client.command(next.job,'start'); }
+      }
+      connection='connected'; error=''; missingRunId=null;
+    } catch(value) { if(token===epoch) { failure(value); if(value instanceof MissingRunError && value.runId===id) missingRunId=id; } }
+    finally { busy=false; reading=false; if(!disposed) { if(token!==epoch) void refresh(); else { render(); if(connection==='connected') { clearTimeout(timer); timer=setTimeout(()=>void refresh(),500); } } } }
+  }
+  async function connect(): Promise<void> {
+    if(busy) return;
+    clearTimeout(timer); epoch++; autoStart=null; missingRunId=null; busy=true; connection='connecting'; error=''; render();
+    try { store=new SessionStore(localStorage); client=new NativeClient(); models=await client.connect();
+      const selected=selector.value; selector.replaceChildren(); for(const model of models) { const option=document.createElement('option'); option.value=model.configId; option.textContent=model.configId+' · '+model.model; selector.append(option); }
+      if(models.some(m=>m.configId===selected)) selector.value=selected;
+    } catch(value) { failure(value); }
+    finally { busy=false; render(); }
+    if(!error) await refresh();
+  }
+  async function command(op: NativeCommand): Promise<void> {
+    if(busy || !view || connection!=='connected') return;
+    clearTimeout(timer); busy=true; render();
+    try { await client.command(view.job,op); } catch(value) { failure(value); }
+    finally { busy=false; }
+    if(!error) await refresh(); else render();
+  }
+  button('run').onclick=async()=>{
+    if(busy || connection!=='connected' || !store) return;
+    clearTimeout(timer); epoch++; busy=true; render();
+    try { const template=await client.template(selector.value), job=await client.submit(template,crypto.randomUUID()); store.select(job.runId); view=null; autoStart=job.runId; }
+    catch(value) { failure(value); }
+    finally { busy=false; }
+    if(!error) await refresh(); else render();
+  };
+  button('pause').onclick=()=>void command(view?.job.state==='paused' ? 'resume' : view?.job.state==='ready' ? 'start' : 'pause');
+  button('cancel').onclick=()=>void command('cancel'); button('reset').onclick=()=>void connect();
+  newExperiment.onclick=()=>{
+    if(busy || !store || missingRunId===null || missingRunId!==store.activeRunId) return;
+    clearTimeout(timer); epoch++; autoStart=null; store.clearSelection(); view=null; cursor=0; missingRunId=null; error=''; connection='connected'; render(); void refresh();
+  };
+  selector.onchange=render;
+  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(el=>{ el.onclick=()=>{
+    const data=el.dataset.mode==='data'; element('data-panel').hidden=!data; element('visual-panel').hidden=data;
+    document.querySelectorAll('[data-mode]').forEach(tab=>tab.classList.toggle('active',tab===el)); render();
+  }; });
+  element('replay').oninput=event=>{ if(event.target instanceof HTMLInputElement) { cursor=Number(event.target.value); render(); } };
+  window.addEventListener('pagehide',()=>{ disposed=true; clearTimeout(timer); epoch++; scene.dispose(); });
+  render(); await connect();
+}
+
+if(new URLSearchParams(location.search).get('client')==='legacy') {
+  document.body.dataset.clientIdentity='legacy-ts-demo';
+  const badge=document.querySelector('.top-badges .badge:last-child'); if(badge) badge.textContent='历史 TS / 独立身份';
+  const nativeLink=document.createElement('a'); nativeLink.href='/'; nativeLink.textContent='返回原生持久会话'; nativeLink.className='text-button'; button('run').parentElement?.append(nativeLink);
+  legacyMain();
+} else {
+  document.body.dataset.clientIdentity='native-persistent';
+  void nativeMain().catch(value=>{ element('notice').textContent='原生客户端初始化失败：'+message(value); element('notice').className='notice error'; });
+}

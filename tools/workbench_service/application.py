@@ -145,6 +145,13 @@ class Registry:
             'profiles': list(SCHEMA['x-resourceProfiles']), 'nativeModels': [x.run.data()['identity'] for x in self.entries.values()],
             'thirdModel': 'disabled', 'scientificStatus': 'unvalidated', 'entries': entries})).data()
 
+    def public_run(self, config_id: str) -> Record:
+        """Read the registered frozen public template; never expose native launch input."""
+        approved = self.entries.get(config_id)
+        if approved is None:
+            raise ContractError('MissingValue', '/configId', 'Unknown registered configuration')
+        return approved.run.data()
+
 
 class Worker(NativeRpc):
     """Reuse lab atomic Job assignment, process identity and bounded cleanup."""

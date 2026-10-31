@@ -114,6 +114,9 @@ class Handler(BaseHTTPRequestHandler):
             return json.loads(SCHEMA_PATH.read_bytes())
         if self.command == 'GET' and url.path == '/api/v1/capabilities' and not url.query:
             return app.registry.capabilities()
+        template = re.fullmatch(r'/api/v1/templates/([A-Za-z0-9][A-Za-z0-9_-]{0,127})', url.path)
+        if self.command == 'GET' and template is not None and not url.query:
+            return app.registry.public_run(template.group(1))
         if self.command == 'POST' and url.path in ('/api/v1/prepare', '/api/v1/runs') and not url.query:
             return app.invoke('prepare' if url.path.endswith('prepare') else 'submit', raw=self._body())
         match = re.fullmatch(r'/api/v1/runs/([A-Za-z0-9_-]{1,128})(?:/(command|replay|artifacts/([A-Za-z0-9_-]{1,128})))?', url.path)
