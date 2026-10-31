@@ -1,0 +1,1522 @@
+{
+  "schema": "gui-download-file-audit-1",
+  "startedAt": "2026-10-31T05:04:13.549Z",
+  "finishedAt": "2026-10-31T05:04:15.010Z",
+  "status": "passed",
+  "scope": "Read-only audits of files copied from actual GUI downloads, numerical replay from current TypeScript source, frozen expectation comparisons, and source diff inspection. This script does not prove browser button, picker, visualization, or layout behavior and does not replace GUI evidence.",
+  "scientificStatus": "unvalidated",
+  "independence": "Independent SHA-256/canonicalization and full-field comparisons; frozen expected.json includes the separately implemented Python oracle. Same-family file/source audit is not cross-family scientific review.",
+  "execution": {
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\verify-downloads.mjs"
+    ],
+    "reproduce": "node \"C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\verify-downloads.mjs\"",
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "nodeVersion": "v24.20.0",
+    "scriptSha256": "2c0fc097efeb7c90c916b6e5034afe4743d3b63aa117dabe4e3529a01edbb646",
+    "outputPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\downloaded-data-audit.json",
+    "exitCode": 0,
+    "networkCalls": 0,
+    "browserInteractions": 0,
+    "serviceOperations": 0
+  },
+  "repository": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "head": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+    "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+    "uiDiffBase": "eab609c66febc86e5ef63a4740dfd2785823e5e7",
+    "statusShort": "?? docs/experiments/THREE_WORKBENCH_GUI_20261031.md\n",
+    "sourceSha256": {
+      "src/main.ts": "1834d72975a69105f51e6c8b9b89fd7058ce3cfd9aaf6fcbc34add1c795891b4",
+      "style.css": "4b85761b93f5e1ee6f732ad906f2dfc4ac65bc24073cfae1d5c9f8e476dd6fa8",
+      "src/model.ts": "01d8a4331b2342e61e96c61274ce9b4cf4410f211ae4655e059dc75bf3c2b45b",
+      "src/records.ts": "c2bddbf918ca3ec866a1760dd5cf08ef11ecc21a47197a3ff0b6ee0335948f4e",
+      "src/solver-worker.ts": "fc13f57f5c2768c2ef859cf886548beb954ccc075e08f37372d31504af9bc0bb",
+      "reference.py": "3785b1d615cbfd603154f0dcf634af6f7f16767abcb6df1f380eca3276983051",
+      "src/renderer.ts": "2df6f94d689f6edbe07d5383721c79bbdd5983a1d360f791b342cfb2e22f550c",
+      "server.mjs": "25bf8c9bf00fc403b6ce61eb8abea04ac78439afebbb05c680d961195f574d41"
+    },
+    "uiDiff": "diff --git a/workbench/src/main.ts b/workbench/src/main.ts\nindex e4b683b..b586165 100644\n--- a/workbench/src/main.ts\n+++ b/workbench/src/main.ts\n@@ -128,7 +128,7 @@ function renderPool(){\n     const tr=document.createElement('tr');if(item===selected)tr.classList.add('selected');const p=item.payload,last=p?.samples.at(-1);\n     const cols=[item.label,({accepted:'已接受',quarantined:'已隔离',rejected:'已拒绝'})[item.verdict.status],last?`${last.A.t.toFixed(2)} s / ${p!.samples.length}对`:'不可用',last?fmt(last.B.v-last.A.v,4)+' m/s':'—',p?.configHash.slice(0,12)??'—'];\n     cols.forEach((text,i)=>{const td=document.createElement('td');if(i===1){const span=document.createElement('span');span.className='status-badge '+item.verdict.status;span.textContent=text;td.append(span);}else td.textContent=text;if(i===0){const small=document.createElement('small');small.textContent=p?.runId.slice(0,20)??item.verdict.checks.find(c=>!c.passed)?.detail.slice(0,55)??'';td.append(small);}tr.append(td);});\n-    const td=document.createElement('td'),button=document.createElement('button');button.textContent=item===selected?'已选择':'查看 / 选择';button.disabled=active();button.addEventListener('click',()=>{stopPlayback();selected=item;cursor=Math.max(0,(item.payload?.samples.length??1)-1);live=[];frozen=null;renderPool();renderView();if(item.verdict.status==='rejected')notice('该记录被拒绝，不能作为车辆计算结果。查看下方检查原因。','error');else notice(item.verdict.status==='accepted'?'已选择冻结记录；工程检查通过，科学状态仍 unvalidated。':'当前为隔离的部分记录，不是完成结果。');});td.append(button);tr.append(td);tbody.append(tr);\n+    const td=document.createElement('td'),button=document.createElement('button');button.textContent=item===selected?'已选择':'查看 / 选择';button.disabled=active();button.addEventListener('click',()=>{stopPlayback();selected=item;phase=item.verdict.status==='rejected'?'error':item.payload?.completion==='cancelled'?'cancelled':'completed';cursor=Math.max(0,(item.payload?.samples.length??1)-1);live=[];frozen=null;renderPool();renderView();if(item.verdict.status==='rejected')notice('该记录被拒绝，不能作为车辆计算结果。查看下方检查原因。','error');else notice(item.verdict.status==='accepted'?'已选择冻结记录；工程检查通过，科学状态仍 unvalidated。':'当前为隔离的部分记录，不是完成结果。');});td.append(button);tr.append(td);tbody.append(tr);\n   }\n   if(!tbody.children.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.className='empty-row';td.textContent=pool.length?'当前筛选条件下无记录。':'尚无记录。点击“生成并校验”开始第一个实验。';tr.append(td);tbody.append(tr);}\n   $('check-list').replaceChildren();\n@@ -189,7 +189,7 @@ buttons('cancel').addEventListener('click',()=>{if(['running','paused'].includes\n buttons('reset').addEventListener('click',()=>{if(['running','paused'].includes(phase)){resetRequested=true;phase='cancelling';worker?.postMessage({type:'cancel'});updateControls();}else if(!active())clearView();});\n for(const id of ['A','B'] as const)buttons('edit-'+id).addEventListener('click',()=>{editCar=id;renderFields();});\n buttons('copy-A').addEventListener('click',()=>{if(active())return;draft.B=structuredClone(draft.A);renderFields();if(!selected)renderView();notice('已复制 A 的全部参数到 B；可用相同配置验证两车结果重合。');});\n-document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(el=>el.addEventListener('click',()=>{mode=el.dataset.mode as Mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===el));renderPool();renderView();}));\n+document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(el=>el.addEventListener('click',()=>{stopPlayback();mode=el.dataset.mode as Mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===el));renderPool();renderView();}));\n $<HTMLInputElement>('replay').addEventListener('input',event=>{stopPlayback();cursor=Number((event.target as HTMLInputElement).value);renderView();});\n buttons('play').addEventListener('click',()=>{if(playTimer){stopPlayback();return;}const history=displayHistory();if(cursor>=history.length-1)cursor=0;buttons('play').textContent='Ⅱ 回放';playTimer=setInterval(()=>{cursor++;if(cursor>=history.length-1){cursor=Math.max(0,history.length-1);stopPlayback();}renderView();},displayConfig().sampleDt*1000);});\n $('pool-filter').addEventListener('change',renderPool);\ndiff --git a/workbench/style.css b/workbench/style.css\nindex b4d8dca..9a7cbe6 100644\n--- a/workbench/style.css\n+++ b/workbench/style.css\n@@ -1 +1 @@\n-:root{color-scheme:dark;--bg:#0b1119;--panel:#111b27;--line:#253345;--muted:#8b9bad;--text:#e5edf4;--cyan:#51d4d0;--orange:#ffa95d;--red:#ff7f88}*{box-sizing:border-box}body{margin:0;font-family:Inter,\"Segoe UI\",\"Microsoft YaHei\",sans-serif;background:var(--bg);color:var(--text);font-size:13px}button,input,select{font:inherit}button{border:1px solid #33465b;border-radius:5px;background:#192635;color:#dce8f2;min-height:32px;padding:6px 13px;cursor:pointer;transition:background .15s}button:hover:not(:disabled){background:#273e51;border-color:#6f8ca6}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button:disabled{opacity:.35;cursor:not-allowed}.primary{background:#55d2ce;color:#062224;font-weight:700;border-color:#55d2ce}.primary:hover:not(:disabled){background:#7ee7e2}.topbar{height:75px;display:flex;align-items:center;justify-content:space-between;padding:0 25px;border-bottom:1px solid var(--line);background:#0e1722}.brand{display:flex;align-items:center;gap:14px}.brand-mark{font-size:25px;display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--cyan);color:var(--cyan);font-weight:800;transform:skew(-8deg)}.brand strong{font-size:19px;letter-spacing:2px}.brand strong span{font-size:15px;font-weight:500;letter-spacing:1px;margin-left:10px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.7px;margin-top:7px}.top-badges{display:flex;gap:9px}.badge{padding:6px 9px;border:1px solid #344254;border-radius:4px;color:var(--muted);font-size:10px;letter-spacing:.6px}.amber{color:#f0bd77;border-color:#594b35;background:#2a241b}.toolbar{min-height:58px;display:flex;align-items:center;gap:26px;padding:10px 24px;border-bottom:1px solid var(--line);background:#101925}.actions{display:flex;gap:7px}.run-status{display:flex;align-items:center;gap:8px;flex:1}.run-status strong{min-width:48px}.run-status #progress{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}.dot{height:7px;width:7px;border-radius:50%;background:#6b7d90}.dot.running{background:var(--cyan);box-shadow:0 0 8px #51d4d088}.dot.error{background:var(--red)}.service{color:var(--muted);font-size:10px}.workspace{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:calc(100vh - 133px)}.sidebar{border-right:1px solid var(--line);background:#101923;height:calc(100vh - 133px);overflow:auto;padding-bottom:20px}.project-title{padding:23px 20px 17px;border-bottom:1px solid var(--line)}.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--cyan)}h2,h3,p{margin:0}.project-title h2{font-size:18px;margin:9px 0}.project-title p{color:var(--muted);line-height:1.8;font-size:11px}.side-section{padding:16px 18px;border-bottom:1px solid var(--line)}h3{font-size:12px;font-weight:600}.side-section h3{display:flex;justify-content:space-between;margin-bottom:12px;color:#c0cedb}.side-section h3 span{color:var(--muted);font-size:10px}.field{display:grid;grid-template-columns:minmax(0,1fr) 76px 31px;align-items:center;gap:5px;margin:9px 0;font-size:11px}.field label{color:#aebccd}.field input{width:100%;height:27px;background:#0b141e;color:#e2ecf5;border:1px solid #2a3a4c;border-radius:4px;padding:3px 6px;font-variant-numeric:tabular-nums}.field input:invalid{border-color:#b76c66}.field .unit{font-size:9px;color:#7e91a5}.vehicle-tabs{display:flex;gap:5px}.vehicle-tabs button{flex:1;padding:5px 6px;font-size:11px}.vehicle-tabs .selected{border-color:var(--cyan);color:var(--cyan);background:#193334}.text-button{background:none;border:0;color:#97afc7;font-size:10px;padding:3px 0;margin:6px 0}.field-group{border-top:1px solid #263242;padding-top:11px;margin-top:12px}.field-group summary{cursor:pointer;font-size:11px;color:#c3d2df;margin-bottom:8px}.check-field{display:flex;align-items:center;gap:8px;color:var(--orange);font-size:11px;margin:7px 0}.check-field input{accent-color:var(--cyan)}.scope-note{font-size:10px;line-height:1.7;color:#768a9f;padding:15px 18px}main{min-width:0;padding:0 22px}.view-tabs{height:58px;display:flex;align-items:stretch;border-bottom:1px solid var(--line);gap:23px}.view-tabs button{background:none;border:0;border-radius:0;padding:0 3px;color:#8d9fb2;font-size:12px;border-bottom:2px solid transparent}.view-tabs button.active{color:var(--cyan);border-bottom-color:var(--cyan)}#pool-count{margin-left:6px;background:#233448;border-radius:3px;padding:1px 5px;font-size:10px}.identity-strip{height:43px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#9aacc0;gap:12px}#view-title{color:#d2deea;font-weight:600}#identity{font-family:Consolas,monospace;font-size:10px}.notice{background:#132635;border:1px solid #244357;color:#9ebdd1;font-size:11px;padding:9px 12px;line-height:1.5;border-radius:4px;margin-bottom:12px}.notice.error{color:#efb0b5;background:#2c1e27;border-color:#65404b}.notice.success{color:#a7d8c7;background:#142b29;border-color:#284a43}.visual-layout{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px}.scene-wrap{position:relative;min-width:0;height:360px;border:1px solid var(--line);background:#111d2b;border-radius:6px;overflow:hidden}#scene{width:100%;height:100%}#scene canvas{display:block;width:100%;height:100%}.scene-label{position:absolute;left:15px;right:15px;top:13px;display:flex;justify-content:space-between;pointer-events:none;font-size:10px;color:#9cb1c7}.scene-label span:first-child{letter-spacing:1px;color:#bcd0df}.scene-note{position:absolute;bottom:12px;left:15px;right:12px;color:#8ca4bb;font-size:10px;pointer-events:none;line-height:1.6}.telemetry{border:1px solid var(--line);border-radius:6px;padding:14px;background:#111c28}.telemetry h3{display:flex;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}.telemetry h3 span{font-size:9px;color:var(--muted)}.metric{margin-top:13px}.metric-label{font-size:10px;color:#8095aa}.metric-values{display:flex;justify-content:space-between;margin-top:6px;font-family:Consolas,monospace;font-size:16px;font-variant-numeric:tabular-nums}.metric-values.small{font-size:13px}.a-color{color:var(--cyan)}.b-color{color:var(--orange)}.legend{display:flex;gap:14px;font-size:9px;margin-top:17px;padding-top:12px;border-top:1px solid var(--line)}.tiny{color:#698098;font-size:9px;line-height:1.7;margin-top:12px}.replay-bar{display:flex;align-items:center;gap:13px;padding:12px 2px;font-size:10px;color:var(--muted)}.replay-bar input{flex:1;accent-color:var(--cyan);min-width:20px}.replay-bar output{font-family:Consolas,monospace;color:#bacbd9;min-width:60px}.replay-bar button{min-height:25px;padding:2px 10px;font-size:10px}.charts{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}.chart-card{border:1px solid var(--line);border-radius:6px;background:#101a25;padding:13px 14px}.chart-card>div{display:flex;align-items:center;justify-content:space-between}.chart-card h3{font-size:11px}.chart-card span{font-size:9px;color:var(--muted)}.chart-card canvas{width:100%;height:165px;display:block;margin-top:8px}.tunnel-controls{padding:15px;border:1px solid #3b463c;background:#1c2625;display:flex;align-items:center;gap:17px;border-radius:5px;margin-top:12px}.tunnel-controls[hidden]{display:none}.tunnel-controls>div{flex:1}.tunnel-controls p{font-size:10px;color:var(--muted);margin-top:7px;line-height:1.7}.tunnel-controls label{font-size:11px;white-space:nowrap}.tunnel-controls input{width:62px;padding:5px;margin:0 5px;border:1px solid #3a5052;background:#101c22;color:var(--cyan);border-radius:3px}.tunnel-controls button{font-size:10px}footer{display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:9px;color:#60798f;padding:18px 0}footer span:nth-child(2){color:#7c8f9f}.pool-toolbar{display:flex;justify-content:space-between;align-items:center;padding:14px 0 23px}.pool-toolbar h2{font-size:20px}.pool-toolbar p{color:var(--muted);font-size:11px;margin-top:7px}.pool-toolbar>div:last-child{display:flex;gap:8px}.pool-toolbar select{padding:6px;border:1px solid #33465b;background:#142131;color:var(--text);border-radius:4px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:5px}table{width:100%;border-collapse:collapse;font-size:11px;text-align:left}th{font-weight:500;color:#859bb0;background:#152231;padding:12px}td{padding:13px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}td small{display:block;color:#70879c;font-size:9px;margin-top:5px}.status-badge{border-radius:4px;padding:4px 7px;font-size:10px;background:#233648;color:#aac2d6}.status-badge.accepted{color:#8de0c4;background:#163c34}.status-badge.quarantined{color:#e4ba7e;background:#3e3122}.status-badge.rejected{color:#f1a0a6;background:#41262e}tr.selected{background:#112f35}.empty-row{text-align:center;padding:45px;color:#6f879e}td button{min-height:26px;padding:3px 9px;font-size:10px}.data-detail{margin-top:18px;border:1px solid var(--line);padding:18px;border-radius:5px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:15px;background:#111c28}.data-detail p{font-size:10px;color:var(--muted);margin-top:8px;line-height:1.7;max-width:700px;word-break:break-all}.export-actions{display:flex;gap:8px}.checks{width:100%;display:grid;gap:8px}.check{display:flex;gap:9px;font-size:11px;line-height:1.6;padding:9px 11px;background:#0e1722;border-radius:4px}.check .mark{color:#69d0b2}.check.failed .mark{color:#ef8e96}.check code{font-size:10px;color:#6e98a6;min-width:90px}.check span:last-child{color:#a5bacd}.method{margin-top:20px;border:1px solid var(--line);border-radius:5px;padding:14px;font-size:11px;color:#a6bacb}.method summary{cursor:pointer;color:#c4d5e3}.method p{line-height:1.9;margin-top:12px}.fatal{padding:30px;color:#ffb2b5;line-height:1.8}body.busy .sidebar input,body.busy .sidebar button{pointer-events:none;opacity:.55}[hidden]{display:none!important}@media(min-width:1600px){.scene-wrap{height:430px}.chart-card canvas{height:200px}.workspace{grid-template-columns:288px minmax(0,1fr)}.visual-layout{grid-template-columns:minmax(0,1fr) 225px}.metric{margin-top:19px}}@media(max-width:1100px){.workspace{grid-template-columns:235px minmax(0,1fr)}main{padding:0 12px}.topbar{padding:0 15px}.toolbar{padding:10px 13px;gap:12px}.service{display:none}.visual-layout{grid-template-columns:minmax(0,1fr) 165px}.scene-wrap{height:320px}.telemetry{padding:11px}.metric-values{font-size:14px}.view-tabs{gap:16px}.identity-strip{height:auto;min-height:43px;flex-wrap:wrap;padding:9px 0}.tunnel-controls{flex-wrap:wrap}.tunnel-controls>div{flex-basis:100%}.chart-card>div{flex-wrap:wrap;gap:5px}.top-badges .badge:last-child{display:none}}@media(max-width:760px){.workspace{grid-template-columns:1fr}.sidebar{height:auto;max-height:340px;border-bottom:1px solid var(--line)}.toolbar{flex-wrap:wrap}.top-badges{display:none}.brand strong span{font-size:12px}.visual-layout{grid-template-columns:1fr}.telemetry{display:none}.charts{grid-template-columns:1fr}.view-tabs{gap:8px;justify-content:space-between}.view-tabs button{font-size:10px}.run-status{min-width:180px}.pool-toolbar{flex-wrap:wrap;gap:12px}footer span:last-child{display:none}}\n+:root{color-scheme:dark;--bg:#0b1119;--panel:#111b27;--line:#253345;--muted:#8b9bad;--text:#e5edf4;--cyan:#51d4d0;--orange:#ffa95d;--red:#ff7f88}*{box-sizing:border-box}body{margin:0;font-family:Inter,\"Segoe UI\",\"Microsoft YaHei\",sans-serif;background:var(--bg);color:var(--text);font-size:13px}button,input,select{font:inherit}button{border:1px solid #33465b;border-radius:5px;background:#192635;color:#dce8f2;min-height:32px;padding:6px 13px;cursor:pointer;transition:background .15s}button:hover:not(:disabled){background:#273e51;border-color:#6f8ca6}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button:disabled{opacity:.35;cursor:not-allowed}.primary{background:#55d2ce;color:#062224;font-weight:700;border-color:#55d2ce}.primary:hover:not(:disabled){background:#7ee7e2}.topbar{height:75px;display:flex;align-items:center;justify-content:space-between;padding:0 25px;border-bottom:1px solid var(--line);background:#0e1722}.brand{display:flex;align-items:center;gap:14px}.brand-mark{font-size:25px;display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--cyan);color:var(--cyan);font-weight:800;transform:skew(-8deg)}.brand strong{font-size:19px;letter-spacing:2px}.brand strong span{font-size:15px;font-weight:500;letter-spacing:1px;margin-left:10px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.7px;margin-top:7px}.top-badges{display:flex;gap:9px}.badge{padding:6px 9px;border:1px solid #344254;border-radius:4px;color:var(--muted);font-size:10px;letter-spacing:.6px}.amber{color:#f0bd77;border-color:#594b35;background:#2a241b}.toolbar{min-height:58px;display:flex;align-items:center;gap:26px;padding:10px 24px;border-bottom:1px solid var(--line);background:#101925}.actions{display:flex;gap:7px}.run-status{display:flex;align-items:center;gap:8px;flex:1}.run-status strong{min-width:48px}.run-status #progress{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}.dot{height:7px;width:7px;border-radius:50%;background:#6b7d90}.dot.running{background:var(--cyan);box-shadow:0 0 8px #51d4d088}.dot.error{background:var(--red)}.service{color:var(--muted);font-size:10px}.workspace{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:calc(100vh - 133px)}.sidebar{border-right:1px solid var(--line);background:#101923;height:calc(100vh - 133px);overflow:auto;padding-bottom:20px}.project-title{padding:23px 20px 17px;border-bottom:1px solid var(--line)}.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--cyan)}h2,h3,p{margin:0}.project-title h2{font-size:18px;margin:9px 0}.project-title p{color:var(--muted);line-height:1.8;font-size:11px}.side-section{padding:16px 18px;border-bottom:1px solid var(--line)}h3{font-size:12px;font-weight:600}.side-section h3{display:flex;justify-content:space-between;margin-bottom:12px;color:#c0cedb}.side-section h3 span{color:var(--muted);font-size:10px}.field{display:grid;grid-template-columns:minmax(0,1fr) 76px 31px;align-items:center;gap:5px;margin:9px 0;font-size:11px}.field label{color:#aebccd}.field input{width:100%;height:27px;background:#0b141e;color:#e2ecf5;border:1px solid #2a3a4c;border-radius:4px;padding:3px 6px;font-variant-numeric:tabular-nums}.field input:invalid{border-color:#b76c66}.field .unit{font-size:9px;color:#7e91a5}.vehicle-tabs{display:flex;gap:5px}.vehicle-tabs button{flex:1;padding:5px 6px;font-size:11px}.vehicle-tabs .selected{border-color:var(--cyan);color:var(--cyan);background:#193334}.text-button{background:none;border:0;color:#97afc7;font-size:10px;padding:3px 0;margin:6px 0}.field-group{border-top:1px solid #263242;padding-top:11px;margin-top:12px}.field-group summary{cursor:pointer;font-size:11px;color:#c3d2df;margin-bottom:8px}.check-field{display:flex;align-items:center;gap:8px;color:var(--orange);font-size:11px;margin:7px 0}.check-field input{accent-color:var(--cyan)}.scope-note{font-size:10px;line-height:1.7;color:#768a9f;padding:15px 18px}main{min-width:0;padding:0 22px}.view-tabs{height:58px;display:flex;align-items:stretch;border-bottom:1px solid var(--line);gap:23px}.view-tabs button{background:none;border:0;border-radius:0;padding:0 3px;color:#8d9fb2;font-size:12px;border-bottom:2px solid transparent}.view-tabs button.active{color:var(--cyan);border-bottom-color:var(--cyan)}#pool-count{margin-left:6px;background:#233448;border-radius:3px;padding:1px 5px;font-size:10px}.identity-strip{height:43px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#9aacc0;gap:12px}#view-title{color:#d2deea;font-weight:600}#identity{font-family:Consolas,monospace;font-size:10px}.notice{background:#132635;border:1px solid #244357;color:#9ebdd1;font-size:11px;padding:9px 12px;line-height:1.5;border-radius:4px;margin-bottom:12px}.notice.error{color:#efb0b5;background:#2c1e27;border-color:#65404b}.notice.success{color:#a7d8c7;background:#142b29;border-color:#284a43}.visual-layout{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:12px}.scene-wrap{position:relative;min-width:0;height:360px;border:1px solid var(--line);background:#111d2b;border-radius:6px;overflow:hidden}#scene{width:100%;height:100%}#scene canvas{display:block;width:100%;height:100%}.scene-label{position:absolute;left:15px;right:15px;top:13px;display:flex;justify-content:space-between;pointer-events:none;font-size:10px;color:#9cb1c7}.scene-label span:first-child{letter-spacing:1px;color:#bcd0df}.scene-note{position:absolute;bottom:12px;left:15px;right:12px;color:#8ca4bb;font-size:10px;pointer-events:none;line-height:1.6}.telemetry{border:1px solid var(--line);border-radius:6px;padding:14px;background:#111c28}.telemetry h3{display:flex;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}.telemetry h3 span{font-size:9px;color:var(--muted)}.metric{margin-top:13px}.metric-label{font-size:10px;color:#8095aa}.metric-values{display:flex;justify-content:space-between;margin-top:6px;font-family:Consolas,monospace;font-size:16px;font-variant-numeric:tabular-nums}.metric-values.small{font-size:13px}.a-color{color:var(--cyan)}.b-color{color:var(--orange)}.legend{display:flex;gap:14px;font-size:9px;margin-top:17px;padding-top:12px;border-top:1px solid var(--line)}.tiny{color:#698098;font-size:9px;line-height:1.7;margin-top:12px}.replay-bar{display:flex;align-items:center;gap:13px;padding:12px 2px;font-size:10px;color:var(--muted)}.replay-bar input{flex:1;accent-color:var(--cyan);min-width:20px}.replay-bar output{font-family:Consolas,monospace;color:#bacbd9;min-width:60px}.replay-bar button{min-height:25px;padding:2px 10px;font-size:10px}.charts{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}.chart-card{border:1px solid var(--line);border-radius:6px;background:#101a25;padding:13px 14px}.chart-card>div{display:flex;align-items:center;justify-content:space-between}.chart-card h3{font-size:11px}.chart-card span{font-size:9px;color:var(--muted)}.chart-card canvas{width:100%;height:165px;display:block;margin-top:8px}.tunnel-controls{padding:15px;border:1px solid #3b463c;background:#1c2625;display:flex;align-items:center;gap:17px;border-radius:5px;margin-top:12px}.tunnel-controls[hidden]{display:none}.tunnel-controls>div{flex:1}.tunnel-controls p{font-size:10px;color:var(--muted);margin-top:7px;line-height:1.7}.tunnel-controls label{font-size:11px;white-space:nowrap}.tunnel-controls input{width:62px;padding:5px;margin:0 5px;border:1px solid #3a5052;background:#101c22;color:var(--cyan);border-radius:3px}.tunnel-controls button{font-size:10px}footer{display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:9px;color:#60798f;padding:18px 0}footer span:nth-child(2){color:#7c8f9f}.pool-toolbar{display:flex;justify-content:space-between;align-items:center;padding:14px 0 23px}.pool-toolbar h2{font-size:20px}.pool-toolbar p{color:var(--muted);font-size:11px;margin-top:7px}.pool-toolbar>div:last-child{display:flex;gap:8px}.pool-toolbar select{padding:6px;border:1px solid #33465b;background:#142131;color:var(--text);border-radius:4px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:5px}table{width:100%;border-collapse:collapse;font-size:11px;text-align:left}th{font-weight:500;color:#859bb0;background:#152231;padding:12px}td{padding:13px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}td small{display:block;color:#70879c;font-size:9px;margin-top:5px}.status-badge{border-radius:4px;padding:4px 7px;font-size:10px;background:#233648;color:#aac2d6}.status-badge.accepted{color:#8de0c4;background:#163c34}.status-badge.quarantined{color:#e4ba7e;background:#3e3122}.status-badge.rejected{color:#f1a0a6;background:#41262e}tr.selected{background:#112f35}.empty-row{text-align:center;padding:45px;color:#6f879e}td button{min-height:26px;padding:3px 9px;font-size:10px}.data-detail{margin-top:18px;border:1px solid var(--line);padding:18px;border-radius:5px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:15px;background:#111c28}.data-detail p{font-size:10px;color:var(--muted);margin-top:8px;line-height:1.7;max-width:700px;word-break:break-all}.export-actions{display:flex;gap:8px}.checks{width:100%;display:grid;gap:8px}.check{display:flex;gap:9px;font-size:11px;line-height:1.6;padding:9px 11px;background:#0e1722;border-radius:4px}.check .mark{color:#69d0b2}.check.failed .mark{color:#ef8e96}.check code{font-size:10px;color:#6e98a6;min-width:90px}.check span:last-child{color:#a5bacd}.method{margin-top:20px;border:1px solid var(--line);border-radius:5px;padding:14px;font-size:11px;color:#a6bacb}.method summary{cursor:pointer;color:#c4d5e3}.method p{line-height:1.9;margin-top:12px}.fatal{padding:30px;color:#ffb2b5;line-height:1.8}body.busy .sidebar input,body.busy .sidebar button{pointer-events:none;opacity:.55}[hidden]{display:none!important}@media(min-width:1600px){.scene-wrap{height:430px}.chart-card canvas{height:200px}.workspace{grid-template-columns:288px minmax(0,1fr)}.visual-layout{grid-template-columns:minmax(0,1fr) 225px}.metric{margin-top:19px}}@media(max-width:1100px){.workspace{grid-template-columns:235px minmax(0,1fr)}main{padding:0 12px}.topbar{padding:0 15px}.toolbar{padding:10px 13px;gap:12px}.service{display:none}.visual-layout{grid-template-columns:minmax(0,1fr) 165px}.scene-wrap{height:320px}.telemetry{padding:11px}.metric-values{font-size:14px}.view-tabs{gap:16px}.identity-strip{height:auto;min-height:43px;flex-wrap:wrap;padding:9px 0}.tunnel-controls{flex-wrap:wrap}.tunnel-controls>div{flex-basis:100%}.chart-card>div{flex-wrap:wrap;gap:5px}.top-badges .badge:last-child{display:none}}@media(max-width:760px){.workspace{grid-template-columns:1fr}.sidebar{height:auto;max-height:340px;border-bottom:1px solid var(--line)}.toolbar{flex-wrap:wrap}.top-badges{display:none}.brand strong span{font-size:12px}.visual-layout{grid-template-columns:1fr}.telemetry{display:block}.telemetry #metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.telemetry .metric{margin-top:0}.telemetry h3{margin-bottom:12px}.charts{grid-template-columns:1fr}.view-tabs{gap:8px;justify-content:space-between}.view-tabs button{font-size:10px}.run-status{min-width:180px}.pool-toolbar{flex-wrap:wrap;gap:12px}footer span:last-child{display:none}}\n",
+    "uiDiffSha256": "2c6ff247d11fead7c1f6ce7d49ad863147a111a8240706f99e2fe860ea3a9eee"
+  },
+  "inputs": {
+    "expected.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\expected.json",
+      "bytes": 48741,
+      "sha256": "3676325b4282352c2628afd0945fc10c98a1c740bdf1492c0a0f3752b98c02d9",
+      "lastModifiedUtc": "2026-10-31T04:25:15.299Z"
+    },
+    "default.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\default.workbench.json",
+      "bytes": 721099,
+      "sha256": "843c210db7c65fd1344fd81fddb325119c2e2b8938fbfe6c70cfb881c1f5d73f",
+      "lastModifiedUtc": "2026-10-31T04:44:57.521Z"
+    },
+    "power120.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\power120.workbench.json",
+      "bytes": 722651,
+      "sha256": "a7b59c48a3226d3832a710d40844003ec337281d62e9a53b5185bd2f5c49468c",
+      "lastModifiedUtc": "2026-10-31T04:53:43.424Z"
+    },
+    "power120-repeat.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\power120-repeat.workbench.json",
+      "bytes": 722651,
+      "sha256": "ac004d8c2859a3eb937afcb397b1394c5e135842463fed21c7a230c3619a3ca8",
+      "lastModifiedUtc": "2026-10-31T04:54:10.135Z"
+    },
+    "cancelled.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\cancelled.workbench.json",
+      "bytes": 16914,
+      "sha256": "a8d67dad79fd425579b2e40b90b2048e141ee9abab5c60372b547c5806ef53f4",
+      "lastModifiedUtc": "2026-10-31T04:54:24.387Z"
+    },
+    "preserved-20261030.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\preserved-20261030.workbench.json",
+      "bytes": 721099,
+      "sha256": "4d0e97e0cb6f7b7a1a49348bfddaae0f36821cdb2086306663561164e721db2a",
+      "lastModifiedUtc": "2026-10-31T04:41:58.636Z"
+    },
+    "final-equal.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-equal.workbench.json",
+      "bytes": 698175,
+      "sha256": "6e713092b6ea40d3ffd70afb0e7fec0cf08c6dc13706c8c5758fb90532eb54bc",
+      "lastModifiedUtc": "2026-10-31T04:57:14.309Z"
+    },
+    "final-power120.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-power120.workbench.json",
+      "bytes": 722651,
+      "sha256": "d526613d3b0f87e820a66aca19cf905be45d4a8a9dcaef1ed625e905f2a64e02",
+      "lastModifiedUtc": "2026-10-31T05:00:10.800Z"
+    },
+    "final-default.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-default.workbench.json",
+      "bytes": 721099,
+      "sha256": "b59a950b31d8a783f83054ff8154bdcc22b103900e707a6598870e902a80d4c9",
+      "lastModifiedUtc": "2026-10-31T05:01:18.291Z"
+    },
+    "final-default-repeat.workbench.json": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-default-repeat.workbench.json",
+      "bytes": 721099,
+      "sha256": "9dedd9a5b5fe532abba3ae6032230be67008b7b39adf0fe8e946184d9e13aa90",
+      "lastModifiedUtc": "2026-10-31T05:02:06.547Z"
+    },
+    "wind-default.csv": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\wind-default.csv",
+      "bytes": 6364,
+      "sha256": "df6bd3c2c14cc57131761e24cb666c8cf2fdf2ced967df3b3df1c9f8a36a6987",
+      "lastModifiedUtc": "2026-10-31T04:43:46.785Z"
+    },
+    "final-wind-default.csv": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-wind-default.csv",
+      "bytes": 6364,
+      "sha256": "df6bd3c2c14cc57131761e24cb666c8cf2fdf2ced967df3b3df1c9f8a36a6987",
+      "lastModifiedUtc": "2026-10-31T04:58:44.122Z"
+    },
+    "final-samples.csv": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-samples.csv",
+      "bytes": 462626,
+      "sha256": "c04a0f851b97db12d5cee94ee32d0f01dfa15ea30c9489f33590625391efb3fb",
+      "lastModifiedUtc": "2026-10-31T04:57:14.702Z"
+    }
+  },
+  "summary": {
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "name": "envelope default.workbench.json",
+      "status": "passed",
+      "elapsedMs": 122.56620000000001,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\default.workbench.json",
+        "bytes": 721099,
+        "sha256": "843c210db7c65fd1344fd81fddb325119c2e2b8938fbfe6c70cfb881c1f5d73f"
+      },
+      "runId": "764767ce-7460-4737-9df5-45f80ce7f39f",
+      "createdAt": "2026-10-31T04:44:09.559Z",
+      "completion": "completed",
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "payloadSha256": "1f2d84cc61d5f271574bbdd1e5f5141558928a1da8e47e0b9ba8694c8c93f31a",
+      "canonicalSamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5689541870813938,
+          "airSpeed": 63.11157256706037,
+          "contactForce": 2592.5771382243565,
+          "downforce": 787.6485874792173,
+          "drag": 1582.2876556047665,
+          "dragEnergy": 1392235.7614860956,
+          "driveEnergy": 4638037.049071201,
+          "driveForce": 2623.924476355563,
+          "energyResidual": -1.1222437024116516e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9803.18405786149,
+          "holdForce": 0,
+          "normalForce": 15081.821627479216,
+          "rollingEnergy": 233212.97763130613,
+          "rollingForce": 180.98185952975058,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.11157256706037,
+          "wheelPower": 165600,
+          "x": 1311.1197331308888
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "default30s",
+        "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+        "fullTrajectorySamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.817835930484431e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope power120.workbench.json",
+      "status": "passed",
+      "elapsedMs": 67.52050000000003,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\power120.workbench.json",
+        "bytes": 722651,
+        "sha256": "a7b59c48a3226d3832a710d40844003ec337281d62e9a53b5185bd2f5c49468c"
+      },
+      "runId": "b24815af-c9bc-4369-a74f-de610d0b3515",
+      "createdAt": "2026-10-31T04:49:41.897Z",
+      "completion": "completed",
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "payloadSha256": "06c8f2d974d8ecf1279164f8b832b41ec5f73c35fd84002efa4cfd9f9fd99860",
+      "canonicalSamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5127398677678038,
+          "airSpeed": 53.163208440709184,
+          "contactForce": 2048.3739717772187,
+          "downforce": 558.9035410320284,
+          "drag": 1122.7674215464835,
+          "dragEnergy": 831928.5644202442,
+          "driveEnergy": 3165646.32206244,
+          "driveForce": 2076.624102232745,
+          "energyResidual": -3.869645297527313e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9654.499777670817,
+          "holdForce": 0,
+          "normalForce": 14853.076581032026,
+          "rollingEnergy": 196030.5950291386,
+          "rollingForce": 178.23691897238433,
+          "sourcePower": 120000,
+          "t": 30,
+          "v": 53.163208440709184,
+          "wheelPower": 110400,
+          "x": 1113.8634116938183
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "Bpower120000W30s",
+        "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+        "fullTrajectorySamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.47e-12"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.9058181629623765e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope power120-repeat.workbench.json",
+      "status": "passed",
+      "elapsedMs": 51.25759999999997,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\power120-repeat.workbench.json",
+        "bytes": 722651,
+        "sha256": "ac004d8c2859a3eb937afcb397b1394c5e135842463fed21c7a230c3619a3ca8"
+      },
+      "runId": "fa942d5f-a4a2-41f8-a193-78767a906be8",
+      "createdAt": "2026-10-31T04:53:58.895Z",
+      "completion": "completed",
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "payloadSha256": "176e7e8818599cb5a25d6bc013a14ae8a2304255e9422a2b96a33692b2d34def",
+      "canonicalSamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5127398677678038,
+          "airSpeed": 53.163208440709184,
+          "contactForce": 2048.3739717772187,
+          "downforce": 558.9035410320284,
+          "drag": 1122.7674215464835,
+          "dragEnergy": 831928.5644202442,
+          "driveEnergy": 3165646.32206244,
+          "driveForce": 2076.624102232745,
+          "energyResidual": -3.869645297527313e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9654.499777670817,
+          "holdForce": 0,
+          "normalForce": 14853.076581032026,
+          "rollingEnergy": 196030.5950291386,
+          "rollingForce": 178.23691897238433,
+          "sourcePower": 120000,
+          "t": 30,
+          "v": 53.163208440709184,
+          "wheelPower": 110400,
+          "x": 1113.8634116938183
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "Bpower120000W30s",
+        "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+        "fullTrajectorySamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.47e-12"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.9058181629623765e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope cancelled.workbench.json",
+      "status": "passed",
+      "elapsedMs": 12.82159999999999,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\cancelled.workbench.json",
+        "bytes": 16914,
+        "sha256": "a8d67dad79fd425579b2e40b90b2048e141ee9abab5c60372b547c5806ef53f4"
+      },
+      "runId": "b5d34f80-f2d9-4d36-9030-77c7e0054002",
+      "createdAt": "2026-10-31T04:54:16.622Z",
+      "completion": "cancelled",
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "payloadSha256": "041905700c49ff426f91f07110f471ec311ddbec937f432991f44429bd1be968",
+      "canonicalSamplesSha256": "ae3b9097a8a3c63f7c597fc343128e58227b027c153dac5b366e0bbc09e84875",
+      "pairs": 11,
+      "lastTime": 0.5,
+      "final": {
+        "A": {
+          "acceleration": 5.2195015222439185,
+          "airSpeed": 2.610327033280378,
+          "contactForce": 7741.515067644962,
+          "downforce": 0,
+          "drag": 2.602150391280401,
+          "dragEnergy": 0.8491516719353569,
+          "driveEnergy": 5239.927472553025,
+          "driveForce": 8029.090909090908,
+          "energyResidual": -1.8189894035458565e-12,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 111.35989799483131,
+          "rollingForce": 170.63571,
+          "sourcePower": 22781.035926810564,
+          "t": 0.5,
+          "v": 2.610327033280378,
+          "wheelPower": 20958.55305266572,
+          "x": 0.6526177785109067
+        },
+        "B": {
+          "acceleration": 5.192625358725119,
+          "airSpeed": 2.5969065251912493,
+          "contactForce": 7742.995848004125,
+          "downforce": 1.3336047395493151,
+          "drag": 2.6790453895158786,
+          "dragEnergy": 0.8697532529179258,
+          "driveEnergy": 5212.997673188562,
+          "driveForce": 8029.090909090908,
+          "energyResidual": 1.8189894035458565e-12,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9292.079319080705,
+          "holdForce": 0,
+          "normalForce": 14295.506644739547,
+          "rollingEnergy": 111.37345616736305,
+          "rollingForce": 171.54607973687456,
+          "sourcePower": 22663.911492578172,
+          "t": 0.5,
+          "v": 2.5969065251912493,
+          "wheelPower": 20850.79857317192,
+          "x": 0.6492637500574522
+        }
+      },
+      "comparison": {
+        "pairs": 11,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 462,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "Bpower120000W30s",
+        "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+        "fullTrajectorySamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+        "scope": "Exact prefix of current TS full trajectory whose hash matches independently recorded expectation"
+      },
+      "freshLocalVerdict": {
+        "status": "quarantined",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "11对完整样本，时间/有限值/力功率/能量通过；最大归一残差 6.43e-16"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "用户取消：仅保留完整前缀，隔离且不得当完成结果"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "quarantined",
+        "maxReferenceError": 3.315279476696827e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope preserved-20261030.workbench.json",
+      "status": "passed",
+      "elapsedMs": 47.17169999999999,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\preserved-20261030.workbench.json",
+        "bytes": 721099,
+        "sha256": "4d0e97e0cb6f7b7a1a49348bfddaae0f36821cdb2086306663561164e721db2a"
+      },
+      "runId": "7ac1364a-4542-4974-9865-4fe5ff524360",
+      "createdAt": "2026-10-30T18:44:08.086Z",
+      "completion": "completed",
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "payloadSha256": "bac834a0b57ab145e14e37981aa497cd79e1282bad87d9224193f0fc65dae817",
+      "canonicalSamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5689541870813938,
+          "airSpeed": 63.11157256706037,
+          "contactForce": 2592.5771382243565,
+          "downforce": 787.6485874792173,
+          "drag": 1582.2876556047665,
+          "dragEnergy": 1392235.7614860956,
+          "driveEnergy": 4638037.049071201,
+          "driveForce": 2623.924476355563,
+          "energyResidual": -1.1222437024116516e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9803.18405786149,
+          "holdForce": 0,
+          "normalForce": 15081.821627479216,
+          "rollingEnergy": 233212.97763130613,
+          "rollingForce": 180.98185952975058,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.11157256706037,
+          "wheelPower": 165600,
+          "x": 1311.1197331308888
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "default30s",
+        "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+        "fullTrajectorySamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 4.656612873077393e-10,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope final-equal.workbench.json",
+      "status": "passed",
+      "elapsedMs": 61.904799999999966,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-equal.workbench.json",
+        "bytes": 698175,
+        "sha256": "6e713092b6ea40d3ffd70afb0e7fec0cf08c6dc13706c8c5758fb90532eb54bc"
+      },
+      "runId": "7ff78d38-f319-49a7-a483-8ebb1ed3bb27",
+      "createdAt": "2026-10-31T04:56:41.396Z",
+      "completion": "completed",
+      "configHash": "a0a8e7f94e2c317cb52d70f3fc3d9d77bc988aaf415bf6a056ef35e967fb517c",
+      "payloadSha256": "c85fa0a3c8a1349ec0813be570f53138d943a3f08331e8f8d473c5555dc34f7f",
+      "canonicalSamplesSha256": "8e2ccdc8fb2ef3732fccab553428a5328cb94034581c8e69cdb9cd2a082f9f0f",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": null,
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.7915106368270525e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope final-power120.workbench.json",
+      "status": "passed",
+      "elapsedMs": 52.781499999999994,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-power120.workbench.json",
+        "bytes": 722651,
+        "sha256": "d526613d3b0f87e820a66aca19cf905be45d4a8a9dcaef1ed625e905f2a64e02"
+      },
+      "runId": "37d90c56-eed9-4f52-a089-0979eeccaa45",
+      "createdAt": "2026-10-31T04:59:31.493Z",
+      "completion": "completed",
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "payloadSha256": "b3810e6896ce5e7d2954b3c0f3a06f6dd97f1b43edfc76a08ffc5ee6302dccc6",
+      "canonicalSamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5127398677678038,
+          "airSpeed": 53.163208440709184,
+          "contactForce": 2048.3739717772187,
+          "downforce": 558.9035410320284,
+          "drag": 1122.7674215464835,
+          "dragEnergy": 831928.5644202442,
+          "driveEnergy": 3165646.32206244,
+          "driveForce": 2076.624102232745,
+          "energyResidual": -3.869645297527313e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9654.499777670817,
+          "holdForce": 0,
+          "normalForce": 14853.076581032026,
+          "rollingEnergy": 196030.5950291386,
+          "rollingForce": 178.23691897238433,
+          "sourcePower": 120000,
+          "t": 30,
+          "v": 53.163208440709184,
+          "wheelPower": 110400,
+          "x": 1113.8634116938183
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "Bpower120000W30s",
+        "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+        "fullTrajectorySamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.47e-12"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.9058181629623765e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope final-default.workbench.json",
+      "status": "passed",
+      "elapsedMs": 48.488699999999994,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-default.workbench.json",
+        "bytes": 721099,
+        "sha256": "b59a950b31d8a783f83054ff8154bdcc22b103900e707a6598870e902a80d4c9"
+      },
+      "runId": "4c10844e-5688-4d5f-97d4-151f7a37c3d8",
+      "createdAt": "2026-10-31T05:00:26.768Z",
+      "completion": "completed",
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "payloadSha256": "1ac9b96fa28869d95f3730c1bd197cdf1bd281d1447371abd247e984cc507c16",
+      "canonicalSamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5689541870813938,
+          "airSpeed": 63.11157256706037,
+          "contactForce": 2592.5771382243565,
+          "downforce": 787.6485874792173,
+          "drag": 1582.2876556047665,
+          "dragEnergy": 1392235.7614860956,
+          "driveEnergy": 4638037.049071201,
+          "driveForce": 2623.924476355563,
+          "energyResidual": -1.1222437024116516e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9803.18405786149,
+          "holdForce": 0,
+          "normalForce": 15081.821627479216,
+          "rollingEnergy": 233212.97763130613,
+          "rollingForce": 180.98185952975058,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.11157256706037,
+          "wheelPower": 165600,
+          "x": 1311.1197331308888
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "default30s",
+        "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+        "fullTrajectorySamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.817835930484431e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "envelope final-default-repeat.workbench.json",
+      "status": "passed",
+      "elapsedMs": 50.58249999999998,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-default-repeat.workbench.json",
+        "bytes": 721099,
+        "sha256": "9dedd9a5b5fe532abba3ae6032230be67008b7b39adf0fe8e946184d9e13aa90"
+      },
+      "runId": "598ec604-71a8-4774-8eae-4b71b98414b6",
+      "createdAt": "2026-10-31T05:01:33.791Z",
+      "completion": "completed",
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "payloadSha256": "038c9b08ad059d60055243763d1e2ca0122e428422587ce8708019fbe2abc3f2",
+      "canonicalSamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+      "pairs": 601,
+      "lastTime": 30,
+      "final": {
+        "A": {
+          "acceleration": 0.5870148371681836,
+          "airSpeed": 63.65451248711503,
+          "contactForce": 2569.201348551281,
+          "downforce": 0,
+          "drag": 1547.394124657415,
+          "dragEnergy": 1365425.5219261572,
+          "driveEnergy": 4639785.528899522,
+          "driveForce": 2601.5437638222556,
+          "energyResidual": -1.2386590242385864e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9242.767625,
+          "holdForce": 0,
+          "normalForce": 14219.6425,
+          "rollingEnergy": 225112.20520922195,
+          "rollingForce": 170.63571,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.65451248711503,
+          "wheelPower": 165600,
+          "x": 1319.256122937114
+        },
+        "B": {
+          "acceleration": 0.5689541870813938,
+          "airSpeed": 63.11157256706037,
+          "contactForce": 2592.5771382243565,
+          "downforce": 787.6485874792173,
+          "drag": 1582.2876556047665,
+          "dragEnergy": 1392235.7614860956,
+          "driveEnergy": 4638037.049071201,
+          "driveForce": 2623.924476355563,
+          "energyResidual": -1.1222437024116516e-7,
+          "gradeEnergy": 0,
+          "gradeForce": 0,
+          "gripLimit": 9803.18405786149,
+          "holdForce": 0,
+          "normalForce": 15081.821627479216,
+          "rollingEnergy": 233212.97763130613,
+          "rollingForce": 180.98185952975058,
+          "sourcePower": 180000,
+          "t": 30,
+          "v": 63.11157256706037,
+          "wheelPower": 165600,
+          "x": 1311.1197331308888
+        }
+      },
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "frozenExpected": {
+        "case": "default30s",
+        "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+        "fullTrajectorySamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+        "scope": "Exact full trajectory hash plus all final fields match expected.json"
+      },
+      "freshLocalVerdict": {
+        "status": "accepted",
+        "checks": [
+          {
+            "code": "envelope",
+            "passed": true,
+            "detail": "规范JSON与完整数据SHA-256一致"
+          },
+          {
+            "code": "identity",
+            "passed": true,
+            "detail": "当前模型/求解器、SI单位与坐标一致"
+          },
+          {
+            "code": "configuration",
+            "passed": true,
+            "detail": "配置范围与冻结配置SHA-256通过"
+          },
+          {
+            "code": "samples",
+            "passed": true,
+            "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+          },
+          {
+            "code": "completion",
+            "passed": true,
+            "detail": "求解完成；工程通过不等于科学验证"
+          }
+        ]
+      },
+      "recordedHistoricalReview": {
+        "status": "accepted",
+        "maxReferenceError": 3.817835930484431e-16,
+        "trustedForAcceptance": false
+      }
+    },
+    {
+      "name": "repeat power120 has distinct identity and identical samples",
+      "status": "passed",
+      "elapsedMs": 2.7578000000000884,
+      "runIds": [
+        "b24815af-c9bc-4369-a74f-de610d0b3515",
+        "fa942d5f-a4a2-41f8-a193-78767a906be8"
+      ],
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "envelopeHashesDiffer": true
+    },
+    {
+      "name": "preserved old default has identical numerical samples",
+      "status": "passed",
+      "elapsedMs": 2.6812999999999647,
+      "runIds": [
+        "764767ce-7460-4737-9df5-45f80ce7f39f",
+        "7ac1364a-4542-4974-9865-4fe5ff524360"
+      ],
+      "createdAt": [
+        "2026-10-31T04:44:09.559Z",
+        "2026-10-30T18:44:08.086Z"
+      ],
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      },
+      "historicalReviewNotUsed": true
+    },
+    {
+      "name": "power-only edit preserves A and cancelled prefix",
+      "status": "passed",
+      "elapsedMs": 6.8156999999999925,
+      "onlyChangedInput": "B.power 180000 -> 120000 W",
+      "unchangedATrajectory": true,
+      "cancelledPrefix": {
+        "pairs": 11,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 462,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      }
+    },
+    {
+      "name": "final candidate matches earlier numeric download final-power120.workbench.json",
+      "status": "passed",
+      "elapsedMs": 2.5611000000000104,
+      "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+      "files": [
+        "final-power120.workbench.json",
+        "power120.workbench.json"
+      ],
+      "runIds": [
+        "37d90c56-eed9-4f52-a089-0979eeccaa45",
+        "b24815af-c9bc-4369-a74f-de610d0b3515"
+      ],
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      }
+    },
+    {
+      "name": "final candidate matches earlier numeric download final-default.workbench.json",
+      "status": "passed",
+      "elapsedMs": 2.6755000000000564,
+      "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+      "files": [
+        "final-default.workbench.json",
+        "default.workbench.json"
+      ],
+      "runIds": [
+        "4c10844e-5688-4d5f-97d4-151f7a37c3d8",
+        "764767ce-7460-4737-9df5-45f80ce7f39f"
+      ],
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      }
+    },
+    {
+      "name": "final candidate matches earlier numeric download final-default-repeat.workbench.json",
+      "status": "passed",
+      "elapsedMs": 3.8315000000000055,
+      "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+      "files": [
+        "final-default-repeat.workbench.json",
+        "default.workbench.json"
+      ],
+      "runIds": [
+        "598ec604-71a8-4774-8eae-4b71b98414b6",
+        "764767ce-7460-4737-9df5-45f80ce7f39f"
+      ],
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      }
+    },
+    {
+      "name": "two final default runs have distinct runIds and identical samples",
+      "status": "passed",
+      "elapsedMs": 2.4780000000000655,
+      "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+      "files": [
+        "final-default.workbench.json",
+        "final-default-repeat.workbench.json"
+      ],
+      "runIds": [
+        "4c10844e-5688-4d5f-97d4-151f7a37c3d8",
+        "598ec604-71a8-4774-8eae-4b71b98414b6"
+      ],
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "envelopeHashesDiffer": true,
+      "comparison": {
+        "pairs": 601,
+        "fieldsPerVehicle": 21,
+        "comparedValues": 25242,
+        "differentValues": 0,
+        "exactlyEqual": true,
+        "tolerance": 0,
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0,
+        "worst": null
+      }
+    },
+    {
+      "name": "wind-default CSV complete scan and square scaling",
+      "status": "passed",
+      "elapsedMs": 2.1515000000000555,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\wind-default.csv",
+        "bytes": 6364,
+        "sha256": "df6bd3c2c14cc57131761e24cb666c8cf2fdf2ced967df3b3df1c9f8a36a6987"
+      },
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "headerLines": 3,
+      "dataRows": 82,
+      "speedStart": 0,
+      "speedEnd": 80,
+      "speedStep": 2,
+      "exactSourceComparison": {
+        "maxAbsoluteDifference": 0,
+        "maxScaledDifference": 0
+      },
+      "selectedRows": [
+        {
+          "speedMps": 0,
+          "vehicle": "A",
+          "qPa": 0,
+          "dragN": 0,
+          "downforceN": 0,
+          "cdAM2": 0.6234999999999999,
+          "massKg": 1450
+        },
+        {
+          "speedMps": 0,
+          "vehicle": "B",
+          "qPa": 0,
+          "dragN": 0,
+          "downforceN": 0,
+          "cdAM2": 0.6485767010814556,
+          "massKg": 1457.6
+        },
+        {
+          "speedMps": 30,
+          "vehicle": "A",
+          "qPa": 551.25,
+          "dragN": 343.70437499999997,
+          "downforceN": 0,
+          "cdAM2": 0.6234999999999999,
+          "massKg": 1450
+        },
+        {
+          "speedMps": 30,
+          "vehicle": "B",
+          "qPa": 551.25,
+          "dragN": 357.5279064711524,
+          "downforceN": 177.97418157115817,
+          "cdAM2": 0.6485767010814556,
+          "massKg": 1457.6
+        },
+        {
+          "speedMps": 60,
+          "vehicle": "A",
+          "qPa": 2205,
+          "dragN": 1374.8174999999999,
+          "downforceN": 0,
+          "cdAM2": 0.6234999999999999,
+          "massKg": 1450
+        },
+        {
+          "speedMps": 60,
+          "vehicle": "B",
+          "qPa": 2205,
+          "dragN": 1430.1116258846096,
+          "downforceN": 711.8967262846327,
+          "cdAM2": 0.6485767010814556,
+          "massKg": 1457.6
+        }
+      ],
+      "scaling": {
+        "A": {
+          "q60over30": 4,
+          "drag60over30": 4,
+          "downforce60over30": null,
+          "cdAConstant": true,
+          "massConstant": true
+        },
+        "B": {
+          "q60over30": 4,
+          "drag60over30": 4,
+          "downforce60over30": 4,
+          "cdAConstant": true,
+          "massConstant": true
+        }
+      },
+      "zeroADownforceRatio": "undefined; all A downforce values are zero",
+      "notCFD": true
+    },
+    {
+      "name": "final wind CSV equals earlier audited scan byte for byte",
+      "status": "passed",
+      "elapsedMs": 1.431600000000003,
+      "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-wind-default.csv",
+        "bytes": 6364,
+        "sha256": "df6bd3c2c14cc57131761e24cb666c8cf2fdf2ced967df3b3df1c9f8a36a6987"
+      },
+      "earlierFile": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\wind-default.csv",
+        "sha256": "df6bd3c2c14cc57131761e24cb666c8cf2fdf2ced967df3b3df1c9f8a36a6987"
+      },
+      "byteIdentical": true,
+      "dataRows": 82,
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "numericAndScalingCheck": "wind-default CSV complete scan and square scaling"
+    },
+    {
+      "name": "final samples CSV metadata and every exported numeric cell",
+      "status": "passed",
+      "elapsedMs": 19.517799999999966,
+      "file": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\final-samples.csv",
+        "bytes": 462626,
+        "sha256": "c04a0f851b97db12d5cee94ee32d0f01dfa15ea30c9489f33590625391efb3fb"
+      },
+      "runId": "7ff78d38-f319-49a7-a483-8ebb1ed3bb27",
+      "configHash": "a0a8e7f94e2c317cb52d70f3fc3d9d77bc988aaf415bf6a056ef35e967fb517c",
+      "headerLines": 2,
+      "dataRows": 1202,
+      "comparedValues": 25242,
+      "exactSerializerBytes": true,
+      "differentRoundedValues": 6760,
+      "maxAbsoluteDifference": 4.656612873077393e-10,
+      "maxScaledDifference": 5.245579342653794e-16,
+      "rounding": "CSV preserves exactly toPrecision(16) strings; numerical comparisons allow 1e-14 relative to max(1,abs(reference))."
+    },
+    {
+      "name": "final UI diff leaves numerical source unchanged",
+      "status": "passed",
+      "elapsedMs": 491.88560000000007,
+      "implementationBase": "eab609c66febc86e5ef63a4740dfd2785823e5e7",
+      "finalSourceCandidate": "4c1a971fb8a82b4baf4fe18b08541ff362661b9a",
+      "currentWorkbenchMatchesFinalCommit": true,
+      "changedFiles": [
+        "workbench/src/main.ts",
+        "workbench/style.css"
+      ],
+      "numstat": [
+        "2\t2\tworkbench/src/main.ts",
+        "1\t1\tworkbench/style.css"
+      ],
+      "coreSourceHashesUnchanged": true,
+      "uiDiffSha256": "2c6ff247d11fead7c1f6ce7d49ad863147a111a8240706f99e2fe860ea3a9eee",
+      "sourceReview": {
+        "selectionPhase": "main.ts:131 synchronizes phase to selected record, using the existing ingest mapping",
+        "modePlayback": "main.ts:192 stops recorded playback before mode changes; does not pause the solver Worker",
+        "mobileLayout": "style.css max-width:760px shows telemetry and lays out two metric columns",
+        "numericOrChartCalculationChanges": false,
+        "existingWordingIssue": "A completed record quarantined because Python is unavailable is described as a partial record when reselected; it remains quarantined, not accepted."
+      }
+    },
+    {
+      "name": "all audited input files remained unchanged during audit",
+      "status": "passed",
+      "elapsedMs": 12.58420000000001,
+      "files": 13
+    }
+  ]
+}

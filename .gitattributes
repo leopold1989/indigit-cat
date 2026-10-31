@@ -15,6 +15,10 @@ car-data/chrono/*.json -text
 docs/evidence/data-checks/**/*.json -text
 # Keep REQ-059 captured command logs byte-exact against artifact-manifest.json.
 docs/evidence/data-checks/three-workbench-20261030/final-qa/*.txt -text -whitespace
+# Preserve GUI audit script/dispatch bytes referenced by the artifact manifest.
+docs/evidence/data-checks/three-workbench-20261030/gui-20261031/verify-downloads.mjs -text
+docs/evidence/data-checks/three-workbench-20261030/gui-20261031/DISPATCH.md -text
+docs/evidence/data-checks/three-workbench-20261030/gui-20261031/* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 # Preserve genuine model identity fixture bytes for SHA-256 and replay.
 tests/data/model-identity/c939731/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

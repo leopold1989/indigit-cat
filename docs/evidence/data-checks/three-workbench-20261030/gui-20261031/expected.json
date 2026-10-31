@@ -1,0 +1,822 @@
+{
+  "schema": "gui-numerical-expectations-1",
+  "generatedAt": "2026-10-31T04:24:20.305Z",
+  "scope": "Source-only numerical oracle and synthetic import-rejection fixture. No browser interaction, service restart, network validation, CFD, repository edits or full regression suite in this task.",
+  "scientificStatus": "unvalidated",
+  "independence": "Independently coded Python standard-library equations compared with current TypeScript source over both 601-pair trajectories; same model family review is not cross-family independent review or scientific validation.",
+  "repository": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "head": "eab609c66febc86e5ef63a4740dfd2785823e5e7",
+    "implementationCommit": "a34b162c6c1886fad4f5b2b6fa324888bb63dbf0",
+    "gitStatusShort": "",
+    "sourceSha256": {
+      "src/model.ts": "01d8a4331b2342e61e96c61274ce9b4cf4410f211ae4655e059dc75bf3c2b45b",
+      "src/main.ts": "d0b3cc757b61789e465dcb2dfaad80011767fc517d57432fc665b0dd6c015f57",
+      "src/records.ts": "c2bddbf918ca3ec866a1760dd5cf08ef11ecc21a47197a3ff0b6ee0335948f4e",
+      "src/solver-worker.ts": "fc13f57f5c2768c2ef859cf886548beb954ccc075e08f37372d31504af9bc0bb",
+      "reference.py": "3785b1d615cbfd603154f0dcf634af6f7f16767abcb6df1f380eca3276983051"
+    }
+  },
+  "runtimes": {
+    "node": "v24.20.0",
+    "nodeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+    "pythonExecutable": "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+    "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]"
+  },
+  "hashMeaning": {
+    "configHash": "SHA-256 of records.canonical(config); stable across runId/date changes.",
+    "canonicalSamplesSha256": "SHA-256 of records.canonical(samples), deterministic source output for exactly the recorded inputs/runtime.",
+    "envelopeSha256": "Actual GUI envelope SHA-256 cannot be predicted because runId and createdAt are chosen per GUI run."
+  },
+  "cases": {
+    "default30s": {
+      "input": {
+        "duration": 30,
+        "dt": 0.01,
+        "sampleDt": 0.05,
+        "initialSpeed": 0,
+        "density": 1.225,
+        "headwind": 0,
+        "grade": 0,
+        "A": {
+          "mass": 1450,
+          "wheelInertia": 6,
+          "wheelRadius": 0.33,
+          "torque": 320,
+          "power": 180000,
+          "ratio": 9,
+          "efficiency": 0.92,
+          "friction": 0.65,
+          "rolling": 0.012,
+          "cd": 0.29,
+          "frontalArea": 2.15,
+          "rear": {
+            "enabled": false,
+            "area": 0.42,
+            "span": 1.6,
+            "angleDeg": 8
+          },
+          "side": {
+            "enabled": false,
+            "area": 0.1,
+            "span": 0.45,
+            "angleDeg": 6
+          }
+        },
+        "B": {
+          "mass": 1450,
+          "wheelInertia": 6,
+          "wheelRadius": 0.33,
+          "torque": 320,
+          "power": 180000,
+          "ratio": 9,
+          "efficiency": 0.92,
+          "friction": 0.65,
+          "rolling": 0.012,
+          "cd": 0.29,
+          "frontalArea": 2.15,
+          "rear": {
+            "enabled": true,
+            "area": 0.42,
+            "span": 1.6,
+            "angleDeg": 8
+          },
+          "side": {
+            "enabled": true,
+            "area": 0.1,
+            "span": 0.45,
+            "angleDeg": 6
+          }
+        }
+      },
+      "configHash": "dd3094b5dc8cf0d1ec5aa68b8615ebf0e112ae098169b81ac4dfc63cc16ee678",
+      "canonicalConfig": "{\"A\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":180000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":false,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":false,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"B\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":180000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":true,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":true,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"density\":1.225,\"dt\":0.01,\"duration\":30,\"grade\":0,\"headwind\":0,\"initialSpeed\":0,\"sampleDt\":0.05}",
+      "samplePairs": 601,
+      "sampleRows": 1202,
+      "canonicalSamplesSha256": "5d73d0279caafa0b173aa06b846ad6dba94979a0748bfc8e4eb4abf507924164",
+      "sourceFinal": {
+        "A": {
+          "x": 1319.256122937114,
+          "v": 63.65451248711503,
+          "driveEnergy": 4639785.528899522,
+          "dragEnergy": 1365425.5219261572,
+          "rollingEnergy": 225112.20520922195,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5870148371681836,
+          "driveForce": 2601.5437638222556,
+          "contactForce": 2569.201348551281,
+          "drag": 1547.394124657415,
+          "downforce": 0,
+          "rollingForce": 170.63571,
+          "gradeForce": 0,
+          "normalForce": 14219.6425,
+          "gripLimit": 9242.767625,
+          "wheelPower": 165600,
+          "sourcePower": 180000,
+          "energyResidual": -1.2386590242385864e-7,
+          "holdForce": 0,
+          "airSpeed": 63.65451248711503
+        },
+        "B": {
+          "x": 1311.1197331308888,
+          "v": 63.11157256706037,
+          "driveEnergy": 4638037.049071201,
+          "dragEnergy": 1392235.7614860956,
+          "rollingEnergy": 233212.97763130613,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5689541870813938,
+          "driveForce": 2623.924476355563,
+          "contactForce": 2592.5771382243565,
+          "drag": 1582.2876556047665,
+          "downforce": 787.6485874792173,
+          "rollingForce": 180.98185952975058,
+          "gradeForce": 0,
+          "normalForce": 15081.821627479216,
+          "gripLimit": 9803.18405786149,
+          "wheelPower": 165600,
+          "sourcePower": 180000,
+          "energyResidual": -1.1222437024116516e-7,
+          "holdForce": 0,
+          "airSpeed": 63.11157256706037
+        }
+      },
+      "independentPythonFinal": {
+        "A": {
+          "x": 1319.256122937114,
+          "v": 63.65451248711503,
+          "driveEnergy": 4639785.528899522,
+          "dragEnergy": 1365425.5219261572,
+          "rollingEnergy": 225112.20520922195,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5870148371681836,
+          "driveForce": 2601.5437638222556,
+          "contactForce": 2569.201348551281,
+          "drag": 1547.394124657415,
+          "downforce": 0,
+          "rollingForce": 170.63571,
+          "gradeForce": 0,
+          "normalForce": 14219.6425,
+          "gripLimit": 9242.767625,
+          "wheelPower": 165600,
+          "sourcePower": 180000,
+          "energyResidual": -1.2386590242385864e-7,
+          "holdForce": 0,
+          "airSpeed": 63.65451248711503
+        },
+        "B": {
+          "x": 1311.1197331308888,
+          "v": 63.11157256706037,
+          "driveEnergy": 4638037.049071201,
+          "dragEnergy": 1392235.7614860956,
+          "rollingEnergy": 233212.97763130613,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5689541870813938,
+          "driveForce": 2623.924476355563,
+          "contactForce": 2592.5771382243565,
+          "drag": 1582.2876556047665,
+          "downforce": 787.6485874792173,
+          "rollingForce": 180.98185952975058,
+          "gradeForce": 0,
+          "normalForce": 15081.821627479216,
+          "gripLimit": 9803.18405786149,
+          "wheelPower": 165600,
+          "sourcePower": 180000,
+          "energyResidual": -1.1222437024116516e-7,
+          "holdForce": 0,
+          "airSpeed": 63.11157256706037
+        }
+      },
+      "deltaBMinusA": {
+        "speedMps": -0.542939920054657,
+        "speedKmh": -1.954583712196765,
+        "positionM": -8.136389806225225
+      },
+      "guiExpected": {
+        "speedMps": {
+          "A": "63.65",
+          "B": "63.11"
+        },
+        "positionM": {
+          "A": "1319.26",
+          "B": "1311.12"
+        },
+        "deltaText": "Δv -0.5429 m/s · Δx -8.1364 m",
+        "progress": "30.00 / 30 s · 601 对样本"
+      },
+      "comparison": {
+        "tolerance": 1e-12,
+        "maxScaledDifference": 0,
+        "worst": null,
+        "maxAbsoluteSpeedDifferenceMps": 0,
+        "maxAbsolutePositionDifferenceM": 0
+      }
+    },
+    "Bpower120000W30s": {
+      "input": {
+        "duration": 30,
+        "dt": 0.01,
+        "sampleDt": 0.05,
+        "initialSpeed": 0,
+        "density": 1.225,
+        "headwind": 0,
+        "grade": 0,
+        "A": {
+          "mass": 1450,
+          "wheelInertia": 6,
+          "wheelRadius": 0.33,
+          "torque": 320,
+          "power": 180000,
+          "ratio": 9,
+          "efficiency": 0.92,
+          "friction": 0.65,
+          "rolling": 0.012,
+          "cd": 0.29,
+          "frontalArea": 2.15,
+          "rear": {
+            "enabled": false,
+            "area": 0.42,
+            "span": 1.6,
+            "angleDeg": 8
+          },
+          "side": {
+            "enabled": false,
+            "area": 0.1,
+            "span": 0.45,
+            "angleDeg": 6
+          }
+        },
+        "B": {
+          "mass": 1450,
+          "wheelInertia": 6,
+          "wheelRadius": 0.33,
+          "torque": 320,
+          "power": 120000,
+          "ratio": 9,
+          "efficiency": 0.92,
+          "friction": 0.65,
+          "rolling": 0.012,
+          "cd": 0.29,
+          "frontalArea": 2.15,
+          "rear": {
+            "enabled": true,
+            "area": 0.42,
+            "span": 1.6,
+            "angleDeg": 8
+          },
+          "side": {
+            "enabled": true,
+            "area": 0.1,
+            "span": 0.45,
+            "angleDeg": 6
+          }
+        }
+      },
+      "configHash": "13f5cd6071c2102e43684390d76b0f986b99dc3aa0cb451b5d227c9261edd23b",
+      "canonicalConfig": "{\"A\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":180000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":false,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":false,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"B\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":120000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":true,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":true,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"density\":1.225,\"dt\":0.01,\"duration\":30,\"grade\":0,\"headwind\":0,\"initialSpeed\":0,\"sampleDt\":0.05}",
+      "samplePairs": 601,
+      "sampleRows": 1202,
+      "canonicalSamplesSha256": "26d87baca058596e267b75f54c25422737c4502829f73474c904b8a8b6cce990",
+      "sourceFinal": {
+        "A": {
+          "x": 1319.256122937114,
+          "v": 63.65451248711503,
+          "driveEnergy": 4639785.528899522,
+          "dragEnergy": 1365425.5219261572,
+          "rollingEnergy": 225112.20520922195,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5870148371681836,
+          "driveForce": 2601.5437638222556,
+          "contactForce": 2569.201348551281,
+          "drag": 1547.394124657415,
+          "downforce": 0,
+          "rollingForce": 170.63571,
+          "gradeForce": 0,
+          "normalForce": 14219.6425,
+          "gripLimit": 9242.767625,
+          "wheelPower": 165600,
+          "sourcePower": 180000,
+          "energyResidual": -1.2386590242385864e-7,
+          "holdForce": 0,
+          "airSpeed": 63.65451248711503
+        },
+        "B": {
+          "x": 1113.8634116938183,
+          "v": 53.163208440709184,
+          "driveEnergy": 3165646.32206244,
+          "dragEnergy": 831928.5644202442,
+          "rollingEnergy": 196030.5950291386,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5127398677678038,
+          "driveForce": 2076.624102232745,
+          "contactForce": 2048.3739717772187,
+          "drag": 1122.7674215464835,
+          "downforce": 558.9035410320284,
+          "rollingForce": 178.23691897238433,
+          "gradeForce": 0,
+          "normalForce": 14853.076581032026,
+          "gripLimit": 9654.499777670817,
+          "wheelPower": 110400,
+          "sourcePower": 120000,
+          "energyResidual": -3.869645297527313e-7,
+          "holdForce": 0,
+          "airSpeed": 53.163208440709184
+        }
+      },
+      "independentPythonFinal": {
+        "A": {
+          "x": 1319.256122937114,
+          "v": 63.65451248711503,
+          "driveEnergy": 4639785.528899522,
+          "dragEnergy": 1365425.5219261572,
+          "rollingEnergy": 225112.20520922195,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5870148371681836,
+          "driveForce": 2601.5437638222556,
+          "contactForce": 2569.201348551281,
+          "drag": 1547.394124657415,
+          "downforce": 0,
+          "rollingForce": 170.63571,
+          "gradeForce": 0,
+          "normalForce": 14219.6425,
+          "gripLimit": 9242.767625,
+          "wheelPower": 165600,
+          "sourcePower": 180000,
+          "energyResidual": -1.2386590242385864e-7,
+          "holdForce": 0,
+          "airSpeed": 63.65451248711503
+        },
+        "B": {
+          "x": 1113.8634116938183,
+          "v": 53.163208440709184,
+          "driveEnergy": 3165646.32206244,
+          "dragEnergy": 831928.5644202442,
+          "rollingEnergy": 196030.5950291386,
+          "gradeEnergy": 0,
+          "t": 30,
+          "acceleration": 0.5127398677678038,
+          "driveForce": 2076.624102232745,
+          "contactForce": 2048.3739717772187,
+          "drag": 1122.7674215464835,
+          "downforce": 558.9035410320284,
+          "rollingForce": 178.23691897238433,
+          "gradeForce": 0,
+          "normalForce": 14853.076581032026,
+          "gripLimit": 9654.499777670817,
+          "wheelPower": 110400,
+          "sourcePower": 120000,
+          "energyResidual": -3.869645297527313e-7,
+          "holdForce": 0,
+          "airSpeed": 53.163208440709184
+        }
+      },
+      "deltaBMinusA": {
+        "speedMps": -10.491304046405844,
+        "speedKmh": -37.76869456706104,
+        "positionM": -205.3927112432957
+      },
+      "guiExpected": {
+        "speedMps": {
+          "A": "63.65",
+          "B": "53.16"
+        },
+        "positionM": {
+          "A": "1319.26",
+          "B": "1113.86"
+        },
+        "deltaText": "Δv -10.4913 m/s · Δx -205.3927 m",
+        "progress": "30.00 / 30 s · 601 对样本"
+      },
+      "comparison": {
+        "tolerance": 1e-12,
+        "maxScaledDifference": 0,
+        "worst": null,
+        "maxAbsoluteSpeedDifferenceMps": 0,
+        "maxAbsolutePositionDifferenceM": 0
+      }
+    }
+  },
+  "windTunnel": [
+    {
+      "windSpeedMps": 0,
+      "headwindOverrideMps": 0,
+      "densityKgM3": 1.225,
+      "qPa": 0,
+      "A": {
+        "drag": 0,
+        "downforce": 0,
+        "airSpeed": 0,
+        "cdA": 0.6234999999999999
+      },
+      "B": {
+        "drag": 0,
+        "downforce": 0,
+        "airSpeed": 0,
+        "cdA": 0.6485767010814556
+      },
+      "guiExpected": {
+        "dragN": {
+          "A": "0.0",
+          "B": "0.0"
+        },
+        "downforceN": {
+          "A": "0.0",
+          "B": "0.0"
+        },
+        "dynamicPressurePa": "0.0",
+        "cdAM2": {
+          "A": "0.6235",
+          "B": "0.6486"
+        },
+        "totalMassKg": {
+          "A": "1450.0",
+          "B": "1457.6"
+        }
+      }
+    },
+    {
+      "windSpeedMps": 30,
+      "headwindOverrideMps": 0,
+      "densityKgM3": 1.225,
+      "qPa": 551.25,
+      "A": {
+        "drag": 343.70437499999997,
+        "downforce": 0,
+        "airSpeed": 30,
+        "cdA": 0.6234999999999999
+      },
+      "B": {
+        "drag": 357.5279064711524,
+        "downforce": 177.97418157115817,
+        "airSpeed": 30,
+        "cdA": 0.6485767010814556
+      },
+      "guiExpected": {
+        "dragN": {
+          "A": "343.7",
+          "B": "357.5"
+        },
+        "downforceN": {
+          "A": "0.0",
+          "B": "178.0"
+        },
+        "dynamicPressurePa": "551.3",
+        "cdAM2": {
+          "A": "0.6235",
+          "B": "0.6486"
+        },
+        "totalMassKg": {
+          "A": "1450.0",
+          "B": "1457.6"
+        }
+      }
+    },
+    {
+      "windSpeedMps": 60,
+      "headwindOverrideMps": 0,
+      "densityKgM3": 1.225,
+      "qPa": 2205,
+      "A": {
+        "drag": 1374.8174999999999,
+        "downforce": 0,
+        "airSpeed": 60,
+        "cdA": 0.6234999999999999
+      },
+      "B": {
+        "drag": 1430.1116258846096,
+        "downforce": 711.8967262846327,
+        "airSpeed": 60,
+        "cdA": 0.6485767010814556
+      },
+      "guiExpected": {
+        "dragN": {
+          "A": "1374.8",
+          "B": "1430.1"
+        },
+        "downforceN": {
+          "A": "0.0",
+          "B": "711.9"
+        },
+        "dynamicPressurePa": "2205.0",
+        "cdAM2": {
+          "A": "0.6235",
+          "B": "0.6486"
+        },
+        "totalMassKg": {
+          "A": "1450.0",
+          "B": "1457.6"
+        }
+      }
+    }
+  ],
+  "windScaling": {
+    "q60over30": 4,
+    "drag60over30": {
+      "A": 4,
+      "B": 4
+    },
+    "downforce60over30": {
+      "A": null,
+      "B": 4
+    },
+    "notes": "A downforce is zero at all speeds so its ratio is undefined; no divide-by-zero ratio is asserted. B power-only change does not affect aeroForces or mass. Tunnel headwind is overridden to zero independently of solver configuration."
+  },
+  "fixture": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\qa-evidence\\gui-20261031\\invalid-envelope.json",
+    "runId": "gui-invalid-20261031",
+    "kind": "synthetic_bad_hash_fixture_not_browser_measurement",
+    "creation": "Generated valid complete default 30s payload from source simulation, confirmed local inspectEnvelope accepted its true hash, then changed exactly the first hexadecimal digest digit.",
+    "payloadCreatedAt": "2026-10-31T04:24:20.046Z",
+    "samplePairs": 601,
+    "truePayloadSha256": "df4135ecb15786a1cf4c1151b30332410b5bea97e2c24a95ae9cee1e49ae494a",
+    "intentionallyWrongSha256": "0f4135ecb15786a1cf4c1151b30332410b5bea97e2c24a95ae9cee1e49ae494a",
+    "fileSha256": "9b9b83a80462a16e2d8d971f5931089d7172df7354b41a2bc23e1e00556e96d3",
+    "bytes": 719200,
+    "localPositiveControl": {
+      "status": "accepted",
+      "checks": [
+        {
+          "code": "envelope",
+          "passed": true,
+          "detail": "规范JSON与完整数据SHA-256一致"
+        },
+        {
+          "code": "identity",
+          "passed": true,
+          "detail": "当前模型/求解器、SI单位与坐标一致"
+        },
+        {
+          "code": "configuration",
+          "passed": true,
+          "detail": "配置范围与冻结配置SHA-256通过"
+        },
+        {
+          "code": "samples",
+          "passed": true,
+          "detail": "601对完整样本，时间/有限值/力功率/能量通过；最大归一残差 1.91e-13"
+        },
+        {
+          "code": "completion",
+          "passed": true,
+          "detail": "求解完成；工程通过不等于科学验证"
+        }
+      ]
+    },
+    "localExpectedRejection": {
+      "status": "rejected",
+      "checks": [
+        {
+          "code": "envelope",
+          "passed": false,
+          "detail": "SHA-256不一致，数据已损坏或被修改"
+        }
+      ]
+    },
+    "expectedGui": {
+      "poolVerdict": "已拒绝",
+      "phase": "失败",
+      "detail": "SHA-256不一致，数据已损坏或被修改",
+      "payloadUsable": false,
+      "csvExportEnabled": false,
+      "jsonExportEnabled": true
+    },
+    "actualGuiImport": "NOT_RUN by this task; root agent owns real file-picker acceptance evidence."
+  },
+  "execution": {
+    "entrypoint": "PowerShell single-quoted here-string piped to node --input-type=module from repository/workbench; Python child is a bounded -B -c calculation fed exact config JSON on stdin.",
+    "nodeScript": "const {readFile, writeFile, mkdir} = await import('node:fs/promises');\nconst {spawnSync} = await import('node:child_process');\nconst {createHash} = await import('node:crypto');\nconst {resolve} = await import('node:path');\nconst {defaultConfig,simulate,aeroForces,vehicleMass,MODEL,SOLVER} = await import('./src/model.ts');\nconst {canonical,hash,makeEnvelope,getPayload,inspectEnvelope} = await import('./src/records.ts');\nconst assert = (await import('node:assert/strict')).default;\nconst pythonSource = \"import json, math, hashlib, sys\\nrequest=json.load(sys.stdin)\\nG=9.80665\\nstate_keys=(\\\"x\\\",\\\"v\\\",\\\"driveEnergy\\\",\\\"dragEnergy\\\",\\\"rollingEnergy\\\",\\\"gradeEnergy\\\")\\ndef mass(p):\\n    return p[\\\"mass\\\"]+(p[\\\"rear\\\"][\\\"area\\\"]*5+1.5 if p[\\\"rear\\\"][\\\"enabled\\\"] else 0)+(2*(p[\\\"side\\\"][\\\"area\\\"]*5+1.5) if p[\\\"side\\\"][\\\"enabled\\\"] else 0)\\ndef aero(c,p,speed):\\n    relative=speed+c[\\\"headwind\\\"]\\n    q=0.5*c[\\\"density\\\"]*relative*relative\\n    cd_a=p[\\\"cd\\\"]*p[\\\"frontalArea\\\"]\\n    cl_a=0.0\\n    for wing,count in ((p[\\\"rear\\\"],1),(p[\\\"side\\\"],2)):\\n        if wing[\\\"enabled\\\"]:\\n            ar=wing[\\\"span\\\"]*wing[\\\"span\\\"]/wing[\\\"area\\\"]\\n            cl=2*math.pi*(wing[\\\"angleDeg\\\"]*math.pi/180)/(1+2/(0.82*ar))\\n            cd=0.018+cl*cl/(math.pi*0.82*ar)\\n            cd_a+=count*wing[\\\"area\\\"]*cd\\n            cl_a+=count*wing[\\\"area\\\"]*cl\\n    return dict(drag=q*cd_a,downforce=q*cl_a,airSpeed=relative,cdA=cd_a)\\ndef evaluate(c,p,s,t):\\n    m=mass(p)\\n    inertia=p[\\\"wheelInertia\\\"]/(p[\\\"wheelRadius\\\"]*p[\\\"wheelRadius\\\"])\\n    effective=m+inertia\\n    v=max(0,s[1])\\n    forces=aero(c,p,v)\\n    theta=math.atan(c[\\\"grade\\\"])\\n    normal=m*G*math.cos(theta)+forces[\\\"downforce\\\"]\\n    rolling=p[\\\"rolling\\\"]*normal\\n    grade=m*G*math.sin(theta)\\n    resistance=forces[\\\"drag\\\"]+rolling+grade\\n    torque=p[\\\"torque\\\"]*p[\\\"ratio\\\"]*p[\\\"efficiency\\\"]/p[\\\"wheelRadius\\\"]\\n    drive=0 if p[\\\"power\\\"]==0 else min(torque,p[\\\"power\\\"]*p[\\\"efficiency\\\"]/v if v>1e-10 else torque)\\n    limit=p[\\\"friction\\\"]*normal\\n    acceleration=(drive-resistance)/effective\\n    contact=drive-inertia*acceleration\\n    if contact>limit:\\n        acceleration=(limit-resistance)/m\\n        drive=limit+inertia*acceleration\\n        contact=limit\\n    hold=0\\n    if v<=1e-10 and acceleration<0:\\n        hold=resistance-drive\\n        acceleration=0\\n        contact=resistance\\n    power=drive*v\\n    sample=dict(zip(state_keys,s))\\n    sample.update(v=v,t=t,acceleration=acceleration,driveForce=drive,contactForce=contact,drag=forces[\\\"drag\\\"],downforce=forces[\\\"downforce\\\"],rollingForce=rolling,gradeForce=grade,normalForce=normal,gripLimit=limit,wheelPower=power,sourcePower=power/p[\\\"efficiency\\\"],energyResidual=s[2]-s[3]-s[4]-s[5]-0.5*effective*(v*v-c[\\\"initialSpeed\\\"]*c[\\\"initialSpeed\\\"]),holdForce=hold,airSpeed=forces[\\\"airSpeed\\\"])\\n    return sample\\ndef derivative(c,p,s):\\n    f=evaluate(c,p,s,0)\\n    return (f[\\\"v\\\"],f[\\\"acceleration\\\"],f[\\\"wheelPower\\\"],f[\\\"drag\\\"]*f[\\\"v\\\"],f[\\\"rollingForce\\\"]*f[\\\"v\\\"],f[\\\"gradeForce\\\"]*f[\\\"v\\\"])\\ndef advance(c,p,s):\\n    h=c[\\\"dt\\\"]\\n    a=derivative(c,p,s)\\n    b=derivative(c,p,[v+h*k/2 for v,k in zip(s,a)])\\n    d=derivative(c,p,[v+h*k/2 for v,k in zip(s,b)])\\n    e=derivative(c,p,[v+h*k for v,k in zip(s,d)])\\n    return [v+h*(aa+2*bb+2*dd+ee)/6 for v,aa,bb,dd,ee in zip(s,a,b,d,e)]\\ndef solve(c):\\n    states={name:[0,c[\\\"initialSpeed\\\"],0,0,0,0] for name in (\\\"A\\\",\\\"B\\\")}\\n    out=[]\\n    n=round(c[\\\"duration\\\"]/c[\\\"sampleDt\\\"])\\n    sub=round(c[\\\"sampleDt\\\"]/c[\\\"dt\\\"])\\n    for i in range(n+1):\\n        out.append({name:evaluate(c,c[name],states[name],i*c[\\\"sampleDt\\\"]) for name in (\\\"A\\\",\\\"B\\\")})\\n        if i<n:\\n            for k in range(sub):\\n                for name in (\\\"A\\\",\\\"B\\\"):\\n                    states[name]=advance(c,c[name],states[name])\\n    return out\\ncases={}\\nfor name,entry in request[\\\"cases\\\"].items():\\n    c=entry[\\\"config\\\"]\\n    cases[name]={\\\"samples\\\":solve(c),\\\"configHash\\\":hashlib.sha256(entry[\\\"canonicalConfig\\\"].encode(\\\"utf-8\\\")).hexdigest()}\\nc=request[\\\"cases\\\"][\\\"default30s\\\"][\\\"config\\\"].copy()\\nc[\\\"headwind\\\"]=0\\nwind=[dict(windSpeed=speed,q=0.5*c[\\\"density\\\"]*speed*speed,A=aero(c,c[\\\"A\\\"],speed),B=aero(c,c[\\\"B\\\"],speed)) for speed in (0,30,60)]\\nprint(json.dumps({\\\"pythonVersion\\\":sys.version,\\\"cases\\\":cases,\\\"windTunnel\\\":wind},separators=(\\\",\\\",\\\":\\\"),allow_nan=False))\\n\";\nconst baseVehicle={mass:1450,wheelInertia:6,wheelRadius:.33,torque:320,power:180000,ratio:9,efficiency:.92,friction:.65,rolling:.012,cd:.29,frontalArea:2.15,rear:{enabled:false,area:.42,span:1.6,angleDeg:8},side:{enabled:false,area:.1,span:.45,angleDeg:6}};\nconst baseline={duration:30,dt:.01,sampleDt:.05,initialSpeed:0,density:1.225,headwind:0,grade:0,A:structuredClone(baseVehicle),B:structuredClone(baseVehicle)};\nbaseline.B.rear.enabled=true;baseline.B.side.enabled=true;\nassert.equal(canonical(baseline),canonical(defaultConfig()));\nconst changed=structuredClone(baseline);changed.B.power=120000;\nconst inputs={default30s:baseline,Bpower120000W30s:changed};\nconst cases=Object.fromEntries(Object.entries(inputs).map(([name,config])=>[name,{config,canonicalConfig:canonical(config)}]));\nconst pythonExe='C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';\nconst py=spawnSync(pythonExe,['-B','-c',pythonSource],{input:JSON.stringify({cases}),encoding:'utf8',maxBuffer:20*1024*1024});\nassert.equal(py.status,0,py.stderr);\nconst independent=JSON.parse(py.stdout);\nconst resultCases={};\nconst storedSamples={};\nfor(const [name,config] of Object.entries(inputs)){\n  const samples=simulate(config);storedSamples[name]=samples;\n  const reference=independent.cases[name],last=samples.at(-1),pyLast=reference.samples.at(-1);\n  assert.equal(samples.length,601);assert.equal(reference.samples.length,samples.length);\n  let maxScaledDifference=0,worst=null,maxAbsSpeed=0,maxAbsPosition=0;\n  for(let i=0;i<samples.length;i++)for(const id of ['A','B'])for(const key of Object.keys(samples[i][id])){\n    const a=samples[i][id][key],b=reference.samples[i][id][key],difference=Math.abs(a-b);\n    const scale=key==='energyResidual'?Math.max(1,...['driveEnergy','dragEnergy','rollingEnergy','gradeEnergy'].map(k=>Math.abs(reference.samples[i][id][k]))):Math.max(1,Math.abs(b));\n    const scaled=difference/scale;\n    if(scaled>maxScaledDifference){maxScaledDifference=scaled;worst={sample:i,vehicle:id,field:key,node:a,python:b,absoluteDifference:difference,scale};}\n    if(key==='v')maxAbsSpeed=Math.max(maxAbsSpeed,difference);\n    if(key==='x')maxAbsPosition=Math.max(maxAbsPosition,difference);\n    assert.ok(scaled<1e-12,name+' '+i+'/'+id+'/'+key);\n  }\n  const configHash=await hash(canonical(config));assert.equal(configHash,reference.configHash);\n  resultCases[name]={input:config,configHash,canonicalConfig:canonical(config),samplePairs:samples.length,sampleRows:samples.length*2,canonicalSamplesSha256:await hash(canonical(samples)),sourceFinal:last,independentPythonFinal:pyLast,deltaBMinusA:{speedMps:last.B.v-last.A.v,speedKmh:(last.B.v-last.A.v)*3.6,positionM:last.B.x-last.A.x},guiExpected:{speedMps:{A:last.A.v.toFixed(2),B:last.B.v.toFixed(2)},positionM:{A:last.A.x.toFixed(2),B:last.B.x.toFixed(2)},deltaText:'Δv '+(last.B.v-last.A.v).toFixed(4)+' m/s · Δx '+(last.B.x-last.A.x).toFixed(4)+' m',progress:'30.00 / 30 s · 601 对样本'},comparison:{tolerance:1e-12,maxScaledDifference,worst,maxAbsoluteSpeedDifferenceMps:maxAbsSpeed,maxAbsolutePositionDifferenceM:maxAbsPosition}};\n}\nassert.deepEqual(storedSamples.default30s.map(s=>s.A),storedSamples.Bpower120000W30s.map(s=>s.A));\nconst windTunnel=[];\nfor(const speed of [0,30,60]){\n  const config=structuredClone(baseline);config.headwind=0;\n  const q=.5*config.density*speed*speed;\n  const A=aeroForces(config,config.A,speed),B=aeroForces(config,config.B,speed);\n  const pyRow=independent.windTunnel.find(w=>w.windSpeed===speed);\n  for(const id of ['A','B'])for(const key of ['drag','downforce','airSpeed','cdA'])assert.ok(Math.abs(({A,B})[id][key]-pyRow[id][key])<1e-10);\n  windTunnel.push({windSpeedMps:speed,headwindOverrideMps:0,densityKgM3:config.density,qPa:q,A,B,guiExpected:{dragN:{A:A.drag.toFixed(1),B:B.drag.toFixed(1)},downforceN:{A:A.downforce.toFixed(1),B:B.downforce.toFixed(1)},dynamicPressurePa:q.toFixed(1),cdAM2:{A:A.cdA.toFixed(4),B:B.cdA.toFixed(4)},totalMassKg:{A:vehicleMass(config.A).toFixed(1),B:vehicleMass(config.B).toFixed(1)}}});\n}\nconst zero=windTunnel[0],low=windTunnel[1],high=windTunnel[2];\nassert.equal(zero.qPa,0);for(const id of ['A','B']){assert.equal(zero[id].drag,0);assert.equal(zero[id].downforce,0);assert.equal(high[id].drag/low[id].drag,4);assert.equal(high[id].cdA,low[id].cdA);}\nassert.equal(high.B.downforce/low.B.downforce,4);assert.equal(high.qPa/low.qPa,4);\nconst valid=await makeEnvelope(baseline,storedSamples.default30s,'gui-invalid-20261031','completed');\nconst control=await inspectEnvelope(valid);assert.equal(control.verdict.status,'accepted');\nconst invalid={...valid,sha256:(valid.sha256[0]==='0'?'1':'0')+valid.sha256.slice(1)};\nassert.match(invalid.sha256,/^[0-9a-f]{64}$/);assert.notEqual(invalid.sha256,valid.sha256);\nconst rejection=await inspectEnvelope(invalid);assert.equal(rejection.verdict.status,'rejected');\nassert.equal(rejection.verdict.checks.at(-1).code,'envelope');\nassert.equal(rejection.verdict.checks.at(-1).detail,'SHA-256不一致，数据已损坏或被修改');\nconst outputDir=resolve('../../qa-evidence/gui-20261031');\nawait mkdir(outputDir,{recursive:true});\nconst invalidText=JSON.stringify(invalid,null,2)+'\\n';\nawait writeFile(resolve(outputDir,'invalid-envelope.json'),invalidText,'utf8');\nconst git=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'});assert.equal(git.status,0);\nconst status=spawnSync('git',['status','--short'],{encoding:'utf8'});assert.equal(status.status,0);\nconst sourceIdentity={};\nfor(const file of ['src/model.ts','src/main.ts','src/records.ts','src/solver-worker.ts','reference.py'])sourceIdentity[file]=createHash('sha256').update(await readFile(file)).digest('hex');\nconst report={schema:'gui-numerical-expectations-1',generatedAt:new Date().toISOString(),scope:'Source-only numerical oracle and synthetic import-rejection fixture. No browser interaction, service restart, network validation, CFD, repository edits or full regression suite in this task.',scientificStatus:'unvalidated',independence:'Independently coded Python standard-library equations compared with current TypeScript source over both 601-pair trajectories; same model family review is not cross-family independent review or scientific validation.',repository:{path:resolve('..'),head:git.stdout.trim(),implementationCommit:'a34b162c6c1886fad4f5b2b6fa324888bb63dbf0',gitStatusShort:status.stdout,sourceSha256:sourceIdentity},runtimes:{node:process.version,nodeExecutable:process.execPath,pythonExecutable:pythonExe,python:independent.pythonVersion},hashMeaning:{configHash:'SHA-256 of records.canonical(config); stable across runId/date changes.',canonicalSamplesSha256:'SHA-256 of records.canonical(samples), deterministic source output for exactly the recorded inputs/runtime.',envelopeSha256:'Actual GUI envelope SHA-256 cannot be predicted because runId and createdAt are chosen per GUI run.'},cases:resultCases,windTunnel,windScaling:{q60over30:high.qPa/low.qPa,drag60over30:{A:high.A.drag/low.A.drag,B:high.B.drag/low.B.drag},downforce60over30:{A:null,B:high.B.downforce/low.B.downforce},notes:'A downforce is zero at all speeds so its ratio is undefined; no divide-by-zero ratio is asserted. B power-only change does not affect aeroForces or mass. Tunnel headwind is overridden to zero independently of solver configuration.'},fixture:{path:resolve(outputDir,'invalid-envelope.json'),runId:'gui-invalid-20261031',kind:'synthetic_bad_hash_fixture_not_browser_measurement',creation:'Generated valid complete default 30s payload from source simulation, confirmed local inspectEnvelope accepted its true hash, then changed exactly the first hexadecimal digest digit.',payloadCreatedAt:getPayload(valid).createdAt,samplePairs:601,truePayloadSha256:valid.sha256,intentionallyWrongSha256:invalid.sha256,fileSha256:createHash('sha256').update(invalidText).digest('hex'),bytes:Buffer.byteLength(invalidText),localPositiveControl:control.verdict,localExpectedRejection:rejection.verdict,expectedGui:{poolVerdict:'已拒绝',phase:'失败',detail:'SHA-256不一致，数据已损坏或被修改',payloadUsable:false,csvExportEnabled:false,jsonExportEnabled:true},actualGuiImport:'NOT_RUN by this task; root agent owns real file-picker acceptance evidence.'},execution:{entrypoint:'PowerShell single-quoted here-string piped to node --input-type=module from repository/workbench; Python child is a bounded -B -c calculation fed exact config JSON on stdin.',nodeScript:nodeSource,pythonScript:pythonSource,pythonInput:{cases},pythonExitCode:py.status,pythonStderr:py.stderr,checks:'Two 601-pair trajectories, 3 steady-aero inputs, unchanged A trajectory, hash positive/negative fixture control. Not a rerun of npm test or full regression.',notes:['rg absent from normal PowerShell PATH; used native file reads.','Historical C:/Python312/python.exe absent on this checkout; resolved existing Python via Get-Command and verified Python 3.12.6. No installation.']}};\nawait writeFile(resolve(outputDir,'expected.json'),JSON.stringify(report,null,2)+'\\n','utf8');\nconsole.log(JSON.stringify({expectedPath:resolve(outputDir,'expected.json'),invalidPath:resolve(outputDir,'invalid-envelope.json'),cases:Object.fromEntries(Object.entries(resultCases).map(([name,r])=>[name,{configHash:r.configHash,A:{v:r.sourceFinal.A.v,x:r.sourceFinal.A.x},B:{v:r.sourceFinal.B.v,x:r.sourceFinal.B.x},delta:r.deltaBMinusA,gui:r.guiExpected,maxScaledDifference:r.comparison.maxScaledDifference}])),windTunnel,fixture:{sha256:invalid.sha256,fileSha256:report.fixture.fileSha256,localStatus:rejection.verdict.status}},null,2));\n",
+    "pythonScript": "import json, math, hashlib, sys\nrequest=json.load(sys.stdin)\nG=9.80665\nstate_keys=(\"x\",\"v\",\"driveEnergy\",\"dragEnergy\",\"rollingEnergy\",\"gradeEnergy\")\ndef mass(p):\n    return p[\"mass\"]+(p[\"rear\"][\"area\"]*5+1.5 if p[\"rear\"][\"enabled\"] else 0)+(2*(p[\"side\"][\"area\"]*5+1.5) if p[\"side\"][\"enabled\"] else 0)\ndef aero(c,p,speed):\n    relative=speed+c[\"headwind\"]\n    q=0.5*c[\"density\"]*relative*relative\n    cd_a=p[\"cd\"]*p[\"frontalArea\"]\n    cl_a=0.0\n    for wing,count in ((p[\"rear\"],1),(p[\"side\"],2)):\n        if wing[\"enabled\"]:\n            ar=wing[\"span\"]*wing[\"span\"]/wing[\"area\"]\n            cl=2*math.pi*(wing[\"angleDeg\"]*math.pi/180)/(1+2/(0.82*ar))\n            cd=0.018+cl*cl/(math.pi*0.82*ar)\n            cd_a+=count*wing[\"area\"]*cd\n            cl_a+=count*wing[\"area\"]*cl\n    return dict(drag=q*cd_a,downforce=q*cl_a,airSpeed=relative,cdA=cd_a)\ndef evaluate(c,p,s,t):\n    m=mass(p)\n    inertia=p[\"wheelInertia\"]/(p[\"wheelRadius\"]*p[\"wheelRadius\"])\n    effective=m+inertia\n    v=max(0,s[1])\n    forces=aero(c,p,v)\n    theta=math.atan(c[\"grade\"])\n    normal=m*G*math.cos(theta)+forces[\"downforce\"]\n    rolling=p[\"rolling\"]*normal\n    grade=m*G*math.sin(theta)\n    resistance=forces[\"drag\"]+rolling+grade\n    torque=p[\"torque\"]*p[\"ratio\"]*p[\"efficiency\"]/p[\"wheelRadius\"]\n    drive=0 if p[\"power\"]==0 else min(torque,p[\"power\"]*p[\"efficiency\"]/v if v>1e-10 else torque)\n    limit=p[\"friction\"]*normal\n    acceleration=(drive-resistance)/effective\n    contact=drive-inertia*acceleration\n    if contact>limit:\n        acceleration=(limit-resistance)/m\n        drive=limit+inertia*acceleration\n        contact=limit\n    hold=0\n    if v<=1e-10 and acceleration<0:\n        hold=resistance-drive\n        acceleration=0\n        contact=resistance\n    power=drive*v\n    sample=dict(zip(state_keys,s))\n    sample.update(v=v,t=t,acceleration=acceleration,driveForce=drive,contactForce=contact,drag=forces[\"drag\"],downforce=forces[\"downforce\"],rollingForce=rolling,gradeForce=grade,normalForce=normal,gripLimit=limit,wheelPower=power,sourcePower=power/p[\"efficiency\"],energyResidual=s[2]-s[3]-s[4]-s[5]-0.5*effective*(v*v-c[\"initialSpeed\"]*c[\"initialSpeed\"]),holdForce=hold,airSpeed=forces[\"airSpeed\"])\n    return sample\ndef derivative(c,p,s):\n    f=evaluate(c,p,s,0)\n    return (f[\"v\"],f[\"acceleration\"],f[\"wheelPower\"],f[\"drag\"]*f[\"v\"],f[\"rollingForce\"]*f[\"v\"],f[\"gradeForce\"]*f[\"v\"])\ndef advance(c,p,s):\n    h=c[\"dt\"]\n    a=derivative(c,p,s)\n    b=derivative(c,p,[v+h*k/2 for v,k in zip(s,a)])\n    d=derivative(c,p,[v+h*k/2 for v,k in zip(s,b)])\n    e=derivative(c,p,[v+h*k for v,k in zip(s,d)])\n    return [v+h*(aa+2*bb+2*dd+ee)/6 for v,aa,bb,dd,ee in zip(s,a,b,d,e)]\ndef solve(c):\n    states={name:[0,c[\"initialSpeed\"],0,0,0,0] for name in (\"A\",\"B\")}\n    out=[]\n    n=round(c[\"duration\"]/c[\"sampleDt\"])\n    sub=round(c[\"sampleDt\"]/c[\"dt\"])\n    for i in range(n+1):\n        out.append({name:evaluate(c,c[name],states[name],i*c[\"sampleDt\"]) for name in (\"A\",\"B\")})\n        if i<n:\n            for k in range(sub):\n                for name in (\"A\",\"B\"):\n                    states[name]=advance(c,c[name],states[name])\n    return out\ncases={}\nfor name,entry in request[\"cases\"].items():\n    c=entry[\"config\"]\n    cases[name]={\"samples\":solve(c),\"configHash\":hashlib.sha256(entry[\"canonicalConfig\"].encode(\"utf-8\")).hexdigest()}\nc=request[\"cases\"][\"default30s\"][\"config\"].copy()\nc[\"headwind\"]=0\nwind=[dict(windSpeed=speed,q=0.5*c[\"density\"]*speed*speed,A=aero(c,c[\"A\"],speed),B=aero(c,c[\"B\"],speed)) for speed in (0,30,60)]\nprint(json.dumps({\"pythonVersion\":sys.version,\"cases\":cases,\"windTunnel\":wind},separators=(\",\",\":\"),allow_nan=False))\n",
+    "pythonInput": {
+      "cases": {
+        "default30s": {
+          "config": {
+            "duration": 30,
+            "dt": 0.01,
+            "sampleDt": 0.05,
+            "initialSpeed": 0,
+            "density": 1.225,
+            "headwind": 0,
+            "grade": 0,
+            "A": {
+              "mass": 1450,
+              "wheelInertia": 6,
+              "wheelRadius": 0.33,
+              "torque": 320,
+              "power": 180000,
+              "ratio": 9,
+              "efficiency": 0.92,
+              "friction": 0.65,
+              "rolling": 0.012,
+              "cd": 0.29,
+              "frontalArea": 2.15,
+              "rear": {
+                "enabled": false,
+                "area": 0.42,
+                "span": 1.6,
+                "angleDeg": 8
+              },
+              "side": {
+                "enabled": false,
+                "area": 0.1,
+                "span": 0.45,
+                "angleDeg": 6
+              }
+            },
+            "B": {
+              "mass": 1450,
+              "wheelInertia": 6,
+              "wheelRadius": 0.33,
+              "torque": 320,
+              "power": 180000,
+              "ratio": 9,
+              "efficiency": 0.92,
+              "friction": 0.65,
+              "rolling": 0.012,
+              "cd": 0.29,
+              "frontalArea": 2.15,
+              "rear": {
+                "enabled": true,
+                "area": 0.42,
+                "span": 1.6,
+                "angleDeg": 8
+              },
+              "side": {
+                "enabled": true,
+                "area": 0.1,
+                "span": 0.45,
+                "angleDeg": 6
+              }
+            }
+          },
+          "canonicalConfig": "{\"A\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":180000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":false,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":false,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"B\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":180000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":true,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":true,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"density\":1.225,\"dt\":0.01,\"duration\":30,\"grade\":0,\"headwind\":0,\"initialSpeed\":0,\"sampleDt\":0.05}"
+        },
+        "Bpower120000W30s": {
+          "config": {
+            "duration": 30,
+            "dt": 0.01,
+            "sampleDt": 0.05,
+            "initialSpeed": 0,
+            "density": 1.225,
+            "headwind": 0,
+            "grade": 0,
+            "A": {
+              "mass": 1450,
+              "wheelInertia": 6,
+              "wheelRadius": 0.33,
+              "torque": 320,
+              "power": 180000,
+              "ratio": 9,
+              "efficiency": 0.92,
+              "friction": 0.65,
+              "rolling": 0.012,
+              "cd": 0.29,
+              "frontalArea": 2.15,
+              "rear": {
+                "enabled": false,
+                "area": 0.42,
+                "span": 1.6,
+                "angleDeg": 8
+              },
+              "side": {
+                "enabled": false,
+                "area": 0.1,
+                "span": 0.45,
+                "angleDeg": 6
+              }
+            },
+            "B": {
+              "mass": 1450,
+              "wheelInertia": 6,
+              "wheelRadius": 0.33,
+              "torque": 320,
+              "power": 120000,
+              "ratio": 9,
+              "efficiency": 0.92,
+              "friction": 0.65,
+              "rolling": 0.012,
+              "cd": 0.29,
+              "frontalArea": 2.15,
+              "rear": {
+                "enabled": true,
+                "area": 0.42,
+                "span": 1.6,
+                "angleDeg": 8
+              },
+              "side": {
+                "enabled": true,
+                "area": 0.1,
+                "span": 0.45,
+                "angleDeg": 6
+              }
+            }
+          },
+          "canonicalConfig": "{\"A\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":180000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":false,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":false,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"B\":{\"cd\":0.29,\"efficiency\":0.92,\"friction\":0.65,\"frontalArea\":2.15,\"mass\":1450,\"power\":120000,\"ratio\":9,\"rear\":{\"angleDeg\":8,\"area\":0.42,\"enabled\":true,\"span\":1.6},\"rolling\":0.012,\"side\":{\"angleDeg\":6,\"area\":0.1,\"enabled\":true,\"span\":0.45},\"torque\":320,\"wheelInertia\":6,\"wheelRadius\":0.33},\"density\":1.225,\"dt\":0.01,\"duration\":30,\"grade\":0,\"headwind\":0,\"initialSpeed\":0,\"sampleDt\":0.05}"
+        }
+      }
+    },
+    "pythonExitCode": 0,
+    "pythonStderr": "",
+    "checks": "Two 601-pair trajectories, 3 steady-aero inputs, unchanged A trajectory, hash positive/negative fixture control. Not a rerun of npm test or full regression.",
+    "notes": [
+      "rg absent from normal PowerShell PATH; used native file reads.",
+      "Historical C:/Python312/python.exe absent on this checkout; resolved existing Python via Get-Command and verified Python 3.12.6. No installation."
+    ],
+    "reproduction": "From repository/workbench read execution.nodeScript into a lexical const nodeSource and evaluate await eval(\"(async () => {\" + nodeSource + \"\\n})()\"). This reruns the bounded source-only calculations and replaces only these two owned evidence files. The synthetic fixture createdAt and true envelope hash change per run; config and canonical sample hashes remain comparable.",
+    "noAdditionalRegression": true
+  },
+  "guiBoundaryChecks": [
+    {
+      "priority": 1,
+      "scenario": "Bad-hash import, then return to compare view",
+      "expected": "Reject with envelope / SHA-256不一致，数据已损坏或被修改; phase 失败; selected payload unavailable, CSV disabled, JSON remains exportable. Compare should show no old samples.",
+      "sources": [
+        "workbench/src/records.ts:37",
+        "workbench/src/main.ts:150"
+      ],
+      "guiStatus": "NOT_RUN"
+    },
+    {
+      "priority": 2,
+      "scenario": "After rejection select an existing accepted row",
+      "sourceRisk": "Row selection changes selected/cursor/live/frozen but does not change phase; accepted view title can coexist with top-level 失败. Similarly selection after cancellation can retain 已取消.",
+      "sources": [
+        "workbench/src/main.ts:131",
+        "workbench/src/main.ts:30"
+      ],
+      "guiStatus": "NOT_RUN; observe before classifying"
+    },
+    {
+      "priority": 3,
+      "scenario": "Pause then change view mode, wait, resume",
+      "expected": "Paused time/sample count and run identity remain frozen; sidebar/run/import/record selection/replay remain disabled, resume/cancel/reset remain available. Resume continues original accumulation.",
+      "sources": [
+        "workbench/src/main.ts:22",
+        "workbench/src/main.ts:169",
+        "workbench/src/solver-worker.ts:21"
+      ],
+      "guiStatus": "NOT_RUN"
+    },
+    {
+      "priority": 4,
+      "scenario": "Compare ordinary cancel with cancel-and-reset",
+      "expected": "Ordinary cancel selects quarantined complete prefix. Cancel-and-reset first preserves that prefix in the pool, then clears view to 就绪 while retaining pool and draft.",
+      "sources": [
+        "workbench/src/main.ts:155",
+        "workbench/src/main.ts:184"
+      ],
+      "guiStatus": "NOT_RUN"
+    },
+    {
+      "priority": 5,
+      "scenario": "Edit B.power while an old record is selected",
+      "expected": "On input change/blur show 草稿参数已修改；当前仍显示所选冻结记录。点击生成以运行新配置。 Old metrics/curves/config hash persist until new generation; newly completed Bpower120000W30s matches expected values.",
+      "sources": [
+        "workbench/src/main.ts:54",
+        "workbench/src/main.ts:61",
+        "workbench/src/main.ts:165"
+      ],
+      "guiStatus": "NOT_RUN"
+    },
+    {
+      "priority": 6,
+      "scenario": "Replay at zero/midpoint/final, then switch modes and resize",
+      "expected": "Curves retain full history; dashed cursor and telemetry follow selected sample; trajectory shows only prefix through cursor. Delta B−A uses explicit zero line and symmetric vertical range; negative slower-B result stays below zero.",
+      "sources": [
+        "workbench/src/main.ts:87",
+        "workbench/src/main.ts:104",
+        "workbench/src/main.ts:119"
+      ],
+      "guiStatus": "NOT_RUN"
+    },
+    {
+      "priority": 7,
+      "scenario": "Tunnel 0/30/60 and scan export",
+      "expected": "Only B car is displayed in tunnel but A/B telemetry remains; zero flow hides smoke and force arrows. CdA/mass and frozen solver identity remain unchanged. Headwind override=0; curves and replay hidden; no-pressure/non-CFD label remains. Scan CSV has 3 header lines + 82 data rows (0..80 in 2m/s increments, both A/B).",
+      "sources": [
+        "workbench/src/main.ts:64",
+        "workbench/src/main.ts:80",
+        "workbench/src/main.ts:208",
+        "workbench/src/renderer.ts:343",
+        "workbench/src/renderer.ts:411"
+      ],
+      "guiStatus": "NOT_RUN"
+    },
+    {
+      "priority": 8,
+      "scenario": "Enter tunnel while recorded playback is running; return to compare",
+      "sourceRisk": "Mode switch does not call stopPlayback, so hidden playback timer advances cursor in tunnel. Returning can show later sample. This is recorded playback, not active solver progression. Same-file imports can repeat because file input value clears at handler entry.",
+      "sources": [
+        "workbench/src/main.ts:192",
+        "workbench/src/main.ts:194",
+        "workbench/src/main.ts:200"
+      ],
+      "guiStatus": "NOT_RUN; observe before classifying"
+    }
+  ]
+}
