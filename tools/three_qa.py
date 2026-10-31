@@ -49,6 +49,26 @@ LABELS: Final = (
     'scientific-evidence', 'reproducible-package', 'browser-e2e', 'feature-map', 'final-candidate')
 BROWSER_TASKS: Final = frozenset({7, 8, 13, 14, 15, 16, 17, 18, 22, 23, 24, 28, 31, 33, 34, 35})
 HTTP_TASKS: Final = frozenset({11, 13, 18, 23, 28, 30, 31, 33, 34, 36})
+WORKER_HAPPY_TESTS: Final = (
+    'test_cli_equivalence_when_models_powertrains_grades_match',
+    'test_dynamic_and_pair_when_approved_inputs_are_used',
+    'test_idempotency_when_commands_and_acks_are_retried',
+    'test_protocol_lifecycle_when_real_peer_persists_each_batch',
+)
+WORKER_FAILURE_TESTS: Final = (
+    'test_failure_when_ack_is_forged_or_out_of_order',
+    'test_failure_when_initial_sample_is_replaced_before_ack',
+    'test_failure_when_launch_registration_is_invalid',
+    'test_failure_when_native_rejects_fuel_inventory',
+    'test_failure_when_native_step_exceeds_actual_batch_deadline',
+    'test_failure_when_ndjson_is_malformed_or_eof',
+    'test_failure_when_pending_prefix_is_advanced_replaced_or_closed',
+    'test_failure_when_process_is_killed_or_stdin_lost_with_pending_samples',
+    'test_failure_when_registered_config_bytes_change',
+    'test_failure_when_replay_cache_is_exhausted',
+    'test_failure_when_sequences_or_limits_are_invalid',
+    'test_failure_when_untrusted_fields_or_sequence_conflicts_arrive',
+)
 RECORD_HAPPY_TESTS: Final = (
     'test_two_batches_seal_reopen_exact_originals_and_initial_sample',
     'test_exact_ack_hashes_predecessor_and_idempotent_retry',
@@ -151,7 +171,13 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task == 10 else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (9, 10) else ('NOT_IMPLEMENTED', 3)
+
+
+def worker_test_names(case: str) -> tuple[str, ...]:
+    """Pin the actual native subprocess methods, with no discovery fallback."""
+    names = WORKER_HAPPY_TESTS if case == 'happy' else WORKER_FAILURE_TESTS
+    return tuple('tests.workbench_worker_test.WorkerTest.' + name for name in names)
 
 
 def record_test_names(case: str) -> tuple[str, ...]:
@@ -416,6 +442,7 @@ class Runner:
         self.environment.update(self.context.get('env', {}))
         self.environment.update(PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1',
                                 PYTHONIOENCODING='utf-8', GIT_OPTIONAL_LOCKS='0')
+        self.extra_artifact_roots: list[Path] = []
 
     def check(self, name: str, observed, expected=True) -> None:
         passed = type(observed) is type(expected) and observed == expected
@@ -435,7 +462,8 @@ class Runner:
                   {k: self.environment[k] for k in self.context.get('env', {}).keys() | {'PYTHONNOUSERSITE', 'PYTHONDONTWRITEBYTECODE', 'PYTHONIOENCODING', 'GIT_OPTIONAL_LOCKS'}},
                   'timeoutSeconds': timeout, 'expectedExit': expected_exit, 'timedOut': False, 'exitCode': None}
         self.report['commands'].append(record)
-        for name in ('THREE_QA_NODE_ASSERTIONS', 'WB_RECORD_EVIDENCE'):
+        for name in ('THREE_QA_NODE_ASSERTIONS', 'WB_RECORD_EVIDENCE', 'VEHICLE_WORKER_BINARY',
+                     'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -500,7 +528,9 @@ class Runner:
         require_native_sources(self.root, recipe['sources'])
         require_file(recipe['compiler'])
         binary = recipe['binaries'][name]
-        owned_path(self.root / '.omo/build/three-qt-full/task-6-candidate', Path(binary['path']))
+        build_root = ('.omo/build/task-9-qa' if name in ('vehicle_workbench_worker', 'vehicle_cli')
+                      else '.omo/build/three-qt-full/task-6-candidate')
+        owned_path(self.root / build_root, Path(binary['path']))
         require_file(binary)
         self.report['nativeBuild'] = native['receipt']
         self.report.setdefault('binaries', []).append(binary)
@@ -624,6 +654,26 @@ class Runner:
             retained.append({'original': original, 'retained': identity(target)})
         self.report['scope'] = 'real disk storage and process-kill regression; not power-loss or scientific validation'
 
+    def worker(self, case: str) -> None:
+        artifact = self.directory / 'unittest-assertions.json'
+        names = worker_test_names(case)
+        self.environment['VEHICLE_WORKER_BINARY'] = self.native('vehicle_workbench_worker')
+        self.environment['VEHICLE_CLI_BINARY'] = self.native('vehicle_cli')
+        # Native file IO still observes MAX_PATH; retain traces in the owned short root.
+        traces = owned_path(self.root / '.omo/build/task-9-qa',
+                            self.root / '.omo/build/task-9-qa/w' / uuid.uuid4().hex[:8])
+        traces.mkdir(parents=True, exist_ok=False)
+        self.extra_artifact_roots.append(traces)
+        self.report['nativeWorkerEvidence'] = str(traces)
+        self.environment['VEHICLE_WORKER_EVIDENCE'] = str(traces)
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                      '--unittest', *names, '--assertions', str(artifact)])
+        rows = json.loads(artifact.read_text(encoding='utf-8'))
+        self.report['tests'].extend(rows)
+        self.report['skips'] = sum(row['outcome'] == 'skipped' for row in rows)
+        self.check('actual selected worker method IDs', [row['name'] for row in rows], list(names))
+        self.report['scope'] = 'real native subprocess protocol and CLI equivalence; not scientific validation'
+
     def execute(self, task: int, case: str) -> int:
         try:
             self.preflight()
@@ -633,6 +683,7 @@ class Runner:
                 case 3: self.geometry(case)
                 case 4: self.session()
                 case 5: self.contracts()
+                case 9: self.worker(case)
                 case 10: self.records(case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')
@@ -643,7 +694,8 @@ class Runner:
             self.report['error'] = str(error)
             self.report['errorCode'] = error.code if isinstance(error, QaError) else 'FAIL'
         finally:
-            paths = sorted(p for p in self.directory.rglob('*') if p.is_file() and p.stat().st_size)
+            paths = sorted(p for root in (self.directory, *self.extra_artifact_roots)
+                           for p in root.rglob('*') if p.is_file() and p.stat().st_size)
             self.report['artifacts'] = [identity(p) for p in paths]
             cleanup = self.directory / 'cleanup.json'
             self.report['cleanup']['processes'] = [{'pid': c.get('pid'), 'exited': c.get('ownedHandleExited', False)} for c in self.report['commands']]

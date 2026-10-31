@@ -174,6 +174,21 @@ class BindingTests(unittest.TestCase):
 
 
 class AssertionAdapterTests(unittest.TestCase):
+    def test_worker_scenarios_partition_real_subprocess_suite_without_omissions(self) -> None:
+        # Given the unchanged native subprocess suite; When selecting cases;
+        # Then every actual method is selected once, with task11 still refused.
+        from tests.workbench_worker_test import WorkerTest
+        happy = qa.worker_test_names('happy')
+        failure = qa.worker_test_names('failure')
+        actual = {f'{WorkerTest.__module__}.WorkerTest.{name}'
+                  for name in unittest.defaultTestLoader.getTestCaseNames(WorkerTest)}
+        self.assertEqual(set(happy) | set(failure), actual)
+        self.assertEqual(set(happy) & set(failure), set())
+        self.assertEqual(len(happy), 4)
+        self.assertEqual(len(failure), 12)
+        self.assertEqual(qa.availability(9), ('IMPLEMENTED', 0))
+        self.assertEqual(qa.availability(11), ('NOT_IMPLEMENTED', 3))
+
     def test_record_scenarios_partition_actual_tests_without_omissions(self) -> None:
         # Given the real record corpus; When selecting both scenarios; Then
         # each method executes in exactly one case, including the native repro.
