@@ -6,7 +6,7 @@ negative scenarios; keeping them together avoids modifying shared QA harnesses.
 # noqa: SIZE_OK — the assignment permits exactly one persistence test file.
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import copy
 import ctypes
 import errno
@@ -533,7 +533,7 @@ class RecordsTests(unittest.TestCase):
         sql = ROOT / 'tools/mcp_lab/store.sql'
         before = digest(sql.read_bytes())
         legacy = self.directory / 'lab.sqlite3'
-        with sqlite3.connect(legacy) as db:
+        with closing(sqlite3.connect(legacy)) as db, db:
             db.executescript(sql.read_text(encoding='utf-8'))
         legacy_before = digest(legacy.read_bytes())
         # When the separate workbench store is initialized.

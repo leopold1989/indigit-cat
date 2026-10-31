@@ -121,6 +121,17 @@ VERIFICATION_NATIVE_FAILURE_TESTS: Final = (
     'test_reject_when_dynamic_front_rear_generation_and_fuel_mutated',
     'test_reject_when_real_refinement_is_nonmonotone',
 )
+SERVICE_HAPPY_TESTS: Final = (
+    'test_happy_http_lifecycle_when_native_ack_commits_and_cancel_replays',
+    'test_happy_queue_and_completion_when_single_native_slot_is_occupied',
+)
+SERVICE_FAILURE_TESTS: Final = (
+    'test_failure_auth_paths_nonfinite_and_body_when_no_native_launch_authorized',
+    'test_failure_crash_timeout_restart_when_native_identity_becomes_unknown',
+    'test_failure_idempotency_conflict_busy_and_stale_when_slot_held',
+    'test_failure_resource_override_when_registered_limits_are_frozen',
+    'test_failure_timeout_when_native_job_exceeds_its_frozen_wall_budget',
+)
 
 
 class FileBinding(TypedDict):
@@ -216,7 +227,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (9, 10, 12) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (9, 10, 11, 12) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -239,6 +250,12 @@ def verification_test_names(case: str) -> tuple[str, ...]:
     native = VERIFICATION_NATIVE_HAPPY_TESTS if case == 'happy' else VERIFICATION_NATIVE_FAILURE_TESTS
     return (tuple('tests.workbench_service.test_verification.' + name for name in unit)
             + tuple('tests.workbench_service.test_verification_native.NativeTests.' + name for name in native))
+
+
+def service_test_names(case: str) -> tuple[str, ...]:
+    """Select the actual loopback HTTP/native/store scenarios, without fixtures."""
+    names = SERVICE_HAPPY_TESTS if case == 'happy' else SERVICE_FAILURE_TESTS
+    return tuple('tests.workbench_service.test_http_api.HttpTests.' + name for name in names)
 
 
 def resolve_case(task: int, case: str) -> str:
@@ -516,7 +533,8 @@ class Runner:
                   'timeoutSeconds': timeout, 'expectedExit': expected_exit, 'timedOut': False, 'exitCode': None}
         self.report['commands'].append(record)
         for name in ('THREE_QA_NODE_ASSERTIONS', 'WB_RECORD_EVIDENCE', 'VEHICLE_WORKER_BINARY',
-                     'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE'):
+                      'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE', 'WB_HTTP_EVIDENCE',
+                      'WORKBENCH_RUNTIME_SITE'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -583,6 +601,8 @@ class Runner:
         binary = recipe['binaries'][name]
         build_root = ('.omo/build/task-9-qa' if name in ('vehicle_workbench_worker', 'vehicle_cli')
                       else '.omo/build/three-qt-full/task-6-candidate')
+        if self.report['task'] == 11:
+            build_root = '.omo/build/task-11'
         owned_path(self.root / build_root, Path(binary['path']))
         require_file(binary)
         self.report['nativeBuild'] = native['receipt']
@@ -727,6 +747,42 @@ class Runner:
         self.check('actual selected worker method IDs', [row['name'] for row in rows], list(names))
         self.report['scope'] = 'real native subprocess protocol and CLI equivalence; not scientific validation'
 
+    def service(self, case: str) -> None:
+        traces = owned_path(self.root / '.omo/build/task-11',
+                            self.root / '.omo/build/task-11/http' / uuid.uuid4().hex[:8])
+        traces.mkdir(parents=True, exist_ok=False)
+        self.extra_artifact_roots.append(traces)
+        self.report['serviceEvidence'] = str(traces)
+        self.environment.update(VEHICLE_WORKER_BINARY=self.native('vehicle_workbench_worker'),
+                                WB_HTTP_EVIDENCE=str(traces))
+        names = service_test_names(case)
+        artifact = self.directory / 'unittest-assertions.json'
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                      '--unittest', *names, '--assertions', str(artifact)])
+        rows = json.loads(artifact.read_text(encoding='utf-8'))
+        self.report['tests'].extend(rows)
+        self.report['skips'] = sum(row['outcome'] == 'skipped' for row in rows)
+        self.check('actual selected HTTP/native method IDs', [row['name'] for row in rows], list(names))
+        counts = self.directory / 'node-assertions'
+        counts.mkdir()
+        self.environment['THREE_QA_NODE_ASSERTIONS'] = str(counts)
+        pattern = 'native lifecycle|legacy validate' if case == 'happy' else '^proxy rejects'
+        raw = self.command([self.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
+            '--test', '--test-reporter=tap', '--test-name-pattern=' + pattern, 'workbench/tests/service-proxy.test.mjs'])
+        self.report['tests'].append(node_acceptance(raw.decode('utf-8'), counts))
+        self.check('actual selected Node proxy cases', len(tap_tests(raw.decode('utf-8'))), 2 if case == 'happy' else 1)
+        receipts = [path for path in traces.rglob('*.json')
+                    if path.name in ('cleanup.json', 'node.cleanup.json', 'python.cleanup.json')]
+        self.check('actual service cleanup receipts exist', bool(receipts))
+        for path in receipts:
+            cleanup = json.loads(path.read_bytes())
+            self.check('service root exited: ' + str(path), cleanup['exitCode'], 0)
+            self.check('service port closed: ' + str(path), cleanup['portClosed'])
+            if 'tokenRemoved' in cleanup:
+                self.check('service token revoked: ' + str(path), cleanup['tokenRemoved'])
+        self.report['cleanup']['serviceReceipts'] = [identity(path) for path in receipts]
+        self.report['scope'] = 'real HTTP/Node/native/ACK/store lifecycle and rejection; not scientific validation or full Qt parity'
+
     def verification(self, case: str) -> None:
         names = verification_test_names(case)
         traces = owned_path(self.root / '.omo/build/task-12-qa',
@@ -758,6 +814,7 @@ class Runner:
                 case 5: self.contracts()
                 case 9: self.worker(case)
                 case 10: self.records(case)
+                case 11: self.service(case)
                 case 12: self.verification(case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')

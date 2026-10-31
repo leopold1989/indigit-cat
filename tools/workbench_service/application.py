@@ -1,0 +1,606 @@
+"""One local job owner; native acceptance, disk commit and ACK are distinct.
+
+The trusted registry contains complete frozen run templates and native prepare
+messages. HTTP callers select these identities; they cannot supply launch paths.
+"""
+# noqa: SIZE_OK — the six-file lease keeps lifecycle and its adapter together.
+from __future__ import annotations
+
+from concurrent.futures import Future
+from dataclasses import dataclass
+from enum import StrEnum
+import json
+import os
+from pathlib import Path
+from queue import Empty, Queue
+import re
+import threading
+import time
+from typing import Final, Literal, assert_never
+from uuid import uuid4
+
+import win32job
+
+from tools.mcp_lab.errors import LabError
+from tools.mcp_lab.native_process import stored_bytes
+from tools.mcp_lab.native_rpc import NativeRpc
+from tools.mcp_lab.windows_security import ServiceMutex, protect_directory
+from .contracts import ContractError, Document, Kind, Record, SCHEMA, encoded, digest, parse, strict_json
+from .records import Records, expected_last
+from .store import Store
+
+API: Final = 'workbench-api-v1'
+PROTOCOL: Final = 'workbench-worker-v1'
+TERMINAL: Final = {'completed', 'cancelled', 'failed', 'unknown'}
+FROZEN: Final = ('identity', 'timing', 'domain', 'seed', 'sources', 'units', 'coordinates', 'resources')
+DDL: Final = '''
+CREATE TABLE IF NOT EXISTS application_jobs(
+ id TEXT PRIMARY KEY, raw BLOB NOT NULL, state TEXT NOT NULL, observation BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS application_requests(
+ scope TEXT NOT NULL, key TEXT NOT NULL, hash TEXT NOT NULL, response BLOB NOT NULL,
+ PRIMARY KEY(scope,key));
+'''
+
+type Operation = Literal['prepare', 'submit', 'status', 'command', 'artifact', 'replay', 'shutdown']
+
+
+class Command(StrEnum):
+    START = 'start'
+    PAUSE = 'pause'
+    RESUME = 'resume'
+    STEP = 'singleStep'
+    ADVANCE = 'advance'
+    RESET = 'reset'
+    CANCEL = 'cancel'
+
+
+def error_document(error: ContractError) -> Record:
+    """Return the closed v1 typed error, including transport rejections."""
+    return parse(encoded({'apiVersion': API, 'kind': 'error', 'error': {
+        'code': error.code, 'pointer': error.pointer, 'reason': error.reason[:2048],
+        'retryable': False, 'evidenceRefs': []}})).data()
+
+
+@dataclass(frozen=True, slots=True)
+class Approved:
+    run: Document
+    prepare: bytes
+
+
+class Registry:
+    """Trusted launcher-only binary/configuration registry, never an HTTP input."""
+
+    def __init__(self, path: Path):
+        value = strict_json(path.read_bytes())
+        self.binary = Path(value['binary']).resolve(strict=True)
+        self.binary_hash = value['binarySha256']
+        self.runtime_dlls = value.get('runtimeDlls', [])
+        self.entries: dict[str, Approved] = {}
+        for entry in value['entries']:
+            run = parse(encoded(entry['run']))
+            prepare = encoded(entry['prepare'])
+            identity = run.data()['identity']
+            if (run.kind != Kind.RUN or digest(prepare) != identity['configSha256']
+                    or identity['binarySha256'] != self.binary_hash
+                    or entry['prepare'].get('model') != identity['model']
+                    or entry['prepare'].get('units') != 'SI'):
+                raise ContractError('HashMismatch', '/identity', 'Registry preparation/identity binding differs')
+            # This adapter exposes only the worker's path-free parameter bridge.
+            # Dynamic/mapped configurations require a separate approved bridge.
+            if identity['model'] == 'dynamic' or run.data()['domain']['mappedAero']:
+                raise ContractError('UnsupportedCombination', '/identity', 'No registered dynamic/map bridge in this launcher')
+            data = run.data()
+            params = entry['prepare']['parameters']
+            domain = data['domain']
+            required = {'durationS': data['timing']['durationS']['value'],
+                'stepS': data['timing']['stepS']['value'], 'powertrain': domain['powertrain'],
+                'roadGrade': domain['roadGrade']['value']}
+            if identity['model'] == 'extended':
+                required.update(steerAngleRad=domain['steerAngleRad']['value'], crossWindMps=domain['crossWindMps']['value'])
+            if any(params.get(key) != val for key, val in required.items()):
+                raise ContractError('HashMismatch', '/domain', 'Frozen public/native parameters differ')
+            if domain['paired'] != ('paired' in entry['prepare']):
+                raise ContractError('HashMismatch', '/domain/paired', 'Frozen pair differs')
+            if identity['configId'] in self.entries:
+                raise ContractError('IdempotencyConflict', '/identity/configId', 'Repeated registry identity')
+            self.entries[identity['configId']] = Approved(run, prepare)
+        if not self.entries:
+            raise ContractError('MissingValue', '/entries', 'At least one approved configuration required')
+        self.check_binary()
+
+    def check_binary(self) -> None:
+        if self.binary.is_symlink() or digest(self.binary.read_bytes()) != self.binary_hash:
+            raise ContractError('HashMismatch', '/identity/binarySha256', 'Approved native binary changed')
+        for entry in self.runtime_dlls:
+            if digest(Path(entry['path']).read_bytes()) != entry['sha256']:
+                raise ContractError('HashMismatch', '', 'Approved native runtime DLL changed')
+
+    def admit(self, raw: bytes) -> Document:
+        document = parse(raw)
+        if document.kind != Kind.RUN:
+            raise ContractError('InvalidType', '/kind', 'Run request required')
+        data = document.data()
+        entry = self.entries.get(data['identity']['configId'])
+        if entry is None:
+            raise ContractError('UnknownModel', '/identity/configId', 'Configuration is not registered')
+        frozen = entry.run.data()
+        for key in FROZEN:
+            if data[key] != frozen[key]:
+                raise ContractError('HashMismatch', '/' + key, 'Request differs from approved frozen configuration')
+        if data['caseCount'] != 1 or data['resources']['cancelGraceS'] != 5:
+            raise ContractError('UnsupportedCombination', '/resources', 'One case and five-second cleanup grace required')
+        return document
+
+    def capabilities(self) -> Record:
+        operations = ['capabilities', 'schema', 'run', 'command', 'status', 'artifact', 'validate', 'replay', 'assessment']
+        entries = []
+        for approved in self.entries.values():
+            data = approved.run.data()
+            for operation in operations:
+                supported = operation not in ('validate', 'assessment')
+                entries.append({'operation': operation, 'model': data['identity']['model'],
+                    'domain': data['domain'], 'supported': supported,
+                    'reason': None if supported else 'UnsupportedCombination'})
+        return parse(encoded({'apiVersion': API, 'kind': 'capabilities', 'operations': operations,
+            'profiles': list(SCHEMA['x-resourceProfiles']), 'nativeModels': [x.run.data()['identity'] for x in self.entries.values()],
+            'thirdModel': 'disabled', 'scientificStatus': 'unvalidated', 'entries': entries})).data()
+
+
+class Worker(NativeRpc):
+    """Reuse lab atomic Job assignment, process identity and bounded cleanup."""
+
+    def __init__(self, registry: Registry, directory: Path, resources: Record):
+        self.session_id = uuid4().hex
+        self.resources = resources
+        self.limit_applied = False
+        self.sequence = self.generation = self.step = 0
+        self.closed = False
+        self.run_deadline = time.monotonic() + resources['solverWallS']
+        runtime_path = ';'.join(dict.fromkeys(str(Path(entry['path']).parent) for entry in registry.runtime_dlls))
+        environment = dict(os.environ, PYTHONNOUSERSITE='1')
+        environment['PATH'] = runtime_path + ';' + environment.get('PATH', '')
+        super().__init__([str(registry.binary), '--session-id', self.session_id], directory,
+            environment, self.limits, wall_s=120)
+
+    def limits(self) -> None:
+        if not self.limit_applied and self.job is not None:
+            limits = win32job.QueryInformationJobObject(self.job, win32job.JobObjectExtendedLimitInformation)
+            limits['BasicLimitInformation']['LimitFlags'] |= win32job.JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+            limits['BasicLimitInformation']['ActiveProcessLimit'] = 2
+            limits['JobMemoryLimit'] = self.resources['jobMemoryBytes']
+            win32job.SetInformationJobObject(self.job, win32job.JobObjectExtendedLimitInformation, limits)
+            self.receipt['effectiveLimits'] = {'jobMemoryBytes': limits['JobMemoryLimit'], 'activeProcessLimit': 2}
+            self.limit_applied = True
+        if stored_bytes(self.directory.parent) > self.resources['packageBytes']:
+            raise LabError('resource_exhausted', 'Owned job storage budget exceeded')
+        if time.monotonic() >= self.run_deadline:
+            raise LabError('deadline_exceeded', 'Native job wall budget exceeded')
+
+    def drain(self, handle):
+        data = super().drain(handle)
+        if data:
+            name = 'stdout.ndjson' if handle == self.stdout else 'stderr.bin'
+            with (self.directory / name).open('ab') as stream:
+                stream.write(data)
+        return data
+
+    def receive(self) -> Record:
+        self.deadline = min(self.run_deadline, time.monotonic() + 2)
+        response = self.message()
+        self.deadline = self.run_deadline
+        if response.get('protocol') != PROTOCOL or response.get('sessionId') != self.session_id:
+            raise ContractError('HashMismatch', '', 'Native session/protocol differs')
+        if response.get('kind') == 'error':
+            raise ContractError('ExecutionFailed', '', json.dumps(response, ensure_ascii=False)[:2048])
+        if response.get('seq') != self.sequence:
+            raise ContractError('StaleSequence', '', 'Native response sequence differs')
+        self.generation, self.step = response['generation'], response['acceptedStep']
+        return response
+
+    def __exit__(self, kind, error, traceback) -> None:
+        if not self.closed:
+            self.closed = True
+            super().__exit__(kind, error, traceback)
+
+    def call(self, operation: str, fields: Record | None = None) -> Record:
+        self.sequence += 1
+        message = {'protocol': PROTOCOL, 'sessionId': self.session_id, 'seq': self.sequence,
+            'op': operation, 'expectedGeneration': self.generation, 'expectedAcceptedStep': self.step, **(fields or {})}
+        raw = encoded(message)
+        if len(raw) > 65536:
+            raise ContractError('ResourceExceeded', '', 'Native input exceeds 64 KiB')
+        self.deadline = min(self.run_deadline, time.monotonic() + 2)
+        with (self.directory / 'stdin.ndjson').open('ab') as stream:
+            stream.write(raw)
+        self.send(message)
+        return self.receive()
+
+
+@dataclass(frozen=True, slots=True)
+class Call:
+    operation: Operation
+    run_id: str
+    raw: bytes
+    future: Future[Record]
+
+
+class Application:
+    """One actor serializes all mutation; SQLite is the durable job truth."""
+
+    def __init__(self, directory: Path, registry: Registry):
+        self.directory, self.registry = directory.resolve(), registry
+        protect_directory(self.directory)
+        self.mutex = ServiceMutex(self.directory)
+        self.mutex.__enter__()
+        try:
+            self.store = Store(self.directory)
+            with self.store.connect() as db:
+                db.executescript(DDL)
+                # An old process has no authority to resume after service death.
+                rows = db.execute("SELECT id,observation FROM application_jobs WHERE state NOT IN ('completed','cancelled','failed','unknown')").fetchall()
+                for row in rows:
+                    observation = json.loads(row['observation'])
+                    observation.update(state='unknown', error='Service restarted; explicit new submission required')
+                    if observation.get('status'):
+                        observation['status'].update(status='unknown', recordingStatus='unknown')
+                    db.execute('UPDATE application_jobs SET state=?,observation=? WHERE id=?',
+                        ('unknown', encoded(observation), row['id']))
+        except (ContractError, LabError, OSError):
+            self.mutex.__exit__(None, None, None)
+            raise
+        self.calls: Queue[Call] = Queue(maxsize=128)
+        self.active: str | None = None
+        self.worker: Worker | None = None
+        self.automatic = False
+        self.stopping = False
+        self.thread = threading.Thread(target=self._loop, name='workbench-job-owner')
+        self.thread.start()
+
+    def invoke(self, operation: Operation, run_id: str = '', raw: bytes = b'') -> Record:
+        future: Future[Record] = Future()
+        self.calls.put(Call(operation, run_id, raw, future), timeout=1)
+        return future.result(timeout=15)
+
+    def _job(self, run_id: str) -> Record:
+        with self.store.connect() as db:
+            row = db.execute('SELECT observation FROM application_jobs WHERE id=?', (run_id,)).fetchone()
+        if row is None:
+            raise ContractError('MissingValue', '/runId', 'Unknown run')
+        return json.loads(row[0])
+
+    def _save(self, job: Record) -> None:
+        with self.store.connect(transaction=True) as db:
+            db.execute('UPDATE application_jobs SET state=?,observation=? WHERE id=?',
+                (job['state'], encoded(job), job['runId']))
+
+    def _cached(self, scope: str, document: Record, raw: bytes) -> Record | None:
+        with self.store.connect() as db:
+            row = db.execute('SELECT hash,response FROM application_requests WHERE scope=? AND key=?',
+                (scope, document['idempotencyKey'])).fetchone()
+        if row is None:
+            return None
+        if row['hash'] != digest(encoded(document)):
+            raise ContractError('IdempotencyConflict', '/idempotencyKey', 'Same key with different canonical input')
+        return json.loads(row['response'])
+
+    def _remember(self, scope: str, document: Record, result: Record) -> None:
+        with self.store.connect(transaction=True) as db:
+            db.execute('INSERT INTO application_requests VALUES(?,?,?,?)',
+                (scope, document['idempotencyKey'], digest(encoded(document)), encoded(result)))
+
+    def _submit(self, raw: bytes, source: str = '') -> Record:
+        document = self.registry.admit(raw)
+        data = document.data()
+        scope = 'replay:' + source if source else 'submit'
+        cached = self._cached(scope, data, raw)
+        if cached is not None:
+            return cached
+        with self.store.connect() as db:
+            count = db.execute("SELECT count(*) FROM application_jobs WHERE state='queued'").fetchone()[0]
+        if count >= data['resources']['queueLimit']:
+            raise ContractError('ResourceExceeded', '/resources/queueLimit', 'Single native slot queue is full')
+        run_id = 'run_' + uuid4().hex
+        job: Record = {'runId': run_id, 'state': 'queued', 'status': None, 'process': None,
+            'cleanup': None, 'error': None, 'artifacts': [], 'replayOf': source or None, 'replay': None}
+        with self.store.connect(transaction=True) as db:
+            db.execute('INSERT INTO application_jobs VALUES(?,?,?,?)', (run_id, raw, 'queued', encoded(job)))
+            db.execute('INSERT INTO application_requests VALUES(?,?,?,?)',
+                (scope, data['idempotencyKey'], document.sha256, encoded(job)))
+        return job
+
+    def _input(self, run_id: str) -> bytes:
+        with self.store.connect() as db:
+            return db.execute('SELECT raw FROM application_jobs WHERE id=?', (run_id,)).fetchone()[0]
+
+    def _status(self, job: Record, response: Record, sample: Record | None = None) -> Record:
+        request = parse(self._input(job['runId'])).data()
+        with self.store.connect() as db:
+            row = self.store.run(db, (job['runId'], response['generation']))
+        previous = job.get('status')
+        # Native nullable points and scalar frames cannot be blessed into the
+        # narrower public quantity schema. All originals remain artifact-readable.
+        sides = previous['sides'] if sample is None else [
+            {'id': side['id'], 'quantities': []} for side in sample['sides']]
+        value = {'apiVersion': API, 'kind': 'status', 'runId': job['runId'],
+            'generation': response['generation'], 'acceptedStep': response['acceptedStep'],
+            'committedStep': row['committed'], 'lastCommandSequence': previous['lastCommandSequence'] if previous else 0,
+            'status': response['status'], 'recordingStatus': 'recording', 'engineeringValidation': 'pending',
+            'scientificStatus': 'unvalidated', 'scientificEvidence': None, 'seal': None,
+            'identity': request['identity'], 'sides': sides, 'units': 'SI',
+            'coordinates': request['coordinates'], 'durable': row['committed'] == response['acceptedStep']}
+        return parse(encoded(value)).data()
+
+    def _batch(self, job: Record, response: Record, reason: str) -> None:
+        worker = self.worker
+        payload = response['samplesJson'].encode('utf-8')
+        if digest(payload) != response['payloadSha256']:
+            raise ContractError('HashMismatch', '/payload', 'Native payload bytes differ from native hash')
+        batch_id = 'batch_' + str(response['batchSequence'])
+        batch = {'apiVersion': API, 'kind': 'batch', 'runId': job['runId'], 'generation': worker.generation,
+            'batchId': batch_id, 'firstAcceptedStep': response['firstAcceptedStep'],
+            'acceptedStep': response['lastAcceptedStep'], 'sampleCount': response['sampleCount'],
+            'elapsedMs': response['elapsedMs'], 'flushReason': reason,
+            'payload': {'artifactId': batch_id, 'sha256': digest(payload)}, 'durable': False}
+        records = Records(self.store, job['runId'], worker.generation)
+        ack = records.persist(encoded(batch), payload)
+        native_ack = worker.call('ack', {'batchSequence': response['batchSequence'],
+            'payloadSha256': digest(payload), 'durable': True})
+        if (native_ack['kind'] != 'ack' or native_ack.get('acknowledgedBatch') != response['batchSequence']
+                or native_ack['pendingSamples'] != 0 or native_ack['acceptedStep'] != batch['acceptedStep']):
+            raise ContractError('RecordingFailed', '', 'Positive native ACK does not match disk transaction')
+        records.confirm_ack(ack.canonical)
+        job['artifacts'].append(batch['payload'])
+        with (worker.directory / 'store-ack.ndjson').open('ab') as stream:
+            stream.write(encoded({'publicAck': ack.data(), 'nativeAck': native_ack,
+                'nativePayloadSha256': digest(payload), 'batchSha256': digest(parse(encoded(batch)).canonical)}))
+        job['status'] = self._status(job, response, json.loads(payload)[-1])
+        job['state'] = response['status']
+        self._save(job)
+
+    def _launch(self, job: Record) -> None:
+        self.registry.check_binary()
+        raw = self._input(job['runId'])
+        data = parse(raw).data()
+        self.active = job['runId']
+        self.store.create(self.active, 1, raw)
+        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'])
+        worker = self.worker
+        worker.__enter__()
+        job['process'] = worker.receipt
+        self._save(job)
+        hello = worker.receive()
+        if hello['kind'] != 'hello' or hello['maxPendingSamples'] != 128:
+            raise ContractError('HashMismatch', '', 'Native worker handshake differs')
+        response = worker.call('prepare', json.loads(self.registry.entries[data['identity']['configId']].prepare))
+        self._batch(job, response, 'singleStep')
+        self.automatic = bool(job['replayOf'])
+
+    def _close_worker(self, job: Record, failure: LabError | ContractError | None = None) -> None:
+        worker = self.worker
+        try:
+            if worker is not None:
+                worker.__exit__(type(failure) if failure else None, failure, None)
+        finally:
+            if worker is not None:
+                job['cleanup'] = worker.receipt
+                if not worker.receipt.get('cleanupConfirmed'):
+                    job['state'] = 'unknown'
+                    if job['status']:
+                        job['status'].update(status='unknown', recordingStatus='unknown')
+            self.worker = None
+            self.active = None
+            self.automatic = False
+            self._save(job)
+
+    def _finish(self, job: Record, state: str) -> None:
+        response = self.worker.call('close')
+        job['status'] = self._status(job, response)
+        job['state'] = state
+        job['status']['status'] = state
+        self._close_worker(job)
+        if job['state'] == 'unknown':
+            return
+        records = Records(self.store, job['runId'], job['status']['generation'])
+        path = (records.seal(encoded(job['status'])) if state == 'completed' else
+                records.export_partial(encoded(job['status']), state))
+        ref = {'artifactId': 'package', 'sha256': digest(path.read_bytes())}
+        job['artifacts'].append(ref)
+        job['packageName'] = path.relative_to(self.directory).as_posix()
+        job['status']['recordingStatus'] = 'sealed' if state == 'completed' else 'partial'
+        job['status']['seal'] = ref if state == 'completed' else None
+        self._save(job)
+
+    def _advance(self, job: Record, maximum: int = 8, reason: str = 'capacity') -> None:
+        source = self._job(job['replayOf']) if job['replayOf'] else None
+        if source is not None:
+            remaining = source['status']['acceptedStep'] - self.worker.step
+            if remaining <= 0:
+                self._finish_replay(job, source)
+                return
+            maximum = min(maximum, remaining)
+        self._batch(job, self.worker.call('advance', {'maxSamples': maximum}), reason)
+        if source is not None and self.worker.step == source['status']['acceptedStep']:
+            self._finish_replay(job, source)
+        elif job['state'] == 'completed':
+            self._finish(job, 'completed')
+
+    def _finish_replay(self, job: Record, source: Record) -> None:
+        with self.store.connect() as db:
+            def samples(run_id: str) -> list[Record]:
+                rows = db.execute('SELECT payload FROM batches WHERE run=? ORDER BY first', (run_id,)).fetchall()
+                return [sample for row in rows for sample in json.loads(row[0])]
+            original, replayed = samples(source['runId']), samples(job['runId'])
+        # Exact deterministic native serialization is a stronger software oracle
+        # here than rounding endpoints to manufacture a numerical pass.
+        def physical(samples: list[Record]) -> list[Record]:
+            return [{key: value for key, value in sample.items() if key != 'status'} for sample in samples]
+        same = physical(original) == physical(replayed)
+        job['replay'] = {'result': 'pass' if same else 'fail', 'sampleCount': len(replayed),
+            'maxNormalizedDifference': 0 if same else None, 'scientificStatus': 'unvalidated',
+            'comparison': 'exact native sample fields excluding lifecycle status'}
+        self._finish(job, 'completed' if source['state'] == 'completed' else 'cancelled')
+
+    def _command(self, raw: bytes, run_id: str) -> Record:
+        document = parse(raw)
+        value = document.data()
+        if document.kind != Kind.COMMAND or value['runId'] != run_id:
+            raise ContractError('InvalidType', '/runId', 'Command scope differs')
+        cached = self._cached('command:' + run_id, value, raw)
+        if cached is not None:
+            return cached
+        job = self._job(run_id)
+        status = job['status']
+        if job['state'] == 'queued' and value['command'] == 'cancel':
+            job['state'] = 'cancelled'
+            self._save(job)
+        else:
+            if run_id != self.active or status is None:
+                raise ContractError('InvalidTransition', '/runId', 'Run does not own the single native slot')
+            for key, expected in [('expectedGeneration', 'generation'), ('expectedAcceptedStep', 'acceptedStep')]:
+                if value[key] != status[expected]:
+                    raise ContractError('StaleGeneration' if key == 'expectedGeneration' else 'StaleStep', '/' + key, 'Boundary changed')
+            if value['commandSequence'] <= status['lastCommandSequence']:
+                raise ContractError('StaleSequence', '/commandSequence', 'Sequence must increase')
+            status['lastCommandSequence'] = value['commandSequence']
+            self._save(job)
+            command = Command(value['command'])
+            match command:
+                case Command.PAUSE:
+                    response = self.worker.call('pause')
+                    job['status'] = self._status(job, response)
+                    job['state'] = response['status']
+                    self.automatic = False
+                    self._save(job)
+                case Command.STEP:
+                    self._batch(job, self.worker.call('step'), 'singleStep')
+                    if job['state'] == 'completed':
+                        self._finish(job, 'completed')
+                case Command.ADVANCE | Command.START | Command.RESUME:
+                    self._advance(job)
+                    self.automatic = value['command'] != 'advance' and self.active is not None
+                case Command.CANCEL:
+                    self._finish(job, 'cancelled')
+                case Command.RESET:
+                    raise ContractError('UnsupportedCombination', '/command', 'Use a new frozen run; no implicit generation replacement')
+                case unreachable:
+                    assert_never(unreachable)
+        self._remember('command:' + run_id, value, job)
+        return job
+
+    def _artifact(self, run_id: str, raw: bytes) -> Record:
+        value = strict_json(raw)
+        if set(value) != {'artifactId', 'offset', 'limit'}:
+            raise ContractError('InvalidType', '', 'Artifact ID and bounded page required')
+        artifact_id, offset, limit = value['artifactId'], value['offset'], value['limit']
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}', artifact_id):
+            raise ContractError('UnsafePath', '/artifactId', 'Only opaque artifact IDs accepted')
+        if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 65536:
+            raise ContractError('ResourceExceeded', '/limit', 'Artifact chunk must be 1..65536 bytes')
+        job = self._job(run_id)
+        if artifact_id == 'package':
+            reference = next((ref for ref in job['artifacts'] if ref['artifactId'] == 'package'), None)
+            if reference is None:
+                raise ContractError('MissingValue', '/artifactId', 'No published package')
+            path = self.directory / job['packageName']
+            if path.is_symlink() or not path.resolve().is_relative_to(self.directory):
+                raise ContractError('UnsafePath', '/artifactId', 'Artifact escaped owned store')
+            payload = path.read_bytes()
+            if digest(payload) != reference['sha256']:
+                raise ContractError('HashMismatch', '/artifactId', 'Published package changed')
+        else:
+            with self.store.connect() as db:
+                row = db.execute('SELECT payload FROM batches WHERE run=? AND id=?', (run_id, artifact_id)).fetchone()
+            if row is None:
+                raise ContractError('MissingValue', '/artifactId', 'Unknown artifact ID')
+            payload = row[0]
+        if offset > len(payload):
+            raise ContractError('ResourceExceeded', '/offset', 'Offset exceeds artifact')
+        import base64
+        end = min(len(payload), offset + limit)
+        return {'artifactId': artifact_id, 'sha256': digest(payload), 'offset': offset,
+            'nextOffset': end if end < len(payload) else None, 'totalBytes': len(payload),
+            'data': base64.b64encode(payload[offset:end]).decode('ascii')}
+
+    def _dispatch(self, call: Call) -> Record:
+        match call.operation:
+            case 'prepare':
+                document = self.registry.admit(call.raw)
+                return {'prepared': True, 'requestSha256': document.sha256, 'nativeLaunched': False,
+                    'identity': document.data()['identity']}
+            case 'submit':
+                return self._submit(call.raw)
+            case 'status':
+                return self._job(call.run_id)
+            case 'command':
+                return self._command(call.raw, call.run_id)
+            case 'artifact':
+                return self._artifact(call.run_id, call.raw)
+            case 'replay':
+                value = strict_json(call.raw)
+                if set(value) != {'idempotencyKey'} or not isinstance(value['idempotencyKey'], str):
+                    raise ContractError('InvalidType', '', 'Replay requires only an idempotencyKey')
+                source = self._job(call.run_id)
+                if source['state'] not in TERMINAL or source['status'] is None:
+                    raise ContractError('InvalidTransition', '/runId', 'Replay requires a terminal recorded prefix')
+                data = parse(self._input(call.run_id)).data()
+                data['idempotencyKey'] = value['idempotencyKey']
+                return self._submit(encoded(data), call.run_id)
+            case 'shutdown':
+                self.stopping = True
+                return {'stopping': True}
+            case unreachable:
+                assert_never(unreachable)
+
+    def _failure(self, error: ContractError | LabError | OSError) -> None:
+        if self.active is None:
+            return
+        job = self._job(self.active)
+        job.update(state='unknown', error=str(error))
+        if job['status']:
+            job['status'].update(status='unknown', recordingStatus='partial')
+        self._close_worker(job, error if isinstance(error, (ContractError, LabError)) else LabError('recording_failed', str(error)))
+
+    def _loop(self) -> None:
+        while not self.stopping:
+            try:
+                call = self.calls.get(timeout=.01)
+            except Empty:
+                call = None
+            if call is not None:
+                try:
+                    result = self._dispatch(call)
+                except (ContractError, LabError, OSError) as error:
+                    if isinstance(error, (LabError, OSError)) or (isinstance(error, ContractError) and error.code in {'ExecutionFailed', 'RecordingFailed'}):
+                        self._failure(error)
+                    call.future.set_exception(error)
+                else:
+                    call.future.set_result(result)
+            try:
+                if self.active is not None:
+                    self.worker.check()
+                    if self.automatic:
+                        self._advance(self._job(self.active))
+                elif not self.stopping:
+                    with self.store.connect() as db:
+                        row = db.execute("SELECT id FROM application_jobs WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
+                    if row is not None:
+                        self._launch(self._job(row[0]))
+            except (ContractError, LabError, OSError) as error:
+                self._failure(error)
+        if self.active is not None:
+            self._failure(LabError('cancelled', 'Service shutdown'))
+        with self.store.connect() as db:
+            queued = db.execute("SELECT id FROM application_jobs WHERE state='queued'").fetchall()
+        for row in queued:
+            job = self._job(row[0])
+            job.update(state='cancelled', error='Service shutdown before native launch')
+            self._save(job)
+
+    def close(self) -> None:
+        self.invoke('shutdown')
+        self.thread.join(7)
+        if self.thread.is_alive():
+            raise ContractError('ExecutionFailed', '', 'Application owner did not join')
+        self.mutex.__exit__(None, None, None)
+        (self.directory / 'service-cleanup.json').write_bytes(encoded({
+            'ownerJoined': True, 'activeRun': self.active, 'modelCalls': 0, 'scientificStatus': 'unvalidated'}))

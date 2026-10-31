@@ -1,11 +1,53 @@
 import http from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile,unlink,realpath} from 'node:fs/promises';
+import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {inspectEnvelope} from './dist/records.js';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const port=Number(process.env.PORT??4173);
+const sessionToken=randomBytes(32).toString('base64url');
+const sessionFile=process.env.WORKBENCH_PROXY_SESSION;
+const service=process.env.WORKBENCH_SERVICE_SESSION?JSON.parse(await readFile(process.env.WORKBENCH_SERVICE_SESSION,'utf8')):null;
+if(service){const u=new URL(service.url);if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!u.port||typeof service.token!=='string')throw new Error('Loopback service descriptor required');}
+let authority,origin;
+const fail=(res,status,code,reason)=>json(res,status,{apiVersion:'workbench-api-v1',kind:'error',error:{code,pointer:'',reason,retryable:false,evidenceRefs:[]}});
+function authenticated(req){const actual=Buffer.from(req.headers.authorization??'');const expected=Buffer.from('Bearer '+sessionToken);return actual.length===expected.length&&timingSafeEqual(actual,expected);}
+async function discard(req,limit){
+  if(req.readableEnded||(!req.headers['content-length']&&!req.headers['transfer-encoding']))return;
+  await new Promise(resolve=>{let bytes=0;const finish=()=>{clearTimeout(timer);req.pause();resolve();};const timer=setTimeout(finish,1000);req.on('data',chunk=>{bytes+=chunk.length;if(bytes>limit)finish();});req.once('end',finish);req.once('error',finish);req.resume();});
+}
+async function proxy(req,res){
+  if(!authenticated(req)){await discard(req,1114112);return fail(res,401,'UnsafePath','Session token denied');}
+  if(!service)return fail(res,503,'ExecutionFailed','Native service not configured');
+  if(req.headers['transfer-encoding'])return fail(res,400,'InvalidType','Chunked transfer denied');
+  let body=Buffer.alloc(0);
+  if(req.method==='POST'){
+    const length=req.headers['content-length'];
+    if(!/^[0-9]{1,10}$/.test(length??''))return fail(res,411,'InvalidType','Content-Length required');
+    if(Number(length)>1048576){
+      // Discard only a bounded window before closing so Windows can deliver 413
+      // without resetting a peer that already sent its body. Nothing is parsed.
+      await discard(req,1114112);
+      return fail(res,413,'ResourceExceeded','Body exceeds 1 MiB');
+    }
+    const chunks=[];let total=0;for await(const chunk of req){total+=chunk.length;if(total>1048576)return fail(res,413,'ResourceExceeded','Body exceeds 1 MiB');chunks.push(chunk);}
+    body=Buffer.concat(chunks);if(body.length!==Number(length))return fail(res,400,'InvalidJson','Incomplete body');
+  }else if(req.method!=='GET')return fail(res,405,'UnsupportedCombination','Method denied');
+  await new Promise(resolve=>{
+    const headers={Authorization:'Bearer '+service.token,Origin:service.url,'Content-Type':'application/json'};
+    if(req.method==='POST')headers['Content-Length']=String(body.length);
+    const upstream=http.request(new URL(req.url,service.url),{method:req.method,headers,timeout:15000},response=>{
+      let chunks=[],bytes=0;response.on('data',chunk=>{bytes+=chunk.length;if(bytes>1048576){upstream.destroy(new Error('Upstream response bound'));return;}chunks.push(chunk);});
+      response.on('end',()=>{if(!res.headersSent){res.writeHead(response.statusCode,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(Buffer.concat(chunks));}resolve();});
+      response.on('error',()=>{if(!res.headersSent)fail(res,502,'ExecutionFailed','Upstream response failed');resolve();});
+    });
+    upstream.on('timeout',()=>upstream.destroy(new Error('Upstream deadline')));
+    upstream.on('error',()=>{if(!res.headersSent)fail(res,502,'ExecutionFailed','Native service unavailable');resolve();});
+    upstream.end(body);
+  });
+}
 const python=process.env.WORKBENCH_PYTHON??'python';
 const version=spawnSync(python,['--version'],{encoding:'utf8',windowsHide:true});
 if(version.status!==0||!version.stdout.trim().startsWith('Python 3.12.6')) throw new Error('Python 3.12.6 required; set WORKBENCH_PYTHON to the verified executable.');
@@ -22,10 +64,16 @@ function reference(envelope){return new Promise((resolve,reject)=>{
 });}
 const server=http.createServer(async(req,res)=>{
   try{
-    const url=new URL(req.url,'http://127.0.0.1');
+    res.setHeader('Connection','close');
+    if(req.headers.host!==authority){await discard(req,26000001);return fail(res,403,'UnsafePath','Host denied');}
+    if(req.headers.origin&&req.headers.origin!==origin){await discard(req,26000001);return fail(res,403,'UnsafePath','Origin denied');}
+    if(req.url.includes('..')||req.url.includes('%')||req.url.includes('\\')||!req.url.startsWith('/')||req.url.startsWith('//'))return fail(res,403,'UnsafePath','Path denied');
+    const url=new URL(req.url,origin);
+    if(req.method==='GET'&&url.pathname==='/api/v1/session'&&!url.search)return json(res,200,{token:sessionToken});
+    if(url.pathname.startsWith('/api/v1/'))return await proxy(req,res);
     if(req.method==='GET'&&url.pathname==='/api/health')return json(res,200,{status:'ok',node:process.version,python:version.stdout.trim(),model:'generic-awd-1.0.0',cfd:'not-integrated-controlled-solver-blocked'});
     if(req.method==='POST'&&url.pathname==='/api/validate'){
-      if(req.headers.origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(req.headers.origin))return json(res,403,{error:'Origin denied'});
+      if(req.headers.origin&&req.headers.origin!==origin)return json(res,403,{error:'Origin denied'});
       if(validating)return json(res,409,{error:'另一个数据包正在校验，请稍后重试'});
       validating=true;
       try{
@@ -41,7 +89,17 @@ const server=http.createServer(async(req,res)=>{
     if(!(pathname==='/'||pathname==='/index.html'||pathname==='/style.css'||pathname.startsWith('/dist/')||pathname.startsWith('/node_modules/three/build/')||pathname.startsWith('/node_modules/three/examples/jsm/')))return json(res,404,{error:'Not found'});
     const target=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
     if(!target.startsWith(root)||!['.html','.css','.js'].includes(path.extname(target)))return json(res,403,{error:'Path denied'});
-    const content=await readFile(target);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'})[path.extname(target)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(content);
+    const resolved=await realpath(target);if(!resolved.startsWith(root))return fail(res,403,'UnsafePath','Path denied');
+    const content=await readFile(resolved);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'})[path.extname(target)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(content);
   }catch(e){if(!res.headersSent)json(res,e?.code==='ENOENT'?404:500,{error:e instanceof Error?e.message:String(e)});else res.end();}
 });
-server.listen(port,'127.0.0.1',()=>console.log(`Vehicle Workbench http://127.0.0.1:${port} | ${version.stdout.trim()} | CFD not integrated`));
+server.maxConnections=32;server.requestTimeout=5000;server.headersTimeout=5000;server.timeout=15000;
+server.listen(port,'127.0.0.1',async()=>{
+  authority='127.0.0.1:'+server.address().port;origin='http://'+authority;
+  if(sessionFile)await writeFile(sessionFile,JSON.stringify({url:origin,token:sessionToken}),{flag:'wx',mode:0o600});
+  console.log(JSON.stringify({url:origin,sessionFile:sessionFile??null,python:version.stdout.trim()}));
+});
+let stopping=false;
+async function shutdown(){if(stopping)return;stopping=true;server.close(async()=>{if(sessionFile)await unlink(sessionFile);process.exitCode=0;});server.closeIdleConnections();}
+process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
+if(process.env.WORKBENCH_CONTROL_STDIN==='1'){process.stdin.setEncoding('utf8');process.stdin.on('data',data=>{if(data.trim()==='shutdown')void shutdown();});process.stdin.on('end',()=>void shutdown());}
