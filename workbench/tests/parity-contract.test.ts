@@ -36,7 +36,7 @@ export function inventory(): readonly Item[] {
       const n = index + 1;
       if (file === 'src/desktop.cpp' && !((n >= 620 && n <= 1937) || (n >= 2650 && n <= 2724) || n >= 4990)) return;
       if (file === 'src/paired_window.cpp' && !(n >= 420 && n <= 660)) return;
-      if (file === 'src/model_studio.cpp' && !((n >= 580 && n <= 600) || (n >= 700 && n <= 1012))) return;
+      if (file === 'src/model_studio.cpp' && !((n >= 678 && n <= 698) || (n >= 798 && n <= 1110))) return;
       if (file === 'src/vehicle_scene.cpp' && !(n >= 6622 && n <= 6895)) return;
       if (file === 'src/vehicle_scene.hpp' && !(n >= 64 && n <= 150)) return;
       if (file === 'src/manifest.cpp') {
@@ -84,6 +84,7 @@ export function inventory(): readonly Item[] {
       }
       if (file === 'workbench/src/main.ts') {
         if (/addEventListener\(/.test(line)) add(file,n,'three-action',line.trim().split('.addEventListener')[0] ?? line,line);
+        for (const m of line.matchAll(/((?:button|element)\('[^']+'\)|\w+)\.(onclick|onchange|oninput)\s*=/g)) add(file,n,'three-action',`${m[1]}.${m[2]}`,line);
         if (/const (?:environment|powerFields|defs):/.test(line)) for (const m of line.matchAll(/\['([^']+)'\s*,/g)) add(file,n,'three-field',string(m[1]),line);
         if (/\['rear','尾翼/.test(line)) { add(file,n,'three-field','rear.enabled',line); add(file,n,'three-field','side.enabled',line); }
       }
@@ -107,6 +108,10 @@ function checkSources(value: unknown): void {
     const source = object(row.source), file = string(source.file), n = source.line;
     assert.ok(typeof n === 'number' && Number.isInteger(n) && n > 0);
     assert.equal(text(file).split(/\r?\n/)[n-1]?.trim(), string(source.anchor), `${id}: stale source`);
+    for (const rawBinding of array(object(row.native).bindings)) {
+      const binding=object(rawBinding),line=binding.line; assert.ok(typeof line==='number');
+      assert.equal(sourceLine(string(binding.file),line).trim(),string(binding.anchor),`${id}: stale binding`);
+    }
     for (const key of array(row.covers)) covered.add(string(key));
     const native = object(row.native); string(native.command); string(native.snapshot); string(native.binding); string(native.bounds);
     assert.ok(['ui-only','implemented-native','existing-historical'].includes(string(native.status)));
@@ -154,11 +159,11 @@ function checkSources(value: unknown): void {
   for (const raw of array(c.sources)) {
     const source=object(raw);
     const bytes=readFileSync(resolve(root,string(source.file)));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256,`candidate hash changed: ${String(source.file)}`);
     if(source.ownership==='external-active') {
-      assert.equal(source.file,'workbench/src/renderer.ts'); assert.ok(bytes.length>0);
-      // The independent renderer writer may change geometry. Its live action
-      // anchors and source coverage are still checked above; no restoration.
-    } else assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256,'candidate hash changed');
+      assert.equal(source.file,'workbench/src/renderer.ts');
+      assert.equal(source.baselineSha256,object(c.candidate).protectedRendererSha256,'immutable renderer baseline changed');
+    }
   }
 }
 
@@ -244,11 +249,25 @@ const inside=(r:BindingReference,ranges:readonly SourceRange[]):boolean=>ranges.
 // command/snapshot prose. A reference must belong to its capability's path.
 // This intentionally stays local to the four verify-1 findings.
 const clientEffects:Readonly<Record<number,readonly (readonly [number,number])[]>>={
-  54:[[54,59]],131:[[131,131]],186:[[162,178]],187:[[187,187],[171,172]],
-  188:[[188,188],[155,161],[144,154]],189:[[189,189],[184,184],[160,160]],
-  190:[[190,190]],191:[[191,191]],192:[[192,192]],193:[[193,193]],194:[[194,194],[123,123]],
-  195:[[124,138]],196:[[196,196]],197:[[197,197]],198:[[198,198]],199:[[199,204],[144,154]],
-  205:[[205,205]],206:[[206,211]],212:[[72,103]],213:[[213,213]],120:[[120,120]],121:[[121,121]],
+  58:[[58,63]],135:[[135,135]],190:[[166,182]],191:[[191,191],[175,176]],
+  192:[[192,192],[159,165],[148,158]],193:[[193,193],[188,188],[164,164]],
+  194:[[194,194]],195:[[195,195]],196:[[196,196]],197:[[197,197]],198:[[198,198],[127,127]],
+  199:[[128,142]],200:[[200,200]],201:[[201,201]],202:[[202,202]],203:[[203,208],[148,158]],
+  209:[[209,209]],210:[[210,215]],216:[[76,107]],217:[[217,217]],124:[[124,124]],125:[[125,125]],
+};
+type NativeClientPath = {readonly line:number;readonly commands:readonly (readonly [number,string])[];readonly effects:readonly (readonly [number,number])[]};
+const nativeClientPaths:Readonly<Record<string,NativeClientPath>>={
+  "button('import').onclick":{line:264,commands:[[264,"location.href = '/?client=legacy'"]],effects:[[264,264]]},
+  'choose.onclick':{line:309,commands:[[309,'store?.select(record.runId)']],effects:[[309,309],[319,320],[304,313]]},
+  "button('run').onclick":{line:344,commands:[[347,'client.template(selector.value)'],[347,'client.submit(template,crypto.randomUUID())']],effects:[[347,347],[319,320]]},
+  "button('pause').onclick":{line:352,commands:[[352,"command(view?.job.state==='paused' ? 'resume' : view?.job.state==='ready' ? 'start' : 'pause')"]],effects:[[340,340],[319,320]]},
+  "button('cancel').onclick":{line:353,commands:[[353,"command('cancel')"]],effects:[[340,340],[319,320]]},
+  "button('reset').onclick":{line:353,commands:[[330,'client.connect']],effects:[[330,332],[319,320]]},
+  'newExperiment.onclick':{line:354,commands:[[356,'store.clearSelection()']],effects:[[356,356]]},
+  'selector.onchange':{line:358,commands:[[358,'render']],effects:[[277,277],[331,332],[347,347]]},
+  'el.onclick':{line:359,commands:[[361,'render()']],effects:[[360,361]]},
+  "element('replay').oninput":{line:363,commands:[[363,'render()']],effects:[[363,363],[275,275]]},
+  'window':{line:364,commands:[[364,'scene.dispose()']],effects:[[364,364]]},
 };
 function historicalEntry(row:ObjectValue): {readonly file:string;readonly line:number} {
   const source=object(row.source),file=string(source.file),line=source.line;
@@ -276,7 +295,7 @@ function checkSemanticBindings(c:ObjectValue):void {
   assert.deepEqual(declaration.capabilities,[classic.id],'semantic bridge declaration owner');
   for(const row of rows){
     const native=object(row.native),source=object(row.source),file=string(source.file),line=source.line;
-    const required=native.status==='existing-historical'||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:635:field:choose_');
+    const required=native.status==='existing-historical'||(file===mainSource&&typeof line==='number'&&line>=234)||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:635:field:choose_');
     if(!required)continue;
     assert.ok(typeof line==='number');
     const b=object(native.semantic),kind=string(b.kind),entry=object(b.entry),entryLine=entry.line;
@@ -286,9 +305,20 @@ function checkSemanticBindings(c:ObjectValue):void {
     assert.ok(commands.every(r=>r.kind==='command')&&observables.every(r=>r.kind!=='command'),'semantic command/observable roles');
     let commandRanges:readonly SourceRange[]=[],effectRanges:readonly SourceRange[]=[];
     switch(kind){
+      case 'native-client': {
+        assert.equal(file,mainSource);assert.deepEqual(entry,{file,line});
+        assert.equal(native.status,'ui-only','native adapter is not full model parity');assert.deepEqual(row.models,['presentation'],'native adapter is not full model parity');
+        const key=string(array(row.covers)[0]),token=key.split(':').at(-1);assert.ok(token);
+        const path=nativeClientPaths[token];assert.ok(path,'semantic native client control');
+        assert.equal(line,path.line,'semantic native handler belongs to another capability');
+        assert.deepEqual(row.covers,[`${file}:${line}:three-action:${token}`],'semantic native control ownership');
+        assert.deepEqual(commands.map(r=>[r.line,r.expression]),path.commands,'semantic native command belongs to another capability');
+        commandRanges=path.commands.map(([n])=>[mainSource,n,n]);effectRanges=path.effects.map(([first,last])=>[mainSource,first,last]);
+        break;
+      }
       case 'config-field': {
         assert.equal(row.kind,'three-field');assert.equal(file,mainSource);assert.deepEqual(entry,{file,line});
-        commandRanges=[[mainSource,56,56]];effectRanges=[[mainSource,line,line]];
+        commandRanges=[[mainSource,60,60]];effectRanges=[[mainSource,line,line]];
         const paths=array(b.paths).map(string);assert.ok(paths.length>0);
         const tokens=array(row.covers).map(k=>string(k).split(':').at(-1));
         const definitions=sourceLine(file,line);
@@ -299,8 +329,8 @@ function checkSemanticBindings(c:ObjectValue):void {
           const token=leaf==='enabled'?p.split('.').slice(1).join('.'):leaf;
           assert.deepEqual(tokens,[token],'semantic field mapped to unrelated source control');
           assert.ok(definitions.includes(`['${leaf}'`)||(leaf==='enabled'&&definitions.includes(`['${p.split('.')[1]}'`)),'semantic field definition mismatch');
-          if(p.includes('.'))assert.match(sourceLine(mainSource,46),/field\(d,editCar\+'\.'\)/);
-          if(p.split('.').length===3)assert.match(sourceLine(mainSource,48),/editCar\+'\.'\+name\+'\.'/);
+          if(p.includes('.'))assert.match(sourceLine(mainSource,50),/field\(d,editCar\+'\.'\)/);
+          if(p.split('.').length===3)assert.match(sourceLine(mainSource,52),/editCar\+'\.'\+name\+'\.'/);
         }
         assert.deepEqual(observables.map(r=>r.expression),paths.map(p=>'draft.'+p),'semantic draft readback mismatch');
         assert.ok(commands.every(r=>r.expression==='setPath'),'semantic field setter mismatch');
@@ -317,9 +347,9 @@ function checkSemanticBindings(c:ObjectValue):void {
           assert.ok(sourceLine(rendererSource,range[0]).includes(` ${handler} =`),'semantic renderer dispatch');
         }else{
           const ranges=clientEffects[entryLine];assert.ok(ranges,'semantic client entry');
-          const last=entryLine===54?59:entryLine===199?204:entryLine===206?211:entryLine;
+          const last=entryLine===58?63:entryLine===203?208:entryLine===210?215:entryLine;
           commandRanges=[[mainSource,entryLine,last]];effectRanges=ranges.map(([first,last])=>[mainSource,first,last]);
-          if(entryLine===186){assert.match(sourceLine(mainSource,186),/=>void startRun\(\)/);assert.match(sourceLine(mainSource,162),/function startRun\(\)/);}
+          if(entryLine===190){assert.match(sourceLine(mainSource,190),/=>void startRun\(\)/);assert.match(sourceLine(mainSource,166),/function startRun\(\)/);}
         }
         break;
       }
@@ -408,9 +438,9 @@ test('rejects empty and missing matrix data',()=>{
   for (const value of [null,{},[],{schema:'qt-parity-v1'}, {...object(load()),rows:[]}]) assert.throws(()=>validateContract(value));
 });
 test('source additions cannot silently escape the coverage scanner',()=>{
-  // Given the current scanner; When reading live sources; Then all six independently known entry seams exist.
+  // Given the current scanner; When reading live sources; Then the independently known entry seams exist.
   const items=inventory();
-  for (const [file,token] of [['src/desktop.cpp','reset.clicked'],['src/paired_window.cpp','reset.clicked'],['src/model_studio.cpp','cycle.valueChanged'],['qml/CardPanel.qml','reset'],['qml/PartCard.qml','spinRate'],['workbench/index.html','trajectory']]) {
+  for (const [file,token] of [['src/desktop.cpp','reset.clicked'],['src/paired_window.cpp','reset.clicked'],['src/model_studio.cpp','cycle.valueChanged'],['src/model_studio.cpp','save.clicked'],['qml/CardPanel.qml','reset'],['qml/PartCard.qml','spinRate'],['workbench/index.html','trajectory'],[mainSource,"button('run').onclick"],[mainSource,"button('cancel').onclick"],[mainSource,'selector.onchange'],[mainSource,"element('replay').oninput"]]) {
     assert.ok(items.some(i=>i.file===file&&i.token===token),`scanner lost ${file}/${token}`);
   }
 });
@@ -440,21 +470,21 @@ test('rejects a real reset handler attributed to run even when its reference tex
   // Given clearView really exists; When run points at reset's handler; Then source ownership rejects it.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0668');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,command:'clearView()',semantic:{...semantic,commands:[{file:mainSource,line:189,expression:'clearView()',kind:'command'}]}}};
+  const changed={...row,native:{...native,command:'clearView()',semantic:{...semantic,commands:[{file:mainSource,line:193,expression:'clearView()',kind:'command'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
 });
 test('rejects a real wind-speed field attributed to the run snapshot',()=>{
   // Given windSpeed really exists; When run claims the tunnel control's field; Then its source path differs.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0668');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:205,expression:'windSpeed',kind:'state'}]}}};
+  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:209,expression:'windSpeed',kind:'state'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
 });
 test('rejects a real Config field belonging to another generated control',()=>{
   // Given torque is a valid field; When the mass control claims it; Then the field template and coverage disagree.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0868');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,snapshot:'config-field: draft.A.torque',semantic:{...semantic,paths:['A.torque'],observables:[{file:mainSource,line:40,expression:'draft.A.torque',kind:'config-field'}]}}};
+  const changed={...row,native:{...native,snapshot:'config-field: draft.A.torque',semantic:{...semantic,paths:['A.torque'],observables:[{file:mainSource,line:44,expression:'draft.A.torque',kind:'config-field'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic field mapped to unrelated source control/);
 });
 for(const key of ['src/desktop.cpp:640:field:identity_','src/desktop.cpp:651:field:statusLabel_','qml/CardPanel.qml:42:qml-handler:onClicked'])test(`rejects unrelated capability ownership of ${key}`,()=>{
@@ -463,4 +493,30 @@ for(const key of ['src/desktop.cpp:640:field:identity_','src/desktop.cpp:651:fie
   const target=key.startsWith('qml/')?'QTP-0712':'QTP-0001';
   const changed=rows.map(r=>({...r,covers:[...array(r.covers).filter(k=>k!==key),...(r.id===target?[key]:[])]}));
   assert.throws(()=>validateContract({...c,rows:changed}),/semantic unrelated capability mapping/);
+});
+test('rejects a missing native handler while the current default client still exposes it',()=>{
+  // Given the live native submit control; When its mapping is removed; Then coverage fails.
+  const c=object(structuredClone(load())),entry=inventory().find(i=>i.token==="button('run').onclick");assert.ok(entry);
+  const rows=array(c.rows).filter(r=>!array(object(r).covers).includes(entry.key));
+  assert.throws(()=>validateContract({...c,rows}),/uncovered source action/);
+});
+test('rejects native submit attributed to the real cancel command',()=>{
+  // Given a real cancel call; When native submit claims that command; Then handler ownership rejects it.
+  const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0895');assert.ok(row);
+  const native=object(row.native),semantic=object(native.semantic);
+  const changed={...row,native:{...native,command:"command('cancel')",semantic:{...semantic,commands:[{file:mainSource,line:353,expression:"command('cancel')",kind:'command'}]}}};
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic native command belongs to another capability/);
+});
+test('rejects native submit claiming the real historical tunnel state',()=>{
+  // Given an existing historical state; When native submit claims it as its snapshot; Then its path differs.
+  const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0895');assert.ok(row);
+  const native=object(row.native),semantic=object(native.semantic);
+  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:209,expression:'windSpeed',kind:'state'}]}}};
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
+});
+test('rejects a stale renderer candidate hash while preserving its immutable baseline',()=>{
+  // Given the real protected renderer; When only its current identity is false; Then byte identity rejects it.
+  const c=object(structuredClone(load())),sources=array(c.sources).map(object);
+  const changed=sources.map(s=>s.file===rendererSource?{...s,sha256:'0'.repeat(64)}:s);
+  assert.throws(()=>validateContract({...c,sources:changed}),/candidate hash changed/);
 });
