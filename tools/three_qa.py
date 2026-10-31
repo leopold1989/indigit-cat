@@ -49,6 +49,13 @@ LABELS: Final = (
     'scientific-evidence', 'reproducible-package', 'browser-e2e', 'feature-map', 'final-candidate')
 BROWSER_TASKS: Final = frozenset({7, 8, 13, 14, 15, 16, 17, 18, 22, 23, 24, 28, 31, 33, 34, 35})
 HTTP_TASKS: Final = frozenset({11, 13, 18, 23, 28, 30, 31, 33, 34, 36})
+RECORD_HAPPY_TESTS: Final = (
+    'test_two_batches_seal_reopen_exact_originals_and_initial_sample',
+    'test_exact_ack_hashes_predecessor_and_idempotent_retry',
+    'test_native_samplesjson_bytes_bound_before_ack_without_projection',
+    'test_capacity_and_short_barrier_keep_all_public_samples',
+    'test_captured_native_coordinates_preserve_original_bytes',
+)
 
 
 class FileBinding(TypedDict):
@@ -144,7 +151,15 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task == 10 else ('NOT_IMPLEMENTED', 3)
+
+
+def record_test_names(case: str) -> tuple[str, ...]:
+    """Select actual storage tests, keeping happy and rejection cases disjoint."""
+    from tests.workbench_service.test_records import RecordsTests
+    return tuple('tests.workbench_service.test_records.RecordsTests.' + name
+                 for name in unittest.defaultTestLoader.getTestCaseNames(RecordsTests)
+                 if (name in RECORD_HAPPY_TESTS) == (case == 'happy'))
 
 
 def resolve_case(task: int, case: str) -> str:
@@ -420,8 +435,9 @@ class Runner:
                   {k: self.environment[k] for k in self.context.get('env', {}).keys() | {'PYTHONNOUSERSITE', 'PYTHONDONTWRITEBYTECODE', 'PYTHONIOENCODING', 'GIT_OPTIONAL_LOCKS'}},
                   'timeoutSeconds': timeout, 'expectedExit': expected_exit, 'timedOut': False, 'exitCode': None}
         self.report['commands'].append(record)
-        if 'THREE_QA_NODE_ASSERTIONS' in self.environment:
-            record['environmentOverrides']['THREE_QA_NODE_ASSERTIONS'] = self.environment['THREE_QA_NODE_ASSERTIONS']
+        for name in ('THREE_QA_NODE_ASSERTIONS', 'WB_RECORD_EVIDENCE'):
+            if name in self.environment:
+                record['environmentOverrides'][name] = self.environment[name]
         try:
             with stem.with_suffix('.stdout').open('xb') as out, stem.with_suffix('.stderr').open('xb') as err:
                 with OwnedJob() as job:
@@ -590,6 +606,24 @@ class Runner:
                       '--unittest', 'tests.workbench_service.test_contracts', '--assertions', str(artifact)])
         self.report['tests'].extend(json.loads(artifact.read_text(encoding='utf-8')))
 
+    def records(self, case: str) -> None:
+        artifact = self.directory / 'unittest-assertions.json'
+        names = record_test_names(case)
+        self.environment['WB_RECORD_EVIDENCE'] = str(self.directory / 'records')
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                      '--unittest', *names, '--assertions', str(artifact)])
+        rows = json.loads(artifact.read_text(encoding='utf-8'))
+        self.report['tests'].extend(rows)
+        self.report['skips'] = sum(row['outcome'] == 'skipped' for row in rows)
+        self.check('actual selected record method IDs', [row['name'] for row in rows], list(names))
+        retained = self.report['cleanup']['retainedCrashOriginals'] = []
+        for path in sorted((self.directory / 'records').rglob('*.partial')):
+            original = identity(path)
+            target = owned_path(self.directory, path.with_suffix('.retained-orphan.bin'))
+            path.rename(target)
+            retained.append({'original': original, 'retained': identity(target)})
+        self.report['scope'] = 'real disk storage and process-kill regression; not power-loss or scientific validation'
+
     def execute(self, task: int, case: str) -> int:
         try:
             self.preflight()
@@ -599,6 +633,7 @@ class Runner:
                 case 3: self.geometry(case)
                 case 4: self.session()
                 case 5: self.contracts()
+                case 10: self.records(case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')
             if task in (1, 3):
@@ -628,14 +663,14 @@ def main() -> int:
     parser.add_argument('--task', type=int)
     parser.add_argument('--case')
     parser.add_argument('--context', type=Path)
-    parser.add_argument('--unittest')
+    parser.add_argument('--unittest', nargs='+')
     parser.add_argument('--assertions', type=Path)
     args = parser.parse_args()
     if args.list:
         print(json.dumps(registry(), indent=2))
         return 0
     if args.unittest:
-        rows = run_unittest(unittest.defaultTestLoader.loadTestsFromName(args.unittest))
+        rows = run_unittest(unittest.defaultTestLoader.loadTestsFromNames(args.unittest))
         write_json(args.assertions, rows)
         return 0 if rows and all(r['outcome'] == 'passed' and r['assertions'] > 0 for r in rows) else 1
     try:

@@ -174,6 +174,21 @@ class BindingTests(unittest.TestCase):
 
 
 class AssertionAdapterTests(unittest.TestCase):
+    def test_record_scenarios_partition_actual_tests_without_omissions(self) -> None:
+        # Given the real record corpus; When selecting both scenarios; Then
+        # each method executes in exactly one case, including the native repro.
+        from tests.workbench_service.test_records import RecordsTests
+        happy = set(qa.record_test_names('happy'))
+        failure = set(qa.record_test_names('failure'))
+        actual = {f'{RecordsTests.__module__}.RecordsTests.{name}'
+                  for name in unittest.defaultTestLoader.getTestCaseNames(RecordsTests)}
+        self.assertEqual(happy | failure, actual)
+        self.assertEqual(happy & failure, set())
+        self.assertEqual(len(happy), 5)
+        self.assertEqual(len(failure), 13)
+        self.assertIn('tests.workbench_service.test_records.RecordsTests.test_captured_native_coordinates_preserve_original_bytes', happy)
+        self.assertIn('tests.workbench_service.test_records.RecordsTests.test_crash_boundaries_external_kill_and_reopen', failure)
+
     def test_owned_job_terminates_real_descendant_tree_on_timeout(self) -> None:
         # Given a suspended root which spawns a child; When its owning Job is
         # terminated; Then both disappear according to OS Job accounting.
