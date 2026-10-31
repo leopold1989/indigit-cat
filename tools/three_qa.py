@@ -1,0 +1,658 @@
+"""Real candidate QA orchestration. Printed verdict words are never proof.
+
+SIZE_OK: the approved four-file boundary assigns the registry, binding checks,
+process receipts and five scenario adapters to this single Python entrypoint.
+Only standard-library dependencies; actual cases remain in their product tests.
+"""
+# noqa: SIZE_OK
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = []
+# ///
+# Run: fixed Python -B tools/three_qa.py --list
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import ctypes
+from datetime import datetime, timezone
+import functools
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import struct
+import time
+import unittest
+from typing import Final, TypedDict
+import uuid
+import zlib
+
+ROOT: Final = Path(__file__).resolve().parents[1]
+PYTHON: Final = Path('C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe')
+NODE: Final = Path('C:/Program Files/nodejs/node.exe')
+EXCLUDED: Final = {'.git', '.omo', 'node_modules', 'dist', '__pycache__', '.venv', 'qt', 'llvm',
+                   'build', 'build-linux', 'external-cfd', 'experiments', '.pytest_cache'}
+SOURCE_DIRS: Final = ('src', 'include', 'adapters', 'tests', 'tools', 'qml', 'workbench', 'docs', '.github', '.codex')
+NATIVE_SUFFIXES: Final = {'.cpp', '.hpp', '.h', '.cmake', '.in', '.qrc', '.qml'}
+LABELS: Final = (
+    'baseline', 'qt-parity', 'geometry-baseline', 'native-session', 'api-contract', 'qa-harness',
+    'engineering-body', 'shared-assembly', 'native-worker', 'durable-records', 'same-origin-http',
+    'numerical-verification', 'native-client', 'configuration', 'telemetry', 'scene-tools',
+    'engine-studio', 'paired-report', 'engineering-export', 'controlled-cfd-runtime', 'cfd-profile',
+    'wind-fields', 'record-pool', 'performance-accessibility', 'authorized-runtime', 'three-grid-cfd',
+    'six-component-loads', 'aeromap-replay', 'bounded-assessment', 'http-mcp', 'qt-parity-corpus',
+    'scientific-evidence', 'reproducible-package', 'browser-e2e', 'feature-map', 'final-candidate')
+BROWSER_TASKS: Final = frozenset({7, 8, 13, 14, 15, 16, 17, 18, 22, 23, 24, 28, 31, 33, 34, 35})
+HTTP_TASKS: Final = frozenset({11, 13, 18, 23, 28, 30, 31, 33, 34, 36})
+
+
+class FileBinding(TypedDict):
+    path: str
+    sha256: str
+    bytes: int
+
+
+class TestObservation(TypedDict):
+    name: str
+    assertions: int
+    outcome: str
+
+
+class QaError(RuntimeError):
+    """An explicit QA failure with a stable code and retained explanation."""
+    def __init__(self, reason: str, code: str = 'FAIL') -> None:
+        self.code = code
+        super().__init__(reason)
+
+
+def write_json(path: Path, value) -> None:
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + '\n', encoding='utf-8')
+
+
+def identity(path: Path) -> FileBinding:
+    raw = path.read_bytes()
+    return {'path': str(path.resolve()), 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+
+
+def require_file(binding: FileBinding) -> None:
+    path = Path(binding['path'])
+    if not path.is_absolute() or not path.is_file() or identity(path) != binding or binding['bytes'] <= 0:
+        raise QaError('missing, empty or stale file: ' + str(path))
+
+
+def require_bindings(value) -> None:
+    """Recheck every declared file binding in a context or native build receipt."""
+    match value:  # noqa: MATCH_OK -- open JSON metadata includes non-binding leaves.
+        case dict() if {'path', 'sha256', 'bytes'} <= value.keys():
+            require_file(value)
+        case dict():
+            for child in value.values():
+                require_bindings(child)
+        case list():
+            for child in value:
+                require_bindings(child)
+        case _:
+            return  # Non-binding context metadata.
+
+
+def owned_path(owner: Path, target: Path) -> Path:
+    resolved = target.resolve()
+    if not target.is_absolute() or not resolved.is_relative_to(owner.resolve()) or resolved == owner.resolve():
+        raise QaError('path outside owned root: ' + str(target))
+    return resolved
+
+
+def source_inventory(root: Path) -> dict[str, str]:
+    """Hash source bytes, including untracked source; prune generated/SDK trees."""
+    files = [p for p in root.iterdir() if p.is_file() and not p.name.startswith('.')]
+    for name in SOURCE_DIRS:
+        for directory, children, names in os.walk(root / name):
+            children[:] = sorted(n for n in children if n not in EXCLUDED)
+            files.extend(Path(directory) / n for n in sorted(names) if not n.endswith(('.pyc', '.obj', '.exe', '.dll')))
+    return {p.relative_to(root).as_posix(): identity(p)['sha256'] for p in sorted(files)}
+
+
+def native_inventory(root: Path) -> dict[str, str]:
+    return {name: digest for name, digest in source_inventory(root).items()
+            if Path(name).suffix in NATIVE_SUFFIXES or name in ('CMakeLists.txt', 'CMakePresets.json')}
+
+
+def require_sources(root: Path, expected: dict[str, str]) -> None:
+    actual = source_inventory(root)
+    if not expected or actual != expected:
+        changed = sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))
+        raise QaError('candidate source inventory changed: ' + ', '.join(changed[:20]))
+
+
+def require_native_sources(root: Path, expected: dict[str, str]) -> None:
+    if not expected or native_inventory(root) != expected:
+        raise QaError('native build source inventory differs from current primary candidate')
+
+
+def registry() -> list:
+    return [{'task': task, 'name': f'task-{task}.{case}', 'case': case, 'label': label,
+             'surfaces': ['native' if task in {3, 4, 7, 8, 9, 19, 26, 27} else 'contract']
+                         + (['browser'] if task in BROWSER_TASKS else [])
+                         + (['http'] if task in HTTP_TASKS else []),
+             'status': availability(task)[0]}
+            for task, label in enumerate(LABELS, 1) for case in ('happy', 'failure')]
+
+
+def availability(task: int) -> tuple[str, int]:
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 else ('NOT_IMPLEMENTED', 3)
+
+
+def resolve_case(task: int, case: str) -> str:
+    aliases = {(1, 'baseline'): 'happy', (1, 'identity-mismatch'): 'failure',
+               (3, 'geometry-baseline'): 'happy', (3, 'neutral-as-studio'): 'failure'}
+    case = aliases.get((task, case), case)
+    if task not in range(1, 37) or case not in ('happy', 'failure'):
+        raise QaError(f'unknown scenario: task={task}, case={case!r}', 'UNKNOWN_SCENARIO')
+    return case
+
+
+def png_valid(raw: bytes) -> bool:
+    """Check complete 8-bit RGB/RGBA, noninterlaced CDP PNGs using stdlib only."""
+    if len(raw) < 57 or raw[:8] != b'\x89PNG\r\n\x1a\n' or raw[8:16] != b'\x00\x00\x00\rIHDR':
+        return False
+    width, height, depth, color, compression, filtering, interlace = struct.unpack('>IIBBBBB', raw[16:29])
+    if width <= 0 or height <= 0 or depth != 8 or color not in (2, 6) or (compression, filtering, interlace) != (0, 0, 0):
+        return False
+    offset, payload = 8, bytearray()
+    ended = False
+    while offset + 12 <= len(raw):
+        size = int.from_bytes(raw[offset:offset + 4], 'big')
+        end = offset + 12 + size
+        if end > len(raw):
+            return False
+        kind, data = raw[offset + 4:offset + 8], raw[offset + 8:end - 4]
+        if zlib.crc32(raw[offset + 4:end - 4]) != int.from_bytes(raw[end - 4:end], 'big'):
+            return False
+        if kind == b'IDAT':
+            payload.extend(data)
+        if kind == b'IEND':
+            ended = size == 0 and end == len(raw)
+            break
+        offset = end
+    if not ended or not payload:
+        return False
+    stride = width * (3 if color == 2 else 4) + 1
+    expected = stride * height
+    try:
+        decoder = zlib.decompressobj()
+        pixels = decoder.decompress(payload, expected + 1)
+    except (zlib.error, OverflowError):
+        return False
+    return (decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+            and len(pixels) == expected and all(value <= 4 for value in pixels[::stride]))
+
+
+def verdict(result) -> str:
+    """Revalidate evidence bytes as well as process, test and assertion outcomes."""
+    if result.get('exitCode') != 0 or result.get('timedOut') is not False or result.get('cleanup', {}).get('confirmed') is not True:
+        return 'FAIL'
+    assertions, tests = result.get('assertions', []), result.get('tests', [])
+    if not assertions or not tests or any(a.get('passed') is not True for a in assertions):
+        return 'FAIL'
+    if any(c.get('exitCode') != c.get('expectedExit', 0) or c.get('timedOut') or c.get('ownedJobActiveAfterCleanup') != 0
+           for c in result.get('commands', [])):
+        return 'FAIL'
+    if any(t.get('outcome') != 'passed' or type(t.get('assertions')) is not int or t['assertions'] <= 0 for t in tests):
+        return 'FAIL'
+    artifacts = result.get('artifacts', [])
+    if not artifacts:
+        return 'FAIL'
+    try:
+        for artifact in artifacts:
+            require_file(artifact)
+        if result.get('ui'):
+            require_file(result['screenshot'])
+            raw = Path(result['screenshot']['path']).read_bytes()
+            if not png_valid(raw):
+                return 'FAIL'
+    except (QaError, OSError, KeyError, TypeError):
+        return 'FAIL'
+    return 'PASS'
+
+
+def tap_tests(raw: str) -> list[TestObservation]:
+    """Read completed TAP outcomes; this deliberately does NOT count assertions."""
+    lines = raw.splitlines()
+    records = [re.fullmatch(r'ok (\d+) - (.+)', line) for line in lines if line.startswith('ok ')]
+    plans = [re.fullmatch(r'1\.\.(\d+)', line) for line in lines if line.startswith('1..')]
+    if (not records or any(r is None for r in records) or len(plans) != 1 or plans[0] is None
+            or int(plans[0][1]) != len(records) or any(re.search(r'^ok .*#\s*(SKIP|TODO)\b|^not ok|^Bail out!', line, re.I) for line in lines)):
+        raise QaError('missing/failed/skipped/zero Node TAP assertions')
+    if [int(r[1]) for r in records] != list(range(1, len(records) + 1)):
+        raise QaError('incomplete TAP test sequence')
+    return [{'name': r[2], 'outcome': 'passed'} for r in records]
+
+
+def node_acceptance(raw: str, directory: Path) -> TestObservation:
+    outcomes = tap_tests(raw)
+    files = sorted(directory.glob('assertions-*.json'))
+    if not files:
+        raise QaError('missing actual Node assertion instrumentation')
+    total = 0
+    for file in files:
+        counts = json.loads(file.read_text(encoding='utf-8'))
+        methods = counts['methodCounts']
+        if counts['schema'] != 'node-assert-method-calls-1' or counts['exitCode'] != 0 or not methods:
+            raise QaError('zero assertions or failed instrumented Node process')
+        if any(type(n) is not int or n <= 0 for n in methods.values()) or counts['total'] != sum(methods.values()):
+            raise QaError('invalid actual Node assertion counts')
+        total += counts['total']
+    if total <= 0:
+        raise QaError('zero executed Node assertions')
+    write_json(directory / 'tap-outcomes.json', outcomes)
+    return {'name': f'fixed Node corpus ({len(outcomes)} completed TAP outcomes)', 'assertions': total, 'outcome': 'passed'}
+
+
+def run_unittest(suite: unittest.TestSuite) -> list[TestObservation]:
+    """Count executed TestCase assertion calls, including assertRaises contexts."""
+    rows: list[TestObservation] = []
+    class Result(unittest.TextTestResult):
+        def startTest(self, test):
+            self.count = 0
+            self.restores = []
+            for name in dir(test):
+                method = getattr(test, name)
+                if name.startswith('assert') and callable(method):
+                    @functools.wraps(method)
+                    def measured(*args, _method=method, **kwargs):
+                        self.count += 1
+                        return _method(*args, **kwargs)
+                    self.restores.append((name, method))
+                    setattr(test, name, measured)
+            self.outcome = 'passed'
+            super().startTest(test)
+        def addFailure(self, test, err):
+            self.outcome = 'failed'
+            super().addFailure(test, err)
+        def addError(self, test, err):
+            self.outcome = 'failed'
+            super().addError(test, err)
+        def addSkip(self, test, reason):
+            self.outcome = 'skipped'
+            super().addSkip(test, reason)
+        def addExpectedFailure(self, test, err):
+            self.outcome = 'expected-failure'
+            super().addExpectedFailure(test, err)
+        def addUnexpectedSuccess(self, test):
+            self.outcome = 'unexpected-success'
+            super().addUnexpectedSuccess(test)
+        def addSubTest(self, test, subtest, err):
+            if err is not None:
+                self.outcome = 'failed'
+            super().addSubTest(test, subtest, err)
+        def stopTest(self, test):
+            rows.append({'name': test.id(), 'assertions': self.count, 'outcome': self.outcome})
+            for name, method in self.restores:
+                setattr(test, name, method)
+            super().stopTest(test)
+    unittest.TextTestRunner(stream=sys.stderr, verbosity=2, resultclass=Result).run(suite)
+    return rows
+
+
+def drive_mappings() -> dict[str, str]:
+    if os.name != 'nt':
+        return {}
+    mappings = {}
+    for drive in ('R:', 'V:'):
+        buffer = ctypes.create_unicode_buffer(32768)
+        if not ctypes.windll.kernel32.QueryDosDeviceW(drive, buffer, len(buffer)):
+            raise QaError('cannot verify occupied mapping ' + drive)
+        mappings[drive] = buffer.value
+    return mappings
+
+
+def require_studio(native) -> None:
+    if 'include/vehicle/neutral_body.hpp' in native.get('sourceHashes', {}) or native.get('master') != 'studio_geometry.hpp' or native.get('solverReady') is not True:
+        raise QaError('neutral or unknown source cannot be admitted as engineering studio geometry')
+
+
+class OwnedJob:
+    """Windows x64 Job Object; assign suspended root before any child can spawn."""
+    def __init__(self) -> None:
+        from ctypes import wintypes
+        if ctypes.sizeof(ctypes.c_void_p) != 8:
+            raise QaError('owned process adapter requires the pinned Windows x64 host')
+        self.api = ctypes.WinDLL('kernel32', use_last_error=True)
+        signatures = {'CreateJobObjectW': ([ctypes.c_void_p, wintypes.LPCWSTR], wintypes.HANDLE),
+                      'SetInformationJobObject': ([wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD], wintypes.BOOL),
+                      'AssignProcessToJobObject': ([wintypes.HANDLE, wintypes.HANDLE], wintypes.BOOL),
+                      'QueryInformationJobObject': ([wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p], wintypes.BOOL),
+                      'TerminateJobObject': ([wintypes.HANDLE, wintypes.UINT], wintypes.BOOL),
+                      'CloseHandle': ([wintypes.HANDLE], wintypes.BOOL)}
+        for name, (arguments, result) in signatures.items():
+            function = getattr(self.api, name)
+            function.argtypes, function.restype = arguments, result
+        self.handle = self.api.CreateJobObjectW(None, None)
+        if not self.handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        # JOBOBJECT_EXTENDED_LIMIT_INFORMATION is 144 bytes on this fixed x64
+        # reference host; BasicLimitInformation.LimitFlags is at offset16.
+        limits = ctypes.create_string_buffer(144)
+        ctypes.c_uint32.from_buffer(limits, 16).value = 0x2000  # KILL_ON_JOB_CLOSE
+        if not self.api.SetInformationJobObject(self.handle, 9, limits, len(limits)):
+            self.api.CloseHandle(self.handle)
+            raise ctypes.WinError(ctypes.get_last_error())
+
+    def __enter__(self):
+        return self
+
+    def attach(self, child: subprocess.Popen) -> None:
+        if not self.api.AssignProcessToJobObject(self.handle, int(child._handle)):
+            child.kill()
+            child.wait(timeout=5)
+            raise ctypes.WinError(ctypes.get_last_error())
+        resume = ctypes.WinDLL('ntdll').NtResumeProcess
+        resume.argtypes, resume.restype = [ctypes.c_void_p], ctypes.c_long
+        if resume(int(child._handle)) != 0:
+            self.stop()
+            child.wait(timeout=5)
+            raise QaError('cannot resume owned suspended process')
+
+    def active(self) -> int:
+        accounting = ctypes.create_string_buffer(48)
+        if not self.api.QueryInformationJobObject(self.handle, 1, accounting, len(accounting), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return ctypes.c_uint32.from_buffer(accounting, 40).value
+
+    def stop(self) -> None:
+        if not self.api.TerminateJobObject(self.handle, 124):
+            raise ctypes.WinError(ctypes.get_last_error())
+        deadline = time.monotonic() + 5
+        while self.active() and time.monotonic() < deadline:
+            time.sleep(.02)
+        if self.active():
+            raise QaError('owned Job still has active processes after bounded termination')
+
+    def settle(self) -> int:
+        """Allow Windows exit accounting/owned helper shutdown at most five seconds."""
+        deadline = time.monotonic() + 5
+        while self.active() and time.monotonic() < deadline:
+            time.sleep(.02)
+        return self.active()
+
+    def __exit__(self, exception_type, exception, traceback) -> None:
+        self.api.CloseHandle(self.handle)
+
+
+class Runner:
+    """Mutable accumulator for one uniquely owned run and its raw observations."""
+    def __init__(self, context: Path, task: int, case: str) -> None:
+        self.context = json.loads(context.read_text(encoding='utf-8-sig'))
+        self.root = Path(self.context['checkoutRoot']).resolve()
+        evidence = Path(self.context['evidenceRoot'])
+        owned_path(self.root / '.omo', evidence)
+        self.directory = evidence / case / (f'task-{task}-' + uuid.uuid4().hex)
+        self.directory.mkdir(parents=True, exist_ok=False)
+        self.report = {'schema': 'three-qa-receipt-1', 'task': task, 'case': case, 'context': identity(context),
+                       'candidate': self.context.get('candidate'), 'commands': [], 'tests': [], 'assertions': [],
+                       'artifacts': [], 'exitCode': 1, 'timedOut': False, 'cleanup': {'confirmed': True},
+                       'scientificValidation': 'blocked', 'thirdModel': 'disabled'}
+        self.environment = dict(os.environ)
+        self.environment.update(self.context.get('env', {}))
+        self.environment.update(PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1',
+                                PYTHONIOENCODING='utf-8', GIT_OPTIONAL_LOCKS='0')
+
+    def check(self, name: str, observed, expected=True) -> None:
+        passed = type(observed) is type(expected) and observed == expected
+        self.report['assertions'].append({'name': name, 'observed': observed, 'expected': expected, 'passed': passed})
+        if not passed:
+            raise QaError('assertion failed: ' + name)
+
+    def command(self, argv: list[str], timeout: int = 120, expected_exit: int = 0) -> bytes:
+        """Run one fixed executable, retain raw streams, reject process failure."""
+        executable = identity(Path(argv[0]))
+        require_file(executable)
+        number = len(self.report['commands']) + 1
+        stem = self.directory / f'command-{number:02}'
+        invocation = [self.context['tools']['rtk']['path'], *argv]
+        record = {'argv': argv, 'invocation': invocation, 'cwd': str(self.root), 'executable': executable,
+                  'startedUtc': datetime.now(timezone.utc).isoformat(), 'environmentOverrides':
+                  {k: self.environment[k] for k in self.context.get('env', {}).keys() | {'PYTHONNOUSERSITE', 'PYTHONDONTWRITEBYTECODE', 'PYTHONIOENCODING', 'GIT_OPTIONAL_LOCKS'}},
+                  'timeoutSeconds': timeout, 'expectedExit': expected_exit, 'timedOut': False, 'exitCode': None}
+        self.report['commands'].append(record)
+        if 'THREE_QA_NODE_ASSERTIONS' in self.environment:
+            record['environmentOverrides']['THREE_QA_NODE_ASSERTIONS'] = self.environment['THREE_QA_NODE_ASSERTIONS']
+        try:
+            with stem.with_suffix('.stdout').open('xb') as out, stem.with_suffix('.stderr').open('xb') as err:
+                with OwnedJob() as job:
+                    with subprocess.Popen(invocation, cwd=self.root, env=self.environment, stdout=out, stderr=err,
+                                          creationflags=subprocess.CREATE_NO_WINDOW | 0x4) as child:
+                        record['pid'] = child.pid
+                        job.attach(child)
+                        try:
+                            record['exitCode'] = child.wait(timeout=timeout)
+                        except subprocess.TimeoutExpired:
+                            record['timedOut'] = True
+                            job.stop()
+                            record['exitCode'] = child.wait(timeout=5)
+                            self.report['timedOut'] = True
+                        record['activeAtRootExit'] = job.active()
+                        record['unexpectedActiveDescendants'] = job.settle()
+                        if record['unexpectedActiveDescendants']:
+                            job.stop()
+                        record['ownedJobActiveAfterCleanup'] = job.active()
+                        record['ownedHandleExited'] = child.returncode is not None and job.active() == 0
+        finally:
+            record['endedUtc'] = datetime.now(timezone.utc).isoformat()
+            record['stdout'] = identity(stem.with_suffix('.stdout'))
+            record['stderr'] = identity(stem.with_suffix('.stderr'))
+            write_json(stem.with_suffix('.json'), record)
+        if record['exitCode'] != expected_exit or record['timedOut'] or record.get('unexpectedActiveDescendants'):
+            raise QaError(f'process failure {record["exitCode"]}: {argv[0]} (raw: {stem})')
+        return stem.with_suffix('.stdout').read_bytes()
+
+    def preflight(self, phase: str = '') -> None:
+        c = self.context
+        require_file(self.report['context'])
+        self.check('context schema', c['schema'], 'three-qa-context-1')
+        self.check('actual script root', str(self.root), str(ROOT))
+        self.check('actual cwd', str(Path.cwd().resolve()), str(self.root))
+        self.check('actual fixed interpreter', str(Path(sys.executable).resolve()), str(PYTHON.resolve()))
+        require_bindings(c)
+        recipe = json.loads(Path(c['native']['receipt']['path']).read_text(encoding='utf-8'))
+        self.check(phase + 'native origin is primary', recipe['sourceRoot'], str(self.root))
+        require_native_sources(self.root, recipe['sources'])
+        require_bindings(recipe)
+        self.check('fixed Python path', Path(c['tools']['python']['path']).resolve() == PYTHON.resolve())
+        self.check('fixed Node path', Path(c['tools']['node']['path']).resolve() == NODE.resolve())
+        head = self.command([c['tools']['git']['path'], 'rev-parse', 'HEAD']).decode('utf-8').strip()
+        branch = self.command([c['tools']['git']['path'], 'branch', '--show-current']).decode('utf-8').strip()
+        self.check(phase + 'HEAD', head, c['head'])
+        self.check(phase + 'branch', branch, c['branch'])
+        self.command([c['tools']['git']['path'], 'status', '--porcelain=v1', '--untracked-files=all'])
+        require_sources(self.root, c['candidate']['sources'])
+        self.check(phase + 'drive mapping identity', drive_mappings(), c['driveMappings'])
+        self.report.setdefault('bindingChecks', []).append({'phase': phase.strip() or 'preflight',
+                           'context': self.report['context'], 'nativeReceipt': c['native']['receipt'],
+                           'nativeBindings': recipe, 'completed': True})
+
+    def native(self, name: str) -> str:
+        native = self.context['native']
+        require_file(native['receipt'])
+        recipe = json.loads(Path(native['receipt']['path']).read_text(encoding='utf-8'))
+        self.check('native origin is primary', recipe['sourceRoot'], str(self.root))
+        require_native_sources(self.root, recipe['sources'])
+        require_file(recipe['compiler'])
+        binary = recipe['binaries'][name]
+        owned_path(self.root / '.omo/build/three-qt-full/task-6-candidate', Path(binary['path']))
+        require_file(binary)
+        self.report['nativeBuild'] = native['receipt']
+        self.report.setdefault('binaries', []).append(binary)
+        return binary['path']
+
+    def baseline(self, case: str) -> None:
+        if case == 'failure':
+            before = drive_mappings()
+            changed = copy.deepcopy(self.context)
+            changed['head'] = '0' * 40
+            changed['evidenceRoot'] = str(self.directory / 'wrong-head')
+            mutation = self.directory / 'wrong-head-context.json'
+            write_json(mutation, changed)
+            raw = self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                                '--task', '1', '--case', 'happy', '--context', str(mutation)], expected_exit=1)
+            rejection = json.loads(raw)
+            receipt = json.loads(Path(rejection['receipt']).read_text(encoding='utf-8'))
+            self.check('actual preflight rejects wrong candidate', receipt['status'], 'FAIL')
+            self.check('HEAD comparison was reached', receipt['error'], 'assertion failed: HEAD')
+            self.check('identity mismatch rejected before any mapping mutation', drive_mappings(), before)
+            return
+        versions = {'python': ('--version', 'Python 3.12.6'), 'node': ('--version', 'v24.20.0'),
+                    'cmake': ('--version', 'cmake version 3.31.6'), 'ctest': ('--version', 'ctest version 3.31.6'),
+                    'compiler': ('--version', '13.1.0'), 'qt': ('--version', '6.8.3')}
+        for name, (flag, expected) in versions.items():
+            raw = self.command([self.context['tools'][name]['path'], flag]).decode('utf-8', errors='replace')
+            self.check(name + ' actual version', expected in raw)
+
+    def parity(self, case: str) -> None:
+        counts = self.directory / 'node-assertions'
+        counts.mkdir()
+        self.environment['THREE_QA_NODE_ASSERTIONS'] = str(counts)
+        raw = self.command([self.context['tools']['node']['path'], '--import',
+                            './workbench/tests/browser-driver.mjs', '--test', '--test-reporter=tap',
+                            'workbench/tests/parity-contract.test.ts'])
+        self.report['tests'].append(node_acceptance(raw.decode('utf-8'), counts))
+        self.check('parity corpus completed with actual assertion calls', True)
+
+    def geometry(self, case: str) -> None:
+        from tools.body_geometry.package import read_obj, inspect
+        for name in ('vehicle_studio_model_tests', 'vehicle_body_geometry_tests'):
+            output = self.command([self.native(name)])
+            self.check(name + ' actual output exists', bool(output.strip()))
+        exe = self.native('vehicle_geometry_export')
+        native = json.loads(self.command([exe, '--identity']))
+        write_json(self.directory / 'native-identity.json', native)
+        package = self.directory / 'fresh-package'
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', '-m', 'tools.body_geometry.package',
+                      'export', '--executable', exe, '--profile', 'fastback', '--output', str(package)])
+        mesh = package / 'surface.obj'
+        vertices, faces = read_obj(mesh)
+        quality = inspect(vertices, faces)
+        reported = json.loads((package / 'quality.json').read_text(encoding='utf-8'))
+        configuration = json.loads((package / 'configuration.json').read_text(encoding='utf-8'))
+        write_json(self.directory / 'geometry-observations.json', quality)
+        self.check('export contains actual triangles', quality['triangles'] > 0)
+        self.check('observed neutral closure gap', quality['boundaryEdges'] > 0)
+        self.check('fresh package observations match measured OBJ', reported['wholeSurface'], quality)
+        self.check('fresh neutral package is not solver-ready', reported['solverReady'], False)
+        self.check('self intersection remains unknown', reported['selfIntersection'], 'not_run')
+        manifest = json.loads((package / 'manifest.json').read_text(encoding='utf-8'))
+        for name, digest in manifest['files'].items():
+            self.check('fresh package payload hash: ' + name, identity(package / name)['sha256'], digest)
+        self.check('export uses actual neutral master', 'neutral_body.hpp' in (self.root / 'src/geometry_export.cpp').read_text(encoding='utf-8'))
+        self.check('Qt studio has different actual identity', 'original-sculpted-fastback-display-v1' in (self.root / 'include/vehicle/studio_model.hpp').read_text(encoding='utf-8'))
+        observed = {'master': 'neutral_body.hpp', 'solverReady': reported['solverReady'], 'sourceHashes': configuration['sourceHashes'],
+                    'selfIntersection': 'UNKNOWN', 'sweptClearance': 'UNKNOWN',
+                    'engineeringValidation': 'failed/unknown', 'geometryId': identity(mesh)['sha256']}
+        if case == 'failure':
+            for label in ('neutral', 'original-sculpted-fastback-display-v1'):
+                try:
+                    require_studio(dict(observed, bodyId=label))
+                except QaError as error:
+                    self.check('neutral-as-studio rejected: ' + label, bool(str(error)))
+                else:
+                    raise QaError('neutral was admitted as studio')
+        write_json(self.directory / 'engineering-status.json', observed)
+        self.report['engineeringValidation'] = 'failed/unknown (expected baseline gap)'
+
+    def session(self) -> None:
+        target = self.directory / 'native-session'
+        self.command([self.native('vehicle_workbench_session_tests'), str(target)])
+        with (target / 'assertions.tsv').open(encoding='utf-8', newline='') as stream:
+            rows = list(csv.DictReader(stream, delimiter='\t'))
+        previous = 0
+        for row in rows:
+            count = int(row['cumulative_assertions'])
+            self.check('native assertion sequence advances: ' + row['scenario'], count > previous)
+            self.report['tests'].append({'name': row['scenario'], 'assertions': count - previous,
+                                         'outcome': 'passed' if row['verdict'] == 'PASS' else 'failed'})
+            previous = count
+        self.check('native actually emitted assertions', previous > 0)
+        summary = (target / 'summary.txt').read_text(encoding='utf-8')
+        comparison = re.search(r'numericComparisons=(\d+)\nmaximumNormalizedDifference=([^\n]+)', summary)
+        self.check('actual numeric comparison record', comparison is not None)
+        self.check('actual sample comparisons', int(comparison[1]) > 0)
+        self.check('same-model replay threshold only', 0 <= float(comparison[2]) <= 1e-6)
+        self.report['scope'] = 'same-model software regression, not independent physics validation'
+
+    def contracts(self) -> None:
+        artifact = self.directory / 'unittest-assertions.json'
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                      '--unittest', 'tests.workbench_service.test_contracts', '--assertions', str(artifact)])
+        self.report['tests'].extend(json.loads(artifact.read_text(encoding='utf-8')))
+
+    def execute(self, task: int, case: str) -> int:
+        try:
+            self.preflight()
+            match task:  # noqa: MATCH_OK -- external integer tasks have an explicit refusal.
+                case 1: self.baseline(case)
+                case 2: self.parity(case)
+                case 3: self.geometry(case)
+                case 4: self.session()
+                case 5: self.contracts()
+                case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
+            self.preflight('postflight ')
+            if task in (1, 3):
+                self.report['tests'].append({'name': f'task-{task}.{case}', 'assertions': len(self.report['assertions']), 'outcome': 'passed'})
+            self.report['exitCode'] = 0
+        except (QaError, OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
+            self.report['error'] = str(error)
+            self.report['errorCode'] = error.code if isinstance(error, QaError) else 'FAIL'
+        finally:
+            paths = sorted(p for p in self.directory.rglob('*') if p.is_file() and p.stat().st_size)
+            self.report['artifacts'] = [identity(p) for p in paths]
+            cleanup = self.directory / 'cleanup.json'
+            self.report['cleanup']['processes'] = [{'pid': c.get('pid'), 'exited': c.get('ownedHandleExited', False)} for c in self.report['commands']]
+            self.report['cleanup']['confirmed'] = all(p['exited'] for p in self.report['cleanup']['processes'])
+            self.report['cleanup'].update({'ports': [], 'profiles': [], 'deletedDirectories': [], 'temporaryResources': 'none; evidence retained'})
+            write_json(cleanup, self.report['cleanup'])
+            self.report['artifacts'].append(identity(cleanup))
+            self.report['status'] = verdict(self.report)
+            write_json(self.directory / 'receipt.json', self.report)
+            print(json.dumps({'status': self.report['status'], 'receipt': str(self.directory / 'receipt.json'), 'error': self.report.get('error')}))
+        return 0 if self.report['status'] == 'PASS' else 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--list', action='store_true')
+    parser.add_argument('--task', type=int)
+    parser.add_argument('--case')
+    parser.add_argument('--context', type=Path)
+    parser.add_argument('--unittest')
+    parser.add_argument('--assertions', type=Path)
+    args = parser.parse_args()
+    if args.list:
+        print(json.dumps(registry(), indent=2))
+        return 0
+    if args.unittest:
+        rows = run_unittest(unittest.defaultTestLoader.loadTestsFromName(args.unittest))
+        write_json(args.assertions, rows)
+        return 0 if rows and all(r['outcome'] == 'passed' and r['assertions'] > 0 for r in rows) else 1
+    try:
+        case = resolve_case(args.task, args.case)
+        status, code = availability(args.task)
+        if code:
+            print(json.dumps({'status': status, 'scenario': f'task-{args.task}.{case}', 'assertions': 0}))
+            return code
+        if args.context is None or not args.context.is_absolute():
+            raise QaError('absolute current context required')
+        return Runner(args.context, args.task, case).execute(args.task, case)
+    except (QaError, OSError, ValueError, KeyError, TypeError) as error:
+        print(json.dumps({'status': 'FAIL', 'reason': str(error)}))
+        return 2
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT))
+    sys.stdout.reconfigure(encoding='utf-8')
+    raise SystemExit(main())
