@@ -175,6 +175,23 @@ class BindingTests(unittest.TestCase):
 
 
 class AssertionAdapterTests(unittest.TestCase):
+    def test_studio_scenarios_partition_real_artifact_methods(self) -> None:
+        # Given the actual artifact method inventory; When selecting 7/8 cases;
+        # Then every method belongs to one nonempty partition, while 13 is refused.
+        for task, module, name in [(7, 'studio_geometry_qa_test', 'GeometryTests'),
+                                  (8, 'studio_assembly_qa_test', 'AssemblyTests')]:
+            suite = unittest.defaultTestLoader.loadTestsFromName('tests.' + module + '.' + name)
+            actual = {test.id() for test in suite}
+            happy, failure = qa.studio_test_names(task, 'happy'), qa.studio_test_names(task, 'failure')
+            self.assertEqual(set(happy) | set(failure), actual)
+            self.assertEqual(set(happy) & set(failure), set())
+            self.assertTrue(happy)
+            self.assertTrue(failure)
+            self.assertEqual(qa.availability(task), ('IMPLEMENTED', 0))
+        self.assertEqual(qa.availability(13), ('NOT_IMPLEMENTED', 3))
+        self.assertRaises(qa.QaError, qa.studio_test_names, 7, '')
+        self.assertRaises(qa.QaError, qa.studio_test_names, 13, 'happy')
+
     def test_service_scenarios_partition_actual_http_methods(self) -> None:
         # Given the shipped HTTP methods; when selecting central task11 cases;
         # then every real method is selected once and the next task stays refused.

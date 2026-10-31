@@ -227,7 +227,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (9, 10, 11, 12) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -256,6 +256,17 @@ def service_test_names(case: str) -> tuple[str, ...]:
     """Select the actual loopback HTTP/native/store scenarios, without fixtures."""
     names = SERVICE_HAPPY_TESTS if case == 'happy' else SERVICE_FAILURE_TESTS
     return tuple('tests.workbench_service.test_http_api.HttpTests.' + name for name in names)
+
+
+def studio_test_names(task: int, case: str) -> tuple[str, ...]:
+    """Select actual artifact assertions without allowing empty/unknown partitions."""
+    match task:
+        case 7: module, cls = 'studio_geometry_qa_test', 'GeometryTests'
+        case 8: module, cls = 'studio_assembly_qa_test', 'AssemblyTests'
+        case _: raise QaError('studio adapter only owns tasks 7 and 8')
+    resolve_case(task, case)
+    suite = unittest.defaultTestLoader.loadTestsFromName('tests.' + module + '.' + cls)
+    return tuple(test.id() for test in suite if test._testMethodName.startswith('test_' + case + '_'))
 
 
 def resolve_case(task: int, case: str) -> str:
@@ -534,7 +545,8 @@ class Runner:
         self.report['commands'].append(record)
         for name in ('THREE_QA_NODE_ASSERTIONS', 'WB_RECORD_EVIDENCE', 'VEHICLE_WORKER_BINARY',
                       'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE', 'WB_HTTP_EVIDENCE',
-                      'WORKBENCH_RUNTIME_SITE'):
+                      'WORKBENCH_RUNTIME_SITE', 'THREE_STUDIO_NATIVE', 'THREE_STUDIO_QT',
+                      'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -601,6 +613,8 @@ class Runner:
         binary = recipe['binaries'][name]
         build_root = ('.omo/build/task-9-qa' if name in ('vehicle_workbench_worker', 'vehicle_cli')
                       else '.omo/build/three-qt-full/task-6-candidate')
+        if self.report['task'] in (7, 8):
+            build_root = '.omo/build/task-7-8-qa'
         if self.report['task'] == 11:
             build_root = '.omo/build/task-11'
         owned_path(self.root / build_root, Path(binary['path']))
@@ -803,6 +817,65 @@ class Runner:
         self.report['scientificStatus'] = 'unvalidated'
         self.report['nativeUnavailable'] = 'CSV has no rejected-trial before/after or seven-stage rate vectors; trial atomicity unvalidated'
 
+    def studio(self, task: int, case: str) -> None:
+        """Drive current native/Qt binaries, then assert the selected fresh artifacts."""
+        traces = owned_path(self.root / '.omo/build/task-7-8-qa',
+                            self.root / '.omo/build/task-7-8-qa/r' / uuid.uuid4().hex[:8])
+        traces.mkdir(parents=True, exist_ok=False)
+        self.extra_artifact_roots.append(traces)
+        native, qt = traces / 'native', traces / 'qt'
+        self.environment.update(THREE_STUDIO_NATIVE=str(native), THREE_STUDIO_QT=str(qt),
+                                THREE_STUDIO_ROOT=str(self.root))
+        match task:
+            case 7:
+                executable = self.native('vehicle_studio_geometry_tests')
+            case 8:
+                executable = self.native('vehicle_studio_assembly_tests')
+            case _:
+                raise QaError('studio adapter only owns tasks 7 and 8')
+        # The existing full geometry corpus takes about 273 seconds; its bound is
+        # preregistered here, independent of the 60-second Qt application watchdog.
+        self.command([executable, str(native)], timeout=360 if task == 7 else 120)
+        if case == 'happy':
+            self.command([self.native('vehicle_desktop'), '--model-studio-qa-dir', str(qt)], timeout=90)
+            screenshot = qt / ('body-front-ui.png' if task == 7 else 'assembly-0-phase-0-ui.png')
+            self.report.update(ui=True, screenshot=identity(screenshot),
+                               screenshotMethod='QWidget::grab from the running current Qt binary',
+                               screenGrabEvidence='diagnostic only; OS grabWindow may capture an occluding window')
+        if task == 8 and case == 'failure':
+            original = self.root / 'tests/data/dynamic-d1.json'
+            before = identity(original)
+            cases = []
+            cli = self.native('vehicle_cli')
+            for rpm in (5, 15, 30):
+                for field in ('teachingRpm', 'engineRPM'):
+                    config = json.loads(original.read_bytes())
+                    target = config if field == 'teachingRpm' else config['chassis']['base']
+                    target[field] = rpm
+                    path = traces / (field + str(rpm) + '.json')
+                    output = path.with_suffix('.csv')
+                    write_json(path, config)
+                    self.command([cli, '--model', 'dynamic', '--dynamic-config', str(path),
+                                  '--output', str(output)], expected_exit=2)
+                    record = self.report['commands'][-1]
+                    self.check('physical config remains byte-identical', identity(original), before)
+                    cases.append({'rpm': rpm, 'field': field, 'exitCode': record['exitCode'],
+                                  'stderr': record['stderr']['path'], 'output': str(output),
+                                  'physicalBefore': before['sha256']})
+            rejection = traces / 'rpm-rejections.json'
+            write_json(rejection, cases)
+            self.environment['THREE_STUDIO_RPM'] = str(rejection)
+        names = studio_test_names(task, case)
+        self.check('selected studio cases are nonempty', bool(names))
+        artifact = self.directory / 'unittest-assertions.json'
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                      '--unittest', *names, '--assertions', str(artifact)])
+        rows = json.loads(artifact.read_bytes())
+        self.report['tests'].extend(rows)
+        self.check('actual selected studio method IDs', [row['name'] for row in rows], list(names))
+        self.report['studioEvidence'] = str(traces)
+        self.report['scope'] = 'defined geometry/mechanism software checks; full collision and scientific gates remain UNKNOWN/blocked'
+
     def execute(self, task: int, case: str) -> int:
         try:
             self.preflight()
@@ -812,6 +885,7 @@ class Runner:
                 case 3: self.geometry(case)
                 case 4: self.session()
                 case 5: self.contracts()
+                case 7 | 8: self.studio(task, case)
                 case 9: self.worker(case)
                 case 10: self.records(case)
                 case 11: self.service(case)
