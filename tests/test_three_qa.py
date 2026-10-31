@@ -174,6 +174,22 @@ class BindingTests(unittest.TestCase):
 
 
 class AssertionAdapterTests(unittest.TestCase):
+    def test_verification_scenarios_partition_actual_unit_and_native_methods(self) -> None:
+        # Given actual loader inventories; when selecting task12; then every
+        # method is covered exactly once and future task13 stays refused.
+        from tests.workbench_service.test_verification import HappyTests, FailureTests
+        from tests.workbench_service.test_verification_native import NativeTests
+        happy = qa.verification_test_names('happy')
+        failure = qa.verification_test_names('failure')
+        actual = {f'{cls.__module__}.{cls.__name__}.{name}' for cls in (HappyTests, FailureTests, NativeTests)
+                  for name in unittest.defaultTestLoader.getTestCaseNames(cls)}
+        self.assertEqual(set(happy) | set(failure), actual)
+        self.assertEqual(set(happy) & set(failure), set())
+        self.assertEqual(len(set(happy)), len(happy))
+        self.assertEqual(len(set(failure)), len(failure))
+        self.assertEqual(qa.availability(12), ('IMPLEMENTED', 0))
+        self.assertEqual(qa.availability(13), ('NOT_IMPLEMENTED', 3))
+
     def test_worker_scenarios_partition_real_subprocess_suite_without_omissions(self) -> None:
         # Given the unchanged native subprocess suite; When selecting cases;
         # Then every actual method is selected once, with task11 still refused.

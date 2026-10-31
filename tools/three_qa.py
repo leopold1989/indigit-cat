@@ -76,6 +76,51 @@ RECORD_HAPPY_TESTS: Final = (
     'test_capacity_and_short_barrier_keep_all_public_samples',
     'test_captured_native_coordinates_preserve_original_bytes',
 )
+VERIFICATION_HAPPY_TESTS: Final = (
+    'HappyTests.test_constant_force_known_solution_when_unsaturated',
+    'HappyTests.test_closed_10s_when_both_powertrains_coast',
+    'HappyTests.test_grade_solution_when_downhill_from_rest',
+    'HappyTests.test_axle_power_when_unequal_speeds_and_weighted_shaft',
+    'HappyTests.test_dynamic_ports_inventory_when_actual_net_axle_power',
+    'HappyTests.test_trial_quadrature_when_accepted_and_rejected',
+    'HappyTests.test_trial_quadrature_when_stage_rate_is_linear',
+    'HappyTests.test_replay_when_same_records_is_reproducibility_only',
+    'HappyTests.test_convergence_when_smooth_monotone_terminal_outputs',
+    'HappyTests.test_native_csv_when_hash_header_and_frozen_identity_match',
+)
+VERIFICATION_FAILURE_TESTS: Final = (
+    'FailureTests.test_configuration_when_boolean_or_nonfinite_parameter',
+    'FailureTests.test_native_csv_when_stale_hash_mixed_schema_or_duplicate_header',
+    'FailureTests.test_native_model_when_manifest_missing_mixed_boolean_or_unknown',
+    'FailureTests.test_dynamic_ports_when_front_torque_is_nonzero',
+    'FailureTests.test_dynamic_rear_power_when_both_axle_sum_is_coherent',
+    'FailureTests.test_wrong_dimension_frame_and_point_when_torque_metadata_mutated',
+    'FailureTests.test_duplicate_force_when_contact_is_applied_twice',
+    'FailureTests.test_wrong_aero_sign_when_tailwind_force_flipped',
+    'FailureTests.test_wrong_axle_source_when_legacy_no_slip_power_substituted',
+    'FailureTests.test_wrong_energy_and_heat_when_recorded_residual_hidden',
+    'FailureTests.test_duplicate_time_and_generation_when_accepted_step_repeated',
+    'FailureTests.test_fuel_recommit_when_inventory_and_trial_mutated',
+    'FailureTests.test_rejected_trial_when_any_energy_side_effect_committed',
+    'FailureTests.test_missing_source_when_unavailable_is_never_zero',
+    'FailureTests.test_bad_number_when_bool_nan_and_infinity',
+    'FailureTests.test_wrong_native_version_when_generic_identity_substituted',
+    'FailureTests.test_native_package_when_submitted_to_unchanged_generic_verifier',
+    'FailureTests.test_nonmonotone_and_roundoff_when_refinement_looks_small',
+    'FailureTests.test_convergence_when_identity_event_or_grid_differs',
+    'FailureTests.test_replay_when_mutated_position_or_exact_time',
+)
+VERIFICATION_NATIVE_HAPPY_TESTS: Final = (
+    'test_legacy_when_constant_force_and_closed_10s',
+    'test_convergence_when_real_h_h2_h4',
+    'test_extended_when_actual_axle_speeds',
+    'test_dynamic_when_accepted_grid_ports_inventory',
+)
+VERIFICATION_NATIVE_FAILURE_TESTS: Final = (
+    'test_reject_when_torque_metadata_and_force_mutated',
+    'test_reject_when_dynamic_front_rear_generation_and_fuel_mutated',
+    'test_reject_when_real_refinement_is_nonmonotone',
+)
 
 
 class FileBinding(TypedDict):
@@ -171,7 +216,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (9, 10) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (9, 10, 12) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -186,6 +231,14 @@ def record_test_names(case: str) -> tuple[str, ...]:
     return tuple('tests.workbench_service.test_records.RecordsTests.' + name
                  for name in unittest.defaultTestLoader.getTestCaseNames(RecordsTests)
                  if (name in RECORD_HAPPY_TESTS) == (case == 'happy'))
+
+
+def verification_test_names(case: str) -> tuple[str, ...]:
+    """Pin both the approved checker corpus and fresh native acceptance methods."""
+    unit = VERIFICATION_HAPPY_TESTS if case == 'happy' else VERIFICATION_FAILURE_TESTS
+    native = VERIFICATION_NATIVE_HAPPY_TESTS if case == 'happy' else VERIFICATION_NATIVE_FAILURE_TESTS
+    return (tuple('tests.workbench_service.test_verification.' + name for name in unit)
+            + tuple('tests.workbench_service.test_verification_native.NativeTests.' + name for name in native))
 
 
 def resolve_case(task: int, case: str) -> str:
@@ -674,6 +727,26 @@ class Runner:
         self.check('actual selected worker method IDs', [row['name'] for row in rows], list(names))
         self.report['scope'] = 'real native subprocess protocol and CLI equivalence; not scientific validation'
 
+    def verification(self, case: str) -> None:
+        names = verification_test_names(case)
+        traces = owned_path(self.root / '.omo/build/task-12-qa',
+                            self.root / '.omo/build/task-12-qa/v' / uuid.uuid4().hex[:8])
+        traces.mkdir(parents=True, exist_ok=False)
+        self.extra_artifact_roots.append(traces)
+        self.environment.update(VEHICLE_CLI_BINARY=self.native('vehicle_cli'),
+            WB_VERIFICATION_EVIDENCE=str(traces), WB_VERIFICATION_RTK=self.context['tools']['rtk']['path'])
+        self.report['nativeVerificationEvidence'] = str(traces)
+        artifact = self.directory / 'unittest-assertions.json'
+        self.command([self.context['tools']['python']['path'], '-X', 'utf8', '-B', str(self.root / 'tools/three_qa.py'),
+                      '--unittest', *names, '--assertions', str(artifact)])
+        rows = json.loads(artifact.read_text(encoding='utf-8'))
+        self.report['tests'].extend(rows)
+        self.report['skips'] = sum(row['outcome'] == 'skipped' for row in rows)
+        self.check('actual selected verification method IDs', [row['name'] for row in rows], list(names))
+        self.report['scope'] = 'fresh native CSV identities and mutations; audit API tests software-only; replay reproducibility-only'
+        self.report['scientificStatus'] = 'unvalidated'
+        self.report['nativeUnavailable'] = 'CSV has no rejected-trial before/after or seven-stage rate vectors; trial atomicity unvalidated'
+
     def execute(self, task: int, case: str) -> int:
         try:
             self.preflight()
@@ -685,6 +758,7 @@ class Runner:
                 case 5: self.contracts()
                 case 9: self.worker(case)
                 case 10: self.records(case)
+                case 12: self.verification(case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')
             if task in (1, 3):
