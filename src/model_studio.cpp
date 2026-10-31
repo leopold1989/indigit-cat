@@ -1,6 +1,11 @@
 #include "model_studio.hpp"
 #include "desktop_theme.hpp"
 #include "vehicle/studio_model.hpp"
+#include "vehicle/studio_geometry.hpp"
+#include "vehicle/common/sha256.hpp"
+#include <map>
+#include <sstream>
+#include <iomanip>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -200,30 +205,94 @@ void line(const std::vector<Vec>& points, Color c, float width = 1) {
     glPopAttrib();
 }
 
-// Exact segmentation retains the same boundaries for closed and hinged bonnet.
-void upperBody(int part) {
-    constexpr double xs[]{-2.35, -1.65, -1.18, -.82, -.285, -.215, .36, .48, .94, 1.02, 2.26, 2.35};
-    constexpr double ts[]{-1, -.96, -.78, -.76, -.73, 0, .73, .76, .78, .96, 1};
-    material(part == 1 ? Color{.09f, .16f, .21f, .90f} : paint, 100);
-    for (std::size_t i = 0; i + 1 < std::size(xs); ++i)
-        for (std::size_t j = 0; j + 1 < std::size(ts); ++j) {
-            const double x = (xs[i] + xs[i + 1]) * .5, t = (ts[j] + ts[j + 1]) * .5;
-            const int type = hoodAt(x, t) ? 2 : glassAt(x, t) ? 1
-                                                              : 0;
-            if (type != part)
-                continue;
-            patch([=](double u, double v) { return top(xs[i] + u * (xs[i + 1] - xs[i]), ts[j] + v * (ts[j + 1] - ts[j])); },
-                  std::max(2, int((xs[i + 1] - xs[i]) * 45)), std::max(2, int((ts[j + 1] - ts[j]) * 32)));
+// The renderer submits coordinates from the engineering master directly. Display
+// hood transforms remain outside that immutable closed boundary.
+std::map<std::string, std::vector<Vec>> geometrySubmitted;
+std::size_t submissionRevision = 0;
+const std::string& submissionCoordinates() {
+    static std::size_t cachedRevision = std::numeric_limits<std::size_t>::max();
+    static std::string cached;
+    if (cachedRevision == submissionRevision) return cached;
+    std::ostringstream s;
+    s.imbue(std::locale::classic());
+    s << std::setprecision(17) << '{';
+    bool comma = false;
+    for (const auto& [name, points] : geometrySubmitted) {
+        if (comma) s << ',';
+        comma = true;
+        s << std::quoted(name) << ":[";
+        bool next = false;
+        for (auto p : points) {
+            if (next) s << ',';
+            next = true;
+            s << '[' << p.x << ',' << p.y << ',' << p.z << ']';
         }
+        s << ']';
+    }
+    s << '}';
+    cached = s.str();
+    cachedRevision = submissionRevision;
+    return cached;
+}
+const QJsonObject& geometryMetadata() {
+    static const auto manifest = QJsonDocument::fromJson(QByteArray::fromStdString(studioGeometryManifest(studioGeometry()))).object();
+    return manifest;
+}
+QString submittedHash() {
+    static std::size_t revision = std::numeric_limits<std::size_t>::max();
+    static QString hash;
+    if (revision != submissionRevision) {
+        hash = QString::fromStdString(vehicle::common::sha256(submissionCoordinates()));
+        revision = submissionRevision;
+    }
+    return hash;
+}
+const std::vector<Vec>& sharedNormals() {
+    static const auto normals = [] {
+        const auto& g = studioGeometry();
+        std::vector<Vec> out(g.vertices.size());
+        for (const auto& f : g.faces) {
+            const auto a = g.vertices[f.vertex[0]], b = g.vertices[f.vertex[1]], c = g.vertices[f.vertex[2]];
+            const auto n = cross(b - a, c - a);
+            for (auto id : f.vertex) out[id] = out[id] + n;
+        }
+        for (auto& n : out) n = unit(n);
+        return out;
+    }();
+    return normals;
+}
+void drawSharedGeometry(int part, Vec translation = {}) {
+    const auto& g = studioGeometry();
+    const auto& normals = sharedNormals();
+    std::string key = "body-part-" + std::to_string(part);
+    if (part == 3) key = std::string("tyre_") + (translation.x > 0 ? "F" : "R") + (translation.y > 0 ? "L" : "R");
+    auto& submitted = geometrySubmitted[key];
+    // Each key has one immutable local master and fixed nominal translation.
+    // Capture once; camera/teaching transforms remain in the OpenGL matrix stack.
+    const bool capture = submitted.empty();
+    glPushMatrix();
+    glTranslated(translation.x, translation.y, translation.z);
+    glBegin(GL_TRIANGLES);
+    for (const auto& f : g.faces) {
+        const int category = f.patch == BodyPatch::Hood ? 2 : f.patch == BodyPatch::Glass ? 1 : 0;
+        if (part == 3 ? f.component != 1 : (f.component != 0 || category != part)) continue;
+        for (auto id : f.vertex) {
+            const auto p = g.vertices[id];
+            normal(normals[id]);
+            vertex(p);
+            if (capture) submitted.push_back(p + translation);
+        }
+    }
+    glEnd();
+    glPopMatrix();
+    if (capture) ++submissionRevision;
+}
+void upperBody(int part) {
+    material(part == 1 ? Color{.09f, .16f, .21f, .90f} : paint, 100);
+    drawSharedGeometry(part);
 }
 void bodyShell() {
     upperBody(0);
-    material(paint, 100);
-    for (double s : {-1., 1.})
-        patch([=](double u, double v) { return side(-2.35 + 4.7 * u, v, s); }, 260, 16, s > 0);
-    for (double x : {-2.35, 2.35})
-        patch([=](double u, double v) { return endFace(x, u, -1 + 2 * v); }, 24, 64, x > 0);
-    box({0, 0, .24}, {2.08, .70, .025}, graphite);
 }
 void trim(bool electric) {
     for (double s : {-1., 1.}) {
@@ -350,7 +419,8 @@ void cabin() {
 }
 void wheel(double x, double y) {
     const double s = y > 0 ? 1 : -1;
-    torus({x, y, .35}, {0, 1, 0}, .275, .075, rubber, 64);
+    material(rubber);
+    drawSharedGeometry(3, {x, y, .35});
     for (double w : {-.065, .065})
         torus({x, y + w, .35}, {0, 1, 0}, .247, .010, graphite, 64);
     cylinder({x, y + s * .065, .35}, {x, y + s * .070, .35}, .195, steel, 64);
@@ -590,7 +660,7 @@ class StudioView final : public QOpenGLWidget {
         }
     }
     bool engine() const { return object == 2; }
-    QJsonObject metadata() const { return {{"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", bodyId}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}}; }
+    QJsonObject metadata() const { return {{"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}}; }
     bool save(const QString& path) {
         const QImage img = grabFramebuffer();
         if (img.isNull() || !img.save(path))
@@ -1041,11 +1111,24 @@ int runModelStudioQa(const QString& directory) {
     if (!QDir().mkpath(directory))
         return 3;
     bool completed = false;
+    QElapsedTimer qaElapsed;
+    qaElapsed.start();
+    const auto writeQaStatus = [&](const QString& stage, const QString& detail = {}) {
+        QSaveFile f(QDir(directory).filePath("qa-progress.json"));
+        const auto bytes = QJsonDocument(QJsonObject{{"stage", stage}, {"detail", detail}, {"elapsedMs", double(qaElapsed.elapsed())}}).toJson();
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
+            throw std::runtime_error("studio QA progress write failed");
+    };
     const QPointer<StudioWindow> window = new StudioWindow(nullptr);
     window->show();
-    QTimer::singleShot(350, window, [window, directory, &completed] {
+    QTimer::singleShot(350, window, [window, directory, &completed, &writeQaStatus] {
         QJsonArray shots;
-        const auto capture = [&](const QString& name) {QApplication::processEvents();
+        const auto geometryArtifact = [&](const QString& name, const std::string& bytes) {
+            QSaveFile f(QDir(directory).filePath(name));
+            if (!f.open(QIODevice::WriteOnly) || f.write(bytes.data(), qint64(bytes.size())) != qint64(bytes.size()) || !f.commit())
+                throw std::runtime_error("studio geometry artifact write failed");
+        };
+        const auto capture = [&](const QString& name) {writeQaStatus(name);QApplication::processEvents();
             if(!window || !window->isVisible())throw std::runtime_error("studio QA window closed before completion");
             window->canvas->repaint();
             const auto file=QDir(directory).filePath(name+".png");
@@ -1060,7 +1143,12 @@ int runModelStudioQa(const QString& directory) {
             if(!window->screen()->grabWindow(window->winId()).save(nativePath))throw std::runtime_error("studio native capture failed");
             shots.append(QJsonObject{{"name",name},{"state",window->canvas->metadata()},{"overlayTextFits",window->canvas->overlayTextFits},{"nativeCapture",nativePath}}); };
         try {
+            geometryArtifact("engineering-manifest.json", studioGeometryManifest(studioGeometry()));
+            geometryArtifact("engineering-coordinates.float64.json", studioGeometryCoordinates(studioGeometry()));
+            for (const auto& [name, bytes] : studioGeometryPayloads(studioGeometry()))
+                geometryArtifact(QString::fromStdString(name), bytes);
             capture("body-front");
+            geometryArtifact("qt-submitted-coordinates.float64.json", submissionCoordinates());
             const auto originalCameraPixels = window->canvas->grabFramebuffer();
             // Exercise Qt input handlers without depending on desktop capture/activation.
             const QPointF start(300, 200), end(380, 240);
@@ -1288,13 +1376,15 @@ int runModelStudioQa(const QString& directory) {
             if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())
                 throw std::runtime_error("QA report write failed");
             completed = true;
+            writeQaStatus("completed");
             QApplication::exit(0);
         } catch (const std::exception& e) {
+            writeQaStatus("failed", QString::fromUtf8(e.what()));
             qCritical("Studio QA: %s", e.what());
             QApplication::exit(4);
         }
     });
-    QTimer::singleShot(60000, window, [] { QApplication::exit(5); });
+    QTimer::singleShot(60000, window, [&writeQaStatus] { writeQaStatus("watchdog", "60000 ms application limit"); QApplication::exit(5); });
     const int result = QApplication::exec();
     return result == 0 && !completed ? 4 : result;
 }

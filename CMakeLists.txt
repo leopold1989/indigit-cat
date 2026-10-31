@@ -12,6 +12,16 @@ option(VEHICLE_INSTALL_DESIGN_STUDY "Install the optional stdlib-only longitudin
 # Infrastructure and formats do not depend on application or domain models.
 add_library(vehicle_common src/common/sha256.cpp src/common/io.cpp)
 target_include_directories(vehicle_common PUBLIC include)
+add_library(vehicle_studio_geometry src/studio_geometry.cpp)
+target_include_directories(vehicle_studio_geometry PUBLIC include)
+target_link_libraries(vehicle_studio_geometry PUBLIC vehicle_common)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    include/vehicle/studio_geometry.hpp src/studio_geometry.cpp include/vehicle/studio_model.hpp)
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/include/vehicle/studio_geometry.hpp" studio_header_sha)
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/src/studio_geometry.cpp" studio_source_sha)
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/include/vehicle/studio_model.hpp" studio_parameters_sha)
+string(SHA256 studio_input_sha "${studio_header_sha}:${studio_source_sha}:${studio_parameters_sha}")
+target_compile_definitions(vehicle_studio_geometry PRIVATE VEHICLE_STUDIO_SOURCE_SHA256="${studio_input_sha}")
 add_library(vehicle_json adapters/dynamic/strict_json.cpp)
 target_include_directories(vehicle_json PUBLIC adapters/dynamic)
 # Measured two-component slice import/tracing is presentation data, not a force model.
@@ -38,7 +48,7 @@ target_link_libraries(vehicle_recording PUBLIC vehicle_common vehicle_aero_impor
 # Compatibility entry point for existing CLI/Qt/application users.
 add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp src/workbench_session.cpp)
 target_link_libraries(vehicle_application PUBLIC vehicle_recording)
-foreach(target vehicle_common vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_recording vehicle_application)
+foreach(target vehicle_common vehicle_studio_geometry vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_recording vehicle_application)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /utf-8)
     else()
@@ -237,6 +247,9 @@ if(VEHICLE_DESKTOP)
         VEHICLE_DESKTOP_NATIVE_QA=$<BOOL:${BUILD_TESTING}>)
 endif()
 if(BUILD_TESTING)
+    add_executable(vehicle_studio_geometry_tests tests/studio_geometry_tests.cpp)
+    target_link_libraries(vehicle_studio_geometry_tests PRIVATE vehicle_studio_geometry)
+    add_test(NAME studio.geometry COMMAND vehicle_studio_geometry_tests "${CMAKE_CURRENT_BINARY_DIR}/studio-geometry-qa")
     add_executable(vehicle_studio_model_tests tests/studio_model_tests.cpp)
     target_include_directories(vehicle_studio_model_tests PRIVATE include)
     add_test(NAME scene.studio_model COMMAND vehicle_studio_model_tests)
@@ -844,3 +857,10 @@ if(CLANG_TIDY_EXE)
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         COMMENT "clang-tidy on tracked sources")
 endif()
+
+# All native consumers of model_studio.cpp use the same indexed Float64 master.
+foreach(studio_consumer vehicle_desktop vehicle_body_preview vehicle_display_part_scene_tests vehicle_pressure_import_tests vehicle_studio_model_tests)
+    if(TARGET ${studio_consumer})
+        target_link_libraries(${studio_consumer} PRIVATE vehicle_studio_geometry)
+    endif()
+endforeach()

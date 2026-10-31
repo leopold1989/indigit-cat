@@ -1,4 +1,5 @@
 #include "vehicle/studio_model.hpp"
+#include "vehicle/studio_geometry.hpp"
 #include <iostream>
 #include <limits>
 #include <string>
@@ -10,6 +11,8 @@ void require(bool ok, const char* message) {
 }
 int main() {
     try {
+        require(std::string(engineeringBodyId) != bodyId, "engineering repair reused display identity");
+        require(studioGeometry().components.size() == 5, "shared geometry component coverage missing");
         require(std::string(engineId) == "original-i4-turbo-teaching-v2", "REQ-057 enriched teaching identity missing");
         for (int rpm : {5, 15, 30}) {
             require(std::abs(advanceTeaching(30, .1, rpm) - (30 + rpm * .6)) < 1e-12, "teaching RPM conversion incorrect");
