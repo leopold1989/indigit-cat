@@ -865,7 +865,7 @@
   "schema": "qt-parity-v1",
   "candidate": {
     "branch": "feat/three-workbench-20261030",
-    "head": "a45937eae46e7c8c9054c7ca6fe42c906eabf667",
+    "head": "18b18a75a0740f6a99513e4ea889570fb871e8de",
     "protectedRendererSha256": "a1d9dc0277556a487eeeb42eeeee14543bbeb0e3e0469bcd3cfa7b3cebbc73ff"
   },
   "status": "requirements-frozen; implementation and independent review pending",
@@ -1343,7 +1343,7 @@
     },
     {
       "file": "src/paired_experiment.cpp",
-      "sha256": "090a497176012db8fed7fa18ce346bfb334437f8e8c7226572a979f5d2c35eb1"
+      "sha256": "a9631345dc48d816158dd0129696871d474327b93754d37b27244617540c6f4a"
     },
     {
       "file": "workbench/src/main.ts",
@@ -37909,11 +37909,11 @@
       ],
       "source": {
         "file": "src/paired_experiment.cpp",
-        "line": 436,
+        "line": 442,
         "anchor": "void PairedExperiment::start() {"
       },
       "covers": [
-        "src/paired_experiment.cpp:436:native-operation:start"
+        "src/paired_experiment.cpp:442:native-operation:start"
       ],
       "native": {
         "command": "PairSession::command(Start) -> PairedExperiment::start at stable paired boundary",
@@ -37970,11 +37970,11 @@
       ],
       "source": {
         "file": "src/paired_experiment.cpp",
-        "line": 443,
+        "line": 449,
         "anchor": "void PairedExperiment::pause() {"
       },
       "covers": [
-        "src/paired_experiment.cpp:443:native-operation:pause"
+        "src/paired_experiment.cpp:449:native-operation:pause"
       ],
       "native": {
         "command": "PairSession::command(Pause) -> PairedExperiment::pause at stable paired boundary",
@@ -38031,11 +38031,11 @@
       ],
       "source": {
         "file": "src/paired_experiment.cpp",
-        "line": 448,
+        "line": 454,
         "anchor": "void PairedExperiment::step() {"
       },
       "covers": [
-        "src/paired_experiment.cpp:448:native-operation:step"
+        "src/paired_experiment.cpp:454:native-operation:step"
       ],
       "native": {
         "command": "PairSession::command(Step) -> PairedExperiment::step at stable paired boundary",
@@ -38092,11 +38092,11 @@
       ],
       "source": {
         "file": "src/paired_experiment.cpp",
-        "line": 456,
+        "line": 462,
         "anchor": "void PairedExperiment::advance() {"
       },
       "covers": [
-        "src/paired_experiment.cpp:456:native-operation:advance"
+        "src/paired_experiment.cpp:462:native-operation:advance"
       ],
       "native": {
         "command": "invoke existing advance through native pair application",
@@ -38153,11 +38153,11 @@
       ],
       "source": {
         "file": "src/paired_experiment.cpp",
-        "line": 465,
+        "line": 471,
         "anchor": "void PairedExperiment::reset() {"
       },
       "covers": [
-        "src/paired_experiment.cpp:465:native-operation:reset"
+        "src/paired_experiment.cpp:471:native-operation:reset"
       ],
       "native": {
         "command": "PairSession::command(Reset) -> PairedExperiment::reset at stable paired boundary",
@@ -38214,11 +38214,11 @@
       ],
       "source": {
         "file": "src/paired_experiment.cpp",
-        "line": 497,
+        "line": 503,
         "anchor": "void exportPairBundle(const PairedExperiment& pair, const fs::path& directory, std::string entryPoint, const testing::PairExportHook& hook) {"
       },
       "covers": [
-        "src/paired_experiment.cpp:497:native-operation:exportPairBundle"
+        "src/paired_experiment.cpp:503:native-operation:exportPairBundle"
       ],
       "native": {
         "command": "invoke existing exportPairBundle through native pair application",
