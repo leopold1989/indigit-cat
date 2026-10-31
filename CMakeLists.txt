@@ -36,7 +36,7 @@ target_link_libraries(vehicle_dynamic_config PUBLIC vehicle_core vehicle_json)
 add_library(vehicle_recording src/manifest.cpp src/dynamic_application.cpp src/dynamic_recording.cpp)
 target_link_libraries(vehicle_recording PUBLIC vehicle_common vehicle_aero_import vehicle_dynamic_config)
 # Compatibility entry point for existing CLI/Qt/application users.
-add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp)
+add_library(vehicle_application src/experiment_report.cpp src/paired_experiment.cpp src/workbench_session.cpp)
 target_link_libraries(vehicle_application PUBLIC vehicle_recording)
 foreach(target vehicle_common vehicle_json vehicle_mean_flow_import vehicle_dynamic_config vehicle_recording vehicle_application)
     if(MSVC)
@@ -315,6 +315,13 @@ if(BUILD_TESTING)
     foreach(name analytic invalid_inputs provenance golden combined_slip combined_denominator pac02_smoke)
         add_test(NAME tire.${name} COMMAND vehicle_tire_tests ${name})
     endforeach()
+    add_executable(vehicle_workbench_session_tests tests/workbench_session_tests.cpp)
+    target_link_libraries(vehicle_workbench_session_tests PRIVATE vehicle_application)
+    target_compile_definitions(vehicle_workbench_session_tests PRIVATE
+        VEHICLE_DYNAMIC_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+    add_test(NAME workbench.session COMMAND vehicle_workbench_session_tests
+        "${CMAKE_CURRENT_BINARY_DIR}/workbench-session-artifacts")
+    set_tests_properties(workbench.session PROPERTIES TIMEOUT 60)
     add_executable(vehicle_dynamic_session_tests tests/dynamic_session_tests.cpp)
     target_link_libraries(vehicle_dynamic_session_tests PRIVATE vehicle_application)
     target_compile_definitions(vehicle_dynamic_session_tests PRIVATE

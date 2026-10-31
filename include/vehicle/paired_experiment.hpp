@@ -35,6 +35,8 @@ struct PairHooks {
 using PairExportHook = std::function<void(std::string_view)>;
 } // namespace testing
 void validatePairRequests(const RunRequest& a, const RunRequest& b);
+// Shared admission/assembly without allocating a complete historical recorder.
+std::array<RunRequest, 2> preparePairRequests(const PairRequest& request);
 class PairedExperiment {
   public:
     explicit PairedExperiment(PairRequest request, PairLimits limits = {}, testing::PairHooks hooks = {});

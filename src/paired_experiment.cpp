@@ -289,6 +289,26 @@ void validatePairRequests(const RunRequest& a, const RunRequest& b) {
     same("modelVersion", am.modelVersion, bm.modelVersion);
     same("integrator", am.integrator, bm.integrator);
 }
+std::array<RunRequest, 2> preparePairRequests(const PairRequest& request) {
+    supported(request.common);
+    if (!bodyValid(request.bodyA) || !bodyValid(request.bodyB))
+        throw std::invalid_argument("paired body must be coupe|fastback|track");
+    if (request.sourceNote != "cli-options" && request.sourceNote != "frozen-single-session")
+        throw std::invalid_argument("invalid paired sourceNote");
+    auto a = request.common, b = request.common;
+    if (a.extendedModel)
+        a.config = b.config = a.extended.base;
+    a.config.dragAreaM2 = request.dragAreaAM2;
+    b.config.dragAreaM2 = request.dragAreaBM2;
+    if (a.extendedModel) {
+        a.extended.base = a.config;
+        b.extended.base = b.config;
+    }
+    a.frozenOptions.clear();
+    b.frozenOptions.clear();
+    validatePairRequests(a, b);
+    return {std::move(a), std::move(b)};
+}
 struct PairedExperiment::Impl {
     struct Backends {
         Backend a, b;
@@ -303,25 +323,11 @@ struct PairedExperiment::Impl {
     std::vector<std::shared_ptr<const PairFrame>> records;
     std::vector<AuditEvent> audit;
     Impl(PairRequest r, PairLimits l, testing::PairHooks h) : request(std::move(r)), limits(l), hooks(std::move(h)) {
-        supported(request.common);
-        if (!bodyValid(request.bodyA) || !bodyValid(request.bodyB))
-            throw std::invalid_argument("paired body must be coupe|fastback|track");
-        if (request.sourceNote != "cli-options" && request.sourceNote != "frozen-single-session")
-            throw std::invalid_argument("invalid paired sourceNote");
         if (limits.records == 0 || limits.records > 60002 || limits.events == 0 || limits.events > 60002)
             throw std::invalid_argument("invalid paired journal/event limit");
-        a = b = request.common;
-        if (a.extendedModel)
-            a.config = b.config = a.extended.base;
-        a.config.dragAreaM2 = request.dragAreaAM2;
-        b.config.dragAreaM2 = request.dragAreaBM2;
-        if (a.extendedModel) {
-            a.extended.base = a.config;
-            b.extended.base = b.config;
-        }
-        a.frozenOptions.clear();
-        b.frozenOptions.clear();
-        validatePairRequests(a, b);
+        auto inputs = preparePairRequests(request);
+        a = std::move(inputs[0]);
+        b = std::move(inputs[1]);
         // Validate with the real backend before calculating grid/size limits.
         auto initial = std::make_unique<Backends>(Backends{backend(a), backend(b)});
         const auto count = completionSteps(base(a));
