@@ -1,0 +1,882 @@
+{
+  "schemaVersion": "physics-catalog-v1",
+  "scientificStatus": "unvalidated",
+  "frozenBeforeExecution": true,
+  "domain": "independent numerical identities for assumed native longitudinal configurations; no manufacturer validation",
+  "normalizationPolicy": "DES-022 8.2 predeclared SI scale=1 per quantity; no observed-output-dependent physics scale",
+  "coordinates": "RH X forward Y left Z up; road tangent/normal on grade; named shaft/axle rotations",
+  "nativeContracts": [
+    {
+      "model": "legacy",
+      "modelVersion": "assumed-1d-v0.1",
+      "integrator": "implicit-midpoint",
+      "grade": false,
+      "mapped": false,
+      "csvSchema": "longitudinal-demo-1",
+      "manifestSchema": "vehicle-experiment-manifest-1"
+    },
+    {
+      "model": "legacy",
+      "modelVersion": "assumed-1d-grade-v0.1",
+      "integrator": "implicit-midpoint",
+      "grade": true,
+      "mapped": false,
+      "csvSchema": "longitudinal-grade-demo-1",
+      "manifestSchema": "vehicle-experiment-manifest-1"
+    },
+    {
+      "model": "extended",
+      "modelVersion": "assumed-fixed-split-slip-thermal-v0.8",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": false,
+      "mapped": false,
+      "csvSchema": "longitudinal-slip-thermal-8",
+      "manifestSchema": "vehicle-experiment-manifest-1"
+    },
+    {
+      "model": "extended",
+      "modelVersion": "assumed-fixed-split-grade-slip-thermal-v0.5",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": true,
+      "mapped": false,
+      "csvSchema": "longitudinal-grade-slip-thermal-5",
+      "manifestSchema": "vehicle-experiment-manifest-1"
+    },
+    {
+      "model": "extended",
+      "modelVersion": "assumed-fixed-split-slip-thermal-aeromap-v0.5",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;lateral_RK4_endpoint_hold_split;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": false,
+      "mapped": true,
+      "csvSchema": "longitudinal-slip-thermal-aeromap-5",
+      "manifestSchema": "vehicle-experiment-manifest-2"
+    },
+    {
+      "model": "dynamic",
+      "modelVersion": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.5",
+      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": false,
+      "mapped": false,
+      "csvSchema": "dynamic-rwd-slip-fuel-5",
+      "manifestSchema": "vehicle-experiment-manifest-3"
+    },
+    {
+      "model": "dynamic",
+      "modelVersion": "exploratory-rwd-fixed-coupled-slip-direct-rate-v0.1",
+      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1;fuel=direct_rate_bilinear_v1",
+      "grade": false,
+      "mapped": false,
+      "csvSchema": "dynamic-rwd-slip-direct-rate-1",
+      "manifestSchema": "vehicle-experiment-manifest-3"
+    }
+  ],
+  "sourcesSha256": {
+    "docs/PRD.md": "035089608110079920ddfbaed03876cf7a4507fc22d3dca3a26bf828162c07bc",
+    "docs/ACCEPTANCE_CONDITIONS.md": "e2835794c8982ea6a2057f208249f52bbc615a510301d96887f05f893f284eaf",
+    "docs/design/DES-022.md": "769bb061feebc9f0b054542e9651662c7d34da3b5f1851b402fe1ce8f437b714",
+    "src/simulation.cpp": "fae826e98c0c096f0cdeedac4a64993e809a8323e340cde1c640df81d2c931b1",
+    "src/extended.cpp": "db42a4f54a21dd30a0b0e1418c0e19b4406f3d8561ac73fb4cc7fe98c130b186",
+    "src/dynamic_fuel.cpp": "40fba62a83fb56fcf28f795f7ea58ba2632a557686e6bf1563c066441061c86a",
+    "src/dynamic_recording.cpp": "e0974a9d317e43f2f3fb17aedf2e3fdf64f56d1b54bafa723b66785e359269af",
+    "src/rwd.cpp": "9e6f25cbcfdee06c2d4dd56f0ba7a3db57a6d0be7c230d943ba628a1fa604cb0",
+    "include/vehicle/model_identity.hpp": "1d9e14db4ddc0a0d909cdc250b28ac355f93b65b8541f67318df1d60598760ac"
+  },
+  "checks": {
+    "mechanics.identity": {
+      "version": 1,
+      "models": [
+        "legacy"
+      ],
+      "formula": "N=mg*cos(atan(q)); gZ=-mg; ma=sum(Ft)+reaction; P=T*omega=Fdrive*v; angle=x/R; K=mv^2/2",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Legacy has no independent slip/axle/thermal states",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "axle.identity": {
+      "version": 1,
+      "models": [
+        "extended",
+        "dynamic"
+      ],
+      "formula": "slip=R*omega-v; Pslip=Fx*slip; Kw=I*(wf^2+wr^2)/2; contact=Ff+Fr; extended source=sum(Tdrive*omega); dynamic rear_port=(rear_drive-rear_engine_brake)*rear_omega only",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Legacy no-slip equivalent has no independent axle speeds",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "aero.direction": {
+      "version": 1,
+      "models": [
+        "legacy",
+        "extended",
+        "dynamic"
+      ],
+      "formula": "Fx=-rho*CdA*(v-w)*abs(v-w)/2; Fx*(v-w)<=0; tailwind may do positive ground work",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Mapped aero needs its own coordinate-aware map oracle",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "energy.balance": {
+      "version": 1,
+      "models": [
+        "legacy",
+        "extended",
+        "dynamic"
+      ],
+      "formula": "R=deltaK+U-work+loss; compare independently recomputed R with published residual, max per sample",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Longitudinal unmapped budget only; open system gets identity, never new closure threshold",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "thermal.identity": {
+      "version": 1,
+      "models": [
+        "extended",
+        "dynamic"
+      ],
+      "formula": "Ct*sum(deltaT)-tireHeat+tireCooling [+Ce*deltaTe-engineHeat+engineCooling for extended ICE]",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Legacy has no thermal reservoirs; dynamic has no engine thermal/chemical closure",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "dynamic.ports": {
+      "version": 1,
+      "models": [
+        "dynamic"
+      ],
+      "formula": "Ps=Ts*ws; Pr=Tr*wr; Pe=Ps+Pa; Ps=Pr+Ploss; fixed RWD frontTransmission=frontDrive=frontEngineBrake=exact 0",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Legacy/extended do not expose dynamic fuel ports",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity",
+      "exactExceptions": [
+        "front_transmission_Nm == 0",
+        "front_drive_Nm == front_engine_brake_Nm == 0"
+      ]
+    },
+    "dynamic.inventory": {
+      "version": 1,
+      "models": [
+        "dynamic"
+      ],
+      "formula": "initial=remaining+consumed; monotone nonnegative inventory; We=Ws+Wa; Ws=Wr+Wloss; Overrun DFCO exactly zero",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "No fuel inventory in legacy/extended",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity",
+      "exactExceptions": [
+        "Overrun fuel_rate_kg_s == consumed_fuel_kg == 0"
+      ]
+    },
+    "accepted.grid": {
+      "version": 1,
+      "models": [
+        "legacy",
+        "extended",
+        "dynamic"
+      ],
+      "formula": "every public sample; t_i=min(i*h,T); strictly increasing time; dynamic generation=i and intervals contiguous",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Incomplete or missing public journal is unvalidated/failed, never filled",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity",
+      "exactExceptions": [
+        "generation == public accepted index"
+      ]
+    },
+    "analytic.motion": {
+      "version": 1,
+      "models": [
+        "legacy"
+      ],
+      "formula": "x=v0*t+a*t^2/2; v=v0+a*t; unsaturated electric a=throttle*260*9/(R*m) or coast/grade a=-g*sin(atan(q))",
+      "threshold": 0.001,
+      "scale": 1,
+      "absoluteTolerance": 0.001,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "No constant-force solution claimed for independent slip or dynamic fuel",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "energy.closed10": {
+      "version": 1,
+      "models": [
+        "legacy"
+      ],
+      "formula": "max_t |K(t)-K0|/max(|K0|,1 J)<=0.001 for no-work/no-loss closed T=10 s",
+      "threshold": 0.001,
+      "scale": 1,
+      "absoluteTolerance": 0.001,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Only frozen closed 10-second legacy fixture",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "dynamic.trial_atomicity": {
+      "version": 1,
+      "models": [
+        "dynamic"
+      ],
+      "formula": "accepted delta=h*sum(b_i*rate_i), DP5 weights; rejected state and generation unchanged; audit chain contiguous",
+      "threshold": 1e-10,
+      "scale": 1,
+      "absoluteTolerance": 1e-10,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "CSV omits rejected trial states/stage rates; actual seven-stage audits required",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity",
+      "exactExceptions": [
+        "rejected accumulator delta == 0",
+        "generation increments exactly once only for acceptance"
+      ]
+    },
+    "convergence.smooth": {
+      "version": 1,
+      "models": [
+        "legacy"
+      ],
+      "formula": "matched h,h/2,h/4; terminal outputs x,v,work,dissipation; last pair <=1%; same-sign decreasing differences; platform=64*epsilon*max(abs(y),1 SI)",
+      "threshold": 0.01,
+      "scale": 1,
+      "absoluteTolerance": 0.01,
+      "normalization": "|observed-expected|/max(|expected|,1 of the stated SI unit)",
+      "unavailableReason": "Extended adaptive/event method unvalidated; no legal approved dynamic triple",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "independent_identity"
+    },
+    "replay.native": {
+      "version": 1,
+      "models": [
+        "legacy",
+        "extended",
+        "dynamic"
+      ],
+      "formula": "actual repeated native records: max difference / original whole-column maxabs (all-zero uses 1); exact time/generation/null state",
+      "threshold": 1e-06,
+      "scale": 1,
+      "absoluteTolerance": 1e-06,
+      "normalization": "native reproducibility denominator only: original whole-column maximum absolute value, all-zero column uses 1",
+      "unavailableReason": "Reproducibility only; same implementation is not independent physics",
+      "sourceRefs": [
+        "docs/PRD.md#7.1",
+        "docs/design/DES-022.md#8.2"
+      ],
+      "purpose": "reproducibility_only"
+    }
+  },
+  "quantities": {
+    "time_s": {
+      "unit": "s",
+      "frame": "scalar",
+      "point": "simulation clock",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "interval_begin_s": {
+      "unit": "s",
+      "frame": "scalar",
+      "point": "simulation clock",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "interval_end_s": {
+      "unit": "s",
+      "frame": "scalar",
+      "point": "simulation clock",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "fuel_generation": {
+      "unit": "1",
+      "frame": "scalar",
+      "point": "accepted public state; fuel_generation is dynamic fuel commit generation, never worker lifecycle generation",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "gear": {
+      "unit": "1",
+      "frame": "scalar",
+      "point": "accepted public state; fuel_generation is dynamic fuel commit generation, never worker lifecycle generation",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "position_x_m": {
+      "unit": "m",
+      "frame": "longitudinal",
+      "point": "lumped CG path coordinate",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "speed_x_m_s": {
+      "unit": "m/s",
+      "frame": "longitudinal",
+      "point": "lumped CG",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "acceleration_x_m_s2": {
+      "unit": "m/s^2",
+      "frame": "longitudinal",
+      "point": "lumped CG",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "drive_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "lumped CG equivalent; applied once",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "brake_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "lumped CG equivalent; applied once",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "aero_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "lumped CG equivalent; applied once",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rolling_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "lumped CG equivalent; applied once",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "domain_reaction_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "lumped CG equivalent; applied once",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "contact_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "aggregate tire contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "normal_z_N": {
+      "unit": "N",
+      "frame": "support",
+      "point": "aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_normal_z_N": {
+      "unit": "N",
+      "frame": "support",
+      "point": "aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_normal_z_N": {
+      "unit": "N",
+      "frame": "support",
+      "point": "aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "gravity_z_N": {
+      "unit": "N",
+      "frame": "world_Z_up",
+      "point": "lumped CG",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "shaft_Nm": {
+      "unit": "N*m",
+      "frame": "TransmissionInput_axis",
+      "point": "transmission input shaft",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "shaft_rad_s": {
+      "unit": "rad/s",
+      "frame": "TransmissionInput_axis",
+      "point": "transmission input shaft",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "mechanical_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "transmission input shaft",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "shaft_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "transmission input shaft",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "wheel_source_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "sum of actual axle torque times independent axle speed",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "engine_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "engine brake output before external accessories",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "accessory_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "external crankshaft mechanical accessory",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "transmission_loss_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "transmission dissipative port",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "wheel_angle_rad": {
+      "unit": "rad",
+      "frame": "combined_wheel_forward_rotation",
+      "point": "legacy no-slip equivalent wheel",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_port_Nm": {
+      "unit": "N*m",
+      "frame": "combined_axle_forward_rotation",
+      "point": "named combined axle mechanical port",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_transmission_Nm": {
+      "unit": "N*m",
+      "frame": "combined_axle_forward_rotation",
+      "point": "named combined axle mechanical port",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_port_rad_s": {
+      "unit": "rad/s",
+      "frame": "combined_axle_forward_rotation",
+      "point": "rear combined axle mechanical port",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_port_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "rear combined axle net port; signed backdrive retained",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "kinetic_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "lumped CG mechanical energy",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "body_kinetic_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "lumped CG mechanical energy",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "potential_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "lumped CG mechanical energy",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "wheel_kinetic_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "two independent combined axle rotors",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "work_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "dissipated_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "energy_residual_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "source_work_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "aero_work_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "slip_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "brake_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "friction_brake_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rolling_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "engine_brake_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "mechanical_residual_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "longitudinal mechanical system budget; not chemistry",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "tire_heat_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "combined tire thermal reservoirs",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "tire_cooling_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "combined tire thermal reservoirs",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "tire_thermal_residual_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "combined tire thermal reservoirs",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "engine_heat_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "assumed external engine and tire heat reservoirs; not fuel closure",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "engine_cooling_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "assumed external engine and tire heat reservoirs; not fuel closure",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "thermal_residual_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "assumed external engine and tire heat reservoirs; not fuel closure",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "engine_K": {
+      "unit": "K",
+      "frame": "scalar",
+      "point": "assumed external engine thermal reservoir",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "initial_fuel_kg": {
+      "unit": "kg",
+      "frame": "scalar",
+      "point": "fuel inventory; vehicle mass fixed",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "remaining_fuel_kg": {
+      "unit": "kg",
+      "frame": "scalar",
+      "point": "fuel inventory; vehicle mass fixed",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "consumed_fuel_kg": {
+      "unit": "kg",
+      "frame": "scalar",
+      "point": "fuel inventory; vehicle mass fixed",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "fuel_rate_kg_s": {
+      "unit": "kg/s",
+      "frame": "scalar",
+      "point": "engine brake output station fuel model",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "accessory_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "named dynamic mechanical ports integrated over accepted stages",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "transmission_loss_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "named dynamic mechanical ports integrated over accepted stages",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "shaft_work_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "named dynamic mechanical ports integrated over accepted stages",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "engine_work_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "named dynamic mechanical ports integrated over accepted stages",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_net_work_J": {
+      "unit": "J",
+      "frame": "scalar",
+      "point": "named dynamic mechanical ports integrated over accepted stages",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_wheel_rad_s": {
+      "unit": "rad/s",
+      "frame": "front_combined_axle_forward_rotation",
+      "point": "front combined axle rotor",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_force_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "front aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_slip_velocity_m_s": {
+      "unit": "m/s",
+      "frame": "longitudinal",
+      "point": "front aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_slip_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "front tire contact slip",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_tire_K": {
+      "unit": "K",
+      "frame": "scalar",
+      "point": "front combined tire thermal reservoir",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_drive_Nm": {
+      "unit": "N*m",
+      "frame": "front_combined_axle_forward_rotation",
+      "point": "front combined axle rotor",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "front_engine_brake_Nm": {
+      "unit": "N*m",
+      "frame": "front_combined_axle_forward_rotation",
+      "point": "front combined axle rotor",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_wheel_rad_s": {
+      "unit": "rad/s",
+      "frame": "rear_combined_axle_forward_rotation",
+      "point": "rear combined axle rotor",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_force_x_N": {
+      "unit": "N",
+      "frame": "longitudinal",
+      "point": "rear aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_slip_velocity_m_s": {
+      "unit": "m/s",
+      "frame": "longitudinal",
+      "point": "rear aggregate contact; spatial coordinates unresolved",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_slip_W": {
+      "unit": "W",
+      "frame": "scalar",
+      "point": "rear tire contact slip",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_tire_K": {
+      "unit": "K",
+      "frame": "scalar",
+      "point": "rear combined tire thermal reservoir",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_drive_Nm": {
+      "unit": "N*m",
+      "frame": "rear_combined_axle_forward_rotation",
+      "point": "rear combined axle rotor",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    },
+    "rear_engine_brake_Nm": {
+      "unit": "N*m",
+      "frame": "rear_combined_axle_forward_rotation",
+      "point": "rear combined axle rotor",
+      "scale": 1,
+      "scaleBasis": "DES-022 8.2: predeclared one SI unit; never fitted from outputs"
+    }
+  },
+  "unavailable": {
+    "chemicalEnergy": "dynamic fixed mass, fuel chemistry and exhaust closure absent",
+    "contactCoordinates": "aggregate tire contact only; actual spatial application coordinates unresolved",
+    "manufacturerAccuracy": "no independent real-vehicle calibration/holdout evidence",
+    "engineThermalDynamic": "not supported by dynamic source",
+    "legacyFuel": "not supported by legacy/extended sources",
+    "rejectedTrialsFromCsv": "CSV has only accepted public snapshots"
+  },
+  "dp5Weights": [
+    0.09114583333333333,
+    0,
+    0.44923629829290207,
+    0.6510416666666666,
+    -0.322376179245283,
+    0.13095238095238096,
+    0
+  ]
+}
