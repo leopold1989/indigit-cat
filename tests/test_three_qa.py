@@ -177,7 +177,7 @@ class BindingTests(unittest.TestCase):
 class AssertionAdapterTests(unittest.TestCase):
     def test_studio_scenarios_partition_real_artifact_methods(self) -> None:
         # Given the actual artifact method inventory; When selecting 7/8 cases;
-        # Then every method belongs to one nonempty partition, while 13 is refused.
+        # Then every method belongs to one nonempty partition, while 14 is refused.
         for task, module, name in [(7, 'studio_geometry_qa_test', 'GeometryTests'),
                                   (8, 'studio_assembly_qa_test', 'AssemblyTests')]:
             suite = unittest.defaultTestLoader.loadTestsFromName('tests.' + module + '.' + name)
@@ -188,7 +188,7 @@ class AssertionAdapterTests(unittest.TestCase):
             self.assertTrue(happy)
             self.assertTrue(failure)
             self.assertEqual(qa.availability(task), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(13), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
         self.assertRaises(qa.QaError, qa.studio_test_names, 7, '')
         self.assertRaises(qa.QaError, qa.studio_test_names, 13, 'happy')
 
@@ -205,11 +205,11 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(len(happy), 2)
         self.assertEqual(len(failure), 5)
         self.assertEqual(qa.availability(11), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(13), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
 
     def test_verification_scenarios_partition_actual_unit_and_native_methods(self) -> None:
         # Given actual loader inventories; when selecting task12; then every
-        # method is covered exactly once and future task13 stays refused.
+        # method is covered exactly once and future task14 stays refused.
         from tests.workbench_service.test_verification import HappyTests, FailureTests
         from tests.workbench_service.test_verification_native import NativeTests
         happy = qa.verification_test_names('happy')
@@ -221,11 +221,11 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(len(set(happy)), len(happy))
         self.assertEqual(len(set(failure)), len(failure))
         self.assertEqual(qa.availability(12), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(13), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
 
     def test_worker_scenarios_partition_real_subprocess_suite_without_omissions(self) -> None:
         # Given the unchanged native subprocess suite; When selecting cases;
-        # Then every actual method is selected once, with task13 still refused.
+        # Then every actual method is selected once, with task14 still refused.
         from tests.workbench_worker_test import WorkerTest
         happy = qa.worker_test_names('happy')
         failure = qa.worker_test_names('failure')
@@ -236,7 +236,7 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(len(happy), 4)
         self.assertEqual(len(failure), 12)
         self.assertEqual(qa.availability(9), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(13), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
 
     def test_record_scenarios_partition_actual_tests_without_omissions(self) -> None:
         # Given the real record corpus; When selecting both scenarios; Then
@@ -338,6 +338,55 @@ class AssertionAdapterTests(unittest.TestCase):
                                  capture_output=True, timeout=10, check=False)
         self.assertEqual(process.returncode, 7)
         self.assertIn(b'PASS', process.stdout)
+
+
+class NativeClientAdapterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = fixture_directory(self, 'native-client-adapter-')
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+        png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
+               + chunk(b'IDAT', zlib.compress(b'\x00\x00\x00\x00')) + chunk(b'IEND', b''))
+        screenshot = self.directory / 'actual.png'
+        screenshot.write_bytes(png)
+        self.image = dict(qa.identity(screenshot), width=1, height=1)
+        self.result = {'case': 'happy', 'status': 'PASS', 'behaviorAssertions': 1,
+                       'screenshotChecks': 1, 'runIds': ['run_real']}
+        qa.write_json(self.directory / 'result.json', self.result)
+        qa.write_json(self.directory / 'assertions.json', [{'name': 'observed behavior', 'passed': True}])
+        qa.write_json(self.directory / 'images.json', [self.image])
+        qa.write_json(self.directory / 'cleanup.json', {'confirmed': True, 'profileRemoved': True})
+        qa.write_json(self.directory / 'native.audit.json', {'runId': 'run_real',
+                      'assertions': [{'name': 'P matches journal', 'passed': True}]})
+
+    def test_accepts_bound_png_metadata_and_separates_behavior_from_image_checks(self) -> None:
+        # Given independent behavior/image/journal records; When admitted;
+        # Then image metadata does not become behavior assertions or break binding.
+        rows = qa.native_client_acceptance(self.directory, 'happy')
+        self.assertEqual([row['assertions'] for row in rows], [1, 1])
+        self.assertEqual(qa.availability(13), ('IMPLEMENTED', 0))
+        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(14, 37)))
+
+    def test_rejects_wrong_case_and_missing_or_unrelated_journal_even_with_pass_text(self) -> None:
+        # Given plausible PASS output; When case/run identity is wrong or absent;
+        # Then no other test or historical journal can fill the missing scenario.
+        self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'failure')
+        qa.write_json(self.directory / 'native.audit.json', {'runId': 'run_old',
+                      'assertions': [{'passed': True}]})
+        self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
+        (self.directory / 'native.audit.json').unlink()
+        self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
+
+    def test_rejects_failing_behavior_unknown_cleanup_and_corrupt_screenshot(self) -> None:
+        # Given independently mutable proof classes; When one breaks; Then refuse.
+        qa.write_json(self.directory / 'assertions.json', [{'passed': False}])
+        self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
+        qa.write_json(self.directory / 'assertions.json', [{'passed': True}])
+        qa.write_json(self.directory / 'cleanup.json', {'confirmed': False, 'profileRemoved': True})
+        self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
+        qa.write_json(self.directory / 'cleanup.json', {'confirmed': True, 'profileRemoved': True})
+        Path(self.image['path']).write_bytes(b'PASS but not an image')
+        self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
 
 
 class PostflightTests(unittest.TestCase):

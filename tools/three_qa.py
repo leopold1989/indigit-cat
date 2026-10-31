@@ -227,7 +227,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -260,7 +260,7 @@ def service_test_names(case: str) -> tuple[str, ...]:
 
 def studio_test_names(task: int, case: str) -> tuple[str, ...]:
     """Select actual artifact assertions without allowing empty/unknown partitions."""
-    match task:
+    match task:  # noqa: MATCH_OK -- external integer routing has an explicit refusal.
         case 7: module, cls = 'studio_geometry_qa_test', 'GeometryTests'
         case 8: module, cls = 'studio_assembly_qa_test', 'AssemblyTests'
         case _: raise QaError('studio adapter only owns tasks 7 and 8')
@@ -375,6 +375,41 @@ def node_acceptance(raw: str, directory: Path) -> TestObservation:
     return {'name': f'fixed Node corpus ({len(outcomes)} completed TAP outcomes)', 'assertions': total, 'outcome': 'passed'}
 
 
+def native_client_acceptance(directory: Path, case: str) -> list[TestObservation]:
+    """Require fresh browser behavior, complete PNGs and independent journal audits."""
+    result = json.loads((directory / 'result.json').read_bytes())
+    checks = json.loads((directory / 'assertions.json').read_bytes())
+    images = json.loads((directory / 'images.json').read_bytes())
+    cleanup = json.loads((directory / 'cleanup.json').read_bytes())
+    if (result['case'] != case or result['status'] != 'PASS' or not checks
+            or result['behaviorAssertions'] != len(checks) or any(c['passed'] is not True for c in checks)
+            or cleanup['confirmed'] is not True or cleanup['profileRemoved'] is not True):
+        raise QaError('native client browser behavior/cleanup is incomplete')
+    if not images or result['screenshotChecks'] != len(images):
+        raise QaError('native client has no current screenshot evidence')
+    for image in images:
+        target = owned_path(directory, Path(image['path']))
+        require_file({key: image[key] for key in ('path', 'sha256', 'bytes')})
+        raw = target.read_bytes()
+        if not png_valid(raw) or tuple(struct.unpack('>II', raw[16:24])) != (image['width'], image['height']):
+            raise QaError('native client screenshot is incomplete or mislabeled')
+    audits = sorted(directory.glob('*.audit.json'))
+    rows = [{'name': f'task13 {case} browser behavior', 'assertions': len(checks), 'outcome': 'passed'}]
+    if not audits or len(audits) != len(result['runIds']):
+        raise QaError('native client missing real run journal audits')
+    run_ids = []
+    for file in audits:
+        audit = json.loads(file.read_bytes())
+        run_ids.append(audit['runId'])
+        if not audit['assertions'] or any(c['passed'] is not True for c in audit['assertions']):
+            raise QaError('native client actual journal audit failed')
+        rows.append({'name': audit['runId'] + ' native P/ACK/SQLite',
+                     'assertions': len(audit['assertions']), 'outcome': 'passed'})
+    if sorted(run_ids) != sorted(result['runIds']):
+        raise QaError('native client journal audit run identities differ')
+    return rows
+
+
 def run_unittest(suite: unittest.TestSuite) -> list[TestObservation]:
     """Count executed TestCase assertion calls, including assertRaises contexts."""
     rows: list[TestObservation] = []
@@ -431,6 +466,18 @@ def drive_mappings() -> dict[str, str]:
             raise QaError('cannot verify occupied mapping ' + drive)
         mappings[drive] = buffer.value
     return mappings
+
+
+def process_creation(handle: int) -> str:
+    """Read exact Windows creation FILETIME from the already owned process handle."""
+    api = ctypes.WinDLL('kernel32', use_last_error=True)
+    pointer = ctypes.POINTER(ctypes.c_uint64)
+    api.GetProcessTimes.argtypes = [ctypes.c_void_p, pointer, pointer, pointer, pointer]
+    api.GetProcessTimes.restype = ctypes.c_int
+    created, exited, kernel, user = (ctypes.c_uint64() for _ in range(4))
+    if not api.GetProcessTimes(handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel), ctypes.byref(user)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return str(created.value)
 
 
 def require_studio(native) -> None:
@@ -546,7 +593,8 @@ class Runner:
         for name in ('THREE_QA_NODE_ASSERTIONS', 'WB_RECORD_EVIDENCE', 'VEHICLE_WORKER_BINARY',
                       'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE', 'WB_HTTP_EVIDENCE',
                       'WORKBENCH_RUNTIME_SITE', 'THREE_STUDIO_NATIVE', 'THREE_STUDIO_QT',
-                      'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM'):
+                      'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM', 'THREE_QA_CONTEXT', 'THREE_QA_CASE',
+                      'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -555,6 +603,8 @@ class Runner:
                     with subprocess.Popen(invocation, cwd=self.root, env=self.environment, stdout=out, stderr=err,
                                           creationflags=subprocess.CREATE_NO_WINDOW | 0x4) as child:
                         record['pid'] = child.pid
+                        record['creationFileTime'] = process_creation(int(child._handle))
+                        record['rootExecutable'] = self.context['tools']['rtk']
                         job.attach(child)
                         try:
                             record['exitCode'] = child.wait(timeout=timeout)
@@ -617,6 +667,8 @@ class Runner:
             build_root = '.omo/build/task-7-8-qa'
         if self.report['task'] == 11:
             build_root = '.omo/build/task-11'
+        if self.report['task'] == 13:
+            build_root = '.omo/build/task-13-qa'
         owned_path(self.root / build_root, Path(binary['path']))
         require_file(binary)
         self.report['nativeBuild'] = native['receipt']
@@ -817,6 +869,28 @@ class Runner:
         self.report['scientificStatus'] = 'unvalidated'
         self.report['nativeUnavailable'] = 'CSV has no rejected-trial before/after or seven-stage rate vectors; trial atomicity unvalidated'
 
+    def native_client(self, case: str) -> None:
+        counts = self.directory / 'node-assertions'
+        counts.mkdir()
+        browser = self.directory / 'browser'
+        workbench = owned_path(self.root / '.omo/build/task-13-qa', Path(self.context['task13']['workbenchRoot']))
+        self.environment.update(VEHICLE_WORKER_BINARY=self.native('vehicle_workbench_worker'),
+            THREE_QA_NODE_ASSERTIONS=str(counts), THREE_QA_CONTEXT=self.report['context']['path'],
+            THREE_QA_CASE=case, THREE_QA_CLIENT_EVIDENCE=str(browser), THREE_QA_WORKBENCH=str(workbench))
+        raw = self.command([self.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
+            '--test', '--test-reporter=tap', 'workbench/tests/native-session.browser.test.mjs'], timeout=210)
+        self.report['tests'].append(node_acceptance(raw.decode('utf-8'), counts))
+        self.check('exact selected real browser case', [r['name'] for r in tap_tests(raw.decode('utf-8'))],
+                   [f'task13 {case} real browser native journal'])
+        self.report['tests'].extend(native_client_acceptance(browser, case))
+        result = json.loads((browser / 'result.json').read_bytes())
+        self.extra_artifact_roots.append(owned_path(self.root / '.omo/build/task-13-qa', Path(result['store']).parent))
+        images = json.loads((browser / 'images.json').read_bytes())
+        self.report.update(ui=True, screenshot={key: images[0][key] for key in ('path', 'sha256', 'bytes')}, screenshotChecks=len(images),
+            behaviorAssertions=result['behaviorAssertions'], scientificValidation='unvalidated',
+            scope='real browser/Node/Python/native/store software QA only; no full Qt parity or scientific validation')
+        self.report['cleanup']['nativeClient'] = json.loads((browser / 'cleanup.json').read_bytes())
+
     def studio(self, task: int, case: str) -> None:
         """Drive current native/Qt binaries, then assert the selected fresh artifacts."""
         traces = owned_path(self.root / '.omo/build/task-7-8-qa',
@@ -826,7 +900,7 @@ class Runner:
         native, qt = traces / 'native', traces / 'qt'
         self.environment.update(THREE_STUDIO_NATIVE=str(native), THREE_STUDIO_QT=str(qt),
                                 THREE_STUDIO_ROOT=str(self.root))
-        match task:
+        match task:  # noqa: MATCH_OK -- external integer routing has an explicit refusal.
             case 7:
                 executable = self.native('vehicle_studio_geometry_tests')
             case 8:
@@ -890,6 +964,7 @@ class Runner:
                 case 10: self.records(case)
                 case 11: self.service(case)
                 case 12: self.verification(case)
+                case 13: self.native_client(case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')
             if task in (1, 3):
