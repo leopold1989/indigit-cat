@@ -37,7 +37,7 @@ from .store import Store
 API: Final = 'workbench-api-v1'
 PROTOCOL: Final = 'workbench-worker-v1'
 TERMINAL: Final = {'completed', 'cancelled', 'failed', 'unknown'}
-FROZEN: Final = ('identity', 'timing', 'domain', 'seed', 'sources', 'units', 'coordinates', 'resources')
+FROZEN: Final = ('identity', 'timing', 'domain', 'seed', 'sources', 'units', 'coordinates', 'resources', 'profile')
 DDL: Final = '''
 CREATE TABLE IF NOT EXISTS application_jobs(
  id TEXT PRIMARY KEY, raw BLOB NOT NULL, state TEXT NOT NULL, observation BLOB NOT NULL);

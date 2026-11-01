@@ -401,6 +401,69 @@ class ConfigurationTests(unittest.TestCase):
             self.http.check(messages[-1]['code'], 'InvalidInput', 'actual dynamic typed parser rejected')
             self.assertNotIn('Cannot open', messages[-1]['reason'])
 
+    def test_failure_profile_changed_when_configuration_is_frozen(self) -> None:
+        # Given a published configuration and no simulation jobs or records.
+        admitted = self.configure(draft(self.template_id))
+        before = self.counts()
+        native_before = sorted(str(path) for path in self.http.service.store.rglob('native'))
+        frozen = copy.deepcopy(admitted['run'])
+        self.http.check(frozen['profile'], 'interactive-1', 'published interactive profile')
+        frozen['profile'] = 'verification-1'
+        # When only the workload profile changes, both admission routes reject it.
+        for route in ('/api/v1/runs', '/api/v1/prepare'):
+            rejected = self.http.request('POST', route, frozen, expected=422)
+            self.http.check(rejected['error']['code'], 'HashMismatch', 'changed frozen profile rejected')
+            self.http.check(rejected['error']['pointer'], '/profile', 'profile is the mismatched frozen field')
+        # Then rejection creates no jobs, records, batches or native invocations.
+        self.http.check(self.counts(), before, 'profile rejection leaves durable counts unchanged')
+        self.http.check(before, (0, 0, 0), 'no simulation existed before profile rejection')
+        native_after = sorted(str(path) for path in self.http.service.store.rglob('native'))
+        self.http.check(native_after, native_before, 'profile rejection launches no native worker')
+        reread = self.http.request('GET', '/api/v1/configurations/' + admitted['configId'])
+        self.http.check(reread, admitted, 'profile rejection preserves immutable configured receipt')
+        (self.http.directory / 'profile-freeze.json').write_bytes(encoded({'beforeCounts': list(before),
+            'afterCounts': list(self.counts()), 'nativeBefore': native_before, 'nativeAfter': native_after}))
+
+    def test_happy_frozen_run_when_only_intent_keys_change(self) -> None:
+        # Given an exact published run, including its original intent keys.
+        admitted = self.configure(draft(self.template_id))
+        job = self.http.request('POST', '/api/v1/runs', admitted['run'])
+        self.http.check(self.http.request('POST', '/api/v1/runs', admitted['run']), job, 'same intent reuses one job')
+        conflict = dict(admitted['run'], requestId=uuid4().hex)
+        rejected = self.http.request('POST', '/api/v1/runs', conflict, expected=409)
+        self.http.check(rejected['error']['code'], 'IdempotencyConflict', 'same key cannot change request identity')
+        ready = self.http.wait(job['runId'], {'ready', 'unknown', 'failed'})
+        self.http.check(ready['configuration'], admitted['nativeReadback'], 'exact frozen run consumed')
+        self.http.command(ready, 'cancel', 1)
+        # When a new intent changes only the two permitted keys.
+        run = dict(admitted['run'], requestId=uuid4().hex, idempotencyKey=uuid4().hex)
+        second = self.http.request('POST', '/api/v1/runs', run)
+        # Then another native run consumes the same immutable configuration.
+        ready = self.http.wait(second['runId'], {'ready', 'unknown', 'failed'})
+        self.http.check(ready['state'], 'ready', 'new intent accepts same frozen profile')
+        self.http.check(ready['configuration'], admitted['nativeReadback'], 'new intent consumes same native configuration')
+        self.http.command(ready, 'cancel', 1)
+        self.http.check(self.counts()[0], 2, 'exact retry plus new intent creates exactly two jobs')
+
+    def test_happy_verification_profile_when_explicitly_registered(self) -> None:
+        # Given a separate trusted template explicitly registered for verification.
+        self.http.service.close()
+        registry = json.loads(self.http.registry.read_bytes())
+        entry = copy.deepcopy(registry['entries'][0])
+        entry['run']['identity']['configId'] = 'assumed-registered-verification'
+        entry['run']['profile'] = 'verification-1'
+        registry['entries'].append(entry)
+        self.http.registry.write_bytes(encoded(registry))
+        self.http.service = self.http.start()
+        run = self.http.request('GET', '/api/v1/templates/assumed-registered-verification')
+        # When its unchanged frozen run crosses real HTTP admission.
+        job = self.http.request('POST', '/api/v1/runs', run)
+        ready = self.http.wait(job['runId'], {'ready', 'unknown', 'failed'})
+        # Then verification is admissible without a global interactive-only policy.
+        self.http.check(run['profile'], 'verification-1', 'registered verification profile preserved')
+        self.http.check(ready['state'], 'ready', 'explicit registered verification native run accepted')
+        self.http.command(ready, 'cancel', 1)
+
     def test_failure_frozen_busy_stale_and_resources_when_existing_run_owns_slot(self) -> None:
         admitted = self.configure(draft(self.template_id))
         self.http.check(self.configure(admitted['inputs'])['configId'], admitted['configId'], 'same intent has no extra worker')
