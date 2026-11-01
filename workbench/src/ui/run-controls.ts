@@ -1,0 +1,112 @@
+import {NativeError, sameIdentity} from '../native-client.ts';
+import type {Lifecycle, NativeClient, NativeCommand, NativeRun} from '../native-client.ts';
+import {element} from './telemetry.ts';
+
+export const RESET_UNAVAILABLE = '服务尚未暴露持久 reset ACK / generation 契约；保留全部已确认记录。';
+export type ControlAction = NativeCommand | 'reset';
+export type ControlAvailability = {readonly enabled:boolean; readonly reason:string};
+const ACTIONS = [
+  {command:'start',label:'运行'}, {command:'pause',label:'暂停'}, {command:'resume',label:'继续'},
+  {command:'singleStep',label:'单步'}, {command:'reset',label:'重置'}, {command:'cancel',label:'取消'},
+] as const;
+export function commandAvailability(state: Lifecycle | null, action: ControlAction, pending=false, uncertain=false): ControlAvailability {
+  if(action==='reset')return {enabled:false,reason:RESET_UNAVAILABLE};
+  if(pending)return {enabled:false,reason:'命令确认中；禁止重复发送或并发命令。'};
+  if(uncertain)return {enabled:false,reason:'命令结果未知；请只读刷新原运行以核对持久边界。'};
+  const allowed: Readonly<Record<NativeCommand, readonly Lifecycle[]>> = {
+    start:['ready'],pause:['running'],resume:['paused'],singleStep:['ready','paused'],cancel:['ready','running','paused'],
+  };
+  const enabled=state!==null && allowed[action].includes(state);
+  return {enabled,reason:enabled?'':'原生生命周期 '+(state??'未选择')+' 不支持此命令。'};
+}
+
+/** Serialize commands at a confirmed boundary. A failed POST is never retried. */
+export class NativeRunControls {
+  private run: NativeRun | null = null;
+  private epoch=0;
+  private request=0;
+  private pending: NativeCommand | null=null;
+  private uncertain=false;
+  private diagnostic='';
+  private disposed=false;
+  private readonly buttons = new Map<ControlAction, HTMLButtonElement>();
+  private readonly status: HTMLOutputElement;
+  private readonly reason: HTMLParagraphElement;
+  private readonly refreshButton: HTMLButtonElement;
+  private readonly root: HTMLElement;
+  private readonly client:Pick<NativeClient,'command'|'read'>;
+  private readonly onRun:(run:NativeRun)=>void;
+  constructor(host:HTMLElement, client:Pick<NativeClient,'command'|'read'>,
+    onRun:(run:NativeRun)=>void=()=>{}) {
+    this.client=client;this.onRun=onRun;
+    this.root=element('section');this.root.setAttribute('aria-label','原生运行控制');
+    const actions=element('div','','actions');
+    for(const action of ACTIONS){const button=element('button',action.label);button.type='button';button.dataset.command=action.command;
+      button.addEventListener('click',()=>{void this.execute(action.command).catch(error=>{if(!(error instanceof NativeError))throw error;});});
+      this.buttons.set(action.command,button);actions.append(button);}
+    this.refreshButton=element('button','只读刷新');this.refreshButton.type='button';this.refreshButton.dataset.action='refresh';
+    this.refreshButton.addEventListener('click',()=>{void this.refresh().catch(error=>{if(!(error instanceof NativeError))throw error;});});
+    actions.append(this.refreshButton);this.status=element('output');this.status.setAttribute('role','status');this.status.setAttribute('aria-live','polite');
+    this.reason=element('p','','tiny');this.root.append(actions,this.status,this.reason);host.replaceChildren(this.root);this.paint();
+  }
+  get current():NativeRun|null{return this.run;}
+  get commandPending():NativeCommand|null{return this.pending;}
+  get error():string{return this.diagnostic;}
+  select(run:NativeRun):void {
+    if(this.disposed)throw new NativeError('InvalidTransition','Controls disposed');
+    ++this.epoch;++this.request;this.pending=null;this.uncertain=false;this.diagnostic='';this.run=run;this.paint();this.onRun(run);
+  }
+  private accept(next:NativeRun,previous:NativeRun):void {
+    if(next.job.runId!==previous.job.runId)throw new NativeError('HashMismatch','Response run differs');
+    const old=previous.job.status,now=next.job.status;
+    if(old && (!now || old.generation!==now.generation))throw new NativeError('StaleGeneration','Native generation differs; confirmed history retained');
+    if(old && now && (!sameIdentity(old.identity,now.identity)||now.acceptedStep<old.acceptedStep||now.committedStep<old.committedStep||now.lastCommandSequence<old.lastCommandSequence))throw new NativeError('StaleSequence','Native response boundary regressed');
+    this.run=next;this.onRun(next);
+  }
+  async refresh():Promise<boolean> {
+    const previous=this.run;if(!previous||this.disposed)return false;
+    // While POST is unsettled, one owner performs command readback.
+    if(this.pending!==null)return false;
+    const epoch=this.epoch,request=++this.request;
+    try {
+      const next=await this.client.read(previous.job.runId,previous);
+      if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
+      this.accept(next,this.run??previous);this.uncertain=false;this.diagnostic='';this.paint();return true;
+    } catch(error){
+      if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
+      this.fail(error);throw error;
+    }
+  }
+  async execute(action:ControlAction):Promise<boolean> {
+    const availability=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
+    if(!availability.enabled){this.diagnostic=availability.reason;this.paint();return false;}
+    if(action==='reset')return false;
+    const previous=this.run;if(!previous)return false;
+    const epoch=this.epoch;const request=++this.request;this.pending=action;this.diagnostic='';this.paint();
+    try {
+      await this.client.command(previous.job,action);
+      const next=await this.client.read(previous.job.runId,previous);
+      if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
+      const old=previous.job.status,now=next.job.status;
+      if(!old||!now||now.lastCommandSequence<=old.lastCommandSequence)throw new NativeError('UnknownOutcome','Command has no confirmed sequence readback');
+      this.accept(next,previous);this.pending=null;this.uncertain=false;this.paint();return true;
+    }catch(error){
+      if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
+      this.pending=null;this.fail(error);throw error;
+    }
+  }
+  private fail(error:unknown):void {
+    this.uncertain=true;
+    this.diagnostic=error instanceof Error?error.name+': '+error.message:String(error);this.paint();
+  }
+  private paint():void {
+    for(const [action,button]of this.buttons){const state=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
+      button.disabled=!state.enabled;button.title=state.reason;}
+    this.refreshButton.disabled=this.run===null||this.pending!==null;
+    this.status.textContent=(this.run?.job.runId??'未选择原生运行')+' · '+(this.run?.job.state??'unavailable')+
+      (this.pending?' · 确认中 '+this.pending:'')+' · 科学 unvalidated';
+    this.root.setAttribute('aria-busy',String(this.pending!==null));
+    this.reason.textContent=(this.diagnostic?this.diagnostic+' · ':'')+RESET_UNAVAILABLE;
+  }
+  dispose():void {this.disposed=true;++this.epoch;++this.request;this.root.remove();}
+}
