@@ -5,11 +5,13 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {inspectEnvelope} from './dist/records.js';
+import {createGeometryAssetDelivery} from './geometry-assets.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const port=Number(process.env.PORT??4173);
 const sessionToken=randomBytes(32).toString('base64url');
 const sessionFile=process.env.WORKBENCH_PROXY_SESSION;
 const service=process.env.WORKBENCH_SERVICE_SESSION?JSON.parse(await readFile(process.env.WORKBENCH_SERVICE_SESSION,'utf8')):null;
+const geometryAssets=await createGeometryAssetDelivery({descriptorPath:process.env.WORKBENCH_GEOMETRY_ADMISSION,descriptorSha256:process.env.WORKBENCH_GEOMETRY_ADMISSION_SHA256});
 if(service){const u=new URL(service.url);if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!u.port||typeof service.token!=='string')throw new Error('Loopback service descriptor required');}
 let authority,origin;
 const fail=(res,status,code,reason)=>json(res,status,{apiVersion:'workbench-api-v1',kind:'error',error:{code,pointer:'',reason,retryable:false,evidenceRefs:[]}});
@@ -69,6 +71,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.headers.origin&&req.headers.origin!==origin){await discard(req,26000001);return fail(res,403,'UnsafePath','Origin denied');}
     if(req.url.includes('..')||req.url.includes('%')||req.url.includes('\\')||!req.url.startsWith('/')||req.url.startsWith('//'))return fail(res,403,'UnsafePath','Path denied');
     const url=new URL(req.url,origin);
+    if(geometryAssets(req,res,url))return;
     if(req.method==='GET'&&url.pathname==='/api/v1/session'&&!url.search)return json(res,200,{token:sessionToken});
     if(url.pathname.startsWith('/api/v1/'))return await proxy(req,res);
     if(req.method==='GET'&&url.pathname==='/api/health')return json(res,200,{status:'ok',node:process.version,python:version.stdout.trim(),model:'generic-awd-1.0.0',cfd:'not-integrated-controlled-solver-blocked'});
@@ -86,11 +89,12 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
     const pathname=decodeURIComponent(url.pathname);
-    if(!(pathname==='/'||pathname==='/index.html'||pathname==='/style.css'||pathname.startsWith('/dist/')||pathname.startsWith('/node_modules/three/build/')||pathname.startsWith('/node_modules/three/examples/jsm/')))return json(res,404,{error:'Not found'});
+    const physicsCatalog=pathname==='/contracts/physics-catalog-v1.json'&&!req.url.includes('?')&&!req.url.includes('#');
+    if(!(physicsCatalog||pathname==='/'||pathname==='/index.html'||pathname==='/style.css'||pathname.startsWith('/dist/')||pathname.startsWith('/node_modules/three/build/')||pathname.startsWith('/node_modules/three/examples/jsm/')))return json(res,404,{error:'Not found'});
     const target=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
-    if(!target.startsWith(root)||!['.html','.css','.js'].includes(path.extname(target)))return json(res,403,{error:'Path denied'});
+    if(!target.startsWith(root)||(!physicsCatalog&&!['.html','.css','.js'].includes(path.extname(target))))return json(res,403,{error:'Path denied'});
     const resolved=await realpath(target);if(!resolved.startsWith(root))return fail(res,403,'UnsafePath','Path denied');
-    const content=await readFile(resolved);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'})[path.extname(target)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(content);
+    const content=await readFile(resolved);res.writeHead(200,{'Content-Type':physicsCatalog?'application/json; charset=utf-8':({'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'})[path.extname(target)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(content);
   }catch(e){if(!res.headersSent)json(res,e?.code==='ENOENT'?404:500,{error:e instanceof Error?e.message:String(e)});else res.end();}
 });
 server.maxConnections=32;server.requestTimeout=5000;server.headersTimeout=5000;server.timeout=15000;
