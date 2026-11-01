@@ -2,6 +2,7 @@
 #include "desktop_theme.hpp"
 #include "vehicle/studio_model.hpp"
 #include "vehicle/studio_assembly.hpp"
+#include "vehicle/studio_display.hpp"
 #include "vehicle/studio_geometry.hpp"
 #include "vehicle/common/sha256.hpp"
 #include <map>
@@ -16,6 +17,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFileDialog>
+#include <QFile>
 #include <QFormLayout>
 #include <QFontInfo>
 #include <QFontMetrics>
@@ -51,8 +53,6 @@ using namespace vehicle::studio;
 struct Color {
     float r, g, b, a = 1;
 };
-constexpr Color paint{.58f, .64f, .69f}, graphite{.055f, .068f, .080f}, aluminium{.52f, .57f, .60f},
-    steel{.68f, .72f, .76f}, rubber{.026f, .031f, .035f}, bronze{.48f, .32f, .19f}, blue{.08f, .40f, .56f};
 
 // Point sizes follow Qt logical DPI; devicePixelRatio is applied by Qt once.
 struct StudioType {
@@ -91,113 +91,6 @@ void box(Vec p, Vec h, Color c, float shine = 32) {
     glBegin(GL_QUADS);
     for (const auto& f : faces)
         quad(v[f[0]], v[f[1]], v[f[2]], v[f[3]]);
-    glEnd();
-}
-void cylinder(Vec a, Vec b, double radius, Color c, int n = 24) {
-    const Vec w = unit(b - a), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
-    material(c);
-    glBegin(GL_QUAD_STRIP);
-    for (int i = 0; i <= n; ++i) {
-        const Vec r = u * std::cos(2 * pi * i / n) + v * std::sin(2 * pi * i / n);
-        normal(r);
-        vertex(a + r * radius);
-        vertex(b + r * radius);
-    }
-    glEnd();
-    for (int e = 0; e < 2; ++e) {
-        const Vec p = e ? b : a;
-        normal(w * (e ? 1 : -1));
-        glBegin(GL_TRIANGLE_FAN);
-        vertex(p);
-        for (int i = 0; i <= n; ++i) {
-            const double t = (e ? 1 : -1) * 2 * pi * i / n;
-            vertex(p + (u * std::cos(t) + v * std::sin(t)) * radius);
-        }
-        glEnd();
-    }
-}
-void torus(Vec p, Vec axis, double radius, double tube, Color c, int n = 40) {
-    const Vec w = unit(axis), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
-    material(c);
-    for (int i = 0; i < n; ++i) {
-        glBegin(GL_QUAD_STRIP);
-        for (int j = 0; j <= 10; ++j)
-            for (int k : {i, i + 1}) {
-                const Vec r = u * std::cos(2 * pi * k / n) + v * std::sin(2 * pi * k / n);
-                const Vec no = r * std::cos(2 * pi * j / 10) + w * std::sin(2 * pi * j / 10);
-                normal(no);
-                vertex(p + r * radius + no * tube);
-            }
-        glEnd();
-    }
-}
-void pipe(std::initializer_list<Vec> points, double r, Color c) {
-    auto a = points.begin();
-    for (auto b = a + 1; b != points.end(); a = b++) {
-        cylinder(*a, *b, r, c, 16);
-        torus(*b, unit(*b - *a), r, .0035, steel, 16);
-    }
-}
-void turboScroll(Vec center, Color c) {
-    material(c);
-    for (int i = 0; i < 64; ++i) {
-        glBegin(GL_QUAD_STRIP);
-        for (int j = 0; j <= 12; ++j)
-            for (int k : {i, i + 1}) {
-                const double t = k / 64., a = 2 * pi * t, b = 2 * pi * j / 12;
-                const Vec radial{std::cos(a), 0, std::sin(a)}, axis{0, 1, 0};
-                const Vec n = radial * std::cos(b) + axis * std::sin(b);
-                normal(n);
-                vertex(center + radial * (.052 + .022 * t) + n * (.022 + .009 * t));
-            }
-        glEnd();
-    }
-    cylinder(center + Vec{.074, 0, 0}, center + Vec{.074, 0, .075}, .031, c, 24);
-}
-// Bevelled cast/extruded housing: flat machining faces with deliberate edge radii.
-void housing(Vec p, Vec h, Color c) {
-    constexpr int n = 32;
-    const auto ring = [&](double t, double z, double scale) {
-        const double co = std::cos(t), si = std::sin(t);
-        return p + Vec{h.x * scale * std::copysign(std::pow(std::abs(co), .25), co),
-                       h.y * scale * std::copysign(std::pow(std::abs(si), .25), si), z * h.z};
-    };
-    material(c);
-    constexpr double zs[]{-1, -.82, .82, 1}, sc[]{.90, 1, 1, .90};
-    for (int j = 0; j < 3; ++j) {
-        glBegin(GL_QUADS);
-        for (int i = 0; i < n; ++i)
-            quad(ring(2 * pi * i / n, zs[j], sc[j]), ring(2 * pi * (i + 1) / n, zs[j], sc[j]),
-                 ring(2 * pi * (i + 1) / n, zs[j + 1], sc[j + 1]), ring(2 * pi * i / n, zs[j + 1], sc[j + 1]));
-        glEnd();
-    }
-    for (double z : {-1., 1.}) {
-        glBegin(GL_TRIANGLE_FAN);
-        normal({0, 0, z});
-        vertex(p + Vec{0, 0, z * h.z});
-        for (int i = 0; i <= n; ++i)
-            vertex(ring(z * 2 * pi * i / n, z, .90));
-        glEnd();
-    }
-}
-template <class F>
-void patch(F surface, int rows, int columns, bool reverse = false) {
-    const auto emitVertex = [&](double u, double v) {
-        constexpr double d = 1e-4;
-        const Vec du = surface(std::min(1., u + d), v) - surface(std::max(0., u - d), v);
-        const Vec dv = surface(u, std::min(1., v + d)) - surface(u, std::max(0., v - d));
-        normal(unit(cross(du, dv)) * (reverse ? -1 : 1));
-        vertex(surface(u, v));
-    };
-    glBegin(GL_QUADS);
-    for (int i = 0; i < rows; ++i)
-        for (int j = 0; j < columns; ++j) {
-            const double a = double(i) / rows, b = double(i + 1) / rows, c = double(j) / columns, d = double(j + 1) / columns;
-            emitVertex(a, c);
-            emitVertex(b, c);
-            emitVertex(b, d);
-            emitVertex(a, d);
-        }
     glEnd();
 }
 void line(const std::vector<Vec>& points, Color c, float width = 1) {
@@ -254,396 +147,111 @@ QString submittedHash() {
     }
     return hash;
 }
-const std::vector<Vec>& sharedNormals() {
-    static const auto normals = [] {
-        const auto& g = studioGeometry();
-        std::vector<Vec> out(g.vertices.size());
-        for (const auto& f : g.faces) {
-            const auto a = g.vertices[f.vertex[0]], b = g.vertices[f.vertex[1]], c = g.vertices[f.vertex[2]];
-            const auto n = cross(b - a, c - a);
-            for (auto id : f.vertex) out[id] = out[id] + n;
-        }
-        for (auto& n : out) n = unit(n);
-        return out;
-    }();
-    return normals;
-}
-void drawSharedGeometry(int part, Vec translation = {}) {
+
+void captureEngineering(int part, Vec translation = {}) {
     const auto& g = studioGeometry();
-    const auto& normals = sharedNormals();
     std::string key = "body-part-" + std::to_string(part);
-    if (part == 3) key = std::string("tyre_") + (translation.x > 0 ? "F" : "R") + (translation.y > 0 ? "L" : "R");
+    if (part == 3)
+        key = std::string("tyre_") + (translation.x > 0 ? "F" : "R") + (translation.y > 0 ? "L" : "R");
     auto& submitted = geometrySubmitted[key];
-    // Each key has one immutable local master and fixed nominal translation.
-    // Capture once; camera/teaching transforms remain in the OpenGL matrix stack.
-    const bool capture = submitted.empty();
-    glPushMatrix();
-    glTranslated(translation.x, translation.y, translation.z);
-    glBegin(GL_TRIANGLES);
+    if (!submitted.empty())
+        return;
     for (const auto& f : g.faces) {
-        const int category = f.patch == BodyPatch::Hood ? 2 : f.patch == BodyPatch::Glass ? 1 : 0;
-        if (part == 3 ? f.component != 1 : (f.component != 0 || category != part)) continue;
-        for (auto id : f.vertex) {
-            const auto p = g.vertices[id];
-            normal(normals[id]);
-            vertex(p);
-            if (capture) submitted.push_back(p + translation);
-        }
+        const int category = f.patch == BodyPatch::Hood ? 2 : f.patch == BodyPatch::Glass ? 1
+                                                                                          : 0;
+        if (part == 3 ? f.component != 1 : (f.component != 0 || category != part))
+            continue;
+        for (auto id : f.vertex)
+            submitted.push_back(g.vertices[id] + translation);
     }
-    glEnd();
-    glPopMatrix();
-    if (capture) ++submissionRevision;
+    ++submissionRevision;
+}
+StudioDisplayRequest studioRequest() {
+    StudioDisplayRequest r;
+    r.surface = DisplaySurface::ModelStudio;
+    return r;
 }
 void upperBody(int part) {
-    material(part == 1 ? Color{.09f, .16f, .21f, .90f} : paint, 100);
-    drawSharedGeometry(part);
+    captureEngineering(part);
+    const auto c = part == 0 ? DisplayComponent::BodyShell : part == 1 ? DisplayComponent::Glass
+                                                                       : DisplayComponent::Hood;
+    renderDisplayPacket(makeStudioDisplayComponent(c, studioRequest()));
 }
 void bodyShell() {
     upperBody(0);
 }
 void trim(bool electric) {
-    for (double s : {-1., 1.}) {
-        // Fender lips follow the actual wheel opening with a recessed dark liner.
-        for (double axle : {-wheelX, wheelX}) {
-            std::vector<Vec> lip;
-            for (int i = 0; i <= 72; ++i) {
-                const double a = pi * i / 72, x = axle + .425 * std::cos(a), z = .35 + .425 * std::sin(a);
-                lip.push_back({x, s * (width(x) + .003), z});
-            }
-            line(lip, graphite, 2);
-            material(rubber);
-            patch([=](double u, double v) {const double a=pi*u;const double x=axle+.425*std::cos(a);return Vec{x,s*(width(x)-.12*v),.35+.425*std::sin(a)}; }, 64, 5, s < 0);
-        }
-        // Panel gaps are surface-following rather than floating straight rods.
-        for (double x : {-.25, .88, -1.12}) {
-            std::vector<Vec> gap;
-            for (int k = 0; k <= 24; ++k) {
-                auto p = side(x, double(k) / 24, s);
-                p.y += s * .002;
-                gap.push_back(p);
-            }
-            line(gap, graphite, 1.4f);
-        }
-        for (double x : {.15, -.75})
-            housing({x, s * (width(x) + .007), .80}, {.065, .012, .012}, graphite);
-        pipe({{.65, s * .80, .99}, {.56, s * 1.02, 1.03}}, .016, graphite);
-        housing({.49, s * 1.04, 1.04}, {.105, .065, .036}, paint);
-        // Recessed headlight housing, dark gasket, optical element and outer lens.
-        material(graphite);
-        patch([=](double u, double v) {auto p=endFace(2.35,.67+.17*u,s*(.34+.58*v));p.x+=.006;return p; }, 6, 28, s > 0);
-        for (int i = 0; i < 3; ++i) {
-            auto p = endFace(2.35, .735, s * (.44 + i * .16));
-            p.x += .009;
-            cylinder(p, p + Vec{.012, 0, 0}, .024, steel, 32);
-        }
-        std::vector<Vec> drl, tail;
-        for (int i = 0; i <= 32; ++i) {
-            auto p = endFace(2.35, .81, s * (.36 + .54 * i / 32.));
-            p.x += .013;
-            drl.push_back(p);
-            p = endFace(-2.35, .78, s * (.25 + .64 * i / 32.));
-            p.x -= .009;
-            tail.push_back(p);
-        }
-        line(drl, {.70f, .88f, 1.f}, 3);
-        material(graphite);
-        patch([=](double u, double v) {auto p=endFace(-2.35,.72+.13*u,s*(.23+.68*v));p.x-=.005;return p; }, 5, 28, s < 0);
-        line(tail, {.82f, .11f, .08f}, 4);
-        box({0, s * .88, .27}, {.91, .025, .025}, graphite);
-    }
-    // Window perimeter seals use the same surface as the glazing.
-    for (const auto bounds : {std::array<double, 4>{.36, .94, -.78, .78}, std::array<double, 4>{-1.65, -.82, -.73, .73}}) {
-        std::vector<Vec> edge;
-        for (int e = 0; e < 4; ++e)
-            for (int i = 0; i <= 32; ++i) {
-                const double t = i / 32.;
-                double x = 0, y = 0;
-                if (e == 0) {
-                    x = bounds[0] + t * (bounds[1] - bounds[0]);
-                    y = bounds[2];
-                }
-                if (e == 1) {
-                    x = bounds[1];
-                    y = bounds[2] + t * (bounds[3] - bounds[2]);
-                }
-                if (e == 2) {
-                    x = bounds[1] - t * (bounds[1] - bounds[0]);
-                    y = bounds[3];
-                }
-                if (e == 3) {
-                    x = bounds[0];
-                    y = bounds[3] - t * (bounds[3] - bounds[2]);
-                }
-                auto p = top(x, y);
-                p.z += .003;
-                edge.push_back(p);
-            }
-        line(edge, graphite, 2);
-    }
-    material(graphite);
-    patch([=](double u, double v) {auto p=endFace(2.35,.13+(electric?.19:.32)*u,-.73+1.46*v);p.x+=.005;return p; }, 12, 48, true);
-    if (!electric)
-        for (int i = -12; i <= 12; ++i) {
-            auto a = endFace(2.35, .16, i * .053), b = endFace(2.35, .42, i * .053);
-            a.x += .009;
-            b.x += .009;
-            cylinder(a, b, .0035, aluminium, 8);
-        }
-    material(graphite);
-    patch([](double u, double v) {auto p=endFace(-2.35,.03+.20*u,-.84+1.68*v);p.x-=.006;return p; }, 8, 40);
-    for (int i = -3; i <= 3; ++i)
-        box({-2.30, i * .18, .27}, {.13, .009, .05}, graphite);
-    if (!electric)
-        for (double s : {-1., 1.})
-            cylinder({-2.27, s * .65, .31}, {-2.44, s * .65, .31}, .047, steel);
-    // Low integrated rear lip follows the original body's deck.
-    material(paint, 80);
-    patch([](double u, double v) {const double x=-2.34+.14*u;auto p=top(x,-.94+1.88*v);p.z+=.025*std::sin(pi*u);return p; }, 10, 48);
+    auto r = studioRequest();
+    r.electric = electric;
+    renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::Trim, r));
 }
 void cabin() {
-    box(cabinFloorCenter, cabinFloorHalf, graphite);
-    for (double x : {.10, -.68})
-        for (double s : {-1., 1.}) {
-            housing({x, s * .38, .60}, {.24, .23, .085}, graphite);
-            glPushMatrix();
-            glTranslated(x - .18, s * .38, .85);
-            glRotated(-12, 0, 1, 0);
-            housing({0, 0, 0}, {.075, .23, .23}, graphite);
-            housing({0, 0, .27}, {.065, .13, .075}, graphite);
-            glPopMatrix();
-            for (double y : {s * .23, s * .52})
-                pipe({{x - .19, y, .66}, {x - .27, y, .97}}, .008, aluminium);
-        }
-    housing(dashboardCenter, dashboardHalf, graphite);
-    housing({.16, 0, .67}, {.46, .10, .08}, graphite);
-    torus({.20, .38, .92}, {1, 0, .2}, .13, .014, graphite);
-    cylinder({.20, .38, .92}, {.40, .38, .85}, .025, graphite);
-    box({.37, 0, .94}, {.012, .16, .07}, graphite);
-    // The central opening clears the illustrative longitudinal transmission.
-    for (double side : {-1., 1.})
-        box({firewallX, side * .43, .68}, {.015, .25, .25}, graphite);
-    box({firewallX, 0, .805}, {.015, .18, .125}, graphite);
+    renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::Interior, studioRequest()));
 }
 void wheel(double x, double y) {
-    const double s = y > 0 ? 1 : -1;
-    material(rubber);
-    drawSharedGeometry(3, {x, y, .35});
-    for (double w : {-.065, .065})
-        torus({x, y + w, .35}, {0, 1, 0}, .247, .010, graphite, 64);
-    cylinder({x, y + s * .065, .35}, {x, y + s * .070, .35}, .195, steel, 64);
-    for (int i = 0; i < 16; ++i) {
-        const double a = 2 * pi * i / 16;
-        cylinder({x + .16 * std::cos(a), y + s * .073, .35 + .16 * std::sin(a)}, {x + .16 * std::cos(a), y + s * .075, .35 + .16 * std::sin(a)}, .006, graphite, 8);
-    }
-    torus({x, y + s * .104, .35}, {0, 1, 0}, .235, .017, aluminium, 64);
-    for (int i = 0; i < 10; ++i) {
-        const double a = 2 * pi * i / 10;
-        cylinder({x + .055 * std::cos(a), y + s * .105, .35 + .055 * std::sin(a)}, {x + .23 * std::cos(a + .10), y + s * .11, .35 + .23 * std::sin(a + .10)}, .014, aluminium, 12);
-    }
-    cylinder({x, y + s * .11, .35}, {x, y + s * .125, .35}, .057, graphite);
-    for (int i = 0; i < 5; ++i) {
-        const double a = 2 * pi * i / 5;
-        cylinder({x + .038 * std::cos(a), y + s * .126, .35 + .038 * std::sin(a)}, {x + .038 * std::cos(a), y + s * .132, .35 + .038 * std::sin(a)}, .007, steel, 6);
-    }
-    housing({x - .13, y + s * .08, .44}, {.035, .02, .065}, blue);
+    captureEngineering(3, {x, y, .35});
+    renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::Wheel, studioRequest(), {x, y, 0}));
 }
-
-// Shared engine surfaces support four explicit modes: assembled, inspection,
-// cutaway and exploded. The -Y side is open in the latter two for legible internals.
 void engineStatic(int mode, bool bay) {
-    const auto layout = engineLayout(static_cast<EngineMode>(mode));
-    const bool cut = layout.cutaway, explode = mode == 3;
-    const double headLift = layout.headLiftM, coverLift = layout.coverLiftM;
-    if (!cut)
-        housing(engineBlockCenter, engineBlockHalf, aluminium);
-    else {
-        box({1.155, .155, .59}, {.445, .018, .125}, aluminium);
-        for (double x : {.70, 1.61})
-            box({x, 0, .59}, {.018, .15, .125}, aluminium);
-        for (double x : cylinderX) {
-            material(aluminium);
-            patch([=](double u, double v) {const double a=pi*u;return Vec{x+.077*std::cos(a),.077*std::sin(a),.54+.16*v}; }, 24, 6, true);
-        }
-    }
-    for (double x : cylinderX)
-        for (double s : {-1., 1.}) {
-            if (!cut || s > 0)
-                box({x, s * .17, .60}, {.009, .014, .10}, aluminium);
-            cylinder({x, s * .13, .706}, {x, s * .13, .719}, .011, steel, 6);
-            if (!cut)
-                housing({x, s * .16, .57}, {.055, .024, .037}, aluminium);
-        }
-    glPushMatrix();
-    glTranslated(0, 0, layout.sumpLiftM);
-    if (layout.sumpVisible) {
-        housing({1.155, 0, .404}, {.44, .16, .055}, graphite);
-        box({1.155, 0, .46}, {.455, .177, .008}, aluminium);
-    }
-    glPopMatrix();
-    glPushMatrix();
-    glTranslated(0, 0, headLift);
-    if (mode == 0)
-        housing({1.155, 0, .755}, {.45, .175, .04}, aluminium);
-    else {
-        box({1.155, .16, .755}, {.45, .014, .04}, aluminium);
-        for (double x : cylinderX)
-            for (double s : {-1., 1.})
-                cylinder({x, s * .10, .72}, {x, s * .10, .795}, .009, steel, 8);
-    }
-    for (double y : {-.065, .065})
-        cylinder({.69, y, .80}, {1.63, y, .80}, .014, steel);
-    for (double x : cylinderX) {
-        cylinder({x, 0, .774}, {x, 0, .83}, .009, steel, 12);
-        housing({x, 0, .842}, {.034, .033, .018}, graphite);
-    }
-    glPopMatrix();
-    if (layout.coverVisible) {
-        glPushMatrix();
-        glTranslated(0, 0, coverLift);
-        housing({1.155, 0, .835}, {.445, .18, .035}, graphite);
-        for (double y : {-.115, .115})
-            box({1.155, y, .872}, {.36, .008, .004}, aluminium);
-        for (double x : cylinderX)
-            housing({x, 0, .872}, {.036, .035, .009}, blue);
-        cylinder({1.5, -.115, .865}, {1.5, -.115, .89}, .027, graphite);
-        glPopMatrix();
-    }
-    // Intake runners and exhaust collectors connect to one turbo assembly.
-    for (double x : cylinderX) {
-        pipe({{x, .16, .75 + headLift}, {x, .24, .78 + headLift}, {x, .30, .68 + headLift}}, .024, aluminium);
-        pipe({{x, -.16, .74 + headLift}, {x, -.25, .74 + headLift}, {1.274, -.33, .695 + headLift}}, .020, bronze);
-    }
-    housing({1.155, .31, .68 + headLift}, {.42, .07, .055}, graphite);
-    turboScroll({1.20, -.33, .62 + headLift}, bronze);
-    turboScroll({1.20, -.44, .62 + headLift}, aluminium);
-    cylinder({1.20, -.33, .62 + headLift}, {1.20, -.44, .62 + headLift}, .022, steel);
-    cylinder({1.20, -.46, .62 + headLift}, {1.20, -.51, .62 + headLift}, .036, graphite);
-    torus({1.20, -.515, .62 + headLift}, {0, 1, 0}, .035, .006, aluminium, 32);
-    cylinder({1.20, -.33, .62 + headLift}, {1.20, -.27, .62 + headLift}, .031, bronze);
-    pipe({{1.20, -.27, .62 + headLift}, {1.08, -.36, .46 + headLift}, {.65, -.36, .39 + headLift}, {.47, -.27, .34 + headLift}}, .031, bronze);
-    // Machined accessory pulleys, belt and a compact oil-filter canister.
-    for (const Vec p : {Vec{1.65, 0, .45}, Vec{1.65, .20, .52}, Vec{1.65, -.15, .56}})
-        cylinder(p, p + Vec{.025, 0, 0}, .044, graphite, 32);
-    pipe({{1.68, 0, .408}, {1.68, .235, .52}, {1.68, -.15, .605}, {1.68, 0, .408}}, .006, rubber);
-    cylinder({1.52, .21, .48}, {1.52, .21, .58}, .043, graphite);
-    for (double x : {.83, 1.50})
-        for (double s : {-1., 1.}) {
-            pipe({{x, s * .15, .49}, {x, s * .25, .44}, {x, s * .30, .43}}, .026, aluminium);
-            cylinder({x, s * .30, .40}, {x, s * .30, .45}, .037, rubber);
-            cylinder({x, s * .30, .45}, {x, s * .30, .46}, .010, steel, 6);
-        }
-    if (explode)
-        for (double x : {.73, 1.58})
-            for (double y : {-.14, .14})
-                line({{x, y, .38}, {x, y, 1.42}}, {.25f, .50f, .59f}, 1);
-    if (!bay)
-        return;
-    housing({1.96, 0, .58}, {.045, .55, .19}, graphite);
-    for (int i = 0; i < 34; ++i)
-        box({2.008, -.50 + i * .0303, .58}, {.003, .003, .16}, aluminium);
-    for (double y : {-.25, .25}) {
-        torus({1.90, y, .58}, {1, 0, 0}, .15, .012, graphite);
-        for (int i = 0; i < 7; ++i) {
-            const double a = 2 * pi * i / 7;
-            cylinder({1.89, y, .58}, {1.89, y + .13 * std::cos(a), .58 + .13 * std::sin(a)}, .015, graphite, 8);
-        }
-    }
-    housing({2.02, 0, .34}, {.045, .50, .065}, aluminium);
-    for (int i = 0; i < 18; ++i)
-        box({2.069, -.46 + i * .054, .34}, {.002, .004, .053}, graphite);
-    housing({1.55, -.53, .70}, {.17, .13, .09}, graphite);
-    pipe({{1.55, -.48, .70}, {1.48, -.47, .61}, {1.20, -.51, .62}}, .036, graphite);
-    pipe({{1.274, -.44, .695}, {1.65, -.42, .57}, {1.88, -.49, .34}, {2.02, -.49, .34}}, .030, aluminium);
-    pipe({{2.02, .49, .34}, {1.85, .50, .45}, {1.57, .43, .68}, {1.53, .31, .68}}, .032, graphite);
-    pipe({{1.91, .45, .67}, {1.74, .43, .70}, {1.49, .18, .73}}, .023, rubber);
-    pipe({{1.91, -.45, .43}, {1.73, -.36, .40}, {1.61, -.10, .49}}, .023, rubber);
-    housing({.84, .51, .72}, {.10, .085, .065}, {.66f, .69f, .67f});
-    cylinder({.84, .51, .78}, {.84, .51, .81}, .025, graphite);
-    pipe({{.84, .51, .67}, {.92, .44, .60}, {1.58, .22, .50}}, .012, rubber);
-    pipe({{.65, .24, .70}, {.73, .22, .86}, {1.60, .22, .86}}, .009, graphite);
-    for (double x : cylinderX)
-        pipe({{x, .22, .86}, {x, .10, .88}, {x, 0, .865}}, .006, graphite);
-    for (double s : {-1., 1.})
-        housing({1.42, s * .68, .76}, {.10, .10, .055}, paint);
-    housing(transmissionCenter, transmissionHalf, aluminium);
-}
-// Fixed-count original details: all rotations read the one teaching crank phase.
-void teachingWheel(Vec center, double radius, double angle) {
-    torus(center, {1, 0, 0}, radius, .008, graphite, 32);
-    for (int i = 0; i < 5; ++i) {
-        const double a = angle + 2 * pi * i / 5;
-        const Vec rim = center + Vec{0, radius * std::sin(a), radius * std::cos(a)};
-        cylinder(center, rim, .006, aluminium, 8);
-    }
-    const Vec mark = center + Vec{0, radius * std::sin(angle), radius * std::cos(angle)};
-    cylinder(mark + Vec{-.01, 0, 0}, mark + Vec{.01, 0, 0}, .012, bronze, 12);
+    auto r = studioRequest();
+    r.object = bay ? DisplayObject::Body : DisplayObject::Engine;
+    r.mode = static_cast<EngineMode>(mode);
+    renderDisplayPacket(makeStudioDisplayComponent(bay ? DisplayComponent::EngineBay : DisplayComponent::EngineStatic, r));
 }
 void engineMoving(int mode, double angle, bool effects) {
-    AssemblyRequest request;
-    request.mode = static_cast<EngineMode>(mode);
-    request.crankRadians = angle;
-    const auto assembly = makeStudioAssembly(request);
-    const double headLift = assembly.layout.headLiftM;
-    if (!assembly.cylinders) return;
-    for (const auto& accessory : assembly.accessories)
-        teachingWheel(accessory.center, accessory.radiusM, accessory.angleRadians);
-    if (mode == 0)
+    auto r = studioRequest();
+    r.object = DisplayObject::Engine;
+    r.mode = static_cast<EngineMode>(mode);
+    r.crankRadians = angle;
+    r.effects = effects;
+    renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::EngineMoving, r));
+}
+DisplayPacket* displayTrace = nullptr;
+DisplayMatrix displayTraceTransform = displayIdentity();
+void appendTrace(const DisplayPacket& packet) {
+    if (!displayTrace)
         return;
-    if (mode >= 2)
-        for (const auto& journal : assembly.journals)
-            cylinder(journal.a, journal.b, journal.radiusM, steel);
-    constexpr Color cycleColors[]{{.71f, .30f, .11f}, {.56f, .48f, .36f}, {.13f, .48f, .67f}, {.38f, .55f, .48f}};
-    for (int i = 0; i < 4; ++i) {
-        const auto p = assembly.cylinders->at(i);
-        const double x = cylinderX[i];
-        if (effects && mode >= 2) {
-            const auto cue = teachingCue(p);
-            // Discrete path markers are illustrations, never velocities or mass.
-            for (int j = 0; j < 3; ++j) {
-                const double t = std::fmod(cue.travel + j / 3., 1.);
-                if (cue.intake) {
-                    const Vec marker{x, .30 * (1 - t), .86 + headLift - .12 * t};
-                    line({marker + Vec{0, .022, .015}, marker, marker + Vec{0, .018, -.012}}, {.18f, .75f, .95f}, 3);
-                }
-                if (cue.exhaust) {
-                    const Vec marker{x, -.04 - .30 * t, .76 + headLift};
-                    line({marker + Vec{0, .02, .014}, marker, marker + Vec{0, .02, -.014}}, {.95f, .53f, .24f}, 3);
-                }
-            }
-            if (cue.ignition) {
-                const Vec spark{x, -.025, .721 + headLift};
-                line({spark + Vec{-.025, 0, .018}, spark + Vec{.008, 0, .007}, spark + Vec{-.008, 0, -.007}, spark + Vec{.025, 0, -.018}}, {1.f, .89f, .35f}, 4);
-            }
-        }
-        if (mode >= 2) {
-            for (double d : {-.037, .037})
-                cylinder({x + d, 0, crankZ}, {x + d, p.crankPin.y, p.crankPin.z}, .025, steel, 16);
-            cylinder(p.crankPin + Vec{-.035, 0, 0}, p.crankPin + Vec{.035, 0, 0}, .018, bronze);
-            cylinder(p.crankPin, p.wristPin, rodRadiusM, aluminium, 16);
-            cylinder(p.wristPin + Vec{0, -.045, 0}, p.wristPin + Vec{0, .045, 0}, .010, steel, 16);
-            cylinder(p.wristPin + Vec{0, 0, -.020}, p.wristPin + Vec{0, 0, .035}, pistonRadiusM, aluminium, 40);
-            for (double z : {.020, .027})
-                torus(p.wristPin + Vec{0, 0, z}, {0, 0, 1}, pistonRadiusM, pistonRingTubeM, graphite, 40);
-            cylinder(p.wristPin + Vec{0, 0, .035}, p.wristPin + Vec{0, 0, .036}, .056, cycleColors[static_cast<int>(p.stroke)], 40);
-        }
-        for (const auto& v : assembly.valves) {
-            if (v.cylinder == i) {
-                const Vec valve = v.seat;
-                cylinder(valve, v.stemEnd, .004, steel, 10);
-                cylinder(valve, valve + Vec{0, 0, .003}, .017, steel, 20);
-                for (int k = 0; k < 5; ++k)
-                    torus(valve + Vec{0, 0, .031 + k * .0045}, {0, 0, 1}, .009, .0015, steel, 14);
-            }
-        }
-        for (double s : {-1., 1.}) {
-            // The cam lobe axis follows the same prescribed valve event.
-            const double event = s > 0 ? 2.5 * pi : 1.5 * pi;
-            const double cam = (p.cyclePhase - event) / 2;
-            cylinder({x - .038, s * .065, .80 + headLift}, {x + .038, s * .065, .80 + headLift}, .021, steel, 24);
-            cylinder({x - .025, s * .065 + .009 * std::sin(cam), .80 + headLift - .009 * std::cos(cam)},
-                     {x + .025, s * .065 + .009 * std::sin(cam), .80 + headLift - .009 * std::cos(cam)}, .020, bronze, 24);
-        }
+    for (auto b : packet) {
+        b.matrix = displayMultiply(displayTraceTransform, b.matrix);
+        displayTrace->push_back(std::move(b));
     }
+}
+
+QJsonObject studioQaProcessIdentity() {
+    const auto fileHash = [](const QString& path) {QFile file(path);if(!file.open(QIODevice::ReadOnly))throw std::runtime_error("native identity file unreadable");return QString::fromStdString(vehicle::common::sha256(file.readAll().toStdString())); };
+    const auto program = QApplication::applicationFilePath();
+    QJsonObject out{{"pid", double(QApplication::applicationPid())}, {"program", program}, {"binarySha256", fileHash(program)}, {"cwd", QDir::currentPath()}, {"qtVersion", qVersion()}, {"sourceInputSha256", studioDisplaySourceFingerprint()}, {"argv", QJsonArray::fromStringList(QApplication::arguments().mid(1))}};
+#if defined(__GNUC__)
+    out["compiler"] = QString::fromLatin1(__VERSION__);
+#elif defined(_MSC_VER)
+    out["compiler"] = QStringLiteral("MSVC %1").arg(_MSC_VER);
+#endif
+#ifdef Q_OS_WIN
+    FILETIME created{}, exited{}, kernel{}, user{};
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+        throw std::runtime_error("native process creation identity unavailable");
+    ULARGE_INTEGER ticks{};
+    ticks.LowPart = created.dwLowDateTime;
+    ticks.HighPart = created.dwHighDateTime;
+    out["creationFileTime100ns"] = QString::number(ticks.QuadPart);
+    QJsonArray modules;
+    for (const wchar_t* name : {L"Qt6Core.dll", L"Qt6Gui.dll", L"Qt6Widgets.dll", L"Qt6OpenGL.dll", L"Qt6OpenGLWidgets.dll", L"Qt6Qml.dll", L"Qt6Quick.dll", L"Qt6QuickWidgets.dll", L"libstdc++-6.dll", L"libgcc_s_seh-1.dll", L"libwinpthread-1.dll", L"qwindows.dll"}) {
+        const auto module = GetModuleHandleW(name);
+        QJsonObject entry{{"name", QString::fromWCharArray(name)}, {"loaded", module != nullptr}};
+        if (module) {
+            std::array<wchar_t, 32768> buffer{};
+            const auto n = GetModuleFileNameW(module, buffer.data(), DWORD(buffer.size()));
+            if (!n || n == buffer.size())
+                throw std::runtime_error("native module path unavailable");
+            const auto p = QString::fromWCharArray(buffer.data(), int(n));
+            entry["path"] = p;
+            entry["sha256"] = fileHash(p);
+        }
+        modules.append(entry);
+    }
+    out["loadedModules"] = modules;
+#endif
+    return out;
 }
 
 class StudioView final : public QOpenGLWidget {
@@ -654,8 +262,25 @@ class StudioView final : public QOpenGLWidget {
     int teachingRpm = 15;
     unsigned frames = 0;
     double lastCpuMs = 0;
-    QString error;
-    bool overlayTextFits = true;
+    QString error, glVendor, glRenderer, glVersion;
+    bool overlayTextFits = true, traceEnabled = false;
+    std::array<DisplayPacket, 11> compiledDisplay_;
+    DisplayPacket frameDisplay_;
+    QString lastDisplayBufferHash;
+    StudioDisplayRequest displayRequest() const {
+        auto r = studioRequest();
+        r.object = engine() ? DisplayObject::Engine : DisplayObject::Body;
+        r.electric = object == 1;
+        r.mode = engine() ? static_cast<EngineMode>(engineMode) : EngineMode::Assembled;
+        r.hoodDegrees = engine() ? 0 : hoodDegrees;
+        r.crankRadians = cycleDegrees * pi / 180;
+        r.effects = engine() && effects;
+        return r;
+    }
+    void callDisplayList(int id) {
+        glCallList(lists_ + id);
+        appendTrace(compiledDisplay_[id]);
+    }
     explicit StudioView(QWidget* p = nullptr) : QOpenGLWidget(p) {
         setMinimumSize(340, 320);
         setFocusPolicy(Qt::StrongFocus);
@@ -686,13 +311,19 @@ class StudioView final : public QOpenGLWidget {
                 joints.append(QJsonObject{{"crankPin", QJsonArray{p.crankPin.x,p.crankPin.y,p.crankPin.z}},
                                           {"wristPin", QJsonArray{p.wristPin.x,p.wristPin.y,p.wristPin.z}},
                                           {"intakeLiftM",p.intakeLift},{"exhaustLiftM",p.exhaustLift},{"stroke",strokeName(p.stroke)}});
-        return {{"mechanismAssembly",manifest},{"mechanismJoints",joints},
-                {"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}};
+        return {{"glVendor", glVendor}, {"glRenderer", glRenderer}, {"glVersion", glVersion}, {"nativeDisplaySourceInputSha256", studioDisplaySourceFingerprint()}, {"nativeDisplayBufferSha256", lastDisplayBufferHash}, {"nativeDisplayBatches", int(frameDisplay_.size())}, {"mechanismAssembly", manifest}, {"mechanismJoints", joints}, {"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}};
     }
     bool save(const QString& path) {
         const QImage img = grabFramebuffer();
         if (img.isNull() || !img.save(path))
             return false;
+        if (traceEnabled) {
+            const auto display = studioDisplayPayload(frameDisplay_, displayRequest());
+            const auto saveBytes = [&](const QString& name, const std::string& bytes) {QSaveFile file(name);return file.open(QIODevice::WriteOnly)&&file.write(bytes.data(),qint64(bytes.size()))==qint64(bytes.size())&&file.commit(); };
+            if (!saveBytes(path + ".display.bin", display.binary) || !saveBytes(path + ".display.json", display.manifest))
+                return false;
+            lastDisplayBufferHash = QString::fromStdString(vehicle::common::sha256(display.binary));
+        }
         QSaveFile f(path + ".json");
         const auto b = QJsonDocument(metadata()).toJson();
         return f.open(QIODevice::WriteOnly) && f.write(b) == b.size() && f.commit();
@@ -700,6 +331,10 @@ class StudioView final : public QOpenGLWidget {
 
   protected:
     void initializeGL() override {
+        const auto glText = [](GLenum id) {const auto* value=glGetString(id);return value?QString::fromLatin1(reinterpret_cast<const char*>(value)):QString{}; };
+        glVendor = glText(GL_VENDOR);
+        glRenderer = glText(GL_RENDERER);
+        glVersion = glText(GL_VERSION);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_NORMALIZE);
         glEnable(GL_COLOR_MATERIAL);
@@ -711,7 +346,7 @@ class StudioView final : public QOpenGLWidget {
             error = "OpenGL display-list allocation failed";
             return;
         }
-        const auto compile = [&](int id, auto draw) {glNewList(lists_+id,GL_COMPILE);draw();glEndList(); };
+        const auto compile = [&](int id, auto draw) {compiledDisplay_[id].clear();displayTrace=traceEnabled?&compiledDisplay_[id]:nullptr;glNewList(lists_+id,GL_COMPILE);draw();glEndList();displayTrace=nullptr; };
         compile(0, [] { bodyShell(); });
         compile(1, [] { upperBody(1); });
         compile(2, [] { upperBody(2); });
@@ -783,14 +418,17 @@ class StudioView final : public QOpenGLWidget {
         }
         if (materialMode == 2)
             glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        frameDisplay_.clear();
+        displayTrace = traceEnabled ? &frameDisplay_ : nullptr;
+        displayTraceTransform = displayIdentity();
         if (engine()) {
-            glCallList(lists_ + 6 + engineMode);
+            callDisplayList(6 + engineMode);
             engineMoving(engineMode, cycleDegrees * pi / 180, effects);
         } else {
-            glCallList(lists_);
-            glCallList(lists_ + 3 + (object == 1));
-            glCallList(lists_ + 5);
-            glCallList(lists_ + 10);
+            callDisplayList(0);
+            callDisplayList(3 + (object == 1));
+            callDisplayList(5);
+            callDisplayList(10);
             if (hoodDegrees > .1) {
                 if (object == 0)
                 {
@@ -798,31 +436,32 @@ class StudioView final : public QOpenGLWidget {
                     engineMoving(0, cycleDegrees * pi / 180, false);
                 }
                 else {
-                    housing({1.15, 0, .52}, {.46, .34, .12}, aluminium);
-                    housing({1.15, 0, .70}, {.34, .28, .055}, graphite);
-                    pipe({{.9, .30, .60}, {.8, .48, .5}, {.6, .48, .36}}, .020, {.85f, .30f, .06f});
+                    renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::ElectricBay, displayRequest()));
                 }
-                for (double s : {-1., 1.}) {
-                    box({1.48, s * .71, .64}, {.67, .045, .10}, graphite);
-                    cylinder({1.18, s * .58, .80}, openedHood(top(1.65, s * .68), hoodDegrees), .009, steel);
-                }
+                renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::HoodSupports, displayRequest()));
             }
             glPushMatrix();
             applyAssemblyTransform(hoodTransform(hoodDegrees));
-            glCallList(lists_ + 2);
+            {
+                const auto t = hoodTransform(hoodDegrees);
+                const Vec o = t.apply({}), x = t.apply({1, 0, 0}) - o, y = t.apply({0, 1, 0}) - o, z = t.apply({0, 0, 1}) - o;
+                displayTraceTransform = {x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, o.x, o.y, o.z, 1};
+            }
+            callDisplayList(2);
             // The inner skin and folded edge provide visible thickness when opened.
             if (hoodDegrees > .1) {
-                material(graphite);
-                patch([](double u, double v) {auto p=top(1.05+1.18*u,-.71+1.42*v);p.z-=.012;return p; }, 32, 24, true);
+                renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::HoodInner, displayRequest()));
             }
             glPopMatrix();
+            displayTraceTransform = displayIdentity();
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glCallList(lists_ + 1);
+            callDisplayList(1);
             glDisable(GL_BLEND);
         }
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         glEnable(GL_COLOR_MATERIAL);
+        displayTrace = nullptr;
         const auto glError = glGetError();
         if (glError)
             error = QStringLiteral("OpenGL error %1").arg(glError);
@@ -1112,14 +751,45 @@ class StudioWindow final : public QDialog {
 } // namespace
 
 namespace vehicle::studio {
+
+void renderDisplayPacket(const DisplayPacket& packet) {
+    appendTrace(packet);
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_LIGHTING_BIT | GL_LINE_BIT | GL_POINT_BIT | GL_COLOR_BUFFER_BIT);
+    for (const auto& b : packet) {
+        if (!b.visible)
+            continue;
+        glPushMatrix();
+        glMultMatrixd(b.matrix.data());
+        const auto& s = b.style;
+        glColor4f(s.rgba.r, s.rgba.g, s.rgba.b, s.rgba.a);
+        glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, s.specular.data());
+        glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, s.shininess);
+        if (s.lighting)
+            glEnable(GL_LIGHTING);
+        else
+            glDisable(GL_LIGHTING);
+        if (s.blend) {
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        }
+        glLineWidth(s.lineWidth);
+        glPointSize(s.pointSize);
+        glBegin(static_cast<GLenum>(b.primitive));
+        for (const auto& v : b.vertices) {
+            glNormal3d(v.normal.x, v.normal.y, v.normal.z);
+            glVertex3d(v.position.x, v.position.y, v.position.z);
+        }
+        glEnd();
+        glPopMatrix();
+    }
+    glPopAttrib();
+}
+
 void renderDisplayBody(bool electric) {
-    bodyShell();
-    trim(electric);
-    upperBody(2); // closed hood surface
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    upperBody(1); // windows/glass
-    glDisable(GL_BLEND);
+    StudioDisplayRequest r;
+    r.electric = electric;
+    for (const auto c : {DisplayComponent::BodyShell, DisplayComponent::Trim, DisplayComponent::Hood, DisplayComponent::Glass})
+        renderDisplayPacket(makeStudioDisplayComponent(c, r));
 }
 
 void renderDisplayCabin() {
@@ -1138,6 +808,12 @@ QWidget* createModelStudio(QWidget* parent) {
 int runModelStudioQa(const QString& directory) {
     if (!QDir().mkpath(directory))
         return 3;
+    {
+        QSaveFile file(QDir(directory).filePath("native-start.json"));
+        const auto bytes = QJsonDocument(studioQaProcessIdentity()).toJson();
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+            return 3;
+    }
     bool completed = false;
     QElapsedTimer qaElapsed;
     qaElapsed.start();
@@ -1148,6 +824,7 @@ int runModelStudioQa(const QString& directory) {
             throw std::runtime_error("studio QA progress write failed");
     };
     const QPointer<StudioWindow> window = new StudioWindow(nullptr);
+    window->canvas->traceEnabled = true;
     window->show();
     QTimer::singleShot(350, window, [window, directory, &completed, &writeQaStatus] {
         QJsonArray shots;
@@ -1220,6 +897,8 @@ int runModelStudioQa(const QString& directory) {
             window->canvas->pitch = 65;
             capture("hood-open-overhead");
             window->canvas->pitch = 19;
+            window->hood->setValue(32);
+            capture("hood-32");
             window->hood->setValue(0);
             window->materialChoice->setCurrentIndex(1);
             capture("body-clay");

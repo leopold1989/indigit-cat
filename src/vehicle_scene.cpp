@@ -3,6 +3,7 @@
 #include "vehicle/tunnel_geometry.hpp"
 #include "model_studio.hpp"
 #include "vehicle/studio_model.hpp"
+#include "vehicle/studio_display.hpp"
 #include "desktop_theme.hpp"
 #include "vehicle/display_geometry.hpp"
 #include "vehicle/neutral_body.hpp"
@@ -794,25 +795,7 @@ void drawTireThermal(double x, double y, double k) {
     glEnable(GL_LIGHTING);
 }
 void drawSuspension() {
-    for (double x : {-wheelX, wheelX})
-        for (double s : {-1., 1.}) {
-            const Vec hub{x, s * .86, wheelZ};
-            const Vec tower{x - .055, s * .70, .92};
-            cylinder({x, s * .81, .37}, tower, .029, metal, 16);
-            cylinder({x, s * .81, .52}, tower, .044, {.26f, .32f, .36f}, 16);
-            // Static coil and wishbones; no claimed hardpoints or articulation.
-            std::array<Vec, 121> coil{};
-            for (std::size_t i = 0; i < coil.size(); ++i) {
-                const double u = static_cast<double>(i) / (coil.size() - 1);
-                const Vec p = Vec{x, s * .80, .52} * (1 - u) + tower * u;
-                coil[i] = p + Vec{.072 * std::cos(u * 12 * pi), .072 * std::sin(u * 12 * pi), 0};
-            }
-            lineStrip(coil.data(), coil.size(), {.63f, .70f, .73f}, 2);
-            cylinder({x - .23, s * .38, .30}, hub, .025, {.32f, .39f, .44f}, 12);
-            cylinder({x + .22, s * .38, .30}, hub, .025, {.32f, .39f, .44f}, 12);
-            cylinder({x - .14, s * .48, .48}, {x, s * .80, .48}, .018, metal, 12);
-            roundedHousing({x, s * .855, .35}, {.055, .032, .095}, {.28f, .34f, .39f});
-        }
+    vehicle::studio::renderDisplayPacket(vehicle::studio::makeStudioDisplayComponent(vehicle::studio::DisplayComponent::SceneSuspension));
 }
 void drawCabin() {
     const Color leather{.105f, .123f, .142f}, bolster{.055f, .070f, .082f};
@@ -881,132 +864,32 @@ enum class StructurePart { All,
                            Drivetrain,
                            Suspension };
 void drawStructure(bool electric, bool awd, StructurePart part = StructurePart::All) {
-    const bool engine = part == StructurePart::All || part == StructurePart::Engine;
-    const bool drive = part == StructurePart::All || part == StructurePart::Drivetrain;
-    if (drive) {
-        box({0, 0, .29}, {1.82, .69, .045}, {.17f, .21f, .25f});
-        for (double y : {-.64, .64})
-            box({0, y, .38}, {1.87, .035, .055}, metal);
+    using namespace vehicle::studio;
+    StudioDisplayRequest r;
+    r.electric = electric;
+    r.awd = awd;
+    const auto draw = [&](DisplayComponent c) { renderDisplayPacket(makeStudioDisplayComponent(c, r)); };
+    switch (part) {
+    case StructurePart::All: {
+        auto drive = makeStudioDisplayComponent(DisplayComponent::SceneDrivetrain, r);
+        // Preserve the original floor/rails -> engine -> remaining drivetrain submission order.
+        const DisplayPacket floor(drive.begin(), drive.begin() + 3), rest(drive.begin() + 3, drive.end());
+        renderDisplayPacket(floor);
+        draw(DisplayComponent::SceneEngine);
+        renderDisplayPacket(rest);
+        draw(DisplayComponent::SceneSuspension);
+        break;
     }
-    if (electric && engine) {
-        box({-.10, 0, .38}, {1.28, .56, .065}, {.20f, .39f, .45f});
-        cylinder({-1.39, -.28, .43}, {-1.39, .28, .43}, .16, {.29f, .46f, .54f}, 24);
-        for (int module = 0; module < 8; ++module) {
-            const double x = -1.18 + module * .30;
-            box({x, 0, .452}, {.006, .54, .008}, dark);
-            for (double y : {-.50, .50})
-                cylinder({x, y, .458}, {x, y, .474}, .014, metal, 8);
-        }
-        roundedHousing({-1.10, .40, .62}, {.21, .17, .09}, metal);
-        for (int rib = 0; rib < 10; ++rib)
-            box({-1.28 + rib * .04, .40, .716}, {.009, .15, .012}, dark);
-        for (double side : {-1., 1.}) {
-            hose({{-.85, side * .47, .50}, {-1.05, side * .54, .58}, {-1.35, side * .31, .59}}, .018, {.95f, .31f, .035f});
-            roundedHousing({-1.05, side * .54, .58}, {.045, .030, .030}, dark);
-            hose({{-1.33, side * .30, .47}, {-1.50, side * .48, .48}, {.8, side * .57, .44}}, .013, {.10f, .42f, .54f});
-        }
-    } else if (!electric) {
-        if (engine) {
-            // Longitudinal inline-six crankcase + cylinder bank and layered cover.
-            roundedHousing({1.11, 0, .60}, {.54, .215, .135}, {.40f, .46f, .49f});
-            for (int i = 0; i < 6; ++i) {
-                const double x = .66 + i * .18;
-                cylinder({x, 0, .62}, {x, 0, .80}, .080, {.47f, .52f, .55f}, 20);
-                // Curved intake runners and six warm-metal exhaust branches.
-                hose({{x, .14, .79}, {x, .28, .86}, {x, .39, .80}, {x, .43, .70}},
-                     .028, {.29f, .36f, .40f});
-                hose({{x, -.15, .73}, {x, -.28, .67}, {x, -.36, .61}},
-                     .023, {.48f, .39f, .29f});
-            }
-            roundedHousing({1.11, .43, .70}, {.51, .090, .080}, {.22f, .28f, .32f});
-            roundedHousing({1.11, 0, .835}, {.555, .224, .065}, dark);
-            roundedHousing({1.11, 0, .892}, {.495, .183, .028}, {.29f, .35f, .40f});
-            for (double y : {-.085, 0., .085})
-                cylinder({.72, y, .924}, {1.48, y, .924}, .008, metal, 12);
-            // Cached original harness/coil connectors, rail clips and service bolts.
-            hose({{.55, .24, .86}, {.66, .26, .94}, {1.55, .26, .94}, {1.68, .43, .80}}, .012, {.14f, .18f, .21f});
-            for (int i = 0; i < 6; ++i) {
-                const double x = .66 + i * .18;
-                roundedHousing({x, .13, .938}, {.038, .032, .018}, dark);
-                hose({{x, .25, .94}, {x, .20, .955}, {x, .13, .955}}, .008, {.22f, .35f, .39f});
-                box({x, .26, .948}, {.009, .023, .009}, metal);
-                for (double y : {-.18, .18})
-                    cylinder({x, y, .923}, {x, y, .940}, .012, metal, 6);
-            }
-            for (double side : {-1., 1.}) {
-                box({1.65, side * .57, .45}, {.11, .042, .024}, metal);
-                for (double x : {1.58, 1.72})
-                    cylinder({x, side * .57, .47}, {x, side * .57, .485}, .015, dark, 6);
-                torus({1.73, side * .58, .81}, {1, 0, 0}, .043, .005, metal, 20, 6);
-            }
-            cylinder({1.50, .11, .927}, {1.50, .11, .942}, .030, dark, 16);
-            for (double x : {.86, 1.39}) {
-                torus({x, -.435, .68}, {0, 1, 0}, .080, .036, {.51f, .47f, .42f}, 32, 12);
-                ellipsoid({x, -.445, .73}, {.105, .100, .081}, metal, 16, 24);
-                cylinder({x, -.52, .73}, {x, -.555, .73}, .062, dark, 24);
-                torus({x, -.557, .73}, {0, 1, 0}, .059, .010, metal, 32, 8);
-                for (int blade = 0; blade < 7; ++blade) {
-                    const double a = 2 * pi * blade / 7;
-                    cylinder({x, -.558, .73}, {x + .047 * std::cos(a), -.558, .73 + .047 * std::sin(a)},
-                             .006, metal, 8);
-                }
-                hose({{x, -.46, .64}, {x + .15, -.57, .59}, {x + .26, -.51, .48}},
-                     .031, {.46f, .40f, .32f});
-            }
-            // Radiator/fan, airbox, bent boost/coolant hoses and strut braces.
-            roundedHousing({1.88, 0, .685}, {.055, .63, .22}, dark);
-            for (int rib = 0; rib < 23; ++rib)
-                cylinder({1.943, -.575 + rib * .052, .49}, {1.943, -.575 + rib * .052, .88},
-                         .006, {.36f, .43f, .46f}, 8);
-            for (double y : {-.30, .30}) {
-                torus({1.809, y, .685}, {1, 0, 0}, .174, .012, metal, 40, 8);
-                cylinder({1.80, y, .685}, {1.78, y, .685}, .037, dark, 16);
-                for (int blade = 0; blade < 8; ++blade) {
-                    const double a = 2 * pi * blade / 8;
-                    cylinder({1.791, y, .685}, {1.791, y + .15 * std::cos(a), .685 + .15 * std::sin(a)},
-                             .014, {.25f, .31f, .34f}, 8);
-                }
-            }
-            roundedHousing({1.59, .66, .73}, {.23, .13, .095}, dark);
-            hose({{1.63, .56, .79}, {1.78, .42, .82}, {1.69, .23, .81}, {1.55, .18, .83}}, .048, dark);
-            hose({{1.55, -.48, .77}, {1.73, -.58, .81}, {1.93, -.50, .69}}, .042, {.23f, .29f, .33f});
-            hose({{1.82, .49, .59}, {1.65, .53, .52}, {1.46, .24, .55}}, .026, dark);
-            for (double s : {-1., 1.}) {
-                cylinder({wheelX, s * .69, .94}, {.68, 0, .97}, .017, metal, 16);
-                cylinder({wheelX, s * .69, .94}, {1.01, s * .27, .98}, .016, metal, 16);
-                torus({wheelX, s * .69, .936}, {0, 0, 1}, .074, .014, metal, 24, 8);
-            }
-        }
-        if (drive) {
-            // Bellhousing, tapered gearbox, rear shaft with universal joints.
-            roundedHousing({.45, 0, .57}, {.15, .14, .12}, {.40f, .46f, .50f}, .70);
-            roundedHousing({.13, 0, .51}, {.20, .115, .090}, {.31f, .38f, .44f}, .70);
-            cylinder({-.10, 0, .44}, {-1.39, 0, .44}, .032, metal, 20);
-            for (double x : {-.16, -.66, -1.20})
-                torus({x, 0, .44}, {1, 0, 0}, .042, .009, metal, 20, 8);
-            if (awd) {
-                roundedHousing({-.08, -.13, .46}, {.105, .16, .080}, {.40f, .45f, .48f}, .70);
-                cylinder({-.04, -.23, .44}, {wheelX, -.23, .44}, .027, metal, 20);
-                roundedHousing({wheelX, 0, .43}, {.11, .19, .090}, {.35f, .42f, .46f}, .70);
-                cylinder({wheelX, -.23, .44}, {wheelX, -.13, .43}, .039, metal, 16);
-                for (double s : {-1., 1.}) {
-                    cylinder({wheelX, s * .15, .43}, {wheelX, s * .89, wheelZ}, .031, metal, 16);
-                    for (double y : {.28, .78})
-                        cylinder({wheelX, s * (y - .035), .39}, {wheelX, s * (y + .035), .39},
-                                 .049, dark, 16);
-                }
-            }
-        }
+    case StructurePart::Engine:
+        draw(DisplayComponent::SceneEngine);
+        break;
+    case StructurePart::Drivetrain:
+        draw(DisplayComponent::SceneDrivetrain);
+        break;
+    case StructurePart::Suspension:
+        draw(DisplayComponent::SceneSuspension);
+        break;
     }
-    if (drive) {
-        roundedHousing({-wheelX, 0, .43}, {.16, .20, .11}, {.30f, .36f, .43f}, .65);
-        for (double s : {-1., 1.})
-            cylinder({-wheelX, s * .12, .43}, {-wheelX, s * .92, wheelZ}, .038, metal);
-        // Crossmember is not a driven axle for legacy ICE or the RWD EV.
-        cylinder({wheelX, -.87, .38}, {wheelX, .87, .38}, .026, {.24f, .29f, .33f});
-    }
-    if (part == StructurePart::All || part == StructurePart::Suspension)
-        drawSuspension();
 }
 void drawEngineHeatSurface(Color c) {
     // Material remains dynamic; the rounded single-node annotation geometry
