@@ -586,7 +586,7 @@ class WorkerTest(unittest.TestCase):
                         self.assertEqual(len(str(path)) >= 320, True)
                 supplied = path
                 if name == "relative":
-                    supplied = path.relative_to(ROOT)
+                    supplied = path.relative_to(ROOT, walk_up=True)
                 if name == "dot":
                     supplied = Path(str(path.parent) + "/../" + path.parent.name + "/approved.json")
                 if name.startswith("extended"):
