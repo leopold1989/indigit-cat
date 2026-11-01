@@ -7,6 +7,8 @@ import {loadCanonicalBody, readMechanismAssembly, GeometryError} from './geometr
 import type {CanonicalBody, GeometryRequest, PointM, MechanismAssembly, MechanismTrust} from './geometry-loader.ts';
 import {SceneTools, rigidPose, finitePoint} from './scene-tools.ts';
 import type {BodyPose, CameraState, NativeForce} from './scene-tools.ts';
+import {NativeDisplaySlot} from './native-display.ts';
+import type {DisplayRequest, NativeDisplayPacket} from './display-loader.ts';
 
 export type ViewMode = 'compare' | 'trajectory' | 'tunnel';
 
@@ -312,6 +314,26 @@ export class VehicleScene {
     this.mechanism=assembly;return assembly;
   }
 
+  /** Both verified Qt displays replace the actual inspection meshes together, under the existing body poses. */
+  async loadNativeDisplay(requests: Readonly<Record<'A' | 'B',DisplayRequest>>): Promise<Readonly<Record<'A' | 'B',NativeDisplayPacket['identity']>>> {
+    if(this.disposed||!this.body)throw new GeometryError('Asset','canonical body required before native display');
+    const body=this.body,epoch=++this.loadEpoch;this.loading?.abort();const controller=new AbortController();this.loading=controller;
+    const slots={A:new NativeDisplaySlot(),B:new NativeDisplaySlot()},candidates:SceneTools[]=[];
+    try{
+      const load=(id:'A'|'B')=>slots[id].load({...requests[id],signal:AbortSignal.any([controller.signal,...(requests[id].signal?[requests[id].signal]:[])])});
+      const [A,B]=await Promise.all([load('A'),load('B')]);
+      if(this.disposed||epoch!==this.loadEpoch||body!==this.body)throw new GeometryError('Superseded','native display load');
+      const a=slots.A.display?.packet,b=slots.B.display?.packet;
+      if(!a||!b||a.appearance!=='A'||b.appearance!=='B'||A.displayGeometryHash!==B.displayGeometryHash||A.displayAssemblyHash!==B.displayAssemblyHash||a.identity.sourceInputSha256!==b.identity.sourceInputSha256)
+        throw new GeometryError('Component','A/B must share native geometry and assembly');
+      for(const id of ['A','B'] as const){const tools=new SceneTools(body,this.cars[id].paint);candidates.push(tools);tools.attachNativeDisplay(slots[id]);}
+      for(const [i,id] of (['A','B'] as const).entries()){const tools=candidates[i];if(!tools)throw new GeometryError('Asset','native candidate');const car=this.cars[id];
+        car.tools?.dispose();car.tools=tools;car.root.add(tools.root);car.nativeForceMode=true;car.drag.visible=false;for(const arrow of car.down)arrow.visible=false;}
+      this.assetStatus.hidden=true;this.assetStatus.style.display='none';return {A,B};
+    }catch(error){controller.abort();for(const tools of candidates)tools.dispose();slots.A.dispose();slots.B.dispose();throw error;}
+    finally{if(epoch===this.loadEpoch)this.loading=null;}
+  }
+
   inspection(id: 'A' | 'B'): SceneTools {
     const tools=this.cars[id].tools;if(!tools)throw new GeometryError('Asset','canonical body not loaded');return tools;
   }
@@ -363,6 +385,7 @@ export class VehicleScene {
   }
   async capturePng(): Promise<Readonly<{png: Blob; metadata: ReturnType<VehicleScene['inspectionState']>}>> {
     if(!this.body||!this.renderer||this.failed||this.disposed)throw new GeometryError('Asset','valid rendered body required');
+    this.cars.A.tools?.refresh();this.cars.B.tools?.refresh();
     this.renderer.render(this.scene,this.camera);const metadata=this.inspectionState();
     const png=await new Promise<Blob>((resolve,reject)=>this.renderer?.domElement.toBlob(blob=>blob?resolve(blob):reject(new GeometryError('Asset','PNG encoding')),'image/png'));
     return {png,metadata};
