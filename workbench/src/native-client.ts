@@ -38,14 +38,30 @@ export type NativeStatus = {
   readonly recordingStatus: string; readonly engineeringValidation: string; readonly scientificStatus: string;
 };
 export type ArtifactRef = { readonly artifactId: string; readonly sha256: string };
+export type ResetAck = {
+  readonly runId: string; readonly idempotencyKey: string; readonly commandSequence: number;
+  readonly parentGeneration: number; readonly parentAcceptedStep: number; readonly parentJournalSha256: string;
+  readonly generation: number; readonly acceptedStep: 0; readonly committedStep: 0;
+  readonly journalSha256: string; readonly durable: true; readonly nativeAcknowledged: true;
+};
 export type NativeJob = {
   readonly runId: string; readonly state: Lifecycle; readonly status: NativeStatus | null;
   readonly artifacts: readonly ArtifactRef[]; readonly error: string | null;
   readonly process: JsonObject | null;
+  readonly reset?: ResetAck;
+  readonly configuration?: JsonObject;
 };
 export type NativeArtifact = ArtifactRef & { readonly bytes: Uint8Array; readonly samples: readonly NativeSample[] };
-export type NativeRun = { readonly job: NativeJob; readonly samples: readonly NativeSample[]; readonly artifacts: readonly NativeArtifact[] };
-export type NativeCommand = 'start' | 'pause' | 'resume' | 'singleStep' | 'cancel';
+export type NativeGeneration = {readonly generation: number; readonly samples: readonly NativeSample[]; readonly artifacts: readonly NativeArtifact[]};
+export type NativeRun = { readonly job: NativeJob; readonly samples: readonly NativeSample[]; readonly artifacts: readonly NativeArtifact[];
+  readonly history?: readonly NativeGeneration[]; readonly resetConfirmation?: CommandReceipt };
+export type NativeCommand = 'start' | 'pause' | 'resume' | 'singleStep' | 'cancel' | 'reset';
+export type CommandIntent = {readonly runId: string; readonly command: NativeCommand; readonly idempotencyKey: string;
+  readonly commandSequence: number; readonly expectedGeneration: number; readonly expectedAcceptedStep: number};
+export type CommandReceipt =
+  | {readonly kind: 'native'; readonly intent: CommandIntent; readonly job: NativeJob}
+  | {readonly kind: 'queuedCancel'; readonly intent: CommandIntent & {readonly command: 'cancel';
+      readonly commandSequence: 1; readonly expectedGeneration: 0; readonly expectedAcceptedStep: 0}; readonly job: NativeJob};
 
 function isObject(value: unknown): value is JsonObject { return typeof value === 'object' && value !== null && !Array.isArray(value); }
 export function object(value: unknown): JsonObject {
@@ -105,7 +121,74 @@ export function parseJob(value: unknown): NativeJob {
   if (!state) throw new NativeError('InvalidType', 'Unknown native lifecycle');
   return {runId: opaque(v.runId), state, status: v.status === null ? null : status(v.status),
     artifacts: list(v.artifacts).map(ref => { const r = object(ref); return {artifactId: opaque(r.artifactId), sha256: sha(r.sha256)}; }),
-    error: v.error === null ? null : text(v.error), process: v.process === null ? null : object(v.process)};
+    error: v.error === null ? null : text(v.error), process: v.process === null ? null : object(v.process),
+    ...(v.configuration === undefined || v.configuration === null ? {} : {configuration: object(v.configuration)}),
+    ...(v.reset === undefined || v.reset === null ? {} : {reset: resetAck(v.reset)})};
+}
+function resetAck(value: unknown): ResetAck {
+  const v = api(value, 'resetAck');
+  if (v.durable !== true || v.nativeAcknowledged !== true || v.acceptedStep !== 0 || v.committedStep !== 0)
+    throw new NativeError('UnknownOutcome', 'Reset is not durably acknowledged at step zero');
+  const parentGeneration = integer(v.parentGeneration), generation = integer(v.generation);
+  if (generation !== parentGeneration + 1) throw new NativeError('StaleGeneration', 'Reset generation does not follow its parent');
+  return {runId: opaque(v.runId), idempotencyKey: opaque(v.idempotencyKey), commandSequence: integer(v.commandSequence),
+    parentGeneration, parentAcceptedStep: integer(v.parentAcceptedStep), parentJournalSha256: sha(v.parentJournalSha256),
+    generation, acceptedStep: 0, committedStep: 0, journalSha256: sha(v.journalSha256), durable: true, nativeAcknowledged: true};
+}
+/** A GET receipt alone cannot authorize moving a retained view to another generation. */
+export function confirmsReset(receipt: CommandReceipt | undefined, parent: {readonly runId: string; readonly generation: number;
+  readonly committedStep: number; readonly acceptedStep?: number; readonly lastCommandSequence?: number}, next: NativeJob): boolean {
+  const intent = receipt?.intent, ack = receipt?.job.reset, s = next.status;
+  return receipt?.kind === 'native' && !!intent && !!ack && !!s && intent.command === 'reset' && intent.runId === parent.runId &&
+    next.runId === parent.runId && receipt?.job.runId === parent.runId && ack.runId === parent.runId &&
+    intent.expectedGeneration === parent.generation && intent.expectedAcceptedStep >= parent.committedStep &&
+    (parent.acceptedStep === undefined || intent.expectedAcceptedStep === parent.acceptedStep) &&
+    (parent.lastCommandSequence === undefined || intent.commandSequence === parent.lastCommandSequence + 1) &&
+    ack.parentGeneration === intent.expectedGeneration && ack.parentAcceptedStep === intent.expectedAcceptedStep &&
+    ack.idempotencyKey === intent.idempotencyKey && ack.commandSequence === intent.commandSequence &&
+    ack.durable === true && ack.nativeAcknowledged === true && s.durable &&
+    ack.generation === parent.generation + 1 && s.generation === ack.generation &&
+    s.lastCommandSequence >= ack.commandSequence && next.reset?.journalSha256 === ack.journalSha256 &&
+    next.reset.idempotencyKey === ack.idempotencyKey;
+}
+/** Validate both the POST outcome and its subsequent readback before replacing retained data. */
+export function assertCommandOutcome(previous: NativeJob, receipt: CommandReceipt, next: NativeJob): void {
+  const {intent} = receipt, old = previous.status, now = next.status;
+  if (intent.runId !== previous.runId || next.runId !== previous.runId || receipt.job.runId !== previous.runId)
+    throw new NativeError('UnknownOutcome', 'Command response scope differs');
+  if (receipt.kind === 'queuedCancel') {
+    if (previous.state !== 'queued' || old !== null || next.state !== 'cancelled' || now !== null ||
+        next.process !== null || next.artifacts.length !== 0 || next.reset !== undefined)
+      throw new NativeError('UnknownOutcome', 'Queued cancellation has no matching service readback');
+    return;
+  }
+  if (!old || !now || intent.expectedGeneration !== old.generation || intent.expectedAcceptedStep !== old.acceptedStep ||
+      intent.commandSequence !== old.lastCommandSequence + 1 || !sameIdentity(now.identity, old.identity) || !now.durable ||
+      now.committedStep !== now.acceptedStep || now.lastCommandSequence !== intent.commandSequence)
+    throw new NativeError('UnknownOutcome', 'Command response has no matching durable boundary');
+  if (intent.command === 'reset') {
+    if (!confirmsReset(receipt, {runId: previous.runId, generation: old.generation, committedStep: old.committedStep,
+        acceptedStep: old.acceptedStep, lastCommandSequence: old.lastCommandSequence}, next) ||
+        next.state !== 'ready' || now.acceptedStep !== 0 || now.committedStep !== 0)
+      throw new NativeError('UnknownOutcome', 'Reset response does not match this explicit intent');
+    return;
+  }
+  if (now.generation !== old.generation || now.acceptedStep < old.acceptedStep || now.committedStep < old.committedStep)
+    throw new NativeError('StaleGeneration', 'Command response regressed its retained boundary');
+  let matches: boolean;
+  switch (intent.command) {
+    case 'start': matches = previous.state === 'ready' && (next.state === 'running' || next.state === 'completed') && now.acceptedStep > old.acceptedStep; break;
+    case 'resume': matches = previous.state === 'paused' && (next.state === 'running' || next.state === 'completed') && now.acceptedStep > old.acceptedStep; break;
+    case 'pause': matches = previous.state === 'running' && next.state === 'paused'; break;
+    case 'singleStep': matches = (previous.state === 'ready' || previous.state === 'paused') &&
+      (next.state === 'paused' || next.state === 'completed') && now.acceptedStep === old.acceptedStep + 1; break;
+    case 'cancel': matches = (previous.state === 'ready' || previous.state === 'running' || previous.state === 'paused') && next.state === 'cancelled'; break;
+    default: { const unreachable: never = intent.command; throw new NativeError('InvalidTransition', String(unreachable)); }
+  }
+  if (!matches) throw new NativeError('UnknownOutcome', 'Command response contradicts ' + intent.command + ' postcondition');
+  const confirmed = receipt.job.status;
+  if (confirmed && (now.acceptedStep < confirmed.acceptedStep || now.committedStep < confirmed.committedStep))
+    throw new NativeError('StaleStep', 'Command readback regressed its receipt');
 }
 function quantity(value: unknown): Quantity {
   const v = object(value);
@@ -139,15 +222,18 @@ export class NativeClient {
   private readonly base: string;
   private readonly transport: typeof fetch;
   constructor(base = '', transport: typeof fetch = fetch) { this.base = base; this.transport = transport; }
-  private async request(route: string, body?: unknown): Promise<unknown> {
+  private async request(route: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
     const transport = this.transport;
     const response = await transport(this.base + route, {method: body === undefined ? 'GET' : 'POST',
       headers: {'Content-Type': 'application/json', ...(this.token ? {Authorization: 'Bearer ' + this.token} : {})},
-      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: AbortSignal.timeout(15000), cache: 'no-store'});
+      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), cache: 'no-store'});
     const value: unknown = await response.json();
     if (!response.ok) { const e = object(object(value).error); throw new NativeError(text(e.code), text(e.reason)); }
     return value;
   }
+  async schema(): Promise<JsonObject> { return object(await this.request('/api/v1/schema')); }
+  async configure(draft: unknown, signal: AbortSignal): Promise<unknown> { return this.request('/api/v1/configurations', draft, signal); }
+  async configuration(configId: string, signal: AbortSignal): Promise<unknown> { return this.request('/api/v1/configurations/' + opaque(configId), undefined, signal); }
   async connect(): Promise<readonly Identity[]> {
     this.token = text(object(await this.request('/api/v1/session')).token);
     const capabilities = api(await this.request('/api/v1/capabilities'), 'capabilities');
@@ -165,14 +251,28 @@ export class NativeClient {
     api(template, 'run');
     return parseJob(await this.request('/api/v1/runs', {...template, requestId: key, idempotencyKey: key}));
   }
-  async command(job: NativeJob, command: NativeCommand): Promise<void> {
+  async command(job: NativeJob, command: NativeCommand): Promise<CommandReceipt> {
     const s = job.status;
+    if (job.state === 'queued' && command === 'cancel' && s === null) {
+      // Public schema requires these sentinels; they assert no native generation or ACK.
+      const intent = {runId: job.runId, command: 'cancel', idempotencyKey: crypto.randomUUID(),
+        commandSequence: 1, expectedGeneration: 0, expectedAcceptedStep: 0} as const;
+      const next = parseJob(await this.request('/api/v1/runs/' + opaque(job.runId) + '/command', {apiVersion: API, kind: 'command', ...intent}));
+      const receipt: CommandReceipt = {kind: 'queuedCancel', intent, job: next};
+      assertCommandOutcome(job, receipt, next);
+      return receipt;
+    }
     if (!s) throw new NativeError('InvalidTransition', 'No native boundary is available');
-    await this.request('/api/v1/runs/' + job.runId + '/command', {apiVersion: API, kind: 'command', runId: job.runId,
+    if (command === 'reset' && (!s.durable || s.acceptedStep !== s.committedStep)) throw new NativeError('UnknownOutcome', 'Reset parent prefix is not fully durable');
+    const intent: CommandIntent = {runId: job.runId,
       idempotencyKey: crypto.randomUUID(), command, commandSequence: s.lastCommandSequence + 1,
-      expectedGeneration: s.generation, expectedAcceptedStep: s.acceptedStep});
+      expectedGeneration: s.generation, expectedAcceptedStep: s.acceptedStep};
+    const next = parseJob(await this.request('/api/v1/runs/' + opaque(job.runId) + '/command', {apiVersion: API, kind: 'command', ...intent}));
+    const receipt: CommandReceipt = {kind: 'native', intent, job: next};
+    assertCommandOutcome(job, receipt, next);
+    return receipt;
   }
-  async read(runId: string, previous: NativeRun | null = null): Promise<NativeRun> {
+  async read(runId: string, previous: NativeRun | null = null, confirmation?: CommandReceipt): Promise<NativeRun> {
     const route = '/api/v1/runs/' + opaque(runId);
     let response: unknown;
     try { response = await this.request(route); }
@@ -183,24 +283,39 @@ export class NativeClient {
     const job = parseJob(response), s = job.status, old = previous?.job.status;
     if (job.runId !== runId) throw new NativeError('HashMismatch', 'Run response scope differs');
     if (previous && previous.job.runId !== runId) throw new NativeError('HashMismatch', 'Previous run scope differs');
-    if (old && (!s || s.generation !== old.generation)) throw new NativeError('StaleGeneration', 'Native generation changed; retained prefix is read-only');
-    if (s && old && (!sameIdentity(s.identity, old.identity) || s.committedStep < old.committedStep || s.acceptedStep < old.acceptedStep || s.lastCommandSequence < old.lastCommandSequence)) throw new NativeError('StaleSequence', 'Native identity or journal boundary regressed');
+    if (confirmation) {
+      if (!previous) throw new NativeError('UnknownOutcome', 'Command readback requires its retained parent');
+      assertCommandOutcome(previous.job, confirmation, job);
+    }
+    const reset = old && confirmsReset(confirmation, {runId, generation: old.generation, committedStep: old.committedStep,
+      acceptedStep: old.acceptedStep, lastCommandSequence: old.lastCommandSequence}, job);
+    if (old && (!s || (s.generation !== old.generation && !reset))) throw new NativeError('StaleGeneration', 'Native generation changed without a matching explicit reset; retained prefix is read-only');
+    if (s && old && (!sameIdentity(s.identity, old.identity) || (!reset && (s.committedStep < old.committedStep || s.acceptedStep < old.acceptedStep)) || s.lastCommandSequence < old.lastCommandSequence)) throw new NativeError('StaleSequence', 'Native identity or journal boundary regressed');
+    for (const artifact of previous?.artifacts ?? []) if (!job.artifacts.some(ref => ref.artifactId === artifact.artifactId && ref.sha256 === artifact.sha256))
+      throw new NativeError('RecordingFailed', 'A retained native artifact disappeared');
     const artifacts: NativeArtifact[] = [], samples: NativeSample[] = [];
+    const partitions = new Map<number, {samples: NativeSample[]; artifacts: NativeArtifact[]}>();
     for (const ref of job.artifacts.filter(r => r.artifactId !== 'package')) {
       const cached = previous?.artifacts.find(a => a.artifactId === ref.artifactId);
       if (cached && cached.sha256 !== ref.sha256) throw new NativeError('HashMismatch', 'Committed artifact changed');
       const artifact = cached ?? await this.artifact(runId, ref);
       artifacts.push(artifact);
+      const generation = artifact.samples[0]?.generation;
+      if (generation === undefined || !s || generation > s.generation) throw new NativeError('StaleGeneration', 'Artifact generation is outside the observed run');
+      const partition = partitions.get(generation) ?? {samples: [], artifacts: []};
+      partition.artifacts.push(artifact); partitions.set(generation, partition);
       for (const item of artifact.samples) {
-        if (!s || item.generation !== s.generation) throw new NativeError('StaleGeneration', 'Artifact native generation differs');
-        if (item.acceptedStep !== samples.length || item.acceptedStep > s.committedStep) throw new NativeError('StaleStep', 'Native prefix is not contiguous and committed');
+        if (item.generation !== generation) throw new NativeError('StaleGeneration', 'Native batch mixes generations');
+        if (item.acceptedStep !== partition.samples.length || (generation === s.generation && item.acceptedStep > s.committedStep)) throw new NativeError('StaleStep', 'Native prefix is not contiguous and committed');
         if (item.model !== s.identity.model || item.modelVersion !== s.identity.modelVersion || item.integrator !== s.identity.integrator) throw new NativeError('HashMismatch', 'Artifact native identity differs');
-        if (samples[0] && item.coordinates !== samples[0].coordinates) throw new NativeError('HashMismatch', 'Native coordinate convention changed');
-        samples.push(item);
+        if (partition.samples[0] && item.coordinates !== partition.samples[0].coordinates) throw new NativeError('HashMismatch', 'Native coordinate convention changed');
+        partition.samples.push(item);
+        if (generation === s.generation) samples.push(item);
       }
     }
     if (s && samples.length !== s.committedStep + 1) throw new NativeError('RecordingFailed', 'Committed native prefix is incomplete');
-    return {job, samples, artifacts};
+    return {job, samples, artifacts, history: Array.from(partitions, ([generation, partition]) => ({generation, ...partition})),
+      ...(reset && confirmation ? {resetConfirmation: confirmation} : {})};
   }
   private async artifact(runId: string, ref: ArtifactRef): Promise<NativeArtifact> {
     const chunks: Uint8Array[] = []; let offset = 0, total: number | null = null;

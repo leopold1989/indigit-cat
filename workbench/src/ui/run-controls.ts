@@ -1,8 +1,8 @@
-import {NativeError, sameIdentity} from '../native-client.ts';
+import {assertCommandOutcome, confirmsReset, NativeError, sameIdentity} from '../native-client.ts';
 import type {Lifecycle, NativeClient, NativeCommand, NativeRun} from '../native-client.ts';
 import {element} from './telemetry.ts';
 
-export const RESET_UNAVAILABLE = '服务尚未暴露持久 reset ACK / generation 契约；保留全部已确认记录。';
+export const RESET_UNAVAILABLE = '重置仅限持有原生会话的就绪 / 暂停状态；匹配持久 ACK 后切换代，历史完整保留。';
 export type ControlAction = NativeCommand | 'reset';
 export type ControlAvailability = {readonly enabled:boolean; readonly reason:string};
 const ACTIONS = [
@@ -10,11 +10,10 @@ const ACTIONS = [
   {command:'singleStep',label:'单步'}, {command:'reset',label:'重置'}, {command:'cancel',label:'取消'},
 ] as const;
 export function commandAvailability(state: Lifecycle | null, action: ControlAction, pending=false, uncertain=false): ControlAvailability {
-  if(action==='reset')return {enabled:false,reason:RESET_UNAVAILABLE};
   if(pending)return {enabled:false,reason:'命令确认中；禁止重复发送或并发命令。'};
   if(uncertain)return {enabled:false,reason:'命令结果未知；请只读刷新原运行以核对持久边界。'};
   const allowed: Readonly<Record<NativeCommand, readonly Lifecycle[]>> = {
-    start:['ready'],pause:['running'],resume:['paused'],singleStep:['ready','paused'],cancel:['ready','running','paused'],
+    start:['ready'],pause:['running'],resume:['paused'],singleStep:['ready','paused'],cancel:['queued','ready','running','paused'],reset:['ready','paused'],
   };
   const enabled=state!==null && allowed[action].includes(state);
   return {enabled,reason:enabled?'':'原生生命周期 '+(state??'未选择')+' 不支持此命令。'};
@@ -52,16 +51,20 @@ export class NativeRunControls {
   get current():NativeRun|null{return this.run;}
   get commandPending():NativeCommand|null{return this.pending;}
   get error():string{return this.diagnostic;}
+  get outcomeUncertain():boolean{return this.uncertain;}
   select(run:NativeRun):void {
     if(this.disposed)throw new NativeError('InvalidTransition','Controls disposed');
-    ++this.epoch;++this.request;this.pending=null;this.uncertain=false;this.diagnostic='';this.run=run;this.paint();this.onRun(run);
+    this.onRun(run);++this.epoch;++this.request;this.pending=null;this.uncertain=false;this.diagnostic='';this.run=run;this.paint();
   }
+  clearSelection():void {++this.epoch;++this.request;this.run=null;this.pending=null;this.uncertain=false;this.diagnostic='';this.paint();}
   private accept(next:NativeRun,previous:NativeRun):void {
     if(next.job.runId!==previous.job.runId)throw new NativeError('HashMismatch','Response run differs');
     const old=previous.job.status,now=next.job.status;
-    if(old && (!now || old.generation!==now.generation))throw new NativeError('StaleGeneration','Native generation differs; confirmed history retained');
-    if(old && now && (!sameIdentity(old.identity,now.identity)||now.acceptedStep<old.acceptedStep||now.committedStep<old.committedStep||now.lastCommandSequence<old.lastCommandSequence))throw new NativeError('StaleSequence','Native response boundary regressed');
-    this.run=next;this.onRun(next);
+    const reset=old&&confirmsReset(next.resetConfirmation,{runId:previous.job.runId,generation:old.generation,committedStep:old.committedStep,
+      acceptedStep:old.acceptedStep,lastCommandSequence:old.lastCommandSequence},next.job);
+    if(old && (!now || (old.generation!==now.generation&&!reset)))throw new NativeError('StaleGeneration','Native generation differs; confirmed history retained');
+    if(old && now && (!sameIdentity(old.identity,now.identity)||(!reset&&(now.acceptedStep<old.acceptedStep||now.committedStep<old.committedStep))||now.lastCommandSequence<old.lastCommandSequence))throw new NativeError('StaleSequence','Native response boundary regressed');
+    this.onRun(next);this.run=next;
   }
   async refresh():Promise<boolean> {
     const previous=this.run;if(!previous||this.disposed)return false;
@@ -80,15 +83,13 @@ export class NativeRunControls {
   async execute(action:ControlAction):Promise<boolean> {
     const availability=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
     if(!availability.enabled){this.diagnostic=availability.reason;this.paint();return false;}
-    if(action==='reset')return false;
     const previous=this.run;if(!previous)return false;
     const epoch=this.epoch;const request=++this.request;this.pending=action;this.diagnostic='';this.paint();
     try {
-      await this.client.command(previous.job,action);
-      const next=await this.client.read(previous.job.runId,previous);
+      const receipt=await this.client.command(previous.job,action);
+      const next=await this.client.read(previous.job.runId,previous,receipt);
       if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
-      const old=previous.job.status,now=next.job.status;
-      if(!old||!now||now.lastCommandSequence<=old.lastCommandSequence)throw new NativeError('UnknownOutcome','Command has no confirmed sequence readback');
+      assertCommandOutcome(previous.job,receipt,next.job);
       this.accept(next,previous);this.pending=null;this.uncertain=false;this.paint();return true;
     }catch(error){
       if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
@@ -104,9 +105,10 @@ export class NativeRunControls {
       button.disabled=!state.enabled;button.title=state.reason;}
     this.refreshButton.disabled=this.run===null||this.pending!==null;
     this.status.textContent=(this.run?.job.runId??'未选择原生运行')+' · '+(this.run?.job.state??'unavailable')+
-      (this.pending?' · 确认中 '+this.pending:'')+' · 科学 unvalidated';
+      (this.pending?' · 确认中 '+this.pending:this.uncertain?' · 结果未知 / 保留已确认边界':'')+' · 科学 unvalidated';
     this.root.setAttribute('aria-busy',String(this.pending!==null));
     this.reason.textContent=(this.diagnostic?this.diagnostic+' · ':'')+RESET_UNAVAILABLE;
+    this.root.dispatchEvent(new CustomEvent('native-control-state',{bubbles:true}));
   }
   dispose():void {this.disposed=true;++this.epoch;++this.request;this.root.remove();}
 }

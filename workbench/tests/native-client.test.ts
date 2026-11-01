@@ -118,6 +118,28 @@ test('actual native process failure remains unknown with its original committed 
   await writeFile(path.join(output,'worker-failure.json'),JSON.stringify(unknown,null,2));
 });
 
+test('actual ready and paused resets retain native generations and strictly increasing command sequences',async()=>{
+  // Given a real native session at its initial committed boundary.
+  const identities=await client.connect();assert.ok(identities[0]);
+  const job=await client.submit(await client.template(identities[0].configId),crypto.randomUUID());
+  let current=await wait(job.runId,['ready','unknown']);assert.equal(current.job.state,'ready');
+  const memory=new MemoryStorage(),store=new SessionStore(memory);store.accept(current);
+  const initialPid=current.job.process?.pid, generations:NativeRun[]=[current];
+  // When explicit ready reset, step and paused reset each receive their matched durable confirmation.
+  for(const action of ['reset','singleStep','reset'] as const){
+    const receipt=await client.command(current.job,action);
+    const next=await client.read(job.runId,current,receipt);store.accept(next);generations.push(next);current=next;
+  }
+  // Then old native bytes survive while the same worker and sequence continue across generations.
+  check(current.job.status?.generation,3,'actual second reset generation');
+  check(current.job.status?.lastCommandSequence,3,'actual reset does not restart sequence');
+  check(current.job.process?.pid,initialPid,'actual reset retains owned native worker');
+  check(current.history?.map(h=>[h.generation,h.samples.length]),[[1,1],[2,2],[3,1]],'actual history partitions remain contiguous');
+  check(new SessionStore(memory).records.map(r=>r.generation),[1,2,3],'browser reload retains every generation');
+  await writeFile(path.join(output,'reset-generations.json'),JSON.stringify(generations,null,2));
+  await client.command(current.job,'cancel');
+});
+
 test('old browser index schema is refused without replacing the stored reference',()=>{
   // Given an old browser record that cannot establish native authority.
   const memory=new MemoryStorage();memory.setItem('vector-native-sessions-v1',JSON.stringify({version:0,activeRunId:'old',records:[]}));const original=memory.getItem('vector-native-sessions-v1');
@@ -148,4 +170,25 @@ test('missing artifact is not a missing run recovery contract',async()=>{
   const altered=new NativeClient(url,transport);await altered.connect();
   await assert.rejects(()=>altered.read(complete.job.runId),error=>error instanceof NativeError && error.code==='MissingValue' && !(error instanceof MissingRunError));
   check((await client.read(complete.job.runId)).job.status,complete.job.status,'artifact failure leaves original native journal untouched');
+});
+
+test('real HTTP queued cancellation leaves the native slot owner and exact committed prefix unchanged',async()=>{
+  // Given an owned native Ready session holding the single worker slot.
+  const identities=await client.connect();assert.ok(identities[0]);const template=await client.template(identities[0].configId);
+  const owner=await client.submit(template,crypto.randomUUID());const before=await wait(owner.runId,['ready','unknown']);
+  assert.equal(before.job.state,'ready');
+  const queued=await client.submit(template,crypto.randomUUID());const pending=await client.read(queued.runId);
+  assert.equal(pending.job.state,'queued');assert.equal(pending.job.status,null);
+  const memory=new MemoryStorage(),store=new SessionStore(memory);store.accept(before);store.accept(pending);
+  // When the client dispatches queued cancellation and reads back the real service outcome.
+  const receipt=await client.command(pending.job,'cancel');const cancelled=await client.read(queued.runId,pending,receipt);store.accept(cancelled);
+  // Then cancellation creates no native authority and cannot alter the active slot's ACK history.
+  check(receipt.kind,'queuedCancel','queue receipt distinguishes service cancellation');
+  check(cancelled.job.state,'cancelled','real queued service job cancelled');check(cancelled.job.status,null,'queue never receives native status');
+  check(cancelled.samples,[],'queue never receives native samples');
+  const after=await client.read(owner.runId,before);check(after.job,before.job,'queue cancel preserves slot owner and native boundary');
+  check(after.samples,before.samples,'queue cancel preserves exact native prefix');
+  check(new SessionStore(memory).records.find(r=>r.runId===queued.runId)?.identity,null,'queued browser record never invents identity');
+  await writeFile(path.join(output,'real-queued-cancel.json'),JSON.stringify({before,pending,receipt,cancelled,after,records:store.records},null,2));
+  await client.command(after.job,'cancel');
 });
