@@ -264,6 +264,7 @@ class AssertionAdapterTests(unittest.TestCase):
                 with subprocess.Popen([sys.executable, '-B', str(fixture)], stdout=out, stderr=err,
                                       creationflags=subprocess.CREATE_NO_WINDOW | 0x4) as child:
                     job.attach(child)
+                    birth = job.birth(child)
                     try:
                         child.wait(timeout=1)
                     except subprocess.TimeoutExpired:
@@ -272,10 +273,11 @@ class AssertionAdapterTests(unittest.TestCase):
                         child.wait(timeout=5)
                     else:
                         self.fail('injected process unexpectedly completed')
-                    receipt = {'pid': child.pid, 'activeBefore': active_before, 'activeAfter': job.active(),
+                    receipt = {'pid': child.pid, 'birthFileTime100ns': birth, 'activeBefore': active_before, 'activeAfter': job.active(),
                                'exitCode': child.returncode, 'rootBinary': qa.identity(Path(sys.executable)),
                                'stdout': qa.identity(directory / 'stdout'), 'stderr': qa.identity(directory / 'stderr')}
                     qa.write_json(directory / 'cleanup.json', receipt)
+                    self.assertEqual(job.birth(child), birth)
                     self.assertGreaterEqual(active_before, 2)
                     self.assertEqual(receipt['activeAfter'], 0)
                     self.assertNotEqual(child.returncode, 0)
@@ -365,7 +367,7 @@ class NativeClientAdapterTests(unittest.TestCase):
         rows = qa.native_client_acceptance(self.directory, 'happy')
         self.assertEqual([row['assertions'] for row in rows], [1, 1])
         self.assertEqual(qa.availability(13), ('IMPLEMENTED', 0))
-        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(14, 37)))
+        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(14, 37) if n != 20))
 
     def test_rejects_wrong_case_and_missing_or_unrelated_journal_even_with_pass_text(self) -> None:
         # Given plausible PASS output; When case/run identity is wrong or absent;
@@ -387,6 +389,37 @@ class NativeClientAdapterTests(unittest.TestCase):
         qa.write_json(self.directory / 'cleanup.json', {'confirmed': True, 'profileRemoved': True})
         Path(self.image['path']).write_bytes(b'PASS but not an image')
         self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
+
+
+class Task20AdapterTests(unittest.TestCase):
+    def test_helper_uses_running_cli_exception_class(self) -> None:
+        # Given either import or CLI execution; When loading the helper; Then
+        # its exceptions belong to the same canonical module as the executor.
+        from tools import three_qa_cfd
+        entry = sys.modules['__main__']
+        self.assertIs(three_qa_cfd.qa, qa)
+        if Path(getattr(entry, '__file__', '')).resolve() == Path(qa.__file__).resolve():
+            self.assertIs(qa, entry)
+            self.assertIs(three_qa_cfd.qa.QaError, entry.QaError)
+
+    def test_task20_delegates_both_cases_and_retains_helper_failure(self) -> None:
+        # Given the existing helper raises a QA failure; When central task20
+        # dispatches each case; Then delegation and the canonical FAIL survive.
+        from tools import three_qa_cfd
+        root = fixture_directory(self, 'central-cfd-')
+        context = root / 'context.json'
+        qa.write_json(context, {'checkoutRoot': str(root), 'evidenceRoot': str(root / '.omo/runs')})
+        for case in ('happy', 'failure'):
+            with self.subTest(case=case):
+                runner = qa.Runner(context, 20, case)
+                with patch.object(runner, 'preflight'), patch.object(three_qa_cfd, 'run',
+                        side_effect=qa.QaError('injected helper rejection', 'CFD_REJECTED')) as helper:
+                    code = runner.execute(20, case)
+                helper.assert_called_once_with(runner, case)
+                self.assertEqual(qa.availability(20), ('IMPLEMENTED', 0))
+                self.assertEqual(code, 1)
+                self.assertEqual(runner.report['status'], 'FAIL')
+                self.assertEqual(runner.report['errorCode'], 'CFD_REJECTED')
 
 
 class PostflightTests(unittest.TestCase):

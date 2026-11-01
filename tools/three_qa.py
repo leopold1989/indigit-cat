@@ -227,7 +227,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 20) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -527,6 +527,10 @@ class OwnedJob:
             child.wait(timeout=5)
             raise QaError('cannot resume owned suspended process')
 
+    def birth(self, child: subprocess.Popen) -> str:
+        """Read creation FILETIME from the retained owned handle, even after exit."""
+        return process_creation(int(child._handle))
+
     def active(self) -> int:
         accounting = ctypes.create_string_buffer(48)
         if not self.api.QueryInformationJobObject(self.handle, 1, accounting, len(accounting), None):
@@ -594,7 +598,7 @@ class Runner:
                       'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE', 'WB_HTTP_EVIDENCE',
                       'WORKBENCH_RUNTIME_SITE', 'THREE_STUDIO_NATIVE', 'THREE_STUDIO_QT',
                       'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM', 'THREE_QA_CONTEXT', 'THREE_QA_CASE',
-                      'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH'):
+                       'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH', 'CFD_TEST_EVIDENCE'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -606,6 +610,7 @@ class Runner:
                         record['creationFileTime'] = process_creation(int(child._handle))
                         record['rootExecutable'] = self.context['tools']['rtk']
                         job.attach(child)
+                        record['birthFileTime100ns'] = job.birth(child)
                         try:
                             record['exitCode'] = child.wait(timeout=timeout)
                         except subprocess.TimeoutExpired:
@@ -965,6 +970,9 @@ class Runner:
                 case 11: self.service(case)
                 case 12: self.verification(case)
                 case 13: self.native_client(case)
+                case 20:
+                    from tools.three_qa_cfd import run
+                    run(self, case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')
             if task in (1, 3):
@@ -1020,6 +1028,7 @@ def main() -> int:
 
 
 if __name__ == '__main__':
+    sys.modules.setdefault('tools.three_qa', sys.modules[__name__])
     sys.path.insert(0, str(ROOT))
     sys.stdout.reconfigure(encoding='utf-8')
     raise SystemExit(main())
