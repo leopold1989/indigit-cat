@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS application_requests(
  PRIMARY KEY(scope,key));
 '''
 
-type Operation = Literal['prepare', 'submit', 'status', 'command', 'artifact', 'replay', 'shutdown']
+type Operation = Literal['prepare', 'submit', 'status', 'command', 'artifact', 'replay', 'shutdown',
+    'configure', 'configuration', 'capabilities', 'template']
 
 
 class Command(StrEnum):
@@ -65,6 +66,15 @@ def error_document(error: ContractError) -> Record:
 class Approved:
     run: Document
     prepare: bytes
+    configuration_path: Path | None = None
+    configuration_hash: str | None = None
+    readback: bytes | None = None
+
+    def check_configuration(self) -> None:
+        """Recheck immutable dynamic bytes before admission and every launch."""
+        if self.configuration_path is not None:
+            if self.configuration_path.is_symlink() or digest(self.configuration_path.read_bytes()) != self.configuration_hash:
+                raise ContractError('HashMismatch', '/identity/configSha256', 'Frozen dynamic configuration changed')
 
 
 class Registry:
@@ -127,6 +137,7 @@ class Registry:
         for key in FROZEN:
             if data[key] != frozen[key]:
                 raise ContractError('HashMismatch', '/' + key, 'Request differs from approved frozen configuration')
+        entry.check_configuration()
         if data['caseCount'] != 1 or data['resources']['cancelGraceS'] != 5:
             raise ContractError('UnsupportedCombination', '/resources', 'One case and five-second cleanup grace required')
         return document
@@ -156,7 +167,7 @@ class Registry:
 class Worker(NativeRpc):
     """Reuse lab atomic Job assignment, process identity and bounded cleanup."""
 
-    def __init__(self, registry: Registry, directory: Path, resources: Record):
+    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None):
         self.session_id = uuid4().hex
         self.resources = resources
         self.limit_applied = False
@@ -166,7 +177,12 @@ class Worker(NativeRpc):
         runtime_path = ';'.join(dict.fromkeys(str(Path(entry['path']).parent) for entry in registry.runtime_dlls))
         environment = dict(os.environ, PYTHONNOUSERSITE='1')
         environment['PATH'] = runtime_path + ';' + environment.get('PATH', '')
-        super().__init__([str(registry.binary), '--session-id', self.session_id], directory,
+        argv = [str(registry.binary), '--session-id', self.session_id]
+        if approved is not None and approved.configuration_path is not None:
+            approved.check_configuration()
+            argv.extend(['--config', json.loads(approved.prepare)['configId'],
+                str(approved.configuration_path), approved.configuration_hash])
+        super().__init__(argv, directory,
             environment, self.limits, wall_s=120)
 
     def limits(self) -> None:
@@ -252,6 +268,8 @@ class Application:
                         observation['status'].update(status='unknown', recordingStatus='unknown')
                     db.execute('UPDATE application_jobs SET state=?,observation=? WHERE id=?',
                         ('unknown', encoded(observation), row['id']))
+            from .configurations import Configurations
+            self.configurations = Configurations(self)
         except (ContractError, LabError, OSError):
             self.mutex.__exit__(None, None, None)
             raise
@@ -370,7 +388,9 @@ class Application:
         data = parse(raw).data()
         self.active = job['runId']
         self.store.create(self.active, 1, raw)
-        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'])
+        approved = self.registry.entries[data['identity']['configId']]
+        approved.check_configuration()
+        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved)
         worker = self.worker
         worker.__enter__()
         job['process'] = worker.receipt
@@ -379,6 +399,10 @@ class Application:
         if hello['kind'] != 'hello' or hello['maxPendingSamples'] != 128:
             raise ContractError('HashMismatch', '', 'Native worker handshake differs')
         response = worker.call('prepare', json.loads(self.registry.entries[data['identity']['configId']].prepare))
+        if approved.readback is not None and encoded(response.get('configuration')) != approved.readback:
+            raise ContractError('HashMismatch', '/identity/configSha256', 'Native consumed configuration differs from frozen admission')
+        if 'configuration' in response:
+            job['configuration'] = response['configuration']
         self._batch(job, response, 'singleStep')
         self.automatic = bool(job['replayOf'])
 
@@ -530,6 +554,16 @@ class Application:
 
     def _dispatch(self, call: Call) -> Record:
         match call.operation:
+            case 'configure':
+                if self.active is not None:
+                    raise ContractError('InvalidTransition', '', 'Preparation requires the single native slot; active frozen run unchanged')
+                return self.configurations.prepare(call.raw)
+            case 'configuration':
+                return self.configurations.read(call.run_id)
+            case 'capabilities':
+                return self.registry.capabilities()
+            case 'template':
+                return self.registry.public_run(call.run_id)
             case 'prepare':
                 document = self.registry.admit(call.raw)
                 return {'prepared': True, 'requestSha256': document.sha256, 'nativeLaunched': False,

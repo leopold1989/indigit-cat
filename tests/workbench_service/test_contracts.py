@@ -81,6 +81,34 @@ def wire(value: c.Json) -> bytes:
 
 
 class ContractsTests(unittest.TestCase):
+    def test_configuration_when_native_input_units_sources_and_defaults_are_explicit(self):
+        # Given a complete independent legacy draft with unsupported fields null.
+        fields = {'durationS': (60, 's'), 'stepS': (.001, 's'), 'massKg': (1600, 'kg'),
+            'throttle': (.65, '1'), 'brake': (0, '1'), 'initialSpeedMps': (0, 'm/s'),
+            'windMps': (0, 'm/s'), 'roadGrade': (0, '1'), 'dragAreaM2': (.65, 'm^2')}
+        params = {key: {'value': val, 'unit': unit, 'sourceId': 'qt-demo', 'selection': 'default'}
+            for key, (val, unit) in fields.items()}
+        params.update({key: None for key in ('steerAngleRad', 'crossWindMps', 'payloadKg',
+            'ambientTemperatureK', 'roadTemperatureK', 'altitudeM', 'tirePressurePa',
+            'accessoryPowerW', 'initialEngineTemperatureK', 'initialTireTemperatureK', 'road')})
+        request = {'apiVersion': 'workbench-api-v1', 'kind': 'configuration', 'requestId': 'draft-1',
+            'idempotencyKey': 'draft-1', 'templateId': 'qt-electric-si', 'model': 'legacy',
+            'powertrain': 'electric', 'scenario': 'custom', 'parameters': params, 'paired': None,
+            'dynamicConfigBase64': None, 'mappedAero': False, 'sources': RUN['sources'],
+            'units': 'SI', 'coordinates': 'RH_X_FORWARD_Y_LEFT_Z_UP'}
+        # When parsed, then defaults/explicit values remain distinguishable without a process.
+        self.assertEqual(c.parse(wire(request)).kind, c.Kind.CONFIGURATION)
+        explicit = copy.deepcopy(request)
+        explicit['parameters']['massKg'].update(value=1800, selection='explicit')
+        self.assertEqual(c.parse(wire(explicit)).data()['parameters']['massKg']['value'], 1800)
+        self.rejected(dict(request, resources=RUN['resources']), '/resources', 'UnknownField')
+        missing = copy.deepcopy(request)
+        del missing['parameters']['massKg']['unit']
+        self.rejected(missing, '/parameters/massKg/unit', 'MissingField')
+        mislabeled = copy.deepcopy(explicit)
+        mislabeled['parameters']['massKg']['selection'] = 'default'
+        self.rejected(mislabeled, '/parameters/massKg/selection', 'InvalidType')
+
     def rejected(self, value: c.Json, path: str, code: str | None = None) -> None:
         # Given a manually mutated external message; when parsed; then exact
         # pointer/code and zero process-launch events are observable.

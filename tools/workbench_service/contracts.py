@@ -35,6 +35,7 @@ class Kind(StrEnum):
     ASSESSMENT = 'assessment'
     LEGACY_RECORD = 'legacyRecord'
     ERROR = 'error'
+    CONFIGURATION = 'configuration'
 
 
 class _ShapeType(StrEnum):
@@ -201,6 +202,46 @@ def _status(value: Record) -> None:
                 raise ContractError('MissingValue', f'/sides/{i}/quantities/{j}/unavailableReason', 'Missing value requires reason; available value has no missing reason')
 
 
+def _configuration(value: Record) -> None:
+    """Admit complete Qt drafts; native preparation remains the model oracle."""
+    sources = {source['sourceId']: source for source in value['sources']}
+    if len(sources) != len(value['sources']):
+        raise ContractError('InvalidType', '/sources', 'Duplicate source identity')
+    dynamic = value['model'] == 'dynamic'
+    if dynamic:
+        if (value['powertrain'] != 'combustion' or value['parameters'] is not None
+                or value['paired'] is not None or value['dynamicConfigBase64'] is None
+                or value['scenario'] != 'custom'):
+            raise ContractError('UnsupportedCombination', '/parameters', 'Dynamic requires complete typed import, flat combustion, no demo overrides/pair/preset')
+        return
+    if value['dynamicConfigBase64'] is not None or value['parameters'] is None:
+        raise ContractError('UnsupportedCombination', '/parameters', 'Demo requires complete SI parameters without dynamic import')
+    if any(source['provenance'] != 'assumed' for source in sources.values()):
+        raise ContractError('UnsupportedCombination', '/sources', 'Demo parameters are assumed; no vehicle calibration claim')
+    params = value['parameters']
+    quantities = dict(params)
+    if value['paired'] is not None:
+        quantities.update(value['paired'])
+    for key, quantity in quantities.items():
+        spec = SCHEMA['x-configurationFields'].get(key)
+        if spec is not None:
+            applicable = not spec['extendedOnly'] or value['model'] == 'extended'
+            applicable = applicable and not (key == 'initialEngineTemperatureK' and value['powertrain'] == 'electric')
+            if applicable != (quantity is not None):
+                raise ContractError('UnsupportedCombination', '/parameters/' + key, 'Applicable fields require values; unavailable fields require null')
+        if quantity is not None:
+            if quantity['sourceId'] not in sources:
+                raise ContractError('MissingValue', '/parameters/' + key + '/sourceId', 'Declared source required')
+            if quantity['selection'] == 'default' and (spec is None or quantity['value'] != spec['default']):
+                raise ContractError('InvalidType', '/parameters/' + key + '/selection', 'Default label requires published Qt/native default; changed values are explicit')
+    grade = params['roadGrade']['value']
+    lateral = any(params[key] is not None and params[key]['value'] != 0 for key in ('steerAngleRad', 'crossWindMps'))
+    if (grade != 0 or value['paired'] is not None) and lateral:
+        raise ContractError('UnsupportedCombination', '/parameters', 'Grade/pair excludes steering and crosswind')
+    if value['model'] == 'extended' and params['ambientTemperatureK']['value'] != params['roadTemperatureK']['value']:
+        raise ContractError('UnsupportedCombination', '/parameters/roadTemperatureK', 'Qt ambient/road control freezes the same temperature')
+
+
 def parse(raw: bytes, *, approved_cfd_profiles: tuple[ProfileApproval, ...] = ()) -> Document:
     """Admit one versioned message; never launch, persist, retry or promote it."""
     value = strict_json(raw)
@@ -223,6 +264,8 @@ def parse(raw: bytes, *, approved_cfd_profiles: tuple[ProfileApproval, ...] = ()
                 raise ContractError('ProfileUnapproved', '/qualityProfileId', 'Trusted approval/hash required before CFD dispatch')
         case Kind.STATUS:
             _status(value)
+        case Kind.CONFIGURATION:
+            _configuration(value)
         case Kind.BATCH:
             if value['acceptedStep'] - value['firstAcceptedStep'] + 1 != value['sampleCount']:
                 raise ContractError('InvalidTransition', '/sampleCount', 'Batch must be one contiguous accepted prefix')

@@ -113,10 +113,17 @@ class Handler(BaseHTTPRequestHandler):
             import json
             return json.loads(SCHEMA_PATH.read_bytes())
         if self.command == 'GET' and url.path == '/api/v1/capabilities' and not url.query:
-            return app.registry.capabilities()
+            return app.invoke('capabilities')
         template = re.fullmatch(r'/api/v1/templates/([A-Za-z0-9][A-Za-z0-9_-]{0,127})', url.path)
         if self.command == 'GET' and template is not None and not url.query:
-            return app.registry.public_run(template.group(1))
+            return app.invoke('template', template.group(1))
+        if self.command == 'POST' and url.path == '/api/v1/configurations' and not url.query:
+            if self.headers.get_all('Origin', []) != [self.server.origin]:
+                self._reject(403, 'UnsafePath', '', 'Configuration admission requires same-origin credentials')
+            return app.invoke('configure', raw=self._body())
+        configuration = re.fullmatch(r'/api/v1/configurations/([A-Za-z0-9][A-Za-z0-9_-]{0,127})', url.path)
+        if self.command == 'GET' and configuration is not None and not url.query:
+            return app.invoke('configuration', configuration.group(1))
         if self.command == 'POST' and url.path in ('/api/v1/prepare', '/api/v1/runs') and not url.query:
             return app.invoke('prepare' if url.path.endswith('prepare') else 'submit', raw=self._body())
         match = re.fullmatch(r'/api/v1/runs/([A-Za-z0-9_-]{1,128})(?:/(command|replay|artifacts/([A-Za-z0-9_-]{1,128})))?', url.path)

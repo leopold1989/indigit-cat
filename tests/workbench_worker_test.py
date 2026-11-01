@@ -128,6 +128,42 @@ class Peer:
 
 
 class WorkerTest(unittest.TestCase):
+    def test_configuration_readback_when_native_road_and_defaults_are_consumed(self) -> None:
+        # Given an explicit road and a partial trusted SI request.
+        with Peer(self.directory / 'readback') as peer:
+            # When native parsing and session construction accept the request.
+            batch = peer.call('prepare', model='extended', units='SI',
+                parameters=dict(durationS=.002, powertrain='combustion', road='wet', massKg=1750))
+            self.check_batch(batch)
+            # Then readback contains native defaults absent from the input,
+            # actual typed values and the same identity as the native snapshot.
+            consumed = batch['configuration']
+            options = consumed['sides'][0]['options']
+            self.assertEqual(options['--road'], 'wet')
+            self.assertEqual(float(options['--mass-kg']), 1750)
+            self.assertEqual(float(options['--shift-duration-s']), .18)
+            self.assertEqual(len([key for key in options if key.startswith('--gear-ratio-')]), 8)
+            self.assertEqual(consumed['modelVersion'], json.loads(batch['samplesJson'])[0]['modelVersion'])
+            peer.ack(batch)
+            self.assertEqual(peer.call('configuration')['configuration'], consumed)
+            peer.call('close')
+            self.assertEqual(peer.child.wait(timeout=5), 0)
+
+    def test_configuration_replacement_when_generation_is_stale(self) -> None:
+        # Given one accepted native configuration with a released initial journal.
+        with Peer(self.directory / 'stale-configuration') as peer:
+            initial = peer.prepare()
+            peer.ack(initial)
+            message = peer.message('prepare', units='SI', model='legacy', parameters=dict(massKg=2000))
+            message['expectedGeneration'] = peer.generation + 1
+            # When a stale-generation replacement attempts to change mass.
+            error = peer.send(message)
+            # Then the accepted generation/step is unchanged and replacement fails.
+            self.assertEqual(error['code'], 'StaleGeneration')
+            self.assertEqual(error['generation'], initial['generation'])
+            self.assertEqual(error['acceptedStep'], 0)
+            self.assertEqual(peer.child.wait(timeout=5), 2)
+
     def setUp(self) -> None:
         case = "failure" if self._testMethodName.startswith("test_failure") else "happy"
         self.directory = Path(os.environ["VEHICLE_WORKER_EVIDENCE"]) / case / (

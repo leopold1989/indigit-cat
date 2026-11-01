@@ -6,6 +6,7 @@
 #include <iostream>
 #include <map>
 #include <string_view>
+#include <type_traits>
 
 // allow: SIZE_OK — assignment owns this single std-only protocol entry point;
 // native physics, lifecycle, JSON parsing and hashing remain in existing libraries.
@@ -243,6 +244,27 @@ struct Cached {
     std::uint64_t seq;
     std::string request, response;
 };
+J configuration(const WorkbenchRequest& request) {
+    std::vector<J> sides;
+    const auto add = [&](const RunRequest& run, const char* id) {
+        J options;
+        for (const auto& [key, value] : frozenOptions(run))
+            options.object[key] = J::string(value);
+        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}}));
+    };
+    std::visit([&](const auto& input) {
+        using T = std::decay_t<decltype(input)>;
+        if constexpr (std::is_same_v<T, RunRequest>)
+            add(input, "A");
+        else if constexpr (std::is_same_v<T, PairRequest>) {
+            const auto inputs = preparePairRequests(input);
+            add(inputs[0], "A");
+            add(inputs[1], "B");
+        }
+    },
+               request.input);
+    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}});
+}
 class Worker {
     std::string id;
     std::map<std::string, ConfigFile> configs;
@@ -253,6 +275,7 @@ class Worker {
     std::vector<std::string> encodedSamples;
     std::deque<Cached> cache;
     std::size_t cacheBytes = 0;
+    J acceptedConfiguration = null();
     void native(WorkbenchCommand command) {
         const auto f = session.snapshot();
         session.command(++nativeSequence, command, f->generation, f->acceptedStep);
@@ -295,6 +318,8 @@ class Worker {
         for (const auto& [key, value] : parameters.object) {
             if (key == "powertrain")
                 options.emplace_back("--powertrain", value.str());
+            else if (key == "road")
+                options.emplace_back("--road", value.str());
             else {
                 const auto field = fields.find(key);
                 if (field == fields.end())
@@ -393,20 +418,42 @@ class Worker {
             native(WorkbenchCommand::Pause);
             return envelope(seq, "status");
         }
+        if (op == "configuration") {
+            if (session.snapshot()->status == WorkbenchStatus::Unprepared)
+                fail("InvalidTransition", "configuration requires native acceptance");
+            auto out = envelope(seq, "configuration");
+            out.object["configuration"] = acceptedConfiguration;
+            return out;
+        }
         if (session.retainedSamples())
             fail("AckRequired", "persist and ACK all pending samples before advancing, replacing or closing");
         const auto started = Clock::now();
         if (op == "prepare") {
             auto r = request(input);
+            // Serialize the same typed request consumed below, including native
+            // defaults and per-side pair expansion; never reflect browser JSON.
+            auto frozen = configuration(r);
             session.prepare(++nativeSequence, std::move(r));
             if (session.snapshot()->dynamicIdentity) {
                 const auto found = configs.find(input.at("configId").str());
                 if (session.snapshot()->dynamicIdentity->rawSha256 != found->second.hash ||
                     sha256File(found->second.path) != found->second.hash)
                     fail("HashMismatch", "configuration changed during native prepare");
+                const auto& identity = *session.snapshot()->dynamicIdentity;
+                frozen.object["dynamic"] = object({{"rawSha256", J::string(identity.rawSha256)},
+                                                   {"canonicalSha256", J::string(identity.canonicalSha256)},
+                                                   {"canonicalJson", J::string(identity.canonical)},
+                                                   {"configuration", j::parse(identity.canonical)}});
             }
+            const auto snapshot = session.snapshot();
+            frozen.object["model"] = J::string(model(snapshot->model));
+            frozen.object["modelVersion"] = J::string(snapshot->modelVersion);
+            frozen.object["integrator"] = J::string(snapshot->integrator);
+            acceptedConfiguration = std::move(frozen);
             pendingFirst = 0;
-            return batch(seq, started);
+            auto out = batch(seq, started);
+            out.object["configuration"] = acceptedConfiguration;
+            return out;
         }
         if (op == "reset") {
             native(WorkbenchCommand::Reset);

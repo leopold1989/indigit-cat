@@ -153,6 +153,7 @@ class HttpTests(unittest.TestCase):
         raw = payload if isinstance(payload, bytes) else encoded(payload) if payload is not None else None
         outgoing = {'Authorization': 'Bearer ' + self.service.credentials['token'],
             'Origin': self.service.credentials['url'], 'Content-Type': 'application/json', **(headers or {})}
+        outgoing = {key: value for key, value in outgoing.items() if value is not None}
         self.http_counter += 1
         stem = self.directory / f'http-{self.http_counter:03d}'
         Path(str(stem) + '.request.json').write_bytes(encoded({'method': method, 'path': path,
