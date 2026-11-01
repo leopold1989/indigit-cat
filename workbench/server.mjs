@@ -12,6 +12,7 @@ const sessionToken=randomBytes(32).toString('base64url');
 const sessionFile=process.env.WORKBENCH_PROXY_SESSION;
 const service=process.env.WORKBENCH_SERVICE_SESSION?JSON.parse(await readFile(process.env.WORKBENCH_SERVICE_SESSION,'utf8')):null;
 const geometryAssets=await createGeometryAssetDelivery({descriptorPath:process.env.WORKBENCH_GEOMETRY_ADMISSION,descriptorSha256:process.env.WORKBENCH_GEOMETRY_ADMISSION_SHA256});
+let displayAssets;
 if(service){const u=new URL(service.url);if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!u.port||typeof service.token!=='string')throw new Error('Loopback service descriptor required');}
 let authority,origin;
 const fail=(res,status,code,reason)=>json(res,status,{apiVersion:'workbench-api-v1',kind:'error',error:{code,pointer:'',reason,retryable:false,evidenceRefs:[]}});
@@ -72,6 +73,10 @@ const server=http.createServer(async(req,res)=>{
     if(req.url.includes('..')||req.url.includes('%')||req.url.includes('\\')||!req.url.startsWith('/')||req.url.startsWith('//'))return fail(res,403,'UnsafePath','Path denied');
     const url=new URL(req.url,origin);
     if(geometryAssets(req,res,url))return;
+    if(url.pathname.startsWith('/assets/native-display/')){
+      displayAssets??=import('./native-display-assets.mjs').then(({createNativeDisplayAssetDelivery})=>createNativeDisplayAssetDelivery({descriptorPath:process.env.WORKBENCH_DISPLAY_ADMISSION,descriptorSha256:process.env.WORKBENCH_DISPLAY_ADMISSION_SHA256,canonicalBody:geometryAssets.canonicalBody}));
+      return (await displayAssets)(req,res,url);
+    }
     if(req.method==='GET'&&url.pathname==='/api/v1/session'&&!url.search)return json(res,200,{token:sessionToken});
     if(url.pathname.startsWith('/api/v1/'))return await proxy(req,res);
     if(req.method==='GET'&&url.pathname==='/api/health')return json(res,200,{status:'ok',node:process.version,python:version.stdout.trim(),model:'generic-awd-1.0.0',cfd:'not-integrated-controlled-solver-blocked'});

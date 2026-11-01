@@ -77,7 +77,7 @@ async function admit(descriptorPath,descriptorSha256){
 export async function createGeometryAssetDelivery({descriptorPath,descriptorSha256}={}){
   let payloads,reason='Native geometry admission not configured';
   if(descriptorPath||descriptorSha256){try{payloads=await admit(descriptorPath,descriptorSha256);}catch{reason='Native geometry admission refused';}}
-  return function serveGeometryAssets(req,res,url){
+  const serveGeometryAssets=function(req,res,url){
     if(!url.pathname.startsWith(geometryPrefix))return false;
     const name=url.pathname.slice(geometryPrefix.length);
     let status,body,type='application/json; charset=utf-8';
@@ -89,4 +89,11 @@ export async function createGeometryAssetDelivery({descriptorPath,descriptorSha2
     res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});
     res.end(Buffer.isBuffer(body)?body:JSON.stringify(body));return true;
   };
+  // Display admission sees the same immutable buffers that this route serves.
+  serveGeometryAssets.canonicalBody=payloads?Object.freeze({
+    trust:Object.freeze(JSON.parse(payloads.get('bootstrap.json')).trust),
+    files:Object.freeze(geometryFiles.filter(name=>name!=='assembly-manifest.json').map(name=>Object.freeze({name,bytes:payloads.get(name).length,sha256:sha(payloads.get(name))}))),
+    geometryId:JSON.parse(payloads.get('package.canonical.json')).manifest.geometryId,
+  }):null;
+  return serveGeometryAssets;
 }
