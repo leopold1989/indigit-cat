@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BODY, wingCoefficients } from './model.ts';
-import type { Config, PairSample, Sample, Vehicle, Wing } from './model.ts';
+import type { Config, PairSample, Sample, Vehicle } from './model.ts';
+import {loadCanonicalBody, readMechanismAssembly, GeometryError} from './geometry-loader.ts';
+import type {CanonicalBody, GeometryRequest, PointM, MechanismAssembly, MechanismTrust} from './geometry-loader.ts';
+import {SceneTools, rigidPose, finitePoint} from './scene-tools.ts';
+import type {BodyPose, CameraState, NativeForce} from './scene-tools.ts';
 
 export type ViewMode = 'compare' | 'trajectory' | 'tunnel';
 
@@ -14,53 +19,13 @@ const BACKWARD = new THREE.Vector3(-1, 0, 0);
 const DOWN = new THREE.Vector3(0, 0, -1);
 type Car = {
   root: THREE.Group;
-  wheels: THREE.Group[];
-  rear: THREE.Group;
-  rearSupports: THREE.Mesh[];
-  side: THREE.Group[];
-  rearSurface: THREE.Mesh;
-  sideSurfaces: THREE.Mesh[];
+  tools: SceneTools | null;
+  nativeForceMode: boolean;
+  paint: THREE.MeshPhysicalMaterial;
   drag: THREE.ArrowHelper;
   down: THREE.ArrowHelper[];
   badge: THREE.Sprite;
 };
-type Section = readonly [x: number, halfWidth: number, bottom: number, top: number];
-
-/** Smooth, original cross-section loft; shared by A and B, not imported CAD. */
-function shell(sections: readonly Section[]): THREE.BufferGeometry {
-  const positions: number[] = [], indices: number[] = [];
-  const ring = 16;
-  for (const [x, width, bottom, top] of sections) {
-    for (let j = 0; j < ring; j++) {
-      const angle = j * 2 * Math.PI / ring;
-      const y = Math.sign(Math.cos(angle)) * Math.pow(Math.abs(Math.cos(angle)), .55);
-      const z = Math.sign(Math.sin(angle)) * Math.pow(Math.abs(Math.sin(angle)), .65);
-      positions.push(x, width * y, (top + bottom) / 2 + (top - bottom) / 2 * z);
-    }
-  }
-  for (let i = 0; i < sections.length - 1; i++) {
-    for (let j = 0; j < ring; j++) {
-      const a = i * ring + j, b = i * ring + (j + 1) % ring;
-      indices.push(a, b, a + ring, b, b + ring, a + ring);
-    }
-  }
-  // A separate centre closes each end without stretching the side faces.
-  for (const end of [0, sections.length - 1]) {
-    const [x, , bottom, top] = sections[end]!;
-    const centre = positions.length / 3;
-    positions.push(x, 0, (bottom + top) / 2);
-    for (let j = 0; j < ring; j++) {
-      const a = end * ring + j, b = end * ring + (j + 1) % ring;
-      if (end === 0) indices.push(centre, b, a);
-      else indices.push(centre, a, b);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
 
 /** Renderer only: all motion is set by immutable samples in update(). */
 export class VehicleScene {
@@ -71,24 +36,7 @@ export class VehicleScene {
   private readonly tunnel = new THREE.Group();
   private readonly airflow = new THREE.Group();
   private readonly cube = new THREE.BoxGeometry(1, 1, 1);
-  private readonly shellGeometry = shell([
-    [-BODY.length / 2, .60, .43, .65], [-2.08, .81, .32, .78],
-    [-1.55, BODY.width / 2, .29, .84], [-.65, .90, .28, .83],
-    [.65, .90, .28, .77], [1.55, .85, .32, .70],
-    [2.10, .74, .38, .63], [BODY.length / 2, .56, .44, .56],
-  ]);
-  private readonly glassGeometry = shell([
-    [-1.45, .62, .77, .80], [-1.02, .66, .78, 1.12],
-    [-.45, .65, .79, BODY.height], [.20, .61, .78, 1.33],
-    [.77, .62, .76, 1.02], [1.10, .63, .74, .77],
-  ]);
-  private readonly tireGeometry = new THREE.CylinderGeometry(1, 1, .20, 32);
-  private readonly rimGeometry = new THREE.CylinderGeometry(.56, .56, .212, 20);
-  private readonly dark = new THREE.MeshStandardMaterial({ color: 0x151e28, roughness: .78 });
-  private readonly metal = new THREE.MeshStandardMaterial({ color: 0x8795a3, metalness: .65, roughness: .35 });
-  private readonly rubber = new THREE.MeshStandardMaterial({ color: 0x10141a, roughness: .94 });
-  private readonly glass = new THREE.MeshPhysicalMaterial({ color: 0x132838, metalness: .35, roughness: .18, clearcoat: .8 });
-  private readonly wingMaterial = new THREE.MeshStandardMaterial({ color: 0x455867, metalness: .62, roughness: .37 });
+  private readonly dark = new THREE.MeshPhysicalMaterial({ color: 0x0a0f14, metalness: .12, roughness: .62, clearcoat: .25, clearcoatRoughness: .4, envMapIntensity: .5 });
   private readonly cars: Record<'A' | 'B', Car>;
   private readonly trails: Record<'A' | 'B', THREE.Line>;
   private readonly roadSurface: THREE.Mesh;
@@ -103,6 +51,9 @@ export class VehicleScene {
   private readonly previousFocus = new THREE.Vector3();
   private readonly offset = new THREE.Vector3();
   private readonly textures: THREE.Texture[] = [];
+  private readonly keyLight = new THREE.DirectionalLight(0xfff1dd, 1.95);
+  private readonly keyTarget = new THREE.Object3D();
+  private environmentTexture: THREE.Texture | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private controls: OrbitControls | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -118,35 +69,56 @@ export class VehicleScene {
   private warning: HTMLDivElement | null = null;
   private readonly fitButton: HTMLButtonElement;
   private readonly previousPosition: string;
+  private readonly assetStatus = document.createElement('output');
+  private body: CanonicalBody | null = null;
+  private mechanism: MechanismAssembly | null = null;
+  private loadEpoch = 0;
+  private loading: AbortController | null = null;
 
   constructor(private readonly host: HTMLElement) {
     this.previousPosition = host.style.position;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     this.camera.up.set(0, 0, 1);
-    this.scene.background = new THREE.Color(0x0d1620);
+    this.scene.background = this.gradientBackground();
+    this.scene.fog = new THREE.FogExp2(0x0a1219, .0085);
     this.scene.add(this.roadFrame);
     this.roadFrame.add(this.road, this.tunnel);
 
-    const ambient = new THREE.HemisphereLight(0xc4e3f3, 0x30323a, 2.2);
+    // Soft studio fill from the sky, a warm key with a moving shadow frustum and a cool rim.
+    const ambient = new THREE.HemisphereLight(0xd9ecff, 0x1a222b, .75);
     ambient.position.set(0, 0, 8);
-    this.scene.add(ambient);
-    const key = new THREE.DirectionalLight(0xe6f2ff, 3.2);
-    key.position.set(4, -7, 11);
-    this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0x6d9cb8, 1.8);
-    fill.position.set(-4, 6, 4);
+    this.scene.add(ambient, this.keyTarget);
+    this.keyLight.position.set(6, -8, 14);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.camera.near = 1;
+    this.keyLight.shadow.camera.far = 70;
+    this.keyLight.shadow.camera.left = -18;
+    this.keyLight.shadow.camera.right = 18;
+    this.keyLight.shadow.camera.top = 18;
+    this.keyLight.shadow.camera.bottom = -18;
+    this.keyLight.shadow.bias = -.0004;
+    this.keyLight.shadow.normalBias = .015;
+    this.keyLight.target = this.keyTarget;
+    this.scene.add(this.keyLight);
+    const rim = new THREE.DirectionalLight(0x77b8ff, 1.5);
+    rim.position.set(-7, 8, 6);
+    this.scene.add(rim);
+    const fill = new THREE.DirectionalLight(0x8ecfff, .55);
+    fill.position.set(-3, -6, 4);
     this.scene.add(fill);
 
     this.cars = { A: this.makeCar('A'), B: this.makeCar('B') };
     this.roadFrame.add(this.cars.A.root, this.cars.B.root);
     this.trails = { A: this.makeTrail(COLORS.A), B: this.makeTrail(COLORS.B) };
     this.roadFrame.add(this.trails.A, this.trails.B);
-    const surface = new THREE.MeshStandardMaterial({ color: 0x202c39, roughness: .97 });
+    const surface = new THREE.MeshStandardMaterial({ map: this.asphaltTexture(), color: 0x2b3540, roughness: .93, metalness: .05 });
     this.roadSurface = this.box(this.road, surface, 0, 0, -.045, 160, 10.4, .08);
-    const lineMaterial = new THREE.MeshBasicMaterial({ color: 0x8494a2 });
+    this.roadSurface.receiveShadow = true;
+    const lineMaterial = new THREE.MeshStandardMaterial({ color: 0xb9c7d2, roughness: .55, emissive: 0x2c3a44, emissiveIntensity: .35 });
     for (const y of [-4.65, 4.65]) this.roadEdges.push(this.box(this.road, lineMaterial, 0, y, .003, 160, .045, .01));
     // 2,100 instances cover the validated 120 s * 100 m/s model domain.
-    this.dashes = new THREE.InstancedMesh(this.cube, new THREE.MeshBasicMaterial({ color: 0x526575 }), 2100);
+    this.dashes = new THREE.InstancedMesh(this.cube, new THREE.MeshStandardMaterial({ color: 0x93a8b8, roughness: .6, emissive: 0x26343e, emissiveIntensity: .3 }), 2100);
     this.dashes.count = 0;
     this.dashes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.dashes.frustumCulled = false;
@@ -154,13 +126,18 @@ export class VehicleScene {
     this.road.add(this.scaleMarker);
     this.box(this.scaleMarker, lineMaterial, 0, 4.98, .015, 5, .025, .015);
     for (const x of [-2.5, 2.5]) this.box(this.scaleMarker, lineMaterial, x, 4.98, .02, .025, .20, .02);
-    const scaleLabel = this.label('5 m', '#b5c3cf', .75, .32);
+    const scaleLabel = this.label('5 m', '#b5c3cf', .62, .26);
     scaleLabel.position.set(0, 5.35, .15);
     this.scaleMarker.add(scaleLabel);
     this.makeTunnel();
     this.tunnel.visible = false;
     this.trails.A.visible = false;
     this.trails.B.visible = false;
+
+    this.assetStatus.setAttribute('role','status');
+    this.assetStatus.style.cssText='position:absolute;left:12px;bottom:12px;right:12px;color:#d6e3ed;background:#16232ce8;font:14px/1.5 sans-serif;padding:8px;pointer-events:none';
+    this.assetStatus.textContent='车身资产未加载；请加载经原生身份核准的同源数据包。';
+    host.append(this.assetStatus);
 
     this.fitButton = document.createElement('button');
     this.fitButton.type = 'button';
@@ -173,9 +150,17 @@ export class VehicleScene {
     try {
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.localClippingEnabled = true;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.15;
+      this.renderer.toneMappingExposure = 1.02;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Studio image-based lighting: reflections and metal response without any external asset.
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.environmentTexture = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+      this.scene.environment = this.environmentTexture;
+      pmrem.dispose();
       const canvas = this.renderer.domElement;
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
       canvas.setAttribute('role', 'img');
@@ -234,60 +219,153 @@ export class VehicleScene {
     return sprite;
   }
 
+  private canvasTexture(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (context) draw(context);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    this.textures.push(texture);
+    return texture;
+  }
+
+  /** Vertical studio gradient; no external HDRI or downloaded asset is used. */
+  private gradientBackground(): THREE.CanvasTexture {
+    return this.canvasTexture(8, 512, context => {
+      const gradient = context.createLinearGradient(0, 0, 0, 512);
+      gradient.addColorStop(0, '#0c1622');
+      gradient.addColorStop(.46, '#14212d');
+      gradient.addColorStop(.8, '#0b131b');
+      gradient.addColorStop(1, '#05090d');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 8, 512);
+    });
+  }
+
+  private asphaltTexture(): THREE.CanvasTexture {
+    const texture = this.canvasTexture(256, 256, context => {
+      context.fillStyle = '#242e38';
+      context.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 4200; i++) {
+        const shade = 24 + Math.floor(Math.random() * 30);
+        context.fillStyle = `rgba(${shade},${shade + 5},${shade + 10},${.2 + Math.random() * .4})`;
+        context.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+      }
+    });
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(26, 2);
+    texture.anisotropy = 4;
+    return texture;
+  }
+
+  private contactShadowTexture(): THREE.CanvasTexture {
+    return this.canvasTexture(128, 128, context => {
+      const gradient = context.createRadialGradient(64, 64, 10, 64, 64, 62);
+      gradient.addColorStop(0, 'rgba(0,0,0,.55)');
+      gradient.addColorStop(.55, 'rgba(0,0,0,.30)');
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 128, 128);
+    });
+  }
+
   private makeCar(id: 'A' | 'B'): Car {
     const root = new THREE.Group();
-    const paint = new THREE.MeshPhysicalMaterial({ color: COLORS[id], roughness: .32, metalness: .45, clearcoat: .55 });
-    root.add(new THREE.Mesh(this.shellGeometry, paint), new THREE.Mesh(this.glassGeometry, this.glass));
-    // Roof and sills leave a single uninterrupted, generic glasshouse.
-    this.box(root, paint, -.12, 0, 1.335, .72, 1.04, .025);
-    for (const y of [-.855, .855]) this.box(root, this.dark, 0, y, .32, 3.85, .055, .09);
-    const headlight = new THREE.MeshStandardMaterial({ color: 0xe4f4ff, emissive: 0xb9ddec, emissiveIntensity: .65 });
-    const taillight = new THREE.MeshStandardMaterial({ color: 0xed655e, emissive: 0xb83935, emissiveIntensity: .45 });
-    for (const y of [-.45, .45]) {
-      this.box(root, headlight, 2.21, y, .545, .04, .28, .045);
-      this.box(root, taillight, -2.22, y, .60, .035, .27, .045);
-    }
-    const wheels: THREE.Group[] = [];
-    for (const x of [-1.40, 1.40]) for (const y of [-.79, .79]) {
-      const wheel = new THREE.Group();
-      wheel.position.set(x, y, .33);
-      const tire = new THREE.Mesh(this.tireGeometry, this.rubber);
-      const rim = new THREE.Mesh(this.rimGeometry, this.metal);
-      wheel.add(tire, rim);
-      // Fixed spokes make rolling visible; x/r is taken from the sample.
-      for (let i = 0; i < 5; i++) {
-        const spoke = this.box(wheel, this.dark, 0, Math.sign(y) * .108, 0, .91, .008, .075);
-        spoke.rotation.y = i * Math.PI / 5;
-      }
-      root.add(wheel);
-      wheels.push(wheel);
-    }
-    const rear = new THREE.Group();
-    rear.position.set(BODY.rearX, 0, BODY.rearZ);
-    const rearSurface = this.box(rear, this.wingMaterial, 0, 0, 0, 1, 1, .035);
-    const rearSupports: THREE.Mesh[] = [];
-    for (const y of [-.48, .48]) rearSupports.push(this.box(rear, this.dark, .02, y, -.32, .065, .045, .64));
-    root.add(rear);
-    const side: THREE.Group[] = [], sideSurfaces: THREE.Mesh[] = [];
-    for (const sign of [-1, 1]) {
-      const mount = new THREE.Group();
-      mount.position.set(BODY.sideX, sign * 1.125, BODY.sideZ);
-      sideSurfaces.push(this.box(mount, this.wingMaterial, 0, 0, 0, 1, 1, .028));
-      root.add(mount);
-      side.push(mount);
-    }
-    const drag = new THREE.ArrowHelper(BACKWARD, new THREE.Vector3(0, 0, 2.05), 1, COLORS.drag, .17, .075);
+    const paint = new THREE.MeshPhysicalMaterial({
+      color: id === 'A' ? 0x23a8bd : 0xd5762a, metalness: .48, roughness: .38,
+      clearcoat: .78, clearcoatRoughness: .12, envMapIntensity: .85,
+    });
+    // No substitute body is drawn while the native canonical package is absent.
+    root.visible=false;
+    const drag = new THREE.ArrowHelper(BACKWARD,new THREE.Vector3(0,0,2.05),1,COLORS.drag,.17,.075);
     root.add(drag);
-    const down: THREE.ArrowHelper[] = [];
-    for (let i = 0; i < 3; i++) {
-      const arrow = new THREE.ArrowHelper(DOWN, new THREE.Vector3(), 1, COLORS.down, .17, .075);
-      root.add(arrow);
-      down.push(arrow);
-    }
-    const badge = this.label(id, `#${COLORS[id].toString(16)}`, .64, .32);
-    badge.position.set(1.25, 0, 1.72);
-    root.add(badge);
-    return { root, wheels, rear, rearSupports, side, rearSurface, sideSurfaces, drag, down, badge };
+    const down: THREE.ArrowHelper[]=[];
+    for(let i=0;i<3;i++){const arrow=new THREE.ArrowHelper(DOWN,new THREE.Vector3(),1,COLORS.down,.17,.075);root.add(arrow);down.push(arrow);}
+    const badge=this.label(id, '#'+COLORS[id].toString(16),.46,.23);badge.position.set(1.32,0,1.64);root.add(badge);
+    return {root,tools:null,nativeForceMode:false,paint,drag,down,badge};
+  }
+
+  /** Atomic replacement: failed/offline/superseded loads leave both last valid instances intact. */
+  async loadCanonicalBody(request: GeometryRequest): Promise<CanonicalBody['identity']> {
+    if(this.disposed)throw new GeometryError('Asset','scene disposed');
+    const epoch=++this.loadEpoch;this.loading?.abort();const controller=new AbortController();this.loading=controller;
+    this.assetStatus.hidden=false;this.assetStatus.style.display='block';this.assetStatus.textContent='正在核验同源车身数据包…';
+    try {
+      const signal=AbortSignal.any([controller.signal,...(request.signal?[request.signal]:[])]);
+      const body=await loadCanonicalBody({...request,signal});
+      if(this.disposed||epoch!==this.loadEpoch)throw new GeometryError('Superseded','body load');
+      const a=new SceneTools(body,this.cars.A.paint);let b:SceneTools;
+      try{b=new SceneTools(body,this.cars.B.paint);}catch(error){a.dispose();throw error;}
+      for(const [id,tools] of [['A',a],['B',b]] as const){const car=this.cars[id];car.tools?.dispose();car.tools=tools;car.root.add(tools.root);car.root.visible=id==='B'||this.mode!=='tunnel';}
+      this.body=body;this.assetStatus.hidden=true;this.assetStatus.style.display='none';return body.identity;
+    }catch(error){
+      if(epoch===this.loadEpoch&&!this.disposed){this.assetStatus.textContent='车身加载失败：'+(error instanceof Error?error.message:String(error))+(this.body?'；保留上次有效场景。':'；未绘制替代车壳。');}
+      throw error;
+    }finally{if(epoch===this.loadEpoch)this.loading=null;}
+  }
+
+  async loadMechanismAssembly(bytes: Uint8Array<ArrayBuffer>, trust: MechanismTrust): Promise<MechanismAssembly> {
+    const assembly=await readMechanismAssembly(bytes,trust);
+    if(this.disposed)throw new GeometryError('Asset','scene disposed');
+    this.mechanism=assembly;return assembly;
+  }
+
+  inspection(id: 'A' | 'B'): SceneTools {
+    const tools=this.cars[id].tools;if(!tools)throw new GeometryError('Asset','canonical body not loaded');return tools;
+  }
+  setNativeForces(id: 'A' | 'B', forces: readonly NativeForce[]): void {
+    this.inspection(id).setNativeForces(forces);const car=this.cars[id];car.nativeForceMode=true;car.drag.visible=false;for(const arrow of car.down)arrow.visible=false;
+  }
+  setBodyPose(id: 'A' | 'B', pose: BodyPose): void {
+    rigidPose(pose);const root=this.cars[id].root,[w,x,y,z]=pose.quaternionWxyz;
+    const world=new THREE.Matrix4().compose(new THREE.Vector3(...pose.positionM),new THREE.Quaternion(x,y,z,w),new THREE.Vector3(1,1,1));
+    if(root.parent){root.parent.updateWorldMatrix(true,false);world.premultiply(root.parent.matrixWorld.clone().invert());}
+    world.decompose(root.position,root.quaternion,root.scale);this.cars[id].tools?.refresh();
+  }
+  cameraState(): CameraState {return {positionM:this.camera.position.toArray(),targetM:this.controls?.target.toArray()??[0,0,0],up:this.camera.up.toArray()};}
+  setCameraState(state: CameraState): void {
+    finitePoint(state.positionM);finitePoint(state.targetM);finitePoint(state.up);
+    if(new THREE.Vector3(...state.positionM).distanceTo(new THREE.Vector3(...state.targetM))<.05||Math.abs(Math.hypot(...state.up)-1)>1e-12)
+      throw new GeometryError('Transform','camera distance/up');
+    const controls=this.controls,damping=controls?.enableDamping;
+    // Explicit presets/sync replace the previous gesture, including its residual damping.
+    if(controls){controls.enableDamping=false;controls.update();}
+    this.camera.position.fromArray(state.positionM);this.camera.up.fromArray(state.up);controls?.target.fromArray(state.targetM);controls?.update();
+    if(controls&&damping!==undefined)controls.enableDamping=damping;
+  }
+  setInspectionView(view: 'front' | 'rear' | 'left' | 'right' | 'top' | 'perspective'): void {
+    const offsets:Record<typeof view,PointM>={front:[10,0,2],rear:[-10,0,2],left:[0,10,2],right:[0,-10,2],top:[0,0,12],perspective:[8,-12,8]};
+    const offset=offsets[view];if(!offset)throw new GeometryError('Transform','camera preset');
+    const target=this.focus;this.setCameraState({positionM:[target.x+offset[0],target.y+offset[1],target.z+offset[2]],targetM:target.toArray(),up:view==='top'?[1,0,0]:[0,0,1]});
+  }
+  syncCameraFrom(scene: VehicleScene): void {const state=scene.cameraState();scene.setCameraState(state);this.setCameraState(scene.cameraState());}
+  screenHotspots(id: 'A' | 'B') {
+    if(!this.renderer)throw new GeometryError('Asset','WebGL unavailable');
+    const tools=this.inspection(id),rect=this.renderer.domElement.getBoundingClientRect();this.camera.updateMatrixWorld();
+    return tools.hotspots().map(h=>{const p=tools.root.localToWorld(new THREE.Vector3(...h.displayM)).project(this.camera);
+      return {...h,screen:[rect.left+(p.x+1)*rect.width/2,rect.top+(1-p.y)*rect.height/2] as const,visible:h.visible&&this.cars[id].root.visible&&p.z>=-1&&p.z<=1};});
+  }
+  pickBody(id: 'A' | 'B', client: readonly [number,number]) {
+    if(!this.renderer)throw new GeometryError('Asset','WebGL unavailable');
+    const hotspot=this.screenHotspots(id).find(h=>h.visible&&Math.hypot(h.screen[0]-client[0],h.screen[1]-client[1])<=14);
+    if(hotspot)return hotspot.anchor;
+    const rect=this.renderer.domElement.getBoundingClientRect();
+    return this.inspection(id).pick([(client[0]-rect.left)/rect.width*2-1,1-(client[1]-rect.top)/rect.height*2],this.camera);
+  }
+  inspectionState() {
+    this.scene.updateMatrixWorld(true);
+    return {geometryHash:this.body?.identity.scientificGeometryHash??null,identity:this.body?.identity??null,camera:this.cameraState(),mode:this.mode,
+      A:this.cars.A.tools?.state()??null,B:this.cars.B.tools?.state()??null,mechanismAssembly:this.mechanism,
+      forceMode:{A:this.cars.A.nativeForceMode?'native':'legacy',B:this.cars.B.nativeForceMode?'native':'legacy'},
+      poses:{A:this.cars.A.root.matrixWorld.toArray(),B:this.cars.B.root.matrixWorld.toArray()},assetStatus:this.assetStatus.hidden?'ready':this.assetStatus.textContent};
+  }
+  async capturePng(): Promise<Readonly<{png: Blob; metadata: ReturnType<VehicleScene['inspectionState']>}>> {
+    if(!this.body||!this.renderer||this.failed||this.disposed)throw new GeometryError('Asset','valid rendered body required');
+    this.renderer.render(this.scene,this.camera);const metadata=this.inspectionState();
+    const png=await new Promise<Blob>((resolve,reject)=>this.renderer?.domElement.toBlob(blob=>blob?resolve(blob):reject(new GeometryError('Asset','PNG encoding')),'image/png'));
+    return {png,metadata};
   }
 
   private makeTrail(color: number): THREE.Line {
@@ -341,10 +419,11 @@ export class VehicleScene {
     this.road.visible = mode !== 'tunnel';
     this.tunnel.visible = mode === 'tunnel';
     this.airflow.visible = mode === 'tunnel' && (pair?.B.airSpeed ?? 0) > 0;
-    this.cars.A.root.visible = mode !== 'tunnel';
+    this.cars.A.root.visible = this.body !== null && mode !== 'tunnel';
     for (const id of ['A', 'B'] as const) {
       const car = this.cars[id], sample = pair?.[id] ?? null;
       const x = mode === 'tunnel' ? 0 : sample?.x ?? 0;
+      car.root.quaternion.identity();
       car.root.position.set(x, mode === 'tunnel' ? 0 : id === 'A' ? LANE : -LANE, 0);
       this.updateCar(car, config[id], sample, config.density, x, mode === 'tunnel');
       this.trails[id].visible = mode === 'trajectory';
@@ -356,6 +435,9 @@ export class VehicleScene {
     const a = pair?.A.x ?? 0, b = pair?.B.x ?? 0;
     const centre = mode === 'tunnel' ? 0 : mode === 'trajectory' ? (this.historyStart + this.historyEnd) / 2 : (a + b) / 2;
     this.focus.set(centre, 0, .7).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.roadFrame.rotation.y);
+    // Keep the shadow frustum and the warm key over the viewed cars.
+    this.keyTarget.position.copy(this.focus);
+    this.keyLight.position.set(this.focus.x + 6, this.focus.y - 8, this.focus.z + 14);
     if (this.hasFocus && this.controls && !changedMode) {
       this.offset.subVectors(this.focus, this.previousFocus);
       this.camera.position.add(this.offset);
@@ -371,21 +453,7 @@ export class VehicleScene {
   }
 
   private updateCar(car: Car, vehicle: Vehicle, sample: Sample | null, density: number, x: number, tunnel: boolean): void {
-    for (const wheel of car.wheels) {
-      wheel.position.z = vehicle.wheelRadius;
-      wheel.scale.set(vehicle.wheelRadius, 1, vehicle.wheelRadius);
-      wheel.rotation.y = tunnel ? 0 : x / vehicle.wheelRadius;
-    }
-    car.rear.visible = vehicle.rear.enabled;
-    this.updateWing(car.rearSurface, vehicle.rear);
-    car.rearSupports.forEach((support, index) => {
-      support.position.y = (index === 0 ? -1 : 1) * Math.min(.48, vehicle.rear.span * .3);
-    });
-    car.side.forEach((mount, index) => {
-      mount.visible = vehicle.side.enabled;
-      mount.position.y = (index === 0 ? -1 : 1) * (BODY.width / 2 + vehicle.side.span / 2);
-      this.updateWing(car.sideSurfaces[index]!, vehicle.side);
-    });
+    if(car.nativeForceMode)return;
     this.forceArrow(car.drag, sample?.drag ?? 0);
     const q = sample ? .5 * density * sample.airSpeed * sample.airSpeed : 0;
     const rearForce = vehicle.rear.enabled ? q * vehicle.rear.area * wingCoefficients(vehicle.rear).cl : 0;
@@ -393,19 +461,11 @@ export class VehicleScene {
     for (let i = 0; i < 3; i++) {
       const arrow = car.down[i]!, force = i === 0 ? rearForce : sideForce;
       this.forceArrow(arrow, force);
-      const mount = i === 0 ? car.rear : car.side[i - 1]!;
-      arrow.position.copy(mount.position);
+      arrow.position.set(i===0?BODY.rearX:BODY.sideX,i===0?0:(i===1?-1:1)*(BODY.width/2+vehicle.side.span/2),i===0?BODY.rearZ:BODY.sideZ);
       // The head ends at its wing; the drag vector is raised above the body.
       // This is the disclosed positional offset, not a force/length change.
       arrow.position.z += force * FORCE_SCALE + .06;
     }
-  }
-
-  private updateWing(surface: THREE.Mesh, wing: Wing): void {
-    surface.scale.x = wing.area / wing.span;
-    surface.scale.y = wing.span;
-    // Inverted wing: positive incidence lowers the forward (+X) edge.
-    surface.rotation.y = THREE.MathUtils.degToRad(wing.angleDeg);
   }
 
   private forceArrow(arrow: THREE.ArrowHelper, newtons: number): void {
@@ -455,16 +515,16 @@ export class VehicleScene {
 
   private readonly fitView = (): void => {
     if (!this.controls) return;
+    this.camera.up.set(0,0,1);
     const delta = this.mode === 'trajectory' ? this.historyEnd - this.historyStart : Math.abs((this.pair?.A.x ?? 0) - (this.pair?.B.x ?? 0));
-    const halfX = (delta + BODY.length + 2) / 2;
-    const radius = this.mode === 'tunnel' ? 5.7 : Math.hypot(halfX, 3.5, 1.1);
+    const halfX = (delta + BODY.length + 1.0) / 2;
+    const radius = this.mode === 'tunnel' ? 5.4 : Math.hypot(halfX, 3.0, 1.0);
     const verticalHalf = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const limitingHalf = Math.min(verticalHalf, Math.atan(Math.tan(verticalHalf) * this.camera.aspect));
     const distance = radius / Math.sin(limitingHalf);
     this.offset.set(.63, -.92, .64).normalize().multiplyScalar(distance);
     this.camera.position.copy(this.focus).add(this.offset);
-    this.controls.target.copy(this.focus);
-    this.controls.update();
+    this.setCameraState({positionM:this.camera.position.toArray(),targetM:this.focus.toArray(),up:[0,0,1]});
   };
 
   private readonly resize = (): void => {
@@ -479,6 +539,7 @@ export class VehicleScene {
     if (this.disposed || this.failed || !this.renderer) return;
     try {
       this.controls?.update();
+      this.cars.A.tools?.refresh();this.cars.B.tools?.refresh();
       this.renderer.render(this.scene, this.camera);
       this.frame = requestAnimationFrame(this.draw);
     } catch (error) {
@@ -516,7 +577,9 @@ export class VehicleScene {
 
   dispose(): void {
     if (this.disposed) return;
-    this.disposed = true;
+    this.disposed = true;this.loadEpoch++;this.loading?.abort();
+    for(const car of Object.values(this.cars)){car.tools?.dispose();car.paint.dispose();}
+    this.assetStatus.remove();
     cancelAnimationFrame(this.frame);
     this.resizeObserver?.disconnect();
     this.controls?.dispose();
@@ -536,6 +599,8 @@ export class VehicleScene {
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     this.textures.forEach(texture => texture.dispose());
+    this.environmentTexture?.dispose();
+    this.environmentTexture = null;
     if (this.renderer) {
       const canvas = this.renderer.domElement;
       canvas.removeEventListener('webglcontextlost', this.contextLost);
