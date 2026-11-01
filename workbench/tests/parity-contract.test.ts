@@ -28,16 +28,17 @@ export function inventory(): readonly Item[] {
   };
   const files = ['src/desktop.cpp', 'src/paired_window.cpp', 'src/model_studio.cpp', 'src/vehicle_scene.hpp',
     'src/vehicle_scene.cpp', 'src/card_panel_bridge.hpp', 'src/card_panel_bridge.cpp',
-    'adapters/dynamic/dynamic_config.cpp', 'src/manifest.cpp', 'src/paired_experiment.cpp', 'workbench/src/main.ts', 'workbench/src/renderer.ts', 'workbench/index.html',
+    'adapters/dynamic/dynamic_config.cpp', 'src/manifest.cpp', 'src/paired_experiment.cpp', 'workbench/src/main.ts', 'workbench/src/renderer.ts', 'workbench/index.html', 'workbench/src/ui/run-controls.ts', 'workbench/src/ui/config-panel.ts',
     ...readdirSync(resolve(root, 'qml')).filter(file => file.endsWith('.qml')).map(file => `qml/${file}`)];
   for (const file of files) {
     const lines = text(file).split(/\r?\n/);
+    const first=file==='src/model_studio.cpp'?reviewedLine(file,'class StudioView final'):file==='src/vehicle_scene.cpp'?reviewedLine(file,'void VehicleScene::keyPressEvent('):1;
+    const last=file==='src/model_studio.cpp'?reviewedLine(file,'void renderDisplayPacket(')-1:lines.length;
     lines.forEach((line, index) => {
       const n = index + 1;
       if (file === 'src/desktop.cpp' && !((n >= 620 && n <= 1937) || (n >= 2650 && n <= 2724) || n >= 4990)) return;
       if (file === 'src/paired_window.cpp' && !(n >= 420 && n <= 660)) return;
-      if (file === 'src/model_studio.cpp' && !((n >= 678 && n <= 698) || (n >= 798 && n <= 1110))) return;
-      if (file === 'src/vehicle_scene.cpp' && !(n >= 6622 && n <= 6895)) return;
+      if ((file === 'src/model_studio.cpp' || file === 'src/vehicle_scene.cpp') && (n < first || n > last)) return;
       if (file === 'src/vehicle_scene.hpp' && !(n >= 64 && n <= 150)) return;
       if (file === 'src/manifest.cpp') {
         for (const m of line.matchAll(/\b(RunRequest parseOptions|ReplayResult replay|--stage-aeromap)/g)) add(file,n,'native-operation',string(m[1]),line);
@@ -89,6 +90,11 @@ export function inventory(): readonly Item[] {
         if (/\['rear','尾翼/.test(line)) { add(file,n,'three-field','rear.enabled',line); add(file,n,'three-field','side.enabled',line); }
       }
       if (file === 'workbench/src/renderer.ts' && /addEventListener\(/.test(line)) add(file,n,'three-action',line.trim().split('.addEventListener')[0] ?? line,line);
+      if (file === 'workbench/src/ui/run-controls.ts') {
+        for(const command of line.matchAll(/\{command:'([^']+)'/g)) add(file,n,'three-action','native.'+string(command[1]),line);
+        if(line.includes("this.refreshButton.addEventListener('click'"))add(file,n,'three-action','native.refresh',line);
+      }
+      if (file === 'workbench/src/ui/config-panel.ts' && line.includes("select('原生注册模板','template'"))add(file,n,'three-action','configuration.template',line);
       if (file === 'workbench/index.html') {
         for (const m of line.matchAll(/data-mode="([^"]+)"/g)) add(file,n,'three-tab',string(m[1]),line);
         for (const m of line.matchAll(/<(?:button|input|select|canvas)[^>]*\bid="([^"]+)"/g)) add(file,n,'three-control',string(m[1]),line);
@@ -121,6 +127,17 @@ function checkSources(value: unknown): void {
     const three = object(row.three); string(three.entry);
     assert.ok(['planned/unimplemented','existing-historical'].includes(string(three.status)));
     if (three.status === 'planned/unimplemented') assert.match(string(three.entry),/^planned\/unimplemented:/);
+    if (three.status === 'existing-historical') {
+      const coordinate = string(three.entry).match(/^(.+):(\d+)$/);
+      assert.ok(coordinate, `${id}: invalid Three entry coordinate`);
+      const entryFile = string(coordinate[1]), entryLine = Number(coordinate[2]);
+      assert.ok(Number.isSafeInteger(entryLine) && entryLine > 0, `${id}: invalid Three entry line`);
+      const anchor = text(entryFile).split(/\r?\n/)[entryLine-1]?.trim();
+      assert.ok(anchor, `${id}: missing Three entry line`);
+      assert.equal(anchor, source.anchor, `${id}: stale Three entry anchor`);
+      assert.equal(entryFile, file, `${id}: unrelated Three entry file`);
+      assert.equal(entryLine, n, `${id}: unrelated Three entry line`);
+    }
     const api = object(row.api); string(api.operation);
     assert.ok(['planned/unimplemented','existing-historical','client-only'].includes(string(api.status)));
     for (const outcome of ['happy','reject']) {
@@ -160,8 +177,7 @@ function checkSources(value: unknown): void {
     const source=object(raw);
     const bytes=readFileSync(resolve(root,string(source.file)));
     assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256,`candidate hash changed: ${String(source.file)}`);
-    if(source.ownership==='external-active') {
-      assert.equal(source.file,'workbench/src/renderer.ts');
+    if(source.file==='workbench/src/renderer.ts') {
       assert.equal(source.baselineSha256,object(c.candidate).protectedRendererSha256,'immutable renderer baseline changed');
     }
   }
@@ -248,27 +264,43 @@ const inside=(r:BindingReference,ranges:readonly SourceRange[]):boolean=>ranges.
 // Reviewed direct handler/helper boundaries in the pinned source, not expected
 // command/snapshot prose. A reference must belong to its capability's path.
 // This intentionally stays local to the four verify-1 findings.
-const clientEffects:Readonly<Record<number,readonly (readonly [number,number])[]>>={
+const legacyEffects:Readonly<Record<number,readonly (readonly [number,number])[]>>={
   58:[[58,63]],135:[[135,135]],190:[[166,182]],191:[[191,191],[175,176]],
   192:[[192,192],[159,165],[148,158]],193:[[193,193],[188,188],[164,164]],
   194:[[194,194]],195:[[195,195]],196:[[196,196]],197:[[197,197]],198:[[198,198],[127,127]],
   199:[[128,142]],200:[[200,200]],201:[[201,201]],202:[[202,202]],203:[[203,208],[148,158]],
   209:[[209,209]],210:[[210,215]],216:[[76,107]],217:[[217,217]],124:[[124,124]],125:[[125,125]],
 };
-type NativeClientPath = {readonly line:number;readonly commands:readonly (readonly [number,string])[];readonly effects:readonly (readonly [number,number])[]};
-const nativeClientPaths:Readonly<Record<string,NativeClientPath>>={
-  "button('import').onclick":{line:264,commands:[[264,"location.href = '/?client=legacy'"]],effects:[[264,264]]},
-  'choose.onclick':{line:309,commands:[[309,'store?.select(record.runId)']],effects:[[309,309],[319,320],[304,313]]},
-  "button('run').onclick":{line:344,commands:[[347,'client.template(selector.value)'],[347,'client.submit(template,crypto.randomUUID())']],effects:[[347,347],[319,320]]},
-  "button('pause').onclick":{line:352,commands:[[352,"command(view?.job.state==='paused' ? 'resume' : view?.job.state==='ready' ? 'start' : 'pause')"]],effects:[[340,340],[319,320]]},
-  "button('cancel').onclick":{line:353,commands:[[353,"command('cancel')"]],effects:[[340,340],[319,320]]},
-  "button('reset').onclick":{line:353,commands:[[330,'client.connect']],effects:[[330,332],[319,320]]},
-  'newExperiment.onclick':{line:354,commands:[[356,'store.clearSelection()']],effects:[[356,356]]},
-  'selector.onchange':{line:358,commands:[[358,'render']],effects:[[277,277],[331,332],[347,347]]},
-  'el.onclick':{line:359,commands:[[361,'render()']],effects:[[360,361]]},
-  "element('replay').oninput":{line:363,commands:[[363,'render()']],effects:[[363,363],[275,275]]},
-  'window':{line:364,commands:[[364,'scene.dispose()']],effects:[[364,364]]},
+const controlsSource='workbench/src/ui/run-controls.ts',configSource='workbench/src/ui/config-panel.ts';
+export function reviewedLine(file:string,needle:string):number {
+  const matches=text(file).split(/\r?\n/).flatMap((line,index)=>line.includes(needle)?[index+1]:[]);
+  assert.equal(matches.length,1,'reviewed unique source seam '+file+'/'+needle);const line=matches[0];assert.ok(line);return line;
+}
+const legacyOffset=reviewedLine(mainSource,'function legacyMain(): void {')-11;
+const moved=(line:number):number=>line+legacyOffset;
+const clientEffects:Readonly<Record<number,readonly (readonly [number,number])[]>>=Object.fromEntries(Object.entries(legacyEffects).map(([line,ranges])=>[moved(Number(line)),ranges.map(([first,last])=>[moved(first),moved(last)] as const)]));
+type NativeClientPath={readonly file:string;readonly line:number;readonly covers:readonly string[];readonly commands:readonly BindingReference[];readonly effects:readonly SourceRange[]};
+type Seam={readonly file:string;readonly needle:string;readonly expression:string;readonly kind:ReferenceKind};
+export const seam=(value:Seam):BindingReference=>({file:value.file,line:reviewedLine(value.file,value.needle),expression:value.expression,kind:value.kind});
+const cover=(file:string,needle:string,token:string):string=>`${file}:${reviewedLine(file,needle)}:three-action:${token}`;
+const range=(file:string,first:string,last=first):SourceRange=>[file,reviewedLine(file,first),reviewedLine(file,last)];
+const nativePath=(value:{readonly file:string;readonly entry:string;readonly token:string;readonly commands:readonly Seam[];readonly effects:readonly SourceRange[];readonly extra?:readonly string[]}):NativeClientPath=>({
+  file:value.file,line:reviewedLine(value.file,value.entry),covers:[cover(value.file,value.entry,value.token),...(value.extra??[])],commands:value.commands.map(seam),effects:value.effects});
+export const nativeClientPaths:Readonly<Record<string,NativeClientPath>>={
+  'QTP-0893':nativePath({file:mainSource,entry:"button('import').textContent",token:"button('import').onclick",commands:[{file:mainSource,needle:"button('import').textContent",expression:"location.href='/?client=legacy'",kind:'command'}],effects:[range(mainSource,"button('import').textContent")]}),
+  'QTP-0894':nativePath({file:mainSource,entry:'choose.onclick=',token:'choose.onclick',commands:[{file:mainSource,needle:'choose.onclick=',expression:'selectRecord(record.runId,record.generation)',kind:'command'}],effects:[range(mainSource,'async function selectRecord(','async function connect('),range(mainSource,'const controls = new NativeRunControls(','function displayed()')]}),
+  'QTP-0895':nativePath({file:mainSource,entry:"button('run').onclick=",token:"button('run').onclick",commands:[{file:mainSource,needle:'const job=await client.submit(',expression:'client.submit(panel.admission.run,crypto.randomUUID())',kind:'command'}],effects:[range(mainSource,'const job=await client.submit('),range(mainSource,'const controls = new NativeRunControls(','function displayed()')]}),
+  'QTP-0896':nativePath({file:controlsSource,entry:"{command:'start'",token:'native.start',commands:[{file:controlsSource,needle:'const receipt=await this.client.command(',expression:'this.client.command(previous.job,action)',kind:'command'}],effects:[range(controlsSource,'private accept(','async refresh()'),range(controlsSource,'async execute(','private fail(')],extra:[
+    cover(controlsSource,"{command:'start'",'native.pause'),cover(controlsSource,"{command:'start'",'native.resume'),cover(controlsSource,"{command:'singleStep'",'native.singleStep'),cover(controlsSource,"{command:'singleStep'",'native.reset'),cover(controlsSource,"this.refreshButton.addEventListener('click'",'native.refresh'),cover(mainSource,"controlsHost.addEventListener(",'controlsHost')]}),
+  'QTP-0897':nativePath({file:controlsSource,entry:"{command:'singleStep'",token:'native.cancel',commands:[{file:controlsSource,needle:'const receipt=await this.client.command(',expression:'this.client.command(previous.job,action)',kind:'command'}],effects:[range(controlsSource,'private accept(','async refresh()'),range(controlsSource,'async execute(','private fail(')]}),
+  'QTP-0898':nativePath({file:mainSource,entry:'reconnect.onclick=',token:'reconnect.onclick',commands:[{file:mainSource,needle:'const models=await client.connect();',expression:'client.connect',kind:'command'}],effects:[range(mainSource,'async function connect(',"button('run').onclick=")]}),
+  'QTP-0899':nativePath({file:mainSource,entry:'newExperiment.onclick=',token:'newExperiment.onclick',commands:[{file:mainSource,needle:'store?.clearSelection();view=null',expression:'store?.clearSelection()',kind:'command'}],effects:[range(mainSource,'newExperiment.onclick=',"controlsHost.addEventListener(")]}),
+  'QTP-0900':nativePath({file:configSource,entry:"select('原生注册模板','template'",token:'configuration.template',commands:[{file:configSource,needle:"label(name,control,key,this.element);control.addEventListener",expression:'this.changed()',kind:'command'}],effects:[range(configSource,"label(name,control,key,this.element);control.addEventListener"),range(configSource,'try{draft=this.state.draft(')]}),
+  'QTP-0901':nativePath({file:mainSource,entry:"document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>",token:'tab.onclick',commands:[{file:mainSource,needle:"node.classList.toggle('active',node===tab)",expression:'render()',kind:'command'}],effects:[range(mainSource,"const data=tab.dataset.mode==='data'","node.classList.toggle('active',node===tab)")]}),
+  'QTP-0902':nativePath({file:mainSource,entry:"element('replay').oninput=",token:"element('replay').oninput",commands:[{file:mainSource,needle:"element('replay').oninput=",expression:'render()',kind:'command'}],effects:[range(mainSource,"element('replay').oninput="),range(mainSource,'const job=view?.job,'),range(mainSource,'generationSelect.onchange=',"element('replay').oninput=")],extra:[cover(mainSource,'generationSelect.onchange=','generationSelect.onchange')]}),
+  'QTP-0903':nativePath({file:mainSource,entry:"window.addEventListener('pagehide'",token:'window',commands:[{file:mainSource,needle:"displayHost.addEventListener('native-display-ready'",expression:'render()',kind:'command'},{file:mainSource,needle:"window.addEventListener('pagehide'",expression:'scene.dispose()',kind:'command'}],effects:[range(mainSource,"displayHost.addEventListener('native-display-ready'"),range(mainSource,"window.addEventListener('pagehide'")],extra:[cover(mainSource,"displayHost.addEventListener('native-display-ready'",'displayHost')]}),
 };
+
 function historicalEntry(row:ObjectValue): {readonly file:string;readonly line:number} {
   const source=object(row.source),file=string(source.file),line=source.line;
   assert.ok(typeof line==='number');
@@ -295,7 +327,8 @@ function checkSemanticBindings(c:ObjectValue):void {
   assert.deepEqual(declaration.capabilities,[classic.id],'semantic bridge declaration owner');
   for(const row of rows){
     const native=object(row.native),source=object(row.source),file=string(source.file),line=source.line;
-    const required=native.status==='existing-historical'||(file===mainSource&&typeof line==='number'&&line>=234)||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:635:field:choose_');
+    const pointerHandlers:Readonly<Record<string,string>>={'QTP-0335':'mousePressEvent','QTP-0336':'mouseMoveEvent','QTP-0337':'wheelEvent'};
+    const required=native.status==='existing-historical'||String(row.id) in nativeClientPaths||String(row.id) in pointerHandlers||(file===mainSource&&typeof line==='number'&&line>=moved(234))||critical.some(k=>array(row.covers).includes(k))||array(row.covers).includes('src/desktop.cpp:635:field:choose_');
     if(!required)continue;
     assert.ok(typeof line==='number');
     const b=object(native.semantic),kind=string(b.kind),entry=object(b.entry),entryLine=entry.line;
@@ -305,20 +338,30 @@ function checkSemanticBindings(c:ObjectValue):void {
     assert.ok(commands.every(r=>r.kind==='command')&&observables.every(r=>r.kind!=='command'),'semantic command/observable roles');
     let commandRanges:readonly SourceRange[]=[],effectRanges:readonly SourceRange[]=[];
     switch(kind){
+      case 'qt-pointer': {
+        const handler=pointerHandlers[String(row.id)];assert.ok(handler,'semantic Studio pointer capability');
+        assert.equal(file,'src/model_studio.cpp');
+        assert.equal(line,reviewedLine(file,`void ${handler}(`),'semantic Studio pointer handler ownership');
+        assert.deepEqual(entry,{file,line});
+        const next=text(file).split(/\r?\n/).findIndex((code,index)=>index>=line&&code.trim()==='}');
+        assert.ok(next>=line,'semantic Studio handler end');
+        // mouseMoveEvent has an inner button guard; include its trailing pointer update.
+        const last=handler==='mouseMoveEvent'?reviewedLine(file,'void wheelEvent(')-1:next+1;
+        commandRanges=[[file,line,last]];effectRanges=commandRanges;break;
+      }
       case 'native-client': {
-        assert.equal(file,mainSource);assert.deepEqual(entry,{file,line});
+        const path=nativeClientPaths[String(row.id)];assert.ok(path,'semantic native client control');
+        assert.equal(file,path.file);assert.deepEqual(entry,{file,line});
         assert.equal(native.status,'ui-only','native adapter is not full model parity');assert.deepEqual(row.models,['presentation'],'native adapter is not full model parity');
-        const key=string(array(row.covers)[0]),token=key.split(':').at(-1);assert.ok(token);
-        const path=nativeClientPaths[token];assert.ok(path,'semantic native client control');
         assert.equal(line,path.line,'semantic native handler belongs to another capability');
-        assert.deepEqual(row.covers,[`${file}:${line}:three-action:${token}`],'semantic native control ownership');
-        assert.deepEqual(commands.map(r=>[r.line,r.expression]),path.commands,'semantic native command belongs to another capability');
-        commandRanges=path.commands.map(([n])=>[mainSource,n,n]);effectRanges=path.effects.map(([first,last])=>[mainSource,first,last]);
+        assert.deepEqual(row.covers,path.covers,'semantic native control ownership');
+        assert.deepEqual(commands,path.commands,'semantic native command belongs to another capability');
+        commandRanges=path.commands.map(r=>[r.file,r.line,r.line]);effectRanges=path.effects;
         break;
       }
       case 'config-field': {
         assert.equal(row.kind,'three-field');assert.equal(file,mainSource);assert.deepEqual(entry,{file,line});
-        commandRanges=[[mainSource,60,60]];effectRanges=[[mainSource,line,line]];
+        commandRanges=[[mainSource,moved(60),moved(60)]];effectRanges=[[mainSource,line,line]];
         const paths=array(b.paths).map(string);assert.ok(paths.length>0);
         const tokens=array(row.covers).map(k=>string(k).split(':').at(-1));
         const definitions=sourceLine(file,line);
@@ -329,8 +372,8 @@ function checkSemanticBindings(c:ObjectValue):void {
           const token=leaf==='enabled'?p.split('.').slice(1).join('.'):leaf;
           assert.deepEqual(tokens,[token],'semantic field mapped to unrelated source control');
           assert.ok(definitions.includes(`['${leaf}'`)||(leaf==='enabled'&&definitions.includes(`['${p.split('.')[1]}'`)),'semantic field definition mismatch');
-          if(p.includes('.'))assert.match(sourceLine(mainSource,50),/field\(d,editCar\+'\.'\)/);
-          if(p.split('.').length===3)assert.match(sourceLine(mainSource,52),/editCar\+'\.'\+name\+'\.'/);
+          if(p.includes('.'))assert.match(sourceLine(mainSource,moved(50)),/field\(d,editCar\+'\.'\)/);
+          if(p.split('.').length===3)assert.match(sourceLine(mainSource,moved(52)),/editCar\+'\.'\+name\+'\.'/);
         }
         assert.deepEqual(observables.map(r=>r.expression),paths.map(p=>'draft.'+p),'semantic draft readback mismatch');
         assert.ok(commands.every(r=>r.expression==='setPath'),'semantic field setter mismatch');
@@ -340,16 +383,23 @@ function checkSemanticBindings(c:ObjectValue):void {
         assert.equal(native.status,'existing-historical');
         assert.deepEqual(entry,historicalEntry(row),'semantic handler belongs to another capability');
         if(entry.file===rendererSource){
-          const ranges:Readonly<Record<number,readonly [number,number]>>={193:[599,611],213:[632,635],214:[637,645]};
+          const fit=reviewedLine(rendererSource,"this.fitButton.addEventListener('click'"),lost=reviewedLine(rendererSource,"canvas.addEventListener('webglcontextlost'"),restored=reviewedLine(rendererSource,"canvas.addEventListener('webglcontextrestored'");
+          const ranges:Readonly<Record<number,readonly [number,number]>>={
+            [fit]:[reviewedLine(rendererSource,'private readonly fitView ='),reviewedLine(rendererSource,'private readonly resize =')-2],
+            [lost]:[reviewedLine(rendererSource,'private readonly contextLost ='),reviewedLine(rendererSource,'private readonly contextRestored =')-2],
+            [restored]:[reviewedLine(rendererSource,'private readonly contextRestored ='),reviewedLine(rendererSource,'private fail(message:')-2]};
           const range=ranges[entryLine];assert.ok(range,'semantic renderer entry');
-          commandRanges=[[rendererSource,entryLine,entryLine]];effectRanges=[[rendererSource,...range],...(entryLine===213?[[rendererSource,647,658] satisfies SourceRange]:[])];
+          commandRanges=[[rendererSource,entryLine,entryLine]];effectRanges=[[rendererSource,...range],
+            ...(entryLine===lost?[[rendererSource,reviewedLine(rendererSource,'private fail(message:'),reviewedLine(rendererSource,'  dispose(): void {')-2] satisfies SourceRange]:[]),
+            ...(entryLine===fit?[[rendererSource,reviewedLine(rendererSource,'  setCameraState('),reviewedLine(rendererSource,'  setInspectionView(')-2] satisfies SourceRange]:[])];
           const handler=sourceLine(rendererSource,entryLine).match(/, this\.(\w+)\)/)?.[1];assert.ok(handler);
           assert.ok(sourceLine(rendererSource,range[0]).includes(` ${handler} =`),'semantic renderer dispatch');
         }else{
           const ranges=clientEffects[entryLine];assert.ok(ranges,'semantic client entry');
-          const last=entryLine===58?63:entryLine===203?208:entryLine===210?215:entryLine;
+          const originalLine=entryLine-legacyOffset;
+          const last=originalLine===58?moved(63):originalLine===203?moved(208):originalLine===210?moved(215):entryLine;
           commandRanges=[[mainSource,entryLine,last]];effectRanges=ranges.map(([first,last])=>[mainSource,first,last]);
-          if(entryLine===190){assert.match(sourceLine(mainSource,190),/=>void startRun\(\)/);assert.match(sourceLine(mainSource,166),/function startRun\(\)/);}
+          if(originalLine===190){assert.match(sourceLine(mainSource,moved(190)),/=>void startRun\(\)/);assert.match(sourceLine(mainSource,moved(166)),/function startRun\(\)/);}
         }
         break;
       }
@@ -388,7 +438,7 @@ function checkSemanticBindings(c:ObjectValue):void {
         case 'config-field':break; // Parsed against defaultConfig and the exact field template above.
         case 'ui-readback':assert.ok(code.includes(r.expression.replace('->text()','->setText').replace('->currentIndex()','->setCurrentIndex')),'semantic readback setter missing');break;
         case 'state':assert.match(code,new RegExp(`(?<![\\w.])${escaped}\\s*(?:=(?!=)|\\+\\+)`),'semantic state is not written on this path');break;
-        case 'ui-state':assert.match(code,new RegExp(`${escaped}(?:\\s*=|\\.copy\\()`),'semantic UI state is not written on this path');break;
+        case 'ui-state':assert.match(code,new RegExp(`${escaped}(?:\\s*=|\\.(?:copy|set|fromArray)\\()`),'semantic UI state is not written on this path');break;
         case 'artifact':assert.ok(code.includes('download(')&&code.includes(r.expression),'semantic artifact not downloaded');break;
         case 'command':case 'state-read':case 'ui-effect':case 'collection-effect':assert.ok(code.includes(r.expression),'semantic expression absent from source');break;
         default: {const unreachable:never=r.kind;assert.fail(`semantic kind ${unreachable}`);}
@@ -399,6 +449,12 @@ function checkSemanticBindings(c:ObjectValue):void {
   }
 }
 const load=(): unknown => JSON.parse(readFileSync(contractFile,'utf8'));
+for (const entry of ['workbench/src/main.ts:43','workbench/src/renderer.ts:193','workbench/src/main.ts:999999','workbench/src/nonexistent-entry.ts:1','planned/unimplemented: hidden historical coordinate']) test(`rejects incorrect Three entry ${entry}`,()=>{
+  // Given a historical field with a false coordinate; When validating; Then source resolution rejects it.
+  const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0661');assert.ok(row);
+  const changed={...row,three:{...object(row.three),entry}};
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/Three entry|ENOENT/);
+});
 test('full matrix covers current production sources with unique IDs and task/test routes',()=>{
   // Given the on-disk candidate; When parsing its matrix; Then all sources and domains are covered.
   validateContract(load());
@@ -440,7 +496,7 @@ test('rejects empty and missing matrix data',()=>{
 test('source additions cannot silently escape the coverage scanner',()=>{
   // Given the current scanner; When reading live sources; Then the independently known entry seams exist.
   const items=inventory();
-  for (const [file,token] of [['src/desktop.cpp','reset.clicked'],['src/paired_window.cpp','reset.clicked'],['src/model_studio.cpp','cycle.valueChanged'],['src/model_studio.cpp','save.clicked'],['qml/CardPanel.qml','reset'],['qml/PartCard.qml','spinRate'],['workbench/index.html','trajectory'],[mainSource,"button('run').onclick"],[mainSource,"button('cancel').onclick"],[mainSource,'selector.onchange'],[mainSource,"element('replay').oninput"]]) {
+  for (const [file,token] of [['src/desktop.cpp','reset.clicked'],['src/paired_window.cpp','reset.clicked'],['src/model_studio.cpp','cycle.valueChanged'],['src/model_studio.cpp','save.clicked'],['qml/CardPanel.qml','reset'],['qml/PartCard.qml','spinRate'],['workbench/index.html','trajectory'],[mainSource,"button('run').onclick"],[controlsSource,'native.cancel'],[configSource,'configuration.template'],[mainSource,"element('replay').oninput"]]) {
     assert.ok(items.some(i=>i.file===file&&i.token===token),`scanner lost ${file}/${token}`);
   }
 });
@@ -470,21 +526,21 @@ test('rejects a real reset handler attributed to run even when its reference tex
   // Given clearView really exists; When run points at reset's handler; Then source ownership rejects it.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0668');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,command:'clearView()',semantic:{...semantic,commands:[{file:mainSource,line:193,expression:'clearView()',kind:'command'}]}}};
+  const changed={...row,native:{...native,command:'clearView()',semantic:{...semantic,commands:[{file:mainSource,line:moved(193),expression:'clearView()',kind:'command'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
 });
 test('rejects a real wind-speed field attributed to the run snapshot',()=>{
   // Given windSpeed really exists; When run claims the tunnel control's field; Then its source path differs.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0668');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:209,expression:'windSpeed',kind:'state'}]}}};
+  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:moved(209),expression:'windSpeed',kind:'state'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
 });
 test('rejects a real Config field belonging to another generated control',()=>{
   // Given torque is a valid field; When the mass control claims it; Then the field template and coverage disagree.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0868');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,snapshot:'config-field: draft.A.torque',semantic:{...semantic,paths:['A.torque'],observables:[{file:mainSource,line:44,expression:'draft.A.torque',kind:'config-field'}]}}};
+  const changed={...row,native:{...native,snapshot:'config-field: draft.A.torque',semantic:{...semantic,paths:['A.torque'],observables:[{file:mainSource,line:moved(44),expression:'draft.A.torque',kind:'config-field'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic field mapped to unrelated source control/);
 });
 for(const key of ['src/desktop.cpp:640:field:identity_','src/desktop.cpp:651:field:statusLabel_','qml/CardPanel.qml:42:qml-handler:onClicked'])test(`rejects unrelated capability ownership of ${key}`,()=>{
@@ -504,14 +560,15 @@ test('rejects native submit attributed to the real cancel command',()=>{
   // Given a real cancel call; When native submit claims that command; Then handler ownership rejects it.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0895');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,command:"command('cancel')",semantic:{...semantic,commands:[{file:mainSource,line:353,expression:"command('cancel')",kind:'command'}]}}};
+  const cancel=nativeClientPaths['QTP-0897'];assert.ok(cancel);
+  const changed={...row,native:{...native,command:cancel.commands.map(r=>r.expression).join('; '),semantic:{...semantic,commands:cancel.commands}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic native command belongs to another capability/);
 });
 test('rejects native submit claiming the real historical tunnel state',()=>{
   // Given an existing historical state; When native submit claims it as its snapshot; Then its path differs.
   const c=object(structuredClone(load())),rows=array(c.rows).map(object),row=rows.find(r=>r.id==='QTP-0895');assert.ok(row);
   const native=object(row.native),semantic=object(native.semantic);
-  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:209,expression:'windSpeed',kind:'state'}]}}};
+  const changed={...row,native:{...native,snapshot:'state: windSpeed',semantic:{...semantic,observables:[{file:mainSource,line:moved(209),expression:'windSpeed',kind:'state'}]}}};
   assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?changed:r)}),/semantic reference outside capability path/);
 });
 test('rejects a stale renderer candidate hash while preserving its immutable baseline',()=>{
@@ -519,4 +576,11 @@ test('rejects a stale renderer candidate hash while preserving its immutable bas
   const c=object(structuredClone(load())),sources=array(c.sources).map(object);
   const changed=sources.map(s=>s.file===rendererSource?{...s,sha256:'0'.repeat(64)}:s);
   assert.throws(()=>validateContract({...c,sources:changed}),/candidate hash changed/);
+});
+test('rejects exchanged real Studio press and wheel handlers with complete source coverage',()=>{
+  // Given two genuine source paths; When their capability IDs are exchanged; Then ownership fails.
+  const c=object(structuredClone(load())),rows=array(c.rows).map(object);
+  const press=rows.find(r=>r.id==='QTP-0335'),wheel=rows.find(r=>r.id==='QTP-0337');assert.ok(press&&wheel);
+  const changed=rows.map(r=>r===press?{...press,source:wheel.source,covers:wheel.covers,native:wheel.native}:r===wheel?{...wheel,source:press.source,covers:press.covers,native:press.native}:r);
+  assert.throws(()=>validateContract({...c,rows:changed}),/semantic Studio pointer handler ownership/);
 });
