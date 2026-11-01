@@ -129,4 +129,3 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
               'runtimeReady': False, 'solverLaunches': 0}
     writer.write('control/maintenance-probe.json', encoded(result))
     return result
-

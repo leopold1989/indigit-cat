@@ -220,5 +220,3 @@ def maintenance_probe(request: Record, deadline: Deadline) -> Record:
               'runtimeReady': False, 'solverLaunches': 0, 'unproven': ['remaining growth APIs/FD routes', 'clock/stop bounds', 'full flush chain']}
     channel.send(result)
     return result
-
-
