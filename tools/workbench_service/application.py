@@ -169,6 +169,13 @@ class Registry:
         return approved.run.data()
 
 
+@dataclass(slots=True)  # Exception traceback/context must remain mutable.
+class NativeRejection(ContractError):
+    """Keep bounded native fields separate from the safe public failure message."""
+    native_code: str = ''
+    native_reason: str = ''
+
+
 class Worker(NativeRpc):
     """Lab Job ownership/cleanup with workload-bounded native journal streaming.
 
@@ -182,6 +189,7 @@ class Worker(NativeRpc):
         self.resources = resources
         self.limit_applied = False
         self.sequence = self.generation = self.step = 0
+        self.accepted_sequence: int | None = None
         self.closed = False
         self.peak_pending = 0
         self.run_deadline = time.monotonic() + resources['solverWallS']
@@ -274,11 +282,22 @@ class Worker(NativeRpc):
         self.deadline = self.run_deadline
         if response.get('protocol') != PROTOCOL or response.get('sessionId') != self.session_id:
             raise ContractError('HashMismatch', '', 'Native session/protocol differs')
-        if response.get('kind') == 'error':
-            raise ContractError('ExecutionFailed', '', json.dumps(response, ensure_ascii=False)[:2048])
-        if response.get('seq') != self.sequence:
+        is_error = response.get('kind') == 'error'
+        sequence = response.get('seq')
+        # Native errors retain the last successfully dispatched sequence.
+        expected_sequence = self.accepted_sequence if is_error else self.sequence
+        if type(sequence) is not int or sequence != expected_sequence:
             raise ContractError('StaleSequence', '', 'Native response sequence differs')
+        if is_error:
+            code, reason = response.get('code'), response.get('reason')
+            if (not isinstance(code, str) or not re.fullmatch(r'[A-Z][A-Za-z]{0,63}', code)
+                    or not isinstance(reason, str) or not 1 <= len(reason) <= 1024
+                    or not reason.isprintable()):
+                raise ContractError('ExecutionFailed', '', 'Malformed native error diagnostic')
+            raise NativeRejection('ExecutionFailed', '', 'Native worker rejected the request; diagnostic withheld',
+                native_code=code, native_reason=reason)
         self.generation, self.step = response['generation'], response['acceptedStep']
+        self.accepted_sequence = sequence
         return response
 
     def __exit__(self, kind, error, traceback) -> None:

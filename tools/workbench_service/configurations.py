@@ -104,7 +104,7 @@ class Configurations:
             native['parameters']['powertrain'] = value['powertrain']
             if value['paired'] is not None:
                 native['paired'] = {key: quantity['value'] for key, quantity in value['paired'].items()}
-        from .application import Approved, Worker
+        from .application import Approved, NativeRejection, Worker
         preparation = encoded(native)
         approved = Approved(parse(encoded(template)), preparation, path, digest(dynamic) if dynamic is not None else None)
         resources = dict(template['resources'], solverWallS=min(10, template['resources']['solverWallS']))
@@ -113,11 +113,19 @@ class Configurations:
         worker = Worker(self.app.registry, directory / 'native', resources, approved)
         try:
             with worker:
-                worker.receive()
                 try:
+                    worker.receive()
                     response = worker.call('prepare', native)
-                except ContractError as exc:
-                    raise ContractError('UnsupportedCombination', '/parameters', 'Native parser/session rejected the configuration') from exc
+                except NativeRejection as exc:
+                    pointer = '/dynamicConfigBase64' if dynamic is not None else '/parameters'
+                    reason = exc.reason
+                    # Only verified fixed unit diagnostics can cross the public boundary;
+                    # other native reasons may contain caller-supplied configuration text.
+                    if dynamic is not None and exc.native_code == 'InvalidInput' and exc.native_reason in (
+                            'prepareDynamic: dynamic JSON: missing field: siUnits',
+                            'prepareDynamic: dynamic config: source SI units mismatch'):
+                        reason = exc.native_code + ': ' + exc.native_reason
+                    raise ContractError('UnsupportedCombination', pointer, reason) from exc
                 consumed = response['configuration']
                 # Persist the temporary initial sample before releasing its native
                 # journal. This is validation evidence, never a simulation record.

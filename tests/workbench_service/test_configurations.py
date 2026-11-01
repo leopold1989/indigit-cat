@@ -391,7 +391,13 @@ class ConfigurationTests(unittest.TestCase):
             text = base64.b64encode(raw).decode('ascii')
             request['dynamicConfigBase64'] = [text[i:i + 4096] for i in range(0, len(text), 4096)]
             request['sources'][0]['sha256'] = digest(raw)
-            self.http.request('POST', '/api/v1/configurations', request, expected=422)
+            rejected = self.http.request('POST', '/api/v1/configurations', request, expected=422)
+            self.http.check(rejected['error']['pointer'], '/dynamicConfigBase64', 'native rejection identifies uploaded input')
+            if kind == 'unit':
+                self.http.check(rejected['error']['reason'],
+                    'InvalidInput: prepareDynamic: dynamic config: source SI units mismatch', 'native invalid unit diagnosis')
+            if kind == 'source':
+                self.assertNotIn('invented', rejected['error']['reason'])
         self.http.check(self.counts(), (0, 0, 0), 'native parser rejects before any job or journal')
         receipts = list((self.http.service.store / 'configurations').glob('validation_*/cleanup.json'))
         self.http.check(len(receipts), 4, 'each native rejection retains cleanup evidence')
@@ -400,6 +406,58 @@ class ConfigurationTests(unittest.TestCase):
             messages = [json.loads(line) for line in (receipt.parent / 'native/stdout.ndjson').read_bytes().splitlines()]
             self.http.check(messages[-1]['code'], 'InvalidInput', 'actual dynamic typed parser rejected')
             self.assertNotIn('Cannot open', messages[-1]['reason'])
+
+    def test_failure_missing_native_unit_when_diagnostic_crosses_http(self) -> None:
+        # Given a real dynamic import with one missing source unit declaration.
+        config = json.loads((h.ROOT / 'tests/data/dynamic-d1.json').read_bytes())
+        del config['chassis']['source']['siUnits']
+        raw = encoded(config)
+        request = draft(self.template_id)
+        text = base64.b64encode(raw).decode('ascii')
+        request.update(model='dynamic', parameters=None,
+            dynamicConfigBase64=[text[i:i + 4096] for i in range(0, len(text), 4096)])
+        request['sources'][0]['sha256'] = digest(raw)
+        tables = ('application_jobs', 'application_requests', 'runs', 'batches', 'configuration_admissions')
+        with closing(sqlite3.connect(self.http.service.store / 'workbench-records-v1.sqlite3')) as db:
+            before = [db.execute('SELECT count(*) FROM ' + table).fetchone()[0] for table in tables]
+        # When the actual authenticated endpoint asks the pinned native worker to prepare.
+        rejected = self.http.request('POST', '/api/v1/configurations', request, expected=422)
+        # Then the closed public error preserves the native diagnosis at the known input.
+        self.http.check(rejected['error']['code'], 'UnsupportedCombination', 'closed public rejection code')
+        self.http.check(rejected['error']['pointer'], '/dynamicConfigBase64', 'known uploaded input pointer')
+        receipts = list((self.http.service.store / 'configurations').glob('validation_*/cleanup.json'))
+        self.http.check(len(receipts), 1, 'one validation attempt')
+        native = receipts[0].parent / 'native/stdout.ndjson'
+        messages = [json.loads(line) for line in native.read_bytes().splitlines()]
+        failure = messages[-1]
+        self.http.check(failure['code'], 'InvalidInput', 'actual native error code')
+        self.http.check(failure['reason'], 'prepareDynamic: dynamic JSON: missing field: siUnits', 'actual native reason')
+        self.http.check(rejected['error']['reason'], failure['code'] + ': ' + failure['reason'], 'native code and reason reach HTTP')
+        with closing(sqlite3.connect(self.http.service.store / 'workbench-records-v1.sqlite3')) as db:
+            after = [db.execute('SELECT count(*) FROM ' + table).fetchone()[0] for table in tables]
+        self.http.check(before, [0] * len(tables), 'initial durable table counts')
+        self.http.check(after, before, 'rejected request creates no job request run batch or admission')
+        self.http.check(self.counts(), (0, 0, 0), 'missing units create zero jobs records batches')
+        self.http.check(json.loads(receipts[0].read_bytes())['activeAfterCleanup'], 0, 'rejected validation worker cleaned')
+        (self.http.directory / 'native-diagnostic-proof.json').write_bytes(encoded({
+            'requestId': request['requestId'], 'httpStatus': 422, 'public': rejected,
+            'nativeCode': failure['code'], 'nativeReason': failure['reason'],
+            'wire': str(native), 'counts': list(self.counts()),
+            'tableCounts': {'tables': list(tables), 'before': before, 'after': after}}))
+
+    def test_failure_malformed_dynamic_json_when_no_native_or_job_is_created(self) -> None:
+        # Given invalid uploaded JSON rather than a native configuration document.
+        request = draft(self.template_id)
+        raw = b'{"chassis":'
+        request.update(model='dynamic', parameters=None,
+            dynamicConfigBase64=[base64.b64encode(raw).decode('ascii')])
+        request['sources'][0]['sha256'] = digest(raw)
+        # When actual HTTP attempts configuration validation.
+        rejected = self.http.request('POST', '/api/v1/configurations', request, expected=400)
+        # Then no worker or simulation record is created.
+        self.http.check(rejected['error']['code'], 'InvalidJson', 'malformed import is explicit failure')
+        self.http.check(self.counts(), (0, 0, 0), 'malformed JSON creates zero jobs records batches')
+        self.http.check(list((self.http.service.store / 'configurations').glob('validation_*')), [], 'malformed JSON never launches native')
 
     def test_failure_profile_changed_when_configuration_is_frozen(self) -> None:
         # Given a published configuration and no simulation jobs or records.
@@ -486,6 +544,110 @@ class ConfigurationTests(unittest.TestCase):
         self.http.check(unchanged['configuration'], admitted['nativeReadback'], 'active frozen config unchanged')
         self.http.check(unchanged['status']['acceptedStep'], 0, 'stale request cannot advance physics')
         self.http.command(unchanged, 'cancel', 1)
+
+
+class NativeDiagnosticTests(unittest.TestCase):
+    def test_failure_native_error_when_sequence_differs_from_last_accepted_response(self) -> None:
+        from tools.workbench_service.application import NativeRejection, Worker, error_document
+        from tools.workbench_service.contracts import ContractError
+        observations = []
+        for accepted in (0, 5):
+            cases = [('valid', {'seq': accepted}), ('missing', {}), ('null', {'seq': None}),
+                ('negative', {'seq': -1}), ('stale', {'seq': accepted - 1}),
+                ('outbound', {'seq': accepted + 1}), ('future', {'seq': 999}),
+                ('bool-false', {'seq': False}), ('bool-true', {'seq': True}),
+                ('float', {'seq': float(accepted)}), ('string', {'seq': str(accepted)})]
+            for scenario, fields in cases:
+                with self.subTest(accepted=accepted, scenario=scenario):
+                    # Given actual receive progression from hello to an accepted response.
+                    worker = Worker.__new__(Worker)
+                    worker.run_deadline, worker.sequence, worker.session_id = math.inf, 0, 'native-sequence-unit'
+                    worker.accepted_sequence = None
+                    hello = {'protocol': 'workbench-worker-v1', 'sessionId': worker.session_id,
+                        'kind': 'hello', 'seq': 0, 'generation': 0, 'acceptedStep': 0}
+                    with patch.object(Worker, 'message', return_value=hello):
+                        worker.receive()
+                    if accepted:
+                        worker.sequence = accepted
+                        with patch.object(Worker, 'message', return_value=dict(hello,
+                                kind='ack', seq=accepted, generation=2, acceptedStep=3)):
+                            worker.receive()
+                    worker.sequence = accepted + 1
+                    prior = (worker.generation, worker.step)
+                    frame = {'protocol': 'workbench-worker-v1', 'sessionId': worker.session_id,
+                        'kind': 'error', 'code': 'InvalidInput',
+                        'reason': 'prepareDynamic: dynamic JSON: missing field: siUnits', **fields}
+                    # When a rejected outbound call returns the native last-accepted sequence.
+                    with patch.object(Worker, 'message', return_value=frame):
+                        with self.assertRaises(ContractError) as caught:
+                            worker.receive()
+                    document = error_document(caught.exception)
+                    observations.append({'scenario': scenario, 'lastAccepted': accepted,
+                        'outboundSequence': worker.sequence, 'frame': frame, 'public': document,
+                        'nativeRejection': isinstance(caught.exception, NativeRejection)})
+                    # Then only the matching integer is a typed native rejection; state stays accepted.
+                    self.assertEqual(isinstance(caught.exception, NativeRejection), scenario == 'valid')
+                    self.assertEqual(caught.exception.code, 'ExecutionFailed' if scenario == 'valid' else 'StaleSequence')
+                    self.assertEqual((worker.generation, worker.step), prior)
+                    if scenario != 'valid':
+                        self.assertNotIn('siUnits', document['error']['reason'])
+        target = Path(os.environ['WB_CONFIG_EVIDENCE']) / ('native-sequence-' + uuid4().hex + '.json')
+        target.write_bytes(encoded({'scope': 'synthetic frames through real Worker.receive state progression',
+            'observations': observations}))
+
+    def test_failure_malformed_native_error_when_diagnostic_fields_are_invalid(self) -> None:
+        from tools.workbench_service.application import Worker, error_document
+        from tools.workbench_service.contracts import ContractError
+        # Given malformed worker error fields at the bounded transport seam.
+        cases = [({}, 'missing'), ({'code': []}, 'code-type'),
+            ({'reason': {}}, 'reason-type'), ({'reason': ''}, 'empty'),
+            ({'reason': 'x' * 1025}, 'over-bound'), ({'reason': 'private\ntext'}, 'control'),
+            ({'code': 'bad code'}, 'code-shape')]
+        observations = []
+        for fields, scenario in cases:
+            with self.subTest(scenario=scenario):
+                worker = Worker.__new__(Worker)
+                worker.run_deadline, worker.sequence, worker.session_id = math.inf, 1, 'native-diagnostic-unit'
+                worker.accepted_sequence = 0
+                frame = {'protocol': 'workbench-worker-v1', 'sessionId': worker.session_id,
+                    'kind': 'error', 'seq': 0, 'code': 'InvalidInput', 'reason': 'private diagnostic', **fields}
+                if scenario == 'missing':
+                    del frame['reason']
+                # When the actual receive boundary consumes that frame.
+                with patch.object(Worker, 'message', return_value=frame):
+                    with self.assertRaises(ContractError) as caught:
+                        worker.receive()
+                # Then it is an explicit bounded failure, never an admitted configuration.
+                document = error_document(caught.exception)
+                self.assertEqual(caught.exception.code, 'ExecutionFailed')
+                self.assertEqual(document['kind'], 'error')
+                self.assertEqual(document['error']['reason'], 'Malformed native error diagnostic')
+                observations.append({'scenario': scenario, 'public': document, 'passed': True})
+        target = Path(os.environ['WB_CONFIG_EVIDENCE']) / ('malformed-native-' + uuid4().hex + '.json')
+        target.write_bytes(encoded({'scope': 'synthetic malformed frame through real Worker.receive, no native success claimed',
+            'observations': observations}))
+
+    def test_failure_native_reason_when_untrusted_fields_stay_private(self) -> None:
+        from tools.workbench_service.application import NativeRejection, Worker, error_document
+        # Given a bounded native reason containing an untrusted configuration fragment.
+        worker = Worker.__new__(Worker)
+        worker.run_deadline, worker.sequence, worker.session_id = math.inf, 1, 'native-diagnostic-unit'
+        worker.accepted_sequence = 0
+        secret = 'caller-private-config-token'
+        frame = {'protocol': 'workbench-worker-v1', 'sessionId': worker.session_id,
+            'kind': 'error', 'seq': 0, 'code': 'InvalidInput', 'reason': secret, 'extra': secret}
+        # When the worker transports a typed failure to its consumer.
+        with patch.object(Worker, 'message', return_value=frame):
+            with self.assertRaises(NativeRejection) as caught:
+                worker.receive()
+        # Then structured fields survive internally while the public base error is safe.
+        self.assertEqual(caught.exception.native_code, frame['code'])
+        self.assertEqual(caught.exception.native_reason, secret)
+        public = error_document(caught.exception)
+        self.assertNotIn(secret, json.dumps(public))
+        target = Path(os.environ['WB_CONFIG_EVIDENCE']) / ('private-native-' + uuid4().hex + '.json')
+        target.write_bytes(encoded({'scope': 'typed boundary privacy', 'public': public,
+            'nativeFieldsPreserved': True, 'privateFieldsPublished': False, 'passed': True}))
 
 
 if __name__ == '__main__':
