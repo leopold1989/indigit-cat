@@ -438,8 +438,25 @@ const DynamicFuelConfig& PreparedDynamicRun::configuration() const {
 PreparedDynamicRun prepareDynamic(const fs::path& input) {
     try {
         require(!input.empty(), "empty config path");
-        auto absolute = fs::absolute(input).lexically_normal();
-        const auto raw = read(absolute); // exactly one read, hash and parse this buffer
+        auto absolute = input;
+#ifdef _WIN32
+        // MinGW treats the extended namespace as relative. Normalize the ordinary
+        // spelling for frozen identity, then extend only the actual I/O path.
+        const auto& supplied = input.native();
+        if (supplied.starts_with(L"\\\\?\\UNC\\"))
+            absolute = fs::path(L"\\\\" + supplied.substr(8));
+        else if (supplied.starts_with(L"\\\\?\\"))
+            absolute = fs::path(supplied.substr(4));
+#endif
+        absolute = fs::absolute(absolute).lexically_normal();
+        auto readable = absolute;
+#ifdef _WIN32
+        readable.make_preferred();
+        const auto& native = readable.native();
+        if (native.size() >= 260)
+            readable = fs::path(native.starts_with(L"\\\\") ? L"\\\\?\\UNC\\" + native.substr(2) : L"\\\\?\\" + native);
+#endif
+        const auto raw = read(readable); // exactly one read, hash and parse this buffer
         auto c = io::decodeConfig(io::parse(raw));
         const auto canonical = io::compact(io::encodeConfig(c)) + "\n";
         DynamicFrozenIdentity id{utf8(absolute), sha256(raw), canonical, sha256(canonical), raw.size(), canonical.size()};

@@ -166,9 +166,11 @@ class WorkerTest(unittest.TestCase):
 
     def setUp(self) -> None:
         case = "failure" if self._testMethodName.startswith("test_failure") else "happy"
-        self.directory = Path(os.environ["VEHICLE_WORKER_EVIDENCE"]) / case / (
-            self._testMethodName + "-" + uuid.uuid4().hex[:8])
+        # Keep ordinary recording outputs below MAX_PATH in deep evidence roots;
+        # the path regressions explicitly construct their own long input paths.
+        self.directory = Path(os.environ["VEHICLE_WORKER_EVIDENCE"]) / case / uuid.uuid4().hex[:8]
         self.directory.mkdir(parents=True)
+        (self.directory / "test-id.txt").write_text(self.id(), encoding="utf-8")
         self.observations: list[dict[str, Json]] = []
 
     def tearDown(self) -> None:
@@ -558,6 +560,87 @@ class WorkerTest(unittest.TestCase):
             self.assertEqual(error["code"], "HashMismatch")
             self.assertEqual(error["generation"], 0)
             self.assertEqual(peer.child.wait(timeout=5), 2)
+
+    def test_configuration_identity_when_trusted_windows_paths_are_long_or_unicode(self) -> None:
+        if os.name != "nt":
+            self.skipTest("Windows native path boundary")
+        # Given identical approved bytes at short, long and Unicode paths.
+        original = ROOT / "tests/data/dynamic-d1.json"
+        raw = original.read_bytes()
+        expected_hash = hashlib.sha256(raw).hexdigest()
+        equivalent: list[dict[str, Json]] = []
+        for name in ("short", "short-unicode", "ascii", "unicode", "relative", "dot", "extended", "extended-unicode"):
+            with self.subTest(path=name):
+                path = original
+                if name != "short":
+                    directory = self.directory / name
+                    if name == "short-unicode":
+                        directory /= "配置 路径-🚗"
+                    else:
+                        while len(str(directory / "approved.json")) < 320:
+                            directory /= "配置 路径-🚗" if "unicode" in name else "approved configuration segment"
+                    directory.mkdir(parents=True)
+                    path = directory / "approved.json"
+                    path.write_bytes(raw)
+                    if name != "short-unicode":
+                        self.assertEqual(len(str(path)) >= 320, True)
+                supplied = path
+                if name == "relative":
+                    supplied = path.relative_to(ROOT)
+                if name == "dot":
+                    supplied = Path(str(path.parent) + "/../" + path.parent.name + "/approved.json")
+                if name.startswith("extended"):
+                    supplied = Path("\\\\?\\" + str(path))
+                # When the real worker prepares, persists/ACKs and reads back.
+                with Peer(self.directory / (name + "-peer"), (supplied,)) as peer:
+                    self.assertEqual(peer.hello["kind"], "hello")
+                    batch = peer.call("prepare", model="dynamic", units="SI", configId="config-0")
+                    samples = self.check_batch(batch)
+                    consumed = batch["configuration"]
+                    dynamic = consumed["dynamic"]
+                    self.assertEqual(dynamic["rawSha256"], expected_hash)
+                    self.assertEqual(hashlib.sha256(dynamic["canonicalJson"].encode()).hexdigest(),
+                                     dynamic["canonicalSha256"])
+                    self.assertEqual(json.loads(dynamic["canonicalJson"]), dynamic["configuration"])
+                    self.assertEqual(dynamic["configuration"], json.loads(raw))
+                    self.assertEqual(samples[0]["sides"][0]["motion"]["speedMps"], 8)
+                    self.assertEqual(samples[0]["sides"][0]["extended"]["axles"][0]["wheelSpeedRadS"], 24)
+                    self.assertEqual(samples[0]["sides"][0]["extended"]["axles"][1]["wheelSpeedRadS"], 29)
+                    self.assertEqual(samples[0]["sides"][0]["extended"]["fuel"]["remainingFuelKg"], .017)
+                    self.assertEqual(peer.ack(batch)["pendingSamples"], 0)
+                    self.assertEqual(peer.call("configuration")["configuration"], consumed)
+                    self.assertEqual(peer.call("close")["kind"], "closed")
+                    self.assertEqual(peer.child.wait(timeout=5), 0)
+                    # Then path spelling changes neither identity nor initial physics.
+                    observed = dict(configuration=consumed, samples=samples)
+                    if equivalent:
+                        self.assertEqual(observed, equivalent[0])
+                    equivalent.append(observed)
+        self.assertEqual(len(equivalent), 8)
+
+    def test_failure_when_long_registered_config_is_changed_or_removed(self) -> None:
+        # Given a long trusted registration, including non-ASCII filenames.
+        for name in ("changed", "removed"):
+            with self.subTest(probe=name):
+                directory = self.directory / name
+                while len(str(directory / "配置-🚗.json")) < 320:
+                    directory /= "approved configuration segment"
+                directory.mkdir(parents=True)
+                path = directory / "配置-🚗.json"
+                path.write_bytes((ROOT / "tests/data/dynamic-d1.json").read_bytes())
+                with Peer(self.directory / (name + "-peer"), (path,)) as peer:
+                    self.assertEqual(peer.hello["kind"], "hello")
+                    # When approved bytes change or disappear after registration.
+                    if name == "changed":
+                        path.write_bytes(path.read_bytes() + b" ")
+                    else:
+                        path.unlink()
+                    error = peer.call("prepare", model="dynamic", units="SI", configId="config-0")
+                    # Then no configuration or initial journal is accepted.
+                    self.assertEqual(error["code"], "HashMismatch" if name == "changed" else "InvalidInput")
+                    self.assertEqual(error["generation"], 0)
+                    self.assertEqual(error["pendingSamples"], 0)
+                    self.assertEqual(peer.child.wait(timeout=5), 2)
 
     def test_failure_when_sequences_or_limits_are_invalid(self) -> None:
         for name, operation, fields in (

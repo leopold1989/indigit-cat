@@ -1,4 +1,5 @@
 #include "strict_json.hpp"
+#include "vehicle/common/io.hpp"
 #include "vehicle/workbench_session.hpp"
 #include <algorithm>
 #include <chrono>
@@ -7,6 +8,13 @@
 #include <map>
 #include <string_view>
 #include <type_traits>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+#endif
 
 // allow: SIZE_OK — assignment owns this single std-only protocol entry point;
 // native physics, lifecycle, JSON parsing and hashing remain in existing libraries.
@@ -34,6 +42,44 @@ struct ProtocolError : std::runtime_error {
 };
 [[noreturn]] void fail(const std::string& code, const std::string& reason) {
     throw ProtocolError(code, reason);
+}
+#ifdef _WIN32
+std::vector<std::string> windowsArguments() {
+    // Read the original Unicode command line: narrow CRT argv is code-page
+    // encoded and MinGW wildcard expansion also consumes the '?' in \\?\ paths.
+    int count = 0;
+    std::unique_ptr<wchar_t*, decltype(&LocalFree)> wide(CommandLineToArgvW(GetCommandLineW(), &count), LocalFree);
+    if (!wide)
+        fail("InvalidLaunch", "cannot parse Windows command line");
+    std::vector<std::string> arguments;
+    for (int i = 0; i < count; ++i) {
+        const auto size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide.get()[i], -1, nullptr, 0, nullptr, nullptr);
+        if (!size)
+            fail("InvalidLaunch", "launch argument is not valid Unicode");
+        std::string text(size, '\0');
+        if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide.get()[i], -1, text.data(), size, nullptr, nullptr) != size)
+            fail("InvalidLaunch", "cannot encode launch argument");
+        text.pop_back();
+        arguments.push_back(std::move(text));
+    }
+    return arguments;
+}
+#endif
+std::filesystem::path trustedConfigPath(const char* argument) {
+    auto path = vehicle::common::utf8Path(argument);
+#ifdef _WIN32
+    if (path.native().starts_with(L"\\\\?\\"))
+        return path;
+    // Normalize ordinary Win32 spelling before opting into extended-length I/O.
+    // The same owned path is retained for both hashing and native config loading.
+    path = std::filesystem::absolute(path).lexically_normal().make_preferred();
+    if (path.native().size() < 260)
+        return path;
+    const auto& native = path.native();
+    return std::filesystem::path(native.starts_with(L"\\\\") ? L"\\\\?\\UNC\\" + native.substr(2) : L"\\\\?\\" + native);
+#else
+    return path;
+#endif
 }
 const char* state(WorkbenchStatus s) {
     switch (s) {
@@ -568,14 +614,25 @@ std::string readLine() {
 } // namespace
 int main(int argc, char** argv) {
     std::unique_ptr<Worker> worker;
+#ifdef _WIN32
+    std::vector<std::string> arguments;
+    std::vector<char*> argumentPointers;
+#endif
     try {
+#ifdef _WIN32
+        arguments = windowsArguments();
+        for (auto& argument : arguments)
+            argumentPointers.push_back(argument.data());
+        argc = static_cast<int>(arguments.size());
+        argv = argumentPointers.data();
+#endif
         if (argc < 3 || std::string_view(argv[1]) != "--session-id" || !identifier(argv[2]))
             fail("InvalidLaunch", "launch requires --session-id ID [--config ID PATH SHA256]");
         std::map<std::string, ConfigFile> configs;
         for (int i = 3; i < argc; i += 4) {
             if (argc - i < 4 || std::string_view(argv[i]) != "--config" || !identifier(argv[i + 1]) ||
                 !digest(argv[i + 3]) || configs.size() == 16 ||
-                !configs.emplace(argv[i + 1], ConfigFile{std::filesystem::u8path(argv[i + 2]), argv[i + 3]}).second)
+                !configs.emplace(argv[i + 1], ConfigFile{trustedConfigPath(argv[i + 2]), argv[i + 3]}).second)
                 fail("InvalidLaunch", "invalid/duplicate/excess trusted config registration");
         }
         worker = std::make_unique<Worker>(argv[2], std::move(configs));
