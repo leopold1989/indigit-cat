@@ -1,11 +1,12 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import {spawn, spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {tmpdir} from 'node:os';
 import process from 'node:process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {NativeClient, NativeError, MissingRunError, digest, object} from '../src/native-client.ts';
@@ -14,7 +15,7 @@ import {SessionStore} from '../src/session-store.ts';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const python='C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';
-const output=process.env.TASK13_EVIDENCE ?? path.join(root,'.omo/evidence/three-qt-full/exec-20261031T075655Z/task-13/client-tests');
+const output=process.env.TASK13_EVIDENCE ?? await mkdtemp(path.join(tmpdir(),'native-client-test-'));
 const env={...process.env,PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1',
   WORKBENCH_RUNTIME_SITE:process.env.WORKBENCH_RUNTIME_SITE ?? 'D:/数字汽车/experiments/mcp-lab-runtime/.venv/Lib/site-packages',
   VEHICLE_WORKER_BINARY:process.env.VEHICLE_WORKER_BINARY ?? path.join(root,'.omo/build/task-11/native/vehicle_workbench_worker.exe')};
