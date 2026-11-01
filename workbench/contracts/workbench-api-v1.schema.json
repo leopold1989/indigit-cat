@@ -31,6 +31,9 @@
       "$ref": "#/$defs/ack"
     },
     {
+      "$ref": "#/$defs/resetAck"
+    },
+    {
       "$ref": "#/$defs/artifact"
     },
     {
@@ -933,6 +936,27 @@
         "expectedGeneration",
         "expectedAcceptedStep"
       ],
+      "additionalProperties": false
+    },
+    "resetAck": {
+      "type": "object",
+      "properties": {
+        "apiVersion": { "const": "workbench-api-v1" },
+        "kind": { "const": "resetAck" },
+        "runId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$", "minLength": 1, "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "pattern": "^[!-~]{1,128}$", "maxLength": 128 },
+        "commandSequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "parentGeneration": { "type": "integer", "minimum": 0, "maximum": 2147483646 },
+        "parentAcceptedStep": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "parentJournalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+        "generation": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "acceptedStep": { "const": 0 },
+        "committedStep": { "const": 0 },
+        "journalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+        "durable": { "const": true },
+        "nativeAcknowledged": { "const": true }
+      },
+      "required": ["apiVersion", "kind", "runId", "idempotencyKey", "commandSequence", "parentGeneration", "parentAcceptedStep", "parentJournalSha256", "generation", "acceptedStep", "committedStep", "journalSha256", "durable", "nativeAcknowledged"],
       "additionalProperties": false
     },
     "continue": {

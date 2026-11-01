@@ -19,11 +19,16 @@ import time
 from typing import Final, Literal, assert_never
 from uuid import uuid4
 
+import win32api
+import win32con
+import win32event
+import win32file
 import win32job
 
 from tools.mcp_lab.errors import LabError
 from tools.mcp_lab.native_process import stored_bytes
 from tools.mcp_lab.native_rpc import NativeRpc
+from tools.mcp_lab.guard_wire import strict as native_json
 from tools.mcp_lab.windows_security import ServiceMutex, protect_directory
 from .contracts import ContractError, Document, Kind, Record, SCHEMA, encoded, digest, parse, strict_json
 from .records import Records, expected_last
@@ -165,7 +170,12 @@ class Registry:
 
 
 class Worker(NativeRpc):
-    """Reuse lab atomic Job assignment, process identity and bounded cleanup."""
+    """Lab Job ownership/cleanup with workload-bounded native journal streaming.
+
+    MCP's lifetime 4MiB/256KiB exchange limits do not describe a finite simulation.
+    Keep its 1MiB frame/stderr bounds, stream originals to disk, and charge the
+    frozen package budget instead. No transcript or writer list grows per step.
+    """
 
     def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None):
         self.session_id = uuid4().hex
@@ -173,6 +183,7 @@ class Worker(NativeRpc):
         self.limit_applied = False
         self.sequence = self.generation = self.step = 0
         self.closed = False
+        self.peak_pending = 0
         self.run_deadline = time.monotonic() + resources['solverWallS']
         runtime_path = ';'.join(dict.fromkeys(str(Path(entry['path']).parent) for entry in registry.runtime_dlls))
         environment = dict(os.environ, PYTHONNOUSERSITE='1')
@@ -202,10 +213,60 @@ class Worker(NativeRpc):
     def drain(self, handle):
         data = super().drain(handle)
         if data:
+            if stored_bytes(self.directory.parent) + len(data) > self.resources['packageBytes']:
+                raise LabError('resource_exhausted', 'Owned job storage budget exceeded by native journal')
             name = 'stdout.ndjson' if handle == self.stdout else 'stderr.bin'
             with (self.directory / name).open('ab') as stream:
                 stream.write(data)
         return data
+
+    def send(self, message: Record) -> None:
+        """Write one bounded native command; retain only the live writer handle."""
+        self.check()
+        raw = encoded(message)
+        if len(raw) > 65536 or self.sent_bytes + self.read_bytes + len(raw) > self.resources['packageBytes']:
+            raise LabError('resource_exhausted', 'Native command or frozen transport byte budget exceeded')
+        self.sent_bytes += len(raw)
+        failures: list[str] = []
+        def write() -> None:
+            try:
+                if win32file.WriteFile(self.stdin, raw)[1] != len(raw):
+                    failures.append('short-write')
+            except win32api.error:
+                failures.append('pipe-write-failed')
+        writer = threading.Thread(target=write, name='workbench-native-write')
+        self.writers = [writer]
+        writer.start()
+        writer.join(min(2, max(0, self.deadline - time.monotonic())))
+        if writer.is_alive() or failures:
+            raise LabError('recording_failed', 'Native bounded pipe write failed')
+        self.records = [{'direction': 'sent', 'seq': self.sequence, 'op': message['op']}]
+
+    def message(self) -> Record:
+        """Read a bounded frame while charging cumulative bytes to frozen storage."""
+        while True:
+            self.check()
+            self.errors.extend(self.drain(self.stderr))
+            if len(self.errors) > 1048576:
+                raise LabError('resource_exhausted', 'Native stderr exceeds 1 MiB')
+            if b'\n' in self.pending:
+                line, _, remainder = self.pending.partition(b'\n')
+                self.pending = bytearray(remainder)
+                response = native_json(bytes(line))
+                self.records.append({'direction': 'received', 'seq': response.get('seq'),
+                    'kind': response.get('kind'), 'bytes': len(line)})
+                return response
+            chunk = self.drain(self.stdout)
+            self.read_bytes += len(chunk)
+            self.pending.extend(chunk)
+            self.peak_pending = max(self.peak_pending, len(self.pending))
+            if (len(self.pending) > 1048576 or
+                    self.read_bytes + self.sent_bytes + len(self.errors) > self.resources['packageBytes']):
+                raise LabError('resource_exhausted', 'Native frame or frozen transport byte budget exceeded')
+            if not chunk:
+                if win32event.WaitForSingleObject(self.process, 0) == win32con.WAIT_OBJECT_0:
+                    raise LabError('host_incompatible', 'Native worker exited before response')
+                time.sleep(.01)
 
     def receive(self) -> Record:
         self.deadline = min(self.run_deadline, time.monotonic() + 2)
@@ -223,6 +284,11 @@ class Worker(NativeRpc):
     def __exit__(self, kind, error, traceback) -> None:
         if not self.closed:
             self.closed = True
+            self.receipt['transport'] = {'readBytes': self.read_bytes, 'sentBytes': self.sent_bytes,
+                'peakPendingBytes': self.peak_pending, 'stderrBytes': len(self.errors),
+                'frameLimitBytes': 1048576, 'byteBudget': self.resources['packageBytes'],
+                'originals': ['stdin.ndjson', 'stdout.ndjson', 'stderr.bin'],
+                'rpcJson': 'bounded last-exchange summary; original bytes are streamed journals'}
             super().__exit__(kind, error, traceback)
 
     def call(self, operation: str, fields: Record | None = None) -> Record:
@@ -355,7 +421,7 @@ class Application:
             'coordinates': request['coordinates'], 'durable': row['committed'] == response['acceptedStep']}
         return parse(encoded(value)).data()
 
-    def _batch(self, job: Record, response: Record, reason: str) -> None:
+    def _batch(self, job: Record, response: Record, reason: str, *, publish: bool = True) -> None:
         worker = self.worker
         payload = response['samplesJson'].encode('utf-8')
         if digest(payload) != response['payloadSha256']:
@@ -371,6 +437,7 @@ class Application:
         native_ack = worker.call('ack', {'batchSequence': response['batchSequence'],
             'payloadSha256': digest(payload), 'durable': True})
         if (native_ack['kind'] != 'ack' or native_ack.get('acknowledgedBatch') != response['batchSequence']
+                or native_ack['generation'] != batch['generation']
                 or native_ack['pendingSamples'] != 0 or native_ack['acceptedStep'] != batch['acceptedStep']):
             raise ContractError('RecordingFailed', '', 'Positive native ACK does not match disk transaction')
         records.confirm_ack(ack.canonical)
@@ -380,7 +447,8 @@ class Application:
                 'nativePayloadSha256': digest(payload), 'batchSha256': digest(parse(encoded(batch)).canonical)}))
         job['status'] = self._status(job, response, json.loads(payload)[-1])
         job['state'] = response['status']
-        self._save(job)
+        if publish:
+            self._save(job)
 
     def _launch(self, job: Record) -> None:
         self.registry.check_binary()
@@ -457,19 +525,60 @@ class Application:
 
     def _finish_replay(self, job: Record, source: Record) -> None:
         with self.store.connect() as db:
-            def samples(run_id: str) -> list[Record]:
-                rows = db.execute('SELECT payload FROM batches WHERE run=? ORDER BY first', (run_id,)).fetchall()
+            def samples(run: Record) -> list[Record]:
+                rows = db.execute('SELECT payload FROM batches WHERE run=? AND generation=? ORDER BY first',
+                    (run['runId'], run['status']['generation'])).fetchall()
                 return [sample for row in rows for sample in json.loads(row[0])]
-            original, replayed = samples(source['runId']), samples(job['runId'])
+            original, replayed = samples(source), samples(job)
         # Exact deterministic native serialization is a stronger software oracle
         # here than rounding endpoints to manufacture a numerical pass.
         def physical(samples: list[Record]) -> list[Record]:
-            return [{key: value for key, value in sample.items() if key != 'status'} for sample in samples]
+            return [{key: value for key, value in sample.items() if key not in ('status', 'generation')} for sample in samples]
         same = physical(original) == physical(replayed)
         job['replay'] = {'result': 'pass' if same else 'fail', 'sampleCount': len(replayed),
             'maxNormalizedDifference': 0 if same else None, 'scientificStatus': 'unvalidated',
-            'comparison': 'exact native sample fields excluding lifecycle status'}
+            'comparison': 'exact native sample fields excluding lifecycle status and generation metadata'}
         self._finish(job, 'completed' if source['state'] == 'completed' else 'cancelled')
+
+    def _reset(self, job: Record, value: Record) -> Record:
+        """Publish replacement only after its initial batch is committed and ACKed.
+
+        The old public observation/artifact list survives all prepublication
+        failures. A pending new-generation row remains available for explicit
+        reconciliation; it never authorizes restart or automatic continuation.
+        """
+        status = job['status']
+        generation = status['generation'] + 1
+        if generation > 2147483647:
+            raise ContractError('ResourceExceeded', '/expectedGeneration', 'Recording generation exhausted')
+        with self.store.connect() as db:
+            parent = self.store.run(db, (job['runId'], status['generation']))
+            if parent['pending'] is not None or parent['committed'] != parent['confirmed'] or parent['confirmed'] != status['acceptedStep']:
+                raise ContractError('RecordingFailed', '', 'Reset requires a fully confirmed parent prefix')
+        self.store.create(job['runId'], generation, self._input(job['runId']))
+        response = self.worker.call('reset')
+        if response['generation'] != generation or response['acceptedStep'] != 0 or response['kind'] != 'batch':
+            raise ContractError('RecordingFailed', '', 'Native reset did not return the next generation initial batch')
+        replacement = json.loads(encoded(job))
+        replacement['status']['lastCommandSequence'] = value['commandSequence']
+        self._batch(replacement, response, 'singleStep', publish=False)
+        with self.store.connect() as db:
+            current = self.store.run(db, (job['runId'], generation))
+        replacement['reset'] = parse(encoded({'apiVersion': API, 'kind': 'resetAck', 'runId': job['runId'],
+            'idempotencyKey': value['idempotencyKey'], 'commandSequence': value['commandSequence'],
+            'parentGeneration': status['generation'], 'parentAcceptedStep': status['acceptedStep'],
+            'parentJournalSha256': parent['journal'], 'generation': generation,
+            'acceptedStep': 0, 'committedStep': 0, 'journalSha256': current['journal'],
+            'durable': True, 'nativeAcknowledged': True})).data()
+        # Public status and retry result form one durable publication. A lost
+        # HTTP reply can be retried without executing another native reset.
+        with self.store.connect(transaction=True) as db:
+            db.execute('UPDATE application_jobs SET state=?,observation=? WHERE id=?',
+                (replacement['state'], encoded(replacement), replacement['runId']))
+            db.execute('INSERT INTO application_requests VALUES(?,?,?,?)',
+                ('command:' + job['runId'], value['idempotencyKey'], digest(encoded(value)), encoded(replacement)))
+        self.automatic = False
+        return replacement
 
     def _command(self, raw: bytes, run_id: str) -> Record:
         document = parse(raw)
@@ -487,14 +596,25 @@ class Application:
         else:
             if run_id != self.active or status is None:
                 raise ContractError('InvalidTransition', '/runId', 'Run does not own the single native slot')
-            for key, expected in [('expectedGeneration', 'generation'), ('expectedAcceptedStep', 'acceptedStep')]:
-                if value[key] != status[expected]:
-                    raise ContractError('StaleGeneration' if key == 'expectedGeneration' else 'StaleStep', '/' + key, 'Boundary changed')
+            command = Command(value['command'])
+            if value['expectedGeneration'] != status['generation']:
+                raise ContractError('StaleGeneration', '/expectedGeneration', 'Generation changed')
+            # Pause/cancel are actor-serialized lifecycle intents only while the
+            # automatic clock owns step drift. Manual/step/reset/advance remain
+            # exact, and future snapshots are never accepted.
+            drifting = self.automatic and job['state'] == 'running' and command in (Command.PAUSE, Command.CANCEL)
+            expected_step = value['expectedAcceptedStep']
+            if expected_step != status['acceptedStep'] and not (drifting and expected_step < status['acceptedStep']):
+                raise ContractError('StaleStep', '/expectedAcceptedStep', 'Accepted boundary changed')
             if value['commandSequence'] <= status['lastCommandSequence']:
                 raise ContractError('StaleSequence', '/commandSequence', 'Sequence must increase')
+            allowed = {Command.START: {'ready'}, Command.RESUME: {'paused'},
+                Command.PAUSE: {'running'}, Command.STEP: {'ready', 'paused'},
+                Command.ADVANCE: {'ready', 'paused', 'running'}, Command.RESET: {'ready', 'paused'},
+                Command.CANCEL: {'ready', 'paused', 'running'}}
+            if job['state'] not in allowed[command]:
+                raise ContractError('InvalidTransition', '/command', 'Command is unavailable at this lifecycle boundary')
             status['lastCommandSequence'] = value['commandSequence']
-            self._save(job)
-            command = Command(value['command'])
             match command:
                 case Command.PAUSE:
                     response = self.worker.call('pause')
@@ -512,7 +632,7 @@ class Application:
                 case Command.CANCEL:
                     self._finish(job, 'cancelled')
                 case Command.RESET:
-                    raise ContractError('UnsupportedCombination', '/command', 'Use a new frozen run; no implicit generation replacement')
+                    return self._reset(job, value)
                 case unreachable:
                     assert_never(unreachable)
         self._remember('command:' + run_id, value, job)

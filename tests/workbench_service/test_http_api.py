@@ -19,6 +19,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, UTC
 import unittest
 from uuid import uuid4
 
@@ -31,6 +32,7 @@ import win32con
 import win32process
 
 from tools.workbench_service.contracts import Record, digest, encoded, parse
+from tools.mcp_lab.process_identity import process_identity
 from tests.workbench_service.test_contracts import RUN
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,11 +60,11 @@ def make_registry(directory: Path, *, duration: float = .03, wall: int = 30, que
 
 
 class Process:
-    def __init__(self, directory: Path, registry: Path, store: Path):
+    def __init__(self, directory: Path, registry: Path, store: Path, *, launcher: str = 'tools.workbench_service'):
         self.directory, self.store = directory, store
         self.stderr = (directory / 'service.stderr.txt').open('wb')
         self.stdout = (directory / 'service.stdout.txt').open('wb')
-        self.argv = [str(PYTHON), '-X', 'utf8', '-B', '-m', 'tools.workbench_service',
+        self.argv = [str(PYTHON), '-X', 'utf8', '-B', '-m', launcher,
             '--registry', str(registry), '--store', str(store)]
         self.child = subprocess.Popen(self.argv, cwd=ROOT, env=dict(os.environ, PYTHONNOUSERSITE='1'),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr)
@@ -83,7 +85,8 @@ class Process:
         self.ready = json.loads(ready[0])
         self.credentials = json.loads(Path(self.ready['sessionFile']).read_bytes())
         self.port = int(self.credentials['url'].rsplit(':', 1)[1])
-        (directory / 'service-command.json').write_bytes(encoded({'argv': self.argv, 'cwd': str(ROOT), 'pid': self.child.pid}))
+        self.identity = process_identity(self.child.pid, int(self.child._handle))
+        (directory / 'service-command.json').write_bytes(encoded({'argv': self.argv, 'cwd': str(ROOT), **self.identity}))
 
     def close(self) -> Record:
         if self.child.poll() is None:
@@ -95,7 +98,7 @@ class Process:
         self.stderr.close()
         with socket.socket() as probe:
             port_closed = probe.connect_ex(('127.0.0.1', self.port)) != 0
-        receipt = {'pid': self.child.pid, 'exitCode': self.child.returncode,
+        receipt = {**self.identity, 'exitCode': self.child.returncode, 'rootExitConfirmed': self.child.returncode is not None,
             'port': self.port, 'portClosed': port_closed,
             'tokenRemoved': not Path(self.ready['sessionFile']).exists()}
         # Real Windows rename exercises the DB cleanup path after service exit.
@@ -155,14 +158,18 @@ class HttpTests(unittest.TestCase):
             'Origin': self.service.credentials['url'], 'Content-Type': 'application/json', **(headers or {})}
         outgoing = {key: value for key, value in outgoing.items() if value is not None}
         self.http_counter += 1
+        started = datetime.now(UTC).isoformat()
+        clock = time.monotonic()
         stem = self.directory / f'http-{self.http_counter:03d}'
         Path(str(stem) + '.request.json').write_bytes(encoded({'method': method, 'path': path,
-            'headers': outgoing, 'body': raw.decode('utf-8') if raw else None}))
+            'startedUtc': started, 'headers': outgoing, 'body': raw.decode('utf-8') if raw else None}))
         with closing(http.client.HTTPConnection('127.0.0.1', self.service.port, timeout=20)) as client:
             client.request(method, path, raw, outgoing)
             response = client.getresponse()
             body = response.read()
             Path(str(stem) + '.response.json').write_bytes(encoded({'status': response.status,
+                'statusLine': f'HTTP/{response.version // 10}.{response.version % 10} {response.status} {response.reason}',
+                'elapsedMs': (time.monotonic() - clock) * 1000,
                 'headers': dict(response.getheaders()), 'body': body.decode('utf-8')}))
         self.check(response.status, expected, method + ' ' + path)
         result = json.loads(body)

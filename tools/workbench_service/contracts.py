@@ -29,6 +29,7 @@ class Kind(StrEnum):
     STATUS = 'status'
     BATCH = 'batch'
     ACK = 'ack'
+    RESET_ACK = 'resetAck'
     ARTIFACT = 'artifact'
     VALIDATE = 'validate'
     REPLAY = 'replay'
@@ -272,6 +273,9 @@ def parse(raw: bytes, *, approved_cfd_profiles: tuple[ProfileApproval, ...] = ()
         case Kind.CONTINUE:
             if value['generation'] != value['parentGeneration'] + 1:
                 raise ContractError('StaleGeneration', '/generation', 'Explicit continuation requires the next generation')
+        case Kind.RESET_ACK:
+            if value['generation'] != value['parentGeneration'] + 1:
+                raise ContractError('StaleGeneration', '/generation', 'Reset acknowledgment requires the next generation')
         case Kind.ARTIFACT:
             _identity(value['identity'])
             safe_relative(value['relativeName'], '/relativeName')
