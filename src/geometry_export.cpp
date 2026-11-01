@@ -1,14 +1,171 @@
 #include "vehicle/neutral_body.hpp"
+#include "vehicle/studio_geometry.hpp"
+#include "vehicle/studio_assembly.hpp"
+#include "vehicle/common/sha256.hpp"
+#include <bit>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+
+namespace {
+namespace s = vehicle::studio;
+namespace fs = std::filesystem;
+constexpr std::array<const char*, 8> patchNames{"paint", "glass", "hood", "side", "end", "floor", "wheelwell", "tyre"};
+void writeBytes(const fs::path& path, const std::string& bytes) {
+    std::ofstream out;
+    out.exceptions(std::ios::failbit | std::ios::badbit);
+    out.open(path, std::ios::binary);
+    out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    out.close();
+}
+std::string readBytes(const fs::path& path) {
+    const auto length = fs::file_size(path);
+    if (length > 64 * 1024 * 1024)
+        throw std::invalid_argument("studio buffer exceeds 64MiB input limit");
+    std::string bytes(length, '\0');
+    std::ifstream in;
+    in.exceptions(std::ios::failbit | std::ios::badbit);
+    in.open(path, std::ios::binary);
+    in.read(bytes.data(), static_cast<std::streamsize>(length));
+    return bytes;
+}
+std::uint64_t littleEndian(const std::string& bytes, std::size_t offset, int width) {
+    std::uint64_t value = 0;
+    for (int i = 0; i < width; ++i)
+        value |= std::uint64_t(static_cast<unsigned char>(bytes.at(offset + i))) << (8 * i);
+    return value;
+}
+void auditBuffers(const fs::path& directory) {
+    const auto vertices = readBytes(directory / "vertices.f64le"), triangles = readBytes(directory / "triangles.u32le");
+    const auto count = [&](const std::string& bytes, std::size_t stride) {
+        if (bytes.size() < 8)
+            throw std::invalid_argument("truncated studio buffer count");
+        const auto n = littleEndian(bytes, 0, 8);
+        if (n > (bytes.size() - 8) / stride || bytes.size() != 8 + n * stride)
+            throw std::invalid_argument("studio buffer count/byteLength mismatch");
+        return n;
+    };
+    auto g = s::makeStudioGeometry(); // Component transforms remain the native canonical assembly.
+    g.vertices.clear();
+    g.faces.clear();
+    for (std::size_t i = 0, n = count(vertices, 24); i < n; ++i) {
+        const auto value = [&](int k) { return std::bit_cast<double>(littleEndian(vertices, 8 + 24 * i + 8 * k, 8)); };
+        g.vertices.push_back({value(0), value(1), value(2)});
+    }
+    for (std::size_t i = 0, n = count(triangles, 20); i < n; ++i) {
+        const auto value = [&](int k) { return static_cast<std::uint32_t>(littleEndian(triangles, 8 + 20 * i + 4 * k, 4)); };
+        g.faces.push_back({{value(0), value(1), value(2)}, value(3), static_cast<s::BodyPatch>(value(4))});
+    }
+    std::cout << "{\"scope\":\"actual supplied buffers; native canonical component transforms\",\"verticesSha256\":\""
+              << vehicle::common::sha256(vertices) << "\",\"trianglesSha256\":\"" << vehicle::common::sha256(triangles)
+              << "\",\"audit\":" << s::studioGeometryAuditJson(s::auditStudioGeometry(g)) << "}\n";
+}
+s::StudioAssembly engineeringAssembly(double hoodDegrees = 0) {
+    s::AssemblyRequest request;
+    request.kind = s::AssemblyKind::Engineering;
+    request.hoodDegrees = hoodDegrees;
+    const auto assembly = s::makeStudioAssembly(request);
+    s::requireEngineeringAssembly(assembly);
+    return assembly;
+}
+void exportStudio(int argc, char** argv) {
+    if (argc < 3 || (argc - 3) % 2)
+        throw std::invalid_argument("usage: --studio-export NEW_DIRECTORY [--appearance PROFILE] [--hood-degrees 0]");
+    std::string appearance = "studio-default";
+    double hood = 0;
+    for (int i = 3; i < argc; i += 2) {
+        const std::string option = argv[i];
+        if (option == "--appearance")
+            appearance = argv[i + 1];
+        else if (option == "--hood-degrees") {
+            std::size_t consumed = 0;
+            hood = std::stod(argv[i + 1], &consumed);
+            if (consumed != std::string(argv[i + 1]).size())
+                throw std::invalid_argument("invalid hood angle");
+        } else
+            throw std::invalid_argument("unknown studio export option");
+    }
+    const auto assembly = engineeringAssembly(hood);
+    const auto& g = s::studioGeometry();
+    const auto payloads = s::studioGeometryPayloads(g, appearance);
+    const fs::path directory = argv[2];
+    if (!fs::create_directory(directory))
+        throw std::invalid_argument("studio output already exists");
+    for (const auto& [name, bytes] : payloads)
+        writeBytes(directory / name, bytes);
+    writeBytes(directory / "manifest.json", s::studioGeometryManifest(g, appearance));
+    writeBytes(directory / "geometry.float64.json", s::studioGeometryCoordinates(g));
+    writeBytes(directory / "assembly-manifest.json", s::studioAssemblyManifest(assembly));
+    writeBytes(directory / "audit.json", s::studioGeometryAuditJson(s::auditStudioGeometry(g)));
+    std::ofstream obj(directory / "surface.obj", std::ios::binary), stl(directory / "surface-candidate.stl", std::ios::binary);
+    obj.exceptions(std::ios::failbit | std::ios::badbit);
+    stl.exceptions(std::ios::failbit | std::ios::badbit);
+    obj.imbue(std::locale::classic());
+    stl.imbue(std::locale::classic());
+    obj << std::setprecision(17) << "# native canonical studio surface; assumed; SI m; body X-forward Y-left Z-up\n";
+    stl << std::setprecision(17) << "solid studio_surface_not_volume_mesh\n";
+    std::vector<std::uint32_t> owner(g.vertices.size());
+    for (const auto& f : g.faces)
+        for (auto i : f.vertex)
+            owner[i] = f.component;
+    for (std::size_t i = 0; i < g.vertices.size(); ++i) {
+        const auto p = g.vertices[i] + g.components[owner[i]].translation;
+        obj << "v " << p.x << ' ' << p.y << ' ' << p.z << '\n';
+    }
+    std::array<std::size_t, 8> patchCounts{};
+    std::string previous;
+    for (const auto& f : g.faces) {
+        const auto patch = static_cast<std::size_t>(f.patch);
+        const auto group = g.components.at(f.component).name + "_" + patchNames.at(patch);
+        ++patchCounts.at(patch);
+        if (group != previous) {
+            obj << "g " << group << '\n';
+            previous = group;
+        }
+        obj << "f " << f.vertex[0] + 1 << ' ' << f.vertex[1] + 1 << ' ' << f.vertex[2] + 1 << '\n';
+        const auto a = s::studioWorldVertex(g, f, f.vertex[0]), b = s::studioWorldVertex(g, f, f.vertex[1]), c = s::studioWorldVertex(g, f, f.vertex[2]);
+        const auto cross = s::cross(b - a, c - a);
+        const auto n = cross * (1 / std::sqrt(s::dot(cross, cross)));
+        stl << " facet normal " << n.x << ' ' << n.y << ' ' << n.z << "\n  outer loop\n";
+        for (auto p : {a, b, c})
+            stl << "   vertex " << p.x << ' ' << p.y << ' ' << p.z << '\n';
+        stl << "  endloop\n endfacet\n";
+    }
+    stl << "endsolid studio_surface_not_volume_mesh\n";
+    obj.close();
+    stl.close();
+    std::ostringstream patches;
+    patches << "{\"schema\":\"studio-patches-1\",\"faceMapping\":\"triangles.u32le [a,b,c,component,patch]\",\"patches\":[";
+    for (std::size_t i = 0; i < patchNames.size(); ++i)
+        patches << (i ? "," : "") << "{\"id\":" << i << ",\"name\":\"" << patchNames[i] << "\",\"faces\":" << patchCounts[i] << '}';
+    patches << "],\"volumeMesh\":false}";
+    writeBytes(directory / "patch-manifest.json", patches.str());
+    std::cout << s::studioGeometryManifest(g, appearance) << '\n';
+}
+} // namespace
 
 // Inspection export only. Deliberately no CFD/force/Qt dependency.
 int main(int argc, char** argv) {
     namespace d = vehicle::display;
     try {
+        if (argc >= 2 && std::string(argv[1]) == "--studio-export") {
+            exportStudio(argc, argv);
+            return 0;
+        }
+        if (argc == 3 && std::string(argv[1]) == "--studio-audit") {
+            auditBuffers(fs::path(argv[2]));
+            return 0;
+        }
+        if (argc == 2 && std::string(argv[1]) == "--studio-identity") {
+            std::cout << "{\"sourceFingerprint\":\"" << VEHICLE_GEOMETRY_SOURCE_FINGERPRINT
+                      << "\",\"geometry\":" << s::studioGeometryManifest(s::studioGeometry())
+                      << ",\"assembly\":" << s::studioAssemblyManifest(engineeringAssembly()) << "}\n";
+            return 0;
+        }
         if (argc == 2 && std::string(argv[1]) == "--identity") {
             double radius = 0;
             for (const auto& row : d::wheelProfile)

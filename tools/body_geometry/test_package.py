@@ -13,10 +13,12 @@ from tools.body_geometry import package as p
 class SurfaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (p.ROOT / 'build/body-refinement-req042').mkdir(parents=True, exist_ok=True)
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.scratch = Path(cls.temporary.name)
 
     def test_stale_executable_refused_before_output_creation(self):
-        with tempfile.TemporaryDirectory(dir=p.ROOT/'build/body-refinement-req042') as directory:
+        with tempfile.TemporaryDirectory(dir=self.scratch) as directory:
             root = Path(directory)
             executable = root/'fixture.exe'
             executable.write_bytes(b'fixture; never executed')
@@ -42,7 +44,7 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(p.inspect(vertices, faces + [('body', (0, 0, 1))])['degenerateTriangles'], 1)
 
     def test_obj_bad_scale_and_indices(self):
-        with tempfile.TemporaryDirectory(dir=p.ROOT/'build/body-refinement-req042') as directory:
+        with tempfile.TemporaryDirectory(dir=self.scratch) as directory:
             file = Path(directory)/'bad.obj'
             for text in ('g a\nv nan 0 0\n', 'g a\nv 0 0 0\nf 1 2 3\n', ''):
                 file.write_text(text)
@@ -50,7 +52,7 @@ class SurfaceTests(unittest.TestCase):
                     p.read_obj(file)
 
     def test_binding_rejects_legacy_wrong_id_stale_and_tamper(self):
-        with tempfile.TemporaryDirectory(dir=p.ROOT/'build/body-refinement-req042') as directory:
+        with tempfile.TemporaryDirectory(dir=self.scratch) as directory:
             root = Path(directory)
             config = {'sourceHashes': {name: p.sha(p.ROOT/name) for name in p.SOURCES}}
             p.write_json(root/'configuration.json', config)

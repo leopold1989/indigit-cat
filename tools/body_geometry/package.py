@@ -1,4 +1,5 @@
 """REQ-042: inspect the exact shared display master, never certify CFD."""
+# noqa: SIZE_OK - task19 lease restricts production edits to this existing packaging entrypoint and quality.py.
 from __future__ import annotations
 
 import argparse
@@ -17,6 +18,53 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ('include/vehicle/display_geometry.hpp', 'include/vehicle/neutral_body.hpp',
            'src/geometry_export.cpp', 'tools/body_geometry/package.py')
 WELD_M = 1e-9  # Topology diagnostic resolution only, not a geometry modification.
+
+
+def export_studio(executable: Path, output: Path, appearance: str = 'studio-default'):
+    """Package the existing native engineering master without geometry reconstruction."""
+    from .quality import QualityError, QualityInput, inspect_studio, source_hashes, verify_native_identity
+
+    executable = executable.resolve(strict=True)
+    identity_bytes, identity = verify_native_identity(executable)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    process = subprocess.run([str(executable), '--studio-export', str(output.resolve()), '--appearance', appearance],
+                             capture_output=True, timeout=180)
+    if process.returncode:
+        raise QualityError('studio export', f'native exit {process.returncode}: {process.stderr.decode(errors="replace")}')
+    (output/'native-identity.json').write_bytes(identity_bytes)
+    (output/'export.stdout').write_bytes(process.stdout)
+    (output/'export.stderr').write_bytes(process.stderr)
+    configuration = {'schema': 'studio-export-configuration-1', 'positionUnit': 'm',
+        'frame': 'body_x_forward_y_left_z_up', 'provenance': 'assumed', 'sourceHashes': source_hashes(),
+        'engineeringState': 'studio-closed-hood-assembled-v1', 'hoodDegrees': 0, 'engineMode': 0,
+        'crankRadians': identity['assembly']['crankRadians'], 'wheelSteer_rad': 0, 'suspensionTravel_m': 0,
+        'wheelPhase_rad': 0, 'O_m': [0, 0, 0], 'S_m': None, 'G_m': None, 'Q_m': None, 'Q_source': None,
+        'referenceArea_m2': None, 'referenceLength_m': None, 'rho_kg_m3': None, 'nu_m2_s': None,
+        'groundMotion': None, 'wheelAngularVelocity_rad_s': None,
+        'methods': {'surface': 'native studioGeometryPayloads indexed Float64/UInt32; no weld or shape changes',
+                    'assembly': 'native studioAssemblyManifest; engineering kind, assembled, closed hood, phase 0',
+                    'Aref': 'missing; no projected-area or manufacturer inference',
+                    'Lref': 'missing; native 8m diagnostic scale is not CFD normalization',
+                    'Q': 'missing; no guessed moment reference', 'fluid': 'missing',
+                    'ground': 'nominal static tyre pose touches z=0; solver boundary motion missing',
+                    'wheels': 'native fixed neutral centres and zero pose phase; solver rotation condition missing'},
+        'surfaceNotVolumeMesh': True, 'scientificValidation': 'blocked', 'solverReady': False, 'mapEligible': False}
+    write_json(output/'configuration.json', configuration)
+    report = inspect_studio(QualityInput(output, executable))
+    write_json(output/'quality.json', report)
+    if report['status'] == 'FAIL':
+        raise QualityError('quality.json', 'canonical studio package failed quality checks; inspect retained report')
+    native_manifest = json.loads((output/'manifest.json').read_bytes())
+    manifest = {'schema': 'studio-engineering-export-1',
+        'scientificGeometryHash': native_manifest['scientificGeometryHash'], 'assemblyHash': native_manifest['assemblyHash'],
+        'appearanceHash': native_manifest['appearanceHash'], 'nativePackageHash': native_manifest['packageHash'],
+        'mechanismAssemblyHash': identity['assembly']['assemblyHash'], 'exportExecutableSha256': sha(executable),
+        'files': {p.name: {'bytes': p.stat().st_size, 'sha256': sha(p)} for p in sorted(output.iterdir()) if p.is_file()},
+        'qualityStatus': report['status'], 'solverReady': False, 'mapEligible': False, 'scientificValidation': 'blocked'}
+    canonical = json.dumps(manifest, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    manifest['exportPackageHash'] = hashlib.sha256(b'studio-engineering-export-1\0'+canonical).hexdigest()
+    write_json(output/'export-manifest.json', manifest)
+    return manifest
 
 
 def sha(path):
@@ -242,11 +290,30 @@ def main(argv=None):
     check = sub.add_parser('check-binding')
     check.add_argument('--package', type=Path, required=True)
     check.add_argument('--data', type=Path, required=True)
+    studio = sub.add_parser('export-studio', help='export native canonical engineering surface; science remains blocked')
+    studio.add_argument('--executable', type=Path, required=True)
+    studio.add_argument('--output', type=Path, required=True)
+    studio.add_argument('--appearance', default='studio-default')
+    quality = sub.add_parser('quality', help='audit actual bytes; exit 2 when admission is FAIL or UNKNOWN')
+    quality.add_argument('--executable', type=Path, required=True)
+    quality.add_argument('--package', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        result = export(args.executable, args.profile, args.output) if args.command == 'export' else check_binding(args.package, args.data)
+        match args.command:
+            case 'export':
+                result = export(args.executable, args.profile, args.output)
+            case 'export-studio':
+                result = export_studio(args.executable, args.output, args.appearance)
+            case 'quality':
+                from .quality import QualityInput, inspect_studio
+                result = inspect_studio(QualityInput(args.package, args.executable))
+            case 'check-binding':
+                result = check_binding(args.package, args.data)
+            case unreachable:
+                from typing import assert_never
+                assert_never(unreachable)
         print(json.dumps(result, ensure_ascii=True, sort_keys=True))
-        return 0
+        return 2 if args.command == 'quality' and not result['solverReady'] else 0
     except (OSError, ValueError, KeyError, ContractError, subprocess.SubprocessError) as error:
         print('body-geometry: ' + str(error), file=sys.stderr)
         return 2
