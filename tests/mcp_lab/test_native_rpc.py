@@ -1,4 +1,7 @@
 import json
+import os
+from pathlib import Path
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -15,6 +18,39 @@ ECHO = 'import sys,json\nfor line in sys.stdin:\n v=json.loads(line);print(json.
 
 
 class NativeRpcTests(unittest.TestCase):
+    def test_exiting_owned_children_cannot_crash_process_observation(self):
+        root = workspace(self)
+        script = '''
+import json, os, site, sys, time
+from pathlib import Path
+site.addsitedir(sys.argv[2])
+import win32con, win32event, win32job
+from tools.mcp_lab.native_process import observe
+from tools.mcp_lab.native_rpc import NativeRpc
+root = Path(sys.argv[1])
+with (root / 'observer-ledger.ndjson').open('w', encoding='utf8', buffering=1) as ledger:
+    for index in range(128):
+        rpc = NativeRpc([sys.executable, '-I', '-c', 'pass'], root / str(index),
+                        dict(os.environ), lambda: None, wall_s=12)
+        with rpc:
+            ledger.write(json.dumps({'created': rpc.receipt}) + '\\n')
+            deadline = time.monotonic() + 2
+            while win32job.QueryInformationJobObject(rpc.job, win32job.JobObjectBasicAccountingInformation)['ActiveProcesses']:
+                observe(rpc.job, rpc.identities)
+                assert time.monotonic() < deadline, 'owned short-lived child did not exit'
+        assert rpc.receipt['cleanupConfirmed'], rpc.receipt
+        ledger.write(json.dumps({'cleanup': rpc.receipt}) + '\\n')
+print(json.dumps({'sessions': 128, 'cleanupConfirmed': True}))
+'''
+        argv = [sys.executable, '-s', '-X', 'faulthandler', '-c', script,
+                str(root), str(Path(win32api.__file__).resolve().parents[1])]
+        with (root / 'observer.stdout').open('wb') as stdout, (root / 'observer.stderr').open('wb') as stderr:
+            result = subprocess.run(argv, env=dict(os.environ, PYTHONNOUSERSITE='1'),
+                                    stdout=stdout, stderr=stderr, timeout=90, check=False)
+        (root / 'observer.result.json').write_text(json.dumps({'argv': argv, 'exitCode': result.returncode}), encoding='utf8')
+        self.assertEqual(result.returncode, 0, (root / 'observer.stderr').read_text(encoding='utf8'))
+        self.assertEqual(json.loads((root / 'observer.stdout').read_bytes()), {'sessions': 128, 'cleanupConfirmed': True})
+
     def rpc(self, script=ECHO, wall_s=12):
         return NativeRpc([sys.executable, '-I', '-c', script], workspace(self) / 'rpc',
                          environment(), lambda: None, wall_s=wall_s)

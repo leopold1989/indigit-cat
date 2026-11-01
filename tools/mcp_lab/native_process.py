@@ -1,6 +1,8 @@
+import ctypes
 import os
 import time
 from collections.abc import Callable
+from ctypes import wintypes
 from pathlib import Path
 from stat import S_ISREG
 
@@ -32,8 +34,28 @@ def wait_empty(job, seconds: float = 5) -> bool:
     return True
 
 
+def _process_ids(job: int) -> tuple[int, ...]:
+    """Read only initialized IDs; pywin32 312 can leave NULL tuple slots on exit."""
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                                wintypes.DWORD, ctypes.c_void_p]
+    kernel.QueryInformationJobObject.restype = wintypes.BOOL
+    capacity = 64
+    for _ in range(3):
+        buffer = ctypes.create_string_buffer(8 + ctypes.sizeof(ctypes.c_size_t) * capacity)
+        counts = (wintypes.DWORD * 2).from_buffer(buffer)
+        if kernel.QueryInformationJobObject(job, win32job.JobObjectBasicProcessIdList,
+                                           buffer, ctypes.sizeof(buffer), None):
+            return tuple((ctypes.c_size_t * counts[1]).from_buffer(buffer, 8))
+        error = ctypes.get_last_error()
+        if error != 234:  # ERROR_MORE_DATA: resize the variable-length OS snapshot.
+            raise ctypes.WinError(error)
+        capacity = max(capacity * 2, counts[0])
+    raise LabError('resource_exhausted', 'owned Job process list did not settle within three buffer sizes')
+
+
 def observe(job, identities: dict) -> None:
-    for pid in win32job.QueryInformationJobObject(job, win32job.JobObjectBasicProcessIdList):
+    for pid in _process_ids(int(job)):
         if pid in identities:
             handle, identity = identities[pid]
             if identity['executable'] is None:
