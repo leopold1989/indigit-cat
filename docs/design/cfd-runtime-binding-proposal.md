@@ -135,3 +135,21 @@ S6的manifestPath沿当前verify_external_seal要求存manifest文件basename；
 本提案不选新积分器：降阶ODE、刚性轮胎/接触、多体约束、离线steady SIMPLE/RANS、回放分别处理；monotonic资源钟不是物理时间步。未来数值更改须显式/隐式稳定性、刚性/CFL、缩放线性系统条件数/残差核验，不能据本次clock算术认证。气动只在几何/姿态/Re/地面/车轮等有效域；轮胎只在获准载荷/滑移/温度/接触域；标定、惯量、轮胎参数和独立实验数据**缺失**，不补厂家数值。
 未来验收仍需：独立坐标/力矩/功解析oracle归一化≤1e-10、光滑恒力位置/速度≤0.1%、封闭系统10s能漂≤0.1%、h/h2/h4末两级≤1%、同工况三级网格关键系数末两级≤2%，非单调/统计不稳定不得pass；匹配几何/Re/边界的独立实验holdout及冻结整车≤5%门另验，标定集不能复用为验证。本轮均NOT_RUN，不修改profile/来源/质量门。
 有限DoneClaim仅为“此接口提案、冻结输入和独立设计算例已交付”；实现、可信配置、native时限/限额/取消/崩溃/持久化及科学验收均未完成。生产链实际会话metadata为gpt-6.1-sol/high（见E24 context）；fresh DeepSeek设计门待执行，不自审通过；后续两道DS门仍须标两关同族，第三审计disabled/reserved。本任务止于此文和E24证据。
+
+
+## Task20 implementation supplement (2026-11-01, separate candidate)
+
+This appendix does not revise the frozen proposal or approve a runtime. Current implementation candidate: tools/cfd/job.py, linux_job.py and task20_* helpers; bounded nonprivileged component evidence and concrete source/dependency/apply-rollback review bundle are under task-20/implementation/resume-2/implementation-continuation.
+
+Protected registration, DynamicUser HELLO/kernel identity and single fresh-root FD handover, aggregate slice readbacks, original-clock/solver ACK gates, same-writer log grants and charged held claims, continue publication and receipt/seal byte checks are implementation candidates for review. The public start guard remains exit3/solverLaunches0. No root apply or native solver was run.
+
+Production job/configuration, actual finite-image N/P/block/directory/external-object bounds, all-writer filter/FD proofs, measured clock/stop bounds and Windows publication/full flush-chain receipts remain missing. The numerical capacity example is explicitly assumed, not actual configuration. Root Task25 owns native apply/proof; root owns later serialized central QA. RuntimeEnabled/runtimeReady remain false, scientific status unvalidated and every frozen threshold remains unchanged. Independent Flash/high review is pending.
+
+
+## Task20 resume continuation (2026-11-01, resume-20261101T051725Z)
+
+Implementation candidate only; no environment authorization, runtime readiness or scientific acceptance. The existing startup helper now attaches one original LogicalWriter journal using an exact reviewed source/resource manifest and an already sampled absolute guest deadline. The root manager must match the live owned aggregate slice, PID birth, MainPID and InvocationID. Private initialize/probe/collect/rollback frames bind the same owner tuple and request hash; replay, extra deadline fields, replacement managers and log regrants refuse.
+
+The CLI entry is tools.cfd.task20_initialization initialize --request <request> --journal-root <existing journal root> --manifest <manifest> --manifest-sha256 <reviewed bytes hash> --deadline-s <original guest end>. Later phases use its inherited private stdin. JSON cannot manufacture root authority or create/reset the journal. A finite non-root maintenance probe reuses the existing HELLO/ready/single-root handover and frozen sandbox properties; it has no solver route. All root helper/query/cancel output, native diagnostic bytes and control frames consume the original shared grant. Native owner session/group identifiers are actual kernel readbacks rather than PID-derived guesses.
+
+The current review package and raw QA are under the workbench evidence directory three-qt-full/resume-20261101T051725Z/task-20; FINAL-BUNDLE.json names the current bundle. Numeric envelopes are requested values; UID, ACL, filesystem geometry, supported clock/stop bounds, full target namespace closure and flush-chain facts remain unavailable until authorized Task25 originals. Historical dependency stat metadata is retained only as historical input. Public start remains guarded. Structurally malformed outer JSON keeps the frozen parser exit2; well-shaped unauthorized/configured-start refusals remain exit3 with solverLaunches0. Independent review and central Task20 QA activation remain parent-owned and unperformed here.

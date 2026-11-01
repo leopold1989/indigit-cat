@@ -20,9 +20,10 @@ import stat
 import sys
 import threading
 import time
-from typing import BinaryIO, Final, Iterator
+from typing import BinaryIO, Callable, Final, Iterator
 import uuid
 
+from tools.cfd.task20_authority import ReaderAuthority
 from tools.cfd.contracts import (ArtifactBytes, ContractError, Json, Record, QUALITY_LAYERS, closed,
                                  digest, encoded, locked_read, parse_document,
                                  read_artifact, read_bytes, safe_relative, strict_json)
@@ -137,7 +138,7 @@ class LogicalWriter:
     """
 
     def __init__(self, root: Path, limit: int, reserve: int, run_id: str, generation: int,
-                 nonce: str, *, create: bool = True):
+                 nonce: str, *, create: bool = True, service_handles: dict[str, BinaryIO] | None = None):
         if type(limit) is not int or type(reserve) is not int or not 0 <= reserve < limit:
             raise ServiceFailure(2, 'Invalid finite logical byte partition/reserve')
         self.root = root.absolute()
@@ -146,6 +147,10 @@ class LogicalWriter:
         self.run_id = run_id
         self.generation = generation
         self.nonce = nonce
+        self.service_handles = service_handles or {}
+        allowed_service = {'service-control/active.claim', 'service-control/' + run_id + '.seal.json'}
+        if set(self.service_handles) - allowed_service:
+            raise ServiceFailure(2, 'Unregistered external service-control target')
         self.mutex = threading.Lock()
         self.seq = 0
         self.last_hash = '0' * 64
@@ -179,6 +184,16 @@ class LogicalWriter:
         This protects this operation, not the whole run from same-user mutation.
         """
         relative = path.relative_to(self.root).as_posix()
+        if relative in self.service_handles:
+            stream=self.service_handles[relative]
+            info=os.fstat(stream.fileno())
+            identity=(info.st_dev,info.st_ino)
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1
+                    or relative in self.file_ids and self.file_ids[relative]!=identity):
+                raise ServiceFailure(8,'Held service-control file identity changed')
+            self.file_ids[relative]=identity
+            yield stream
+            return
         with ExitStack() as stack:
             if os.name == 'nt':
                 import ctypes
@@ -315,7 +330,28 @@ class LogicalWriter:
                         raise ServiceFailure(8, 'Unknown journal outcome')
                 previous = digest(line)
         from tools.cfd.contracts import read_artifact
+        publications='control/publications.jsonl'
+        if publications in self.paths:
+            intents={}
+            for raw in read_bytes(self.root,publications).splitlines():
+                event=closed(strict_json(raw),'opId outcome source target')
+                safe_relative(event['source']);safe_relative(event['target'])
+                if event['outcome']=='intent':
+                    if event['opId'] in intents:raise ServiceFailure(8,'Duplicate publication intent')
+                    intents[event['opId']]=event
+                elif event['outcome']=='committed':
+                    original=intents.pop(event['opId'],None)
+                    if original is None or any(original[k]!=event[k] for k in ('source','target')):
+                        raise ServiceFailure(8,'Publication commit lacks exact intent')
+                    self.relocate_paths(event['source'],event['target'])
+                else:raise ServiceFailure(8,'Unknown publication outcome')
+            if intents:raise ServiceFailure(8,'Unresolved publication; preserve charge and require explicit reconcile')
         for relative,(length,sha) in self.paths.items():
+            if relative in self.service_handles:
+                with self._open_file(self.root/relative,create=False) as stream:
+                    stream.seek(0);raw=stream.read()
+                    if len(raw)!=length or digest(raw)!=sha:raise ServiceFailure(8,'Service-control bytes changed')
+                continue
             actual=read_artifact(self.root,relative)
             if actual.bytes!=length or actual.sha256!=sha:
                 raise ServiceFailure(8,'Committed bytes changed')
@@ -418,8 +454,37 @@ class LogicalWriter:
             self.hashers[relative] = after_hasher
             self.poisoned = False
 
+    def inspect_original(self, relative: str, *, check: Callable[[], float] | None = None) -> ArtifactBytes:
+        """Hash a charged same-identity original in bounded chunks, including claims."""
+        with self.mutex:
+            if self.poisoned or relative not in self.paths:
+                raise ServiceFailure(8, 'Unresolved or unmetered original cannot be collected')
+            path = self.root.joinpath(*safe_relative(relative))
+            count, hasher = 0, hashlib.sha256()
+            with self._open_file(path, create=False) as stream:
+                before = os.fstat(stream.fileno())
+                stream.seek(0)
+                while chunk := stream.read(32768):
+                    if check is not None:check()
+                    count += len(chunk)
+                    if count > self.paths[relative][0]:
+                        raise ServiceFailure(8, 'Collected original grew beyond the existing charge')
+                    hasher.update(chunk)
+                after = os.fstat(stream.fileno())
+            if ((count, hasher.hexdigest()) != self.paths[relative] or
+                    (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) !=
+                    (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)):
+                raise ServiceFailure(8, 'Collected original differs from the existing journal')
+            return ArtifactBytes(count, hasher.hexdigest(), None)
+
     def usage(self) -> Record:
         actual_live = 0
+        for relative,stream in self.service_handles.items():
+            if relative in self.paths:
+                info=os.fstat(stream.fileno())
+                if (info.st_dev,info.st_ino)!=self.file_ids[relative] or info.st_nlink!=1:
+                    raise ServiceFailure(8,'Held service-control identity lost')
+                actual_live+=info.st_size
         for path in self.root.rglob('*'):
             info = path.lstat()
             if path.is_symlink() or getattr(info,'st_file_attributes',0) & 0x400 or (path.is_file() and info.st_nlink != 1):
@@ -430,6 +495,17 @@ class LogicalWriter:
                 'logicalLive_bytes': actual_live, 'pendingReserved_bytes': self.pending,
                 'unusedDiagnosticReserve_bytes': self.reserve, 'limit_bytes': self.limit,
                 'ledgerSeq': self.seq, 'ledgerHash': self.last_hash, 'unknown': self.poisoned}
+
+    def relocate_paths(self, source: str, target: str) -> None:
+        """Same-inode publication changes names, never refunds or duplicates data."""
+        safe_relative(source);safe_relative(target)
+        for old in list(self.paths):
+            if old==source or old.startswith(source+'/'):
+                new=target+old[len(source):]
+                if new in self.paths:raise ServiceFailure(8,'Publication target path already metered')
+                self.paths[new]=self.paths.pop(old)
+                self.file_ids[new]=self.file_ids.pop(old)
+                if old in self.hashers:self.hashers[new]=self.hashers.pop(old)
 
 
 class BlockBudget:
@@ -481,27 +557,39 @@ class BlockBudget:
 
 
 @contextmanager
-def claim(root: Path, owner: Record) -> Iterator[None]:
+def claim(root: Path, owner: Record, *, writer_factory: Callable[[BinaryIO], LogicalWriter] | None = None, retain_charged: bool = False, release_check: Callable[[], float] | None = None) -> Iterator[LogicalWriter | None]:
     """Atomic persistent ownership claim; a crash leaves a non-reclaimable claim."""
     path = root / 'active.claim'
     try:
-        stream = path.open('xb')
+        from tools.cfd.task20_writer import exclusive_claim
+        stream = exclusive_claim(path)
     except FileExistsError as exc:
         raise ServiceFailure(8, 'Existing active claim; no automatic stale reclaim') from exc
     raw = encoded(owner)
-    with stream:
-        if stream.write(raw) != len(raw):
-            raise ServiceFailure(8, 'Incomplete active claim')
-        flush_file(stream)
     try:
-        yield
+        writer=writer_factory(stream) if writer_factory is not None else None
+        if writer is not None:
+            writer.write('service-control/active.claim',raw)
+        else:
+            if stream.write(raw) != len(raw):raise ServiceFailure(8, 'Incomplete active claim')
+            flush_file(stream)
+        yield writer
     except BaseException:
         # Preserve persistent claim on failure/crash; do not guess cleanup.
         raise
     else:
-        if read_bytes(root, 'active.claim') != raw:
+        stream.seek(0)
+        if stream.read()!=raw or os.fstat(stream.fileno()).st_nlink!=1:
             raise ServiceFailure(8, 'Claim changed; not releasing')
-        path.unlink()
+        if retain_charged:
+            from tools.cfd.task20_writer import retain_claim
+            if writer is None:raise ServiceFailure(8, 'A charged writer is required to retain the claim')
+            retain_claim(writer, path, stream, check=release_check)
+        else:
+            stream.close()
+            path.unlink()
+    finally:
+        if not stream.closed:stream.close()
 
 
 def inspect_legacy(raw: bytes, root: Path) -> Record:
@@ -588,7 +676,11 @@ def preflight(value: Record, root: Path, *, configured: bool = False) -> Record:
     _shape(policy, shapes['BudgetPolicy'], '/policy')
     _refs(control, artifact_ids, '/control')
     if policy['storageReservations']:
-        raise ContractError('InvalidType', '/policy/storageReservations', 'Selected backend snapshot parser not registered; cannot accept capability claims')
+        from tools.cfd.task20_accounting import verify_reservations
+        proofs=[a for a in value['inputArtifacts'] if a['role']=='storage_reservation_proof']
+        if len(proofs)!=1:raise ContractError('RuntimeBlocked','/policy/storageReservations','Registry-pinned storage reservation original missing')
+        proof=closed(strict_json(read_bytes(root,proofs[0]['path'])),'roots')
+        verify_reservations(policy['storageReservations'],policy['storageEnforcement']['rootPartitions'],proof['roots'])
     if configured:
         runtime=linux_job.runtime_binding(value,root)
         roots=policy['storageEnforcement']['rootPartitions']
@@ -784,20 +876,18 @@ def _bridge_argv(binding:Record,job_path:Path,action:str)->list[str]:
     if action=='execute':
         nonce=uuid.UUID(binding['runId']).hex
         prefix += ['-u','root','--cd','/','--exec','/usr/bin/systemd-run','--system','--no-ask-password','--quiet',
-                   '--unit=cfdjob'+nonce+'.service','--slice=cfdr2'+nonce+'.slice',
-                   '--property=Type=exec','--property=User=1000','--property=Delegate=cpu memory',
-                   '--property=DelegateSubgroup=supervisor','--property=MemorySwapMax=0',
-                   '--property=CPUQuota='+str(binding['_budget']['cpuWorkers']*100)+'%',
-                   '--property=CPUQuotaPeriodSec=100ms',
-                   '--property=MemoryMax='+str(binding['_budget']['memory_bytes']),
-                   '--property=RuntimeMaxSec='+str(binding['_budget']['wall_s'])+'s',
+                   '--unit=cfdmgr'+nonce+'.service','--slice=cfdr2'+nonce+'.slice',
+                   '--property=Type=exec','--property=User=0','--property=MemorySwapMax=0',
+                   '--property=NoNewPrivileges=yes','--property=ProtectSystem=strict',
+                   '--property=ReadWritePaths=/var/lib/vehicle-cfd-owned/'+binding['runId'],
+                   '--property=RuntimeMaxSec='+str(binding['_remaining_s'])+'s',
                    '--property=KillMode=control-group','--expand-environment=no','--wait','--pipe','--']
     else:prefix += ['--cd','/','--exec']
     return prefix+['/usr/bin/env','-i','PATH=/usr/bin:/bin','LC_ALL=C','OMP_NUM_THREADS=1','PYTHONDONTWRITEBYTECODE=1',
-                   '/usr/bin/python3','-I',helper,action,'--job',binding['linuxJobPath']]
+                   '/usr/bin/python3','-I','-B',helper,'manager' if action=='execute' else action,'--job',binding['linuxJobPath']]
 
 
-def validate_runtime_authorization(value:Record,binding:Record,job_path:Path)->None:
+def validate_runtime_authorization(value:Record,binding:Record,job_path:Path,*,native_authority:ReaderAuthority|None=None)->None:
     approval=next(a for a in value['inputArtifacts'] if a['id']==binding['approvalRef'])
     if approval['role']!='environment_authorization':
         raise ContractError('InvalidType','/runtime/approvalRef','Environment authorization artifact required')
@@ -807,8 +897,18 @@ def validate_runtime_authorization(value:Record,binding:Record,job_path:Path)->N
             or any(authority[k]!=binding[k] for k in ('jobId','runId','generation','helperSha256'))
             or authority['runtimeBindingSha256']!=next(a['sha256'] for a in value['inputArtifacts'] if a['role']=='service_runtime_binding')):
         raise ContractError('IdentityMismatch','/runtime/approvalRef','Approval scope/helper/run does not match')
+    if native_authority is not None:
+        from tools.cfd.task20_authority import require_reader_authority
+        native_authority=require_reader_authority(native_authority)
+        expected_binding=next(a['sha256'] for a in value['inputArtifacts'] if a['role']=='service_runtime_binding')
+        if (any(native_authority.get(k)!=value[k] for k in ('jobId','runId','generation'))
+                or native_authority.get('bindingSha256')!=expected_binding
+                or native_authority.get('approvalSha256')!=approval['sha256']
+                or not isinstance(native_authority.get('registrySha256'),str)
+                or re.fullmatch('[0-9a-f]{64}',native_authority['registrySha256']) is None):
+            raise ContractError('RuntimeBlocked','/runtime/authority','Direct native protected-registry readback differs from job artifacts')
 
-def inspect_runtime(value:Record,binding:Record,job_path:Path)->Record:
+def inspect_runtime(value:Record,binding:Record,job_path:Path,*,deadline:float|None=None)->Record:
     import subprocess
     # Setup authority is an actual referenced Artifact, scoped to this exact
     # job/helper. It is configuration supplied by the authorized maintainer;
@@ -818,10 +918,15 @@ def inspect_runtime(value:Record,binding:Record,job_path:Path)->Record:
     policy=strict_json(read_bytes(job_path.parent,policy_art['path']))
     if policy['parallel']['nRanks']!=1:return {'status':'blocked','contractExit':3,'reason':'Explicit MPI adapter unavailable; no serial fallback','solverLaunches':0}
     argv=_bridge_argv(binding,job_path,'inspect')
+    if deadline is None:deadline=time.monotonic()+min(30,value['budget']['wall_s'])
+    if deadline<=time.monotonic():return {'status':'blocked','contractExit':124,'solverLaunches':0,'reason':'Original inspection/action deadline exhausted'}
     p=subprocess.Popen(argv,cwd=Path(__file__).resolve().parents[2],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    try:out,err=p.communicate(timeout=min(30,value['budget']['wall_s']))
+    try:out,err=p.communicate(timeout=max(0,deadline-time.monotonic()))
     except subprocess.TimeoutExpired:
-        p.terminate();out,err=p.communicate(timeout=5)
+        p.terminate()
+        try:out,err=p.communicate(timeout=max(0,deadline-time.monotonic()))
+        except subprocess.TimeoutExpired:
+            p.kill();p.poll();out,err=b'',b''
         return {'status':'unknown','contractExit':8,'reason':'Read-only bridge timed out; native inspection cleanup not inferred','bridgePid':p.pid,'bridgeExit':p.returncode}
     if len(out)>1048576 or len(err)>1048576:
         return {'status':'blocked','contractExit':3,'reason':'Inspection output exceeded registered parser bound'}
@@ -830,6 +935,16 @@ def inspect_runtime(value:Record,binding:Record,job_path:Path)->Record:
                 'bridgePid':p.pid,'bridgeExit':p.returncode,'stdoutSha256':digest(out),'stderrSha256':digest(err),
                 'nativeDiagnostic':out.decode('utf-8','backslashreplace'),'bridgeDiagnostic':err.decode('utf-8','backslashreplace')}
     facts=strict_json(out)
+    if 'authority' not in facts:
+        raise ContractError('RuntimeBlocked','/runtime/authority','Direct native protected-registry proof missing')
+    # This record is data transported by the fixed inspection child. It cannot
+    # be passed as the protected-reader capability required by a full receipt.
+    from tools.cfd.task20_authority import match_entry
+    proof=closed(facts['authority'],'configId registrySha256 entryIndex jobId runId generation bindingSha256 approvalSha256 evidence')
+    entry={k:proof[k] for k in ('configId','jobId','runId','generation','bindingSha256','approvalSha256','evidence')}
+    binding_art=next(a for a in value['inputArtifacts'] if a['role']=='service_runtime_binding')
+    approval_art=next(a for a in value['inputArtifacts'] if a['id']==binding['approvalRef'])
+    match_entry(encoded({'entries':[entry]}),value,(binding_art,approval_art))
     return {'status':'prepared_for_explicit_manager','contractExit':0,'nativeFacts':facts,
             'argv':argv,'bridgePid':p.pid,'bridgeExit':p.returncode,'stdoutSha256':digest(out),'stderrSha256':digest(err),
             'solverLaunches':0,'reason':'Configured prerequisite facts; native helper still rechecks actual enforced limits before every launch'}
@@ -886,7 +1001,7 @@ def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,blo
         return 8,{'execution':'unknown','reason':'Explicit checked parent cleanup/cumulative transaction required; original run retained','newRunCreated':False}
     end=block_started+value['budget']['wall_s']
     if time.monotonic()>=end-binding['stopSealReserve_s']:return 124,{'execution':'timed_out','reason':'Block budget exhausted during parsing/preflight'}
-    readiness=inspect_runtime(value,binding,job_path)
+    readiness=inspect_runtime(value,binding,job_path,deadline=end)
     if action=='preflight':return readiness['contractExit'],readiness
     if readiness['contractExit']!=0:return readiness['contractExit'],readiness
     if run_root.exists():return 8,{'execution':'unknown','reason':'Existing run directory never overwritten/reclaimed'}
@@ -894,8 +1009,7 @@ def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,blo
     # this one root; no user/host fallback or hidden next block is available.
     owner=dict(native_owner(),jobId=value['jobId'],runId=value['runId'],generation=value['generation'],nonce=binding['nonce'])
     started=block_started
-    with claim(global_root,owner):
-        writer=LogicalWriter(run_root,binding['windowsPartition_bytes'],binding['diagnosticReserve_bytes'],value['runId'],value['generation'],binding['nonce'])
+    with claim(global_root,owner,writer_factory=lambda stream:LogicalWriter(run_root,binding['windowsPartition_bytes'],binding['diagnosticReserve_bytes'],value['runId'],value['generation'],binding['nonce'],service_handles={'service-control/active.claim':stream})) as writer:
         writer.write('owner.json',encoded(owner))
         writer.write('request.json',encoded(value))
         stopped=threading.Event();cancel=threading.Event()
@@ -915,42 +1029,62 @@ def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,blo
                 except (OSError,EOFError,ContractError):
                     stopped.set();cancel.set()
         controller=threading.Thread(target=control,daemon=True);controller.start()
-        native_binding=dict(binding,_budget=value['budget'])
+        from tools.cfd.task20_configuration import load_configuration
+        from tools.cfd.task20_accounting import SharedLogs,account_bridge
+        from tools.cfd.task20_protocol import Deadline, guest_deadline
+        from tools.cfd.task20_io import bounded_write,cancel_owned_io
+        configuration=load_configuration(value,job_path.parent)
+        logs=SharedLogs(writer,value['budget']['log_bytes'])
+        log_grant=logs.allocate(configuration.manager_log_bytes)
+        native_binding=dict(binding,_budget=value['budget'],_remaining_s=end-time.monotonic())
         argv=_bridge_argv(native_binding,job_path,'execute')
         child=subprocess.Popen(argv,cwd=Path(__file__).resolve().parents[2],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        sample_nonce=str(uuid.uuid4());sample_h0=time.monotonic()
+        bounded_write(child.stdin,encoded({'action':'deadline_sample_request',**{k:owner[k] for k in ('jobId','runId','generation','nonce')},
+                                          'sampleNonce':sample_nonce,'logGrant':log_grant}),Deadline(end,0))
         events=queue.Queue(maxsize=4)
+        def enqueue(item)->None:
+            while not stopped.is_set() and time.monotonic()<end:
+                try:events.put(item,timeout=min(.05,max(0,end-time.monotonic())));return
+                except queue.Full:continue
         def read_events()->None:
             try:
                 while True:
                     raw=child.stdout.readline(1048577)
                     if not raw:break
                     if len(raw)>1048576:raise ContractError('InvalidJson','','Native frame too large')
-                    events.put(('event',raw))
-            except (OSError,ContractError) as exc:events.put(('error',str(exc).encode()))
-            finally:events.put(('eof',b''))
+                    enqueue(('event',raw))
+            except (OSError,ContractError) as exc:enqueue(('error',str(exc).encode()))
+            finally:enqueue(('eof',b''))
         def read_bridge_errors()->None:
-            while raw:=child.stderr.read(32768):events.put(('stderr',raw))
+            try:
+                while raw:=child.stderr.read(32768):enqueue(('stderr',raw))
+            except OSError as exc:enqueue(('error',str(exc).encode()))
         readers=[threading.Thread(target=read_events,daemon=True),threading.Thread(target=read_bridge_errors,daemon=True)]
         for thread in readers:thread.start()
-        native_finished=None;exports={};owner_event=None;events_count=0;bridge_log=0;next_lease=0
+        native_finished=None;exports={};owner_event=None;events_count=0;bridge_log=0;next_lease=0;clock_granted=False
         try:
             while time.monotonic()<end-binding['stopSealReserve_s']:
                 now=time.monotonic()
-                if now>=next_lease and child.poll() is None:
+                if clock_granted and now>=next_lease and child.poll() is None:
                     message={'action':'cancel' if cancel.is_set() else 'lease',**{k:owner[k] for k in ('jobId','runId','generation','nonce')}}
-                    child.stdin.write(encoded(message));child.stdin.flush();next_lease=now+min(1,binding['lease_s']/2)
+                    bounded_write(child.stdin,encoded(message),Deadline(end,0));next_lease=now+min(1,binding['lease_s']/2)
                 try:kind,raw=events.get(timeout=min(.1,max(.001,end-now)))
                 except queue.Empty:continue
                 if kind=='eof':break
                 if kind=='error':raise ServiceFailure(8,raw.decode('utf-8','backslashreplace'))
+                event=account_bridge(logs,kind,raw)
                 if kind=='stderr':
-                    bridge_log+=len(raw)
-                    if bridge_log>value['budget']['log_bytes']:raise ServiceFailure(124,'Bridge log budget reached')
-                    writer.write('bridge.stderr',raw,append='bridge.stderr' in writer.paths);continue
-                bridge_log+=len(raw)
-                if bridge_log+(native_finished or {}).get('log_bytes',0)>value['budget']['log_bytes']:
-                    raise ServiceFailure(124,'Aggregate native/bridge stdout/stderr including transport overhead reached log budget')
-                event=strict_json(raw);name=event.get('event')
+                    continue
+                name=event.get('event')
+                if name=='deadline_sample':
+                    if (clock_granted or event.get('sampleNonce')!=sample_nonce
+                            or any(event.get(k)!=owner[k] for k in ('jobId','runId','generation','nonce'))):
+                        raise ServiceFailure(8,'Replayed or wrong original deadline sample')
+                    dg=guest_deadline(event,Deadline(end,binding['stopSealReserve_s']),
+                                      (sample_h0,time.monotonic(),configuration.clock_error_s))
+                    bounded_write(child.stdin,encoded({'action':'deadline_grant',**{k:owner[k] for k in ('jobId','runId','generation','nonce')},
+                                                      'sampleNonce':sample_nonce,'guestDeadline_s':dg.end}),Deadline(end,0));clock_granted=True
                 if name=='artifact_chunk':
                     relative='partial/'+event['path'];safe_relative(relative)
                     chunk=b''.join(base64.b64decode(part,validate=True) for part in event['base64'])
@@ -982,10 +1116,16 @@ def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,blo
             writer.write('terminal.json',encoded(terminal),diagnostic=True)
             raise ServiceFailure(terminal['contractExit'],'Configured raw run retained at '+str(run_root)+'; native cleanup/full seal reconciliation still required; persistent claim retained')
         finally:
-            stopped.set();listener.close()
+            stopped.set()
+            for thread in readers+[controller]:cancel_owned_io(thread)
+            listener.close()
             if child.stdin and not child.stdin.closed:child.stdin.close()
             for stream in (child.stdout,child.stderr):
                 if stream:stream.close()
+            for thread in readers+[controller]:thread.join(timeout=max(0,end-time.monotonic()))
+            writer.write('thread-cleanup.json',encoded({'threads':[{'name':t.name,'nativeId':t.native_id,'joined':not t.is_alive()} for t in readers+[controller]],
+                                                        'complete':all(not t.is_alive() for t in readers+[controller])}),diagnostic=True)
+            if any(t.is_alive() for t in readers+[controller]):raise ServiceFailure(8,'Owned readers/controller did not exit before original deadline')
             # No global shutdown or unknown PID kill; unresolved native ownership
             # retains the persistent claim through the exception path above.
 

@@ -1,0 +1,164 @@
+"""Actual disk component transactions; sync callbacks are explicit fixtures."""
+from __future__ import annotations
+
+from copy import deepcopy
+import json
+from pathlib import Path
+import unittest
+import uuid
+
+from tools.cfd import contracts, job
+from tools.cfd.task20_accounting import SharedLogs
+from tools.cfd.task20_configuration import parse_configuration
+from tools.cfd.task20_execution import stop_original
+from tools.cfd.task20_protocol import Deadline
+from tools.cfd.task20_transactions import (checked_cleanup, external_receipt, freeze_seal, prepare_continue,
+                                           finalize_receipt, publish_prepared, publish_seal, verify_inventory)
+from tools.cfd.tests.test_job_contract import fixture, preserved_root
+from tools.cfd.tests.test_task20_runtime import config_fixture
+
+
+class TransactionTests(unittest.TestCase):
+    def setUp(self):
+        self.root = preserved_root(self._testMethodName)
+        self.path, self.parent = fixture(self.root)
+
+    def continuation(self):
+        child = deepcopy(self.parent)
+        child.update(parentRunId=self.parent['runId'], runId=str(uuid.uuid4()), generation=1)
+        child['budget'].update(cumulativeWall_s=150, cumulativeSolverCalls=3)
+        facts = {'opId': str(uuid.uuid4()), 'nonce': str(uuid.uuid4()), 'parentJournalHash': 'a' * 64,
+                 'parentUsageRef': 'parent-usage', 'parentCleanupRef': 'parent-cleanup',
+                 'inputInventoryHash': 'b' * 64, 'policySnapshotHash': 'c' * 64,
+                 'finalUsage': {'cumulativeWall_s': 150, 'cumulativeSolverCalls': 3,
+                                'cumulativeCpu_s': 33, 'cumulativeOutput_bytes': 940},
+                 'cleanupConfirmed': True, 'pending_bytes': 0}
+        return child, facts
+
+    def test_continue_carries_history_without_parent_change(self):
+        child, facts = self.continuation()
+        original = contracts.encoded(self.parent)
+        intent = prepare_continue(self.parent, child, facts)
+        self.assertEqual(intent['parentRunId'], self.parent['runId'])
+        self.assertEqual(intent['runId'], child['runId'])
+        self.assertEqual(contracts.encoded(self.parent), original)
+
+    def test_continue_unknown_pending_and_reset_refuse(self):
+        for mode in ('pending', 'cleanup', 'reset', 'generation'):
+            with self.subTest(mode=mode):
+                child, facts = self.continuation()
+                match mode:
+                    case 'pending':facts['pending_bytes'] = 1
+                    case 'cleanup':facts['cleanupConfirmed'] = False
+                    case 'reset':child['budget']['cumulativeSolverCalls'] = 0
+                    case 'generation':child['generation'] = 0
+                with self.assertRaises(contracts.ContractError):prepare_continue(self.parent, child, facts)
+
+    def test_continue_missing_cpu_or_output_metric_is_unknown(self):
+        # Given: a clean parent chain whose final accounting omits one metric.
+        for metric in ('cumulativeCpu_s', 'cumulativeOutput_bytes'):
+            with self.subTest(metric=metric):
+                child, facts = self.continuation()
+                del facts['finalUsage'][metric]
+                original = contracts.encoded(self.parent)
+                # When / Then: omission cannot publish a continuation intent.
+                with self.assertRaises(contracts.ContractError):
+                    prepare_continue(self.parent, child, facts)
+                self.assertEqual(contracts.encoded(self.parent), original)
+
+    def test_child_publish_is_same_op_idempotent(self):
+        child, facts = self.continuation()
+        intent = prepare_continue(self.parent, child, facts)
+        writer = job.LogicalWriter(self.root / 'child.partial', 100000, 1000, child['runId'], 1, facts['nonce'])
+        synchronizations = []
+        target = self.root / 'child'
+        publish_prepared(writer, intent, (target, job.rename_no_replace, lambda p: synchronizations.append(str(p))))
+        self.assertFalse((self.root / 'child.partial').exists())
+        self.assertEqual(json.loads((target / 'continue-intent.json').read_bytes()), intent)
+        journal = (target / 'journal.jsonl').read_bytes()
+        publish_prepared(writer, intent, (target, job.rename_no_replace, lambda p: self.fail('idempotent retry must not publish')))
+        self.assertEqual((target / 'journal.jsonl').read_bytes(), journal)
+        self.assertEqual(len(synchronizations), 2)
+
+    def test_full_inventory_refuses_missing_and_extra(self):
+        payload = self.root / 'payload'
+        payload.mkdir()
+        (payload / 'raw').write_bytes(b'field')
+        inventory = [{'path': 'raw', 'bytes': 5, 'sha256': contracts.digest(b'field')}]
+        verify_inventory(payload, inventory)
+        (payload / 'extra').write_bytes(b'unmetered')
+        with self.assertRaises(contracts.ContractError):verify_inventory(payload, inventory)
+
+    def test_seal_publish_reopens_same_meter(self):
+        control_art = next(a for a in self.parent['outputArtifacts'] if a['role'] == 'job_control')
+        control = json.loads((self.root / control_art['path']).read_bytes())
+        control.update(lifecycleState='sealing', completeness='partial', sealRef=None)
+        raw = contracts.encoded(control)
+        (self.root / control_art['path']).write_bytes(raw)
+        control_art.update(bytes=len(raw), sha256=contracts.digest(raw))
+        self.parent.update(execution='failed', recording='sealed')
+        nonce = str(uuid.uuid4())
+        writer = job.LogicalWriter(self.root / 'spool', 200000, 1000, self.parent['runId'], 0, nonce)
+        for art in self.parent['inputArtifacts'] + self.parent['outputArtifacts']:
+            writer.write('package.partial/' + art['path'], (self.root / art['path']).read_bytes())
+        raw = freeze_seal(writer, self.parent, writer.root / 'package.partial')
+        result = publish_seal(writer, raw, (job.rename_no_replace, lambda _: None), (Deadline(200, 0), lambda: 100))
+        self.assertFalse(result['executionVerified'])
+        receipt = external_receipt(raw, self.parent, 'b' * 64, control['policySnapshotHash'])
+        writer.write('external.seal.json', contracts.encoded(receipt))
+        reopened = job.LogicalWriter(writer.root, 200000, 1000, self.parent['runId'], 0, nonce, create=False)
+        self.assertEqual(reopened.usage(), writer.usage())
+        checked = job.verify_external_seal(writer.root / 'sealed/manifest.json', writer.root / 'external.seal.json')
+        self.assertTrue(checked['bytesVerified'])
+        self.assertFalse(checked['executionVerified'])
+
+    def test_self_verified_cleanup_boolean_is_not_proof(self):
+        with self.assertRaises(contracts.ContractError):checked_cleanup({'verified': True}, {}, self.root)
+
+    def test_full_receipt_cannot_use_unbound_approval(self):
+        writer=job.LogicalWriter(self.root/'final',200000,1000,self.parent['runId'],0,str(uuid.uuid4()))
+        for art in self.parent['inputArtifacts']+self.parent['outputArtifacts']:
+            writer.write('sealed/'+art['path'],(self.root/art['path']).read_bytes())
+        writer.write('sealed/manifest.json',contracts.encoded(self.parent))
+        before=writer.usage()
+        with self.assertRaises(contracts.ContractError) as caught:
+            finalize_receipt(writer,{'verified':True},(Deadline(200,0),lambda:100))
+        self.assertEqual(caught.exception.code,'RuntimeBlocked')
+        self.assertEqual(writer.usage(),before)
+
+    def test_shared_group_refuses_before_signal(self):
+        config = parse_configuration(contracts.encoded(config_fixture(self.parent['runId'])), dict(job.MAXIMA))
+        with self.assertRaises(contracts.ContractError) as caught:
+            stop_original(config, {'cgroupPath': '/sys/fs/cgroup/system.slice', 'unitName': 'other.service'}, Deadline(200, 0))
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_claim_is_charged_in_existing_journal(self):
+        run, nonce = str(uuid.uuid4()), str(uuid.uuid4())
+        owner = {'nonce': nonce, 'pid': 123}
+        with self.assertRaises(RuntimeError):
+            with job.claim(self.root, owner, writer_factory=lambda stream: job.LogicalWriter(
+                    self.root / 'metered', 100000, 1000, run, 0, nonce,
+                    service_handles={'service-control/active.claim': stream})) as writer:
+                raw = contracts.encoded(owner)
+                self.assertEqual(writer.paths['service-control/active.claim'], (len(raw), contracts.digest(raw)))
+                actual = sum(p.stat().st_size for p in writer.root.rglob('*') if p.is_file()) + len(raw)
+                self.assertEqual(writer.usage()['logicalLive_bytes'], actual)
+                raise RuntimeError('keep persistent claim; no automatic reclaim')
+        self.assertEqual((self.root / 'active.claim').read_bytes(), contracts.encoded(owner))
+
+    def test_96mib_multi_stream_request_cannot_exceed_cap(self):
+        writer = job.LogicalWriter(self.root / 'logs', 83886080, 1000, str(uuid.uuid4()), 0, str(uuid.uuid4()))
+        logs = SharedLogs(writer, 67108864)
+        logs.allocate(8192)
+        chunk = b'x' * 8388608
+        accepted, rejected = 0, 0
+        for index in range(12):
+            try:
+                logs.append('native', f'rank{index // 2}.{index % 2}.raw', chunk)
+                accepted += 1
+            except contracts.ContractError as error:
+                self.assertEqual(error.code, 'LogBudgetExceeded')
+                rejected += 1
+        self.assertEqual((accepted, rejected), (7, 5))
+        self.assertEqual(logs.charged['native'], 58720256)
+        self.assertLessEqual(sum(logs.charged.values()), 67108864)

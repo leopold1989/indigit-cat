@@ -106,41 +106,8 @@ def prepare_actions(job: Record, source_root: Path) -> Record:
     This is concrete CPU/memory candidate preparation, not complete setup: the
     storage backend and writer exclusion proof are deliberately unresolved.
     """
-    run_id = str(uuid.UUID(job['runId']))
-    budget = job['budget']
-    helper = source_root / 'tools/cfd/linux_job.py'
-    unit = 'cfdjob' + uuid.UUID(run_id).hex + '.service'
-    slice_name = 'cfdr2' + uuid.UUID(run_id).hex + '.slice'
-    linux_helper = '/mnt/c/' + helper.as_posix().split(':/', 1)[1]
-    argv = ['/usr/bin/systemd-run', '--system', '--no-ask-password', '--unit=' + unit,
-            '--slice=' + slice_name, '--property=Type=exec', '--expand-environment=no', '--wait', '--pipe',
-            '--property=User=1000', '--property=CPUQuota=' + str(budget['cpuWorkers'] * 100) + '%',
-            '--property=CPUQuotaPeriodSec=100ms', '--property=MemoryMax=' + str(budget['memory_bytes']),
-            '--property=MemorySwapMax=0', '--property=Delegate=cpu memory',
-            '--property=DelegateSubgroup=supervisor', '--property=RuntimeMaxSec=30s',
-            '--property=KillMode=control-group', '--', '/usr/bin/env', '-i',
-            'PATH=/usr/bin:/bin', 'LC_ALL=C', 'PYTHONDONTWRITEBYTECODE=1',
-            '/usr/bin/python3', '-I', linux_helper, 'probe']
-    return {'kind': 'task7-environment-action-preparation', 'applied': False,
-            'status': 'candidate_incomplete_do_not_apply', 'jobId': job['jobId'], 'runId': run_id,
-            'unit': unit, 'slice': slice_name, 'helper': {'sourcePath': str(helper), 'sha256': digest(helper.read_bytes()),
-                                    'linuxCandidatePath': linux_helper, 'pathVerifiedInLinux': False},
-            'candidateManagerArgv': argv, 'candidateRequiresRootManagerAuthorization': True,
-            'purpose': 'one bounded UID1000 read-only probe under candidate per-unit CPU/memory settings',
-            'preconditions': ['human authorization coordinated by parent', 'fresh unit/slice names proven absent and exclusively registered',
-                              'installed systemd255 paths/hashes and helper bytes reverified',
-                              'ancestor controller impact reviewed; stop if shared controller changes required',
-                              'helper path independently converted/verified; no shell interpolation',
-                              'owned unit/cgroup inode and all PID births captured before any later signalling'],
-            'requiredReadback': ['ControlGroup', 'InvocationID', 'MainPID', 'cpu.max', 'cpu.stat',
-                                 'memory.max', 'memory.swap.max', 'memory.oom.group', 'memory.peak',
-                                 'memory.events', 'cgroup.procs', 'cgroup.events'],
-            'notConfigured': ['memory.oom.group=1 proof', 'Linux native logical output hard limit',
-                              'Windows exclusive writer boundary/ledger recovery proof',
-                              'case capacity estimate', 'selected-version mesh and raw output adapters',
-                              'live solver supervisor, lease and owned termination verification'],
-            'rollback': 'Only the exact owned unit after InvocationID/cgroup inode/PID birth recheck; preserve unique raw bytes. No global changes.',
-            'rootSolverAllowed': False, 'automaticApply': False}
+    from tools.cfd.task20_preparation import preparation
+    return preparation(job, source_root)
 
 
 def main() -> int:
@@ -301,6 +268,8 @@ class OwnedSupervisor:
         self.solver_calls = 0
         self.log_bytes = 0
         self.stage_runs: list[StageRun] = []
+        self.solver_authorize: Callable[[Record], float] | None = None
+        self.log_precharge: Callable[[int], None] | None = None
 
     def _guard(self) -> Record:
         if time.monotonic() >= self.deadline - self.stop_seal_reserve_s:
@@ -361,11 +330,14 @@ class OwnedSupervisor:
             if self.solver_calls >= 1:
                 raise ContractError('SolverBudgetExceeded', '', 'Solver slot already consumed')
             # Persist before exec. A failed launch consumes this slot.
-            self.journal({'event': 'solver_slot_reserved', 'solverCalls': 1, 'argv': list(argv)})
+            if self.solver_authorize is None:
+                self.journal({'event': 'solver_slot_reserved', 'solverCalls': 1, 'argv': list(argv)})
             self.solver_calls = 1
         start = time.monotonic()
         end = min(self.deadline - self.stop_seal_reserve_s,
                   start + self.solver_wall_s if name == 'simpleFoam' else self.deadline)
+        if name == 'simpleFoam' and self.solver_authorize is not None:
+            end = min(end, self.solver_authorize({'guestStart_s': start, 'guestDeadline_s': end}))
         stdout_path, stderr_path = self.output_root / (name + '.stdout'), self.output_root / (name + '.stderr')
         identity = None
         native_exit = None
@@ -407,9 +379,11 @@ class OwnedSupervisor:
                         if self.log_bytes + len(raw) > self.max_logs:
                             allowed = self.max_logs - self.log_bytes
                             if allowed:
+                                if self.log_precharge is not None:self.log_precharge(allowed)
                                 key.data.write(raw[:allowed]); self.log_bytes += allowed
                             code, reason = 124, 'Aggregate native stdout/stderr log budget reached'
                             break
+                        if self.log_precharge is not None:self.log_precharge(len(raw))
                         if key.data.write(raw) != len(raw):
                             raise OSError('Short native log write')
                         self.log_bytes += len(raw)
@@ -629,7 +603,8 @@ def runtime_binding(value: Record, package_root: Path) -> Record | None:
     if binding['helperSha256']!=digest(Path(__file__).read_bytes()):
         raise ContractError('HashMismatch','/runtime/helperSha256','Helper changed after configuration preparation')
     expected_storage='/var/lib/vehicle-cfd-owned/'+value['runId']
-    if binding['storage'].get('root')!=expected_storage+'.fs' or binding['storage'].get('backingFile')!=expected_storage+'.img':
+    current_paths=(expected_storage+'/payload.fs',expected_storage+'/payload.img')
+    if (binding['storage'].get('root'),binding['storage'].get('backingFile')) !=current_paths:
         raise ContractError('UnsafePath','/runtime/storage','Only the exact new run-nonce image/mount paths are admissible')
     if type(binding['lease_s']) is not int or not 0<binding['lease_s']<=value['budget']['cancelGrace_s']:
         raise ContractError('InvalidType','/runtime/lease_s','Explicit lease must fit cancellation grace')
@@ -747,23 +722,25 @@ def installed_adapter(value:Record,binding:Record,package_root:Path)->Record:
         raise ContractError('InvalidType','','Raw forces and actual dimensional shear output must be retained')
     return spec
 
-def inspect_configured(value: Record, binding: Record) -> Record:
+def inspect_configured(value: Record, binding: Record, *, session=None) -> Record:
     """Read-only prerequisite query; does not create scopes or lower any limit."""
     import resource
-    if os.getuid()!=1000:
-        raise ContractError('RuntimeBlocked','','Only registered UID1000 native execution is supported')
+    if session is None or os.getuid() in (0,1000):
+        raise ContractError('RuntimeBlocked','','Registered fresh DynamicUser ownership-ready mapping required')
     if landlock_abi()<3:raise ContractError('RuntimeBlocked','','Landlock ABI3+ unavailable')
-    FixedProgram(Path('/usr/bin/python3'),binding['pythonSha256']).verify()
+    FixedProgram(Path('/usr/bin/python3').resolve(strict=True),binding['pythonSha256']).verify()
     FixedProgram(Path('/usr/bin/systemd-run'),binding['managerSha256']).verify()
     for program in [*binding['programs'].values(),*binding['libraries']]:
         FixedProgram(Path(program['path']),program['sha256']).verify()
-    installed_adapter(value,binding,Path(binding['linuxJobPath']).parent)
-    storage=storage_from_binding(binding)
+    from tools.cfd.task20_configuration import registered_adapter
+    registered_adapter(value,binding,Path(binding['linuxJobPath']).parent)
+    from tools.cfd.task20_storage import MappedStorage
+    storage=MappedStorage(session)
     facts=storage.verify(require_process_limit=False)
     if any(path.name!='lost+found' for path in storage.root.iterdir()):
         raise ContractError('RuntimeBlocked','','Preconfigured native filesystem is not a fresh owned execution root; no reuse/reformat')
     lost=storage.root/'lost+found'
-    if lost.exists() and any(lost.iterdir()):
+    if session is None and lost.exists() and any(lost.iterdir()):
         raise ContractError('OwnershipOrRecoveryUnknown','','Persistent recovered bytes exist; preserve and reconcile, never discard')
     return {'status':'prepared_for_explicit_manager','nativeStagesStarted':0,'uid':os.getuid(),
             'storage':facts,'landlockAbi':landlock_abi(),'processLimitsConfigured':False,
@@ -821,7 +798,15 @@ def _require_outputs_absent(work: Path, required: tuple[str, ...]) -> None:
                 raise ContractError('UnsafePath', '', 'Required output ancestor is not an unaliased directory')
 
 
-def execute_configured(value:Record,binding:Record,package_root:Path)->int:
+def execute_configured(value:Record,binding:Record,package_root:Path,*,session=None)->int:
+    """Private ready sessions always join their lease reader on every exit path."""
+    if session is None:return _execute_configured(value,binding,package_root)
+    from tools.cfd.task20_lease import NativeLease
+    with NativeLease(value,binding,session) as lease:
+        return _execute_configured(value,binding,package_root,session=session,lease=lease)
+
+
+def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=None,lease=None)->int:
     """Actual configured single-rank path. Only an authorized manager invokes it.
 
     Native stages run as UID1000; parent manager privileges never enter solver.
@@ -833,12 +818,17 @@ def execute_configured(value:Record,binding:Record,package_root:Path)->int:
     import stat
     started=time.monotonic();budget=value['budget']
     if budget['cpuWorkers']<1:raise ContractError('InvalidType','','Worker request missing')
-    inspect_configured(value,binding)
-    adapter=installed_adapter(value,binding,package_root)
+    if session is None:inspect_configured(value,binding)
+    else:inspect_configured(value,binding,session=session)
+    if session is None:adapter=installed_adapter(value,binding,package_root)
+    else:
+        from tools.cfd.task20_configuration import registered_adapter
+        adapter=registered_adapter(value,binding,package_root)
     # Validate the exact dispatch before even the snapshot helper can launch.
     select_mesh_parser(adapter)
     required=tuple(adapter['requiredOutputs'])
-    storage=storage_from_binding(binding)
+    from tools.cfd.task20_storage import MappedStorage
+    storage=MappedStorage(session) if session is not None else storage_from_binding(binding)
     root=storage.root
     work=root/'case';outputs=root/'native-logs'
     _require_outputs_absent(work,required)
@@ -850,8 +840,14 @@ def execute_configured(value:Record,binding:Record,package_root:Path)->int:
     if policy['parallel']['nRanks']!=1:raise ContractError('RuntimeBlocked','','MPI native adapter not configured; no serial fallback')
     identity=process_identity(os.getpid())
     nonce=uuid.UUID(value['runId']).hex
-    cgroup=CgroupBinding(Path(identity.cgroup_path),identity.cgroup_inode,identity.boot_id,1000,
-                         'cfdjob'+nonce+'.service',subprocess.run(['/usr/bin/systemctl','show','cfdjob'+nonce+'.service','--property=InvocationID','--value'],capture_output=True,timeout=3,check=True).stdout.decode().strip(),budget['cpuWorkers'],budget['memory_bytes'])
+    group_type=CgroupBinding
+    if session is not None:
+        from tools.cfd.task20_cgroup import NativeGroup
+        group_type=NativeGroup
+        session.deadline.remaining(time.monotonic()+session.deadline.reserve)
+    invocation=session.invocation_id if session is not None else subprocess.run(['/usr/bin/systemctl','show','cfdjob'+nonce+'.service','--property=InvocationID','--value'],capture_output=True,timeout=3,check=True).stdout.decode().strip()
+    cgroup=group_type(Path(identity.cgroup_path),identity.cgroup_inode,identity.boot_id,identity.uid,
+                         'cfdjob'+nonce+'.service',invocation,budget['cpuWorkers'],budget['memory_bytes'])
     # This explicit entry is invoked only after parent-coordinated authorization.
     # It writes the exact delegated nonce subgroup, never a shared group.
     cgroup.configure_owned_limits()
@@ -859,13 +855,17 @@ def execute_configured(value:Record,binding:Record,package_root:Path)->int:
     storage.verify()
     outputs.mkdir(exist_ok=False)
     confinement=confine_native_writes(root)
-    lease=_Lease(value,binding)
+    if lease is None:lease=_Lease(value,binding)
     _emit({'event':'owner','jobId':value['jobId'],'runId':value['runId'],'generation':value['generation'],
            'nonce':binding['nonce'],'uid':identity.uid,'sessionId':identity.session_id,'pid':identity.pid,'startTicks':identity.start_ticks,'pgid':identity.pgid,
            'bootId':identity.boot_id,'cgroupPath':identity.cgroup_path,'cgroupInode':identity.cgroup_inode,
            'unitName':cgroup.unit_name,'unitInvocationId':cgroup.unit_invocation_id,'storage':storage.verify(),'confinement':confinement})
     snapshot_argv=['/usr/bin/python3','-I',str(Path(__file__).resolve()),'snapshot','--job',binding['linuxJobPath']]
-    snapshot=subprocess.run(snapshot_argv,stdin=subprocess.DEVNULL,capture_output=True,
+    if session is not None:
+        snapshot_inputs(value,binding,package_root,storage_guard=storage,quiet=True)
+        snapshot=subprocess.CompletedProcess(snapshot_argv,0,b'',b'')
+    else:
+        snapshot=subprocess.run(snapshot_argv,stdin=subprocess.DEVNULL,capture_output=True,
                             timeout=max(.001,budget['wall_s']-binding['stopSealReserve_s']-(time.monotonic()-started)),
                             env={'PATH':'/usr/bin:/bin','LC_ALL':'C','PYTHONDONTWRITEBYTECODE':'1'})
     for name,raw in (('snapshot.stdout',snapshot.stdout),('snapshot.stderr',snapshot.stderr)):
@@ -937,6 +937,16 @@ def execute_configured(value:Record,binding:Record,package_root:Path)->int:
             stop_seal_reserve_s=binding['stopSealReserve_s'],cancel_grace_s=budget['cancelGrace_s'],
             journal=native_record,cancelled=lambda:lease.cancel,lease_valid=lease.valid,mesh_verdict=mesh_verdict,
             verify_generated_case=verify_case,trusted_environment=binding['environment'])
+    if session is not None:
+        supervisor.deadline=session.deadline.end
+        supervisor.max_logs=session.log_grant['native_bytes']
+        lease.record=native_record
+        supervisor.solver_authorize=lease.authorize_solver
+        supervisor.log_precharge=lambda count:native_record({'event':'log_precharge','bytes':count})
+        if len(snapshot.stdout)+len(snapshot.stderr)>supervisor.max_logs:
+            raise ContractError('LogBudgetExceeded','','Snapshot consumes more than the original native grant')
+        if snapshot.stdout or snapshot.stderr:
+            supervisor.log_precharge(len(snapshot.stdout)+len(snapshot.stderr))
     supervisor.log_bytes=len(snapshot.stdout)+len(snapshot.stderr)
     stages=supervisor.run_case();code=stages[-1].contract_exit if stages else 8
     producer=None
@@ -1028,7 +1038,7 @@ def execute_configured(value:Record,binding:Record,package_root:Path)->int:
 
 def runtime_main()->int:
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=('probe','inspect','execute','cleanup','snapshot','limits-probe'))
+    parser.add_argument('action',choices=('probe','inspect','execute','manager','cleanup','snapshot','limits-probe'))
     parser.add_argument('--job',type=Path)
     args=parser.parse_args()
     try:
@@ -1041,12 +1051,24 @@ def runtime_main()->int:
         value=parse_document(args.job.read_bytes(),args.job.parent)
         binding=runtime_binding(value,args.job.parent)
         if binding is None:raise ContractError('RuntimeBlocked','','Runtime binding missing')
-        if args.action=='snapshot':snapshot_inputs(value,binding,args.job.parent);return 0
-        if args.action=='inspect':print(json.dumps(inspect_configured(value,binding),ensure_ascii=True));return 0
+        from tools.cfd.task20_authority import read_runtime_policy, require_reader_authority
+        from tools.cfd.task20_configuration import load_configuration, verify_dependencies
+        authority=read_runtime_policy(value,binding,args.job.parent)
+        configuration=load_configuration(value,args.job.parent)
+        verify_dependencies(configuration)
+        if args.action=='manager':
+            from tools.cfd.task20_execution import enter_configured_manager
+            return enter_configured_manager(value,binding,args.job.parent)
+        if args.action=='snapshot':raise ContractError('RuntimeBlocked','','Snapshot writes require the private ready native phase')
+        if args.action=='inspect':
+            print(json.dumps({'status':'authority_only','authority':require_reader_authority(authority),'runtimeReady':False,
+                              'configuredLogicalBound_bytes':configuration.logical_bound,'nativeStagesStarted':0},ensure_ascii=True));return 0
         if args.action=='cleanup':
             owner=strict_json(sys.stdin.buffer.read(1048577));report=inspect_native_cleanup(value,binding,owner)
             print(json.dumps(report,ensure_ascii=True));return 0 if report['controlledEmpty'] else 8
-        return execute_configured(value,binding,args.job.parent)
+        from tools.cfd.task20_manager import native_ready
+        session=native_ready(value,binding,configuration)
+        return execute_configured(value,binding,args.job.parent,session=session)
     except ContractError as exc:
         _emit({'event':'error',**exc.diagnostic()});return {'RuntimeBlocked':3,'OwnershipOrRecoveryUnknown':8,'Cancelled':4,'BlockBudgetExceeded':124,'LogBudgetExceeded':124,'SolverBudgetExceeded':124,'StageFailure':6,'StorageFailure':5}.get(exc.code,2)
     except (OSError,subprocess.SubprocessError) as exc:
@@ -1055,26 +1077,12 @@ def runtime_main()->int:
 
 
 
-def probe_owned_limits(value:Record)->Record:
-    """Explicit future authorized CPU/memory readback probe; never starts CFD."""
-    me=process_identity(os.getpid());nonce=uuid.UUID(value['runId']).hex;unit='cfdjob'+nonce+'.service'
-    invocation=subprocess.run(['/usr/bin/systemctl','show',unit,'--property=InvocationID','--value'],
-                              capture_output=True,timeout=3,check=True).stdout.decode().strip()
-    group=CgroupBinding(Path(me.cgroup_path),me.cgroup_inode,me.boot_id,1000,unit,invocation,
-                        value['budget']['cpuWorkers'],value['budget']['memory_bytes'])
-    before={'cpu.max':(group.path/'cpu.max').read_text(),'memory.max':(group.path/'memory.max').read_text()}
-    after=group.configure_owned_limits()
-    return {'scope':'owned CPU/memory configuration readback only','pid':me.pid,'startTicks':me.start_ticks,
-            'bootId':me.boot_id,'cgroupInode':me.cgroup_inode,'unitName':unit,'unitInvocationId':invocation,
-            'before':before,'after':after,'solverLaunches':0,'storageVerified':False,
-            'overrunProof':'not_run','CFDready':False}
-
 def file_sha256(path:Path)->str:
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 
-def snapshot_inputs(value:Record,binding:Record,package_root:Path)->None:
+def snapshot_inputs(value:Record,binding:Record,package_root:Path,*,storage_guard=None,quiet:bool=False)->None:
     from tools.cfd.contracts import locked_open,safe_relative
-    storage=storage_from_binding(binding);storage.verify()
+    storage=storage_guard if storage_guard is not None else storage_from_binding(binding);storage.verify()
     work=storage.root/'case';work.mkdir(exist_ok=False)
     copied=0
     for art in value['inputArtifacts']:
@@ -1093,22 +1101,28 @@ def snapshot_inputs(value:Record,binding:Record,package_root:Path)->None:
             raise ContractError('HashMismatch','','Source input changed during native snapshot')
         target.chmod(0o444);copied+=1
     if copied==0:raise ContractError('MissingField','','No frozen case inputs')
-    print(json.dumps({'copiedFiles':copied,'sourceInventoryVerified':True}))
+    if not quiet:print(json.dumps({'copiedFiles':copied,'sourceInventoryVerified':True}))
 
-def inspect_native_cleanup(value:Record,binding:Record,owner:Record)->Record:
+def inspect_native_cleanup(value:Record,binding:Record,owner:Record,*,query=None)->Record:
     """Read-only original-unit/PID/cgroup proof. Missing/reused identity is explicit."""
     from tools.cfd.contracts import closed
     closed(owner,'event jobId runId generation nonce uid sessionId pid startTicks pgid bootId cgroupPath cgroupInode unitName unitInvocationId storage confinement')
     for key in ('jobId','runId','generation'):
         if owner[key]!=value[key]:raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup request is stale/cross-run')
-    if owner['nonce']!=binding['nonce'] or owner['uid']!=1000:
+    if owner['nonce']!=binding['nonce'] or owner['uid'] in (0,1000):
         raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup owner nonce/uid mismatch')
     if Path('/proc/sys/kernel/random/boot_id').read_text().strip()!=owner['bootId']:
         raise ContractError('OwnershipOrRecoveryUnknown','','Boot changed; explicit historical reconciliation required')
     expected='cfdjob'+uuid.UUID(value['runId']).hex+'.service'
     if owner['unitName']!=expected:raise ContractError('OwnershipOrRecoveryUnknown','','Original manager unit mismatch')
-    unit=subprocess.run(['/usr/bin/systemctl','show',expected,'--property=InvocationID','--property=ActiveState','--property=ControlGroup','--property=LoadState'],capture_output=True,timeout=3)
-    fields=dict(line.split('=',1) for line in unit.stdout.decode('utf-8').splitlines() if '=' in line)
+    argv=['/usr/bin/systemctl','show',expected,'--property=InvocationID','--property=ActiveState','--property=ControlGroup','--property=LoadState']
+    if query is None:
+        unit=subprocess.run(argv,capture_output=True,timeout=3)
+        if unit.returncode!=0:raise ContractError('OwnershipOrRecoveryUnknown','','Manager cleanup query failed; missing group alone is not proof')
+        raw=unit.stdout
+    else:
+        raw=query(argv)
+    fields=dict(line.split('=',1) for line in raw.decode('utf-8').splitlines() if '=' in line)
     old_alive=False
     try:
         old=process_identity(owner['pid']);old_alive=old.start_ticks==owner['startTicks'] and old.boot_id==owner['bootId']
@@ -1120,7 +1134,9 @@ def inspect_native_cleanup(value:Record,binding:Record,owner:Record)->Record:
         if group.stat().st_ino!=owner['cgroupInode']:
             raise ContractError('OwnershipOrRecoveryUnknown','','Original cgroup inode replaced')
         events=dict(row.split() for row in (group/'cgroup.events').read_text().splitlines())
-        group_empty=events.get('populated')=='0' and not (group/'cgroup.procs').read_text().split()
+        original_unit=group.parent
+        groups=[p for p in (original_unit,*original_unit.rglob('*')) if p.is_dir()]
+        group_empty=events.get('populated')=='0' and all(not (p/'cgroup.procs').read_text().split() for p in groups)
     else:
         group_empty=not old_alive
     invocation=fields.get('InvocationID','')

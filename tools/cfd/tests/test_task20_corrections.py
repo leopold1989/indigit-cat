@@ -1,0 +1,154 @@
+"""Correction regressions; kernel and manager observations remain fixtures."""
+from contextlib import contextmanager
+from dataclasses import replace
+import json
+from pathlib import Path
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+import uuid
+
+from tools.cfd import contracts, job, linux_job, task20_execution as execution
+from tools.cfd.task20_accounting import SharedLogs, account_bridge
+from tools.cfd.task20_authority import revoke_owned_entry
+from tools.cfd.task20_configuration import parse_configuration, review_bundle
+from tools.cfd.task20_protocol import Deadline, FdChannel, Owner
+from tools.cfd.task20_transactions import checked_cleanup
+from tools.cfd.tests.test_job_contract import artifact, preserved_root
+from tools.cfd.tests.test_task20_runtime import config_fixture
+from tools.cfd.tests import test_job as job_tests
+
+
+class CorrectionTests(unittest.TestCase):
+    def setUp(self):
+        self.root = preserved_root(self._testMethodName)
+        self.run = str(uuid.uuid4())
+        self.config = parse_configuration(contracts.encoded(config_fixture(self.run)), dict(job.MAXIMA))
+
+    def test_changed_dependency_bytes_stop_before_manager_observation(self):
+        dependency = self.root / 'dependency'
+        dependency.write_bytes(b'pinned')
+        config = replace(self.config, dependencies=((str(dependency), contracts.digest(b'pinned')),))
+        dependency.write_bytes(b'changed')
+        with patch.object(execution, 'load_configuration', return_value=config), patch.object(
+                linux_job, 'installed_adapter', side_effect=AssertionError('advanced past dependency check')):
+            with self.assertRaises(contracts.ContractError):
+                execution.enter_configured_manager({}, {}, self.root)
+
+    def test_matching_hex_dictionary_cannot_supply_reader_authority(self):
+        fixture = job_tests.ConfiguredPreparationTests('test_well_formed_binding_is_data_and_does_not_authorize_or_launch')
+        fixture.setUp()
+        binding, binding_art = fixture.binding()
+        approval = next(a for a in fixture.value['inputArtifacts'] if a['id'] == binding['approvalRef'])
+        data = contracts.strict_json((fixture.root / approval['path']).read_bytes())
+        data.update(decision='approved', runtimeBindingSha256=binding_art['sha256'])
+        raw = contracts.encoded(data)
+        (fixture.root / approval['path']).write_bytes(raw)
+        approval.update(bytes=len(raw), sha256=contracts.digest(raw))
+        fake = {**{k: fixture.value[k] for k in ('jobId', 'runId', 'generation')},
+                'bindingSha256': binding_art['sha256'], 'approvalSha256': approval['sha256'],
+                'registrySha256': 'f' * 64}
+        with self.assertRaises(contracts.ContractError):
+            job.validate_runtime_authorization(fixture.value, binding, fixture.path, native_authority=fake)
+
+    def test_irrelevant_hash_checked_windows_document_is_not_cleanup(self):
+        documents = {'native': {'controlledEmpty': True, 'originalBirthAlive': False, 'unitReadback': {'ActiveState': 'inactive'}},
+                     'windows': {'irrelevant': 'hash checked but no writer identity'}, 'inventory': {},
+                     'process': {'exitConfirmed': True}, 'thread': {'joined': True}, 'resource': {'complete': True}}
+        artifacts = {name: artifact(self.root, name + '.json', contracts.encoded(data), name)
+                     for name, data in documents.items()}
+        artifacts['windows']['role'] = 'windows_writer_proof'
+        receipt = {'jobId': str(uuid.uuid4()), 'runId': self.run, 'generation': 0, 'nonce': str(uuid.uuid4()),
+                   'nativeProofRef': 'native', 'windowsOwnerRef': 'windows', 'inventoryRef': 'inventory',
+                   'processReceiptsRefs': ['process'], 'threadReceiptsRefs': ['thread'],
+                   'resourceRefs': ['resource'], 'reason': 'synthetic negative'}
+        with self.assertRaises(contracts.ContractError):
+            checked_cleanup(receipt, artifacts, self.root)
+
+    def test_old_flat_storage_binding_is_rejected_before_authority(self):
+        fixture = job_tests.ConfiguredPreparationTests('test_well_formed_binding_is_data_and_does_not_authorize_or_launch')
+        fixture.setUp()
+        binding, art = fixture.binding()
+        binding['storage']['root'] = '/var/lib/vehicle-cfd-owned/' + binding['runId'] + '.fs'
+        binding['storage']['backingFile'] = '/var/lib/vehicle-cfd-owned/' + binding['runId'] + '.img'
+        fixture.save(binding, art)
+        with self.assertRaises(contracts.ContractError) as caught:
+            linux_job.runtime_binding(fixture.value, fixture.root)
+        self.assertEqual(caught.exception.code, 'UnsafePath')
+
+    def test_entry_only_revoke_preserves_another_run_and_refuses_changed_original(self):
+        owned, other = {'configId': 'owned', 'runId': self.run}, {'configId': 'other', 'runId': str(uuid.uuid4())}
+        raw = contracts.encoded({'entries': [owned, other]})
+        replacement = revoke_owned_entry(raw, 'owned', contracts.digest(contracts.encoded(owned)))
+        self.assertEqual(contracts.strict_json(replacement)['entries'], [other])
+        with self.assertRaises(contracts.ContractError):
+            revoke_owned_entry(raw, 'owned', 'f' * 64)
+
+    def test_root_manager_is_an_owned_rollback_object(self):
+        binding = {'linuxSourceRoot': '/frozen', 'linuxJobPath': '/frozen/job.json', '_budget': dict(job.MAXIMA),
+                   'programs': {n: {'path': '/native/' + n} for n in ('blockMesh', 'checkMesh', 'simpleFoam')}}
+        bundle = review_bundle(self.config, binding, Path(__file__).resolve().parents[3])
+        self.assertIn('cfdmgr' + uuid.UUID(self.run).hex + '.service', bundle['owned'].values())
+        self.assertIn(bundle['owned']['managerUnit'], bundle['rollbackUnits'])
+
+    def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
+        self._manager_exchange(4096)
+
+    def test_manager_cannot_emit_transport_outside_its_shared_grant(self):
+        with self.assertRaises(contracts.ContractError) as caught:
+            self._manager_exchange(1)
+        self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
+
+    def _manager_exchange(self, manager_bytes):
+        owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
+        end = time.monotonic() + 30
+        observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
+                    'gid': 61234, 'unitInvocationId': 'fixture'}
+        hello = {'event': 'HELLO', **owner.frame(), **{k: observed[k] for k in ('pid', 'startTicks', 'uid', 'gid', 'unitInvocationId')}}
+        native = FdChannel(11, 13, Deadline(end, 0))
+        native.pending = b''.join(contracts.encoded(frame) for frame in (
+            hello, {'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1},
+            {'event': 'finished', **owner.frame(), 'contractExit': 0}))
+        sent = []
+        native.send = sent.append
+        grant = {'manager_bytes': manager_bytes, 'native_bytes': 4096, 'log_bytes': manager_bytes + 4096}
+        requests = iter([{'action': 'deadline_sample_request', **owner.frame(), 'sampleNonce': 'sample', 'logGrant': grant},
+                         {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end}])
+        bootstrap = SimpleNamespace(receive=lambda: next(requests), send=sent.append, pending=b'')
+        child = SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 11), stderr=SimpleNamespace(fileno=lambda: 12),
+                                stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13), returncode=None)
+        child.poll = lambda: child.returncode
+        child.wait = lambda **_: setattr(child, 'returncode', 0)
+        @contextmanager
+        def launch(*_):
+            yield child
+        def ready(fds, writes, errors, timeout):
+            self.assertEqual(timeout, 0, 'complete buffered control frame must precede blocking select')
+            return [], [], []
+        dependency = self.root / 'dependency'
+        dependency.write_bytes(b'fixed')
+        config = replace(self.config, dependencies=((str(dependency), contracts.digest(b'fixed')),), manager_log_bytes=manager_bytes)
+        value = {**owner.frame(), 'budget': dict(job.MAXIMA, log_bytes=manager_bytes + 4096)}
+        binding = {'nonce': owner.nonce, 'lease_s': 5, 'stopSealReserve_s': 0,
+                   'linuxSourceRoot': '/frozen', 'linuxJobPath': '/frozen/job.json', 'storage': {}}
+        with patch.object(execution, 'load_configuration', return_value=config), patch.object(linux_job, 'installed_adapter'), \
+                patch.object(execution, 'aggregate_scope', return_value={}), patch.object(execution, 'stop_original', return_value={}), patch.object(execution, 'FdChannel', side_effect=[bootstrap, native]), \
+                patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'unit_identity', return_value=observed), \
+                patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}), \
+                patch.object(execution.select, 'select', side_effect=ready):
+            self.assertEqual(execution.enter_configured_manager(value, binding, self.root), 0)
+        self.assertTrue(any(f.get('action') == 'solver_deadline_ack' for f in sent))
+
+    def test_manager_transport_and_native_reservations_share_one_journal(self):
+        writer = job.LogicalWriter(self.root / 'spool', 100000, 1000, self.run, 0, str(uuid.uuid4()))
+        logs = SharedLogs(writer, 4096)
+        logs.allocate(1024)
+        account_bridge(logs, 'event', contracts.encoded({'event': 'manager_log_precharge', 'bytes': 800}))
+        with self.assertRaises(contracts.ContractError):
+            account_bridge(logs, 'stderr', b't' * 225)
+        account_bridge(logs, 'event', contracts.encoded({'event': 'log_precharge', 'bytes': 3072}))
+        with self.assertRaises(contracts.ContractError):
+            account_bridge(logs, 'event', contracts.encoded({'event': 'log_precharge', 'bytes': 1}))
+        self.assertFalse((writer.root / 'bridge.stderr').exists())
+        self.assertLessEqual(sum(logs.charged.values()), 4096)

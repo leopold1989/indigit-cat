@@ -311,3 +311,21 @@ manager的唯一捕获器跨初始化、systemd-run/控制器外层、封存/导
 6workers×2streams×8MiB=96MiB虽每文件≤f，聚合必须拒绝；manager每个额外字节/复制回显也先消耗G_manager，不能以export/helper名义逃逸或借未决grant。既有raw文件导出只产生L/W存储copy重叠，不再echo成新管理日志。source proof须定位OwnedSupervisor跨rank两流串行预扣/FD绑定/超限停止、manager全helper同一计数/stdio设置、同journal的grant/marker长度与恢复不退款；对照既有policy.requested.log_bytes、usage.log_bytes、control.journalRef和usage.storageProofRefs绑定原件，实际位置/运行回执仍缺失。native sink占Nm，manager spool/初始化占C_linux，导出副本占W，均还受总日志cap；不改变L/W/P/N/f/d/C_linux数学。
 
 本次仅新增F1初始非对齐负例/归纳边界、F4的96MiB/manager增量/marker算术及F2/F3既有主源/合同分析；不复跑原86或refinement17 QA，不下载、不做native/resource/科学实验。caller冻结Code7只读启动路径需在既有OwnedSupervisor前实现ready守卫，Task19启动helper承担所述root交权/manager日志，既有Windows bounded writer继续导出预扣；这些是未来函数职责，不是实现完成。写前45385字节快照、新hash/diff/status、旧E23/refinement/DS门保全和DoneClaim补充仅存E23/repair-r2。全部32/50/7200/1800/64/6/5预算、B3/2%/PROPOSED科学profile与§8.6的SI/坐标/力矩唯一施加/能量/试算步/积分刚性/有效域/模式区分及解析守恒收敛实验判据无变化、均无新增科学通过。至此停止，交NEW DS delta复核，不请求配置许可。
+
+
+## Task20 implementation supplement (2026-11-01, separate candidate)
+
+This appendix does not revise the frozen proposal or approve a runtime. Current implementation candidate: tools/cfd/job.py, linux_job.py and task20_* helpers; bounded nonprivileged component evidence and concrete source/dependency/apply-rollback review bundle are under task-20/implementation/resume-2/implementation-continuation.
+
+Protected registration, DynamicUser HELLO/kernel identity and single fresh-root FD handover, aggregate slice readbacks, original-clock/solver ACK gates, same-writer log grants and charged held claims, continue publication and receipt/seal byte checks are implementation candidates for review. The public start guard remains exit3/solverLaunches0. No root apply or native solver was run.
+
+Production job/configuration, actual finite-image N/P/block/directory/external-object bounds, all-writer filter/FD proofs, measured clock/stop bounds and Windows publication/full flush-chain receipts remain missing. The numerical capacity example is explicitly assumed, not actual configuration. Root Task25 owns native apply/proof; root owns later serialized central QA. RuntimeEnabled/runtimeReady remain false, scientific status unvalidated and every frozen threshold remains unchanged. Independent Flash/high review is pending.
+
+
+## Task20 resume storage/accounting continuation (2026-11-01, separate candidate)
+
+The maintenance session uses the original journal, finite derived L/W reservations, one manager/native log split and the same absolute end through initialization, probe, collection and rollback. Creation receipts record owned parent/image/mount/loop identities as they appear; helper receipts bind PID birth and exact executable bytes. Unsupported geometry, unknown original ownership, partial copies and stale inputs retain occupancy and charges. No shared controller, registry installation or solver call is performed by preparation.
+
+After original native exit is independently read back, collection copies the retained image and finite probe raw in precharged chunks and verifies original/copy hashes. It refuses existing partial copies and hashes large originals without loading them in full. Successful maintenance claim release preserves its charged original inode under the existing ledger path; failure leaves an unresolved release intent. Rollback checks the original backing/mount/loop and reads back ordinary unmount/detach, retaining image/raw/pending charges. Final manager-unit/FD and slice release, entry-only registry maintenance and complete flush-chain proofs belong to the authorized Task25 owner. These software paths do not establish an actual quota, filesystem capability or power-loss durability.
+
+The package separates historical dependency pins, requested finite geometry/budgets and unavailable post-apply facts. No fixture value is promoted to measurement. Frozen 32GiB memory, 50GiB output, <=6 workers, concurrency1, one case, solver<=1, LLM0, wall<=7200s, solver<=1800s, aggregate log<=64MiB and cancellation grace<=5s remain unchanged; the proof-only workload requests smaller finite bounds and zero solver calls. Original frozen proposal bytes remain identifiable before this separate addendum. RuntimeEnabled/runtimeReady remain false; scientific status is unvalidated and independent review remains pending.
