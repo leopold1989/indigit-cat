@@ -728,7 +728,7 @@ def inspect_configured(value: Record, binding: Record, *, session=None) -> Recor
     if session is None or os.getuid() in (0,1000):
         raise ContractError('RuntimeBlocked','','Registered fresh DynamicUser ownership-ready mapping required')
     if landlock_abi()<3:raise ContractError('RuntimeBlocked','','Landlock ABI3+ unavailable')
-    FixedProgram(Path('/usr/bin/python3').resolve(strict=True),binding['pythonSha256']).verify()
+    FixedProgram(Path('/usr/bin/python3.12'),binding['pythonSha256']).verify()
     FixedProgram(Path('/usr/bin/systemd-run'),binding['managerSha256']).verify()
     for program in [*binding['programs'].values(),*binding['libraries']]:
         FixedProgram(Path(program['path']),program['sha256']).verify()
@@ -860,7 +860,7 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
            'nonce':binding['nonce'],'uid':identity.uid,'sessionId':identity.session_id,'pid':identity.pid,'startTicks':identity.start_ticks,'pgid':identity.pgid,
            'bootId':identity.boot_id,'cgroupPath':identity.cgroup_path,'cgroupInode':identity.cgroup_inode,
            'unitName':cgroup.unit_name,'unitInvocationId':cgroup.unit_invocation_id,'storage':storage.verify(),'confinement':confinement})
-    snapshot_argv=['/usr/bin/python3','-I',str(Path(__file__).resolve()),'snapshot','--job',binding['linuxJobPath']]
+    snapshot_argv=['/usr/bin/python3.12','-I','-S','-B',str(Path(__file__).resolve()),'snapshot','--job',binding['linuxJobPath']]
     if session is not None:
         snapshot_inputs(value,binding,package_root,storage_guard=storage,quiet=True)
         snapshot=subprocess.CompletedProcess(snapshot_argv,0,b'',b'')

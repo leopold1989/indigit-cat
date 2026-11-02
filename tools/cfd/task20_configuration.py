@@ -159,7 +159,7 @@ def sandbox_argv(config: StorageLayout, budget: Record, remaining_s: float,
 def unit_argv(config: Configuration, binding: Record, remaining_s: float) -> list[str]:
     """Each property is one argv element; execution remains separately guarded."""
     return sandbox_argv(config, binding['_budget'], remaining_s, config.stop_bound_s,
-        ['/usr/bin/python3.12', '-I', '-B', binding['linuxSourceRoot'] + '/tools/cfd/linux_job.py',
+        ['/usr/bin/python3.12', '-I', '-S', '-B', binding['linuxSourceRoot'] + '/tools/cfd/linux_job.py',
          'execute', '--job', binding['linuxJobPath']])
 
 

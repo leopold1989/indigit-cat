@@ -88,7 +88,7 @@ def check_preparation(runner: Runner, request_path: Path, bundle: Path) -> None:
     runner.check('complete phase argv', sorted(document['phaseArgv']), ['collect', 'initialize', 'probe', 'rollback'])
     for phase in ('initialize', 'probe', 'collect', 'rollback'):
         runner.check('actual local helper argv: ' + phase, document['phaseArgv'][phase],
-                     ['/usr/bin/python3.12', '-I', '-B', linux_path(str(runner.root / 'tools/cfd/task20_initialization.py')),
+                     ['/usr/bin/python3.12', '-I', '-S', '-B', linux_path(str(runner.root / 'tools/cfd/task20_initialization.py')),
                       phase, '--request', linux_path(str(request_path))])
     runner.check('manager attaches original absolute end', document['managerSessionArgvPrefix'][-1], '--deadline-s')
     runner.check('rollback retains owned objects', bool(document['rollback']) and bool(document['owned']['managerUnit']))

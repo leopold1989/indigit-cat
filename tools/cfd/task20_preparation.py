@@ -170,7 +170,7 @@ def prepare_bundle(request_path: Path, output: Path) -> Record:
     h = '/var/lib/vehicle-cfd-owned/' + value['runId']
     helper = linux_path(str(source / 'tools/cfd/task20_initialization.py'))
     request_linux = linux_path(str(request_path))
-    phase_argv = {phase: ['/usr/bin/python3.12', '-I', '-B', helper, phase, '--request', request_linux]
+    phase_argv = {phase: ['/usr/bin/python3.12', '-I', '-S', '-B', helper, phase, '--request', request_linux]
                   for phase in ('initialize', 'probe', 'collect', 'rollback')}
     owned = {'parent': h, 'image': h + '/payload.img', 'mount': h + '/payload.fs',
              'controllerRoot': h + '/controller-root', 'managerUnit': 'cfdmgr' + nonce + '.service',

@@ -884,7 +884,7 @@ def _bridge_argv(binding:Record,job_path:Path,action:str)->list[str]:
                    '--property=KillMode=control-group','--expand-environment=no','--wait','--pipe','--']
     else:prefix += ['--cd','/','--exec']
     return prefix+['/usr/bin/env','-i','PATH=/usr/bin:/bin','LC_ALL=C','OMP_NUM_THREADS=1','PYTHONDONTWRITEBYTECODE=1',
-                   '/usr/bin/python3','-I','-B',helper,'manager' if action=='execute' else action,'--job',binding['linuxJobPath']]
+                   '/usr/bin/python3.12','-I','-S','-B',helper,'manager' if action=='execute' else action,'--job',binding['linuxJobPath']]
 
 
 def validate_runtime_authorization(value:Record,binding:Record,job_path:Path,*,native_authority:ReaderAuthority|None=None)->None:

@@ -51,7 +51,7 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
                          bounds['f'], bounds['d'], tuple(sorted(dependencies.items())))
     helper = str(host_path(request['sourceRoot']) / 'tools/cfd/task20_initialization.py')
     argv = sandbox_argv(layout, bounds['budget'], deadline.remaining(time.monotonic()), bounds['budget']['cancelGrace_s'],
-                        ['/usr/bin/python3.12', '-I', '-B', helper, 'probe', '--native',
+                        ['/usr/bin/python3.12', '-I', '-S', '-B', helper, 'probe', '--native',
                          '--request', str(request_path), '--deadline-s', str(deadline.end)])
     logs = SharedLogs(writer, bounds['budget']['log_bytes'])
     owner = Owner(request['jobId'], request['runId'], request['generation'], request['nonce'])
