@@ -865,7 +865,7 @@
   "schema": "qt-parity-v1",
   "candidate": {
     "branch": "feat/three-workbench-20261030",
-    "head": "36b550cf620ccc58951aeb06f4d28837d6755093",
+    "head": "f12958bbf37a681af7a908674399364d756bf290",
     "protectedRendererSha256": "a1d9dc0277556a487eeeb42eeeee14543bbeb0e3e0469bcd3cfa7b3cebbc73ff",
     "captureKind": "working-tree source capture at HEAD; not a claim about a future contract commit"
   },
@@ -1358,12 +1358,12 @@
     },
     {
       "file": "workbench/src/main.ts",
-      "sha256": "80ab0421fb3ed851b47ba62c9db9384db11f8d2816ea8787cf5a69e6ae4a423b",
+      "sha256": "210794e517b150d0303d696ed3400b09cee971fbd66fb9553ec387ce40e14bd7",
       "baselineSha256": "1834d72975a69105f51e6c8b9b89fd7058ce3cfd9aaf6fcbc34add1c795891b4"
     },
     {
       "file": "workbench/src/renderer.ts",
-      "sha256": "5aa60f619ec52bbdb6a0d06ce13a2b3cc41a17f5306fac43c37f53650f75883a",
+      "sha256": "4b8641a730d74f16ebd613c1782b51e3580145c90726fa07f76b0e633440b90c",
       "ownership": "user-released; read-only for task-2 repair",
       "baselineSha256": "a1d9dc0277556a487eeeb42eeeee14543bbeb0e3e0469bcd3cfa7b3cebbc73ff",
       "ownershipHistory": {
@@ -1481,7 +1481,15 @@
     },
     {
       "file": "workbench/src/ui/config-panel.ts",
-      "sha256": "23793f3e7dd877e75b249da08f449320d3c3cb888bfdfa92b73d028bea38df9e"
+      "sha256": "e634742190e172b12dcb48b41f853f6570c6198f79c71e293cdd232ad174bbec"
+    },
+    {
+      "file": "workbench/src/ui/native-scene-panel.ts",
+      "sha256": "88a0c8d782113a074bdb26afbe6da414ab1a45debb0436fa88902daa4540b020"
+    },
+    {
+      "file": "workbench/style.css",
+      "sha256": "ab260752cea24e1d6c27df7a4b5f6678a5e5d8a9d725cb17f06cdff373606d10"
     }
   ],
   "rows": [
@@ -2246,7 +2254,8 @@
       },
       "covers": [
         "src/desktop.cpp:860:field:panelToggle_",
-        "src/desktop.cpp:983:action:panelToggle_.toggled"
+        "src/desktop.cpp:983:action:panelToggle_.toggled",
+        "workbench/src/main.ts:489:three-action:workspaceToggle.onclick"
       ],
       "native": {
         "command": "UI-only: sidePanelHost_->setVisible; fitSidebar on restore",
@@ -2378,7 +2387,8 @@
       },
       "covers": [
         "src/desktop.cpp:878:field:details",
-        "src/desktop.cpp:996:action:details.clicked"
+        "src/desktop.cpp:996:action:details.clicked",
+        "workbench/src/main.ts:490:three-action:warningDetails.onclick"
       ],
       "native": {
         "command": "UI-only: show Evidence page and focus warning_",
@@ -2810,7 +2820,8 @@
         "anchor": "connect(panelNavigation_, &QTabBar::currentChanged, this, [this](int page) {"
       },
       "covers": [
-        "src/desktop.cpp:972:action:panelNavigation_.currentChanged"
+        "src/desktop.cpp:972:action:panelNavigation_.currentChanged",
+        "workbench/src/main.ts:487:three-action:pageButton.onclick"
       ],
       "native": {
         "command": "UI-only: select Overview or sidePanel_ page, restore focus",
@@ -2930,7 +2941,9 @@
         "anchor": "connect(body, &QSplitter::splitterMoved, this, [this] {"
       },
       "covers": [
-        "src/desktop.cpp:991:action:body.splitterMoved"
+        "src/desktop.cpp:991:action:body.splitterMoved",
+        "workbench/src/main.ts:492:three-action:sidebarWidth.oninput",
+        "workbench/src/main.ts:494:three-action:sidebarMedia"
       ],
       "native": {
         "command": "UI-only: fitSidebar(false) on splitter movement",
@@ -10329,7 +10342,8 @@
         "anchor": "connect(shortcut, &QShortcut::activated, this, [this, page] {"
       },
       "covers": [
-        "src/desktop.cpp:1811:action:shortcut.activated"
+        "src/desktop.cpp:1811:action:shortcut.activated",
+        "workbench/src/main.ts:500:three-action:window"
       ],
       "native": {
         "command": "UI-only: Ctrl+1..4 selects Configuration/View/Results/Evidence and restores focus",
@@ -10450,7 +10464,9 @@
       },
       "covers": [
         "src/desktop.cpp:1832:field:shortcutsHelp",
-        "src/desktop.cpp:1835:action:shortcutsHelp.clicked"
+        "src/desktop.cpp:1835:action:shortcutsHelp.clicked",
+        "workbench/src/main.ts:498:three-action:closeHelp.onclick",
+        "workbench/src/main.ts:499:three-action:helpButton.onclick"
       ],
       "native": {
         "command": "UI-only: keyboard help dialog",
@@ -41339,11 +41355,11 @@
       ],
       "source": {
         "file": "workbench/src/renderer.ts",
-        "line": 149,
+        "line": 196,
         "anchor": "this.fitButton.addEventListener('click', this.fitView);"
       },
       "covers": [
-        "workbench/src/renderer.ts:149:three-action:this.fitButton"
+        "workbench/src/renderer.ts:196:three-action:this.fitButton"
       ],
       "native": {
         "command": "this.fitView",
@@ -41351,22 +41367,22 @@
         "bindings": [
           {
             "file": "workbench/src/renderer.ts",
-            "line": 149,
+            "line": 196,
             "anchor": "this.fitButton.addEventListener('click', this.fitView);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 149,
+            "line": 196,
             "anchor": "this.fitButton.addEventListener('click', this.fitView);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 549,
+            "line": 598,
             "anchor": "this.camera.position.copy(this.focus).add(this.offset);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 357,
+            "line": 405,
             "anchor": "this.camera.position.fromArray(state.positionM);this.camera.up.fromArray(state.up);controls?.target.fromArray(state.targetM);controls?.update();"
           }
         ],
@@ -41379,12 +41395,12 @@
           "kind": "event",
           "entry": {
             "file": "workbench/src/renderer.ts",
-            "line": 149
+            "line": 196
           },
           "commands": [
             {
               "file": "workbench/src/renderer.ts",
-              "line": 149,
+              "line": 196,
               "expression": "this.fitView",
               "kind": "command"
             }
@@ -41392,13 +41408,13 @@
           "observables": [
             {
               "file": "workbench/src/renderer.ts",
-              "line": 549,
+              "line": 598,
               "expression": "this.camera.position",
               "kind": "ui-state"
             },
             {
               "file": "workbench/src/renderer.ts",
-              "line": 357,
+              "line": 405,
               "expression": "controls?.target",
               "kind": "ui-state"
             }
@@ -41407,7 +41423,7 @@
       },
       "three": {
         "status": "existing-historical",
-        "entry": "workbench/src/renderer.ts:149"
+        "entry": "workbench/src/renderer.ts:196"
       },
       "api": {
         "status": "existing-historical",
@@ -41450,11 +41466,11 @@
       ],
       "source": {
         "file": "workbench/src/renderer.ts",
-        "line": 170,
+        "line": 217,
         "anchor": "canvas.addEventListener('webglcontextlost', this.contextLost);"
       },
       "covers": [
-        "workbench/src/renderer.ts:170:three-action:canvas"
+        "workbench/src/renderer.ts:217:three-action:canvas"
       ],
       "native": {
         "command": "this.contextLost",
@@ -41462,27 +41478,27 @@
         "bindings": [
           {
             "file": "workbench/src/renderer.ts",
-            "line": 170,
+            "line": 217,
             "anchor": "canvas.addEventListener('webglcontextlost', this.contextLost);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 170,
+            "line": 217,
             "anchor": "canvas.addEventListener('webglcontextlost', this.contextLost);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 589,
+            "line": 638,
             "anchor": "this.failed = true;"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 591,
+            "line": 640,
             "anchor": "this.fitButton.disabled = true;"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 598,
+            "line": 647,
             "anchor": "this.warning.textContent = message;"
           }
         ],
@@ -41495,12 +41511,12 @@
           "kind": "event",
           "entry": {
             "file": "workbench/src/renderer.ts",
-            "line": 170
+            "line": 217
           },
           "commands": [
             {
               "file": "workbench/src/renderer.ts",
-              "line": 170,
+              "line": 217,
               "expression": "this.contextLost",
               "kind": "command"
             }
@@ -41508,19 +41524,19 @@
           "observables": [
             {
               "file": "workbench/src/renderer.ts",
-              "line": 589,
+              "line": 638,
               "expression": "this.failed",
               "kind": "state"
             },
             {
               "file": "workbench/src/renderer.ts",
-              "line": 591,
+              "line": 640,
               "expression": "this.fitButton.disabled",
               "kind": "ui-state"
             },
             {
               "file": "workbench/src/renderer.ts",
-              "line": 598,
+              "line": 647,
               "expression": "this.warning.textContent",
               "kind": "ui-state"
             }
@@ -41529,7 +41545,7 @@
       },
       "three": {
         "status": "existing-historical",
-        "entry": "workbench/src/renderer.ts:170"
+        "entry": "workbench/src/renderer.ts:217"
       },
       "api": {
         "status": "existing-historical",
@@ -41572,11 +41588,11 @@
       ],
       "source": {
         "file": "workbench/src/renderer.ts",
-        "line": 171,
+        "line": 218,
         "anchor": "canvas.addEventListener('webglcontextrestored', this.contextRestored);"
       },
       "covers": [
-        "workbench/src/renderer.ts:171:three-action:canvas"
+        "workbench/src/renderer.ts:218:three-action:canvas"
       ],
       "native": {
         "command": "this.contextRestored",
@@ -41584,32 +41600,32 @@
         "bindings": [
           {
             "file": "workbench/src/renderer.ts",
-            "line": 171,
+            "line": 218,
             "anchor": "canvas.addEventListener('webglcontextrestored', this.contextRestored);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 171,
+            "line": 218,
             "anchor": "canvas.addEventListener('webglcontextrestored', this.contextRestored);"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 580,
+            "line": 629,
             "anchor": "this.failed = false;"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 582,
+            "line": 631,
             "anchor": "this.warning = null;"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 583,
+            "line": 632,
             "anchor": "this.fitButton.disabled = false;"
           },
           {
             "file": "workbench/src/renderer.ts",
-            "line": 585,
+            "line": 634,
             "anchor": "this.frame = requestAnimationFrame(this.draw);"
           }
         ],
@@ -41622,12 +41638,12 @@
           "kind": "event",
           "entry": {
             "file": "workbench/src/renderer.ts",
-            "line": 171
+            "line": 218
           },
           "commands": [
             {
               "file": "workbench/src/renderer.ts",
-              "line": 171,
+              "line": 218,
               "expression": "this.contextRestored",
               "kind": "command"
             }
@@ -41635,25 +41651,25 @@
           "observables": [
             {
               "file": "workbench/src/renderer.ts",
-              "line": 580,
+              "line": 629,
               "expression": "this.failed",
               "kind": "state"
             },
             {
               "file": "workbench/src/renderer.ts",
-              "line": 582,
+              "line": 631,
               "expression": "this.warning",
               "kind": "ui-state"
             },
             {
               "file": "workbench/src/renderer.ts",
-              "line": 583,
+              "line": 632,
               "expression": "this.fitButton.disabled",
               "kind": "ui-state"
             },
             {
               "file": "workbench/src/renderer.ts",
-              "line": 585,
+              "line": 634,
               "expression": "this.frame",
               "kind": "ui-state"
             }
@@ -41662,7 +41678,7 @@
       },
       "three": {
         "status": "existing-historical",
-        "entry": "workbench/src/renderer.ts:171"
+        "entry": "workbench/src/renderer.ts:218"
       },
       "api": {
         "status": "existing-historical",
@@ -44349,7 +44365,8 @@
       },
       "covers": [
         "qml/CardPanel.qml:42:qml-field:panelClassic",
-        "qml/CardPanel.qml:42:qml-handler:onClicked"
+        "qml/CardPanel.qml:42:qml-handler:onClicked",
+        "workbench/src/main.ts:495:three-action:displayHost"
       ],
       "native": {
         "command": "panel.bridge.showClassic()",
@@ -54266,7 +54283,7 @@
         "workbench/src/ui/run-controls.ts:10:three-action:native.singleStep",
         "workbench/src/ui/run-controls.ts:10:three-action:native.reset",
         "workbench/src/ui/run-controls.ts:47:three-action:native.refresh",
-        "workbench/src/main.ts:475:three-action:controlsHost"
+        "workbench/src/main.ts:505:three-action:controlsHost"
       ],
       "native": {
         "command": "this.client.command(previous.job,action)",
@@ -54702,11 +54719,11 @@
       ],
       "source": {
         "file": "workbench/src/ui/config-panel.ts",
-        "line": 349,
+        "line": 350,
         "anchor": "select('原生注册模板','template',options.templates,()=>{});"
       },
       "covers": [
-        "workbench/src/ui/config-panel.ts:349:three-action:configuration.template"
+        "workbench/src/ui/config-panel.ts:350:three-action:configuration.template"
       ],
       "native": {
         "command": "this.changed()",
@@ -54714,17 +54731,17 @@
         "bindings": [
           {
             "file": "workbench/src/ui/config-panel.ts",
-            "line": 349,
+            "line": 350,
             "anchor": "select('原生注册模板','template',options.templates,()=>{});"
           },
           {
             "file": "workbench/src/ui/config-panel.ts",
-            "line": 347,
+            "line": 348,
             "anchor": "label(name,control,key,this.element);control.addEventListener('change',()=>{if(this.locked())return;change(control.value);this.changed();this.paint();},{signal:this.abort.signal});return control;"
           },
           {
             "file": "workbench/src/ui/config-panel.ts",
-            "line": 347,
+            "line": 348,
             "anchor": "label(name,control,key,this.element);control.addEventListener('change',()=>{if(this.locked())return;change(control.value);this.changed();this.paint();},{signal:this.abort.signal});return control;"
           }
         ],
@@ -54737,12 +54754,12 @@
           "kind": "native-client",
           "entry": {
             "file": "workbench/src/ui/config-panel.ts",
-            "line": 349
+            "line": 350
           },
           "commands": [
             {
               "file": "workbench/src/ui/config-panel.ts",
-              "line": 347,
+              "line": 348,
               "expression": "this.changed()",
               "kind": "command"
             }
@@ -54750,7 +54767,7 @@
           "observables": [
             {
               "file": "workbench/src/ui/config-panel.ts",
-              "line": 347,
+              "line": 348,
               "expression": "control.value",
               "kind": "state-read"
             }
@@ -54759,7 +54776,7 @@
       },
       "three": {
         "status": "planned/unimplemented",
-        "entry": "planned/unimplemented: full Qt parity workbench/src/ui/config-panel.ts#model/QTP-0900; current adapter / source line 349"
+        "entry": "planned/unimplemented: full Qt parity workbench/src/ui/config-panel.ts#model/QTP-0900; current adapter / source line 350"
       },
       "api": {
         "status": "client-only",
@@ -54802,11 +54819,11 @@
       ],
       "source": {
         "file": "workbench/src/main.ts",
-        "line": 479,
+        "line": 509,
         "anchor": "document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>{tab.onclick=()=>{"
       },
       "covers": [
-        "workbench/src/main.ts:479:three-action:tab.onclick"
+        "workbench/src/main.ts:509:three-action:tab.onclick"
       ],
       "native": {
         "command": "render()",
@@ -54814,23 +54831,23 @@
         "bindings": [
           {
             "file": "workbench/src/main.ts",
-            "line": 479,
+            "line": 509,
             "anchor": "document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>{tab.onclick=()=>{"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 481,
+            "line": 511,
             "anchor": "document.querySelectorAll('[data-mode]').forEach(node=>node.classList.toggle('active',node===tab));render();};});"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 480,
-            "anchor": "const data=tab.dataset.mode==='data';element('data-panel').hidden=!data;element('visual-panel').hidden=data;"
+            "line": 510,
+            "anchor": "const data=tab.dataset.mode==='data';element('data-panel').hidden=!data;element('visual-panel').hidden=data;navigate(data?'evidence':'view');"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 480,
-            "anchor": "const data=tab.dataset.mode==='data';element('data-panel').hidden=!data;element('visual-panel').hidden=data;"
+            "line": 510,
+            "anchor": "const data=tab.dataset.mode==='data';element('data-panel').hidden=!data;element('visual-panel').hidden=data;navigate(data?'evidence':'view');"
           }
         ],
         "binding": "Actual default main integration adapter; render(); ui-state: element('data-panel').hidden; ui-state: element('visual-panel').hidden. Full Qt delivery remains subject to its original happy/rejection evidence.",
@@ -54842,12 +54859,12 @@
           "kind": "native-client",
           "entry": {
             "file": "workbench/src/main.ts",
-            "line": 479
+            "line": 509
           },
           "commands": [
             {
               "file": "workbench/src/main.ts",
-              "line": 481,
+              "line": 511,
               "expression": "render()",
               "kind": "command"
             }
@@ -54855,13 +54872,13 @@
           "observables": [
             {
               "file": "workbench/src/main.ts",
-              "line": 480,
+              "line": 510,
               "expression": "element('data-panel').hidden",
               "kind": "ui-state"
             },
             {
               "file": "workbench/src/main.ts",
-              "line": 480,
+              "line": 510,
               "expression": "element('visual-panel').hidden",
               "kind": "ui-state"
             }
@@ -54913,12 +54930,12 @@
       ],
       "source": {
         "file": "workbench/src/main.ts",
-        "line": 478,
+        "line": 508,
         "anchor": "element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};"
       },
       "covers": [
-        "workbench/src/main.ts:478:three-action:element('replay').oninput",
-        "workbench/src/main.ts:476:three-action:generationSelect.onchange"
+        "workbench/src/main.ts:508:three-action:element('replay').oninput",
+        "workbench/src/main.ts:506:three-action:generationSelect.onchange"
       ],
       "native": {
         "command": "render()",
@@ -54926,17 +54943,17 @@
         "bindings": [
           {
             "file": "workbench/src/main.ts",
-            "line": 478,
+            "line": 508,
             "anchor": "element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 478,
+            "line": 508,
             "anchor": "element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 478,
+            "line": 508,
             "anchor": "element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};"
           },
           {
@@ -54954,12 +54971,12 @@
           "kind": "native-client",
           "entry": {
             "file": "workbench/src/main.ts",
-            "line": 478
+            "line": 508
           },
           "commands": [
             {
               "file": "workbench/src/main.ts",
-              "line": 478,
+              "line": 508,
               "expression": "render()",
               "kind": "command"
             }
@@ -54967,7 +54984,7 @@
           "observables": [
             {
               "file": "workbench/src/main.ts",
-              "line": 478,
+              "line": 508,
               "expression": "cursor",
               "kind": "state"
             },
@@ -55025,11 +55042,11 @@
       ],
       "source": {
         "file": "workbench/src/main.ts",
-        "line": 482,
-        "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
+        "line": 512,
+        "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
       },
       "covers": [
-        "workbench/src/main.ts:482:three-action:window",
+        "workbench/src/main.ts:512:three-action:window",
         "workbench/src/main.ts:299:three-action:displayHost"
       ],
       "native": {
@@ -55038,18 +55055,18 @@
         "bindings": [
           {
             "file": "workbench/src/main.ts",
-            "line": 482,
-            "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
+            "line": 512,
+            "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 482,
-            "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
+            "line": 512,
+            "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
           },
           {
             "file": "workbench/src/main.ts",
-            "line": 482,
-            "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
+            "line": 512,
+            "anchor": "window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});"
           },
           {
             "file": "workbench/src/main.ts",
@@ -55066,7 +55083,7 @@
           "kind": "native-client",
           "entry": {
             "file": "workbench/src/main.ts",
-            "line": 482
+            "line": 512
           },
           "commands": [
             {
@@ -55077,7 +55094,7 @@
             },
             {
               "file": "workbench/src/main.ts",
-              "line": 482,
+              "line": 512,
               "expression": "scene.dispose()",
               "kind": "command"
             }
@@ -55091,7 +55108,7 @@
             },
             {
               "file": "workbench/src/main.ts",
-              "line": 482,
+              "line": 512,
               "expression": "disposed",
               "kind": "state"
             }
@@ -55155,6 +55172,19 @@
       "sha256": "2132c845f201cf76a9f6bfe1d6d3d26e6dc66590a902835b411b8f193b586730"
     },
     "currentSourceCapture": {
+      "head": "f12958bbf37a681af7a908674399364d756bf290",
+      "capturedAt": "2026-11-02T02:32:08.513Z",
+      "dirtySourcePaths": [
+        "workbench/src/main.ts",
+        "workbench/src/renderer.ts",
+        "workbench/src/ui/config-panel.ts",
+        "workbench/src/ui/native-scene-panel.ts",
+        "workbench/style.css"
+      ],
+      "sourceIdentity": "Exact current bytes in sources[].sha256; baselineSha256 remains historical.",
+      "evidence": ".omo/evidence/three-qt-full/repair-20261101T110827Z/final-readiness-20261102/F1-provenance-correction/source-bindings.json"
+    },
+    "previousWorkingTreeSourceCapture": {
       "head": "36b550cf620ccc58951aeb06f4d28837d6755093",
       "capturedAt": "2026-11-01T15:29:17.081Z",
       "dirtySourcePaths": [

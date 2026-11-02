@@ -48,14 +48,18 @@ LABELS: Final = (
     'six-component-loads', 'aeromap-replay', 'bounded-assessment', 'http-mcp', 'qt-parity-corpus',
     'scientific-evidence', 'reproducible-package', 'browser-e2e', 'feature-map', 'final-candidate')
 BROWSER_TASKS: Final = frozenset({7, 8, 13, 14, 15, 16, 17, 18, 22, 23, 24, 28, 31, 33, 34, 35})
-HTTP_TASKS: Final = frozenset({11, 13, 18, 23, 28, 30, 31, 33, 34, 36})
+HTTP_TASKS: Final = frozenset({11, 13, 14, 15, 18, 23, 28, 30, 31, 33, 34, 36})
 WORKER_HAPPY_TESTS: Final = (
     'test_cli_equivalence_when_models_powertrains_grades_match',
     'test_dynamic_and_pair_when_approved_inputs_are_used',
     'test_idempotency_when_commands_and_acks_are_retried',
     'test_protocol_lifecycle_when_real_peer_persists_each_batch',
+    'test_configuration_readback_when_native_road_and_defaults_are_consumed',
+    'test_configuration_identity_when_trusted_windows_paths_are_long_or_unicode',
 )
 WORKER_FAILURE_TESTS: Final = (
+    'test_configuration_replacement_when_generation_is_stale',
+    'test_failure_when_long_registered_config_is_changed_or_removed',
     'test_failure_when_ack_is_forged_or_out_of_order',
     'test_failure_when_initial_sample_is_replaced_before_ack',
     'test_failure_when_launch_registration_is_invalid',
@@ -217,6 +221,35 @@ def require_native_sources(root: Path, expected: dict[str, str]) -> None:
         raise QaError('native build source inventory differs from current primary candidate')
 
 
+
+TASK14_RELEASE_RECEIPT_SHA256: Final = '1737f29bd079005c5957c913b71432fae9155877a24d13dc85533660e7487bca'
+TASK14_RELEASE_WORKER_SHA256: Final = '32a6b85c503224bc2d1d83762bedec783ccfdc819d0f9968c9d4ce3e2ee467b8'
+
+
+def require_task14_release(root: Path, binding: FileBinding) -> str:
+    """Admit only the user-pinned reference Release, with unchanged native source content."""
+    require_file(binding)
+    if binding['sha256'] != TASK14_RELEASE_RECEIPT_SHA256:
+        raise QaError('Task14 reference Release receipt is not the authorized receipt-v2')
+    recipe = json.loads(Path(binding['path']).read_bytes())
+    origin = root.parent / 'vehicle-three-reference'
+    if Path(recipe['sourceRoot']).resolve() != origin.resolve():
+        raise QaError('Task14 reference Release has a foreign source origin')
+    require_native_sources(origin, recipe['sources'])
+    current = native_inventory(root)
+    if current.keys() != recipe['sources'].keys():
+        raise QaError('Task14 reference Release native source inventory changed')
+    for name in current:
+        if (root / name).read_bytes().replace(b'\r\n', b'\n') != (origin / name).read_bytes().replace(b'\r\n', b'\n'):
+            raise QaError('Task14 reference Release native source content changed: ' + name)
+    worker = recipe['binaries']['vehicle_workbench_worker']
+    expected = origin / '.omo/build/repair-20261101T110827Z/20-runtime-completion/native/vehicle_workbench_worker.exe'
+    if Path(worker['path']).resolve() != expected.resolve() or worker['sha256'] != TASK14_RELEASE_WORKER_SHA256:
+        raise QaError('Task14 reference Release worker path or identity changed')
+    require_bindings(recipe)
+    return str(expected.resolve())
+
+
 def registry() -> list:
     return [{'task': task, 'name': f'task-{task}.{case}', 'case': case, 'label': label,
              'surfaces': ['native' if task in {3, 4, 7, 8, 9, 19, 26, 27} else 'contract']
@@ -227,7 +260,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 20) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -528,7 +561,7 @@ class OwnedJob:
             raise QaError('cannot resume owned suspended process')
 
     def birth(self, child: subprocess.Popen) -> str:
-        """Read creation FILETIME from the retained owned handle, even after exit."""
+        """Read creation time from the retained owned handle, including after exit."""
         return process_creation(int(child._handle))
 
     def active(self) -> int:
@@ -598,7 +631,8 @@ class Runner:
                       'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE', 'WB_HTTP_EVIDENCE',
                       'WORKBENCH_RUNTIME_SITE', 'THREE_STUDIO_NATIVE', 'THREE_STUDIO_QT',
                       'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM', 'THREE_QA_CONTEXT', 'THREE_QA_CASE',
-                       'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH', 'CFD_TEST_EVIDENCE'):
+                      'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH', 'CFD_TEST_EVIDENCE',
+                      'TASK14_15_ROOT', 'TASK14_15_BUILD', 'TASK14_15_EVIDENCE', 'TASK14_15_NATIVE_BINDING', 'THREE_QA_TASK'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -642,8 +676,12 @@ class Runner:
         self.check('actual fixed interpreter', str(Path(sys.executable).resolve()), str(PYTHON.resolve()))
         require_bindings(c)
         recipe = json.loads(Path(c['native']['receipt']['path']).read_text(encoding='utf-8'))
-        self.check(phase + 'native origin is primary', recipe['sourceRoot'], str(self.root))
-        require_native_sources(self.root, recipe['sources'])
+        if self.report['task'] in (14, 15) and c.get('task14_15', {}).get('reuseReferenceRelease') is True:
+            require_task14_release(self.root, c['native']['receipt'])
+            self.report['nativeBuildOrigin'] = 'authorized reference Release; not a current ROOT native build'
+        else:
+            self.check(phase + 'native origin is primary', recipe['sourceRoot'], str(self.root))
+            require_native_sources(self.root, recipe['sources'])
         require_bindings(recipe)
         self.check('fixed Python path', Path(c['tools']['python']['path']).resolve() == PYTHON.resolve())
         self.check('fixed Node path', Path(c['tools']['node']['path']).resolve() == NODE.resolve())
@@ -662,6 +700,14 @@ class Runner:
         native = self.context['native']
         require_file(native['receipt'])
         recipe = json.loads(Path(native['receipt']['path']).read_text(encoding='utf-8'))
+        if self.report['task'] in (14, 15) and self.context.get('task14_15', {}).get('reuseReferenceRelease') is True:
+            if name != 'vehicle_workbench_worker':
+                raise QaError('Task14 reference reuse authorizes only the pinned worker')
+            worker = require_task14_release(self.root, native['receipt'])
+            self.report['nativeBuild'] = native['receipt']
+            self.report['nativeBuildOrigin'] = 'authorized reference Release; not a current ROOT native build'
+            self.report.setdefault('binaries', []).append(recipe['binaries'][name])
+            return worker
         self.check('native origin is primary', recipe['sourceRoot'], str(self.root))
         require_native_sources(self.root, recipe['sources'])
         require_file(recipe['compiler'])
@@ -674,6 +720,11 @@ class Runner:
             build_root = '.omo/build/task-11'
         if self.report['task'] == 13:
             build_root = '.omo/build/task-13-qa'
+        if self.report['task'] in (14, 15):
+            build_root = str(owned_path(self.root / '.omo/build/resume-20261101T051725Z',
+                Path(self.context['task14_15']['nativeBuildRoot'])))
+        if self.report['task'] == 19:
+            build_root = str(owned_path(self.root / '.omo/build', Path(self.context['task19']['nativeBuildRoot'])))
         owned_path(self.root / build_root, Path(binary['path']))
         require_file(binary)
         self.report['nativeBuild'] = native['receipt']
@@ -970,8 +1021,14 @@ class Runner:
                 case 11: self.service(case)
                 case 12: self.verification(case)
                 case 13: self.native_client(case)
+                case 14 | 15:
+                    from tools.three_qa_native_ui import execute
+                    execute(self, task, case)
                 case 20:
                     from tools.three_qa_cfd import run
+                    run(self, case)
+                case 19:
+                    from tools.three_qa_geometry import run
                     run(self, case)
                 case _: raise QaError('registered downstream scenario has no delivered handler', 'NOT_IMPLEMENTED')
             self.preflight('postflight ')

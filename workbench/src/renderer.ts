@@ -77,6 +77,50 @@ export class VehicleScene {
   private loadEpoch = 0;
   private loading: AbortController | null = null;
 
+
+  // These static motifs are presentation only; coordinates come from admitted display bounds.
+  private readonly illustration = new THREE.Group();
+  private readonly illustrationFlags = {tunnel:false,airflow:false,smokeOnly:false,thermal:false};
+  private illustrationMode: 'illustrative' | 'real' = 'illustrative';
+  private readonly illustrationLabel = document.createElement('output');
+  setIllustrationMode(mode: 'illustrative' | 'real'): void {
+    if(mode!=='illustrative'&&mode!=='real')throw new GeometryError('Format','presentation mode');
+    this.illustrationMode=mode;
+    if(mode==='real')for(const key of Object.keys(this.illustrationFlags))Reflect.set(this.illustrationFlags,key,false);
+    this.refreshIllustration();
+  }
+  setIllustration(flag: 'tunnel' | 'airflow' | 'smokeOnly' | 'thermal', enabled: boolean): void {
+    if(!Object.hasOwn(this.illustrationFlags,flag)||typeof enabled!=='boolean')throw new GeometryError('Format','presentation flag');
+    if(this.disposed||!this.body||!this.inspection('B').state().nativeDisplay)throw new GeometryError('Asset','admitted native display required');
+    if(this.illustrationMode==='real')throw new GeometryError('Asset','real data mode forbids illustrative layers');
+    this.illustrationFlags[flag]=enabled;this.refreshIllustration();
+  }
+  private refreshIllustration(): void {
+    this.illustration.visible=this.illustrationMode==='illustrative'&&Object.values(this.illustrationFlags).some(Boolean);
+    for(const child of this.illustration.children)child.visible=child.name==='thermal'?this.illustrationFlags.thermal:child.name==='tunnel'?this.illustrationFlags.tunnel:this.illustrationFlags.airflow||this.illustrationFlags.smokeOnly;
+    for(const id of ['A','B'] as const){const tools=this.cars[id].tools;if(tools)tools.root.visible=!this.illustrationFlags.smokeOnly;}
+    this.illustrationLabel.hidden=!this.illustration.visible;
+  }
+  private buildIllustration(): void {
+    for(const key of Object.keys(this.illustrationFlags))Reflect.set(this.illustrationFlags,key,false);
+    this.illustration.traverse(o=>{if(o instanceof THREE.Line){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)m.dispose();}});
+    this.illustration.clear();
+    const bounds=this.inspection('B').state().nativeDisplay?.boundsM;if(!bounds)return;
+    const [x0,y0,z0]=bounds.min,[x1,y1,z1]=bounds.max;
+    const length=x1-x0,width=y1-y0,height=z1-z0,margin=width*.25;
+    const lines=(name:string,points:number[],color:number)=>{const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:.55,depthWrite:false}));line.name=name;this.illustration.add(line);};
+    const frame:number[]=[],flow:number[]=[],thermal:number[]=[];
+    for(const x of [x0-length*.6,x1+length*.6])for(const y of [y0-margin,y1+margin])frame.push(x,y,z0,x,y,z1+height*.5);
+    for(const z of [z0,z1+height*.5])for(const y of [y0-margin,y1+margin])frame.push(x0-length*.6,y,z,x1+length*.6,y,z);
+    for(const y of [y0-margin,y1+margin])for(const z of [.35,.8,1.3]){
+      for(let i=0;i<24;i++){const x=x0-length*.6+length*2.2*i/24,next=x0-length*.6+length*2.2*(i+1)/24;flow.push(x,y,z0+height*z,next,y,z0+height*z);}
+    }
+    // A categorical warm motif, never temperature, pressure, or a CFD field.
+    for(const z of [.25,.5,.75])thermal.push(x0,y0-margin,z0+height*z,x1,y0-margin,z0+height*z);
+    lines('tunnel',frame,0x3a5566);lines('airflow',flow,0x6c9cb2);lines('thermal',thermal,0xe4a168);
+    this.refreshIllustration();
+  }
+
   constructor(private readonly host: HTMLElement) {
     this.previousPosition = host.style.position;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
@@ -131,6 +175,9 @@ export class VehicleScene {
     const scaleLabel = this.label('5 m', '#b5c3cf', .62, .26);
     scaleLabel.position.set(0, 5.35, .15);
     this.scaleMarker.add(scaleLabel);
+    this.cars.B.root.add(this.illustration);
+    this.illustrationLabel.id='illustrative-scene-label';this.illustrationLabel.className='illustrative-scene-label';
+    this.illustrationLabel.textContent='示意 / 非CFD · 静态流线与暖色符号；无速度、压力或温度量纲';this.illustrationLabel.hidden=true;host.append(this.illustrationLabel);
     this.makeTunnel();
     this.tunnel.visible = false;
     this.trails.A.visible = false;
@@ -329,6 +376,7 @@ export class VehicleScene {
       for(const id of ['A','B'] as const){const tools=new SceneTools(body,this.cars[id].paint);candidates.push(tools);tools.attachNativeDisplay(slots[id]);}
       for(const [i,id] of (['A','B'] as const).entries()){const tools=candidates[i];if(!tools)throw new GeometryError('Asset','native candidate');const car=this.cars[id];
         car.tools?.dispose();car.tools=tools;car.root.add(tools.root);car.nativeForceMode=true;car.drag.visible=false;for(const arrow of car.down)arrow.visible=false;}
+      this.buildIllustration();
       this.assetStatus.hidden=true;this.assetStatus.style.display='none';return {A,B};
     }catch(error){controller.abort();for(const tools of candidates)tools.dispose();slots.A.dispose();slots.B.dispose();throw error;}
     finally{if(epoch===this.loadEpoch)this.loading=null;}
@@ -380,6 +428,7 @@ export class VehicleScene {
     this.scene.updateMatrixWorld(true);
     return {geometryHash:this.body?.identity.scientificGeometryHash??null,identity:this.body?.identity??null,camera:this.cameraState(),mode:this.mode,
       A:this.cars.A.tools?.state()??null,B:this.cars.B.tools?.state()??null,mechanismAssembly:this.mechanism,
+      illustration:{mode:this.illustrationMode,flags:{...this.illustrationFlags},visible:this.illustration.visible,layerVisibility:this.illustration.children.map(c=>({name:c.name,visible:c.visible})),boundsM:this.cars.B.tools?.state().nativeDisplay?.boundsM??null,label:'示意 / 非CFD',clock:false},
       forceMode:{A:this.cars.A.nativeForceMode?'native':'legacy',B:this.cars.B.nativeForceMode?'native':'legacy'},
       poses:{A:this.cars.A.root.matrixWorld.toArray(),B:this.cars.B.root.matrixWorld.toArray()},assetStatus:this.assetStatus.hidden?'ready':this.assetStatus.textContent};
   }
@@ -602,7 +651,7 @@ export class VehicleScene {
     if (this.disposed) return;
     this.disposed = true;this.loadEpoch++;this.loading?.abort();
     for(const car of Object.values(this.cars)){car.tools?.dispose();car.paint.dispose();}
-    this.assetStatus.remove();
+    this.assetStatus.remove();this.illustrationLabel.remove();
     cancelAnimationFrame(this.frame);
     this.resizeObserver?.disconnect();
     this.controls?.dispose();

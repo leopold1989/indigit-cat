@@ -3,10 +3,18 @@ import type {Config,PairSample,Sample} from './model.ts';
 import {canonical,getPayload,hash,inspectEnvelope,makeEnvelope,toCsv} from './records.ts';
 import type {Envelope,Payload,Verdict} from './records.ts';
 import {VehicleScene} from './renderer.ts';
+import {NativeScenePanel} from './ui/native-scene-panel.ts';
 import type {ViewMode} from './renderer.ts';
-import {NativeClient, NativeError, MissingRunError} from './native-client.ts';
-import type {Identity, NativeCommand, NativeRun} from './native-client.ts';
+import {NativeClient, NativeError, MissingRunError, object, text} from './native-client.ts';
+import type {NativeRun} from './native-client.ts';
 import {SessionStore} from './session-store.ts';
+import {ConfigurationPanel, parseConfigurationAdmission, parseConfigurationFields} from './ui/config-panel.ts';
+import type {ConfigurationAvailability} from './ui/config-panel.ts';
+import {commandAvailability, NativeRunControls} from './ui/run-controls.ts';
+import {renderTelemetry} from './ui/telemetry.ts';
+import {parsePhysicsCatalog, QT_ROWS, renderPhysicsPanel} from './ui/physics-panel.ts';
+import type {PhysicsCatalog, NativePointSelection} from './ui/physics-panel.ts';
+import type {NativeForce} from './scene-tools.ts';
 
 function legacyMain(): void {
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -234,136 +242,278 @@ function message(value: unknown): string { return value instanceof Error ? value
 async function nativeMain(): Promise<void> {
   document.body.classList.add('native-client');
   const scene = new VehicleScene(element('scene'));
-  const geometry = defaultConfig(); geometry.B = structuredClone(geometry.A);
-  // An explicitly static illustration: no legacy sample or inferred native quantity is passed.
-  scene.update(geometry, null, 'compare', []);
-  const legacy = document.createElement('a'); legacy.href = '/?client=legacy'; legacy.textContent = '历史 TS 演示 / 记录复算'; legacy.className = 'text-button';
-  button('run').parentElement?.append(legacy);
-  const selector = document.createElement('select'); selector.id = 'native-config';
-  const label = document.createElement('label'); label.htmlFor = selector.id; label.textContent = '注册的冻结配置';
-  element('environment-fields').replaceChildren(label, selector);
-  const hint = document.createElement('p'); hint.className = 'tiny'; hint.textContent = '只提交服务登记的完整模板。动态燃油、重置、映射气动和完整参数面板待后续任务。'; element('environment-fields').append(hint);
-  document.querySelector('.vehicle-controls')?.setAttribute('hidden', '');
+  const geometryAbort=new AbortController();
+  let canonicalReady=false;
+  const displayHost=document.createElement('section');element('replay-bar').before(displayHost);
+  const displayPanel=new NativeScenePanel(displayHost,scene,element('scene')); 
+  const client = new NativeClient();
+  let store: SessionStore | null = null, panel: ConfigurationPanel | null = null, view: NativeRun | null = null;
+  let catalog: PhysicsCatalog | null = null, catalogError = '', connection = 'connecting', error = '';
+  let busy = false, disposed = false, cursor = 0, selectedGeneration: number | null = null, epoch = 0;
+  let missingRunId: string | null = null, timer: ReturnType<typeof setTimeout> | undefined, painted = '', availability = '';
+  const toolbar = button('run').parentElement;
+  if (!toolbar) throw new NativeError('MissingValue', 'Native toolbar missing');
+  for (const id of ['pause','cancel','reset']) button(id).hidden = true;
+  button('run').textContent = '创建原生运行';
+  const controlsHost = document.createElement('div'); controlsHost.id = 'native-run-controls'; toolbar.append(controlsHost);
+  const reconnect = document.createElement('button'); reconnect.id = 'native-reconnect'; reconnect.textContent = '重新连接（只读）';
+  const newExperiment = document.createElement('button'); newExperiment.id = 'native-new-experiment'; newExperiment.textContent = '新实验（保留历史）';
+  const legacy = document.createElement('a'); legacy.href = '/?client=legacy'; legacy.textContent = '历史 TS 演示'; legacy.className = 'text-button';
+  toolbar.append(reconnect,newExperiment,legacy);
+  document.querySelector('.vehicle-controls')?.setAttribute('hidden','');
+  const configHeading = element('environment-fields').previousElementSibling;
+  if (configHeading) configHeading.textContent = '配置、场景与来源';
   const project = document.querySelector('.project-title h2'); if (project) project.textContent = '原生持久实验';
-  const projectDetail = document.querySelector('.project-title p'); if (projectDetail) projectDetail.textContent = 'Python 服务拥有原生进程；浏览器仅读取已提交样本。';
-  const scope = document.querySelector('.scope-note'); if (scope) scope.textContent = '执行完成与科学待验证可并存。缺失的量、作用点及原因保持原样。';
-  document.querySelectorAll('[data-mode="tunnel"], [data-mode="trajectory"]').forEach(node=>node.setAttribute('hidden', ''));
+  const detail = document.querySelector('.project-title p'); if (detail) detail.textContent = '配置核验不创建运行；显式创建后由原生控制启动。';
+  const scope = document.querySelector('.scope-note'); if (scope) scope.textContent = '物理来自 C++ 已提交样本；来源、有效域与缺失原因按原生读回。执行完成不代表科学验证。';
+  const provenanceFooter=document.querySelector('footer span:nth-child(2)');if(provenanceFooter)provenanceFooter.textContent='来源见冻结配置 / 原始字段 · 执行完成不等于科学验证';
   element('charts').hidden = true; element('tunnel-controls').hidden = true;
-  element('scene-mode').textContent = '共用外形示意 · 原生运动显示待接入';
-  element('scene-note').textContent = '静态外形不代表注册几何；不投影运动、力或作用点。原生数值见右侧和数据池。';
-  const legend = document.querySelector('.legend'); if (legend) legend.textContent = '原生侧 A / 可选 B · 由记录决定';
-  const tiny = document.querySelector('.telemetry .tiny'); if (tiny) tiny.textContent = '原始 payload.durable=false 原样保留；服务的持久 ACK 决定可显示前缀。';
-  element('telemetry-title').textContent = '原生提交状态 / SI';
-  element('delta-summary').textContent = '未提供的物理量保持不可用';
-  const replayLabel = element('replay-bar').querySelector('span'); if(replayLabel) replayLabel.textContent='已提交前缀游标';
-  const poolDetail = document.querySelector('.pool-toolbar p'); if(poolDetail) poolDetail.textContent='已提交原生记录 → 按运行读取 → 保留原始量与原因';
-  button('run').textContent = '新建原生实验'; button('reset').textContent = '重新连接';
-  const newExperiment = document.createElement('button'); newExperiment.id = 'native-new-experiment'; newExperiment.textContent = '返回新实验（保留历史）'; newExperiment.hidden = true;
-  button('reset').after(newExperiment);
-  button('play').disabled = true; button('export-json').disabled = true; button('export-csv').disabled = true;
-  button('import').textContent = '旧格式独立复算'; button('import').onclick = () => { location.href = '/?client=legacy'; };
-  element('pool-filter').setAttribute('hidden', '');
-  const method = document.querySelector('.method'); if (method) method.textContent = '原生会话：服务冻结身份与配置，Python 持久记录精确 native payload，再发送原生 ACK。原始量的 null、frame、point 和原因保留。旧 TS 记录在独立入口重新检查，不会转换为原生身份。';
-  const headings = document.querySelectorAll('thead th');
-  ['运行 / 来源','身份','提交边界','原生模型','配置摘要','操作'].forEach((text,index)=>{ const th=headings[index]; if(th) th.textContent=text; });
-  let client = new NativeClient(), store: SessionStore | null = null, view: NativeRun | null = null;
-  let models: readonly Identity[] = [], connection = 'connecting', error = '', busy = false, epoch = 0, cursor = 0;
-  let reading = false, disposed = false, missingRunId: string | null = null;
-  let autoStart: string | null = null, timer: ReturnType<typeof setTimeout> | undefined;
-  function failure(value: unknown): void { connection = 'error'; error = message(value); missingRunId = null; autoStart = null; clearTimeout(timer); }
-  function render(): void {
-    const job = view?.job, s = job?.status, samples = view?.samples ?? [], current = samples[cursor];
-    const connected = connection === 'connected';
-    button('run').disabled = busy || !connected || !selector.value || !!job && ['queued','ready','running','paused'].includes(job.state);
-    selector.disabled = busy;
-    button('pause').disabled = busy || !connected || !job || !['ready','running','paused'].includes(job.state);
-    button('pause').textContent = job?.state === 'paused' ? '继续原生运行' : job?.state === 'ready' ? '开始原生运行' : '暂停原生运行';
-    button('cancel').disabled = busy || !connected || !job || !['ready','running','paused'].includes(job.state);
-    button('reset').disabled = busy;
-    newExperiment.hidden = missingRunId === null; newExperiment.disabled = busy;
-    element('status').textContent = '连接 ' + connection + ' · 生命周期 ' + (job?.state ?? '未创建') + ' · 工程 ' + (s?.engineeringValidation ?? 'pending') + ' · 科学 ' + (s?.scientificStatus ?? 'unvalidated');
-    element('status-dot').className = 'dot ' + (connection === 'error' || job?.state === 'unknown' ? 'error' : job?.state === 'running' ? 'running' : '');
-    element('service').textContent = 'Python / 原生进程 / 持久日志';
-    element('view-title').textContent = '原生持久会话 · ' + (job?.state ?? '新实验');
-    element('identity').textContent = job ? job.runId + ' · g' + (s?.generation ?? '未知') + ' · ' + (s?.identity.modelVersion ?? '等待原生准备') : '仅注册模板可提交 · 尚无原生数据';
-    element('progress').textContent = s ? 'accepted ' + s.acceptedStep + ' / committed ' + s.committedStep + ' / command ' + s.lastCommandSequence : '等待原生会话';
-    element('sample-count').textContent = samples.length ? samples.length + ' 个原生已提交样本 · 原始 P 哈希已核对' : '尚无已提交原生样本';
-    element('cursor-time').textContent = current ? String(current.sides[0]?.motion.timeS) + ' s · step ' + current.acceptedStep : '不可用';
-    const slider = element('replay'); if (slider instanceof HTMLInputElement) { slider.disabled = !samples.length; slider.max = String(Math.max(0,samples.length-1)); slider.value = String(cursor); }
-    element('metrics').replaceChildren();
-    if (current) for (const side of current.sides) for (const [key,title] of [['speedMps','车速 / m/s'],['positionM','路程 / m'],['accelerationMps2','加速度 / m/s²']]) {
-      if (!key || !title) continue;
-      const row = document.createElement('div'); row.className='metric';
-      const name = document.createElement('div'); name.className='metric-label'; name.textContent=side.id+' · '+title;
-      const reading = document.createElement('div'); reading.className='metric-values'; reading.dataset.quantity=side.id+'.motion.'+key;
-      reading.textContent=side.motion[key] === undefined ? '不可用' : String(side.motion[key]); row.append(name,reading); element('metrics').append(row);
-    }
-    else element('metrics').textContent='尚无已提交样本；物理量不可用。';
-    const notice = element('notice'); notice.className='notice '+(error || job?.error ? 'error' : '');
-    notice.textContent = error ? '原生连接失败：'+error+(missingRunId ? '。当前服务没有该运行；可重选历史运行，或点击“返回新实验（保留历史）”。' : '。已确认前缀保持只读；点击重新连接读取同一运行。') : job?.error ? job.error+'；保留原运行，不自动重启。' : '只显示原生已提交前缀。执行状态与科学验证独立；刷新或重连不会创建新运行。';
-    const records=store?.records ?? []; element('pool-count').textContent=String(records.length); element('pool-body').replaceChildren();
-    for (const record of records) {
-      const tr=document.createElement('tr');
-      for (const value of [record.runId,'原生持久 / 只读历史',record.committedStep === null ? '等待边界' : 'step '+record.committedStep,record.identity?.modelVersion ?? '等待身份',record.identity?.configSha256 ?? '不可用']) { const td=document.createElement('td'); td.textContent=value; tr.append(td); }
-      const td=document.createElement('td'), choose=document.createElement('button'); choose.textContent='读取同一运行'; choose.disabled=busy && !reading;
-      choose.onclick=()=>{ clearTimeout(timer); epoch++; autoStart=null; view=null; cursor=0; missingRunId=null; error=''; store?.select(record.runId); render(); void refresh(); }; td.append(choose); tr.append(td); element('pool-body').append(tr);
-    }
-    element('selection-detail').textContent=view ? JSON.stringify({runId:view.job.runId,state:view.job.state,status:view.job.status,artifacts:view.artifacts.map(a=>({artifactId:a.artifactId,sha256:a.sha256,bytes:a.bytes.length}))}) : '原生历史保存在 Python 服务；浏览器只保存运行引用。尚无运行时可新建实验。';
-    element('check-list').replaceChildren();
-    if(current) { const pre=document.createElement('pre'); pre.className='native-raw'; pre.textContent=JSON.stringify(current,null,2); element('check-list').append(pre); }
+  document.querySelectorAll('[data-mode="trajectory"], [data-mode="tunnel"]').forEach(node=>node.setAttribute('hidden',''));
+  element('scene-mode').textContent = '共享外形示意 · 等待原生场景接入';
+  element('scene-note').textContent = '静态外形不提供物理测量；原生场景与空间点接入待确认。';
+  const telemetryHost = document.createElement('div'); telemetryHost.id = 'native-telemetry';
+  const oldTelemetry = document.querySelector('.visual-layout > .telemetry'); oldTelemetry?.replaceWith(telemetryHost);
+  const physicsHost = document.createElement('section'); physicsHost.id = 'native-physics'; element('visual-panel').append(physicsHost);
+  const frozenDetails=document.createElement('details'),frozenTitle=document.createElement('summary'),frozenReadback=document.createElement('pre');
+  frozenTitle.textContent='当前记录的原生冻结配置（只读）';frozenReadback.id='native-frozen-configuration';frozenReadback.className='native-raw';
+  frozenDetails.append(frozenTitle,frozenReadback);physicsHost.before(frozenDetails);
+  const pointStatus = document.createElement('output'); pointStatus.id = 'native-point-status'; pointStatus.setAttribute('role','status');
+  physicsHost.before(pointStatus);
+  const generationLabel = document.createElement('label'); generationLabel.textContent = '显示记录代 ';
+  const generationSelect = document.createElement('select'); generationSelect.id = 'native-generation'; generationSelect.setAttribute('aria-label','显示记录代');
+  generationLabel.append(generationSelect); element('replay-bar').prepend(generationLabel);
+  button('play').hidden = true; button('export-json').disabled = true; button('export-csv').disabled = true;
+  button('import').textContent = '旧格式独立复算'; button('import').onclick=()=>{location.href='/?client=legacy';};
+  element('pool-filter').hidden = true;
+  const method = document.querySelector('#data-panel > .method'); if (method) method.textContent = 'Python 保存精确 native P / B / ACK 与历代日志；浏览器只保存运行引用和已确认边界。原始 durable=false 与服务持久 ACK 分开。刷新、选择和断线均不提交命令。';
+  const headings = element('pool-body').closest('table')?.querySelectorAll('thead th');
+  ['运行 / 代','数据来源','提交边界','原生模型','配置摘要','操作'].forEach((value,index)=>{const th=headings?.[index];if(th)th.textContent=value;});
+  const controls = new NativeRunControls(controlsHost,client,next=>{
+    store?.accept(next);
+    const old=view, follow=selectedGeneration===null&&cursor===Math.max(0,(old?.samples.length??0)-1);
+    view=next;
+    if (old?.job.runId!==next.job.runId || old?.job.status?.generation!==next.job.status?.generation) { selectedGeneration=null;cursor=0; }
+    if (follow) cursor=Math.max(0,next.samples.length-1);
+    connection='connected';error='';missingRunId=null; render();schedule();
+  });
+  displayHost.addEventListener('native-display-ready',()=>{painted='';render();},{signal:geometryAbort.signal});
+  function displayed(): NativeRun | null {
+    if (!view || selectedGeneration===null || selectedGeneration===view.job.status?.generation) return view;
+    const history=view.history?.find(h=>h.generation===selectedGeneration),s=view.job.status;
+    return history&&s?{...view,job:{...view.job,status:{...s,generation:history.generation,
+      acceptedStep:history.samples.at(-1)?.acceptedStep??0,committedStep:history.samples.at(-1)?.acceptedStep??0}},samples:history.samples}:null;
   }
-  async function refresh(): Promise<void> {
-    if(busy || disposed) return;
-    const token=epoch, id=store?.activeRunId; busy=true; reading=true;
-    try {
-      if(id) { const next=await client.read(id,view); if(token!==epoch) return; store?.accept(next);
-        const follow=cursor===Math.max(0,(view?.samples.length ?? 0)-1); view=next; cursor=follow ? Math.max(0,next.samples.length-1) : Math.min(cursor,Math.max(0,next.samples.length-1));
-        if(autoStart===id && next.job.state==='ready') { autoStart=null; await client.command(next.job,'start'); }
+  function live(): boolean { return !!view&&['queued','ready','running','paused'].includes(view.job.state); }
+  function setAvailability(value: ConfigurationAvailability): void {
+    const key=JSON.stringify(value);if(panel&&key!==availability){availability=key;panel.setAvailability(value);}
+  }
+  function selectPoint(selection: NativePointSelection | null): void {
+    pointStatus.textContent=selection?'原生参考点 '+selection.point+' · '+selection.frame+' · 场景空间高亮尚未接入。':'选择原生力条目查看 frame、作用点与不可用原因。';
+    pointStatus.dataset.sceneHighlight='unavailable';
+  }
+  async function loadGeometry(): Promise<void> {
+    try{
+      const response=await fetch('/assets/native-geometry/bootstrap.json',{cache:'no-store',signal:AbortSignal.any([geometryAbort.signal,AbortSignal.timeout(15000)])});
+      if(!response.ok)throw new NativeError('MissingValue','工程几何准入 HTTP '+response.status);
+      const bootstrap=object(await response.json()),trust=object(bootstrap.trust),mechanism=object(bootstrap.mechanism),mechanismTrust=object(mechanism.trust);
+      if(bootstrap.schema!=='workbench-native-geometry-1'||bootstrap.baseUrl!=='/assets/native-geometry/'||mechanism.url!=='/assets/native-geometry/assembly-manifest.json')
+        throw new NativeError('UnknownSchema','工程几何只接受已发布的同源准入接口。');
+      await scene.loadCanonicalBody({baseUrl:new URL(bootstrap.baseUrl,location.origin).href,
+        trust:{packageHash:text(trust.packageHash),scientificGeometryHash:text(trust.scientificGeometryHash),sourceInputSha256:text(trust.sourceInputSha256)},signal:geometryAbort.signal});
+      if(disposed)return;
+      canonicalReady=true;scene.setNativeForces('A',[]);scene.setNativeForces('B',[]);
+      scene.setBodyPose('A',{positionM:[0,2.2,0],quaternionWxyz:[1,0,0,0]});
+      scene.setBodyPose('B',{positionM:[0,-2.2,0],quaternionWxyz:[1,0,0,0]});
+      scene.setInspectionView('perspective');
+      document.body.dataset.nativeGeometry=text(trust.packageHash);
+      element('scene-mode').textContent='原生工程几何 · 静态检查';
+      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；静态姿态无运动推算，物理样本以仪表为准。未准入数值作用点 / 几何绑定时不绘制力箭头，静态姿态不是仿真测量。';
+      await displayPanel.loadDisplay({packageHash:text(trust.packageHash),scientificGeometryHash:text(trust.scientificGeometryHash),sourceInputSha256:text(trust.sourceInputSha256)});
+      const assembly=await fetch(mechanism.url,{cache:'no-store',signal:AbortSignal.any([geometryAbort.signal,AbortSignal.timeout(15000)])});
+      if(!assembly.ok)throw new NativeError('MissingValue','机构元数据 HTTP '+assembly.status);
+      await scene.loadMechanismAssembly(new Uint8Array(await assembly.arrayBuffer()),
+        {manifestSha256:text(mechanismTrust.manifestSha256),sourceInputSha256:text(mechanismTrust.sourceInputSha256)});
+      painted='';render();
+    }catch(value){
+      if(disposed)return;
+      element('scene-mode').textContent=canonicalReady?'原生工程几何 · 机构数据不可用':'原生工程几何 unavailable';
+      element('scene-note').textContent=message(value)+'；保留已确认数据，不替换为 TS 车体或物理。';
+    }
+  }
+  function render(): void {
+    if (disposed) return;
+    const job=view?.job,s=job?.status,shown=displayed(),samples=shown?.samples??[],sample=samples[cursor];
+    controlsHost.hidden=view===null;
+    document.body.dataset.connection=connection;document.body.dataset.runId=job?.runId??'';
+    document.body.dataset.generation=String(s?.generation??'');document.body.dataset.committedStep=String(s?.committedStep??'');
+    document.body.dataset.lifecycle=job?.state??'none';
+    button('run').disabled=busy||connection!=='connected'||!panel?.draftIsAdmitted||live()||controls.outcomeUncertain;
+    reconnect.disabled=busy||controls.commandPending!==null;
+    newExperiment.disabled=busy||controls.commandPending!==null||(live()&&missingRunId===null&&!controls.outcomeUncertain);
+    if (connection!=='connected'||controls.outcomeUncertain||job?.state==='unknown') setAvailability({kind:'unknown',reason:'原生结果未知；保留草稿和历史，先只读连接核对原运行。'});
+    else if (busy||controls.commandPending!==null) setAvailability({kind:'busy',reason:'原生边界确认中；禁止并发修改。'});
+    else if (live()) setAvailability({kind:'frozen',reason:'当前原生运行拥有冻结配置；重置保留配置，结束后可显式创建新实验。'});
+    else setAvailability({kind:'editable'});
+    element('status').textContent='连接 '+connection+' · 生命周期（已确认）'+(job?.state??'新实验')+' · 工程 '+(s?.engineeringValidation??'pending')+' · 科学 '+(s?.scientificStatus??'unvalidated');
+    element('status-dot').className='dot '+(connection==='error'||job?.state==='unknown'?'error':job?.state==='running'?'running':'');
+    element('service').textContent='Node → Python → C++ / 持久日志';
+    element('view-title').textContent=selectedGeneration!==null?'历史代 · 只读':'当前原生实验';
+    element('identity').textContent=job?job.runId+' · 代 '+s?.generation+' · '+s?.identity.modelVersion:'草稿尚未创建原生运行';
+    frozenReadback.textContent=job?JSON.stringify({identity:s?.identity,configuration:job.configuration??null,
+      source:job.configuration?'服务实际冻结配置；新实验草稿与当前记录分开。':'unavailable：服务未导出配置，不从草稿补值。'},null,2):'尚未选择原生记录。';
+    element('progress').textContent=s?'accepted '+s.acceptedStep+' / committed '+s.committedStep+' / command '+s.lastCommandSequence:'等待显式创建';
+    element('sample-count').textContent=samples.length+' 个已提交原生样本 · 精确 P 字节保留';
+    element('cursor-time').textContent=sample?String(sample.sides[0]?.motion.timeS)+' s · 代 '+sample.generation+' / step '+sample.acceptedStep:'unavailable';
+    const slider=element('replay');if(slider instanceof HTMLInputElement){slider.disabled=!samples.length;slider.max=String(Math.max(0,samples.length-1));slider.value=String(cursor);}
+    const generations=view?.history??[];
+    generationSelect.replaceChildren();for(const history of generations){const option=document.createElement('option');option.value=String(history.generation);option.textContent='代 '+history.generation+(history.generation===s?.generation?' · 当前':' · 历史只读');generationSelect.append(option);}
+    generationSelect.value=String(selectedGeneration??s?.generation??'');generationSelect.disabled=generations.length<2;
+    const notice=element('notice');notice.className='notice '+(error||controls.error||job?.error?'error':'');
+    notice.textContent=error||controls.error||job?.error||'配置核验后，显式创建并启动原生运行。刷新与恢复只读；重置须匹配持久 ACK，历代记录保留。';
+    if(controls.outcomeUncertain)notice.textContent+='；已确认前缀保持只读。可只读核对原运行，或显式新实验并保留历史；不会重发命令。';
+    const signature=(job?.runId??'')+'/'+sample?.generation+'/'+sample?.acceptedStep+'/'+samples.length+'/'+job?.state+'/'+catalogError;
+    if(signature!==painted){
+      painted=signature;
+      if(shown&&sample){
+        const power=(id:'A'|'B')=>{const quantity=sample.sides.find(side=>side.id===id)?.quantities.find(q=>q.unit==='W'&&!q.unavailableReason&&q.value!==null);return quantity&&typeof quantity.value==='number'?{watts:quantity.value,sourceIdentity:shown.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep+'/'+quantity.name}:null;};
+        displayPanel.setPowerSample({A:power('A'),B:power('B')});
+        renderTelemetry(telemetryHost,shown,sample.acceptedStep);
+        const frozenSides=shown.job.configuration?.sides;
+        if(Array.isArray(frozenSides)){
+          const winds=frozenSides.map(raw=>{const side=object(raw),options=object(side.options),wind=options['--wind'];
+            return String(side.id)+' '+(typeof wind==='string'?wind+' m/s':'unavailable：冻结配置未导出纵向风速');});
+          const windNote=Array.from(telemetryHost.querySelectorAll('p')).find(node=>node.textContent?.startsWith('环境风速 unavailable'));
+          if(windNote)windNote.textContent='环境风速（原生冻结消费值，沿道路 +X）：'+winds.join(' · ')+'；与车速、相对空气速度、实际轴转速分别显示。';
+        }
+        for(const id of ['A','B'] as const){
+          const forces:readonly NativeForce[]=(sample.sides.find(side=>side.id===id)?.quantities??[]).filter(q=>q.unit==='N').map(q=>({kind:'unavailable',name:q.name,
+            sourceIdentity:shown.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep,
+            reason:q.unavailableReason||q.pointUnavailableReason||'原生仅提供标量或语义参考点；没有已准入的数值作用点和矢量绑定。'}));
+          if(canonicalReady)scene.setNativeForces(id,forces);
+        }
+        if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep);
+        else physicsHost.textContent='物理公式 unavailable · '+(catalogError||'等待已发布 catalog');
+      }else{displayPanel.setPowerSample({A:null,B:null});telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
+    }
+    if(shown){const reset=commandAvailability(shown.job.state,'reset',controls.commandPending!==null,controls.outcomeUncertain);
+      for(const row of QT_ROWS.filter(row=>row.kind==='reset')){
+        const cells=physicsHost.querySelector('[data-qt-row="'+row.id+'"]')?.querySelectorAll('td');
+        for(const cell of Array.from(cells??[]).slice(2)){cell.dataset.available=String(reset.enabled&&selectedGeneration===null);
+          cell.textContent=selectedGeneration!==null?'历史代只读；不会重置所选历史。':reset.enabled?'显式重置可用；匹配持久 ACK 后切换代，历史保留。':reset.reason;}
       }
-      connection='connected'; error=''; missingRunId=null;
-    } catch(value) { if(token===epoch) { failure(value); if(value instanceof MissingRunError && value.runId===id) missingRunId=id; } }
-    finally { busy=false; reading=false; if(!disposed) { if(token!==epoch) void refresh(); else { render(); if(connection==='connected') { clearTimeout(timer); timer=setTimeout(()=>void refresh(),500); } } } }
+    }
+    const records=store?.records??[];element('pool-count').textContent=String(records.length);element('pool-body').replaceChildren();
+    for(const record of records){const tr=document.createElement('tr');
+      for(const value of [record.runId+' / 代 '+record.generation,'原生持久 / 只读历史',record.committedStep===null?'等待边界':'step '+record.committedStep,record.identity?.modelVersion??'等待身份',record.identity?.configSha256??'unavailable']){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+      const td=document.createElement('td'),choose=document.createElement('button');choose.textContent='读取记录';choose.disabled=busy||controls.commandPending!==null||(live()&&record.runId!==job?.runId);
+      choose.onclick=()=>{void selectRecord(record.runId,record.generation);};td.append(choose);tr.append(td);element('pool-body').append(tr);
+    }
+    element('selection-detail').textContent=view?JSON.stringify({runId:job?.runId,state:job?.state,status:s,displayGeneration:selectedGeneration??s?.generation,
+      artifacts:view.artifacts.map(a=>({artifactId:a.artifactId,sha256:a.sha256,bytes:a.bytes.length})),reset:job?.reset}):'记录由 Python 持久保存；浏览器刷新不会创建作业。';
+    element('check-list').replaceChildren();if(sample){const pre=document.createElement('pre');pre.className='native-raw';pre.textContent=JSON.stringify(sample,null,2);element('check-list').append(pre);}
+  }
+  function schedule(): void {
+    clearTimeout(timer);
+    if(!disposed&&connection==='connected'&&view&&['queued','running'].includes(view.job.state))timer=setTimeout(()=>void refresh(),250);
+  }
+  function failure(value: unknown): void {connection='error';error=message(value);clearTimeout(timer);}
+  async function refresh(): Promise<void> {
+    if(busy||disposed||controls.commandPending!==null)return;
+    const id=store?.activeRunId,token=epoch;if(!id){render();return;}
+    busy=true;
+    try{
+      if(controls.current?.job.runId===id){await controls.refresh();}
+      else{const next=await client.read(id,view?.job.runId===id?view:null);if(token!==epoch||disposed)return;controls.select(next);}
+      connection='connected';error='';missingRunId=null;
+    }catch(value){if(token===epoch){failure(value);if(value instanceof MissingRunError&&value.runId===id)missingRunId=id;}}
+    finally{busy=false;render();schedule();}
+  }
+  async function selectRecord(runId: string, generation: number | null): Promise<void> {
+    if(busy||controls.commandPending!==null)return;
+    clearTimeout(timer);++epoch;busy=true;
+    try{
+      const next=await client.read(runId,view?.job.runId===runId?view:null);if(disposed)return;
+      controls.select(next);selectedGeneration=generation===next.job.status?.generation?null:generation;
+      cursor=Math.max(0,(displayed()?.samples.length??1)-1);painted='';
+    }catch(value){failure(value);if(value instanceof MissingRunError)missingRunId=runId;}
+    finally{busy=false;render();schedule();}
   }
   async function connect(): Promise<void> {
-    if(busy) return;
-    clearTimeout(timer); epoch++; autoStart=null; missingRunId=null; busy=true; connection='connecting'; error=''; render();
-    try { store=new SessionStore(localStorage); client=new NativeClient(); models=await client.connect();
-      const selected=selector.value; selector.replaceChildren(); for(const model of models) { const option=document.createElement('option'); option.value=model.configId; option.textContent=model.configId+' · '+model.model; selector.append(option); }
-      if(models.some(m=>m.configId===selected)) selector.value=selected;
-    } catch(value) { failure(value); }
-    finally { busy=false; render(); }
-    if(!error) await refresh();
-  }
-  async function command(op: NativeCommand): Promise<void> {
-    if(busy || !view || connection!=='connected') return;
-    clearTimeout(timer); busy=true; render();
-    try { await client.command(view.job,op); } catch(value) { failure(value); }
-    finally { busy=false; }
-    if(!error) await refresh(); else render();
+    if(busy||controls.commandPending!==null)return;
+    clearTimeout(timer);++epoch;busy=true;connection='connecting';error='';render();
+    try{
+      store??=new SessionStore(localStorage);
+      const models=await client.connect();
+      if(!panel){panel=new ConfigurationPanel(element('environment-fields'),{fields:parseConfigurationFields(await client.schema()),
+        templates:models.map(model=>({id:model.configId,label:model.configId+' · '+model.model})),
+        transport:{submit:async(draft,signal)=>parseConfigurationAdmission(await client.configure(draft,signal)),
+          read:async(id,signal)=>parseConfigurationAdmission(await client.configuration(id,signal))},
+        onAdmission:()=>render(),onDraftChange:()=>render()});}
+      try{const response=await fetch('/contracts/physics-catalog-v1.json',{signal:AbortSignal.timeout(15000),cache:'no-store'});
+        if(!response.ok)throw new NativeError('MissingValue','Physics catalog HTTP '+response.status);
+        catalog=parsePhysicsCatalog(await response.json());catalogError='';painted='';
+      }catch(value){catalogError=message(value);}
+      connection='connected';
+    }catch(value){failure(value);}
+    finally{busy=false;render();}
+    if(connection==='connected')await refresh();
   }
   button('run').onclick=async()=>{
-    if(busy || connection!=='connected' || !store) return;
-    clearTimeout(timer); epoch++; busy=true; render();
-    try { const template=await client.template(selector.value), job=await client.submit(template,crypto.randomUUID()); store.select(job.runId); view=null; autoStart=job.runId; }
-    catch(value) { failure(value); }
-    finally { busy=false; }
-    if(!error) await refresh(); else render();
+    if(busy||!store||!panel?.draftIsAdmitted||!panel.admission||live()||controls.outcomeUncertain)return;
+    clearTimeout(timer);++epoch;busy=true;render();
+    try{const job=await client.submit(panel.admission.run,crypto.randomUUID());store.select(job.runId);view=null;selectedGeneration=null;cursor=0;painted='';}
+    catch(value){failure(value);}
+    finally{busy=false;render();}
+    if(connection==='connected')await refresh();
   };
-  button('pause').onclick=()=>void command(view?.job.state==='paused' ? 'resume' : view?.job.state==='ready' ? 'start' : 'pause');
-  button('cancel').onclick=()=>void command('cancel'); button('reset').onclick=()=>void connect();
+  reconnect.onclick=()=>void connect();
   newExperiment.onclick=()=>{
-    if(busy || !store || missingRunId===null || missingRunId!==store.activeRunId) return;
-    clearTimeout(timer); epoch++; autoStart=null; store.clearSelection(); view=null; cursor=0; missingRunId=null; error=''; connection='connected'; render(); void refresh();
+    if(busy||controls.commandPending!==null||(live()&&missingRunId===null&&!controls.outcomeUncertain))return;
+    clearTimeout(timer);++epoch;store?.clearSelection();view=null;selectedGeneration=null;cursor=0;missingRunId=null;error='';painted='';
+    controls.clearSelection();render();
   };
-  selector.onchange=render;
-  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(el=>{ el.onclick=()=>{
-    const data=el.dataset.mode==='data'; element('data-panel').hidden=!data; element('visual-panel').hidden=data;
-    document.querySelectorAll('[data-mode]').forEach(tab=>tab.classList.toggle('active',tab===el)); render();
-  }; });
-  element('replay').oninput=event=>{ if(event.target instanceof HTMLInputElement) { cursor=Number(event.target.value); render(); } };
-  window.addEventListener('pagehide',()=>{ disposed=true; clearTimeout(timer); epoch++; scene.dispose(); });
-  render(); await connect();
+
+  const navigation=document.createElement('nav');navigation.id='native-workspace-navigation';navigation.className='native-display-actions';navigation.setAttribute('aria-label','工作区页面');toolbar.append(navigation);
+  const pages=[['overview','实验概览','.identity-strip'],['configuration','配置','.configuration-panel'],['view','视图','#native-scene-panel'],['results','结果','#native-telemetry'],['evidence','证据','#check-list']] as const;
+  const navigate=(page:typeof pages[number][0]):void=>{const destination=pages.find(p=>p[0]===page);if(!destination)return;
+    const target=document.querySelector<HTMLElement>(destination[2]);if(!target)return;
+    if(page==='configuration'){const sidebar=document.querySelector<HTMLElement>('.sidebar');if(sidebar)sidebar.hidden=false;workspaceToggle.setAttribute('aria-expanded','true');}
+    element('data-panel').hidden=page!=='evidence';element('visual-panel').hidden=page==='evidence';
+    document.body.dataset.workspacePage=page;
+    for(const tab of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]')))tab.classList.toggle('active',tab.dataset.mode===(page==='evidence'?'data':'compare'));
+    for(const control of Array.from(navigation.querySelectorAll<HTMLButtonElement>('[data-workspace-page]'))){const active=control.dataset.workspacePage===page;control.setAttribute('aria-pressed',String(active));control.classList.toggle('active',active);}
+    target.tabIndex=-1;target.scrollIntoView({block:'start'});target.focus({preventScroll:true});
+  };
+  for(const [page,label]of pages){const pageButton=document.createElement('button');pageButton.type='button';pageButton.dataset.workspacePage=page;pageButton.textContent=label;pageButton.onclick=()=>navigate(page);navigation.append(pageButton);}
+  const workspaceToggle=document.createElement('button');workspaceToggle.id='native-workspace-toggle';workspaceToggle.type='button';workspaceToggle.textContent='工作区';workspaceToggle.setAttribute('aria-expanded','true');
+  workspaceToggle.onclick=()=>{const sidebar=document.querySelector<HTMLElement>('.sidebar');if(sidebar){sidebar.hidden=!sidebar.hidden;workspaceToggle.setAttribute('aria-expanded',String(!sidebar.hidden));if(!sidebar.hidden)navigate('configuration');}};navigation.append(workspaceToggle);
+  const warningDetails=document.createElement('button');warningDetails.id='native-warning-details';warningDetails.type='button';warningDetails.textContent='详情';warningDetails.onclick=()=>{navigate('evidence');element('notice').tabIndex=-1;element('notice').focus();};navigation.append(warningDetails);
+  const sidebarWidth=document.createElement('input');sidebarWidth.type='range';sidebarWidth.id='native-sidebar-width';sidebarWidth.min='280';sidebarWidth.max='480';sidebarWidth.step='10';sidebarWidth.value='340';sidebarWidth.setAttribute('aria-label','工作区宽度');
+  sidebarWidth.oninput=()=>{document.querySelector<HTMLElement>('.workspace')?.style.setProperty('--native-sidebar-width',sidebarWidth.value+'px');};const widthLabel=document.createElement('label');widthLabel.textContent='工作区宽度 ';widthLabel.append(sidebarWidth);navigation.append(widthLabel);
+  const sidebarMedia=matchMedia('(min-width:901px)');const updateSidebarWidth=()=>{sidebarWidth.disabled=!sidebarMedia.matches;sidebarWidth.title=sidebarMedia.matches?'显示宽度，不更改配置。':'窄屏采用单列布局，工作区宽度不可用。';};updateSidebarWidth();
+  sidebarMedia.addEventListener('change',updateSidebarWidth,{signal:geometryAbort.signal});
+  displayHost.addEventListener('native-show-configuration',()=>navigate('configuration'),{signal:geometryAbort.signal});
+  const help=document.createElement('dialog');help.id='native-keyboard-help';const helpTitle=document.createElement('h2');helpTitle.textContent='键盘操作';
+  const helpText=document.createElement('p');helpText.textContent='Ctrl+1 配置 · Ctrl+2 视图 · Ctrl+3 结果 · Ctrl+4 证据 · Ctrl+F 搜索参数 · F1 帮助 · Escape 关闭帮助。配置冻结时搜索与编辑不可用，显示操作不提交原生命令。';
+  const closeHelp=document.createElement('button');closeHelp.type='button';closeHelp.textContent='关闭';closeHelp.onclick=()=>help.close();help.append(helpTitle,helpText,closeHelp);document.body.append(help);
+  const helpButton=document.createElement('button');helpButton.id='native-help';helpButton.type='button';helpButton.textContent='键盘帮助';helpButton.onclick=()=>help.showModal();navigation.append(helpButton);
+  window.addEventListener('keydown',event=>{if(event.key==='F1'){event.preventDefault();help.showModal();return;}if(!event.ctrlKey||event.altKey)return;
+    const page=pages[Number(event.key)];if(page&&/^[1-4]$/.test(event.key)){event.preventDefault();navigate(page[0]);}
+    if(event.key.toLowerCase()==='f'){const search=document.querySelector<HTMLInputElement>('[data-field=search]');if(search&&!search.disabled){event.preventDefault();navigate('configuration');search.focus();search.select();}}
+  },{signal:geometryAbort.signal});
+
+  controlsHost.addEventListener('native-control-state',()=>{render();schedule();});
+  generationSelect.onchange=()=>{selectedGeneration=Number(generationSelect.value)===view?.job.status?.generation?null:Number(generationSelect.value);
+    cursor=Math.max(0,(displayed()?.samples.length??1)-1);painted='';render();};
+  element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};
+  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>{tab.onclick=()=>{
+    const data=tab.dataset.mode==='data';element('data-panel').hidden=!data;element('visual-panel').hidden=data;navigate(data?'evidence':'view');
+    document.querySelectorAll('[data-mode]').forEach(node=>node.classList.toggle('active',node===tab));render();};});
+  window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});
+  void loadGeometry();
+  await connect();
 }
+
 
 if(new URLSearchParams(location.search).get('client')==='legacy') {
   document.body.dataset.clientIdentity='legacy-ts-demo';

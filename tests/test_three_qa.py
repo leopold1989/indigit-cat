@@ -188,7 +188,7 @@ class AssertionAdapterTests(unittest.TestCase):
             self.assertTrue(happy)
             self.assertTrue(failure)
             self.assertEqual(qa.availability(task), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
         self.assertRaises(qa.QaError, qa.studio_test_names, 7, '')
         self.assertRaises(qa.QaError, qa.studio_test_names, 13, 'happy')
 
@@ -205,7 +205,7 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(len(happy), 2)
         self.assertEqual(len(failure), 5)
         self.assertEqual(qa.availability(11), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
 
     def test_verification_scenarios_partition_actual_unit_and_native_methods(self) -> None:
         # Given actual loader inventories; when selecting task12; then every
@@ -221,7 +221,7 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(len(set(happy)), len(happy))
         self.assertEqual(len(set(failure)), len(failure))
         self.assertEqual(qa.availability(12), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
 
     def test_worker_scenarios_partition_real_subprocess_suite_without_omissions(self) -> None:
         # Given the unchanged native subprocess suite; When selecting cases;
@@ -233,10 +233,10 @@ class AssertionAdapterTests(unittest.TestCase):
                   for name in unittest.defaultTestLoader.getTestCaseNames(WorkerTest)}
         self.assertEqual(set(happy) | set(failure), actual)
         self.assertEqual(set(happy) & set(failure), set())
-        self.assertEqual(len(happy), 4)
-        self.assertEqual(len(failure), 12)
+        self.assertEqual(len(happy), 6)
+        self.assertEqual(len(failure), 14)
         self.assertEqual(qa.availability(9), ('IMPLEMENTED', 0))
-        self.assertEqual(qa.availability(14), ('NOT_IMPLEMENTED', 3))
+        self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
 
     def test_record_scenarios_partition_actual_tests_without_omissions(self) -> None:
         # Given the real record corpus; When selecting both scenarios; Then
@@ -277,8 +277,8 @@ class AssertionAdapterTests(unittest.TestCase):
                                'exitCode': child.returncode, 'rootBinary': qa.identity(Path(sys.executable)),
                                'stdout': qa.identity(directory / 'stdout'), 'stderr': qa.identity(directory / 'stderr')}
                     qa.write_json(directory / 'cleanup.json', receipt)
-                    self.assertEqual(job.birth(child), birth)
                     self.assertGreaterEqual(active_before, 2)
+                    self.assertEqual(job.birth(child), birth)
                     self.assertEqual(receipt['activeAfter'], 0)
                     self.assertNotEqual(child.returncode, 0)
 
@@ -367,7 +367,11 @@ class NativeClientAdapterTests(unittest.TestCase):
         rows = qa.native_client_acceptance(self.directory, 'happy')
         self.assertEqual([row['assertions'] for row in rows], [1, 1])
         self.assertEqual(qa.availability(13), ('IMPLEMENTED', 0))
-        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(14, 37) if n != 20))
+        self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
+        self.assertEqual(qa.availability(15), ('IMPLEMENTED', 0))
+        self.assertEqual(qa.availability(20), ('IMPLEMENTED', 0))
+        self.assertEqual(qa.availability(19), ('IMPLEMENTED', 0))
+        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(16, 37) if n not in (19, 20)))
 
     def test_rejects_wrong_case_and_missing_or_unrelated_journal_even_with_pass_text(self) -> None:
         # Given plausible PASS output; When case/run identity is wrong or absent;
@@ -389,6 +393,99 @@ class NativeClientAdapterTests(unittest.TestCase):
         qa.write_json(self.directory / 'cleanup.json', {'confirmed': True, 'profileRemoved': True})
         Path(self.image['path']).write_bytes(b'PASS but not an image')
         self.assertRaises(qa.QaError, qa.native_client_acceptance, self.directory, 'happy')
+
+
+class NativeUiAdapterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        # Reuse the wire/artifact boundary fixture; this is not product UI proof.
+        NativeClientAdapterTests.setUp(self)
+        from tools import three_qa_native_ui as ui
+        self.ui = ui
+        self.source = self.directory / 'main.ts'
+        self.source.write_text('owned current source', encoding='utf-8')
+        qa.write_json(self.directory / 'result.json', dict(self.result, task=15))
+        qa.write_json(self.directory / 'native.audit.json', {'runIds': ['run_real'], 'assertions': [{'passed': True}]})
+        qa.write_json(self.directory / 'source-lease-bound-card.json', {'root': str(self.directory), 'inputs': [
+            {'path': 'main.ts', 'sha256': qa.identity(self.source)['sha256']}]})
+        qa.write_json(self.directory / 'catalog-state.json', {'formulas': 1})
+        original = self.directory / '.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json'
+        original.parent.mkdir(parents=True)
+        qa.write_json(original, {'rows14': [{'id': 'QTP-TEST14'}], 'rows15': [{'id': 'QTP-TEST15'}]})
+        qa.write_json(self.directory / 'assertions.json', [{'name': 'QTP-TEST15: observed behavior', 'passed': True}])
+        self.coverage = {'task': 15, 'case': 'happy', 'inventory': {'path': str(original), 'sha256': qa.identity(original)['sha256']},
+            'criteria': [{'id': 'QTP-TEST15', 'passed': True, 'assertionNames': ['QTP-TEST15: observed behavior'],
+                          'artifact': qa.identity(self.directory / 'assertions.json')}]}
+        qa.write_json(self.directory / 'coverage.json', self.coverage)
+        patched_root = patch.object(qa, 'ROOT', self.directory)
+        patched_root.start()
+        self.addCleanup(patched_root.stop)
+
+    def test_actual_artifacts_admit_only_the_exact_task_and_case(self) -> None:
+        # Given independently retained behavior, image, source and journal fixtures.
+        # When the task/case match, Then admit them; another case cannot reuse proof.
+        self.assertEqual(len(self.ui.acceptance(self.directory, 15, 'happy')), 2)
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 14, 'happy')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'failure')
+
+    def test_missing_catalog_or_full_coverage_refuses_partial_completion(self) -> None:
+        # Given a successful local scenario; When full coverage or catalog is absent.
+        # Then reject instead of promoting a scoped run into full Task14/15 completion.
+        (self.directory / 'coverage.json').unlink()
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        qa.write_json(self.directory / 'coverage.json', self.coverage)
+        qa.write_json(self.directory / 'catalog-state.json', {'formulas': 0})
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+
+    def test_browser_image_path_normalization_preserves_exact_byte_validation(self) -> None:
+        # Given browser paths using URL-style separators on Windows.
+        images_file = self.directory / 'images.json'
+        images = json.loads(images_file.read_bytes())
+        for image in images:
+            image['path'] = Path(image['path']).as_posix()
+        qa.write_json(images_file, images)
+        self.assertEqual(len(self.ui.acceptance(self.directory, 15, 'happy')), 2)
+        # When bytes change, the normalized path must still reject stale proof.
+        Path(images[0]['path']).write_bytes(b'changed PNG bytes')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+
+    def test_stale_source_or_unconfirmed_journal_refuses_retagged_evidence(self) -> None:
+        # Given current captured source and a declared passing result.
+        # When bytes drift or the journal audit fails, Then no retagged PASS is admitted.
+        original = self.source.read_bytes()
+        self.source.write_bytes(b'changed source')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        self.source.write_bytes(original)
+        qa.write_json(self.directory / 'native.audit.json', {'runIds': ['run_real'], 'assertions': [{'passed': False}]})
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+
+
+class DeliveredDispatchTests(unittest.TestCase):
+    def test_task19_and20_dispatch_exact_delivered_helper_for_both_cases(self) -> None:
+        # Given the real Runner with isolated metadata and imported helper modules.
+        from tools import three_qa_geometry, three_qa_cfd
+        for task, module in ((19, three_qa_geometry), (20, three_qa_cfd)):
+            for case in ('happy', 'failure'):
+                with self.subTest(task=task, case=case):
+                    directory = fixture_directory(self, f'dispatch-{task}-{case}-')
+                    metadata = directory / '.omo'
+                    metadata.mkdir()
+                    context = metadata / 'context.json'
+                    qa.write_json(context, {'checkoutRoot': str(directory), 'evidenceRoot': str(metadata / 'runs')})
+                    runner = qa.Runner(context, task, case)
+                    seen = []
+                    def invoked(actual_runner, actual_case):
+                        self.assertIs(actual_runner, runner)
+                        self.assertEqual(actual_case, case)
+                        seen.append(actual_case)
+                        actual_runner.check('actual helper dispatch reached', True)
+                        actual_runner.report['tests'].append({'name': 'routing fixture only', 'assertions': 2, 'outcome': 'passed'})
+                    # When the real task match dispatches through the helper seam.
+                    with patch.object(runner, 'preflight'), patch.object(module, 'run', side_effect=invoked):
+                        code = runner.execute(task, case)
+                    # Then exactly the selected helper/case executed; this is no native QA claim.
+                    self.assertEqual(seen, [case])
+                    self.assertEqual(code, 0)
+                    self.assertEqual(qa.availability(task), ('IMPLEMENTED', 0))
 
 
 class Task20AdapterTests(unittest.TestCase):
@@ -483,6 +580,157 @@ class PostflightTests(unittest.TestCase):
                                   'native build source inventory differs from current primary candidate' if kind == 'native-source' else
                                   'missing, empty or stale file: ' + str(targets[kind]))
                     self.assertEqual(runner.report['error'], diagnostic)
+
+
+
+class Task14ReleaseReuseTests(unittest.TestCase):
+    """Metadata guard fixtures only; these bytes are never executed as a worker."""
+    def setUp(self) -> None:
+        self.owner = fixture_directory(self, 'task14-release-')
+        self.primary = self.owner / 'primary'
+        self.origin = self.owner / 'vehicle-three-reference'
+        for root in (self.primary, self.origin):
+            (root / 'src').mkdir(parents=True)
+        (self.primary / 'src/input.cpp').write_bytes(b'int input = 7;\r\n')
+        (self.origin / 'src/input.cpp').write_bytes(b'int input = 7;\n')
+        self.worker = self.origin / '.omo/build/repair-20261101T110827Z/20-runtime-completion/native/vehicle_workbench_worker.exe'
+        self.worker.parent.mkdir(parents=True)
+        self.worker.write_bytes(b'owned metadata guard fixture, never executed')
+        self.recipe = self.owner / 'receipt.json'
+        self.document = {'sourceRoot': str(self.origin), 'sources': qa.native_inventory(self.origin),
+            'binaries': {'vehicle_workbench_worker': qa.identity(self.worker)}}
+        qa.write_json(self.recipe, self.document)
+        self.binding = qa.identity(self.recipe)
+        self.receipt_pin = patch.object(qa, 'TASK14_RELEASE_RECEIPT_SHA256', self.binding['sha256'])
+        self.worker_pin = patch.object(qa, 'TASK14_RELEASE_WORKER_SHA256', qa.identity(self.worker)['sha256'])
+        self.receipt_pin.start()
+        self.worker_pin.start()
+        self.addCleanup(self.receipt_pin.stop)
+        self.addCleanup(self.worker_pin.stop)
+
+    def test_task14_reuse_accepts_only_newline_equivalent_content(self) -> None:
+        self.assertEqual(qa.require_task14_release(self.primary, self.binding), str(self.worker.resolve()))
+        (self.primary / 'src/input.cpp').write_bytes(b'int input = 8;\r\n')
+        self.assertRaisesRegex(qa.QaError, 'source content changed', qa.require_task14_release, self.primary, self.binding)
+
+    def test_task14_reuse_rejects_extra_or_changed_origin_native_source(self) -> None:
+        (self.primary / 'src/extra.cpp').write_bytes(b'int extra;')
+        self.assertRaisesRegex(qa.QaError, 'inventory changed', qa.require_task14_release, self.primary, self.binding)
+        (self.primary / 'src/extra.cpp').unlink()
+        (self.origin / 'src/input.cpp').write_bytes(b'int input = 9;\n')
+        self.assertRaisesRegex(qa.QaError, 'native build source inventory', qa.require_task14_release, self.primary, self.binding)
+
+    def test_task14_reuse_rejects_changed_worker_and_stale_receipt(self) -> None:
+        self.worker.write_bytes(b'changed executable bytes')
+        self.assertRaisesRegex(qa.QaError, 'missing, empty or stale file', qa.require_task14_release, self.primary, self.binding)
+        self.recipe.write_bytes(b'changed receipt bytes')
+        self.assertRaisesRegex(qa.QaError, 'missing, empty or stale file', qa.require_task14_release, self.primary, self.binding)
+
+    def test_task14_reuse_rejects_foreign_worker_path_even_with_same_bytes(self) -> None:
+        foreign = self.owner / 'foreign.exe'
+        foreign.write_bytes(self.worker.read_bytes())
+        self.document['binaries']['vehicle_workbench_worker'] = qa.identity(foreign)
+        qa.write_json(self.recipe, self.document)
+        binding = qa.identity(self.recipe)
+        with patch.object(qa, 'TASK14_RELEASE_RECEIPT_SHA256', binding['sha256']):
+            self.assertRaisesRegex(qa.QaError, 'worker path or identity', qa.require_task14_release, self.primary, binding)
+
+    def test_task20_cannot_opt_into_task14_reference_reuse(self) -> None:
+        context = self.owner / 'context.json'
+        qa.write_json(context, {'checkoutRoot': str(self.primary), 'evidenceRoot': str(self.primary / '.omo/evidence'),
+            'native': {'receipt': self.binding}, 'task14_15': {'reuseReferenceRelease': True}})
+        runner = qa.Runner(context, 20, 'happy')
+        self.assertRaisesRegex(qa.QaError, 'native origin is primary', runner.native, 'vehicle_workbench_worker')
+
+    def release_runner(self, task: int) -> qa.Runner:
+        context = self.owner / 'context.json'
+        qa.write_json(context, {'schema': 'three-qa-context-1', 'checkoutRoot': str(self.primary),
+            'evidenceRoot': str(self.primary / '.omo/evidence'), 'head': 'fixture', 'branch': 'fixture',
+            'candidate': {'sources': qa.source_inventory(self.primary)}, 'driveMappings': {},
+            'tools': {'python': qa.identity(qa.PYTHON), 'node': qa.identity(qa.NODE),
+                      'git': self.binding},
+            'native': {'receipt': self.binding}, 'task14_15': {'reuseReferenceRelease': True}})
+        return qa.Runner(context, task, 'happy')
+
+    def test_preflight_accepts_reference_release_when_task14_or_task15(self) -> None:
+        # Given the pinned, newline-equivalent reference fixture; When preflighting
+        # either authorized task; Then full source and recipe binding checks complete.
+        for task in (14, 15):
+            with self.subTest(task=task):
+                runner = self.release_runner(task)
+                with patch.object(qa, 'ROOT', self.primary), \
+                     patch.object(Path, 'cwd', return_value=self.primary), \
+                     patch.object(qa, 'drive_mappings', return_value={}), \
+                     patch.object(runner, 'command', return_value=b'fixture'):
+                    runner.preflight()
+                self.assertTrue(runner.report['bindingChecks'][0]['completed'])
+                self.assertEqual(runner.report['nativeBuildOrigin'],
+                    'authorized reference Release; not a current ROOT native build')
+
+    def test_native_lookup_returns_pinned_worker_when_task14_or_task15(self) -> None:
+        # Given the authorized reference fixture; When looking up the worker;
+        # Then both tasks receive exactly the pinned origin binary and receipt.
+        for task in (14, 15):
+            with self.subTest(task=task):
+                runner = self.release_runner(task)
+                self.assertEqual(runner.native('vehicle_workbench_worker'), str(self.worker.resolve()))
+                self.assertEqual(runner.report['nativeBuild'], self.binding)
+                self.assertEqual(runner.report['binaries'], [qa.identity(self.worker)])
+
+    def test_reference_reuse_rejects_other_binary_when_task14_or_task15(self) -> None:
+        # Given worker-only authorization; When requesting another executable;
+        # Then neither task can use the reference Release to launch it.
+        for task in (14, 15):
+            with self.subTest(task=task):
+                runner = self.release_runner(task)
+                self.assertRaises(qa.QaError, runner.native, 'vehicle_cli')
+                self.assertEqual(runner.report['commands'], [])
+
+
+
+class Task14OwnedShutdownTests(unittest.TestCase):
+    def test_waits_only_for_registered_process_generations(self) -> None:
+        from tools import three_qa_native_ui
+        from tests.workbench_service.native_client_qa_fixture import inventory
+        import win32event
+        directory = fixture_directory(self, 'task14-owned-wait-')
+        command = ['rtk', str(qa.PYTHON), '-X', 'utf8', '-B', '-c',
+            'import sys;print("ready",flush=True);sys.stdin.readline()']
+        with subprocess.Popen(command, cwd=qa.ROOT, stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as child:
+            try:
+                self.assertEqual(child.stdout.readline().strip(), 'ready')
+                identities = inventory(child.pid)
+                owned = directory / 'owned.json'
+                changed = copy.deepcopy(identities)
+                for item in changed:
+                    if item.get('creationFileTime') is not None:
+                        item['creationFileTime'] = str(int(item['creationFileTime']) + 1)
+                qa.write_json(owned, [{'identities': changed}])
+                with patch.object(win32event, 'WaitForMultipleObjects') as wait:
+                    three_qa_native_ui.wait_owned(owned)
+                    wait.assert_not_called()
+                self.assertIsNone(child.poll())
+                qa.write_json(owned, [{'identities': identities}])
+                actual_wait = win32event.WaitForMultipleObjects
+                def release_and_wait(handles, all_handles, timeout):
+                    child.stdin.close()
+                    return actual_wait(handles, all_handles, timeout)
+                with patch.object(win32event, 'WaitForMultipleObjects', side_effect=release_and_wait) as wait:
+                    three_qa_native_ui.wait_owned(owned)
+                    self.assertEqual(wait.call_count, 1)
+                self.assertEqual(child.wait(timeout=10), 0)
+                qa.write_json(directory / 'observed.json', {'command': command,
+                    'registeredGenerations': identities, 'reusedGenerationIgnored': True,
+                    'actualOwnedHandlesExited': True, 'exitCode': child.returncode})
+            finally:
+                if not child.stdin.closed:
+                    child.stdin.close()
+                try:
+                    child.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=10)
 
 
 if __name__ == '__main__':

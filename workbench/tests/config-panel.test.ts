@@ -225,3 +225,11 @@ test('reset restores schema defaults and draft provenance while retaining model 
     values:Object.fromEntries(NUMERIC_FIELDS.map(key=>[key,{value:alternate[key].default,selection:'default'}])),
     source:{sourceId:'configuration-input',provenance:'assumed',reference:'用户演示输入；assumed，未标定，非厂家数据',sha256:null}});
 });
+
+
+test('switching a nonzero-grade draft to dynamic refuses silent grade omission',async()=>{
+  const state=new ConfigurationDraftState(fields);state.edit('roadGrade','5');state.model='dynamic';
+  state.imported=await importConfiguration('dynamic.json',await readFile(new URL('../../tests/data/dynamic-d1.json',import.meta.url)));
+  assert.throws(()=>state.draft('template','dynamic-grade'),(error:unknown)=>error instanceof ConfigurationError&&error.field==='roadGrade');
+  record('dynamic-grade-switch',{grade:.05,rejected:true});
+});

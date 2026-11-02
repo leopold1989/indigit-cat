@@ -228,6 +228,7 @@ export class ConfigurationDraftState {
     const base = {apiVersion:'workbench-api-v1',kind:'configuration',requestId:key,idempotencyKey:key,templateId,
       model:this.model,powertrain:this.powertrain,scenario:this.scenario,mappedAero:false,sources,units:'SI',coordinates:'RH_X_FORWARD_Y_LEFT_Z_UP'} as const;
     if (this.model === 'dynamic') {
+      if (this.values.roadGrade.value !== 0) throw new ConfigurationError('UnsupportedCombination','roadGrade','动态模型不支持非零坡度；请切回扩展或旧版模型将坡度设为零，再选择动态模型。');
       if (this.powertrain !== 'combustion') throw new ConfigurationError('UnsupportedCombination','powertrain','动态燃油模型仅支持燃油动力。');
       if (!this.imported) throw new ConfigurationError('MissingValue','dynamic','请导入完整动态配置文件。');
       if (this.pair !== 'single') throw new ConfigurationError('UnsupportedCombination','pair','动态模型不支持此处的演示 A/B 配置。');
