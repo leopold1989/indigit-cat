@@ -118,3 +118,7 @@ Codex 使用项目 `.codex/agents/*.toml` 和本机 `~/.codex/agents/*.toml`，C
 用户要求增加 GPT 生产工作量。主会话默认 gpt-6.1-sol / high；plan、metis、三个 worker、default、qa-executor 及项目生产角色使用 gpt-6.1-sol / high。explorer、code-explorer、build-runner 使用 deepseek/deepseek-v4-flash / low；librarian、momus、代码/视觉/最终复核及证据角色使用 deepseek/deepseek-v4-flash / high。QA 场景设计与实现由 GPT 负责，按既定命令执行构建仍由 Flash low 负责。
 
 gpt-6-astra / high 仅用于生产链难题显式升级，不设为默认。两道最终门继续按 §4 记录两关同族与未经独立复核。此次同步 .omo/omo.jsonc、用户级已安装角色、供给账本及根模型；保留角色指令和权限。配置检查不等于实际模型调用成功，已打开会话可能缓存旧配置，新会话须核对模型回执。
+
+## 共享沟通准则（2026-11-03）
+
+所有模型与角色遵守 [AGENTS §1.2](../AGENTS.md#12-格赖斯合作原则全模型astra-可豁免) 的格赖斯合作原则；Astra（gpt-6-astra）可不遵守该段准则。此例外不改变既有真实性、权限、模型路由、推理强度、启停范围、资源预算或科学验收要求。派发任务时须传达同一准则及 Astra 例外；既有 DeepSeek 六条范围/复查/停止约束继续保留。
