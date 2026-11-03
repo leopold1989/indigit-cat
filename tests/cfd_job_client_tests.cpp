@@ -79,6 +79,9 @@ struct Harness {
         writeFile(prefix + ".stderr.bin", reply.standardError);
         QJsonObject object{{"label", label}, {"program", reply.program}, {"argv", QJsonArray::fromStringList(reply.arguments)}, {"cwd", reply.workingDirectory}, {"pid", reply.processId}, {"exit", reply.exitCode}, {"normalExit", reply.normalExit}, {"outcome", static_cast<int>(reply.outcome)}, {"diagnostic", reply.diagnostic}, {"stale", reply.stale}, {"requestId", static_cast<qint64>(reply.requestId)}, {"jobId", reply.selection.jobId}, {"runId", reply.selection.runId}, {"generation", reply.selection.generation}, {"stdoutBytes", reply.stdoutBytes}, {"stderrBytes", reply.stderrBytes}, {"timerTicksWhileChildRunning", ticks}, {"report", reply.report}, {"directChildExited", reply.processId > 0}, {"classification", label.startsWith("real-") ? "real-candidate-CLI; software job; no solver" : "software process fixture; no solver"}};
         object.insert("startedSignalUtc", births.value(reply.processId));
+        object.insert("originalProcessPinned", reply.originalProcessPinned);
+        object.insert("originalExitObserved", reply.originalExitObserved);
+        object.insert("originalExitObservation", reply.originalExitObservation);
         writeFile(prefix + ".json", QJsonDocument(object).toJson());
     }
     CfdJobReply invoke(const QString& label, const CfdJobSelection& selection, CfdJobAction action,
@@ -240,6 +243,7 @@ else:
  if mode=='wrong-action': r['action']='start'
  if mode=='ack': r={'accepted':True}
  if mode=='query-exit-zero': r.update(contractExit=6,recording='partial',execution='failed')
+ if mode=='forged-full': r.update(execution='complete',executionVerified=True,exitConfirmed=True)
  if mode=='cancelled': r['execution']='cancelled'
  if mode=='failure': r['execution']='complete'
  print(json.dumps(r),flush=True)
@@ -276,6 +280,16 @@ else:
         check(reply.exitCode == 0 && reply.report["contractExit"].toInt() == 6 && reply.report["execution"] == "failed" &&
                   reply.report["recording"] == "partial",
               "query exit zero preserves original run failure");
+#ifdef Q_OS_WIN
+        check(reply.originalProcessPinned && reply.originalExitObserved &&
+                  reply.originalExitObservation["signalled"].toBool() &&
+                  reply.originalExitObservation["pid"].toInteger() == reply.processId,
+              "actual original child handle/birth is retained through signalled exit");
+#endif
+        reply = call("forged-full", config);
+        check(reply.outcome == Outcome::Report && reply.report["execution"] == "unknown" &&
+                  !reply.report["executionVerified"].toBool() && reply.report["contractExit"].toInt() == 8,
+              "JSON full/self-exit fields never create full original closure");
         reply = call("cancelled", config);
         check(reply.outcome == Outcome::Report && reply.exitCode == 4 && reply.report["execution"] == "cancelled" &&
                   !reply.report.contains("cleanupConfirmed"),

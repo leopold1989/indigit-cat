@@ -5,8 +5,10 @@
 #include <QObject>
 #include <QProcessEnvironment>
 #include <QStringList>
+#include <memory>
 
 namespace vehicle::desktop {
+struct CfdJobObserverState;
 
 enum class CfdJobAction { Preflight,
                           Start,
@@ -57,6 +59,10 @@ struct CfdJobReply {
     qint64 stdoutBytes = 0;
     qint64 stderrBytes = 0;
     QJsonObject report;
+    // Actual original-handle audit data only; not native/full CFD authority.
+    bool originalProcessPinned = false;
+    bool originalExitObserved = false;
+    QJsonObject originalExitObservation;
 };
 
 // Presentation adapter, confined to the application thread. A Report is an observed
@@ -87,6 +93,7 @@ class CfdJobClient final : public QObject {
   private:
     void settle(CfdJobReply reply, quint64 selectionEpoch);
     void notifyClosed();
+    std::shared_ptr<CfdJobObserverState> observerState_;
     CfdJobClientOptions options_;
     CfdJobSelection selection_;
     quint64 selectionEpoch_ = 0;

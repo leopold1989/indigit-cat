@@ -9,10 +9,11 @@ import time
 import uuid
 
 from tools.cfd.contracts import ContractError, Record, closed, encoded
-from tools.cfd.task20_configuration import load_configuration, unit_argv, verify_dependencies
+from tools.cfd.task20_configuration import load_configuration, unit_argv, verify_dependencies, verify_loaded_closure
 from tools.cfd.task20_manager import handover_root, unit_identity
 from tools.cfd.task20_protocol import Deadline, FdChannel, Owner, ReadyGate
 from tools.cfd.task20_io import bounded_launcher
+from tools.cfd.task20_native_seal import clock_identity
 
 
 def aggregate_scope(value: Record) -> Record:
@@ -65,6 +66,9 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
     """Root orchestrates one non-root unit; it never enters execute_configured."""
     config = load_configuration(value, package_root)
     verify_dependencies(config)
+    verify_loaded_closure(config)
+    if binding['lease_s'] + config.stop_bound_s > value['budget']['cancelGrace_s']:
+        raise ContractError('RuntimeBlocked', '', 'Original lease detection plus stop/proof does not fit cancellation grace')
     from tools.cfd.linux_job import installed_adapter
     installed_adapter(value,binding,package_root)
     scope = aggregate_scope(value)
@@ -81,7 +85,8 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
             or grant['log_bytes'] != value['budget']['log_bytes']
             or grant['manager_bytes'] != config.manager_log_bytes):
         raise ContractError('RuntimeBlocked', '', 'Manager/native grant is not the one shared original log partition')
-    sample = {'event': 'deadline_sample', **owner.frame(), 'sampleNonce': request['sampleNonce'], 'guestMonotonic_s': time.monotonic()}
+    sample = {'event': 'deadline_sample', **owner.frame(), 'sampleNonce': request['sampleNonce'],
+              **clock_identity(), 'guestMonotonic_s': time.monotonic()}
     manager_logs = len(encoded(sample))
     if manager_logs > grant['manager_bytes']:
         raise ContractError('LogBudgetExceeded', '', 'Manager grant cannot cover its first control frame')
@@ -98,6 +103,9 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
     channel.max_bytes = 1048576
     gate = ReadyGate(owner, deadline)
     actual = None
+    native_owner = None
+    root_bound = False
+    native_actors = []
     def send_host(frame: Record) -> None:
         nonlocal manager_logs
         count = len(encoded(frame))
@@ -114,10 +122,29 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         gate.accept_hello(first, actual)
         ready = gate.ownership_ready(handover_root(config, actual, deadline), time.monotonic())
         ready['logGrant'] = grant
-        native.send(ready)
         send_host({'event': 'ownership_ready', **owner.frame(), 'nativeOwner': actual, 'guestDeadline_s': deadline.end})
+        # The native controller remains at HELLO. Root binding and its protected
+        # original record must exist before readiness permits any payload write.
+        root_frame = closed(channel.receive(), 'action jobId runId generation nonce rootBindingSha256')
+        owner.require(root_frame)
+        if root_frame['action'] != 'root_binding':
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding required before native ready')
+        initial_owner = {'event': 'owner', **owner.frame(), **{k: actual[k] for k in
+            ('uid', 'sessionId', 'pid', 'startTicks', 'pgid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitName', 'unitInvocationId')},
+            'storage': binding['storage'], 'confinement': {'phase': 'actual-kernel-HELLO-before-first-native-write'}}
+        from tools.cfd.task20_manager import seal_origin_bytes, persist_seal_origin
+        origin = seal_origin_bytes(config, value, binding, initial_owner, root_frame['rootBindingSha256'], deadline)
+        manager_logs += len(origin)
+        if manager_logs > grant['manager_bytes']:
+            raise ContractError('LogBudgetExceeded', '', 'Original seal record exceeds same manager grant')
+        send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': len(origin)})
+        persist_seal_origin(config, value, binding, initial_owner, root_frame['rootBindingSha256'], deadline)
+        root_bound = True
+        native.send(ready)
+        send_host({'event': 'root_binding_saved', **owner.frame(), 'rootBindingSha256': root_frame['rootBindingSha256']})
         last_lease = time.monotonic()
         exit_code = 8
+        finished_record = None
         try:
             while child.poll() is None or b'\n' in native.pending:
                 now = time.monotonic()
@@ -133,6 +160,12 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     frame = channel.receive()
                     owner.require(frame)
                     match frame.get('action'):
+                        case 'cancel_deadline':
+                            closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                            proposed = Deadline(frame['guestDeadline_s'], 0)
+                            old = gate.cancel_deadline or deadline
+                            gate.cancel_deadline = Deadline(min(old.end, proposed.end), 0)
+                            native.send(frame)
                         case 'cancel':
                             if gate.cancel_deadline is None:
                                 gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
@@ -140,6 +173,8 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         case 'lease':
                             last_lease = time.monotonic()
                             native.send(frame)
+                        case 'root_binding':
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding cannot be replayed')
                         case unsupported:
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected host action: ' + str(unsupported))
                 if child.stderr.fileno() in ready_fds:
@@ -158,6 +193,17 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             os.fsync(stream.fileno())
                 if child.stdout.fileno() in ready_fds:
                     event = native.receive()
+                    if event.get('event') == 'owner':
+                        owner.require(event)
+                        if native_owner is not None:
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original native owner frame replay')
+                        if any(event[k] != actual[k] for k in ('pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId')):
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native owner differs from actual manager/kernel observation')
+                        native_owner = event
+                    if event.get('event') == 'stage_started':
+                        native_actors.append({**event, 'bootId': actual['bootId'],
+                            'uid': actual['uid'], 'cgroupPath': actual['cgroupPath'],
+                            'unitInvocationId': actual['unitInvocationId']})
                     if event.get('event') == 'solver_slot_reserved':
                         slot = gate.reserve_solver(time.monotonic(), value['budget']['solverWall_s'], lambda _: None)
                         if event['guestDeadline_s'] > slot['guestDeadline_s']:
@@ -166,11 +212,35 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     send_host(event)
                     if event.get('event') == 'finished':
                         exit_code = event['contractExit']
+                        finished_record = event
                         break
             child.stdin.close()
             child.wait(timeout=deadline.remaining(time.monotonic()))
             if aggregate_scope(value) != scope:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Aggregate owned resource identity changed')
+            if root_bound:
+                from tools.cfd.task20_manager import persist_payload_exit
+                from tools.cfd.linux_job import process_identity
+                manager = process_identity(os.getpid())
+                body = {'jobId': value['jobId'], 'runId': value['runId'], 'generation': value['generation'],
+                    'nonce': binding['nonce'], 'nativeActors': native_actors,
+                    'nativeOwner': native_owner or initial_owner, 'nativeUnitWaitExit': child.returncode,
+                    'manager': {'pid': manager.pid, 'startTicks': manager.start_ticks, 'bootId': manager.boot_id,
+                                'uid': manager.uid, 'cgroupPath': manager.cgroup_path},
+                    'managerExitPending': True, 'runFinal': False}
+                if finished_record and finished_record.get('positiveHistoryMethod') == 'kernel-monotone-no-truncate-remove-refer':
+                    body['positiveOutput_bytes'] = finished_record['positiveLogical_bytes'] + config.image_bytes
+                    body['solverCalls'] = finished_record['solverCalls']
+                    body['scopeCoverage'] = {'nativePayloadMonotone': True,
+                        'nativePayloadTasks': 'controller + lease reader + single serial stage',
+                        'allNativeTransportAndUnitActors': False,
+                        'missing': ['actual final CPU scope for native activation/inspection transport clients']}
+                count = len(encoded(body))
+                manager_logs += count
+                if manager_logs > grant['manager_bytes']:
+                    raise ContractError('LogBudgetExceeded', '', 'Final native payload original exceeds original grant')
+                send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': count})
+                persist_payload_exit(config, body, deadline)
             return exit_code if child.returncode == 0 else 8
         finally:
             if child.poll() is None and actual is not None:

@@ -19,8 +19,16 @@ from tools import three_qa as qa
 if TYPE_CHECKING:
     from tools.three_qa import Runner
 
-MODULES: Final = ('maintenance', 'runtime', 'corrections', 'transactions', 'preparation')
+MODULES: Final = ('maintenance', 'runtime', 'corrections', 'transactions', 'preparation', 'completion',
+                 'authority_seal', 'observer', 'continue', 'cancel', 'final_accounting')
 HAPPY: Final = frozenset({
+    'test_native_uses_real_reader_factory_and_returns_evidence_only',
+    'test_actual_original_signalled_handle_has_final_kernel_resources',
+    'test_actual_private_peer_wait_join_and_original_log_charges',
+    'test_readonly_parser_checks_actual_growth_and_does_not_write',
+    'test_finite_final_metrics_are_evidence_only',
+    'test_original_client_cancels_after_sealing_without_new_server_thread',
+    'test_block_preparation_consumes_original_deadline_and_history',
     'test_all_phases_through_real_cli_use_original_journal_and_end',
     'test_clock_sample_uses_original_host_end_and_guest_sample',
     'test_hello_ready_solver_and_earlier_ack_preserve_one_slot',

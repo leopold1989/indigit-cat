@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import hashlib
+import math
 import os
 from pathlib import Path
 import re
@@ -23,7 +24,9 @@ import time
 from typing import BinaryIO, Callable, Final, Iterator
 import uuid
 
-from tools.cfd.task20_authority import ReaderAuthority
+if __package__ in (None, ''):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from tools.cfd.contracts import (ArtifactBytes, ContractError, Json, Record, QUALITY_LAYERS, closed,
                                  digest, encoded, locked_read, parse_document,
                                  read_artifact, read_bytes, safe_relative, strict_json)
@@ -148,7 +151,8 @@ class LogicalWriter:
         self.generation = generation
         self.nonce = nonce
         self.service_handles = service_handles or {}
-        allowed_service = {'service-control/active.claim', 'service-control/' + run_id + '.seal.json'}
+        allowed_service = {'service-control/active.claim', 'service-control/' + run_id + '.seal.json',
+                           'service-control/' + run_id + '.seal.tmp'}
         if set(self.service_handles) - allowed_service:
             raise ServiceFailure(2, 'Unregistered external service-control target')
         self.mutex = threading.Lock()
@@ -157,6 +161,8 @@ class LogicalWriter:
         self.pending = 0
         self.committed = 0
         self.poisoned = False
+        self.sealing_paths: frozenset[str] | None = None
+        self.writes_closed = False
         self.paths: dict[str, tuple[int, str]] = {}
         self.hashers = {}
         self.file_ids: dict[str, tuple[int, int]] = {}
@@ -373,6 +379,8 @@ class LogicalWriter:
         if relative == 'journal.jsonl':
             raise ServiceFailure(2, 'Journal may only be appended by the writer')
         with self.mutex, ExitStack() as handles:
+            if self.writes_closed or self.sealing_paths is not None and relative not in self.sealing_paths:
+                raise ServiceFailure(8, 'Payload/new writer route is closed after S3/final write closure')
             if self.poisoned:
                 raise ServiceFailure(8, 'Unresolved reservation; explicit reconciliation required')
             if append:
@@ -454,6 +462,26 @@ class LogicalWriter:
             self.hashers[relative] = after_hasher
             self.poisoned = False
 
+    def restrict_to_sealing(self, paths: set[str]) -> None:
+        """Close payload routes; retain a finite derived same-writer seal inventory."""
+        for path in paths:
+            safe_relative(path)
+        with self.mutex:
+            if self.poisoned or self.sealing_paths is not None or self.writes_closed:
+                raise ServiceFailure(8, 'Sealing routes cannot be reopened/replaced')
+            # Sealing/control still consumes the original grant ledger. Keeping
+            # that already-created fixed route is not a new log partition.
+            accounting = {'control/log-grants.jsonl'} if 'control/log-grants.jsonl' in self.paths else set()
+            self.sealing_paths = frozenset(paths | accounting)
+
+    def close_writes(self) -> Record:
+        with self.mutex:
+            if self.poisoned or self.pending:
+                raise ServiceFailure(8, 'Pending/uncertain journal cannot close successfully')
+            result = self.usage()
+            self.writes_closed = True
+            return result
+
     def inspect_original(self, relative: str, *, check: Callable[[], float] | None = None) -> ArtifactBytes:
         """Hash a charged same-identity original in bounded chunks, including claims."""
         with self.mutex:
@@ -512,7 +540,8 @@ class BlockBudget:
     """One finite block; durable event sink owns persistence and byte predebits."""
     def __init__(self, *, wall_s: int, solver_s: int, log_bytes: int, grace_s: int,
                  reserve_s: int, cumulative_wall_s: float, cumulative_slots: int,
-                 record, clock=time.monotonic):
+                  record, clock=time.monotonic, started: float | None = None,
+                  deadline: float | None = None):
         if (type(wall_s) is not int or not 0 < wall_s <= 7200
                 or type(solver_s) is not int or not 0 < solver_s <= 1800
                 or type(log_bytes) is not int or not 0 < log_bytes <= 67108864
@@ -520,8 +549,15 @@ class BlockBudget:
                 or not grace_s <= reserve_s < wall_s
                 or cumulative_wall_s < 0 or cumulative_slots < 0):
             raise ServiceFailure(2, 'Explicit finite block/history budgets required')
+        now = clock()
+        if started is None and deadline is None:
+            started, deadline = now, now + wall_s
+        if (type(started) not in (int, float) or type(deadline) not in (int, float)
+                or not math.isfinite(started) or not math.isfinite(deadline)
+                or not 0 <= started <= now or not started < deadline <= started + wall_s):
+            raise ServiceFailure(2, 'Original finite block start/deadline required; no extension')
         self.clock, self.record = clock, record
-        self.started = clock(); self.deadline = self.started + wall_s
+        self.started, self.deadline = started, deadline
         self.solver_s, self.log_limit, self.reserve_s, self.grace_s = solver_s, log_bytes, reserve_s, grace_s
         self.solver_calls, self.log_bytes = 0, 0
         self.parent_wall, self.parent_slots = cumulative_wall_s, cumulative_slots
@@ -557,9 +593,11 @@ class BlockBudget:
 
 
 @contextmanager
-def claim(root: Path, owner: Record, *, writer_factory: Callable[[BinaryIO], LogicalWriter] | None = None, retain_charged: bool = False, release_check: Callable[[], float] | None = None) -> Iterator[LogicalWriter | None]:
+def claim(root: Path, owner: Record, *, writer_factory: Callable[[BinaryIO], LogicalWriter] | None = None, retain_charged: bool = False, preserve_record: bool = False, release_check: Callable[[], float] | None = None) -> Iterator[LogicalWriter | None]:
     """Atomic persistent ownership claim; a crash leaves a non-reclaimable claim."""
     path = root / 'active.claim'
+    if preserve_record and retain_charged:
+        raise ServiceFailure(2, 'Claim preservation and explicit release are distinct dispositions')
     try:
         from tools.cfd.task20_writer import exclusive_claim
         stream = exclusive_claim(path)
@@ -581,7 +619,15 @@ def claim(root: Path, owner: Record, *, writer_factory: Callable[[BinaryIO], Log
         stream.seek(0)
         if stream.read()!=raw or os.fstat(stream.fileno()).st_nlink!=1:
             raise ServiceFailure(8, 'Claim changed; not releasing')
-        if retain_charged:
+        if preserve_record:
+            if writer is None:
+                raise ServiceFailure(8, 'Only the original charged writer can preserve its claim')
+            if release_check is not None:
+                release_check()
+            flush_file(stream)
+            # Keep original bytes/name/inode and charge. No success unlink,
+            # close-then-move, refund or automatic admission of another run.
+        elif retain_charged:
             from tools.cfd.task20_writer import retain_claim
             if writer is None:raise ServiceFailure(8, 'A charged writer is required to retain the claim')
             retain_claim(writer, path, stream, check=release_check)
@@ -772,6 +818,13 @@ def verify_external_seal(manifest_path: Path, receipt_path: Path) -> Record:
         if len(raw_manifest) != receipt['manifestBytes'] or digest(raw_manifest) != receipt['manifestSha256']:
             raise ServiceFailure(8, 'Manifest exact-byte seal hash mismatch')
         value = parse_document(raw_manifest, manifest_path.parent)
+    from tools.cfd.task20_transactions import verify_inventory
+    inventory = [{k: a[k] for k in ('path', 'bytes', 'sha256')}
+                 for a in value['inputArtifacts'] + value['outputArtifacts']]
+    inventory.append({'path': manifest_path.name, 'bytes': len(raw_manifest), 'sha256': digest(raw_manifest)})
+    if receipt_path.parent == manifest_path.parent:
+        inventory.append({'path': receipt_path.name, 'bytes': len(raw_receipt), 'sha256': digest(raw_receipt)})
+    verify_inventory(manifest_path.parent, inventory)
     if value['schema'] != 'cfd-job-2' or (receipt['runId'],receipt['generation']) != (value['runId'],value['generation']):
         raise ServiceFailure(8, 'External receipt run/generation mismatch')
     controls = [a for a in value['outputArtifacts'] if a['role']=='job_control']
@@ -851,7 +904,9 @@ def main() -> int:
         code, report = exc.code, {'code': exc.code, 'reason': exc.reason}
     except OSError as exc:
         code, report = 5, {'code': 'StorageFailure', 'reason': str(exc), 'nativeError': exc.errno}
-    print(json.dumps(report, ensure_ascii=True, allow_nan=False))
+    raw = encoded(report)
+    if os.write(sys.stdout.fileno(), raw) != len(raw):
+        return 5
     return code
 
 
@@ -865,7 +920,7 @@ def _linux_path(path:Path)->str:
     return '/mnt/c/'+absolute[3:]
 
 
-def _bridge_argv(binding:Record,job_path:Path,action:str)->list[str]:
+def _bridge_argv(binding:Record,job_path:Path,action:str,*,seal_inspection:bool=False)->list[str]:
     bridge=Path(os.environ['SystemRoot'])/'System32/wsl.exe'
     if digest(bridge.read_bytes())!=binding['bridgeSha256']:
         raise ContractError('HashMismatch','/runtime/bridgeSha256','WSL binary identity changed')
@@ -873,21 +928,25 @@ def _bridge_argv(binding:Record,job_path:Path,action:str)->list[str]:
         raise ContractError('IdentityMismatch','/runtime/linuxJobPath','Windows/Linux job path binding differs')
     helper=binding['linuxSourceRoot']+'/tools/cfd/linux_job.py'
     prefix=[str(bridge),'-d','Ubuntu-24.04']
-    if action=='execute':
+    if seal_inspection and action != 'inspect':
+        raise ContractError('RuntimeBlocked', '', 'Private seal route only uses the existing inspect action')
+    if action=='execute' or seal_inspection:
         nonce=uuid.UUID(binding['runId']).hex
+        role='cfdinspect' if seal_inspection else 'cfdmgr'
         prefix += ['-u','root','--cd','/','--exec','/usr/bin/systemd-run','--system','--no-ask-password','--quiet',
-                   '--unit=cfdmgr'+nonce+'.service','--slice=cfdr2'+nonce+'.slice',
+                    '--unit='+role+nonce+'.service','--slice=cfdr2'+nonce+'.slice',
                    '--property=Type=exec','--property=User=0','--property=MemorySwapMax=0',
                    '--property=NoNewPrivileges=yes','--property=ProtectSystem=strict',
                    '--property=ReadWritePaths=/var/lib/vehicle-cfd-owned/'+binding['runId'],
                    '--property=RuntimeMaxSec='+str(binding['_remaining_s'])+'s',
                    '--property=KillMode=control-group','--expand-environment=no','--wait','--pipe','--']
     else:prefix += ['--cd','/','--exec']
-    return prefix+['/usr/bin/env','-i','PATH=/usr/bin:/bin','LC_ALL=C','OMP_NUM_THREADS=1','PYTHONDONTWRITEBYTECODE=1',
-                   '/usr/bin/python3.12','-I','-S','-B',helper,'manager' if action=='execute' else action,'--job',binding['linuxJobPath']]
+    argv=prefix+['/usr/bin/env','-i','PATH=/usr/bin:/bin','LC_ALL=C','OMP_NUM_THREADS=1','PYTHONDONTWRITEBYTECODE=1',
+                    '/usr/bin/python3.12','-I','-S','-B',helper,'manager' if action=='execute' else action,'--job',binding['linuxJobPath']]
+    return argv+(['--private-seal'] if seal_inspection else [])
 
 
-def validate_runtime_authorization(value:Record,binding:Record,job_path:Path,*,native_authority:ReaderAuthority|None=None)->None:
+def validate_runtime_authorization(value:Record,binding:Record,job_path:Path,*,native_authority:Record|None=None)->None:
     approval=next(a for a in value['inputArtifacts'] if a['id']==binding['approvalRef'])
     if approval['role']!='environment_authorization':
         raise ContractError('InvalidType','/runtime/approvalRef','Environment authorization artifact required')
@@ -898,15 +957,8 @@ def validate_runtime_authorization(value:Record,binding:Record,job_path:Path,*,n
             or authority['runtimeBindingSha256']!=next(a['sha256'] for a in value['inputArtifacts'] if a['role']=='service_runtime_binding')):
         raise ContractError('IdentityMismatch','/runtime/approvalRef','Approval scope/helper/run does not match')
     if native_authority is not None:
-        from tools.cfd.task20_authority import require_reader_authority
-        native_authority=require_reader_authority(native_authority)
-        expected_binding=next(a['sha256'] for a in value['inputArtifacts'] if a['role']=='service_runtime_binding')
-        if (any(native_authority.get(k)!=value[k] for k in ('jobId','runId','generation'))
-                or native_authority.get('bindingSha256')!=expected_binding
-                or native_authority.get('approvalSha256')!=approval['sha256']
-                or not isinstance(native_authority.get('registrySha256'),str)
-                or re.fullmatch('[0-9a-f]{64}',native_authority['registrySha256']) is None):
-            raise ContractError('RuntimeBlocked','/runtime/authority','Direct native protected-registry readback differs from job artifacts')
+        raise ContractError('RuntimeBlocked', '/runtime/authority',
+                            'Host authority objects/JSON are not accepted; native check belongs to the original live owned transaction')
 
 def inspect_runtime(value:Record,binding:Record,job_path:Path,*,deadline:float|None=None)->Record:
     import subprocess
@@ -960,11 +1012,8 @@ def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,blo
     if action == 'start' and value['budget']['solverCalls'] < 1:
         raise ContractError('InvalidType', '/budget/solverCalls', 'Explicit start requires a positive solver-call cap')
     if action == 'start':
-        return 3, {'action': action, 'status': 'blocked', 'contractExit': 3,
-                   'contractValid': True, 'jobId': value['jobId'], 'runId': value['runId'],
-                   'generation': value['generation'], 'solverLaunches': 0,
-                   'reason': 'Missing protected runtime authority and verified dynamic UID; configured start is disabled',
-                   'quality': 'PROPOSED_UNFROZEN; not map eligible; scientific unvalidated'}
+        from tools.cfd.task20_dispatch import start
+        return start(value, binding, job_path, block_started)
     global_root=Path(binding['windowsRoot'])
     expected_root=Path(os.environ['LOCALAPPDATA'])/'vehicle-cfd-offline-service'
     if global_root.absolute()!=expected_root.absolute():
@@ -998,7 +1047,12 @@ def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,blo
             except (ServiceFailure,ContractError,OSError) as exc:return 8,{'execution':'unknown','reason':str(exc)}
         return 8,{'execution':'unknown','reason':'No verified terminal/seal receipt; no automatic recovery'}
     if action=='continue':
-        return 8,{'execution':'unknown','reason':'Explicit checked parent cleanup/cumulative transaction required; original run retained','newRunCreated':False}
+        if value['parentRunId'] is None:
+            return 3, {'execution': 'blocked', 'contractExit': 3, 'newRunCreated': False,
+                'reason': 'A concrete fresh prepared-child job2/continue_intent with actual roots and registration is required; parent is immutable',
+                'parentRunId': value['runId'], 'solverLaunches': 0}
+        from tools.cfd.task20_continue import continue_prepared
+        return continue_prepared(value, binding, job_path, block_started)
     end=block_started+value['budget']['wall_s']
     if time.monotonic()>=end-binding['stopSealReserve_s']:return 124,{'execution':'timed_out','reason':'Block budget exhausted during parsing/preflight'}
     readiness=inspect_runtime(value,binding,job_path,deadline=end)

@@ -140,8 +140,13 @@ class MaintenanceFixture:
     def unit(self, layout, deadline, **_kwargs):
         deadline.remaining(time.monotonic())
         nonce = uuid.UUID(self.request['runId']).hex
+        original_group = self.kernel_path('/sys/fs/cgroup/cfdr2' + nonce + '.slice/cfdjob' + nonce + '.service/supervisor')
+        original_group.mkdir(parents=True, exist_ok=True)
+        for group in (original_group, original_group.parent):
+            (group / 'cgroup.procs').write_text('')
+            (group / 'cgroup.events').write_text('populated 0\n')
         return {'pid': self.children[-1].pid, 'startTicks': 123, 'uid': 61234, 'gid': 61234,
-                'unitInvocationId': 'fixture-invocation', 'bootId': 'fixture-boot', 'cgroupInode': 111,
+                'unitInvocationId': 'fixture-invocation', 'bootId': 'fixture-boot', 'cgroupInode': original_group.stat().st_ino,
                 'sessionId': self.session_id, 'pgid': self.process_group,
                 'cgroupPath': '/sys/fs/cgroup/cfdr2' + nonce + '.slice/cfdjob' + nonce + '.service/supervisor',
                 'unitName': 'cfdjob' + nonce + '.service', 'DynamicUser': 'yes', 'unitReadback': {'fixtureOnly': True}}

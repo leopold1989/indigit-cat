@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import math
+import os
+import stat
+import time
 from pathlib import Path
 from typing import Callable
 import uuid
@@ -9,7 +12,76 @@ import uuid
 from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, parse_document, read_bytes, safe_relative, strict_json
 from tools.cfd.task20_accounting import Writer
 from tools.cfd.task20_protocol import Deadline
-from tools.cfd.task20_authority import ReaderAuthority
+
+
+def checked_payload_cleanup(receipt: Record, artifacts: dict[str, Record], root: Path,
+                            context) -> Record:
+    """S3 exact exited subset plus the original actual live sealing coordinator."""
+    from tools.cfd.task20_context import require_context, SealState
+    context = require_context(context)
+    if context.state != SealState.SEAL_ONLY:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original payload was not drained into live sealing')
+    closed(receipt, 'jobId runId generation nonce nativeProofRef windowsOwnerRef processReceiptsRefs threadReceiptsRefs resourceRefs inventoryRef reason')
+    context.owner.require(receipt)
+    references = [receipt['nativeProofRef'], receipt['windowsOwnerRef'], receipt['inventoryRef']]
+    for key in ('processReceiptsRefs', 'threadReceiptsRefs', 'resourceRefs'):
+        if not isinstance(receipt[key], list) or len(set(receipt[key])) != len(receipt[key]):
+            raise ContractError('IdentityMismatch', '', 'Cleanup refs are not an exact unique actor/resource set')
+        references += receipt[key]
+    originals = {}
+    for reference in references:
+        artifact = artifacts.get(reference)
+        if artifact is None:
+            raise ContractError('IdentityMismatch', '', 'Required original cleanup/resource ref missing')
+        raw = read_bytes(root, artifact['path'])
+        if len(raw) != artifact['bytes'] or digest(raw) != artifact['sha256']:
+            raise ContractError('HashMismatch', '', 'Payload original changed')
+        originals[reference] = strict_json(raw)
+    windows = closed(originals[receipt['windowsOwnerRef']],
+        'jobId runId generation nonce phase root rootFileId volumeId executableSha256 pid creationTime_100ns expectedProcessRefs expectedThreadRefs payloadWritableHandles retainedHandles exclusiveWriterScope aliasFree ledgerSeq ledgerHash')
+    actual = context.windows_payload_receipt(receipt['processReceiptsRefs'], receipt['threadReceiptsRefs'])
+    # The writer progresses after the Windows cutoff; its original cutoff is
+    # checked against a real frozen prefix rather than relabelled run-final.
+    if (any(windows[k] != actual[k] for k in windows if k not in ('ledgerSeq', 'ledgerHash'))
+            or type(windows['ledgerSeq']) is not int or windows['ledgerSeq'] > context.writer.seq
+            or windows['phase'] != 'live_sealer' or windows['payloadWritableHandles'] != 0):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Live sealer identity/retained rights differ from actual context')
+    for handle in windows['retainedHandles']:
+        closed(handle, 'role volumeId fileId access inheritable')
+    process_facts = [channel.observation.read() for channel in context.exchanges if channel.observation is not None]
+    if len(process_facts) != len(context.exchanges) or len(process_facts) != len(receipt['processReceiptsRefs']):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Process originals omit registered launched helpers')
+    observed = {(item['pid'], item['creationTime_100ns']) for item in process_facts}
+    recorded = set()
+    for reference in receipt['processReceiptsRefs']:
+        record = originals[reference]
+        context.owner.require(record)
+        identity = (record.get('pid'), record.get('creationTime_100ns'))
+        if identity not in observed or record.get('exitConfirmed') is not True or identity in recorded:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Process exit original does not match held-handle wait')
+        recorded.add(identity)
+        source = next(item for item in process_facts if (item['pid'], item['creationTime_100ns']) == identity)
+        if record.get('kernel') != source:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Process counters differ from actual final kernel observation')
+    threads = context.threads + [t for channel in context.exchanges for t in channel.threads]
+    if len(threads) != len(receipt['threadReceiptsRefs']):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Thread originals omit registered auxiliary actors')
+    if {(originals[r].get('nativeId'), originals[r].get('joined')) for r in receipt['threadReceiptsRefs']} != {
+            (t.native_id, not t.is_alive()) for t in threads}:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Thread joins differ from original live objects')
+    native = originals[receipt['nativeProofRef']]
+    if (native.get('controlledEmpty') is not True or native.get('originalBirthAlive') is not False
+            or native.get('nativeActors') != context.native_actors or not native.get('fdNamespaceClosureRef')):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Complete original native actor/FD/namespace proof is missing')
+    if not receipt['resourceRefs']:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Payload resource cutoff originals are missing')
+    for reference in receipt['resourceRefs']:
+        resource = originals[reference]
+        if (resource.get('phase') != 'payload_final' or resource.get('coordinatorExitPending') is not True
+                or resource.get('pending_bytes') != 0 or resource.get('payloadComplete') is not True
+                or resource.get('runFinal') is not False):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Payload prefix is incomplete or falsely declared whole-run final')
+    return originals
 
 
 def verify_inventory(root: Path, inventory: list[Record]) -> None:
@@ -23,7 +95,15 @@ def verify_inventory(root: Path, inventory: list[Record]) -> None:
         raw = read_bytes(root, art['path'])
         if len(raw) != art['bytes'] or digest(raw) != art['sha256']:
             raise ContractError('HashMismatch', '', 'Frozen inventory bytes missing or replaced')
-    actual = {p.relative_to(root).as_posix().casefold() for p in root.rglob('*') if p.is_file()}
+    actual = set()
+    for path in root.rglob('*'):
+        info = path.lstat()
+        if stat.S_ISDIR(info.st_mode) and not getattr(info, 'st_file_attributes', 0) & 0x400:
+            continue
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or getattr(info, 'st_file_attributes', 0) & 0x400):
+            raise ContractError('UnsafePath', '', 'Inventory contains an alias or unsupported inode type')
+        actual.add(path.relative_to(root).as_posix().casefold())
     if expected != actual:
         raise ContractError('IdentityMismatch', '', 'Full receipt inventory omits or adds files')
 
@@ -128,7 +208,7 @@ def freeze_seal(writer: Writer, manifest: Record, artifacts_root: Path) -> bytes
     verify_inventory(artifacts_root,inventory)
     raw = encoded(manifest)
     parse_document(raw, artifacts_root)
-    writer.write('package.partial/manifest.json', raw)
+    writer.write('package.partial/manifest.tmp', raw)
     return raw
 
 
@@ -140,8 +220,10 @@ def publish_seal(writer, manifest: bytes, publication: tuple[Callable[[Path,Path
     source,target=writer.root/'package.partial',writer.root/'sealed'
     if writer.poisoned or target.exists():
         raise ContractError('OwnershipOrRecoveryUnknown','','Existing or uncertain seal is not overwritten')
-    if read_bytes(source,'manifest.json')!=manifest:
+    if read_bytes(source,'manifest.tmp')!=manifest:
         raise ContractError('HashMismatch','','Frozen manifest bytes changed before publication')
+    publish_owned(writer, 'package.partial/manifest.tmp', 'package.partial/manifest.json',
+                  source/'manifest.tmp', source/'manifest.json', publication, deadline)
     operation={'opId':str(uuid.uuid4()),'outcome':'intent','source':'package.partial','target':'sealed'}
     log='control/publications.jsonl'
     writer.write(log,encoded(operation),append=log in writer.paths)
@@ -156,6 +238,32 @@ def publish_seal(writer, manifest: bytes, publication: tuple[Callable[[Path,Path
             'executionVerified':False,'reason':'Publication bytes only; registered cleanup and full-chain capability still required'}
 
 
+def publish_owned(writer, source_name: str, target_name: str, source: Path, target: Path,
+                  publication: tuple[Callable[[Path, Path], None], Callable[[Path], None]],
+                  deadline: tuple[Deadline, Callable[[], float]]) -> None:
+    """Same-writer intent/commit for a fixed owned no-replace file publication."""
+    rename, synchronize = publication
+    budget, clock = deadline
+    budget.remaining(clock())
+    if source_name not in writer.paths or target_name in writer.paths or target.exists() or source.parent != target.parent:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Publication source/target is stale, unmetered or cross-root')
+    original = writer.paths[source_name]
+    operation = {'opId': str(uuid.uuid4()), 'outcome': 'intent', 'source': source_name, 'target': target_name}
+    log = 'control/publications.jsonl'
+    writer.write(log, encoded(operation), append=log in writer.paths)
+    synchronize(source.parent)
+    budget.remaining(clock())
+    rename(source, target)
+    writer.relocate_paths(source_name, target_name)
+    writer.service_handles.pop(source_name, None)
+    synchronize(target.parent)
+    budget.remaining(clock())
+    actual = read_bytes(target.parent, target.name)
+    if (len(actual), digest(actual)) != original:
+        raise ContractError('HashMismatch', '', 'Published file differs from exact precharged bytes')
+    writer.write(log, encoded(dict(operation, outcome='committed')), append=True)
+
+
 def external_receipt(manifest: bytes, value: Record, inventory_hash: str, policy_hash: str) -> Record:
     """S6 receipt fields are derived from frozen bytes, never a full-execution flag."""
     return {'runId': value['runId'], 'generation': value['generation'], 'completeness': 'partial',
@@ -164,53 +272,73 @@ def external_receipt(manifest: bytes, value: Record, inventory_hash: str, policy
             'reason': 'Byte receipt only; full requires registered live authority, cleanup and publication capability'}
 
 
-def finalize_receipt(writer: Writer, authority: ReaderAuthority, deadline: tuple[Deadline,Callable[[],float]]) -> Record:
-    """S6 full checker over registered authority and the same writer's originals.
+def finalize_receipt(context, deadline=None, legacy_deadline=None) -> Record:
+    """S6 original live transaction -> immutable byte commitment, not self-exit.
 
-    The host obtains authority directly from the fixed native registry bridge;
-    this internal API is never populated from a supplied verified Boolean.
+    The old (writer, decoded/native authority, deadline) call is deliberately
+    refused. A pre-existing read-only caller must subsequently observe C's real
+    exit and actual final resources before deriving public COMPLETE.
     """
-    budget,clock=deadline
-    budget.remaining(clock())
-    root=writer.root/'sealed'
-    raw=read_bytes(root,'manifest.json')
-    value=parse_document(raw,root)
-    from tools.cfd import job,linux_job
-    binding=linux_job.runtime_binding(value,root)
-    if binding is None:raise ContractError('RuntimeBlocked','','Full seal requires the original runtime binding')
-    job.validate_runtime_authorization(value,binding,root/'manifest.json',native_authority=authority)
-    artifacts={a['id']:a for a in value['inputArtifacts']+value['outputArtifacts']}
-    control_art=next(a for a in value['outputArtifacts'] if a['role']=='job_control')
-    control=strict_json(read_bytes(root,control_art['path']))
-    if control['lifecycleState']!='sealing' or control['sealRef'] is not None or control['completeness']!='full':
-        raise ContractError('OwnershipOrRecoveryUnknown','','Full receipt requires exact frozen full precommit control')
-    cleanup_art=artifacts.get(control['cleanupRef'])
-    if cleanup_art is None:raise ContractError('OwnershipOrRecoveryUnknown','','Full cleanup receipt missing')
-    cleanup=strict_json(read_bytes(root,cleanup_art['path']))
-    if any(cleanup[k]!=value[k] for k in ('jobId','runId','generation')) or cleanup['nonce']!=binding['nonce']:
-        raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup is stale or cross-run')
-    originals=checked_cleanup(cleanup,artifacts,root)
-    if Path(binding['windowsRoot']) / value['runId'] != writer.root:
-        raise ContractError('OwnershipOrRecoveryUnknown','','Windows owner root is not the registered run root')
-    inventory=originals[cleanup['inventoryRef']]
-    expected={a['path'] for a in artifacts.values()}
-    actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
-    if actual!=expected|{'manifest.json'}:
-        raise ContractError('IdentityMismatch','','Sealed package has omitted or extra artifacts')
+    from tools.cfd.task20_context import require_context, SealState
+    from tools.cfd import job
+    context = require_context(context)
+    if legacy_deadline is not None or context.state != SealState.SEAL_ONLY:
+        raise ContractError('RuntimeBlocked', '', 'Only the original native-checked live sealer can commit')
+    writer, budget = context.writer, context.deadline
+    if deadline is not None:
+        supplied, _ = deadline
+        if supplied.end > budget.end:
+            raise ContractError('BlockBudgetExceeded', '', 'Receipt cannot extend original deadline')
+        budget = Deadline(min(budget.end, supplied.end), 0)
+    root = writer.root / 'sealed'
+    raw = read_bytes(root, 'manifest.json')
+    value = parse_document(raw, root)
+    for key in ('jobId', 'runId', 'generation', 'studyId', 'parentRunId'):
+        if value[key] != context.value[key]:
+            raise ContractError('IdentityMismatch', '', 'Frozen manifest changed original run identity')
+    if value['inputArtifacts'] != context.value['inputArtifacts']:
+        raise ContractError('IdentityMismatch', '', 'Frozen seal does not contain the exact original admitted inputs')
+    artifacts = {a['id']: a for a in value['inputArtifacts'] + value['outputArtifacts']}
+    control_art = next(a for a in value['outputArtifacts'] if a['role'] == 'job_control')
+    control = strict_json(read_bytes(root, control_art['path']))
+    if control['lifecycleState'] != 'sealing' or control['sealRef'] is not None or control['completeness'] != 'full':
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Exact immutable full-payload precommit is required')
+    cleanup_art = artifacts.get(control['cleanupRef'])
+    if cleanup_art is None:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original payload-drain proof missing')
+    cleanup = strict_json(read_bytes(root, cleanup_art['path']))
+    originals = checked_payload_cleanup(cleanup, artifacts, root, context)
+    inventory = originals[cleanup['inventoryRef']]
     for captured in inventory['artifacts']:
-        matches=[a for a in artifacts.values() if a['path']==captured['path']]
-        if len(matches)!=1 or any(matches[0][k]!=captured[k] for k in ('bytes','sha256')):
-            raise ContractError('HashMismatch','','Complete native inventory differs from received package')
-    for reference in cleanup['resourceRefs']:
-        if originals[reference].get('pending_bytes')!=0:
-            raise ContractError('OwnershipOrRecoveryUnknown','','Unresolved resource charge cannot become full')
-    receipt={'runId':value['runId'],'generation':value['generation'],'completeness':'full',
-             'manifestPath':'manifest.json','manifestBytes':len(raw),'manifestSha256':digest(raw),
-             'inputInventoryHash':inventory['inputInventoryHash'],'policySnapshotHash':control['policySnapshotHash'],
-             'verified':True,'reason':'Registered authority and complete frozen cleanup/resource/inventory originals checked'}
-    budget.remaining(clock())
-    relative='service-control/'+value['runId']+'.seal.json'
-    if relative not in getattr(writer,'service_handles',{}):
-        raise ContractError('RuntimeBlocked','','Full external receipt needs its already-held fixed service-control handle')
-    writer.write(relative,encoded(receipt))
+        matches = [a for a in artifacts.values() if a['path'] == captured['path']]
+        if len(matches) != 1 or any(matches[0][k] != captured[k] for k in ('bytes', 'sha256')):
+            raise ContractError('HashMismatch', '', 'Native export inventory differs from frozen received bytes')
+    verify_inventory(root, [{k: a[k] for k in ('path', 'bytes', 'sha256')} for a in artifacts.values()]
+        + [{'path': 'manifest.json', 'bytes': len(raw), 'sha256': digest(raw)}])
+    receipt = {'runId': value['runId'], 'generation': value['generation'], 'completeness': 'full',
+        'manifestPath': 'manifest.json', 'manifestBytes': len(raw), 'manifestSha256': digest(raw),
+        'inputInventoryHash': inventory['inputInventoryHash'], 'policySnapshotHash': control['policySnapshotHash'],
+        'verified': False, 'reason': 'Full payload byte commitment; original coordinator exit and final resources pending readonly caller observation'}
+    temporary = writer.root.parent / (value['runId'] + '.seal.tmp')
+    target = writer.root.parent / (value['runId'] + '.seal.json')
+    stream = writer.service_handles.get(context.receipt_temp)
+    if stream is None or stream.closed or target.exists():
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original fixed temp missing or final receipt already exists')
+    with context.commit_lock:
+        context.check()
+        budget.remaining(time.monotonic())
+        context.consume()
+        writer.write(context.receipt_temp, encoded(receipt), append=True)
+        captured_id = writer.file_ids[context.receipt_temp]
+        stream.close()
+        publish_owned(writer, context.receipt_temp, context.receipt_final, temporary, target,
+            (job.rename_no_replace, context.synchronize), (budget, time.monotonic))
+        from tools.cfd.contracts import locked_open
+        context._receipt_read_context = locked_open(target)
+        context._readonly_receipt = context._receipt_read_context.__enter__()
+        info = os.fstat(context._readonly_receipt.fileno())
+        if (info.st_dev, info.st_ino) != captured_id:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Final receipt did not retain original precharged inode')
+        writer.service_handles[context.receipt_final] = context._readonly_receipt
+        context.check()
     return receipt

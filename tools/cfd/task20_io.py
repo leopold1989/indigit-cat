@@ -6,7 +6,7 @@ import os
 import subprocess
 import threading
 import time
-from typing import BinaryIO, Iterator
+from typing import BinaryIO, Iterator, Callable
 
 from tools.cfd.contracts import ContractError
 from tools.cfd.task20_protocol import Deadline
@@ -34,7 +34,8 @@ def cancel_owned_io(thread: threading.Thread) -> None:
         kernel.CloseHandle(handle)
 
 
-def bounded_write(stream: BinaryIO, raw: bytes, deadline: Deadline) -> None:
+def bounded_write(stream: BinaryIO, raw: bytes, deadline: Deadline, *,
+                  register_thread: Callable[[threading.Thread], None] | None = None) -> None:
     """One bounded private control frame; successful return includes thread exit."""
     if len(raw) > 4096:
         raise ContractError('InvalidType', '', 'Private control write exceeds frame cap')
@@ -55,6 +56,8 @@ def bounded_write(stream: BinaryIO, raw: bytes, deadline: Deadline) -> None:
 
     worker = threading.Thread(target=write, name='task20-control-write', daemon=False)
     deadline.remaining(time.monotonic())
+    if register_thread is not None:
+        register_thread(worker)
     worker.start()
     done = complete.wait(timeout=max(0, deadline.end - time.monotonic()))
     if not done:

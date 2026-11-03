@@ -114,7 +114,7 @@ class OutputBindingTests(unittest.TestCase):
         self.value = {
             'jobId': str(uuid.uuid4()), 'runId': str(uuid.uuid4()), 'generation': 3,
             'inputArtifacts': [], 'outputArtifacts': [{'role': 'budget_policy', 'path': 'policy.json'}],
-            'budget': {'cpuWorkers': 1, 'memory_bytes': 10000, 'wall_s': 60,
+            'budget': {'cpuWorkers': 1, 'solverCalls': 1, 'memory_bytes': 10000, 'wall_s': 60,
                        'solverWall_s': 20, 'cancelGrace_s': 1, 'log_bytes': 100000},
         }
         self.binding = {

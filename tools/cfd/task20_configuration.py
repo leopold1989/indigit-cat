@@ -7,12 +7,12 @@ import math
 from typing import Final, Protocol
 import uuid
 
-from tools.cfd.contracts import ContractError, Record, closed, digest, read_bytes, strict_json
+from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, read_bytes, strict_json
 
 DENIED: Final = ('symlink', 'symlinkat', 'link', 'linkat', 'unlink', 'unlinkat', 'rename', 'renameat',
                  'renameat2', 'mknod', 'mknodat', 'fallocate', 'copy_file_range', 'sendfile', 'splice',
                  'tee', 'vmsplice', 'io_setup', 'io_submit', 'io_uring_setup', 'mount', 'umount2',
-                 'pivot_root', 'open_by_handle_at', 'ptrace', 'process_vm_writev', 'socket', 'socketpair')
+                 'pivot_root', 'open_by_handle_at', 'ptrace', 'process_vm_writev', 'socket', 'socketpair', 'ioctl')
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +116,42 @@ def verify_dependencies(config: Configuration) -> None:
             raise ContractError('RuntimeBlocked', '/configuration/dependencies', 'Pinned dependency unavailable: ' + path) from exc
 
 
+def verify_loaded_closure(config: Configuration) -> Record:
+    """Actual native loaded files must belong to the admitted read-only closure.
+
+    This checks present modules/maps, not undiscovered future imports, NSS, or
+    build-source authority. Those still require the admitted production G2 proof.
+    """
+    import os
+    import sys
+    if sys.platform != 'linux':
+        raise ContractError('RuntimeBlocked', '', 'Native loaded closure requires actual Linux readbacks')
+    declared = dict(config.dependencies)
+    actual = {str(Path(sys.executable).resolve())}
+    for module in tuple(sys.modules.values()):
+        source = getattr(module, '__file__', None)
+        if source is not None:
+            actual.add(str(Path(source).resolve()))
+        cached = getattr(module, '__cached__', None)
+        if cached is not None and Path(cached).is_file():
+            actual.add(str(Path(cached).resolve()))
+    for line in Path('/proc/self/maps').read_text().splitlines():
+        fields = line.split(maxsplit=5)
+        if len(fields) == 6 and fields[5].startswith('/'):
+            if fields[5].endswith(' (deleted)'):
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Loaded native file was deleted/replaced')
+            actual.add(str(Path(fields[5]).resolve()))
+    if not actual <= set(declared):
+        raise ContractError('RuntimeBlocked', '', 'Actual loaded module/map/cache missing from admitted closure: ' + ','.join(sorted(actual - set(declared)))[:2048])
+    from tools.cfd.linux_job import FixedProgram
+    for name in sorted(actual):
+        if not os.statvfs(name).f_flag & os.ST_RDONLY:
+            raise ContractError('RuntimeBlocked', '', 'Loaded native code is not in a read-only mapping: ' + name)
+        FixedProgram(Path(name), declared[name]).verify()
+    return {'loadedFiles': sorted(actual), 'sourceManifestSha256':
+        digest(encoded([{'path': p, 'sha256': h} for p, h in config.dependencies]))}
+
+
 class StorageLayout(Protocol):
     run_id: str
     image_bytes: int
@@ -139,6 +175,9 @@ def sandbox_argv(config: StorageLayout, budget: Record, remaining_s: float,
                   'ProtectControlGroups=yes',
                   'SystemCallFilter=~' + ' '.join(DENIED), 'SystemCallErrorNumber=EPERM',
                   f'LimitFSIZE={config.file_bytes}:{config.file_bytes}', 'LimitCORE=0',
+                  # Single-rank leaf pipeline: controller + lease reader + one
+                  # stage. This prevents unregistered stage forks/threads.
+                  'LimitNPROC=3:3',
                   'KillMode=control-group', f'TimeoutStopSec={stop_s}s',
                   f'RuntimeMaxSec={remaining_s - stop_s}s',
                   'RootDirectory=' + config.parent + '/controller-root', 'WorkingDirectory=/',

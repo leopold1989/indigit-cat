@@ -46,6 +46,13 @@ class NativeLease:
                         self.cancel = True
                         if self.session.gate.cancel_deadline is None:
                             self.session.gate.cancel_deadline = self.session.deadline.cancel(time.monotonic(), self.value['budget']['cancelGrace_s'])
+                    case 'cancel_deadline':
+                        closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                        from tools.cfd.task20_protocol import Deadline
+                        proposed = Deadline(frame['guestDeadline_s'], 0)
+                        old = self.session.gate.cancel_deadline or self.session.deadline
+                        self.session.gate.cancel_deadline = Deadline(min(old.end, proposed.end), 0)
+                        self.cancel = True
                     case unsupported:
                         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unknown original-owner control action: ' + str(unsupported))
         except (ContractError, OSError) as exc:

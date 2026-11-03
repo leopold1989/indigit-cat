@@ -224,7 +224,7 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
 
     def test_worker_scenarios_partition_real_subprocess_suite_without_omissions(self) -> None:
-        # Given the unchanged native subprocess suite; When selecting cases;
+        # Given the current native subprocess suite; When selecting cases;
         # Then every actual method is selected once, with task14 still refused.
         from tests.workbench_worker_test import WorkerTest
         happy = qa.worker_test_names('happy')
@@ -233,7 +233,7 @@ class AssertionAdapterTests(unittest.TestCase):
                   for name in unittest.defaultTestLoader.getTestCaseNames(WorkerTest)}
         self.assertEqual(set(happy) | set(failure), actual)
         self.assertEqual(set(happy) & set(failure), set())
-        self.assertEqual(len(happy), 6)
+        self.assertEqual(len(happy), 7)
         self.assertEqual(len(failure), 14)
         self.assertEqual(qa.availability(9), ('IMPLEMENTED', 0))
         self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
@@ -249,7 +249,7 @@ class AssertionAdapterTests(unittest.TestCase):
         self.assertEqual(happy | failure, actual)
         self.assertEqual(happy & failure, set())
         self.assertEqual(len(happy), 5)
-        self.assertEqual(len(failure), 13)
+        self.assertEqual(len(failure), 14)
         self.assertIn('tests.workbench_service.test_records.RecordsTests.test_captured_native_coordinates_preserve_original_bytes', happy)
         self.assertIn('tests.workbench_service.test_records.RecordsTests.test_crash_boundaries_external_kill_and_reopen', failure)
 
@@ -419,6 +419,45 @@ class NativeUiAdapterTests(unittest.TestCase):
         patched_root = patch.object(qa, 'ROOT', self.directory)
         patched_root.start()
         self.addCleanup(patched_root.stop)
+
+    def test_owned_wait_handles_repeated_identity_without_omitting_other_process(self) -> None:
+        # Given repeated inventory observations of the same owned PID/birth.
+        from types import SimpleNamespace
+        owned = self.directory / 'owned-processes.json'
+        one = {'pid': 11, 'creationFileTime': 'birth-11'}
+        two = {'pid': 22, 'creationFileTime': 'birth-22'}
+        qa.write_json(owned, [{'identities': [one, one, two]}])
+        opened, waited = [], set()
+
+        class Handle:
+            def __init__(self, pid):
+                self.pid, self.closed = pid, False
+            def __int__(self):
+                return self.pid
+            def close(self):
+                self.closed = True
+
+        def open_process(_flags, _inherit, pid):
+            handle = Handle(pid)
+            opened.append(handle)
+            return handle
+
+        def wait_all(handles, _all, _remaining):
+            identities = [int(handle) for handle in handles]
+            if len(identities) != len(set(identities)):
+                raise OSError(87, 'WaitAll cannot contain the same kernel process twice')
+            waited.update(identities)
+            return 0
+
+        api = SimpleNamespace(OpenProcess=open_process, error=OSError)
+        events = SimpleNamespace(WaitForMultipleObjects=wait_all, WaitForSingleObject=lambda handle, timeout: 0, WAIT_OBJECT_0=0)
+        identity = SimpleNamespace(process_identity=lambda pid, _handle, **_options: {'creationFileTime': 'birth-' + str(pid)})
+        with patch.dict(sys.modules, {'win32api': api, 'win32event': events,
+                'tests.workbench_service.native_client_qa_fixture': identity}):
+            self.ui.wait_owned(owned)
+        # Then the actual WaitAll precondition holds, every owner was waited and handles closed.
+        self.assertEqual(waited, {11, 22})
+        self.assertTrue(opened and all(handle.closed for handle in opened))
 
     def test_actual_artifacts_admit_only_the_exact_task_and_case(self) -> None:
         # Given independently retained behavior, image, source and journal fixtures.
@@ -688,6 +727,303 @@ class Task14ReleaseReuseTests(unittest.TestCase):
 
 
 
+
+class Task15RootBuildTests(unittest.TestCase):
+    """Owned metadata guard fixtures; no fixture executable is launched."""
+    def setUp(self) -> None:
+        self.owner = fixture_directory(self, 'task15-root-build-')
+        self.root = self.owner / 'primary'
+        (self.root / 'src').mkdir(parents=True)
+        (self.root / 'src/input.cpp').write_bytes(b'int task15_input = 7;')
+        self.build = self.root / '.omo/build/task-9-qa/core-20261102T065702Z/task15/fresh'
+        self.build.mkdir(parents=True)
+        self.worker = self.build / 'vehicle_workbench_worker.exe'
+        self.worker.write_bytes(b'non-executable owned metadata fixture')
+        self.compiler = self.owner / 'compiler.fixture'
+        self.compiler.write_bytes(b'compiler identity fixture')
+        self.recipe = self.owner / 'native-receipt.json'
+        self.document = {'sourceRoot': str(self.root), 'sources': qa.native_inventory(self.root),
+            'buildRoot': str(self.build), 'buildType': 'Release', 'compiler': qa.identity(self.compiler),
+            'binaries': {'vehicle_workbench_worker': qa.identity(self.worker)}}
+        qa.write_json(self.recipe, self.document)
+
+    def runner(self, task: int, build: Path | None = None) -> qa.Runner:
+        context = self.owner / ('context-' + str(task) + '.json')
+        qa.write_json(context, {'checkoutRoot': str(self.root), 'evidenceRoot': str(self.root / '.omo/evidence'),
+            'native': {'receipt': qa.identity(self.recipe)},
+            'task14_15': {'nativeBuildRoot': str(self.build if build is None else build)}})
+        return qa.Runner(context, task, 'happy')
+
+    def test_fresh_task15_root_release_is_usable_by_affected9_and_shipping15(self) -> None:
+        for task in (9, 15):
+            with self.subTest(task=task):
+                runner = self.runner(task)
+                self.assertEqual(runner.native('vehicle_workbench_worker'), str(self.worker))
+                self.assertEqual(runner.report['commands'], [])
+
+    def test_task14_can_use_exact_registered_frozen_task15_release(self) -> None:
+        runner = self.runner(14)
+        self.assertEqual(runner.native('vehicle_workbench_worker'), str(self.worker))
+        self.assertEqual(runner.report['commands'], [])
+
+    def test_task14_registration_rejects_foreign_root_debug_and_changed_recipe(self) -> None:
+        for directory in (self.root / '.omo/build', self.owner / 'foreign',
+                          self.root / '.omo/build/task-9-qa/core-20261102T065702Z/task8'):
+            with self.subTest(directory=directory):
+                self.assertRaises(qa.QaError, self.runner(14, directory).native, 'vehicle_workbench_worker')
+        for mutation in ({'buildType': 'Debug'}, {'buildRoot': str(self.build.parent)}):
+            with self.subTest(mutation=mutation):
+                qa.write_json(self.recipe, dict(self.document, **mutation))
+                self.assertRaises(qa.QaError, self.runner(14).native, 'vehicle_workbench_worker')
+
+    def test_task14_registration_rejects_changed_native_input(self) -> None:
+        (self.root / 'src/input.cpp').write_bytes(b'int task15_input = 8;')
+        self.assertRaises(qa.QaError, self.runner(14).native, 'vehicle_workbench_worker')
+
+    def test_task15_registration_cannot_expand_to_shared_or_foreign_roots(self) -> None:
+        for directory in (self.root / '.omo/build', self.owner / 'foreign',
+                          self.root / '.omo/build/core-20261102T065702Z/task15',
+                          self.root / '.omo/build/task-9-qa/core-20261102T065702Z/task8'):
+            with self.subTest(directory=directory):
+                self.assertRaises(qa.QaError, self.runner(15, directory).native, 'vehicle_workbench_worker')
+
+    def test_task15_release_rejects_changed_native_input_or_recipe_build_root(self) -> None:
+        self.document['buildRoot'] = str(self.build.parent)
+        qa.write_json(self.recipe, self.document)
+        self.assertRaises(qa.QaError, self.runner(15).native, 'vehicle_workbench_worker')
+        self.document['buildRoot'] = str(self.build)
+        qa.write_json(self.recipe, self.document)
+        (self.root / 'src/input.cpp').write_bytes(b'int task15_input = 8;')
+        self.assertRaises(qa.QaError, self.runner(15).native, 'vehicle_workbench_worker')
+
+
+class H14RecorderRegressionTests(unittest.TestCase):
+    def test_recorded_pass_matches_actual_strict_assertion_for_captured_pairs_and_controls(self) -> None:
+        directory = fixture_directory(self, 'h14-recorder-')
+        source = Path(os.environ.get('H14_RECORDER_SOURCE',
+            str(qa.ROOT / 'workbench/tests/native-ui-integration.browser.test.mjs')))
+        # This permanent seed preserves the exact QTP-0536 captured key order and values.
+        captured = [{'name': 'QTP-0536 captured chassis.base',
+            'observed': {'brake': 0.01, 'dragAreaM2': 0.12, 'durationS': 0.18, 'frictionCoefficient': 0.79,
+                'massKg': 1453, 'rollingCoefficient': 0.001, 'stepS': 0.002, 'throttle': 0.42,
+                'wheelRadiusM': 0.315, 'windMps': 1.2},
+            'expected': {'massKg': 1453, 'wheelRadiusM': 0.315, 'dragAreaM2': 0.12,
+                'rollingCoefficient': 0.001, 'frictionCoefficient': 0.79, 'durationS': 0.18,
+                'stepS': 0.002, 'throttle': 0.42, 'brake': 0.01, 'windMps': 1.2}}]
+        if captured_path := os.environ.get('H14_CAPTURED_PAIRS'):
+            captured = json.loads(Path(captured_path).read_bytes())
+        pairs = directory / 'captured-pairs.json'
+        qa.write_json(pairs, captured)
+        script = directory / 'recorder-regression.mjs'
+        script.write_text("""import assert from 'node:assert/strict';
+import {isDeepStrictEqual} from 'node:util';
+import {readFile,writeFile} from 'node:fs/promises';
+const pairs=JSON.parse(await readFile(process.argv[2],'utf8'));
+const source=await readFile(process.argv[3],'utf8');
+const line=source.split('\\n').find(s=>s.includes('const check=(actual,expected,name,'));
+assert.ok(line,'exercise the actual production recorder body');
+const observations=[];
+function exercise(observed,expected,name,equal){
+  const checks=[];
+  const check=Function('checks','assert','isDeepStrictEqual',line+';return check;')(checks,assert,isDeepStrictEqual);
+  let threw=false;
+  try{check(observed,expected,name);}catch(error){assert.equal(error.code,'ERR_ASSERTION');threw=true;}
+  assert.equal(checks.length,1,'exactly one actual recorder entry');
+  const row=checks[0];
+  observations.push({name,recordedPassed:row.passed,actualStrictAssertionPassed:!threw,
+    expectedEqual:equal,passed:row.passed===equal&&(!threw)===equal});
+}
+for(const pair of pairs)exercise(pair.observed,pair.expected,pair.name,true);
+exercise({massKg:1453},{massKg:1454},'changed value',false);
+exercise({massKg:1453},{massKg:'1453'},'changed numeric type',false);
+exercise({samples:[1,2]},{samples:[2,1]},'changed array order',false);
+exercise({value:1,unit:'m'},{value:1,unit:'kg'},'changed unit',false);
+exercise(Object.assign(Object.create(null),{massKg:1453}),{massKg:1453},'different prototype',false);
+exercise({value:-0},{value:0},'signed zero remains strict',false);
+const failures=observations.filter(r=>!r.passed);
+await writeFile(process.argv[4],JSON.stringify({sourceLine:line,capturedPairs:pairs.length,
+  controls:6,observations,failures:failures.length},null,2)+'\\n');
+console.log(JSON.stringify({capturedPairs:pairs.length,controls:6,failures:failures.length}));
+assert.equal(failures.length,0,JSON.stringify(failures));
+""", encoding='utf-8')
+        argv = ['rtk', str(qa.NODE), str(script), str(pairs), str(source), str(directory / 'observed.json')]
+        result = subprocess.run(argv, cwd=qa.ROOT, capture_output=True, timeout=30, check=False)
+        (directory / 'stdout.txt').write_bytes(result.stdout)
+        (directory / 'stderr.txt').write_bytes(result.stderr)
+        qa.write_json(directory / 'invocation.json', {'argv': argv, 'exitCode': result.returncode,
+            'source': qa.identity(source), 'capturedInput': qa.identity(pairs), 'timeoutSeconds': 30})
+        self.assertEqual(result.returncode, 0, result.stdout.decode('utf-8') + result.stderr.decode('utf-8'))
+
+
+class H14CleanupRegressionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from types import SimpleNamespace
+        from tools import three_qa_native_ui
+        self.ui = three_qa_native_ui
+        self.directory = fixture_directory(self, 'h14-cleanup-')
+        self.owned = self.directory / 'owned.json'
+        self.opened, self.terminated, self.waited = [], [], []
+        self.births = {11: '101', 22: '202', 33: '303', 44: '50'}
+        self.active = {11, 22, 33, 44}
+
+        class Handle:
+            def __init__(handle, pid):
+                handle.pid, handle.closed = pid, False
+            def __int__(handle):
+                return handle.pid
+            def close(handle):
+                handle.closed = True
+
+        def open_process(flags, inherit, pid):
+            handle = Handle(pid)
+            self.opened.append(handle)
+            return handle
+
+        def wait_all(handles, wait_all, timeout):
+            self.waited.extend(int(h) for h in handles)
+            return 258 if any(int(h) in self.active for h in handles) else 0
+
+        def terminate(handle, code):
+            self.terminated.append(int(handle))
+            self.active.discard(int(handle))
+
+        self.api = SimpleNamespace(OpenProcess=open_process, TerminateProcess=terminate, error=OSError)
+        self.events = SimpleNamespace(WaitForMultipleObjects=wait_all,
+            WaitForSingleObject=lambda h, timeout: 258 if int(h) in self.active else 0,
+            WAIT_OBJECT_0=0, WAIT_TIMEOUT=258)
+        self.fixture = SimpleNamespace(process_identity=lambda pid, handle, **options:
+            {'pid': pid, 'creationFileTime': self.births[pid]},
+            observe=lambda pid: {'pid': pid, 'creationFileTime': self.births[pid],
+                'imageProcessExitConfirmed': pid not in self.active})
+        modules = patch.dict(sys.modules, {'win32api': self.api, 'win32event': self.events,
+            'tests.workbench_service.native_client_qa_fixture': self.fixture})
+        modules.start()
+        self.addCleanup(modules.stop)
+
+    def test_owned_root_and_late_updater_exit_without_touching_reused_or_external(self) -> None:
+        root = {'pid': 11, 'creationFileTime': '101', 'ownership': 'root'}
+        late = {'pid': 22, 'creationFileTime': '202', 'ownership': 'verified_descendant',
+                'executable': 'GoogleUpdater/updater.exe'}
+        reused = {'pid': 33, 'creationFileTime': '300', 'ownership': 'verified_descendant'}
+        external = {'pid': 44, 'creationFileTime': '50', 'ownership': 'external_preexisting'}
+        qa.write_json(self.owned, [{'identities': [root, root, late, reused, external]}])
+        self.ui.wait_owned(self.owned)
+        self.assertEqual(set(self.terminated), {11, 22})
+        self.assertEqual(self.active, {33, 44})
+        self.assertNotIn(33, self.waited)
+        self.assertTrue(all(h.closed for h in self.opened))
+        receipt = json.loads((self.directory / 'owned-wait.json').read_bytes())
+        self.assertTrue(receipt['confirmed'])
+        self.assertEqual(receipt['graceMs'], 15000)
+        self.assertEqual({r['state'] for r in receipt['observations']},
+            {'terminated_owned', 'reused_foreign_not_touched', 'external_preexisting'})
+        self.ui.cleanup(self.owned, self.directory / 'cleanup-audit.json')
+        self.assertTrue(json.loads((self.directory / 'cleanup-audit.json').read_bytes())['confirmed'])
+
+    def test_timeout_names_the_active_verified_generation_and_retains_failure_receipt(self) -> None:
+        expected = {'pid': 22, 'creationFileTime': '202', 'ownership': 'verified_descendant',
+                    'executable': 'late-child.exe'}
+        qa.write_json(self.owned, [{'label': 'browser-before-close', 'identities': [expected]}])
+        self.api.TerminateProcess = lambda handle, code: self.terminated.append(int(handle))
+        with self.assertRaisesRegex(qa.QaError, '22.*202.*late-child'):
+            self.ui.wait_owned(self.owned)
+        receipt = json.loads((self.directory / 'owned-wait.json').read_bytes())
+        self.assertFalse(receipt['confirmed'])
+        self.assertEqual(receipt['activeIdentities'], [expected])
+        self.assertTrue(all(h.closed for h in self.opened))
+
+    def test_unknown_ownership_is_never_killed_or_reported_clean(self) -> None:
+        expected = {'pid': 22, 'creationFileTime': '202', 'ownership': 'unknown'}
+        qa.write_json(self.owned, [{'identities': [expected]}])
+        with self.assertRaisesRegex(qa.QaError, 'UNKNOWN'):
+            self.ui.wait_owned(self.owned)
+        self.assertEqual(self.terminated, [])
+        self.assertEqual(self.opened, [])
+        with self.assertRaises(qa.QaError):
+            self.ui.cleanup(self.owned, self.directory / 'cleanup-audit.json')
+        self.assertFalse(json.loads((self.directory / 'cleanup-audit.json').read_bytes())['confirmed'])
+
+    def test_inaccessible_handle_retains_unknown_receipt(self) -> None:
+        class AccessDenied(OSError):
+            winerror = 5
+        self.api.error = AccessDenied
+        def deny(flags, inherit, pid):
+            raise AccessDenied('injected access denied')
+        self.api.OpenProcess = deny
+        expected = {'pid': 22, 'creationFileTime': '202', 'ownership': 'verified_descendant'}
+        qa.write_json(self.owned, [{'identities': [expected]}])
+        with self.assertRaisesRegex(qa.QaError, 'UNKNOWN'):
+            self.ui.wait_owned(self.owned)
+        receipt = json.loads((self.directory / 'owned-wait.json').read_bytes())
+        self.assertFalse(receipt['confirmed'])
+        self.assertEqual(receipt['unknownIdentities'], [expected])
+        self.assertEqual(self.terminated, [])
+
+    def test_failed_wait_retains_unknown_without_termination(self) -> None:
+        qa.write_json(self.owned, [{'identities': [
+            {'pid': 22, 'creationFileTime': '202', 'ownership': 'verified_descendant'}]}])
+        self.events.WaitForMultipleObjects = lambda handles, wait_all, timeout: -1
+        with self.assertRaisesRegex(qa.QaError, 'UNKNOWN'):
+            self.ui.wait_owned(self.owned)
+        receipt = json.loads((self.directory / 'owned-wait.json').read_bytes())
+        self.assertFalse(receipt['confirmed'])
+        self.assertEqual(receipt['observations'][0]['graceWaitResult'], -1)
+        self.assertEqual(self.terminated, [])
+
+
+class H14InventoryRegressionTests(unittest.TestCase):
+    def test_observe_checks_exit_even_when_executable_remains_queryable(self) -> None:
+        from unittest.mock import Mock
+        from tests.workbench_service import native_client_qa_fixture as fixture
+        directory = fixture_directory(self, 'h14-observe-')
+        with patch.object(fixture.win32api, 'OpenProcess', return_value=Mock(__int__=lambda handle: 11)), \
+                patch.object(fixture, 'process_identity', return_value={
+                    'pid': 11, 'creationFileTime': '101', 'executable': 'queryable.exe'}), \
+                patch.object(fixture.win32event, 'WaitForSingleObject', return_value=0) as wait:
+            exited = fixture.observe(11)
+            self.assertTrue(exited['imageProcessExitConfirmed'])
+            wait.return_value = 258
+            alive = fixture.observe(11)
+            self.assertFalse(alive['imageProcessExitConfirmed'])
+        qa.write_json(directory / 'observe.json', {'exited': exited, 'alive': alive})
+
+    def test_inventory_binds_parent_birth_and_rejects_reused_root(self) -> None:
+        from unittest.mock import Mock
+        from tests.workbench_service import native_client_qa_fixture as fixture
+        directory = fixture_directory(self, 'h14-inventory-')
+        entries = iter([(11, 1), (22, 11), (33, 11), (44, 33)])
+        births = {11: '101', 22: '202', 33: '50', 44: '60'}
+        kernel = Mock()
+        kernel.CreateToolhelp32Snapshot.return_value = 99
+
+        def next_entry(snapshot, pointer):
+            row = next(entries, None)
+            if row is None:
+                return False
+            pointer._obj.pid, pointer._obj.parent = row
+            return True
+
+        kernel.Process32FirstW.side_effect = next_entry
+        kernel.Process32NextW.side_effect = next_entry
+        with patch.object(fixture.ctypes, 'WinDLL', return_value=kernel), \
+                patch.object(fixture.win32event, 'WaitForSingleObject', return_value=258), \
+                patch.object(fixture, 'process_identity', side_effect=lambda pid, handle, **options:
+                    {'pid': pid, 'creationFileTime': births[pid]}), \
+                patch.object(fixture.win32api, 'OpenProcess') as open_process:
+            open_process.side_effect = lambda flags, inherit, pid: Mock(__int__=lambda handle: pid)
+            result = fixture.inventory(11, '101')
+            self.assertEqual({r['pid']: r['ownership'] for r in result},
+                {11: 'root', 22: 'verified_descendant', 33: 'external_preexisting', 44: 'external_preexisting'})
+            qa.write_json(directory / 'inventory.json', result)
+            entries = iter([(11, 1), (22, 11), (33, 11), (44, 33)])
+            with patch.object(fixture.win32event, 'WaitForSingleObject', return_value=0):
+                expired = fixture.inventory(11, '101')
+            self.assertEqual(next(r for r in expired if r['pid'] == 22)['ownership'], 'unknown')
+            qa.write_json(directory / 'exited-parent-inventory.json', expired)
+            with self.assertRaisesRegex(qa.QaError, 'root.*generation'):
+                fixture.inventory(11, '100')
+
+
 class Task14OwnedShutdownTests(unittest.TestCase):
     def test_waits_only_for_registered_process_generations(self) -> None:
         from tools import three_qa_native_ui
@@ -731,6 +1067,170 @@ class Task14OwnedShutdownTests(unittest.TestCase):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=10)
+
+
+class Task15TimingTests(unittest.TestCase):
+    """Timing metadata tests only: no native, service, build or browser launch."""
+    def test_local_clock_bound_and_explicit_post_scenario_flush(self) -> None:
+        from tools.three_qa_native_ui import Task15Timing, TimingContext
+        directory = fixture_directory(self, 'task15-timing-buffer-')
+        output = directory / 'timing.json'
+        clock = [10.0]
+        trace = Task15Timing(lambda: clock[0])
+        metadata = TimingContext(requestId='s1', correlationId='command-1', runId='run_real',
+            generation=3, commandSequence=8, deadlineS=40, frozenWallS=30)
+        with trace.span('native.call', metadata):
+            self.assertFalse(output.exists())
+            clock[0] = 12.0
+        first = trace.snapshot()['records'][0]
+        self.assertEqual(first['durationMs'], 2000)
+        self.assertEqual(first['remainingWallMs'], 28000)
+        self.assertEqual(first['frozenWallS'], 30)
+        for _ in range(8194):
+            trace.record('native.message', 12, metadata)
+        snapshot = trace.snapshot()
+        self.assertEqual(len(snapshot['records']), 8192)
+        self.assertEqual(snapshot['dropped'], 3)
+        snapshot['records'][0]['runId'] = 'mutated-copy'
+        self.assertEqual(trace.snapshot()['records'][0]['runId'], 'run_real')
+        trace.flush(output)
+        self.assertEqual(json.loads(output.read_bytes())['dropped'], 3)
+
+    def test_real_wrapper_boundaries_forward_results_errors_and_restore_methods(self) -> None:
+        from concurrent.futures import Future
+        from email.message import Message
+        from tests.workbench_service.native_client_qa_fixture import task15_service_timing
+        from tools.workbench_service import application as app, http_api
+        from tools.workbench_service.contracts import ContractError
+        directory = fixture_directory(self, 'task15-timing-wrappers-')
+        output = directory / 'timing-service.json'
+        worker = app.Worker.__new__(app.Worker)
+        worker.directory = directory / 'run_real' / 'native'
+        worker.resources = {'solverWallS': 30}
+        worker.run_deadline = 40.0
+        worker.generation, worker.sequence = 3, 134
+        response = {'kind': 'ack', 'seq': 135, 'generation': 4, 'samplesJson': '[{"real":0}]'}
+        failure = ContractError('StaleSequence', '', 'controlled exact exception')
+        owner = app.Application.__new__(app.Application)
+        raw = json.dumps({'idempotencyKey': 'original-key', 'expectedGeneration': 3, 'commandSequence': 8}).encode()
+        handler = http_api.Handler.__new__(http_api.Handler)
+        handler.command, handler.path = 'POST', '/api/v1/runs/run_real/command'
+        handler.headers = Message()
+        for key, value in [('X-Task15-Request-Id', 'b42'), ('X-Task15-Owner', 'product-command'),
+                           ('X-Task15-Correlation-Id', 'original-key')]:
+            handler.headers[key] = value
+
+        def native(actual, operation, fields=None):
+            self.assertIs(actual, worker)
+            if operation == 'reject':
+                raise failure
+            actual.sequence += 1
+            return actual.message()
+
+        def dispatch(actual, call):
+            self.assertIs(actual, owner)
+            self.assertEqual(call.raw, raw)
+            return worker.call('ack')
+
+        def invoke(actual, operation, run_id='', payload=b''):
+            return actual._dispatch(app.Call(operation, run_id, payload, Future()))
+
+        with patch.object(app.Worker, 'call', native), patch.object(app.Worker, 'message', return_value=response), \
+                patch.object(app.Application, 'invoke', invoke), patch.object(app.Application, '_dispatch', dispatch), \
+                patch.object(http_api.Handler, '_handle', lambda actual: owner.invoke('command', 'run_real', raw)):
+            saved_call, saved_invoke, saved_dispatch = app.Call, app.Application.invoke, app.Application._dispatch
+            with task15_service_timing(output) as trace:
+                trace.clock = lambda: 12.0
+                self.assertIs(handler._handle(), response)
+                self.assertFalse(output.exists())
+                with self.assertRaises(ContractError) as observed:
+                    worker.call('reject')
+                self.assertIs(observed.exception, failure)
+                rows = trace.snapshot()['records']
+                correlated = [row for row in rows if row['stage'] in ('actor.queue', 'actor.dispatch', 'native.message')]
+                self.assertEqual({row['correlationId'] for row in correlated}, {'original-key'})
+                self.assertEqual(len({row['requestId'] for row in correlated}), 1)
+                self.assertEqual({row['requestId'] for row in correlated}, {'b42'})
+                self.assertEqual({row['owner'] for row in correlated}, {'product-command'})
+                self.assertTrue(any(row['kind'] == 'ack' and row['bytes'] == 12 for row in rows))
+                self.assertTrue(any(row['stage'] == 'native.message' and row['generation'] == 4 for row in rows))
+                self.assertTrue(any(row['stage'] == 'native.call' and row['outcome'] == 'error' for row in rows))
+            self.assertIs(app.Call, saved_call)
+            self.assertIs(app.Application.invoke, saved_invoke)
+            self.assertIs(app.Application._dispatch, saved_dispatch)
+        self.assertTrue(output.stat().st_size > 0)
+
+    def test_wrapper_unwinds_and_flushes_the_original_failure(self) -> None:
+        from tests.workbench_service.native_client_qa_fixture import task15_service_timing
+        from tools.workbench_service import application as app
+        directory = fixture_directory(self, 'task15-timing-exception-')
+        output = directory / 'timing-service.json'
+        original = app.Application.invoke
+        failure = RuntimeError('owned source-only test failure')
+        with self.assertRaises(RuntimeError) as observed:
+            with task15_service_timing(output):
+                raise failure
+        self.assertIs(observed.exception, failure)
+        self.assertIs(app.Application.invoke, original)
+        self.assertEqual(json.loads(output.read_bytes())['records'], [])
+
+    def test_dual_body_and_trace_write_failure_keeps_primary_identity_and_traceback(self) -> None:
+        from tests.workbench_service.native_client_qa_fixture import task15_service_timing
+        from tools.workbench_service import application as app
+        import traceback
+        directory = fixture_directory(self, 'task15-timing-dual-failure-')
+        primary, cause = RuntimeError('sentinel-original'), LookupError('original cause')
+        original_method = app.Application.invoke
+        original_traceback = original_context = None
+        try:
+            with task15_service_timing(directory):  # A directory is a real invalid file-write target.
+                try:
+                    raise primary from cause
+                except RuntimeError:
+                    original_traceback, original_context = primary.__traceback__, primary.__context__
+                    raise
+        except (RuntimeError, OSError) as observed:
+            notes = getattr(observed, '__notes__', [])
+            qa.write_json(directory / 'observed.json', {
+                'caughtType': type(observed).__name__, 'sameObject': observed is primary,
+                'sameTracebackObject': observed.__traceback__ is original_traceback,
+                'sameCause': observed.__cause__ is cause, 'sameContext': observed.__context__ is original_context,
+                'tracebackFrames': [frame.name for frame in traceback.extract_tb(observed.__traceback__)],
+                'notes': notes, 'traceOutputIsDirectory': directory.is_dir(), 'timingEvidenceComplete': False,
+                'wrapperRestored': app.Application.invoke is original_method})
+            self.assertIs(observed, primary)
+            self.assertIs(observed.__traceback__, original_traceback)
+            self.assertIs(observed.__cause__, cause)
+            self.assertIs(observed.__context__, original_context)
+            self.assertTrue(observed.__suppress_context__)
+            self.assertTrue(any('timing trace incomplete' in note and 'PermissionError' in note for note in notes))
+            self.assertIs(app.Application.invoke, original_method)
+        else:
+            self.fail('The primary body failure must propagate')
+
+    def test_trace_write_failure_without_body_failure_still_fails(self) -> None:
+        from tests.workbench_service.native_client_qa_fixture import task15_service_timing
+        from tools.workbench_service import application as app
+        directory = fixture_directory(self, 'task15-timing-flush-only-')
+        original = app.Application.invoke
+        with self.assertRaises(PermissionError) as observed:
+            with task15_service_timing(directory):
+                pass
+        self.assertIs(app.Application.invoke, original)
+        qa.write_json(directory / 'observed.json', {'caughtType': type(observed.exception).__name__,
+            'bodySucceeded': True, 'timingEvidenceComplete': False, 'wrapperRestored': True})
+
+    def test_trace_write_failure_is_not_suppressed_by_an_ambient_caller_exception(self) -> None:
+        from tests.workbench_service.native_client_qa_fixture import task15_service_timing
+        directory = fixture_directory(self, 'task15-timing-ambient-failure-')
+        try:
+            raise RuntimeError('already handled outside the managed body')
+        except RuntimeError:
+            with self.assertRaises(PermissionError) as observed:
+                with task15_service_timing(directory):
+                    pass
+        qa.write_json(directory / 'observed.json', {'caughtType': type(observed.exception).__name__,
+            'bodySucceeded': True, 'ambientCallerExceptionHandled': True, 'timingEvidenceComplete': False})
 
 
 if __name__ == '__main__':

@@ -104,7 +104,9 @@ class CorrectionTests(unittest.TestCase):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
-                    'gid': 61234, 'unitInvocationId': 'fixture'}
+                    'gid': 61234, 'unitInvocationId': 'fixture', 'bootId': 'fixture-boot',
+                    'sessionId': 42, 'pgid': 42, 'cgroupPath': '/fixture/original/supervisor',
+                    'cgroupInode': 1234, 'unitName': 'fixture.service'}
         hello = {'event': 'HELLO', **owner.frame(), **{k: observed[k] for k in ('pid', 'startTicks', 'uid', 'gid', 'unitInvocationId')}}
         native = FdChannel(11, 13, Deadline(end, 0))
         native.pending = b''.join(contracts.encoded(frame) for frame in (
@@ -114,7 +116,8 @@ class CorrectionTests(unittest.TestCase):
         native.send = sent.append
         grant = {'manager_bytes': manager_bytes, 'native_bytes': 4096, 'log_bytes': manager_bytes + 4096}
         requests = iter([{'action': 'deadline_sample_request', **owner.frame(), 'sampleNonce': 'sample', 'logGrant': grant},
-                         {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end}])
+                         {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end},
+                         {'action': 'root_binding', **owner.frame(), 'rootBindingSha256': 'a' * 64}])
         bootstrap = SimpleNamespace(receive=lambda: next(requests), send=sent.append, pending=b'')
         child = SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 11), stderr=SimpleNamespace(fileno=lambda: 12),
                                 stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13), returncode=None)
@@ -130,9 +133,16 @@ class CorrectionTests(unittest.TestCase):
         dependency.write_bytes(b'fixed')
         config = replace(self.config, dependencies=((str(dependency), contracts.digest(b'fixed')),), manager_log_bytes=manager_bytes)
         value = {**owner.frame(), 'budget': dict(job.MAXIMA, log_bytes=manager_bytes + 4096)}
-        binding = {'nonce': owner.nonce, 'lease_s': 5, 'stopSealReserve_s': 0,
+        binding = {'nonce': owner.nonce, 'lease_s': 1, 'stopSealReserve_s': 0,
                    'linuxSourceRoot': '/frozen', 'linuxJobPath': '/frozen/job.json', 'storage': {}}
         with patch.object(execution, 'load_configuration', return_value=config), patch.object(linux_job, 'installed_adapter'), \
+                patch.object(execution, 'verify_loaded_closure', return_value={'kernelBoundaryFixture': True}), \
+                patch.object(execution, 'clock_identity', return_value={'bootId': 'fixture-boot', 'timeNamespaceInode': 4321}), \
+                patch('tools.cfd.task20_manager.seal_origin_bytes', return_value=b'kernel-boundary-fixture'), \
+                patch('tools.cfd.task20_manager.persist_seal_origin', return_value=23), \
+                patch('tools.cfd.task20_manager.persist_payload_exit', return_value=None), \
+                patch.object(linux_job, 'process_identity', return_value=SimpleNamespace(pid=77, start_ticks=88,
+                    boot_id='fixture-boot', uid=0, cgroup_path='/fixture/manager')), \
                 patch.object(execution, 'aggregate_scope', return_value={}), patch.object(execution, 'stop_original', return_value={}), patch.object(execution, 'FdChannel', side_effect=[bootstrap, native]), \
                 patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'unit_identity', return_value=observed), \
                 patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}), \

@@ -6,6 +6,8 @@ import math
 import os
 import select
 import time
+import re
+import uuid
 from typing import Callable
 
 from tools.cfd.contracts import ContractError, Record, closed, encoded, strict_json
@@ -147,3 +149,64 @@ class ReadyGate:
                 or type(end) not in (int, float) or not math.isfinite(end) or not now < end <= reserved['guestDeadline_s']):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Late, missing or extended original solver ACK')
         return end
+
+
+SEAL_BINDINGS = 'requestSha256 bindingSha256 approvalSha256 policySnapshotHash inputInventoryHash sourceManifestSha256 rootBindingSha256'
+READER_FIELDS = 'bootId pid startTicks uid gid sessionId pgid cgroupPath cgroupInode timeNamespaceInode'
+
+
+def seal_request(owner: Owner, bindings: Record, operation_id: str, sequence: int, challenge: str) -> Record:
+    """Build closed correlation data. This function grants no authority."""
+    closed(bindings, SEAL_BINDINGS)
+    if any(not isinstance(v, str) or re.fullmatch('[0-9a-f]{64}', v) is None for v in bindings.values()):
+        raise ContractError('InvalidType', '', 'Exact original seal binding hashes required')
+    try:
+        valid = all(str(uuid.UUID(v)) == v for v in (operation_id, challenge))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ContractError('InvalidType', '', 'Canonical operation/challenge UUID required') from exc
+    if not valid or type(sequence) is not int or not 0 < sequence <= 9007199254740991:
+        raise ContractError('InvalidType', '', 'Canonical operation and positive bounded sequence required')
+    return {'action': 'seal_authority_check', **owner.frame(), 'operationId': operation_id,
+            'sequence': sequence, 'challenge': challenge, **bindings}
+
+
+def check_seal_reply(request: Record, reply: Record, original_clock: Record) -> Record:
+    """Data matcher only. Caller must independently own the admitted live channel."""
+    common = 'jobId runId generation nonce operationId sequence challenge ' + SEAL_BINDINGS
+    closed(request, 'action ' + common)
+    closed(reply, 'event ' + common + ' authority readerIdentity')
+    if request['action'] != 'seal_authority_check' or reply['event'] != 'seal_authority_checked':
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Wrong private seal action/event')
+    if any(reply[k] != request[k] or type(reply[k]) is not type(request[k]) for k in common.split()):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Wrong/replayed seal operation or original binding')
+    identity = closed(reply['readerIdentity'], READER_FIELDS)
+    for key in ('pid', 'startTicks', 'sessionId', 'pgid', 'cgroupInode', 'timeNamespaceInode'):
+        if type(identity[key]) is not int or identity[key] <= 0:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual reader identity required')
+    if any(type(identity[k]) is not int or identity[k] < 0 for k in ('uid', 'gid')):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual reader credentials required')
+    if (not isinstance(identity['cgroupPath'], str) or not identity['cgroupPath'].startswith('/')
+            or any(identity[k] != original_clock[k] for k in ('bootId', 'timeNamespaceInode'))):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Reader boot/time namespace differs from original session')
+    proof = closed(reply['authority'], 'configId registrySha256 entryIndex jobId runId generation bindingSha256 approvalSha256 evidence')
+    if (any(proof[k] != request[k] for k in ('jobId', 'runId', 'generation', 'bindingSha256', 'approvalSha256'))
+            or not isinstance(proof['configId'], str) or not proof['configId']
+            or type(proof['entryIndex']) is not int or proof['entryIndex'] < 0
+            or not isinstance(proof['registrySha256'], str)
+            or re.fullmatch('[0-9a-f]{64}', proof['registrySha256']) is None
+            or not isinstance(proof['evidence'], list)):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native registration data differs from admitted job')
+    return reply
+
+
+def check_observer_bind(frame: Record, owner: Owner, wall_s: int, now: float) -> Deadline:
+    """Parse original Windows clock data; inherited endpoint provenance is separate."""
+    closed(frame, 'action jobId runId generation nonce requestId hostStarted_s hostDeadline_s')
+    owner.require(frame)
+    start, end = frame['hostStarted_s'], frame['hostDeadline_s']
+    if (frame['action'] != 'observer_bind' or type(frame['requestId']) is not int or frame['requestId'] <= 0
+            or type(wall_s) is not int or not 0 < wall_s <= 7200
+            or any(type(v) not in (int, float) or not math.isfinite(v) for v in (start, end, now))
+            or not 0 <= start <= now < end <= start + wall_s):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Observer cannot reopen or extend original host deadline')
+    return Deadline(end, 0)

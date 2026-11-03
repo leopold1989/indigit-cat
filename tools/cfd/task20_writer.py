@@ -6,6 +6,172 @@ from pathlib import Path
 from typing import BinaryIO, Callable
 
 
+def audit_handle(handle: int, role: str):
+    """Actual held file/pipe identity, granted rights and inheritance at S3."""
+    import ctypes
+    from ctypes import wintypes
+    from tools.cfd.contracts import ContractError
+    class Basic(ctypes.Structure):
+        _fields_ = [('attributes', wintypes.ULONG), ('access', wintypes.ULONG),
+                    ('handles', wintypes.ULONG), ('pointers', wintypes.ULONG), ('reserved', wintypes.ULONG * 10)]
+    class FileId(ctypes.Structure):
+        _fields_ = [('volume', ctypes.c_ulonglong), ('identifier', ctypes.c_ubyte * 16)]
+    api, native = ctypes.WinDLL('kernel32', use_last_error=True), ctypes.WinDLL('ntdll')
+    api.GetHandleInformation.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    api.GetFileType.argtypes = (wintypes.HANDLE,)
+    api.GetFileInformationByHandleEx.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+    native.NtQueryObject.argtypes = (wintypes.HANDLE, wintypes.ULONG, ctypes.c_void_p,
+                                   wintypes.ULONG, ctypes.POINTER(wintypes.ULONG))
+    flags, needed, basic, identity = wintypes.DWORD(), wintypes.ULONG(), Basic(), FileId()
+    if (not api.GetHandleInformation(handle, ctypes.byref(flags))
+            or native.NtQueryObject(handle, 0, ctypes.byref(basic), ctypes.sizeof(basic), ctypes.byref(needed)) != 0):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual retained-handle access/inheritance unavailable')
+    if api.GetFileType(handle) == 3:
+        # NPFS has no NTFS volume/file index. Record the actual original held
+        # endpoint lifetime identity, not an invented ordinary-file identity.
+        volume, file_id = 'NPFS-original-held-endpoint', str(os.getpid()) + ':' + str(int(handle))
+    else:
+        if not api.GetFileInformationByHandleEx(handle, 18, ctypes.byref(identity), ctypes.sizeof(identity)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        volume, file_id = str(identity.volume), bytes(identity.identifier).hex()
+    return {'role': role, 'volumeId': volume, 'fileId': file_id,
+            'access': basic.access, 'inheritable': bool(flags.value & 1)}
+
+
+class PinnedDirectory:
+    """Read-only canonical directory identity pinned without delete sharing."""
+    def __init__(self, path: Path):
+        from tools.cfd.contracts import ContractError
+        if os.name != 'nt' or not path.is_absolute():
+            raise ContractError('RuntimeBlocked', '', 'Registered Windows root identity handle required')
+        import ctypes
+        from ctypes import wintypes
+        self.path = path
+        self.api = ctypes.WinDLL('kernel32', use_last_error=True)
+        self.api.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+            wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+        self.api.CreateFileW.restype = wintypes.HANDLE
+        self.api.CloseHandle.argtypes = (wintypes.HANDLE,)
+        self.handle = self.api.CreateFileW(str(path), 0x00100080, 3, None, 3, 0x02200000, None)
+        if self.handle == wintypes.HANDLE(-1).value:
+            self.handle = None
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            self.original = self.identity()
+        except BaseException:
+            self.close()
+            raise
+
+    def identity(self):
+        import ctypes
+        from ctypes import wintypes
+        from tools.cfd.contracts import ContractError
+        class FileId(ctypes.Structure):
+            _fields_ = [('volume', ctypes.c_ulonglong), ('identifier', ctypes.c_ubyte * 16)]
+        class Attributes(ctypes.Structure):
+            _fields_ = [('attributes', wintypes.DWORD), ('tag', wintypes.DWORD)]
+        if self.handle is None:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root directory handle was closed')
+        self.api.GetFileInformationByHandleEx.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+        info, attrs = FileId(), Attributes()
+        if (not self.api.GetFileInformationByHandleEx(self.handle, 18, ctypes.byref(info), ctypes.sizeof(info))
+                or not self.api.GetFileInformationByHandleEx(self.handle, 9, ctypes.byref(attrs), ctypes.sizeof(attrs))):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not attrs.attributes & 0x10 or attrs.attributes & 0x400:
+            raise ContractError('UnsafePath', '', 'Root directory is aliased/reparsed or replaced by a file')
+        result = {'path': str(self.path), 'volumeId': str(info.volume), 'fileId': bytes(info.identifier).hex()}
+        if hasattr(self, 'original') and result != self.original:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root volume/file identity changed')
+        return result
+
+    def close(self) -> None:
+        handle = getattr(self, 'handle', None)
+        self.handle = None
+        if handle is not None:
+            if not self.api.CloseHandle(handle):
+                import ctypes
+                raise ctypes.WinError(ctypes.get_last_error())
+
+
+def flush_owned_directory(path: Path) -> None:
+    """Actual directory flush capability; no callback/ACK is substituted."""
+    import ctypes
+    from ctypes import wintypes
+    from tools.cfd.contracts import ContractError
+    if os.name != 'nt' or not path.is_absolute():
+        raise ContractError('RuntimeBlocked', '', 'Registered Windows directory flush required')
+    api = ctypes.WinDLL('kernel32', use_last_error=True)
+    api.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+        wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    api.CreateFileW.restype = wintypes.HANDLE
+    api.FlushFileBuffers.argtypes = (wintypes.HANDLE,)
+    api.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = api.CreateFileW(str(path), 0xC0000000, 3, None, 3, 0x02200000, None)
+    if handle == wintypes.HANDLE(-1).value:
+        raise ContractError('StorageFailure', '', 'Owned directory flush handle unavailable')
+    try:
+        if not api.FlushFileBuffers(handle):
+            raise ContractError('StorageFailure', '', 'Owned directory flush failed; durability unknown')
+    finally:
+        api.CloseHandle(handle)
+
+
+def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict) -> None:
+    """Explicit already-proved parent release; retain exact old bytes/inode.
+
+    The caller first checks the original live O, real C exit and complete native
+    cleanup. This primitive alone grants no recovery/continue authority.
+    """
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+    from tools.cfd.contracts import ContractError, digest, strict_json
+    if os.name != 'nt' or parent_root.parent != root:
+        raise ContractError('RuntimeBlocked', '', 'Original fixed owned Windows claim reconciliation required')
+    target = parent_root / 'service-control/active.claim'
+    target.parent.mkdir(exist_ok=True)
+    if target.exists():
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Old claim was already reconciled; no automatic repeat')
+    # Verify actual flush support before freeing the original service name.
+    flush_owned_directory(root)
+    flush_owned_directory(target.parent)
+    api = ctypes.WinDLL('kernel32', use_last_error=True)
+    api.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+        wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    api.CreateFileW.restype = wintypes.HANDLE
+    api.SetFileInformationByHandle.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+    api.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = api.CreateFileW(str(root / 'active.claim'), 0xC0010000, 0, None, 3, 0x00200000, None)
+    if handle == wintypes.HANDLE(-1).value:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cannot exclusively hold the original retained claim')
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDWR | os.O_BINARY)
+    except OSError:
+        api.CloseHandle(handle)
+        raise
+    with os.fdopen(fd, 'r+b', buffering=0) as stream:
+        info, raw = os.fstat(stream.fileno()), stream.read(65537)
+        old = strict_json(raw)
+        if (any(old.get(k) != expected[k] for k in ('jobId', 'runId', 'generation', 'nonce', 'pid'))
+                or info.st_nlink != 1
+                or [info.st_dev, info.st_ino] != history['fileIds']['service-control/active.claim']
+                or (len(raw), digest(raw)) != (history['paths']['service-control/active.claim']['bytes'],
+                                               history['paths']['service-control/active.claim']['sha256'])):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original retained claim identity/charge differs')
+        name = str(target)
+        class Rename(ctypes.Structure):
+            _fields_ = [('replace', wintypes.BOOLEAN), ('root', wintypes.HANDLE),
+                        ('length', wintypes.DWORD), ('name', wintypes.WCHAR * (len(name) + 1))]
+        rename = Rename(False, None, len(name.encode('utf-16-le')), name)
+        if not api.SetFileInformationByHandle(handle, 3, ctypes.byref(rename), ctypes.sizeof(rename)):
+            raise ContractError('StorageFailure', '', 'Original held-handle no-replace claim rename failed')
+        after = os.fstat(stream.fileno())
+        if (after.st_dev, after.st_ino, after.st_nlink) != (info.st_dev, info.st_ino, 1):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Claim identity changed during explicit release')
+        flush_owned_directory(root)
+        flush_owned_directory(target.parent)
+
+
 def exclusive_claim(path: Path) -> BinaryIO:
     """CREATE_NEW, no write/delete sharing, held until the entire claim ends."""
     if os.name != 'nt':

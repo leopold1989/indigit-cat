@@ -12,6 +12,7 @@ import argparse
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import sys
@@ -249,14 +250,21 @@ class OwnedSupervisor:
                  stop_seal_reserve_s: int, cancel_grace_s: int,
                  journal: Callable[[Record], None], cancelled: Callable[[], bool],
                  lease_valid: Callable[[], bool], mesh_verdict: Callable[[StageRun], bool],
-                 verify_generated_case: Callable[[], Record], trusted_environment: dict[str, str]):
+                  verify_generated_case: Callable[[], Record], trusted_environment: dict[str, str],
+                  block_deadline_s: float | None = None):
         if (not 0 < solver_wall_s <= 1800 or not 0 < block_wall_s <= 7200
                 or not 0 < log_bytes <= 67108864 or not 0 < cancel_grace_s <= 5
                 or not cancel_grace_s <= stop_seal_reserve_s < block_wall_s):
             raise ContractError('InvalidType', '', 'Explicit finite phase/cleanup/seal budgets required')
         self.cgroup, self.storage, self.programs = cgroup, storage, programs
         self.case_root, self.output_root = case_root, output_root
-        self.deadline = time.monotonic() + block_wall_s
+        now = time.monotonic()
+        if block_deadline_s is None:
+            block_deadline_s = now + block_wall_s
+        if (type(block_deadline_s) not in (int, float) or not math.isfinite(block_deadline_s)
+                or block_deadline_s < 0 or block_deadline_s > now + block_wall_s):
+            raise ContractError('InvalidType', '', 'Original finite guest deadline cannot be extended')
+        self.deadline = block_deadline_s
         self.solver_wall_s, self.max_logs = solver_wall_s, log_bytes
         self.stop_seal_reserve_s, self.cancel_grace_s = stop_seal_reserve_s, cancel_grace_s
         self.journal, self.cancelled, self.lease_valid, self.mesh_verdict = journal, cancelled, lease_valid, mesh_verdict
@@ -270,6 +278,8 @@ class OwnedSupervisor:
         self.stage_runs: list[StageRun] = []
         self.solver_authorize: Callable[[Record], float] | None = None
         self.log_precharge: Callable[[int], None] | None = None
+        self.stop_grace_bound_s = cancel_grace_s
+        self.original_cancel_deadline: Callable[[], float | None] = lambda: None
 
     def _guard(self) -> Record:
         if time.monotonic() >= self.deadline - self.stop_seal_reserve_s:
@@ -288,7 +298,9 @@ class OwnedSupervisor:
     def _stop_owned(self, grace: float) -> bool:
         """Signal only pidfd-pinned, birth-rechecked members of this owned scope."""
         own = os.getpid()
-        end = min(self.deadline, time.monotonic() + grace)
+        cancel_end = self.original_cancel_deadline()
+        end = min(self.deadline, time.monotonic() + min(grace, self.stop_grace_bound_s),
+                  cancel_end if cancel_end is not None else self.deadline)
         while True:
             self.cgroup.verify()
             members = [int(s) for s in (self.cgroup.path / 'cgroup.procs').read_text().split() if int(s) != own]
@@ -309,10 +321,10 @@ class OwnedSupervisor:
                 except (ProcessLookupError, FileNotFoundError):
                     # An exited process is not a target; re-read scope membership.
                     continue
-            if time.monotonic() >= self.deadline:
+            if time.monotonic() >= end:
                 return False
             # Bounded event polling; no deadline extension or host-wide signalling.
-            time.sleep(min(0.02, max(0, self.deadline - time.monotonic())))
+            time.sleep(min(0.02, max(0, end - time.monotonic())))
 
     def run_stage(self, name: str) -> StageRun:
         if name not in ('blockMesh', 'checkMesh', 'simpleFoam'):
@@ -562,7 +574,10 @@ def confine_native_writes(root: Path) -> Record:
     try:
         root_fd=os.open(root,os.O_PATH|os.O_DIRECTORY|os.O_NOFOLLOW)
         try:
-            rule=PathRule(writes & ~((1<<12)|(1<<13)),root_fd)
+            # Only extend/write ordinary files and create regular files/dirs.
+            # Denying TRUNCATE/removal/REFER makes visible logical lengths
+            # monotone; unsupported native O_TRUNC schedules fail, never fall back.
+            rule=PathRule((1<<1)|(1<<7)|(1<<8),root_fd)
             if libc.syscall(445,rules_fd,1,ctypes.byref(rule),0)<0:
                 raise OSError(ctypes.get_errno(),'Landlock owned-root rule rejected')
         finally:os.close(root_fd)
@@ -571,7 +586,8 @@ def confine_native_writes(root: Path) -> Record:
         if libc.syscall(446,rules_fd,0)<0:
             raise OSError(ctypes.get_errno(),'Landlock restriction failed')
     finally:os.close(rules_fd)
-    return {'abi':abi,'writeRoot':str(root),'writesConfined':True,'noNewPrivileges':True}
+    return {'abi':abi,'writeRoot':str(root),'writesConfined':True,'noNewPrivileges':True,
+            'monotoneGrowthEnforced': True}
 # Implementation-only runtime payload carried by an existing job Artifact.
 # It adds no cfd-job-2, physical result/map, scientific gate or schema fields.
 def runtime_binding(value: Record, package_root: Path) -> Record | None:
@@ -809,7 +825,7 @@ def execute_configured(value:Record,binding:Record,package_root:Path,*,session=N
 def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=None,lease=None)->int:
     """Actual configured single-rank path. Only an authorized manager invokes it.
 
-    Native stages run as UID1000; parent manager privileges never enter solver.
+    Native stages require the fresh DynamicUser session; root never enters solver.
     Preconfigured persistent storage is required; no loop/format/mount here.
     """
     from tools.cfd.contracts import locked_open,read_bytes,safe_relative
@@ -817,6 +833,13 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
     import shutil
     import stat
     started=time.monotonic();budget=value['budget']
+    if type(budget.get('solverCalls')) is not int or budget['solverCalls'] != 1:
+        raise ContractError('RuntimeBlocked', '/budget/solverCalls', 'Native execution requires one explicitly permitted solver slot')
+    deadline_s = session.deadline.end if session is not None else started + budget['wall_s']
+    def check_deadline() -> None:
+        if time.monotonic() >= deadline_s:
+            raise ContractError('BlockBudgetExceeded', '', 'Preparation/export exhausted the original guest deadline')
+    check_deadline()
     if budget['cpuWorkers']<1:raise ContractError('InvalidType','','Worker request missing')
     if session is None:inspect_configured(value,binding)
     else:inspect_configured(value,binding,session=session)
@@ -862,11 +885,11 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
            'unitName':cgroup.unit_name,'unitInvocationId':cgroup.unit_invocation_id,'storage':storage.verify(),'confinement':confinement})
     snapshot_argv=['/usr/bin/python3.12','-I','-S','-B',str(Path(__file__).resolve()),'snapshot','--job',binding['linuxJobPath']]
     if session is not None:
-        snapshot_inputs(value,binding,package_root,storage_guard=storage,quiet=True)
+        snapshot_inputs(value,binding,package_root,storage_guard=storage,quiet=True,deadline_s=deadline_s)
         snapshot=subprocess.CompletedProcess(snapshot_argv,0,b'',b'')
     else:
         snapshot=subprocess.run(snapshot_argv,stdin=subprocess.DEVNULL,capture_output=True,
-                            timeout=max(.001,budget['wall_s']-binding['stopSealReserve_s']-(time.monotonic()-started)),
+                             timeout=max(.001,deadline_s-binding['stopSealReserve_s']-time.monotonic()),
                             env={'PATH':'/usr/bin:/bin','LC_ALL':'C','PYTHONDONTWRITEBYTECODE':'1'})
     for name,raw in (('snapshot.stdout',snapshot.stdout),('snapshot.stderr',snapshot.stderr)):
         if len(raw)>budget['log_bytes']:raise ContractError('LogBudgetExceeded','','Snapshot output limit exceeded')
@@ -923,6 +946,7 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
         # Durable native stage history, not a second Windows byte ledger. The
         # kernel-bounded persistent filesystem contains it, including failed slots.
         nonlocal native_seq,native_previous
+        check_deadline()
         native_seq+=1
         record={'seq':native_seq,'previousRecordHash':native_previous,'runId':value['runId'],
                 'generation':value['generation'],'nonce':binding['nonce'],'event':event}
@@ -932,14 +956,15 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
             stream.flush();os.fsync(stream.fileno())
         native_previous=digest(raw);_emit(event)
     supervisor=OwnedSupervisor(cgroup=cgroup,storage=storage,programs={k:FixedProgram(Path(v['path']),v['sha256']) for k,v in binding['programs'].items()},
-            case_root=work,output_root=outputs,block_wall_s=budget['wall_s']-int(time.monotonic()-started),
+            case_root=work,output_root=outputs,block_wall_s=budget['wall_s'],block_deadline_s=deadline_s,
             solver_wall_s=budget['solverWall_s'],log_bytes=budget['log_bytes'],
             stop_seal_reserve_s=binding['stopSealReserve_s'],cancel_grace_s=budget['cancelGrace_s'],
             journal=native_record,cancelled=lambda:lease.cancel,lease_valid=lease.valid,mesh_verdict=mesh_verdict,
             verify_generated_case=verify_case,trusted_environment=binding['environment'])
     if session is not None:
-        supervisor.deadline=session.deadline.end
         supervisor.max_logs=session.log_grant['native_bytes']
+        supervisor.stop_grace_bound_s = session.configuration.stop_bound_s
+        supervisor.original_cancel_deadline = lambda: (session.gate.cancel_deadline.end if session.gate.cancel_deadline else None)
         lease.record=native_record
         supervisor.solver_authorize=lease.authorize_solver
         supervisor.log_precharge=lambda count:native_record({'event':'log_precharge','bytes':count})
@@ -996,6 +1021,7 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
         # Export failure preserves the persistent native filesystem.
         exported_file_ids: set[tuple[int,int]]=set()
         for path in sorted(root.rglob('*')):
+            check_deadline()
             info=path.lstat()
             if stat.S_ISDIR(info.st_mode):continue
             if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
@@ -1011,6 +1037,7 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                     raise ContractError('UnsafePath','','Native export paths alias the same file identity')
                 exported_file_ids.add((opened.st_dev,opened.st_ino))
                 while chunk:=stream.read(32768):
+                    check_deadline()
                     hasher.update(chunk)
                     text=base64.b64encode(chunk).decode('ascii')
                     _emit({'event':'artifact_chunk','path':rel,'offset':offset,'base64':[text[i:i+4096] for i in range(0,len(text),4096)]})
@@ -1028,10 +1055,19 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                                'fileId':f'{opened.st_dev}:{opened.st_ino}','producer':producer})
         if code==0 and captured!=len(required):
             raise ContractError('IdentityMismatch','','Required output path set changed during capture')
+    positive_bytes = 0
+    for path in (root, *root.rglob('*')):
+        check_deadline()
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) and not stat.S_ISDIR(info.st_mode):
+            raise ContractError('UnsafePath', '', 'Final native positive history contains an unsupported inode')
+        positive_bytes += info.st_size
     facts=cgroup.verify()
     _emit({'event':'finished','contractExit':code,'solverCalls':supervisor.solver_calls,'log_bytes':supervisor.log_bytes,
            'wall_s':time.monotonic()-started,'limits':facts,'storage':storage.verify(),
            'cleanupConfirmed':all(stage.cleanup_confirmed for stage in stages),'nativeStageCount':len(stages),
+            'positiveLogical_bytes': positive_bytes,
+            'positiveHistoryMethod': 'kernel-monotone-no-truncate-remove-refer' if confinement.get('monotoneGrowthEnforced') else None,
            'requiredOutputsBound':code==0 and captured==len(required)})
     return code
 
@@ -1040,6 +1076,7 @@ def runtime_main()->int:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=('probe','inspect','execute','manager','cleanup','snapshot','limits-probe'))
     parser.add_argument('--job',type=Path)
+    parser.add_argument('--private-seal', action='store_true')
     args=parser.parse_args()
     try:
         if args.action=='probe':print(json.dumps(readonly_probe(),ensure_ascii=True));return 3
@@ -1056,6 +1093,11 @@ def runtime_main()->int:
         authority=read_runtime_policy(value,binding,args.job.parent)
         configuration=load_configuration(value,args.job.parent)
         verify_dependencies(configuration)
+        if args.private_seal:
+            if args.action != 'inspect':
+                raise ContractError('RuntimeBlocked', '', 'Private seal inspection is not an execution action')
+            from tools.cfd.task20_native_seal import serve_private_inspection
+            return serve_private_inspection(value, binding, args.job.parent)
         if args.action=='manager':
             from tools.cfd.task20_execution import enter_configured_manager
             return enter_configured_manager(value,binding,args.job.parent)
@@ -1080,12 +1122,18 @@ def runtime_main()->int:
 def file_sha256(path:Path)->str:
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 
-def snapshot_inputs(value:Record,binding:Record,package_root:Path,*,storage_guard=None,quiet:bool=False)->None:
+def snapshot_inputs(value:Record,binding:Record,package_root:Path,*,storage_guard=None,quiet:bool=False,
+                    deadline_s:float|None=None)->None:
     from tools.cfd.contracts import locked_open,safe_relative
+    def check_deadline() -> None:
+        if deadline_s is not None and time.monotonic() >= deadline_s:
+            raise ContractError('BlockBudgetExceeded', '', 'Snapshot exhausted original guest deadline')
+    check_deadline()
     storage=storage_guard if storage_guard is not None else storage_from_binding(binding);storage.verify()
     work=storage.root/'case';work.mkdir(exist_ok=False)
     copied=0
     for art in value['inputArtifacts']:
+        check_deadline()
         if art['role']!='case_input':continue
         if not art['path'].startswith('case/'):
             raise ContractError('UnsafePath','','Native case input must be under case/')
@@ -1094,6 +1142,7 @@ def snapshot_inputs(value:Record,binding:Record,package_root:Path,*,storage_guar
         hasher=hashlib.sha256();count=0
         with locked_open(package_root.joinpath(*relative)) as source,target.open('xb') as output:
             while chunk:=source.read(32768):
+                check_deadline()
                 if output.write(chunk)!=len(chunk):raise OSError('Snapshot short write')
                 hasher.update(chunk);count+=len(chunk)
             output.flush();os.fsync(output.fileno())
@@ -1138,7 +1187,10 @@ def inspect_native_cleanup(value:Record,binding:Record,owner:Record,*,query=None
         groups=[p for p in (original_unit,*original_unit.rglob('*')) if p.is_dir()]
         group_empty=events.get('populated')=='0' and all(not (p/'cgroup.procs').read_text().split() for p in groups)
     else:
-        group_empty=not old_alive
+        # A vanished subgroup plus one dead birth cannot account for unknown
+        # descendants, FDs or namespaces. No registered all-birth exit evidence
+        # is available in this closed owner request, so retain ownership.
+        group_empty=False
     invocation=fields.get('InvocationID','')
     if invocation and invocation!=owner['unitInvocationId']:
         raise ContractError('OwnershipOrRecoveryUnknown','','Manager invocation replaced')

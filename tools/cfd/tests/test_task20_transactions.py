@@ -146,6 +146,58 @@ class TransactionTests(unittest.TestCase):
                 raise RuntimeError('keep persistent claim; no automatic reclaim')
         self.assertEqual((self.root / 'active.claim').read_bytes(), contracts.encoded(owner))
 
+    def test_successful_sealer_preserves_original_charged_claim_in_place(self):
+        # Given: the only live sealer holds the actual exclusive claim.
+        run, nonce = str(uuid.uuid4()), str(uuid.uuid4())
+        owner = {'runId': run, 'generation': 0, 'nonce': nonce, 'pid': 123}
+        with job.claim(self.root, owner, preserve_record=True, writer_factory=lambda stream: job.LogicalWriter(
+                self.root / 'preserved', 100000, 1000, run, 0, nonce,
+                service_handles={'service-control/active.claim': stream})) as writer:
+            identity = (self.root / 'active.claim').stat().st_ino
+            original_charge = writer.paths['service-control/active.claim']
+            writer.write('control/final-tail.json', contracts.encoded({'phase': 'write_closed'}))
+            final = writer.close_writes()
+        # When: another coordinator tries to start after this sealer exits scope.
+        with self.assertRaises(job.ServiceFailure):
+            with job.claim(self.root, {'nonce': 'not-an-authorized-reconcile'}):
+                self.fail('retained claim was automatically reclaimed')
+        # Then: exact original inode/bytes/charge remain; no move/unlink/refund.
+        self.assertEqual((self.root / 'active.claim').stat().st_ino, identity)
+        self.assertEqual((self.root / 'active.claim').read_bytes(), contracts.encoded(owner))
+        self.assertEqual(original_charge, (len(contracts.encoded(owner)), contracts.digest(contracts.encoded(owner))))
+        self.assertEqual(final['pendingReserved_bytes'], 0)
+
+    def test_sealing_routes_and_final_write_closure_do_not_reopen_payload(self):
+        # Given: actual previously written payload and a finite sealing route.
+        writer = job.LogicalWriter(self.root / 'sealed-routes', 100000, 1000, str(uuid.uuid4()), 0, str(uuid.uuid4()))
+        writer.write('raw', b'original')
+        writer.restrict_to_sealing({'control/tail.jsonl'})
+        # When / Then: even the original writer cannot append payload after S3.
+        with self.assertRaises(job.ServiceFailure):
+            writer.write('raw', b'changed', append=True)
+        writer.write('control/tail.jsonl', contracts.encoded({'phase': 'closed'}))
+        writer.close_writes()
+        with self.assertRaises(job.ServiceFailure):
+            writer.write('control/tail.jsonl', b'late', append=True)
+        self.assertEqual((writer.root / 'raw').read_bytes(), b'original')
+
+    def test_manifest_temp_is_not_published_until_no_replace_step(self):
+        # Given: a real precommit payload, unchanged source fixture and byte freeze.
+        control_art = next(a for a in self.parent['outputArtifacts'] if a['role'] == 'job_control')
+        control = contracts.strict_json((self.root / control_art['path']).read_bytes())
+        control.update(lifecycleState='sealing', completeness='partial', sealRef=None)
+        raw = contracts.encoded(control)
+        (self.root / control_art['path']).write_bytes(raw)
+        control_art.update(bytes=len(raw), sha256=contracts.digest(raw))
+        writer = job.LogicalWriter(self.root / 'manifest-temp', 200000, 1000, self.parent['runId'], 0, str(uuid.uuid4()))
+        for art in self.parent['inputArtifacts'] + self.parent['outputArtifacts']:
+            writer.write('package.partial/' + art['path'], (self.root / art['path']).read_bytes())
+        # When: freezing only, before the no-replace publication capability.
+        frozen = freeze_seal(writer, self.parent, writer.root / 'package.partial')
+        # Then: no final manifest or success marker exists early.
+        self.assertEqual((writer.root / 'package.partial/manifest.tmp').read_bytes(), frozen)
+        self.assertFalse((writer.root / 'package.partial/manifest.json').exists())
+
     def test_96mib_multi_stream_request_cannot_exceed_cap(self):
         writer = job.LogicalWriter(self.root / 'logs', 83886080, 1000, str(uuid.uuid4()), 0, str(uuid.uuid4()))
         logs = SharedLogs(writer, 67108864)

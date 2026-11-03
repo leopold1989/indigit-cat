@@ -11,7 +11,7 @@ import time
 import uuid
 from typing import Callable
 
-from tools.cfd.contracts import ContractError, Record, closed
+from tools.cfd.contracts import ContractError, Record, closed, digest, encoded
 from tools.cfd.task20_configuration import Configuration, DENIED, StorageLayout
 from tools.cfd.task20_protocol import Deadline, FdChannel, Owner, ReadyGate
 from tools.cfd.task20_storage import NativeSession
@@ -21,7 +21,8 @@ def unit_identity(config: StorageLayout, deadline: Deadline, *, query: Callable[
     from tools.cfd.linux_job import process_identity
     unit = 'cfdjob' + uuid.UUID(config.run_id).hex + '.service'
     fields = ('MainPID', 'InvocationID', 'ControlGroup', 'DynamicUser', 'User', 'SystemCallFilter',
-              'NoNewPrivileges', 'CapabilityBoundingSet', 'AmbientCapabilities', 'LimitFSIZE', 'LimitFSIZESoft')
+              'NoNewPrivileges', 'CapabilityBoundingSet', 'AmbientCapabilities', 'LimitFSIZE', 'LimitFSIZESoft',
+              'LimitNPROC', 'LimitNPROCSoft')
     argv = ['/usr/bin/systemctl', 'show', unit, *('--property=' + k for k in fields)]
     if query is None:
         result = subprocess.run(argv, capture_output=True, timeout=deadline.remaining(time.monotonic()), check=True)
@@ -41,6 +42,7 @@ def unit_identity(config: StorageLayout, deadline: Deadline, *, query: Callable[
             or '/sys/fs/cgroup' + values['ControlGroup'] != expected
             or values['NoNewPrivileges'] != 'yes' or values['CapabilityBoundingSet'] or values['AmbientCapabilities']
             or int(values['LimitFSIZE']) != config.file_bytes or int(values['LimitFSIZESoft']) != config.file_bytes
+            or int(values['LimitNPROC']) != 3 or int(values['LimitNPROCSoft']) != 3
             or not set(DENIED) <= set(values['SystemCallFilter'].replace('~', '').split())):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual manager/kernel unit identity, dynamic credentials or frozen limits/filter differ')
     # Dynamic allocations must not collide with static passwd/group records.
@@ -155,6 +157,109 @@ def native_ready(value: Record, binding: Record, config: Configuration) -> Nativ
     gate.hello = True
     gate.ready = True
     return NativeSession(config, deadline, me.uid, os.getgid(), root, gate, frame['logGrant'], invocation)
+
+
+def persist_seal_origin(config: Configuration, value: Record, binding: Record,
+                        native_owner: Record, root_hash: str, deadline: Deadline) -> int:
+    """Root manager freezes actual original identity for the later protected reader.
+
+    The returned exact byte count must be charged before this function is called
+    by the manager; callers compute the same encoded body with seal_origin_bytes.
+    No payload path, caller-supplied filename or authority flag is accepted.
+    """
+    raw = seal_origin_bytes(config, value, binding, native_owner, root_hash, deadline)
+    if len(raw) > config.external_bytes:
+        raise ContractError('StorageFailure', '', 'Original manager record exceeds finite external partition')
+    parent = Path(config.parent)
+    if os.getuid() != 0 or parent.lstat().st_uid != 0 or parent.lstat().st_mode & 0o777 != 0o700:
+        raise ContractError('RuntimeBlocked', '', 'Only the original root-private manager may persist seal origin')
+    # Account every external owned entry; never traverse the finite payload FS
+    # or count the image again in C_linux (P is independently retained).
+    total = 0
+    for current, directories, files in os.walk(parent, followlinks=False):
+        if Path(current) == parent:
+            directories[:] = [n for n in directories if n != 'payload.fs']
+        for name in [*directories, *files]:
+            path = Path(current) / name
+            if path == parent / 'payload.img':
+                continue
+            node = path.lstat()
+            if (not stat.S_ISREG(node.st_mode) and not stat.S_ISDIR(node.st_mode)
+                    or stat.S_ISREG(node.st_mode) and node.st_nlink != 1):
+                raise ContractError('UnsafePath', '', 'External owned inventory contains alias/special inode')
+            total += node.st_size
+    if total + len(raw) > config.external_bytes:
+        raise ContractError('StorageFailure', '', 'Actual original external inventory plus seal record exceeds C_linux')
+    deadline.remaining(time.monotonic())
+    with ExitStack() as descriptors:
+        directory = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        descriptors.callback(os.close, directory)
+        fd = os.open('seal-origin.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=directory)
+        descriptors.callback(os.close, fd)
+        pending = raw
+        while pending:
+            deadline.remaining(time.monotonic())
+            count = os.write(fd, pending)
+            if count <= 0:
+                raise OSError('Short original-manager record write')
+            pending = pending[count:]
+        os.fsync(fd)
+        os.fsync(directory)
+    return len(raw)
+
+
+def seal_origin_bytes(config: Configuration, value: Record, binding: Record,
+                      native_owner: Record, root_hash: str, deadline: Deadline) -> bytes:
+    from tools.cfd.task20_native_seal import clock_identity
+    import re
+    if not isinstance(root_hash, str) or re.fullmatch('[0-9a-f]{64}', root_hash) is None:
+        raise ContractError('IdentityMismatch', '', 'Exact original root binding hash required')
+    observed = unit_identity(config, deadline)
+    for key in ('pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId'):
+        if observed[key] != native_owner[key]:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original native owner changed before seal binding')
+    clock = clock_identity()
+    pid_root = Path('/proc') / str(observed['pid'])
+    descriptors = {}
+    for path in (pid_root / 'fd').iterdir():
+        try:
+            descriptors[path.name] = os.readlink(path)
+        except FileNotFoundError:
+            continue
+    if set(descriptors) != {'0', '1', '2'}:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native controller has undeclared inherited descriptors before ready')
+    namespace = (pid_root / 'ns/mnt').stat().st_ino
+    admission = {'stdio': descriptors, 'mountNamespaceInode': namespace,
+        'unitReadback': observed['unitReadback'], 'rootParent': config.parent,
+        'payloadDevice': Path(config.parent + '/payload.fs').stat().st_dev,
+        'readAt_s': time.monotonic()}
+    return encoded({'jobId': value['jobId'], 'runId': value['runId'], 'generation': value['generation'],
+        'nonce': binding['nonce'], **clock, 'guestDeadline_s': deadline.end,
+        'sourceManifestSha256': digest(encoded([{'path': p, 'sha256': h} for p, h in config.dependencies])),
+        'rootBindingSha256': root_hash, 'nativeOwner': native_owner, 'fdAdmission': admission})
+
+
+def persist_payload_exit(config: Configuration, body: Record, deadline: Deadline) -> None:
+    """Root-only immutable native payload cutoff; never claims manager's own exit."""
+    raw = encoded(body)
+    if os.getuid() != 0 or len(raw) > config.external_bytes:
+        raise ContractError('RuntimeBlocked', '', 'Actual root manager and finite native control capacity required')
+    parent = Path(config.parent)
+    node = parent.lstat()
+    if node.st_uid != 0 or node.st_mode & 0o777 != 0o700:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root-private external parent changed')
+    deadline.remaining(time.monotonic())
+    with ExitStack() as handles:
+        directory = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        handles.callback(os.close, directory)
+        fd = os.open('native-payload-exit.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=directory)
+        handles.callback(os.close, fd)
+        if os.write(fd, raw) != len(raw):
+            raise OSError('Short protected native payload original')
+        os.fsync(fd)
+        os.fsync(directory)
 
 
 def maintenance_probe(request: Record, deadline: Deadline) -> Record:
