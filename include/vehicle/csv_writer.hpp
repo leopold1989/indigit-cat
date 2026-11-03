@@ -12,10 +12,18 @@ namespace vehicle::storage {
 
 class CsvWriter {
   public:
-    CsvWriter(const std::filesystem::path& path, const Config& config) : grade_(config.roadGrade != 0) {
-        stream_.imbue(std::locale::classic());
-        stream_.exceptions(std::ios::failbit | std::ios::badbit);
-        stream_.open(path, std::ios::out | std::ios::trunc);
+    CsvWriter(const std::filesystem::path& path, const Config& config)
+        : stream_(file_), grade_(config.roadGrade != 0) {
+        file_.imbue(std::locale::classic());
+        file_.exceptions(std::ios::failbit | std::ios::badbit);
+        file_.open(path, std::ios::out | std::ios::trunc);
+        header(config);
+    }
+    CsvWriter(std::ostream& stream, const Config& config)
+        : stream_(stream), grade_(config.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
+    CsvWriter(CsvWriter&&) = delete;
+  private:
+    void header(const Config& config) {
         stream_ << std::setprecision(17);
         if (grade_) {
             stream_ << "# schema=" << gradeCsvSchema << "; model=" << gradeModelVersion << "; validation=unvalidated\n"
@@ -42,6 +50,7 @@ class CsvWriter {
             stream_ << ",grade,road_angle_rad,world_x_m,world_z_m,gravity_t_N,potential_J,domain_reaction_N";
         stream_ << '\n';
     }
+  public:
     void write(const Snapshot& s) {
         stream_ << s.timeS << ',' << s.positionM << ',' << s.speedMps << ',' << s.accelerationMps2 << ','
                 << s.driveForceN << ',' << s.brakeForceN << ',' << s.aeroForceN << ',' << s.rollingForceN << ','
@@ -55,11 +64,12 @@ class CsvWriter {
     }
     void close() {
         stream_.flush();
-        stream_.close();
+        if (file_.is_open()) file_.close();
     }
 
   private:
-    std::ofstream stream_;
+    std::ofstream file_;
+    std::ostream& stream_;
     bool grade_;
 };
 } // namespace vehicle::storage

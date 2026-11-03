@@ -126,6 +126,18 @@ class Handler(BaseHTTPRequestHandler):
             return app.invoke('configuration', configuration.group(1))
         if self.command == 'POST' and url.path in ('/api/v1/prepare', '/api/v1/runs') and not url.query:
             return app.invoke('prepare' if url.path.endswith('prepare') else 'submit', raw=self._body())
+        export = re.fullmatch(r'/api/v1/runs/([A-Za-z0-9_-]{1,128})/exports(?:/([0-9a-f]{32}|reconcile))?', url.path)
+        if export is not None and not url.query:
+            run, export_id = export.groups()
+            if self.command == 'GET' and export_id is None:
+                return app.invoke('exportContext', run)
+            if self.command == 'POST' and export_id is None:
+                return app.invoke('export', run, self._body())
+            if self.command == 'GET' and export_id is not None and export_id != 'reconcile':
+                return app.invoke('exportRead', run, encoded({'exportId': export_id}))
+            if self.command == 'POST' and export_id == 'reconcile':
+                return app.invoke('exportRecover', run, self._body())
+            self._reject(405, 'UnsupportedCombination', '', 'Export method unavailable')
         match = re.fullmatch(r'/api/v1/runs/([A-Za-z0-9_-]{1,128})(?:/(command|replay|artifacts/([A-Za-z0-9_-]{1,128})))?', url.path)
         if match is None:
             self._reject(404, 'MissingValue', '', 'Unknown API route')

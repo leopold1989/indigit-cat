@@ -13,10 +13,17 @@ namespace vehicle::storage {
 class ExtendedCsvWriter {
   public:
     ExtendedCsvWriter(const std::filesystem::path& path, const ExtendedConfig& config)
-        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
-        stream_.imbue(std::locale::classic());
-        stream_.exceptions(std::ios::failbit | std::ios::badbit);
-        stream_.open(path, std::ios::out | std::ios::trunc);
+        : stream_(file_), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
+        file_.imbue(std::locale::classic());
+        file_.exceptions(std::ios::failbit | std::ios::badbit);
+        file_.open(path, std::ios::out | std::ios::trunc);
+        header(config);
+    }
+    ExtendedCsvWriter(std::ostream& stream, const ExtendedConfig& config)
+        : stream_(stream), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
+    ExtendedCsvWriter(ExtendedCsvWriter&&) = delete;
+  private:
+    void header(const ExtendedConfig& config) {
         const auto& c = config.base;
         stream_ << std::setprecision(17)
                 << "# schema=" << (grade_ ? extendedGradeCsvSchema : mapped_ ? mappedCsvSchema
@@ -119,6 +126,7 @@ class ExtendedCsvWriter {
                        "aero_interval_applied_mz_cg_Nm";
         stream_ << '\n';
     }
+  public:
     void write(const ExtendedSnapshot& s) {
         if (!std::holds_alternative<FuelNotSelected>(s.fuel))
             throw std::invalid_argument("dynamic fuel: StageAHasNoLegacyCsvFormat");
@@ -169,11 +177,12 @@ class ExtendedCsvWriter {
     }
     void close() {
         stream_.flush();
-        stream_.close();
+        if (file_.is_open()) file_.close();
     }
 
   private:
-    std::ofstream stream_;
+    std::ofstream file_;
+    std::ostream& stream_;
     bool ice_;
     bool mapped_;
     bool grade_;

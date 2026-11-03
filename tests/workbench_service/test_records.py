@@ -42,6 +42,117 @@ def request() -> bytes:
     return json.dumps(value, indent=2).encode()
 
 
+class MappedExportAdmissionTests(unittest.TestCase):
+    """Actual actor/HTTP methods and durable records; no native/map approval."""
+    def test_mapped_context_create_and_finalize_when_map_admission_is_unavailable(self) -> None:
+        from tests.workbench_service.recording_v2.fixtures import actor_fixture
+        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
+        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'mapped-admission-unavailable'
+        directory.mkdir()
+        app, capture = actor_fixture(directory, 4)
+        route = '/api/v1/runs/' + capture.run + '/exports'
+        context = BridgeTests.route(self, app, 'GET', route)
+        value = BridgeTests.intent(self, context)
+        outcomes = {}
+        for operation in ['create', 'finalize']:
+            try:
+                result = (BridgeTests.route(self, app, 'POST', route, encoded(value)) if operation == 'create' else
+                          app.exports.finalize_before_close(app._job(capture.run)))
+                outcomes[operation] = {'refused':False, 'result':result}
+            except ContractError as error:
+                outcomes[operation] = {'refused':True, 'code':error.code, 'pointer':error.pointer, 'reason':error.reason}
+        with app.store.connect() as db:
+            original = tuple(db.execute('SELECT raw,payload,ack FROM batches WHERE run=?', (capture.run,)).fetchone())
+            intents = db.execute('SELECT count(*) FROM recording_export_intents').fetchone()[0]
+        observation = {'scope':'real actor/Handler/SQLite; software-only mapped producer specimen, never approved',
+            'broadModel':context['identity']['model'], 'recordedVersion':json.loads(capture.supplement)['sides'][0]['manifest']['model_version'],
+            'context':context, 'outcomes':outcomes,'nativePipeCalls':app.worker.calls,'intentRows':intents,
+            'originalsUnchanged':original == (capture.public_batch,capture.payload,capture.public_ack)}
+        (directory / 'mapped-counterexample.json').write_bytes(encoded(observation))
+        self.assertEqual(context['identity']['model'], 'extended')
+        self.assertFalse(context['eligible'])
+        self.assertIn('mapped', context['reason'].lower())
+        for operation in outcomes.values():
+            self.assertTrue(operation['refused'])
+            self.assertEqual(operation['code'], 'UnsupportedCombination')
+        self.assertEqual(app.worker.calls, [])
+        self.assertEqual(intents, 0)
+        self.assertTrue(observation['originalsUnchanged'])
+
+    def test_nonmapped_extended_when_actual_recorded_domain_is_available(self) -> None:
+        from tests.workbench_service.recording_v2.fixtures import actor_fixture
+        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
+        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'nonmapped-extended-admission'
+        directory.mkdir()
+        app, capture = actor_fixture(directory, 2)
+        route = '/api/v1/runs/' + capture.run + '/exports'
+        context = BridgeTests.route(self, app, 'GET', route)
+        self.assertEqual(context['identity']['model'], 'extended')
+        self.assertTrue(context['eligible'])
+        value = BridgeTests.intent(self, context)
+        result = BridgeTests.route(self, app, 'POST', route, encoded(value))
+        self.assertEqual(result['kind'], 'nativeExportReceipt')
+        self.assertEqual(result['completeness'], 'complete')
+        (directory / 'nonmapped-positive.json').write_bytes(encoded({'scope':'software-only native pipe; real actor/Handler/files',
+            'context':context,'receipt':result,'recordedVersion':json.loads(capture.supplement)['sides'][0]['manifest']['model_version']}))
+
+    def test_mapped_caller_approval_flag_cannot_grant_admission(self) -> None:
+        from tests.workbench_service.recording_v2.fixtures import actor_fixture
+        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
+        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'mapped-caller-flags'
+        directory.mkdir()
+        app, capture = actor_fixture(directory, 4)
+        route = '/api/v1/runs/' + capture.run + '/exports'
+        context = BridgeTests.route(self, app, 'GET', route)
+        value = BridgeTests.intent(self, context)
+        with self.assertRaises(ContractError) as denied:
+            BridgeTests.route(self, app, 'POST', route, encoded(dict(value, mappedApproved=True)))
+        self.assertEqual(denied.exception.code, 'InvalidType')
+        self.assertEqual(app.worker.calls, [])
+        (directory / 'caller-flag-refusal.json').write_bytes(encoded({'code':denied.exception.code,
+            'nativeCalls':0,'fixtureApprovalGranted':False}))
+
+
+class NativeExportByteTests(unittest.TestCase):
+    def test_recovery_when_native_ack_is_durable_before_public_confirmation(self) -> None:
+        from tests.workbench_service.recording_v2.fixtures import actor_fixture
+        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'native-ack-confirmation-window'
+        directory.mkdir()
+        app, capture = actor_fixture(directory)
+        # Software fault checkpoint: exact originals/positive native ACK exist,
+        # while public confirmation metadata represents its pre-commit state.
+        with app.store.connect(transaction=True) as db:
+            db.execute('UPDATE runs SET confirmed=NULL,pending=? WHERE run=?', (parse(capture.public_batch).canonical, capture.run))
+            db.execute('UPDATE batches SET confirmed=0 WHERE run=?', (capture.run,))
+        app.active, app.worker = None, None
+        recovered = app.invoke('exportRecover', capture.run, b'{}')
+        with app.store.connect() as db:
+            state = app.store.run(db, (capture.run,1))
+            self.assertEqual(state['confirmed'], 1)
+            self.assertIsNone(state['pending'])
+            original = db.execute('SELECT raw,payload,ack FROM batches WHERE run=?', (capture.run,)).fetchone()
+        self.assertEqual(tuple(original), (capture.public_batch,capture.payload,capture.public_ack))
+        self.assertEqual(recovered['reconciledBatches'], 1)
+        self.assertFalse(recovered['nativeLaunched'])
+        (directory / 'conclusive-ack-reconciliation.json').write_bytes(encoded({'recovered':recovered,
+            'originalsUnchanged':True,'publicConfirmationReconciled':True,'scope':'software fault checkpoint, real SQLite'}))
+
+    def test_export_when_public_original_differs_despite_unchanged_canonical_hash(self) -> None:
+        from tests.workbench_service.recording_v2.fixtures import actor_fixture
+        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'public-original-mismatch'
+        directory.mkdir()
+        app, capture = actor_fixture(directory)
+        ledger = app.exports.ledger(capture.run)
+        records = Records(app.store, capture.run, 1)
+        records.verify_native_export(ledger)
+        with app.store.connect(transaction=True) as db:
+            db.execute('UPDATE batches SET raw=? WHERE run=?', (capture.public_batch + b' ', capture.run))
+        with self.assertRaisesRegex(ContractError, 'Public/private original'):
+            records.verify_native_export(ledger)
+        (directory / 'original-byte-refusal.json').write_bytes(encoded({'rehashedCanonicalStillInsufficient':True,
+            'originalRawMismatchRefused':True,'softwareProducerSpecimen':True}))
+
+
 def status(step: int, committed: int | None, *, terminal: str = 'running') -> bytes:
     value = dict(STATUS, acceptedStep=step, committedStep=committed,
         status=terminal, durable=committed == step)
@@ -130,6 +241,22 @@ class RecordsTests(unittest.TestCase):
             temporary = tempfile.TemporaryDirectory(prefix='wb-records-')
             self.addCleanup(temporary.cleanup)
             self.directory = Path(temporary.name)
+
+    def test_optional_native_spatial_schema_rejects_before_persistence(self) -> None:
+        # Given a complete immutable store and a native artifact with malformed numeric coordinates.
+        store, records = initialized(self.directory)
+        raw, payload = batch(0, 0)
+        samples = json.loads(payload)
+        samples[0]['sides'][0]['spatial'] = {'positionM': [1, 2], 'quaternionWxyz': [1, 0, 0, 0], 'forces': []}
+        payload = encoded(samples)
+        wire = json.loads(raw)
+        wire['payload']['sha256'] = digest(payload)
+        # When the optional spatial extension contradicts its published finite-tuple contract.
+        with self.assertRaises(ContractError):
+            records.persist(encoded(wire), payload)
+        # Then no batch or ACK may replace the prior durable boundary.
+        with store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM batches').fetchone()[0], 0)
 
     def test_captured_native_coordinates_preserve_original_bytes(self) -> None:
         # Given the complete original worker array, including native frame text.

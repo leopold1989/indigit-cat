@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 from queue import Empty, Queue
 import re
+import sqlite3
 import threading
 import time
 from typing import Final, Literal, assert_never
@@ -33,6 +34,10 @@ from tools.mcp_lab.windows_security import ServiceMutex, protect_directory
 from .contracts import ContractError, Document, Kind, Record, SCHEMA, encoded, digest, parse, strict_json
 from .records import Records, expected_last
 from .store import Store
+from .recording_v2.bridge import RecordingBridge
+from .recording_v2.bridge import PublicExports
+from .recording_v2.ledger import Capture as NativeCapture, Ledger as RecordingLedger
+from .recording_v2.wire import Scope as RecordingScope, Rejected as RecordingRejected, integer as recording_integer
 
 API: Final = 'workbench-api-v1'
 PROTOCOL: Final = 'workbench-worker-v1'
@@ -47,7 +52,7 @@ CREATE TABLE IF NOT EXISTS application_requests(
 '''
 
 type Operation = Literal['prepare', 'submit', 'status', 'command', 'artifact', 'replay', 'shutdown',
-    'configure', 'configuration', 'capabilities', 'template']
+    'configure', 'configuration', 'capabilities', 'template', 'export', 'exportRead', 'exportRecover', 'exportContext']
 
 
 class Command(StrEnum):
@@ -169,7 +174,7 @@ class Registry:
         return approved.run.data()
 
 
-@dataclass(slots=True)  # Exception traceback/context must remain mutable.
+@dataclass(slots=True)  # noqa: MUTABLE_OK — Exception traceback/context must remain mutable.
 class NativeRejection(ContractError):
     """Keep bounded native fields separate from the safe public failure message."""
     native_code: str = ''
@@ -184,7 +189,7 @@ class Worker(NativeRpc):
     frozen package budget instead. No transcript or writer list grows per step.
     """
 
-    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None):
+    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None, *, recording_v2: bool = False):
         self.session_id = uuid4().hex
         self.resources = resources
         self.limit_applied = False
@@ -196,7 +201,10 @@ class Worker(NativeRpc):
         runtime_path = ';'.join(dict.fromkeys(str(Path(entry['path']).parent) for entry in registry.runtime_dlls))
         environment = dict(os.environ, PYTHONNOUSERSITE='1')
         environment['PATH'] = runtime_path + ';' + environment.get('PATH', '')
+        self.protocol = 'workbench-worker-v2' if recording_v2 else PROTOCOL
         argv = [str(registry.binary), '--session-id', self.session_id]
+        if recording_v2:
+            argv.append('--recording-v2')
         if approved is not None and approved.configuration_path is not None:
             approved.check_configuration()
             argv.extend(['--config', json.loads(approved.prepare)['configId'],
@@ -260,7 +268,8 @@ class Worker(NativeRpc):
             if b'\n' in self.pending:
                 line, _, remainder = self.pending.partition(b'\n')
                 self.pending = bytearray(remainder)
-                response = native_json(bytes(line))
+                self.last_raw = bytes(line) + b'\n'  # Exact producer frame; preserve CR and LF.
+                response = native_json(self.last_raw)
                 self.records.append({'direction': 'received', 'seq': response.get('seq'),
                     'kind': response.get('kind'), 'bytes': len(line)})
                 return response
@@ -280,7 +289,7 @@ class Worker(NativeRpc):
         self.deadline = min(self.run_deadline, time.monotonic() + 2)
         response = self.message()
         self.deadline = self.run_deadline
-        if response.get('protocol') != PROTOCOL or response.get('sessionId') != self.session_id:
+        if response.get('protocol') != self.protocol or response.get('sessionId') != self.session_id:
             raise ContractError('HashMismatch', '', 'Native session/protocol differs')
         is_error = response.get('kind') == 'error'
         sequence = response.get('seq')
@@ -312,7 +321,7 @@ class Worker(NativeRpc):
 
     def call(self, operation: str, fields: Record | None = None) -> Record:
         self.sequence += 1
-        message = {'protocol': PROTOCOL, 'sessionId': self.session_id, 'seq': self.sequence,
+        message = {'protocol': self.protocol, 'sessionId': self.session_id, 'seq': self.sequence,
             'op': operation, 'expectedGeneration': self.generation, 'expectedAcceptedStep': self.step, **(fields or {})}
         raw = encoded(message)
         if len(raw) > 65536:
@@ -355,6 +364,8 @@ class Application:
                         ('unknown', encoded(observation), row['id']))
             from .configurations import Configurations
             self.configurations = Configurations(self)
+            self.exports = PublicExports(self)
+            self.export_recovery = self.exports.recover()
         except (ContractError, LabError, OSError):
             self.mutex.__exit__(None, None, None)
             raise
@@ -440,6 +451,16 @@ class Application:
             'coordinates': request['coordinates'], 'durable': row['committed'] == response['acceptedStep']}
         return parse(encoded(value)).data()
 
+    def _capture_native_recording(self, job: Record, pending: NativeCapture):
+        """Private v2 gateway after Registry/consumed-config admission; not an HTTP input."""
+        bridge = RecordingBridge(RecordingLedger(self.worker.directory.parent / 'recording-v2', budget_root=self.worker.directory.parent, public_store=self.store.path))
+        bridge.ledger.initialize(job['runId'], pending.scope.generation, self._input(job['runId']))
+        try:
+            captured = bridge.before_ack(self.worker, pending)
+        except RecordingRejected as error:
+            raise ContractError('RecordingFailed', '/nativeRecording', error.field) from error
+        return bridge, captured
+
     def _batch(self, job: Record, response: Record, reason: str, *, publish: bool = True) -> None:
         worker = self.worker
         payload = response['samplesJson'].encode('utf-8')
@@ -452,13 +473,22 @@ class Application:
             'elapsedMs': response['elapsedMs'], 'flushReason': reason,
             'payload': {'artifactId': batch_id, 'sha256': digest(payload)}, 'durable': False}
         records = Records(self.store, job['runId'], worker.generation)
-        ack = records.persist(encoded(batch), payload)
+        batch_raw = encoded(batch)  # The producer serializes public B exactly once.
+        ack = records.persist(batch_raw, payload)
+        bridge, captured = self._capture_native_recording(job, NativeCapture(
+            job['runId'], RecordingScope(worker.session_id, recording_integer(worker.generation),
+                recording_integer(response['batchSequence']), recording_integer(response['lastAcceptedStep']), digest(payload)),
+            batch_raw, payload, b'', ack.canonical, worker.last_raw))
         native_ack = worker.call('ack', {'batchSequence': response['batchSequence'],
-            'payloadSha256': digest(payload), 'durable': True})
+            'payloadSha256': digest(payload), 'durable': True, 'recordingSha256': digest(captured.supplement)})
         if (native_ack['kind'] != 'ack' or native_ack.get('acknowledgedBatch') != response['batchSequence']
                 or native_ack['generation'] != batch['generation']
                 or native_ack['pendingSamples'] != 0 or native_ack['acceptedStep'] != batch['acceptedStep']):
             raise ContractError('RecordingFailed', '', 'Positive native ACK does not match disk transaction')
+        try:
+            bridge.after_ack(captured, worker)
+        except RecordingRejected as error:
+            raise ContractError('RecordingFailed', '/nativeRecordingAck', error.field) from error
         records.confirm_ack(ack.canonical)
         job['artifacts'].append(batch['payload'])
         with (worker.directory / 'store-ack.ndjson').open('ab') as stream:
@@ -477,7 +507,7 @@ class Application:
         self.store.create(self.active, 1, raw)
         approved = self.registry.entries[data['identity']['configId']]
         approved.check_configuration()
-        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved)
+        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved, recording_v2=True)
         worker = self.worker
         worker.__enter__()
         job['process'] = worker.receipt
@@ -485,6 +515,11 @@ class Application:
         hello = worker.receive()
         if hello['kind'] != 'hello' or hello['maxPendingSamples'] != 128:
             raise ContractError('HashMismatch', '', 'Native worker handshake differs')
+        if (hello.get('recordingFormat') != 'qt-csv-supplement-2'
+                or type(hello.get('recordingPageBytes')) is not int or hello['recordingPageBytes'] != 65536
+                or type(hello.get('frameLimitBytes')) is not int or hello['frameLimitBytes'] != 1048576):
+            raise ContractError('VersionUnsupported', '/nativeRecording', 'Explicit v2 recording handshake required; no fallback')
+        job['nativeRecordingFormat'] = 'qt-csv-supplement-2'
         response = worker.call('prepare', json.loads(self.registry.entries[data['identity']['configId']].prepare))
         if approved.readback is not None and encoded(response.get('configuration')) != approved.readback:
             raise ContractError('HashMismatch', '/identity/configSha256', 'Native consumed configuration differs from frozen admission')
@@ -511,6 +546,8 @@ class Application:
             self._save(job)
 
     def _finish(self, job: Record, state: str) -> None:
+        if state == 'completed':
+            self.exports.finalize_before_close(job)
         response = self.worker.call('close')
         job['status'] = self._status(job, response)
         job['state'] = state
@@ -666,6 +703,8 @@ class Application:
             raise ContractError('UnsafePath', '/artifactId', 'Only opaque artifact IDs accepted')
         if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 65536:
             raise ContractError('ResourceExceeded', '/limit', 'Artifact chunk must be 1..65536 bytes')
+        if artifact_id.startswith('export_'):
+            return self.exports.storage.page(run_id, artifact_id, offset, limit)
         job = self._job(run_id)
         if artifact_id == 'package':
             reference = next((ref for ref in job['artifacts'] if ref['artifactId'] == 'package'), None)
@@ -715,6 +754,23 @@ class Application:
                 return self._command(call.raw, call.run_id)
             case 'artifact':
                 return self._artifact(call.run_id, call.raw)
+            case 'export':
+                try:
+                    return self.exports.request(call.run_id, call.raw)
+                except RecordingRejected as error:
+                    raise ContractError('InvalidType', '/export', error.field) from error
+            case 'exportRead':
+                value = strict_json(call.raw)
+                if set(value) != {'exportId'} or not isinstance(value['exportId'], str):
+                    raise ContractError('InvalidType', '/exportId', 'Opaque export identity required')
+                return self.exports.storage.read(call.run_id, value['exportId'])
+            case 'exportContext':
+                return self.exports.context(call.run_id)
+            case 'exportRecover':
+                if self.active is not None or call.raw not in (b'', b'{}', b'{}\n'):
+                    raise ContractError('InvalidTransition', '', 'Reconciliation requires idle ownership and no caller authority flags')
+                self._job(call.run_id)
+                return self.exports.recover(call.run_id)
             case 'replay':
                 value = strict_json(call.raw)
                 if set(value) != {'idempotencyKey'} or not isinstance(value['idempotencyKey'], str):
@@ -749,7 +805,9 @@ class Application:
             if call is not None:
                 try:
                     result = self._dispatch(call)
-                except (ContractError, LabError, OSError) as error:
+                except (ContractError, LabError, OSError, sqlite3.Error) as error:
+                    if isinstance(error, sqlite3.Error):
+                        error = ContractError('RecordingFailed', '/nativeRecording', str(error))
                     if isinstance(error, (LabError, OSError)) or (isinstance(error, ContractError) and error.code in {'ExecutionFailed', 'RecordingFailed'}):
                         self._failure(error)
                     call.future.set_exception(error)
@@ -765,7 +823,9 @@ class Application:
                         row = db.execute("SELECT id FROM application_jobs WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
                     if row is not None:
                         self._launch(self._job(row[0]))
-            except (ContractError, LabError, OSError) as error:
+            except (ContractError, LabError, OSError, sqlite3.Error) as error:
+                if isinstance(error, sqlite3.Error):
+                    error = ContractError('RecordingFailed', '/nativeRecording', str(error))
                 self._failure(error)
         if self.active is not None:
             self._failure(LabError('cancelled', 'Service shutdown'))

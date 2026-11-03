@@ -84,6 +84,11 @@ class DynamicInteractiveSession {
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
+// Recording-only adapters over actual accepted typed snapshots; never run a solver.
+std::string dynamicRecordingHeader(const DynamicFrozenIdentity&, const ExtendedSnapshot&);
+std::string dynamicRecordingColumns();
+std::string dynamicRecordingRow(const ExtendedSnapshot&);
+std::string dynamicRecordingManifest(const DynamicFrozenIdentity&, const ExtendedSnapshot&);
 ReplayResult replayDynamic(const std::filesystem::path&);
 class DynamicReplayError : public std::runtime_error {
   public:

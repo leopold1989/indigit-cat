@@ -941,22 +941,84 @@
     "resetAck": {
       "type": "object",
       "properties": {
-        "apiVersion": { "const": "workbench-api-v1" },
-        "kind": { "const": "resetAck" },
-        "runId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$", "minLength": 1, "maxLength": 128 },
-        "idempotencyKey": { "type": "string", "pattern": "^[!-~]{1,128}$", "maxLength": 128 },
-        "commandSequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-        "parentGeneration": { "type": "integer", "minimum": 0, "maximum": 2147483646 },
-        "parentAcceptedStep": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-        "parentJournalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
-        "generation": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
-        "acceptedStep": { "const": 0 },
-        "committedStep": { "const": 0 },
-        "journalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
-        "durable": { "const": true },
-        "nativeAcknowledged": { "const": true }
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "resetAck"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "commandSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "parentGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483646
+        },
+        "parentAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "parentJournalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "acceptedStep": {
+          "const": 0
+        },
+        "committedStep": {
+          "const": 0
+        },
+        "journalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "durable": {
+          "const": true
+        },
+        "nativeAcknowledged": {
+          "const": true
+        }
       },
-      "required": ["apiVersion", "kind", "runId", "idempotencyKey", "commandSequence", "parentGeneration", "parentAcceptedStep", "parentJournalSha256", "generation", "acceptedStep", "committedStep", "journalSha256", "durable", "nativeAcknowledged"],
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "idempotencyKey",
+        "commandSequence",
+        "parentGeneration",
+        "parentAcceptedStep",
+        "parentJournalSha256",
+        "generation",
+        "acceptedStep",
+        "committedStep",
+        "journalSha256",
+        "durable",
+        "nativeAcknowledged"
+      ],
       "additionalProperties": false
     },
     "continue": {
@@ -2809,6 +2871,428 @@
         "coordinates"
       ],
       "additionalProperties": false
+    },
+    "NativeSpatial": {
+      "type": "object",
+      "properties": {
+        "positionM": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1e+308,
+            "maximum": 1e+308
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "quaternionWxyz": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1e+308,
+            "maximum": 1e+308
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "forces": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pointM": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1e+308,
+                  "maximum": 1e+308
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "vectorN": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1e+308,
+                  "maximum": 1e+308
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "name",
+              "pointM",
+              "vectorN"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "positionM",
+        "quaternionWxyz",
+        "forces"
+      ],
+      "additionalProperties": false
+    },
+    "NativeDisplayReadings": {
+      "type": "object",
+      "properties": {
+        "speedKmh": {
+          "type": "number",
+          "minimum": -1e+308,
+          "maximum": 1e+308
+        },
+        "shaftSpeedRpm": {
+          "type": "number",
+          "minimum": -1e+308,
+          "maximum": 1e+308
+        }
+      },
+      "required": [
+        "speedKmh",
+        "shaftSpeedRpm"
+      ],
+      "additionalProperties": false
+    },
+    "nativeExportRequest": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-export-v1"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": "nativeExport"
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedCommandSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedJournalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "sideId": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "runId",
+        "generation",
+        "kind",
+        "expectedAcceptedStep",
+        "expectedCommandSequence",
+        "expectedJournalSha256",
+        "sideId",
+        "idempotencyKey"
+      ],
+      "additionalProperties": false
+    },
+    "nativeExportReceipt": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-export-v1"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": "nativeExportReceipt"
+        },
+        "sideId": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "exportId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "commandSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "journalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "boundarySha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "completeness": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "artifactId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483648
+              },
+              "mediaType": {
+                "enum": [
+                  "text/csv",
+                  "application/json"
+                ]
+              }
+            },
+            "required": [
+              "artifactId",
+              "sha256",
+              "bytes",
+              "mediaType"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "apiVersion",
+        "runId",
+        "generation",
+        "kind",
+        "sideId",
+        "exportId",
+        "acceptedStep",
+        "commandSequence",
+        "journalSha256",
+        "boundarySha256",
+        "completeness",
+        "scientificStatus",
+        "artifacts"
+      ],
+      "additionalProperties": false
+    },
+    "nativeExportContext": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-export-v1"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": "nativeExportContext"
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedCommandSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedJournalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "sideIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "enum": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2048
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "runId",
+        "generation",
+        "kind",
+        "expectedAcceptedStep",
+        "expectedCommandSequence",
+        "expectedJournalSha256",
+        "identity",
+        "sideIds",
+        "eligible",
+        "reason",
+        "scientificStatus"
+      ],
+      "additionalProperties": false
+    },
+    "nativeExportPage": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-export-v1"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": "nativeExportPage"
+        },
+        "exportId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "artifactId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mediaType": {
+          "enum": [
+            "text/csv",
+            "application/json"
+          ]
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483648
+        },
+        "nextOffset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 87384,
+          "contentEncoding": "base64"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "runId",
+        "generation",
+        "kind",
+        "exportId",
+        "artifactId",
+        "sha256",
+        "mediaType",
+        "offset",
+        "totalBytes",
+        "nextOffset",
+        "data"
+      ],
+      "additionalProperties": false
     }
   },
   "x-resourceProfiles": {
@@ -3191,5 +3675,37 @@
     "mappedAero": "unavailable: no approved full mapped CFD consumer; scientific gate unchanged",
     "dynamicDemoEditors": "unavailable: complete native typed import required",
     "dragAreaDomainSource": "tools/mcp_lab/schema_build.py PARAMETERS.dragAreaM2 server admission envelope"
+  },
+  "x-nativeArtifactCompatibility": {
+    "protocol": "workbench-worker-v1",
+    "authority": "Exact samplesJson artifact P bytes, never substituted by public status quantities",
+    "optionalSideFields": {
+      "spatial": {
+        "$ref": "#/$defs/NativeSpatial"
+      },
+      "display": {
+        "$ref": "#/$defs/NativeDisplayReadings"
+      }
+    },
+    "numericProjectionExtensions": [
+      "display.speedKmh",
+      "display.shaftSpeedRpm",
+      "extended.slipPowerW",
+      "extended.fuel.shaftPowerW",
+      "extended.fuel.rearPowerW"
+    ],
+    "oldRecords": "Missing spatial/numeric fields remain explicitly unavailable; no backfill from animation, mesh or current draft",
+    "staticMetadata": "configuration.explanation.thermalLegend/spatialReference and configuration.sides[].parameters; no repeated per-sample formula catalog"
+  },
+  "x-nativeExport": {
+    "version": "workbench-export-v1",
+    "route": "/api/v1/runs/{runId}/exports",
+    "nativeSupplement": "qt-csv-supplement-2",
+    "discovery": "GET context, POST closed request, GET immutable receipt",
+    "legacyAndExtended": "stable nonfailed prefix",
+    "dynamic": "Completed only; true producer accepted recording",
+    "mappedApprovalRequired": true,
+    "scientificStatus": "unvalidated",
+    "runtimeProof": "pending"
   }
 }

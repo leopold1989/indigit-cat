@@ -2,6 +2,7 @@
 
 #include "vehicle/dynamic_recording.hpp"
 #include "vehicle/paired_experiment.hpp"
+#include <array>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -62,14 +63,28 @@ struct WorkbenchQuantity {
     std::string pointUnavailableReason;
     std::string meaning, unavailableReason;
 };
+// Native reduced-model references, not mesh-derived physical geometry.
+struct WorkbenchForceProjection {
+    std::string name;
+    std::array<double, 3> pointM, vectorN;
+};
+struct WorkbenchSpatial {
+    std::array<double, 3> positionM;
+    std::array<double, 4> quaternionWxyz;
+    std::vector<WorkbenchForceProjection> forces;
+};
 struct WorkbenchSideSnapshot {
     std::string id;
     Powertrain powertrain = Powertrain::Electric;
     bool mappedAeroSelected = false;
     Snapshot motion;
+    WorkbenchSpatial spatial;
     // Exact native projection. Respect its support flags: dynamic engine heat,
     // boost and demo gear index are placeholders, not physical measurements.
     std::optional<ExtendedSnapshot> extended;
+    // Actual dynamic accepted result before a manual control pause. Never a
+    // relabelled public snapshot; bounded by the same retained journal window.
+    std::optional<ExtendedSnapshot> acceptedRecording;
     std::vector<WorkbenchQuantity> quantities;
 };
 struct WorkbenchSnapshot {

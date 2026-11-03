@@ -1,0 +1,2867 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qt-csv-supplement-2",
+  "$defs": {
+    "H": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "powertrain": {
+          "enum": [
+            "electric",
+            "combustion"
+          ]
+        },
+        "header": {
+          "type": "string",
+          "maxLength": 1048576
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "number",
+                  "uint",
+                  "bool",
+                  "text",
+                  "time"
+                ]
+              },
+              "optional": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "optional"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 1024
+        },
+        "quantities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "frame": {
+                "type": "string"
+              },
+              "pointUnavailableReason": {
+                "type": "string"
+              },
+              "meaning": {
+                "type": "string"
+              },
+              "unavailableReason": {
+                "type": "string"
+              },
+              "point": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "unit",
+              "frame",
+              "pointUnavailableReason",
+              "meaning",
+              "unavailableReason",
+              "point"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "statusMapping": {
+          "const": "identity"
+        },
+        "acceptedStatuses": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "enum": [
+              "ready",
+              "running",
+              "paused",
+              "completed"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "powertrain",
+        "header",
+        "columns",
+        "quantities",
+        "statusMapping",
+        "acceptedStatuses"
+      ],
+      "additionalProperties": false
+    },
+    "Hello": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "hello"
+        },
+        "status": {
+          "type": "string"
+        },
+        "scientificStatus": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pendingSamples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "durable": {
+          "const": false
+        },
+        "maxPendingSamples": {
+          "const": 128
+        },
+        "maxInputBytes": {
+          "const": 65536
+        },
+        "maxOutputBytes": {
+          "const": 4194304
+        },
+        "maxBatchWallMs": {
+          "const": 20
+        },
+        "recordingFormat": {
+          "const": "qt-csv-supplement-2"
+        },
+        "recordingPageBytes": {
+          "const": 65536
+        },
+        "frameLimitBytes": {
+          "const": 1048576
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "kind",
+        "status",
+        "scientificStatus",
+        "seq",
+        "generation",
+        "acceptedStep",
+        "pendingSamples",
+        "durable",
+        "maxPendingSamples",
+        "maxInputBytes",
+        "maxOutputBytes",
+        "maxBatchWallMs",
+        "recordingFormat",
+        "recordingPageBytes",
+        "frameLimitBytes"
+      ],
+      "additionalProperties": false
+    },
+    "P": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "acceptedStep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "running",
+              "paused",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "integrator": {
+            "type": "string"
+          },
+          "units": {
+            "const": "SI"
+          },
+          "coordinates": {
+            "const": "right-handed world Z up; body X forward, Y left; grade uses road tangent/normal; flat extended uses body longitudinal velocity and yaw-only world path; scalar projections are not 3D wrenches"
+          },
+          "scientificStatus": {
+            "const": "unvalidated"
+          },
+          "durable": {
+            "const": false
+          },
+          "sides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "powertrain": {
+                  "enum": [
+                    "electric",
+                    "combustion"
+                  ]
+                },
+                "motion": {
+                  "type": "object",
+                  "properties": {
+                    "timeS": {
+                      "type": "number"
+                    },
+                    "positionM": {
+                      "type": "number"
+                    },
+                    "speedMps": {
+                      "type": "number"
+                    },
+                    "accelerationMps2": {
+                      "type": "number"
+                    },
+                    "driveForceN": {
+                      "type": "number"
+                    },
+                    "brakeForceN": {
+                      "type": "number"
+                    },
+                    "aeroForceN": {
+                      "type": "number"
+                    },
+                    "rollingForceN": {
+                      "type": "number"
+                    },
+                    "normalForceN": {
+                      "type": "number"
+                    },
+                    "gravityForceN": {
+                      "type": "number"
+                    },
+                    "shaftSpeedRadS": {
+                      "type": "number"
+                    },
+                    "shaftTorqueNm": {
+                      "type": "number"
+                    },
+                    "wheelAngleRad": {
+                      "type": "number"
+                    },
+                    "mechanicalPowerW": {
+                      "type": "number"
+                    },
+                    "kineticEnergyJ": {
+                      "type": "number"
+                    },
+                    "workJ": {
+                      "type": "number"
+                    },
+                    "dissipatedEnergyJ": {
+                      "type": "number"
+                    },
+                    "energyResidualJ": {
+                      "type": "number"
+                    },
+                    "roadGrade": {
+                      "type": "number"
+                    },
+                    "roadAngleRad": {
+                      "type": "number"
+                    },
+                    "worldXPositionM": {
+                      "type": "number"
+                    },
+                    "worldZPositionM": {
+                      "type": "number"
+                    },
+                    "gravityAlongRoadForceN": {
+                      "type": "number"
+                    },
+                    "potentialEnergyJ": {
+                      "type": "number"
+                    },
+                    "domainReactionN": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "timeS",
+                    "positionM",
+                    "speedMps",
+                    "accelerationMps2",
+                    "driveForceN",
+                    "brakeForceN",
+                    "aeroForceN",
+                    "rollingForceN",
+                    "normalForceN",
+                    "gravityForceN",
+                    "shaftSpeedRadS",
+                    "shaftTorqueNm",
+                    "wheelAngleRad",
+                    "mechanicalPowerW",
+                    "kineticEnergyJ",
+                    "workJ",
+                    "dissipatedEnergyJ",
+                    "energyResidualJ",
+                    "roadGrade",
+                    "roadAngleRad",
+                    "worldXPositionM",
+                    "worldZPositionM",
+                    "gravityAlongRoadForceN",
+                    "potentialEnergyJ",
+                    "domainReactionN"
+                  ],
+                  "additionalProperties": false
+                },
+                "extended": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "relativeAirSpeedMps": {
+                          "type": "number"
+                        },
+                        "airDensityKgM3": {
+                          "type": "number"
+                        },
+                        "sourcePowerW": {
+                          "type": "number"
+                        },
+                        "driveTorqueNm": {
+                          "type": "number"
+                        },
+                        "engineBrakeTorqueNm": {
+                          "type": "number"
+                        },
+                        "frontDriveTorqueFraction": {
+                          "type": "number"
+                        },
+                        "slipEnergyJ": {
+                          "type": "number"
+                        },
+                        "brakeEnergyJ": {
+                          "type": "number"
+                        },
+                        "rollingEnergyJ": {
+                          "type": "number"
+                        },
+                        "engineBrakeEnergyJ": {
+                          "type": "number"
+                        },
+                        "aeroWorkJ": {
+                          "type": "number"
+                        },
+                        "sourceWorkJ": {
+                          "type": "number"
+                        },
+                        "wheelKineticEnergyJ": {
+                          "type": "number"
+                        },
+                        "mechanicalEnergyResidualJ": {
+                          "type": "number"
+                        },
+                        "tireHeatInputJ": {
+                          "type": "number"
+                        },
+                        "tireCoolingJ": {
+                          "type": "number"
+                        },
+                        "thermalEnergyResidualJ": {
+                          "type": "number"
+                        },
+                        "domainReactionN": {
+                          "type": "number"
+                        },
+                        "lateralVelocityMps": {
+                          "type": "number"
+                        },
+                        "yawRateRadS": {
+                          "type": "number"
+                        },
+                        "lateralAccelerationMps2": {
+                          "type": "number"
+                        },
+                        "pathRadiusM": {
+                          "type": "number"
+                        },
+                        "headingRad": {
+                          "type": "number"
+                        },
+                        "lateralPositionM": {
+                          "type": "number"
+                        },
+                        "worldXPositionM": {
+                          "type": "number"
+                        },
+                        "steerAngleRad": {
+                          "type": "number"
+                        },
+                        "slipPowerW": {
+                          "type": "number"
+                        },
+                        "boostFraction": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "engineTemperatureK": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "engineHeatInputW": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "engineCoolingW": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "engineTorqueFactor": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "engineHeatInputJ": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "engineCoolingJ": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "gear": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shiftPhase": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "internalSubsteps": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "gearIndexApplicable": {
+                          "type": "boolean"
+                        },
+                        "engineThermalAndBoostSupported": {
+                          "type": "boolean"
+                        },
+                        "fuel": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "initialFuelKg": {
+                                  "type": "number"
+                                },
+                                "remainingFuelKg": {
+                                  "type": "number"
+                                },
+                                "consumedFuelKg": {
+                                  "type": "number"
+                                },
+                                "accessoryEnergyJ": {
+                                  "type": "number"
+                                },
+                                "transmissionLossJ": {
+                                  "type": "number"
+                                },
+                                "shaftWorkJ": {
+                                  "type": "number"
+                                },
+                                "engineWorkJ": {
+                                  "type": "number"
+                                },
+                                "rearNetWorkJ": {
+                                  "type": "number"
+                                },
+                                "intervalBeginS": {
+                                  "type": "number"
+                                },
+                                "intervalEndS": {
+                                  "type": "number"
+                                },
+                                "minimumInternalStepS": {
+                                  "type": "number"
+                                },
+                                "shaftPowerW": {
+                                  "type": "number"
+                                },
+                                "rearPowerW": {
+                                  "type": "number"
+                                },
+                                "generation": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "rejectedTrials": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "stageEvaluations": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "fuelRateKgS": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "initialFuelKg",
+                                "remainingFuelKg",
+                                "consumedFuelKg",
+                                "accessoryEnergyJ",
+                                "transmissionLossJ",
+                                "shaftWorkJ",
+                                "engineWorkJ",
+                                "rearNetWorkJ",
+                                "intervalBeginS",
+                                "intervalEndS",
+                                "minimumInternalStepS",
+                                "shaftPowerW",
+                                "rearPowerW",
+                                "generation",
+                                "rejectedTrials",
+                                "stageEvaluations",
+                                "fuelRateKgS"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "axles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "wheelSpeedRadS": {
+                                "type": "number"
+                              },
+                              "wheelAngleRad": {
+                                "type": "number"
+                              },
+                              "longitudinalForceN": {
+                                "type": "number"
+                              },
+                              "normalForceN": {
+                                "type": "number"
+                              },
+                              "leftNormalForceN": {
+                                "type": "number"
+                              },
+                              "rightNormalForceN": {
+                                "type": "number"
+                              },
+                              "slipRatio": {
+                                "type": "number"
+                              },
+                              "slipVelocityMps": {
+                                "type": "number"
+                              },
+                              "slipPowerW": {
+                                "type": "number"
+                              },
+                              "tireTemperatureK": {
+                                "type": "number"
+                              },
+                              "effectiveFriction": {
+                                "type": "number"
+                              },
+                              "driveTorqueNm": {
+                                "type": "number"
+                              },
+                              "engineBrakeTorqueNm": {
+                                "type": "number"
+                              },
+                              "brakeTorqueNm": {
+                                "type": "number"
+                              },
+                              "rollingTorqueNm": {
+                                "type": "number"
+                              },
+                              "tireHeatInputW": {
+                                "type": "number"
+                              },
+                              "tireCoolingW": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "wheelSpeedRadS",
+                              "wheelAngleRad",
+                              "longitudinalForceN",
+                              "normalForceN",
+                              "leftNormalForceN",
+                              "rightNormalForceN",
+                              "slipRatio",
+                              "slipVelocityMps",
+                              "slipPowerW",
+                              "tireTemperatureK",
+                              "effectiveFriction",
+                              "driveTorqueNm",
+                              "engineBrakeTorqueNm",
+                              "brakeTorqueNm",
+                              "rollingTorqueNm",
+                              "tireHeatInputW",
+                              "tireCoolingW"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "required": [
+                        "relativeAirSpeedMps",
+                        "airDensityKgM3",
+                        "sourcePowerW",
+                        "driveTorqueNm",
+                        "engineBrakeTorqueNm",
+                        "frontDriveTorqueFraction",
+                        "slipEnergyJ",
+                        "brakeEnergyJ",
+                        "rollingEnergyJ",
+                        "engineBrakeEnergyJ",
+                        "aeroWorkJ",
+                        "sourceWorkJ",
+                        "wheelKineticEnergyJ",
+                        "mechanicalEnergyResidualJ",
+                        "tireHeatInputJ",
+                        "tireCoolingJ",
+                        "thermalEnergyResidualJ",
+                        "domainReactionN",
+                        "lateralVelocityMps",
+                        "yawRateRadS",
+                        "lateralAccelerationMps2",
+                        "pathRadiusM",
+                        "headingRad",
+                        "lateralPositionM",
+                        "worldXPositionM",
+                        "steerAngleRad",
+                        "slipPowerW",
+                        "boostFraction",
+                        "engineTemperatureK",
+                        "engineHeatInputW",
+                        "engineCoolingW",
+                        "engineTorqueFactor",
+                        "engineHeatInputJ",
+                        "engineCoolingJ",
+                        "gear",
+                        "shiftPhase",
+                        "internalSubsteps",
+                        "gearIndexApplicable",
+                        "engineThermalAndBoostSupported",
+                        "fuel",
+                        "axles"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "quantities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "unit": {
+                        "type": "string"
+                      },
+                      "frame": {
+                        "type": "string"
+                      },
+                      "pointUnavailableReason": {
+                        "type": "string"
+                      },
+                      "meaning": {
+                        "type": "string"
+                      },
+                      "unavailableReason": {
+                        "type": "string"
+                      },
+                      "point": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "unit",
+                      "frame",
+                      "pointUnavailableReason",
+                      "meaning",
+                      "unavailableReason",
+                      "point",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 256
+                },
+                "display": {
+                  "type": "object",
+                  "properties": {
+                    "speedKmh": {
+                      "type": "number"
+                    },
+                    "shaftSpeedRpm": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "speedKmh",
+                    "shaftSpeedRpm"
+                  ],
+                  "additionalProperties": false
+                },
+                "spatial": {
+                  "type": "object",
+                  "properties": {
+                    "positionM": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "quaternionWxyz": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 4,
+                      "maxItems": 4
+                    },
+                    "forces": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "pointM": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 3,
+                            "maxItems": 3
+                          },
+                          "vectorN": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 3,
+                            "maxItems": 3
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "pointM",
+                          "vectorN"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0,
+                      "maxItems": 256
+                    }
+                  },
+                  "required": [
+                    "positionM",
+                    "quaternionWxyz",
+                    "forces"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "powertrain",
+                "motion",
+                "extended",
+                "quantities",
+                "display",
+                "spatial"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "generation",
+          "acceptedStep",
+          "status",
+          "model",
+          "modelVersion",
+          "integrator",
+          "units",
+          "coordinates",
+          "scientificStatus",
+          "durable",
+          "sides"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "B": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "batch"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "firstAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "elapsedMs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "flushReason": {
+          "enum": [
+            "capacity",
+            "deadline",
+            "pause",
+            "singleStep",
+            "completion",
+            "cancel",
+            "failure"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "durable": {
+          "const": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "batchId",
+        "firstAcceptedStep",
+        "acceptedStep",
+        "sampleCount",
+        "elapsedMs",
+        "flushReason",
+        "payload",
+        "durable"
+      ],
+      "additionalProperties": false
+    },
+    "ArtifactRef": {
+      "type": "object",
+      "properties": {
+        "artifactId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "artifactId",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "PublicACK": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "ack"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "committedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "journalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "durable": {
+          "const": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "batchId",
+        "committedStep",
+        "batchSha256",
+        "journalSha256",
+        "durable"
+      ],
+      "additionalProperties": false
+    },
+    "S": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": "qt-csv-supplement-2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "firstAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "lastAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "payloadSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              },
+              "powertrain": {
+                "enum": [
+                  "electric",
+                  "combustion"
+                ]
+              },
+              "header": {
+                "type": "string",
+                "maxLength": 1048576
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "number",
+                        "uint",
+                        "bool",
+                        "text",
+                        "time"
+                      ]
+                    },
+                    "optional": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type",
+                    "optional"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 1024
+              },
+              "quantities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "frame": {
+                      "type": "string"
+                    },
+                    "pointUnavailableReason": {
+                      "type": "string"
+                    },
+                    "meaning": {
+                      "type": "string"
+                    },
+                    "unavailableReason": {
+                      "type": "string"
+                    },
+                    "point": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "unit",
+                    "frame",
+                    "pointUnavailableReason",
+                    "meaning",
+                    "unavailableReason",
+                    "point"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 256
+              },
+              "statusMapping": {
+                "const": "identity"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 65536
+                },
+                "minItems": 1,
+                "maxItems": 128
+              },
+              "manifest": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manifest_schema": {
+                        "type": "string"
+                      },
+                      "entry_point": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "csv_schema": {
+                        "type": "string"
+                      },
+                      "model_version": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 0,
+                        "maxItems": 1024
+                      },
+                      "events": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "sim_time_s": {
+                              "type": "number"
+                            },
+                            "accepted_step": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "command": {
+                              "enum": [
+                                "Reset",
+                                "Start",
+                                "Pause",
+                                "Step"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "sim_time_s",
+                            "accepted_step",
+                            "command"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0,
+                        "maxItems": 60002
+                      },
+                      "step_s": {
+                        "type": "number"
+                      },
+                      "integrator": {
+                        "type": "string"
+                      },
+                      "seed": {
+                        "type": "string"
+                      },
+                      "solver_threads": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "parameter_provenance": {
+                        "type": "string"
+                      },
+                      "csv_file": {
+                        "type": "string"
+                      },
+                      "csv_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "csv_sha256": {
+                        "type": "string"
+                      },
+                      "execution_status": {
+                        "type": "string"
+                      },
+                      "scientific_validation": {
+                        "type": "string"
+                      },
+                      "replayable": {
+                        "type": "boolean"
+                      },
+                      "replay_note": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "manifest_schema",
+                      "entry_point",
+                      "model",
+                      "csv_schema",
+                      "model_version",
+                      "options",
+                      "events",
+                      "step_s",
+                      "integrator",
+                      "seed",
+                      "solver_threads",
+                      "parameter_provenance",
+                      "csv_file",
+                      "csv_bytes",
+                      "csv_sha256",
+                      "execution_status",
+                      "scientific_validation",
+                      "replayable",
+                      "replay_note"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manifest_schema": {
+                        "type": "string"
+                      },
+                      "entry_point": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "csv_schema": {
+                        "type": "string"
+                      },
+                      "model_version": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 0,
+                        "maxItems": 1024
+                      },
+                      "events": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "sim_time_s": {
+                              "type": "number"
+                            },
+                            "accepted_step": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "command": {
+                              "enum": [
+                                "Reset",
+                                "Start",
+                                "Pause",
+                                "Step"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "sim_time_s",
+                            "accepted_step",
+                            "command"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0,
+                        "maxItems": 60002
+                      },
+                      "step_s": {
+                        "type": "number"
+                      },
+                      "integrator": {
+                        "type": "string"
+                      },
+                      "seed": {
+                        "type": "string"
+                      },
+                      "solver_threads": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "parameter_provenance": {
+                        "type": "string"
+                      },
+                      "csv_file": {
+                        "type": "string"
+                      },
+                      "csv_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "csv_sha256": {
+                        "type": "string"
+                      },
+                      "execution_status": {
+                        "type": "string"
+                      },
+                      "scientific_validation": {
+                        "type": "string"
+                      },
+                      "replayable": {
+                        "type": "boolean"
+                      },
+                      "replay_note": {
+                        "type": "string"
+                      },
+                      "aeromap_path": {
+                        "type": "string"
+                      },
+                      "aeromap_sha256": {
+                        "type": "string"
+                      },
+                      "aeromap_fnv1a64": {
+                        "type": "string"
+                      },
+                      "aeromap_schema": {
+                        "type": "string"
+                      },
+                      "aero_policy": {
+                        "type": "string"
+                      },
+                      "aeromap_provenance": {
+                        "type": "string"
+                      },
+                      "ride_height_m": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "manifest_schema",
+                      "entry_point",
+                      "model",
+                      "csv_schema",
+                      "model_version",
+                      "options",
+                      "events",
+                      "step_s",
+                      "integrator",
+                      "seed",
+                      "solver_threads",
+                      "parameter_provenance",
+                      "csv_file",
+                      "csv_bytes",
+                      "csv_sha256",
+                      "execution_status",
+                      "scientific_validation",
+                      "replayable",
+                      "replay_note",
+                      "aeromap_path",
+                      "aeromap_sha256",
+                      "aeromap_fnv1a64",
+                      "aeromap_schema",
+                      "aero_policy",
+                      "aeromap_provenance",
+                      "ride_height_m"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manifest_schema": {
+                        "type": "string"
+                      },
+                      "entry_point": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "csv_schema": {
+                        "type": "string"
+                      },
+                      "model_version": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 0,
+                        "maxItems": 1024
+                      },
+                      "events": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "sim_time_s": {
+                              "type": "number"
+                            },
+                            "accepted_step": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "command": {
+                              "enum": [
+                                "Reset",
+                                "Start",
+                                "Pause",
+                                "Step"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "sim_time_s",
+                            "accepted_step",
+                            "command"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0,
+                        "maxItems": 60002
+                      },
+                      "step_s": {
+                        "type": "number"
+                      },
+                      "integrator": {
+                        "type": "string"
+                      },
+                      "seed": {
+                        "type": "string"
+                      },
+                      "solver_threads": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "parameter_provenance": {
+                        "type": "string"
+                      },
+                      "csv_file": {
+                        "type": "string"
+                      },
+                      "csv_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "csv_sha256": {
+                        "type": "string"
+                      },
+                      "execution_status": {
+                        "type": "string"
+                      },
+                      "scientific_validation": {
+                        "type": "string"
+                      },
+                      "replayable": {
+                        "type": "boolean"
+                      },
+                      "replay_note": {
+                        "type": "string"
+                      },
+                      "aeromap_path": {
+                        "type": "string"
+                      },
+                      "aeromap_sha256": {
+                        "type": "string"
+                      },
+                      "aeromap_fnv1a64": {
+                        "type": "string"
+                      },
+                      "aeromap_schema": {
+                        "type": "string"
+                      },
+                      "aero_policy": {
+                        "type": "string"
+                      },
+                      "aeromap_provenance": {
+                        "type": "string"
+                      },
+                      "aeromap_format": {
+                        "type": "string"
+                      },
+                      "aeromap_source_sha256": {
+                        "type": "string"
+                      },
+                      "aeromap_evidence_sha256": {
+                        "type": "string"
+                      },
+                      "aeromap_stage_map_eligible": {
+                        "type": "boolean"
+                      },
+                      "aeromap_stage_axes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "active": {
+                              "type": "boolean"
+                            },
+                            "values": {
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 1,
+                              "maxItems": 1024
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "active",
+                            "values"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 6
+                      },
+                      "aeromap_q_point_body_m": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "ride_height_m": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "manifest_schema",
+                      "entry_point",
+                      "model",
+                      "csv_schema",
+                      "model_version",
+                      "options",
+                      "events",
+                      "step_s",
+                      "integrator",
+                      "seed",
+                      "solver_threads",
+                      "parameter_provenance",
+                      "csv_file",
+                      "csv_bytes",
+                      "csv_sha256",
+                      "execution_status",
+                      "scientific_validation",
+                      "replayable",
+                      "replay_note",
+                      "aeromap_path",
+                      "aeromap_sha256",
+                      "aeromap_fnv1a64",
+                      "aeromap_schema",
+                      "aero_policy",
+                      "aeromap_provenance",
+                      "aeromap_format",
+                      "aeromap_source_sha256",
+                      "aeromap_evidence_sha256",
+                      "aeromap_stage_map_eligible",
+                      "aeromap_stage_axes"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "manifest_schema": {
+                        "type": "string"
+                      },
+                      "entry_point": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "csv_schema": {
+                        "type": "string"
+                      },
+                      "model_version": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 0,
+                        "maxItems": 1024
+                      },
+                      "step_s": {
+                        "type": "number"
+                      },
+                      "integrator": {
+                        "type": "string"
+                      },
+                      "seed": {
+                        "type": "string"
+                      },
+                      "solver_threads": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "parameter_provenance": {
+                        "type": "string"
+                      },
+                      "csv_file": {
+                        "type": "string"
+                      },
+                      "csv_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "csv_sha256": {
+                        "type": "string"
+                      },
+                      "csv_rows": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "execution_status": {
+                        "type": "string"
+                      },
+                      "scientific_validation": {
+                        "type": "string"
+                      },
+                      "replayable": {
+                        "type": "boolean"
+                      },
+                      "replay_note": {
+                        "type": "string"
+                      },
+                      "backend": {
+                        "type": "string"
+                      },
+                      "backend_version": {
+                        "type": "string"
+                      },
+                      "integration_identity": {
+                        "type": "string"
+                      },
+                      "source_policy": {
+                        "type": "string"
+                      },
+                      "applicable_identity": {
+                        "type": "string"
+                      },
+                      "configuration_id": {
+                        "type": "string"
+                      },
+                      "dynamic_config_schema": {
+                        "type": "string"
+                      },
+                      "dynamic_config_path": {
+                        "type": "string"
+                      },
+                      "dynamic_config_raw_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "dynamic_config_raw_sha256": {
+                        "type": "string"
+                      },
+                      "dynamic_config_canonical_format": {
+                        "type": "string"
+                      },
+                      "dynamic_config_canonical": {
+                        "type": "string"
+                      },
+                      "dynamic_config_canonical_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "dynamic_config_canonical_sha256": {
+                        "type": "string"
+                      },
+                      "recording_policy": {
+                        "type": "string"
+                      },
+                      "recording_status": {
+                        "type": "string"
+                      },
+                      "fixed_vehicle_mass": {
+                        "type": "boolean"
+                      },
+                      "chemical_energy_closure_supported": {
+                        "type": "boolean"
+                      },
+                      "engine_thermal_boost_supported": {
+                        "type": "boolean"
+                      },
+                      "gear_index_applicable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "manifest_schema",
+                      "entry_point",
+                      "model",
+                      "csv_schema",
+                      "model_version",
+                      "options",
+                      "step_s",
+                      "integrator",
+                      "seed",
+                      "solver_threads",
+                      "parameter_provenance",
+                      "csv_file",
+                      "csv_bytes",
+                      "csv_sha256",
+                      "csv_rows",
+                      "execution_status",
+                      "scientific_validation",
+                      "replayable",
+                      "replay_note",
+                      "backend",
+                      "backend_version",
+                      "integration_identity",
+                      "source_policy",
+                      "applicable_identity",
+                      "configuration_id",
+                      "dynamic_config_schema",
+                      "dynamic_config_path",
+                      "dynamic_config_raw_bytes",
+                      "dynamic_config_raw_sha256",
+                      "dynamic_config_canonical_format",
+                      "dynamic_config_canonical",
+                      "dynamic_config_canonical_bytes",
+                      "dynamic_config_canonical_sha256",
+                      "recording_policy",
+                      "recording_status",
+                      "fixed_vehicle_mass",
+                      "chemical_energy_closure_supported",
+                      "engine_thermal_boost_supported",
+                      "gear_index_applicable"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "acceptedStatuses": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 128,
+                "items": {
+                  "enum": [
+                    "ready",
+                    "running",
+                    "paused",
+                    "completed"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "powertrain",
+              "header",
+              "columns",
+              "quantities",
+              "statusMapping",
+              "rows",
+              "manifest",
+              "acceptedStatuses"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "format",
+        "sessionId",
+        "generation",
+        "batchSequence",
+        "firstAcceptedStep",
+        "lastAcceptedStep",
+        "sampleCount",
+        "payloadSha256",
+        "sides"
+      ],
+      "additionalProperties": false
+    },
+    "Page": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "recording"
+        },
+        "status": {
+          "type": "string"
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pendingSamples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "durable": {
+          "const": false
+        },
+        "format": {
+          "const": "qt-csv-supplement-2"
+        },
+        "batchSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "payloadSha256": {
+          "type": "string"
+        },
+        "supplementSha256": {
+          "type": "string"
+        },
+        "dataHex": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextOffset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "kind",
+        "status",
+        "scientificStatus",
+        "seq",
+        "generation",
+        "acceptedStep",
+        "pendingSamples",
+        "durable",
+        "format",
+        "batchSequence",
+        "payloadSha256",
+        "supplementSha256",
+        "dataHex",
+        "offset",
+        "nextOffset",
+        "totalBytes"
+      ],
+      "additionalProperties": false
+    },
+    "RecordingRequest": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "op": {
+          "const": "recording"
+        },
+        "batchSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "payloadSha256": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "const": 65536
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "seq",
+        "expectedGeneration",
+        "expectedAcceptedStep",
+        "op",
+        "batchSequence",
+        "payloadSha256",
+        "offset",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "NativeACKRequest": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "op": {
+          "const": "ack"
+        },
+        "batchSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "payloadSha256": {
+          "type": "string"
+        },
+        "recordingSha256": {
+          "type": "string"
+        },
+        "durable": {
+          "const": true
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "seq",
+        "expectedGeneration",
+        "expectedAcceptedStep",
+        "op",
+        "batchSequence",
+        "payloadSha256",
+        "recordingSha256",
+        "durable"
+      ],
+      "additionalProperties": false
+    },
+    "NativeACK": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "ack"
+        },
+        "status": {
+          "type": "string"
+        },
+        "scientificStatus": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pendingSamples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "durable": {
+          "const": false
+        },
+        "acknowledgedBatch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "recordingSha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "kind",
+        "status",
+        "scientificStatus",
+        "seq",
+        "generation",
+        "acceptedStep",
+        "pendingSamples",
+        "durable",
+        "acknowledgedBatch",
+        "recordingSha256"
+      ],
+      "additionalProperties": false
+    },
+    "ManifestRequest": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "op": {
+          "const": "manifest"
+        },
+        "sideId": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "csvFile": {
+          "type": "string"
+        },
+        "csvSha256": {
+          "type": "string"
+        },
+        "csvBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483648
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "const": 65536
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "seq",
+        "expectedGeneration",
+        "expectedAcceptedStep",
+        "op",
+        "sideId",
+        "csvFile",
+        "csvSha256",
+        "csvBytes",
+        "offset",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "ManifestPage": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "manifest"
+        },
+        "status": {
+          "type": "string"
+        },
+        "scientificStatus": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pendingSamples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "durable": {
+          "const": false
+        },
+        "format": {
+          "const": "qt-csv-manifest-1"
+        },
+        "sideId": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "csvSha256": {
+          "type": "string"
+        },
+        "csvBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextOffset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "manifestSha256": {
+          "type": "string"
+        },
+        "dataHex": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "kind",
+        "status",
+        "scientificStatus",
+        "seq",
+        "generation",
+        "acceptedStep",
+        "pendingSamples",
+        "durable",
+        "format",
+        "sideId",
+        "csvSha256",
+        "csvBytes",
+        "offset",
+        "nextOffset",
+        "totalBytes",
+        "manifestSha256",
+        "dataHex"
+      ],
+      "additionalProperties": false
+    },
+    "ExportRequest": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-export-v1"
+        },
+        "kind": {
+          "const": "nativeExport"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sideId": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedCommandSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedJournalSha256": {
+          "type": "string"
+        },
+        "idempotencyKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "sideId",
+        "expectedAcceptedStep",
+        "expectedCommandSequence",
+        "expectedJournalSha256",
+        "idempotencyKey"
+      ],
+      "additionalProperties": false
+    },
+    "RegistryPinnedConsumedConfiguration": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "enum": [
+            "legacy",
+            "extended",
+            "dynamic"
+          ]
+        },
+        "modelVersion": {
+          "type": "string"
+        },
+        "integrator": {
+          "type": "string"
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              },
+              "options": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "totalMassKg": {
+                    "type": "number"
+                  },
+                  "evTorqueLimitNm": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "evPowerLimitW": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "iceTorqueTableMaxNm": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "totalMassKg",
+                  "evTorqueLimitNm",
+                  "evPowerLimitW",
+                  "iceTorqueTableMaxNm"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "options",
+              "parameters"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 2
+        },
+        "explanation": {
+          "type": "object",
+          "properties": {
+            "displayUnits": {
+              "type": "object",
+              "properties": {
+                "speedKmh": {
+                  "const": "km/h"
+                },
+                "shaftSpeedRpm": {
+                  "const": "rpm"
+                }
+              },
+              "required": [
+                "speedKmh",
+                "shaftSpeedRpm"
+              ],
+              "additionalProperties": false
+            },
+            "thermalLegend": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "tireRangeK": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "engineRangeK": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "rgb": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                }
+              },
+              "required": [
+                "source",
+                "tireRangeK",
+                "engineRangeK",
+                "rgb"
+              ],
+              "additionalProperties": false
+            },
+            "spatialReference": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "displayUnits",
+            "thermalLegend",
+            "spatialReference"
+          ],
+          "additionalProperties": false
+        },
+        "dynamic": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "rawSha256": {
+                  "type": "string"
+                },
+                "canonicalSha256": {
+                  "type": "string"
+                },
+                "canonicalJson": {
+                  "type": "string"
+                },
+                "configuration": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "rawSha256",
+                "canonicalSha256",
+                "canonicalJson",
+                "configuration"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "model",
+        "modelVersion",
+        "integrator",
+        "sides",
+        "explanation",
+        "dynamic"
+      ],
+      "additionalProperties": false,
+      "x-native-admission": "Actual owned native prepare and optional pinned approved.readback equality are mandatory; dynamic_config decodeConfig remains the authoritative nested typed validator. JSON Schema alone does not establish origin or native admission."
+    },
+    "NativeB": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "workbench-worker-v2"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "batch"
+        },
+        "status": {
+          "type": "string"
+        },
+        "scientificStatus": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pendingSamples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "durable": {
+          "const": false
+        },
+        "batchSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "firstAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "lastAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "elapsedMs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "payloadSha256": {
+          "type": "string"
+        },
+        "samplesJson": {
+          "type": "string"
+        },
+        "configuration": {
+          "$ref": "#/$defs/RegistryPinnedConsumedConfiguration"
+        }
+      },
+      "required": [
+        "protocol",
+        "sessionId",
+        "kind",
+        "status",
+        "scientificStatus",
+        "seq",
+        "generation",
+        "acceptedStep",
+        "pendingSamples",
+        "durable",
+        "batchSequence",
+        "firstAcceptedStep",
+        "lastAcceptedStep",
+        "sampleCount",
+        "elapsedMs",
+        "payloadSha256",
+        "samplesJson"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Hello"
+    },
+    {
+      "$ref": "#/$defs/P"
+    },
+    {
+      "$ref": "#/$defs/B"
+    },
+    {
+      "$ref": "#/$defs/PublicACK"
+    },
+    {
+      "$ref": "#/$defs/S"
+    },
+    {
+      "$ref": "#/$defs/Page"
+    },
+    {
+      "$ref": "#/$defs/NativeB"
+    },
+    {
+      "$ref": "#/$defs/RecordingRequest"
+    },
+    {
+      "$ref": "#/$defs/NativeACKRequest"
+    },
+    {
+      "$ref": "#/$defs/NativeACK"
+    },
+    {
+      "$ref": "#/$defs/ManifestRequest"
+    },
+    {
+      "$ref": "#/$defs/ManifestPage"
+    },
+    {
+      "$ref": "#/$defs/ExportRequest"
+    }
+  ]
+}

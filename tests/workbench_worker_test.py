@@ -13,6 +13,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 from queue import Empty, Queue
@@ -30,11 +31,15 @@ Json = None | bool | int | float | str | list["Json"] | dict[str, "Json"]
 class Peer:
     """Own one native subprocess and retain raw wire bytes until teardown."""
 
-    def __init__(self, directory: Path, configs: tuple[Path, ...] = ()) -> None:
+    def __init__(self, directory: Path, configs: tuple[Path, ...] = (), *, recording: bool = False) -> None:
         self.directory = directory
         directory.mkdir(parents=True)
         self.session_id = uuid.uuid4().hex
         self.argv = [os.environ["VEHICLE_WORKER_BINARY"], "--session-id", self.session_id]
+        self.protocol = 'workbench-worker-v2' if recording else PROTOCOL
+        self.recordings = {}
+        if recording:
+            self.argv.append('--recording-v2')
         for index, config in enumerate(configs):
             self.argv.extend(["--config", f"config-{index}", str(config),
                              hashlib.sha256(config.read_bytes()).hexdigest()])
@@ -68,6 +73,7 @@ class Peer:
 
     def response(self) -> dict[str, Json]:
         raw = self.queue.get(timeout=10)
+        self.last_raw = raw
         result = json.loads(raw)
         if not isinstance(result, dict):
             raise AssertionError("native output must be a JSON object")
@@ -75,7 +81,7 @@ class Peer:
 
     def message(self, op: str, **fields: Json) -> dict[str, Json]:
         self.seq += 1
-        return dict(protocol=PROTOCOL, sessionId=self.session_id, seq=self.seq, op=op,
+        return dict(protocol=self.protocol, sessionId=self.session_id, seq=self.seq, op=op,
                     expectedGeneration=self.generation, expectedAcceptedStep=self.step, **fields)
 
     def send(self, message: dict[str, Json]) -> dict[str, Json]:
@@ -101,12 +107,33 @@ class Peer:
 
     def ack(self, batch: dict[str, Json]) -> dict[str, Json]:
         payload = str(batch["samplesJson"]).encode("utf-8")
+        extra = {}
+        if self.protocol == 'workbench-worker-v2':
+            (self.directory / f"batch-{batch['batchSequence']}.NB").write_bytes(self.last_raw)
+            chunks, offset = [], 0
+            while True:
+                page = self.call('recording', batchSequence=batch['batchSequence'], payloadSha256=batch['payloadSha256'], offset=offset, limit=65536)
+                chunk = bytes.fromhex(page['dataHex'])
+                if page['offset'] != offset or not 0 < len(chunk) <= 65536:
+                    raise AssertionError('invalid native recording page')
+                chunks.append(chunk)
+                offset += len(chunk)
+                if page['nextOffset'] is None:
+                    break
+                if page['nextOffset'] != offset or offset > 16777216:
+                    raise AssertionError('native recording page bound/progress')
+            raw = b''.join(chunks)
+            if len(raw) != page['totalBytes'] or hashlib.sha256(raw).hexdigest() != page['supplementSha256']:
+                raise AssertionError('native supplement original hash/length')
+            (self.directory / f"batch-{batch['batchSequence']}.S").write_bytes(raw)
+            self.recordings[batch['batchSequence']] = json.loads(raw)
+            extra['recordingSha256'] = page['supplementSha256']
         with (self.directory / f"batch-{batch['batchSequence']}.samples.json").open("xb") as stream:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
         return self.call("ack", batchSequence=batch["batchSequence"],
-                         payloadSha256=batch["payloadSha256"], durable=True)
+                         payloadSha256=batch["payloadSha256"], durable=True, **extra)
 
     def __enter__(self) -> Peer:
         return self
@@ -128,6 +155,139 @@ class Peer:
 
 
 class WorkerTest(unittest.TestCase):
+    def test_recording_v2_when_snapshot_zero_sign_matches_native_csv(self) -> None:
+        config = json.loads((ROOT / 'tests/data/dynamic-d1.json').read_bytes())
+        for field in ('positionM', 'frontAngleRad', 'rearAngleRad', 'headingRad', 'worldXM', 'worldYM'):
+            self.assertEqual(config['initial'][field], 0)
+            config['initial'][field] = -0.0
+        dynamic = self.directory / 'signed-zero-dynamic.json'
+        dynamic.write_text(json.dumps(config, allow_nan=False), encoding='utf-8')
+        motion_fields = dict(time_s='timeS', position_x_m='positionM', position_m='positionM',
+            speed_x_m_s='speedMps', speed_m_s='speedMps', acceleration_x_m_s2='accelerationMps2',
+            acceleration_m_s2='accelerationMps2', drive_x_N='driveForceN', brake_x_N='brakeForceN',
+            aero_x_N='aeroForceN', rolling_x_N='rollingForceN', normal_z_N='normalForceN',
+            gravity_z_N='gravityForceN', shaft_rad_s='shaftSpeedRadS', shaft_Nm='shaftTorqueNm',
+            wheel_angle_rad='wheelAngleRad', mechanical_W='mechanicalPowerW', kinetic_J='kineticEnergyJ',
+            body_kinetic_J='kineticEnergyJ', work_J='workJ', dissipated_J='dissipatedEnergyJ',
+            energy_residual_J='energyResidualJ')
+        extended_fields = dict(relative_air_m_s='relativeAirSpeedMps', density_kg_m3='airDensityKgM3',
+            wheel_source_W='sourcePowerW', source_work_J='sourceWorkJ', aero_work_J='aeroWorkJ',
+            heading_rad='headingRad', world_x_m='worldXPositionM', world_y_m='lateralPositionM',
+            mechanical_residual_J='mechanicalEnergyResidualJ', engine_heat_J='engineHeatInputJ')
+        axle_fields = dict(wheel_rad_s='wheelSpeedRadS', wheel_angle_rad='wheelAngleRad',
+            force_x_N='longitudinalForceN', normal_z_N='normalForceN', slip_ratio='slipRatio',
+            slip_velocity_m_s='slipVelocityMps', slip_W='slipPowerW', tire_K='tireTemperatureK',
+            drive_Nm='driveTorqueNm', brake_Nm='brakeTorqueNm')
+        fuel_fields = dict(initial_fuel_kg='initialFuelKg', remaining_fuel_kg='remainingFuelKg',
+            consumed_fuel_kg='consumedFuelKg', shaft_W='shaftPowerW', rear_port_W='rearPowerW',
+            shaft_work_J='shaftWorkJ', engine_work_J='engineWorkJ', accessory_J='accessoryEnergyJ',
+            transmission_loss_J='transmissionLossJ', fuel_rate_kg_s='fuelRateKgS')
+        processes, comparisons = [], []
+        for family in ('legacy', 'extended', 'dynamic'):
+            directory = self.directory / family
+            with Peer(directory, (dynamic,) if family == 'dynamic' else (), recording=True) as peer:
+                self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')
+                if family == 'dynamic':
+                    batch = peer.call('prepare', model=family, units='SI', configId='config-0')
+                else:
+                    parameters = dict(durationS=.002, stepS=.001, powertrain='combustion')
+                    pair = dict(paired=dict(dragAreaAM2=.4, dragAreaBM2=.9)) if family == 'legacy' else {}
+                    batch = peer.call('prepare', model=family, units='SI', parameters=parameters, **pair)
+                for boundary in range(2):
+                    if boundary:
+                        batch = peer.call('step')
+                    samples = self.check_batch(batch)
+                    ack = peer.ack(batch)
+                    self.assertEqual(ack['kind'], 'ack')
+                    self.assertEqual(ack['pendingSamples'], 0)
+                    supplement = peer.recordings[batch['batchSequence']]
+                    self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())
+                    self.assertEqual(len(supplement['sides']), 2 if family == 'legacy' else 1)
+                    for side_index, recorded in enumerate(supplement['sides']):
+                        rows = list(csv.DictReader([recorded['header'].splitlines()[-1], *recorded['rows']]))
+                        self.assertEqual(len(rows), len(samples))
+                        for row, frame in zip(rows, samples, strict=True):
+                            side = frame['sides'][side_index]
+                            self.assertEqual(frame['model'], family)
+                            self.assertEqual(recorded['id'], side['id'])
+                            fields = [(column, side['motion'][field]) for column, field in motion_fields.items() if column in row]
+                            if side['extended'] is not None:
+                                extra = side['extended']
+                                fields.extend((column, extra[field]) for column, field in extended_fields.items() if column in row)
+                                for axle, prefix in zip(extra['axles'], ('front', 'rear'), strict=True):
+                                    fields.extend((prefix + '_' + column, axle[field]) for column, field in axle_fields.items())
+                                if family == 'dynamic':
+                                    fields.extend((column, extra['fuel'][field]) for column, field in fuel_fields.items())
+                                    self.assertEqual(extra['gearIndexApplicable'], False)
+                                    self.assertIsNone(extra['engineTemperatureK'])
+                            for column, value in fields:
+                                expected = float(row[column])
+                                self.assertTrue(math.isfinite(value))
+                                self.assertEqual(value, expected, family + ':' + column)
+                                if expected == 0:
+                                    self.assertEqual(math.copysign(1, value), math.copysign(1, expected), family + ':' + column)
+                                comparisons.append(dict(family=family, step=frame['acceptedStep'], side=side['id'],
+                                    column=column, csvToken=row[column], native=value,
+                                    csvSign=math.copysign(1, expected), nativeSign=math.copysign(1, value)))
+                            motion, spatial = side['motion'], side['spatial']
+                            quantities = {q['name']: q['value'] for q in side['quantities']}
+                            aero = motion['aeroForceN']
+                            self.assertEqual(quantities['aeroLongitudinalForceN'], aero)
+                            self.assertEqual(math.copysign(1, quantities['aeroLongitudinalForceN']), math.copysign(1, aero))
+                            self.assertEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)
+                            self.assertEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * math.pi))
+                            self.assertEqual(spatial['quaternionWxyz'][2], 0)
+                            self.assertEqual(math.copysign(1, spatial['quaternionWxyz'][2]), 1 if family == 'dynamic' else -1)
+                            if boundary == 0:
+                                self.assertEqual(motion['timeS'], 0)
+                                self.assertEqual(math.copysign(1, motion['timeS']), 1)
+                                if family == 'dynamic':
+                                    self.assertEqual(row['position_m'], '0')
+                                    self.assertEqual(row['front_wheel_angle_rad'], '0')
+                                    for value in (motion['positionM'], side['extended']['headingRad'], *spatial['positionM']):
+                                        self.assertEqual(value, 0)
+                                        self.assertEqual(math.copysign(1, value), 1)
+                                else:
+                                    self.assertEqual(row['aero_x_N'], '-0')
+                                    self.assertEqual(aero, 0)
+                                    self.assertEqual(type(aero).__name__, 'float')
+                                    self.assertEqual(math.copysign(1, aero), -1)
+                                    self.assertEqual(side['display']['speedKmh'], 0)
+                                    self.assertEqual(math.copysign(1, side['display']['speedKmh']), 1)
+                peer.call('close')
+                self.assertEqual(peer.child.wait(timeout=5), 0)
+            process = json.loads((directory / 'process.json').read_bytes())
+            self.assertEqual(process['rootExitConfirmed'], True)
+            self.assertEqual(process['readerStopped'], True)
+            self.assertEqual(process['exitCode'], 0)
+            processes.append(process)
+        self.assertEqual(len(processes), 3)
+        (self.directory / 'snapshot-zero-sign.json').write_text(json.dumps(dict(
+            nativeWorkers=3, services=0, cliSolvers=0, batchesAcknowledged=6,
+            families=['legacy-paired', 'extended', 'dynamic'], processes=processes, comparisons=comparisons), indent=2), encoding='utf-8')
+
+    def test_recording_v2_when_true_dynamic_accepted_status_precedes_control_pause(self) -> None:
+        config = ROOT / 'tests/data/dynamic-d1.json'
+        with Peer(self.directory / 'recording-v2', (config,), recording=True) as peer:
+            self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')
+            initial = peer.call('prepare', model='dynamic', units='SI', configId='config-0')
+            peer.ack(initial)
+            batch = peer.call('step')
+            p = json.loads(batch['samplesJson'])[-1]
+            self.assertEqual(p['status'], 'paused')
+            ack = peer.ack(batch)
+            supplement = peer.recordings[batch['batchSequence']]
+            side = supplement['sides'][0]
+            self.assertEqual(side['acceptedStatuses'], ['running'])
+            self.assertIn(',running,', side['rows'][0])
+            self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())
+            self.assertEqual(ack['status'], 'paused')
+            while batch['status'] != 'completed':
+                batch = peer.call('step')
+                peer.ack(batch)
+            peer.call('close')
+            self.assertEqual(peer.child.wait(timeout=5), 0)
+
     def test_configuration_readback_when_native_road_and_defaults_are_consumed(self) -> None:
         # Given an explicit road and a partial trusted SI request.
         with Peer(self.directory / 'readback') as peer:
@@ -148,6 +308,43 @@ class WorkerTest(unittest.TestCase):
             self.assertEqual(peer.call('configuration')['configuration'], consumed)
             peer.call('close')
             self.assertEqual(peer.child.wait(timeout=5), 0)
+
+    def test_native_spatial_and_numeric_ports_when_samples_are_committed(self) -> None:
+        # Given actual native models, not a browser/geometry-derived substitute.
+        for model in ('legacy', 'extended', 'dynamic'):
+            with self.subTest(model=model), Peer(self.directory / ('spatial-' + model),
+                    (ROOT / 'tests/data/dynamic-d1.json',) if model == 'dynamic' else ()) as peer:
+                batch = (peer.call('prepare', model='dynamic', units='SI', configId='config-0')
+                         if model == 'dynamic' else peer.prepare(model, initialSpeedMps=7, roadGrade=.1))
+                configuration = batch['configuration']
+                peer.ack(batch)
+                batch = peer.call('step')
+                frames = self.check_batch(batch)
+                self.assertEqual(batch['acceptedStep'], 1)
+                self.assertEqual(batch['status'], 'paused')
+                side = frames[-1]['sides'][0]
+                motion, spatial = side['motion'], side['spatial']
+                # Then the published point/load are actual reduction references.
+                self.assertEqual(spatial['forces'][0]['pointM'], spatial['positionM'])
+                self.assertEqual(spatial['forces'][0]['vectorN'], [0, 0, motion['gravityForceN']])
+                self.assertEqual({f['name'] for f in spatial['forces']},
+                    {'gravityWorldZForceN', 'gravityAlongRoadForceN', 'aeroLongitudinalForceN'})
+                self.assertAlmostEqual(sum(v * v for v in spatial['quaternionWxyz']), 1, places=12)
+                self.assertEqual(configuration['explanation']['displayUnits'], {'speedKmh': 'km/h', 'shaftSpeedRpm': 'rpm'})
+                self.assertNotIn('speedKmh', motion)
+                self.assertNotIn('shaftSpeedRpm', motion)
+                self.assertAlmostEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)
+                self.assertAlmostEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * 3.141592653589793))
+                self.assertEqual(spatial['positionM'][2], motion['worldZPositionM'])
+                if model != 'legacy':
+                    extended = side['extended']
+                    self.assertEqual(extended['slipPowerW'], sum(a['slipPowerW'] for a in extended['axles']))
+                    if model == 'dynamic':
+                        self.assertNotEqual(extended['fuel']['shaftPowerW'], extended['fuel']['rearPowerW'])
+                        self.assertGreater(extended['fuel']['shaftPowerW'], 0)
+                peer.ack(batch)
+                peer.call('close')
+                self.assertEqual(peer.child.wait(timeout=5), 0)
 
     def test_configuration_replacement_when_generation_is_stale(self) -> None:
         # Given one accepted native configuration with a released initial journal.
@@ -374,7 +571,8 @@ class WorkerTest(unittest.TestCase):
                            acceleration_m_s2="accelerationMps2", aero_x_N="aeroForceN", normal_z_N="normalForceN")),
                           (side["extended"], dict(source_work_J="sourceWorkJ", mechanical_residual_J="mechanicalEnergyResidualJ")),
                           (side["extended"]["fuel"], dict(consumed_fuel_kg="consumedFuelKg", remaining_fuel_kg="remainingFuelKg",
-                           fuel_rate_kg_s="fuelRateKgS", shaft_work_J="shaftWorkJ", engine_work_J="engineWorkJ",
+                           fuel_rate_kg_s="fuelRateKgS", shaft_W="shaftPowerW", rear_port_W="rearPowerW",
+                           shaft_work_J="shaftWorkJ", engine_work_J="engineWorkJ",
                            transmission_loss_J="transmissionLossJ", accessory_J="accessoryEnergyJ")))
                 for values, fields in groups:
                     for column, field in fields.items():

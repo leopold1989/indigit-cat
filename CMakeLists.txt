@@ -383,6 +383,15 @@ if(BUILD_TESTING)
     foreach(name analytic invalid_inputs provenance golden combined_slip combined_denominator pac02_smoke)
         add_test(NAME tire.${name} COMMAND vehicle_tire_tests ${name})
     endforeach()
+    # Candidate only; run manually with a NEW directory under the authorized evidence attempt.
+    add_executable(vehicle_native_recording_format_tests tests/native_recording_format_tests.cpp)
+    target_link_libraries(vehicle_native_recording_format_tests PRIVATE vehicle_application vehicle_json)
+    target_compile_definitions(vehicle_native_recording_format_tests PRIVATE
+        VEHICLE_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
+        VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap")
+    if(MSVC)
+        target_compile_options(vehicle_native_recording_format_tests PRIVATE /utf-8)
+    endif()
     add_executable(vehicle_workbench_session_tests tests/workbench_session_tests.cpp)
     target_link_libraries(vehicle_workbench_session_tests PRIVATE vehicle_application)
     target_compile_definitions(vehicle_workbench_session_tests PRIVATE

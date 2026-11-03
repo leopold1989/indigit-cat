@@ -607,7 +607,7 @@ void attachCsv(Manifest& manifest, const std::filesystem::path& csv) {
     manifest.csvSha256 = sha256File(csv);
 }
 
-void writeManifest(const Manifest& m, const std::filesystem::path& path) {
+std::string renderManifest(const Manifest& m) {
     checkEvents(m.events);
     std::ostringstream out;
     out << "{\n";
@@ -677,11 +677,14 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
     field("replayable", m.replayable ? "true" : "false");
     field("replay_note", quote(m.replayNote), true);
     out << "}\n";
+    return out.str();
+}
+void writeManifest(const Manifest& m, const std::filesystem::path& path) {
+    const auto text = renderManifest(m);
     std::ofstream stream;
     stream.exceptions(std::ios::failbit | std::ios::badbit);
     try {
         stream.open(path, std::ios::out | std::ios::trunc | std::ios::binary);
-        const auto text = out.str();
         stream.write(text.data(), static_cast<std::streamsize>(text.size()));
         stream.flush();
         stream.close();

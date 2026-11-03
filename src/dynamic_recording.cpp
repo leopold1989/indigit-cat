@@ -413,6 +413,55 @@ Table table(const fs::path& p) {
     return t;
 }
 } // namespace
+std::string dynamicRecordingHeader(const DynamicFrozenIdentity& id, const ExtendedSnapshot& initial) {
+    require(sha256(id.canonical) == id.canonicalSha256, "frozen canonical bytes changed");
+    std::ostringstream out;
+    out << "# descriptor=" << io::compact(descriptor(id, initial, DynamicEntryPoint::Desktop))
+        << "\n# configuration=" << id.canonical.substr(0, id.canonical.size() - 1) << '\n';
+    std::vector<std::string> names;
+    for (const auto& c : columns()) names.push_back(c.name);
+    csvRow(out, names);
+    return out.str();
+}
+std::string dynamicRecordingColumns() {
+    std::vector<J> result;
+    for (const auto& c : columns()) {
+        const char* type = nullptr;
+        switch (c.type) {
+        case CellType::Continuous: type = "number"; break;
+        case CellType::Exact: type = "text"; break;
+        case CellType::UInt: type = "uint"; break;
+        case CellType::Bool: type = "bool"; break;
+        case CellType::Time: type = "time"; break;
+        }
+        const bool optional = c.name == "input_efficiency" || c.name == "reported_efficiency" ||
+            c.name == "minimum_internal_step_s" || c.name == "chemical_energy_J" ||
+            c.name == "exhaust_energy_J" || c.name == "engine_thermal_energy_J";
+        J item;
+        item.object["name"] = J::string(c.name);
+        item.object["type"] = J::string(type);
+        item.object["optional"] = J::flag(optional);
+        result.push_back(std::move(item));
+    }
+    return io::compact(J::list(std::move(result)));
+}
+std::string dynamicRecordingRow(const ExtendedSnapshot& snapshot) {
+    const auto& a = available(snapshot);
+    std::ostringstream out;
+    // Preserve the actual accepted native status. Qt's pre-pause Running label
+    // does not exist in a WorkbenchSession manual-step record; never infer it.
+    csvRow(out, cells(snapshot, *a.endpoint.operatingPoint.source));
+    return out.str();
+}
+std::string dynamicRecordingManifest(const DynamicFrozenIdentity& id, const ExtendedSnapshot& snapshot) {
+    auto result = manifestBase(id, *available(snapshot).configuration, DynamicEntryPoint::Desktop);
+    result.object["csv_file"] = J::string("");
+    result.object["csv_bytes"] = J::integer(0);
+    result.object["csv_sha256"] = J::string("");
+    result.object["csv_rows"] = J::integer(available(snapshot).generation + 1);
+    return io::compact(result);
+}
+
 struct PreparedDynamicRun::Impl {
     ExtendedExperiment experiment;
     const DynamicFrozenIdentity id;

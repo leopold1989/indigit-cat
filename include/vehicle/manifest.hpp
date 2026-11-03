@@ -110,6 +110,7 @@ Manifest describe(const RunRequest& request, std::string entryPoint);
 // Hashes `csv` and records its name relative to the manifest directory.
 void attachCsv(Manifest& manifest, const std::filesystem::path& csv);
 // Throws std::runtime_error on any write failure (never silent).
+std::string renderManifest(const Manifest& manifest);
 void writeManifest(const Manifest& manifest, const std::filesystem::path& path);
 Manifest readManifest(const std::filesystem::path& path);
 std::filesystem::path manifestPathFor(const std::filesystem::path& csv);

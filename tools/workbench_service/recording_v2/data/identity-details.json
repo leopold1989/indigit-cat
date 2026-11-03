@@ -1,0 +1,15 @@
+{
+  "manifest1": "vehicle-experiment-manifest-1",
+  "manifest2": "vehicle-experiment-manifest-2",
+  "manifest3": "vehicle-experiment-manifest-3",
+  "midpoint": "implicit-midpoint",
+  "dp54": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+  "dynamicBackend": "cpp-shared-extended-dynamic",
+  "dynamicIntegration": "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+  "dynamicRateIntegration": "shared_DP54_real_stages_fixed_forward_coupling_public_atomic_commit;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1;fuel=direct_rate_bilinear_v1",
+  "configSchema": "vehicle-dynamic-fuel-config-1",
+  "canonicalFormat": "dynamic-config-canonical-1",
+  "syntheticIdentity": "des004-synthetic-only",
+  "rateConfigSchema": "vehicle-dynamic-fuel-config-2",
+  "genericRateIdentity": "generic-rwd-epa-honda-l15b7-tier2-rate-v1"
+}

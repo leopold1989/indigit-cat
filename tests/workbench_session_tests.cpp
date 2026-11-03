@@ -244,6 +244,19 @@ void parity() {
                 check(original->acceptedStep == 0 && original->sides[0].motion.timeS == 0, "immutable initial snapshot changed");
                 check(!s.snapshot()->durable && s.snapshot()->scientificStatus == "unvalidated", "unpersisted run presented as confirmed");
                 const auto& side = frames.back()->sides[0];
+                const auto& spatial = side.spatial;
+                check(spatial.positionM[0] == (extended && side.motion.roadGrade == 0 ? side.extended->worldXPositionM : side.motion.worldXPositionM) &&
+                          spatial.positionM[2] == side.motion.worldZPositionM,
+                      "spatial reference differs from native CG path");
+                double quaternionNorm = 0;
+                for (double v : spatial.quaternionWxyz)
+                    quaternionNorm += v * v;
+                check(std::abs(quaternionNorm - 1) < 1e-12, "native body-to-world orientation is not unit");
+                check(spatial.forces.size() == 3, "only resolved CG-reference projections may be published");
+                const auto& gravity = spatial.forces[0];
+                check(gravity.name == "gravityWorldZForceN" && gravity.pointM == spatial.positionM &&
+                          gravity.vectorN == std::array<double, 3>{0, 0, side.motion.gravityForceN},
+                      "gravity projection lost its actual native point/load");
                 const auto& contact = quantity(side, extended ? "frontContactForceN" : "driveForceN");
                 check(contact.value && !contact.point && !contact.pointUnavailableReason.empty(), "unresolved contact point invented");
                 check(!quantity(side, "aeroForceZ").value && !quantity(side, "aeroForceZ").unavailableReason.empty(), "unsupported 3D force became zero");
@@ -358,6 +371,13 @@ void lifecycleAndValidation() {
         send(s, WorkbenchCommand::SingleStep);
         const auto first = s.snapshot();
         check(first->acceptedStep == 1 && first->status == WorkbenchStatus::Paused, "manual public step not safe");
+        if (model == 2) {
+            const auto& side = first->sides.front();
+            check(side.acceptedRecording.has_value() && side.acceptedRecording->motion.status == RunStatus::Running,
+                  "manual accepted result was not captured before actual control pause");
+            check(values(*side.extended) == values(*side.acceptedRecording), "recording capture changed physics/fuel/heat");
+            check(&fuelState(*side.extended) == &fuelState(*side.acceptedRecording), "capture recomputed fuel state");
+        }
         rejects(WorkbenchErrorCode::StaleSequence, [&] { s.command(first->lastCommandSequence, WorkbenchCommand::SingleStep, first->generation, 0); });
         rejects(WorkbenchErrorCode::StaleStep, [&] { s.command(first->lastCommandSequence + 1, WorkbenchCommand::SingleStep, first->generation, 0); });
         rejects(WorkbenchErrorCode::StaleGeneration, [&] { s.command(first->lastCommandSequence + 1, WorkbenchCommand::SingleStep, first->generation - 1, 1); });

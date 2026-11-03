@@ -112,7 +112,60 @@ class Process:
         return receipt
 
 
+class ExportRouteTests(unittest.TestCase):
+    """Real HTTP routing/body/auth gates and actor methods; no socket/native launch."""
+    def test_export_routes_when_body_and_method_are_rejected_before_native(self) -> None:
+        from tests.workbench_service.recording_v2.fixtures import actor_fixture
+        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
+        from tools.workbench_service.http_api import Rejected
+        from tools.workbench_service.contracts import ContractError
+        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'http-route-gates'
+        directory.mkdir()
+        app, capture = actor_fixture(directory)
+        route = '/api/v1/runs/' + capture.run + '/exports'
+        with self.assertRaises(Rejected) as method:
+            BridgeTests.route(self, app, 'PUT', route)
+        self.assertEqual(method.exception.status, 405)
+        with self.assertRaises(Rejected) as body:
+            BridgeTests.route(self, app, 'POST', route, b'x' * 1048577)
+        self.assertEqual(body.exception.status, 413)
+        context = BridgeTests.route(self, app, 'GET', route)
+        request = BridgeTests.intent(self, context)
+        with self.assertRaises(ContractError):
+            BridgeTests.route(self, app, 'POST', route, encoded(dict(request, complete=True)))
+        self.assertEqual(app.worker.calls, [])
+        (directory / 'http-route-observations.json').write_bytes(encoded({'method':405,'body':413,
+            'callerAuthorityRefused':True,'nativeCalls':0,'scope':'in-process real Handler/actor; no listening socket'}))
+
+
 class HttpTests(unittest.TestCase):
+    def test_happy_export_when_real_native_ready_prefix_and_bytes_are_downloaded(self) -> None:
+        """Parent native lease only: real HTTP, worker, durable stores and CSV bytes."""
+        import base64
+        job = self.submit('native-csv-export')
+        self.wait(job['runId'], {'ready'})
+        route = '/api/v1/runs/' + job['runId'] + '/exports'
+        context = self.request('GET', route)
+        value = {key:context[key] for key in ('runId','generation','expectedAcceptedStep','expectedCommandSequence','expectedJournalSha256')}
+        value.update(apiVersion='workbench-export-v1',kind='nativeExport',sideId='A',idempotencyKey='download-native-csv')
+        receipt = self.request('POST', route, value)
+        self.check(receipt['completeness'], 'partial', 'Ready is an explicit native prefix')
+        self.check(self.request('POST', route, value), receipt, 'HTTP export retry has one immutable outcome')
+        for reference in receipt['artifacts']:
+            parts, offset = [], 0
+            while True:
+                page = self.request('GET', '/api/v1/runs/' + job['runId'] + '/artifacts/' + reference['artifactId'] + '?offset=' + str(offset) + '&limit=65536')
+                self.check(page['exportId'], receipt['exportId'], 'immutable native export page identity')
+                raw = base64.b64decode(page['data'], validate=True)
+                parts.append(raw)
+                offset += len(raw)
+                if page['nextOffset'] is None:
+                    break
+                self.check(page['nextOffset'], offset, 'bounded native byte page progress')
+            raw = b''.join(parts)
+            self.check(digest(raw), reference['sha256'], 'real native CSV/manifest/provenance download hash')
+            (self.directory / (reference['artifactId'] + '.download')).write_bytes(raw)
+
     def setUp(self) -> None:
         case = 'failure' if 'failure' in self._testMethodName else 'happy'
         base = Path(os.environ.get('WB_HTTP_EVIDENCE', ROOT / '.omo/evidence/task-11-http'))

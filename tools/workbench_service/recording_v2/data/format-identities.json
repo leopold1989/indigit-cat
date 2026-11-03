@@ -1,0 +1,65 @@
+[
+  {
+    "model": "legacy",
+    "modelVersion": "assumed-1d-v0.1",
+    "csvSchema": "longitudinal-demo-1",
+    "manifestSchema": "vehicle-experiment-manifest-1",
+    "integrator": "implicit-midpoint",
+    "grade": false,
+    "mapped": false
+  },
+  {
+    "model": "legacy",
+    "modelVersion": "assumed-1d-grade-v0.1",
+    "csvSchema": "longitudinal-grade-demo-1",
+    "manifestSchema": "vehicle-experiment-manifest-1",
+    "integrator": "implicit-midpoint",
+    "grade": true,
+    "mapped": false
+  },
+  {
+    "model": "extended",
+    "modelVersion": "assumed-fixed-split-slip-thermal-v0.8",
+    "csvSchema": "longitudinal-slip-thermal-8",
+    "manifestSchema": "vehicle-experiment-manifest-1",
+    "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+    "grade": false,
+    "mapped": false
+  },
+  {
+    "model": "extended",
+    "modelVersion": "assumed-fixed-split-grade-slip-thermal-v0.5",
+    "csvSchema": "longitudinal-grade-slip-thermal-5",
+    "manifestSchema": "vehicle-experiment-manifest-1",
+    "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+    "grade": true,
+    "mapped": false
+  },
+  {
+    "model": "extended",
+    "modelVersion": "assumed-fixed-split-slip-thermal-aeromap-v0.5",
+    "csvSchema": "longitudinal-slip-thermal-aeromap-5",
+    "manifestSchema": "vehicle-experiment-manifest-2",
+    "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;lateral_RK4_endpoint_hold_split;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+    "grade": false,
+    "mapped": true
+  },
+  {
+    "model": "dynamic",
+    "modelVersion": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.5",
+    "csvSchema": "dynamic-rwd-slip-fuel-5",
+    "manifestSchema": "vehicle-experiment-manifest-3",
+    "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+    "grade": false,
+    "mapped": false
+  },
+  {
+    "model": "dynamic",
+    "modelVersion": "exploratory-rwd-fixed-coupled-slip-direct-rate-v0.1",
+    "csvSchema": "dynamic-rwd-slip-direct-rate-1",
+    "manifestSchema": "vehicle-experiment-manifest-3",
+    "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1;fuel=direct_rate_bilinear_v1",
+    "grade": false,
+    "mapped": false
+  }
+]

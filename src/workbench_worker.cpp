@@ -1,8 +1,11 @@
 #include "strict_json.hpp"
+#include "workbench_recording.hpp"
 #include "vehicle/common/io.hpp"
 #include "vehicle/workbench_session.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <numbers>
 #include <deque>
 #include <iostream>
 #include <map>
@@ -25,7 +28,7 @@ namespace j = vehicle::dynamic_io;
 using J = j::Json;
 using Clock = std::chrono::steady_clock;
 constexpr std::size_t inputLimit = 65536, outputLimit = 4194304, replayLimit = 16777216;
-constexpr const char* protocol = "workbench-worker-v1";
+constexpr const char* legacyProtocol = "workbench-worker-v1";
 J object(std::initializer_list<std::pair<const std::string, J>> fields) {
     J out;
     out.object = fields;
@@ -141,9 +144,15 @@ bool identifier(std::string_view id) {
 bool digest(std::string_view hash) {
     return hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == std::string_view::npos;
 }
-J motion(const Snapshot& s) {
+J sampleNumber(double value, WorkbenchModel snapshotModel) {
+    auto out = J::number(value);
+    if (snapshotModel != WorkbenchModel::Dynamic && value == 0 && std::signbit(value))
+        out.text = "-0.0";
+    return out;
+}
+J motion(const Snapshot& s, WorkbenchModel snapshotModel) {
     J out;
-#define NUMBER(F) out.object[#F] = J::number(s.F)
+#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
     NUMBER(timeS);
     NUMBER(positionM);
     NUMBER(speedMps);
@@ -172,9 +181,9 @@ J motion(const Snapshot& s) {
 #undef NUMBER
     return out;
 }
-J extended(const ExtendedSnapshot& s, Powertrain power) {
+J extended(const ExtendedSnapshot& s, Powertrain power, WorkbenchModel snapshotModel) {
     J out;
-#define NUMBER(F) out.object[#F] = J::number(s.F)
+#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
     NUMBER(relativeAirSpeedMps);
     NUMBER(airDensityKgM3);
     NUMBER(sourcePowerW);
@@ -204,11 +213,11 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
 #undef NUMBER
     out.object["internalSubsteps"] = J::integer(s.internalSubsteps);
     out.object["gearIndexApplicable"] = J::flag(s.gearIndexApplicable);
-    out.object["gear"] = s.gearIndexApplicable ? J::number(s.gear) : null();
+    out.object["gear"] = s.gearIndexApplicable ? sampleNumber(s.gear, snapshotModel) : null();
     const bool thermal = s.engineThermalAndBoostSupported && power == Powertrain::Combustion;
     out.object["engineThermalAndBoostSupported"] = J::flag(thermal);
-    out.object["shiftPhase"] = s.gearIndexApplicable ? J::number(static_cast<int>(s.shiftPhase)) : null();
-#define THERMAL(F) out.object[#F] = thermal ? J::number(s.F) : null()
+    out.object["shiftPhase"] = s.gearIndexApplicable ? sampleNumber(static_cast<int>(s.shiftPhase), snapshotModel) : null();
+#define THERMAL(F) out.object[#F] = thermal ? sampleNumber(s.F, snapshotModel) : null()
     THERMAL(boostFraction);
     THERMAL(engineTemperatureK);
     THERMAL(engineHeatInputW);
@@ -220,7 +229,7 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
     std::vector<J> axles;
     for (const auto& a : s.axles) {
         J axle;
-#define AXLE(F) axle.object[#F] = J::number(a.F)
+#define AXLE(F) axle.object[#F] = sampleNumber(a.F, snapshotModel)
         AXLE(wheelSpeedRadS);
         AXLE(wheelAngleRad);
         AXLE(longitudinalForceN);
@@ -242,10 +251,11 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
         axles.push_back(std::move(axle));
     }
     out.object["axles"] = J::list(std::move(axles));
+    out.object["slipPowerW"] = sampleNumber(s.axles[0].slipPowerW + s.axles[1].slipPowerW, snapshotModel);
     J fuel = null();
     if (const auto* f = std::get_if<std::shared_ptr<const DynamicFuelAvailable>>(&s.fuel)) {
         fuel = J{};
-#define FUEL(F) fuel.object[#F] = J::number((*f)->F)
+#define FUEL(F) fuel.object[#F] = sampleNumber((*f)->F, snapshotModel)
         FUEL(initialFuelKg);
         FUEL(remainingFuelKg);
         FUEL(consumedFuelKg);
@@ -258,26 +268,51 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
         FUEL(intervalEndS);
         FUEL(minimumInternalStepS);
 #undef FUEL
+        fuel.object["shaftPowerW"] = sampleNumber((*f)->endpoint.mechanical.shaftPowerW, snapshotModel);
+        fuel.object["rearPowerW"] = sampleNumber((*f)->endpoint.mechanical.rearPowerW, snapshotModel);
         fuel.object["generation"] = J::integer((*f)->generation);
         fuel.object["rejectedTrials"] = J::integer((*f)->rejectedTrials);
         fuel.object["stageEvaluations"] = J::integer((*f)->stageEvaluations);
         fuel.object["fuelRateKgS"] = null();
         if (const auto* rate = std::get_if<vehicle::fuel::AvailableFuel>(&(*f)->endpoint.fuel))
-            fuel.object["fuelRateKgS"] = J::number(rate->fuelRateKgS);
+            fuel.object["fuelRateKgS"] = sampleNumber(rate->fuelRateKgS, snapshotModel);
     }
     out.object["fuel"] = std::move(fuel);
     return out;
+}
+template <std::size_t N>
+J numbers(const std::array<double, N>& input) {
+    std::vector<J> values;
+    for (double value : input)
+        values.push_back(J::number(value));
+    return J::list(std::move(values));
+}
+template <std::size_t N>
+J numbers(const std::array<double, N>& input, WorkbenchModel snapshotModel) {
+    std::vector<J> values;
+    for (double value : input)
+        values.push_back(sampleNumber(value, snapshotModel));
+    return J::list(std::move(values));
+}
+J spatial(const WorkbenchSpatial& input, WorkbenchModel snapshotModel) {
+    std::vector<J> forces;
+    for (const auto& force : input.forces)
+        forces.push_back(object({{"name", J::string(force.name)}, {"pointM", numbers(force.pointM, snapshotModel)}, {"vectorN", numbers(force.vectorN, snapshotModel)}}));
+    return object({{"positionM", numbers(input.positionM, snapshotModel)}, {"quaternionWxyz", numbers(input.quaternionWxyz, snapshotModel)}, {"forces", J::list(std::move(forces))}});
 }
 J sample(const WorkbenchSnapshot& s) {
     std::vector<J> sides;
     for (const auto& side : s.sides) {
         std::vector<J> quantities;
         for (const auto& q : side.quantities)
-            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? J::number(*q.value) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
+            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? sampleNumber(*q.value, s.model) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
         sides.push_back(object({{"id", J::string(side.id)},
                                 {"powertrain", J::string(side.powertrain == Powertrain::Electric ? "electric" : "combustion")},
-                                {"motion", motion(side.motion)},
-                                {"extended", side.extended ? extended(*side.extended, side.powertrain) : null()},
+                                {"motion", motion(side.motion, s.model)},
+                                {"display", object({{"speedKmh", sampleNumber(side.motion.speedMps * 3.6, s.model)},
+                                                    {"shaftSpeedRpm", sampleNumber(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>), s.model)}})},
+                                {"spatial", spatial(side.spatial, s.model)},
+                                {"extended", side.extended ? extended(*side.extended, side.powertrain, s.model) : null()},
                                 {"quantities", J::list(std::move(quantities))}}));
     }
     return object({{"generation", J::integer(s.generation)}, {"acceptedStep", J::integer(s.acceptedStep)}, {"status", J::string(state(s.status))}, {"model", J::string(model(s.model))}, {"modelVersion", J::string(s.modelVersion)}, {"integrator", J::string(s.integrator)}, {"units", J::string(s.units)}, {"coordinates", J::string(s.coordinates)}, {"scientificStatus", J::string(s.scientificStatus)}, {"durable", J::flag(false)}, {"sides", J::list(std::move(sides))}});
@@ -296,7 +331,14 @@ J configuration(const WorkbenchRequest& request) {
         J options;
         for (const auto& [key, value] : frozenOptions(run))
             options.object[key] = J::string(value);
-        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}}));
+        const auto& base = run.extendedModel ? run.extended.base : run.config;
+        // frozenOptions omits flat grade for manifest compatibility; readback is explicit.
+        options.object["--road-grade"] = J::string(j::exact(base.roadGrade));
+        const auto parameters = object({{"totalMassKg", J::number(base.massKg + (run.extendedModel ? run.extended.payloadKg : 0))},
+                                        {"evTorqueLimitNm", base.powertrain == Powertrain::Electric ? J::number(260) : null()},
+                                        {"evPowerLimitW", base.powertrain == Powertrain::Electric ? J::number(90000) : null()},
+                                        {"iceTorqueTableMaxNm", base.powertrain == Powertrain::Combustion ? J::number(run.extendedModel ? 390 : 220) : null()}});
+        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}, {"parameters", parameters}}));
     };
     std::visit([&](const auto& input) {
         using T = std::decay_t<decltype(input)>;
@@ -309,9 +351,21 @@ J configuration(const WorkbenchRequest& request) {
         }
     },
                request.input);
-    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}});
+    // Teaching descriptor mirrors Qt temperatureColor/thermalLegendImage.
+    // It is static presentation metadata, never a physical temperature sample.
+    const auto legend = object({{"source", J::string("src/vehicle_scene.cpp:temperatureColor/thermalLegendImage; teaching only, not calibrated or safety thresholds")},
+                                {"tireRangeK", numbers(std::array<double, 2>{293.15, 373.15})},
+                                {"engineRangeK", numbers(std::array<double, 2>{313.15, 393.15})},
+                                {"rgb", J::list({numbers(std::array<double, 3>{.20, .65, .94}), numbers(std::array<double, 3>{.21, .79, .66}),
+                                                 numbers(std::array<double, 3>{.98, .72, .25}), numbers(std::array<double, 3>{.96, .34, .27})})}});
+    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}, {"explanation", object({{"displayUnits", object({{"speedKmh", J::string("km/h")}, {"shaftSpeedRpm", J::string("rpm")}})}, {"thermalLegend", legend}, {"spatialReference", J::string("world SI; accepted lumped CG path coordinates; yaw and geometric road grade only; spatial.forces are projections of the SAME single load; unknown contacts omitted; mesh is not a CG/mass/inertia authority")}})}});
 }
 class Worker {
+    const char* protocol;
+    bool wantsRecording;
+    std::optional<WorkbenchRequest> recordingRequest;
+    std::vector<AuditEvent> recordingEvents;
+    std::string recordingBytes, recordingHash, ackRecordingHash;
     std::string id;
     std::map<std::string, ConfigFile> configs;
     WorkbenchSession session{128};
@@ -324,7 +378,24 @@ class Worker {
     J acceptedConfiguration = null();
     void native(WorkbenchCommand command) {
         const auto f = session.snapshot();
+        if (wantsRecording && f->model != WorkbenchModel::Dynamic && command != WorkbenchCommand::Advance &&
+            command != WorkbenchCommand::Cancel && command != WorkbenchCommand::Reset && recordingEvents.size() >= 60002)
+            fail("ResourceExceeded", "existing Qt audit event capacity exhausted");
         session.command(++nativeSequence, command, f->generation, f->acceptedStep);
+        if (wantsRecording && session.snapshot()->model != WorkbenchModel::Dynamic) {
+            const char* name = nullptr;
+            switch (command) {
+            case WorkbenchCommand::Start: case WorkbenchCommand::Resume: name = "Start"; break;
+            case WorkbenchCommand::Pause: name = "Pause"; break;
+            case WorkbenchCommand::SingleStep: name = "Step"; break;
+            case WorkbenchCommand::Reset: recordingEvents.clear(); name = "Reset"; break;
+            case WorkbenchCommand::Advance: case WorkbenchCommand::Cancel: break;
+            }
+            if (name) {
+                const auto actual = session.snapshot();
+                recordingEvents.push_back({actual->sides.front().motion.timeS, actual->acceptedStep, name});
+            }
+        }
     }
     J envelope(std::uint64_t seq, const char* kind) const {
         const auto f = session.snapshot();
@@ -418,10 +489,75 @@ class Worker {
         out.object["samplesJson"] = J::string(payload);
         return out;
     }
+    J recordingPage(const J& input, std::uint64_t seq) {
+        if (!wantsRecording || !pendingBatch || !recordingRequest)
+            fail("InvalidTransition", "recording requires an opt-in unacknowledged typed prefix");
+        if (input.at("batchSequence").uint64() != pendingBatch || input.at("payloadSha256").str() != pendingHash)
+            fail("IdentityMismatch", "recording scope does not match original P/B");
+        const auto offset = input.at("offset").uint64(), limit = input.at("limit").uint64();
+        if (limit != 65536) fail("ResourceExceeded", "v2 recording pages require exactly 65536 bytes");
+        if (recordingBytes.empty()) {
+            recordingBytes = j::compact(recording::supplement(*recordingRequest, session.journal(pendingFirst, 128), id, pendingBatch, pendingHash, recordingEvents));
+            if (recordingBytes.size() > replayLimit) fail("ResourceExceeded", "recording supplement exceeds existing 16 MiB retention bound");
+            recordingHash = sha256(recordingBytes);
+            while (!cache.empty() && cacheBytes + recordingBytes.size() > replayLimit) {
+                cacheBytes -= cache.front().request.size() + cache.front().response.size();
+                cache.pop_front();
+            }
+        }
+        if (offset >= recordingBytes.size() || offset % 65536 != 0) fail("ResourceExceeded", "recording page offset must address a nonempty aligned page");
+        const auto end = std::min<std::uint64_t>(recordingBytes.size(), offset + limit);
+        constexpr char digits[] = "0123456789abcdef";
+        std::string hex;
+        hex.reserve(2 * (end - offset));
+        for (auto i = offset; i < end; ++i) {
+            const auto c = static_cast<unsigned char>(recordingBytes[i]);
+            hex += digits[c >> 4]; hex += digits[c & 15];
+        }
+        auto out = envelope(seq, "recording");
+        out.object["format"] = J::string("qt-csv-supplement-2");
+        out.object["batchSequence"] = J::integer(pendingBatch);
+        out.object["payloadSha256"] = J::string(pendingHash);
+        out.object["supplementSha256"] = J::string(recordingHash);
+        out.object["offset"] = J::integer(offset);
+        out.object["nextOffset"] = end == recordingBytes.size() ? null() : J::integer(end);
+        out.object["totalBytes"] = J::integer(recordingBytes.size());
+        out.object["dataHex"] = J::string(std::move(hex));
+        return out;
+    }
+
+    J manifestPage(const J& input, std::uint64_t seq) {
+        if (!wantsRecording || !recordingRequest || pendingBatch || !lastAck ||
+            ackGeneration != session.snapshot()->generation || ackStep != session.snapshot()->acceptedStep)
+            fail("AckRequired", "manifest requires the same fully ACKed native boundary");
+        const auto bytes = recording::finalize(*recordingRequest, *session.snapshot(), id, lastAck, ackHash, input, recordingEvents);
+        if (bytes.size() > replayLimit) fail("ResourceExceeded", "manifest exceeds existing retention bound");
+        const auto offset = input.at("offset").uint64(), limit = input.at("limit").uint64();
+        if (limit != 65536 || offset >= bytes.size() || offset % 65536 != 0) fail("ResourceExceeded", "invalid manifest page");
+        const auto end = std::min<std::uint64_t>(bytes.size(), offset + limit);
+        constexpr char digits[] = "0123456789abcdef";
+        std::string hex;
+        for (auto i = offset; i < end; ++i) {
+            const auto c = static_cast<unsigned char>(bytes[i]);
+            hex += digits[c >> 4]; hex += digits[c & 15];
+        }
+        auto out = envelope(seq, "manifest");
+        out.object["format"] = J::string("qt-csv-manifest-1");
+        out.object["sideId"] = input.at("sideId");
+        out.object["csvSha256"] = input.at("csvSha256");
+        out.object["csvBytes"] = input.at("csvBytes");
+        out.object["offset"] = J::integer(offset);
+        out.object["nextOffset"] = end == bytes.size() ? null() : J::integer(end);
+        out.object["totalBytes"] = J::integer(bytes.size());
+        out.object["manifestSha256"] = J::string(sha256(bytes));
+        out.object["dataHex"] = J::string(std::move(hex));
+        return out;
+    }
+
     J dispatch(const J& input, std::uint64_t seq) {
         const auto op = input.at("op").str();
         j::keys(input, {"protocol", "sessionId", "seq", "op", "expectedGeneration", "expectedAcceptedStep"},
-                {"units", "model", "parameters", "configId", "paired", "maxSamples", "batchSequence", "payloadSha256", "durable"});
+                {"units", "model", "parameters", "configId", "paired", "maxSamples", "batchSequence", "payloadSha256", "durable", "offset", "limit", "recordingSha256", "sideId", "csvFile", "csvBytes", "csvSha256"});
         // Operation-specific closed envelopes, before any native mutation.
         for (const auto& [key, value] : input.object) {
             (void)value;
@@ -432,25 +568,42 @@ class Worker {
                 if (op != "advance")
                     fail("UnknownField", "advance-only field on another operation");
             } else if (key == "batchSequence" || key == "payloadSha256" || key == "durable") {
-                if (op != "ack")
+                if (op != "ack" && !(wantsRecording && op == "recording" && key != "durable"))
                     fail("UnknownField", "ACK-only field on another operation");
+            } else if (key == "offset" || key == "limit") {
+                if (!wantsRecording || (op != "recording" && op != "manifest")) fail("UnknownField", "recording page field on another operation");
+            } else if (key == "recordingSha256") {
+                if (!wantsRecording || op != "ack") fail("UnknownField", "recording ACK field on another operation");
+            } else if (key == "sideId" || key == "csvFile" || key == "csvBytes" || key == "csvSha256") {
+                if (!wantsRecording || op != "manifest") fail("UnknownField", "manifest-only field on another operation");
             }
         }
         boundary(input);
+        if (op == "recording") return recordingPage(input, seq);
+        if (op == "manifest") return manifestPage(input, seq);
+        if (wantsRecording && pendingBatch && op != "ack") fail("AckRequired", "record and ACK original prefix before another operation");
         if (op == "ack") {
             const auto b = input.at("batchSequence").uint64();
             const auto hash = input.at("payloadSha256").str();
+            const auto suppliedRecording = wantsRecording ? input.at("recordingSha256").str() : "";
+            if (wantsRecording && suppliedRecording != (pendingBatch ? recordingHash : ackRecordingHash))
+                fail("AckMismatch", "recording supplement hash differs");
+            if (wantsRecording && pendingBatch && recordingBytes.empty()) fail("AckRequired", "recording supplement has not been captured");
             if (!input.at("durable").bit())
                 fail("RecordingFailed", "ACK requires caller-confirmed durable transaction");
             if (b == lastAck && b != 0 && hash == ackHash &&
                 session.snapshot()->generation == ackGeneration && session.snapshot()->acceptedStep == ackStep) {
                 auto out = envelope(seq, "ack");
                 out.object["acknowledgedBatch"] = J::integer(b);
+                if (wantsRecording) out.object["recordingSha256"] = J::string(ackRecordingHash);
                 return out;
             }
             if (!pendingBatch || b != pendingBatch || hash != pendingHash)
                 fail("AckMismatch", "ACK does not match pending batch sequence and exact payload hash");
             session.releaseJournalPrefix(session.snapshot()->generation, pendingLast);
+            ackRecordingHash = recordingHash;
+            recordingBytes.clear();
+            recordingHash.clear();
             lastAck = b;
             ackHash = hash;
             ackGeneration = session.snapshot()->generation;
@@ -458,6 +611,7 @@ class Worker {
             pendingBatch = 0;
             auto out = envelope(seq, "ack");
             out.object["acknowledgedBatch"] = J::integer(b);
+                if (wantsRecording) out.object["recordingSha256"] = J::string(ackRecordingHash);
             return out;
         }
         if (op == "pause") {
@@ -479,6 +633,7 @@ class Worker {
             // Serialize the same typed request consumed below, including native
             // defaults and per-side pair expansion; never reflect browser JSON.
             auto frozen = configuration(r);
+            if (wantsRecording) recordingRequest = r;
             session.prepare(++nativeSequence, std::move(r));
             if (session.snapshot()->dynamicIdentity) {
                 const auto found = configs.find(input.at("configId").str());
@@ -496,6 +651,10 @@ class Worker {
             frozen.object["modelVersion"] = J::string(snapshot->modelVersion);
             frozen.object["integrator"] = J::string(snapshot->integrator);
             acceptedConfiguration = std::move(frozen);
+            if (wantsRecording) {
+                recordingEvents.clear();
+                if (session.snapshot()->model != WorkbenchModel::Dynamic) recordingEvents.push_back({0, 0, "Reset"});
+            }
             pendingFirst = 0;
             auto out = batch(seq, started);
             out.object["configuration"] = acceptedConfiguration;
@@ -547,14 +706,19 @@ class Worker {
 
   public:
     bool closed = false;
-    Worker(std::string sessionId, std::map<std::string, ConfigFile> allowed)
-        : id(std::move(sessionId)), configs(std::move(allowed)) {}
+    Worker(std::string sessionId, std::map<std::string, ConfigFile> allowed, bool recordingV2)
+        : protocol(recordingV2 ? "workbench-worker-v2" : legacyProtocol), wantsRecording(recordingV2), id(std::move(sessionId)), configs(std::move(allowed)) {}
     J hello() const {
         auto out = envelope(0, "hello");
         out.object["maxPendingSamples"] = J::integer(128);
         out.object["maxInputBytes"] = J::integer(inputLimit);
         out.object["maxOutputBytes"] = J::integer(outputLimit);
         out.object["maxBatchWallMs"] = J::integer(20);
+        if (wantsRecording) {
+            out.object["recordingFormat"] = J::string("qt-csv-supplement-2");
+            out.object["recordingPageBytes"] = J::integer(65536);
+            out.object["frameLimitBytes"] = J::integer(1048576);
+        }
         return out;
     }
     std::string receive(const std::string& line) {
@@ -574,12 +738,12 @@ class Worker {
         if (seq <= sequence)
             fail("StaleSequence", "sequence is stale/outside bounded replay cache");
         auto response = j::compact(dispatch(input, seq));
-        if (response.size() > outputLimit)
+        if (response.size() > (wantsRecording ? 1048574 : outputLimit))
             fail("ResourceExceeded", "output line exceeds bound");
         sequence = seq;
         cacheBytes += canonical.size() + response.size();
         cache.push_back({seq, canonical, response});
-        while (cache.size() > 128 || cacheBytes > replayLimit) {
+        while (cache.size() > 128 || cacheBytes + recordingBytes.size() > replayLimit) {
             cacheBytes -= cache.front().request.size() + cache.front().response.size();
             cache.pop_front();
         }
@@ -629,13 +793,14 @@ int main(int argc, char** argv) {
         if (argc < 3 || std::string_view(argv[1]) != "--session-id" || !identifier(argv[2]))
             fail("InvalidLaunch", "launch requires --session-id ID [--config ID PATH SHA256]");
         std::map<std::string, ConfigFile> configs;
-        for (int i = 3; i < argc; i += 4) {
+        const bool recordingV2 = argc > 3 && std::string_view(argv[3]) == "--recording-v2";
+        for (int i = recordingV2 ? 4 : 3; i < argc; i += 4) {
             if (argc - i < 4 || std::string_view(argv[i]) != "--config" || !identifier(argv[i + 1]) ||
                 !digest(argv[i + 3]) || configs.size() == 16 ||
                 !configs.emplace(argv[i + 1], ConfigFile{trustedConfigPath(argv[i + 2]), argv[i + 3]}).second)
                 fail("InvalidLaunch", "invalid/duplicate/excess trusted config registration");
         }
-        worker = std::make_unique<Worker>(argv[2], std::move(configs));
+        worker = std::make_unique<Worker>(argv[2], std::move(configs), recordingV2);
         emit(j::compact(worker->hello()));
         while (!worker->closed)
             emit(worker->receive(readLine()));
@@ -647,7 +812,7 @@ int main(int argc, char** argv) {
                                                       : "InvalidInput";
         // A bounded single diagnostic, never input payload or an arbitrary path.
         std::cerr << "workbench_worker session=" << (worker ? argv[2] : "unbound") << " code=" << errorCode << '\n';
-        const auto out = worker ? worker->error(errorCode, e.what()) : object({{"protocol", J::string(protocol)}, {"kind", J::string("error")}, {"code", J::string(errorCode)}, {"durable", J::flag(false)}, {"status", J::string("failed")}});
+        const auto out = worker ? worker->error(errorCode, e.what()) : object({{"protocol", J::string(legacyProtocol)}, {"kind", J::string("error")}, {"code", J::string(errorCode)}, {"durable", J::flag(false)}, {"status", J::string("failed")}});
         std::cout << j::compact(out) << '\n'
                   << std::flush;
         return 2;

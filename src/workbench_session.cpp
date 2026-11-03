@@ -48,6 +48,27 @@ Backend backend(const RunRequest& r) {
         return ExtendedExperiment(r.extended);
     return Experiment(r.config);
 }
+// Native projection of accepted coordinates. No rendering or force application.
+void spatial(WorkbenchSideSnapshot& out) {
+    const auto& s = out.motion;
+    const bool planar = out.extended && s.roadGrade == 0;
+    const double yaw = planar ? out.extended->headingRad : 0;
+    const double pitch = s.roadAngleRad;
+    const double cy = std::cos(yaw / 2), sy = std::sin(yaw / 2);
+    const double cp = std::cos(pitch / 2), sp = std::sin(pitch / 2);
+    auto& p = out.spatial;
+    p.positionM = {planar ? out.extended->worldXPositionM : s.worldXPositionM,
+                   planar ? out.extended->lateralPositionM : 0, s.worldZPositionM};
+    p.quaternionWxyz = {cy * cp, sy * sp, -cy * sp, sy * cp};
+    const std::array<double, 3> tangent{std::cos(pitch) * std::cos(yaw),
+                                        std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
+    const auto longitudinal = [&](const char* name, double value) {
+        p.forces.push_back({name, p.positionM, {value * tangent[0], value * tangent[1], value * tangent[2]}});
+    };
+    p.forces.push_back({"gravityWorldZForceN", p.positionM, {0, 0, s.gravityForceN}});
+    longitudinal("gravityAlongRoadForceN", s.gravityAlongRoadForceN);
+    longitudinal("aeroLongitudinalForceN", s.aeroForceN);
+}
 void explain(WorkbenchSideSnapshot& out) {
     const auto& s = out.motion;
     const char* longitudinalFrame = out.extended && s.roadGrade == 0 ? "body +X (longitudinal reduction)" : "road tangent +t";
@@ -72,6 +93,7 @@ void explain(WorkbenchSideSnapshot& out) {
     scalar("kineticEnergyJ", s.kineticEnergyJ, "J", "translational kinetic energy");
     scalar("potentialEnergyJ", s.potentialEnergyJ, "J", "gravity potential change from initial CG height");
     scalar("shaftSpeedRadS", s.shaftSpeedRadS, "rad/s", "actual kinematic shaft speed; not teaching RPM or idle floor");
+    scalar("shaftSpeedRpm", s.shaftSpeedRadS * 60 / (2 * std::acos(-1.)), "rpm", "unit conversion of accepted native shaft speed; not idle floor");
     unavailable("aeroForceZ", "N", "vertical aerodynamic force is not consumed by this model");
     unavailable("aeroMomentX", "N*m", "roll aerodynamic moment is not consumed by this model");
     unavailable("aeroMomentY", "N*m", "pitch aerodynamic moment is not consumed by this model");
@@ -166,11 +188,14 @@ void sample(const std::vector<Backend>& solvers, WorkbenchSnapshot& f) {
             } else {
                 side.motion = s.motion;
                 side.extended = s;
+                if (f.model == WorkbenchModel::Dynamic)
+                    side.acceptedRecording = s;
                 side.powertrain = f.model == WorkbenchModel::Dynamic ? Powertrain::Combustion : solver.config().base.powertrain;
                 side.mappedAeroSelected = f.model != WorkbenchModel::Dynamic && solver.config().mappedAero.has_value();
             }
         },
                    solvers[i]);
+        spatial(side);
         explain(side);
         f.sides.push_back(std::move(side));
     }
@@ -321,6 +346,10 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,
                     solver.pause();
                     break;
                 case WorkbenchCommand::SingleStep:
+                    if (f->model == WorkbenchModel::Dynamic)
+                        solver.start();
+                    solver.step();
+                    break;
                 case WorkbenchCommand::Advance:
                     solver.step();
                     break;
@@ -335,6 +364,16 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,
             },
                        candidate);
         sample(candidates, *f);
+        if (command == WorkbenchCommand::SingleStep && f->model == WorkbenchModel::Dynamic) {
+            // Both capture and control pause remain inside the cloned public
+            // transaction. A rejected step publishes neither this result nor
+            // a fuel/heat/journal change, matching the existing failure path.
+            const auto accepted = f->sides.front().extended;
+            for (auto& candidate : candidates)
+                std::visit([](auto& solver) { solver.pause(); }, candidate);
+            sample(candidates, *f);
+            f->sides.front().acceptedRecording = accepted;
+        }
         if (command == WorkbenchCommand::Cancel)
             f->status = WorkbenchStatus::Cancelled;
         if (advances)

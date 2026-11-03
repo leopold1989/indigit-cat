@@ -7,9 +7,12 @@ import json
 import os
 from uuid import uuid4
 import zipfile
-from typing import Final
+from typing import Final, TYPE_CHECKING
 
-from .contracts import ContractError, Document, Json, Kind, Record, digest, encoded, parse, strict_json
+if TYPE_CHECKING:
+    from .recording_v2.ledger import Ledger
+
+from .contracts import ContractError, Document, Json, Kind, Record, SCHEMA, _shape, digest, encoded, parse, strict_json
 from .store import Store
 
 PACKAGE: Final = 'workbench-package-1'
@@ -58,6 +61,11 @@ def samples(payload: bytes, batch: Record, request: Record) -> None:
             value = strict_json(encoded(item))
         except (ValueError, RecursionError) as exc:
             raise ContractError('RecordingFailed', '/payload', 'Native sample cannot contain nonfinite numbers') from exc
+        for index, side in enumerate(value.get('sides', [])):
+            if isinstance(side, dict) and 'spatial' in side:
+                _shape(side['spatial'], SCHEMA['$defs']['NativeSpatial'], f'/payload/sides/{index}/spatial')
+            if isinstance(side, dict) and 'display' in side:
+                _shape(side['display'], SCHEMA['$defs']['NativeDisplayReadings'], f'/payload/sides/{index}/display')
         identity = request['identity']
         if (type(value.get('acceptedStep')) is not int or value['acceptedStep'] != step
                 or type(value.get('generation')) is not int or value['generation'] != batch['generation']
@@ -77,6 +85,10 @@ class Records:
     def __init__(self, store: Store, run_id: str, generation: int):
         self.store = store
         self.scope = (run_id, generation)
+
+    def verify_native_export(self, ledger: Ledger) -> None:
+        """Check both original stores without normalizing their bytes."""
+        ledger.verify_public(self.store, self.scope)
 
     def persist(self, batch_raw: bytes, payload: bytes) -> Document:
         """Commit bytes first, then return the cached ACK; never advance physics."""
