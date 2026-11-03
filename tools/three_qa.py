@@ -31,6 +31,7 @@ import unittest
 from typing import Final, TypedDict
 import uuid
 import zlib
+from tools.mcp_lab.json_types import JsonObject
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 PYTHON: Final = Path('C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe')
@@ -55,6 +56,7 @@ WORKER_HAPPY_TESTS: Final = (
     'test_idempotency_when_commands_and_acks_are_retried',
     'test_protocol_lifecycle_when_real_peer_persists_each_batch',
     'test_configuration_readback_when_native_road_and_defaults_are_consumed',
+    'test_native_spatial_and_numeric_ports_when_samples_are_committed',
     'test_configuration_identity_when_trusted_windows_paths_are_long_or_unicode',
 )
 WORKER_FAILURE_TESTS: Final = (
@@ -220,6 +222,81 @@ def require_native_sources(root: Path, expected: dict[str, str]) -> None:
     if not expected or native_inventory(root) != expected:
         raise QaError('native build source inventory differs from current primary candidate')
 
+
+
+def require_task15_native_sources(root: Path, recipe: JsonObject) -> None:
+    """Keep the exact qualified producer proof separate from current repository drift."""
+    origin = root / '.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z'
+    proof = recipe['qualifiedProducer']
+    pins = (
+        ('packet', 'native-build-unit.packet.json', '693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f'),
+        ('configureReceipt', 'new-grant-attempt-001/configure.receipt.json', '1d616641cf7401611b4247fc666c31c1e4d17c4e203ed6f8a2d16ac9cdbb894f'),
+        ('buildReceipt', 'new-grant-attempt-001/build.receipt.json', '26dfa0ba828b99c0530862f457f3f8c12cd57a424903255b5b56711848078fea'),
+        ('binaryManifest', 'new-grant-attempt-001/binary-bindings.json', '4f294ded81b3000cdf84243a46c1f91c57bd712c73fef6a1f2de4a41a64a97cf'),
+    )
+    for key, name, expected in pins:
+        binding = proof[key]
+        if Path(binding['path']).resolve() != (origin / name).resolve() or binding['sha256'] != expected:
+            raise QaError('Task15 historical producer proof substituted: ' + key)
+    require_bindings(proof)
+    packet = json.loads(Path(proof['packet']['path']).read_bytes())
+    records = packet['nativeSourceBindings']
+    producer = {row['path']: row['sha256'] for row in records}
+    if len(records) != 171 or len(producer) != 171 or recipe['sources'] != producer:
+        raise QaError('Task15 requires the exact saved171 producer list; no subset or historical207 claim')
+    snapshot = json.loads(Path(proof['sourceRecordSnapshot']['path']).read_bytes())
+    if (snapshot['originalPacket'] != proof['packet'] or snapshot['originalRecords'] != records
+            or snapshot['historicalRecordsModified'] is not False):
+        raise QaError('Task15 historical producer snapshot differs from the saved packet')
+    for row in records:
+        current = identity(root / row['path'])
+        if (current['sha256'], current['bytes']) != (row['sha256'], row['bytes']):
+            raise QaError('Task15 qualified native/header source changed: ' + row['path'])
+    receipts = {}
+    for key, label in (('configureReceipt', 'configure'), ('buildReceipt', 'build')):
+        receipt = json.loads(Path(proof[key]['path']).read_bytes())
+        command = next(command for command in packet['commands'] if command['label'] == label)
+        if (receipt['packetSha256'] != proof['packet']['sha256'] or receipt['argv'] != command['argv']
+                or receipt['exitCode'] != 0 or receipt['cleanupConfirmed'] is not True):
+            raise QaError('Task15 historical configure/build scope differs: ' + label)
+        receipts[label] = receipt
+    argv = receipts['build']['argv']
+    targets = argv[argv.index('--target') + 1:]
+    manifest = json.loads(Path(proof['binaryManifest']['path']).read_bytes())
+    binaries = {Path(item['path']).stem: item for item in manifest}
+    if (len(manifest) != 5 or len(binaries) != 5 or len(targets) != 5 or set(targets) != set(binaries)
+            or recipe['binaries'] != binaries):
+        raise QaError('Task15 requires exactly the historical five-target argv and binary manifest')
+    for binding in binaries.values():
+        require_file(binding)
+    build_root = Path(recipe['buildRoot']).resolve()
+    if Path(argv[argv.index('--build') + 1]).resolve() != build_root:
+        raise QaError('Task15 current metadata does not belong to the qualified build root')
+    inventory_binding = recipe['currentNativeInventory']
+    require_file(inventory_binding)
+    inventory = json.loads(Path(inventory_binding['path']).read_bytes())
+    if (len(inventory) != 207 or not producer.keys() <= inventory.keys()
+            or len(inventory.keys() - producer.keys()) != 36):
+        raise QaError('Task15 current207 inventory must independently cover the full repository')
+    require_native_sources(root, inventory)
+    metadata = recipe['currentMetadata']
+    scope = json.loads(Path(proof['buildScope']['path']).read_bytes())
+    historical, observed = scope['historicalEvidence'], scope['currentOnlyMetadata']
+    if (historical['configureArgv'] != receipts['configure']['argv'] or historical['buildArgv'] != argv
+            or historical['exactRequestedTargets'] != targets
+            or observed['globalCurrentInventory'] != inventory_binding
+            or metadata['historicalCompileCommandsShaClaim'] is not False
+            or observed['compileCommands']['historicallyCapturedHashAvailable'] is not False):
+        raise QaError('Task15 producer/current metadata scope was conflated')
+    for key, name, digest_key in (('compileCommands', 'compile_commands.json', 'compileCommandsSha256'),
+                                  ('cmakeCache', 'CMakeCache.txt', 'cmakeCacheSha256')):
+        binding, captured = metadata[key], observed[key]
+        if (Path(binding['path']).resolve() != build_root / name or captured['live'] != binding
+                or binding['sha256'] != recipe[digest_key]
+                or (captured['snapshot']['sha256'], captured['snapshot']['bytes']) != (binding['sha256'], binding['bytes'])):
+            raise QaError('Task15 current-only metadata binding differs: ' + key)
+        require_file(binding)
+        require_file(captured['snapshot'])
 
 
 TASK14_RELEASE_RECEIPT_SHA256: Final = '1737f29bd079005c5957c913b71432fae9155877a24d13dc85533660e7487bca'
@@ -520,7 +597,9 @@ def require_studio(native) -> None:
 
 class OwnedJob:
     """Windows x64 Job Object; assign suspended root before any child can spawn."""
-    def __init__(self) -> None:
+    def __init__(self, memory_bytes: int | None = None) -> None:
+        if memory_bytes is not None and memory_bytes != 2147483648:
+            raise QaError('Current shipping Job memory must retain the original2GiB bound')
         from ctypes import wintypes
         if ctypes.sizeof(ctypes.c_void_p) != 8:
             raise QaError('owned process adapter requires the pinned Windows x64 host')
@@ -540,10 +619,21 @@ class OwnedJob:
         # JOBOBJECT_EXTENDED_LIMIT_INFORMATION is 144 bytes on this fixed x64
         # reference host; BasicLimitInformation.LimitFlags is at offset16.
         limits = ctypes.create_string_buffer(144)
-        ctypes.c_uint32.from_buffer(limits, 16).value = 0x2000  # KILL_ON_JOB_CLOSE
+        ctypes.c_uint32.from_buffer(limits, 16).value = 0x2000 | (0x200 if memory_bytes is not None else 0)
+        if memory_bytes is not None:
+            ctypes.c_uint64.from_buffer(limits, 120).value = memory_bytes
         if not self.api.SetInformationJobObject(self.handle, 9, limits, len(limits)):
             self.api.CloseHandle(self.handle)
             raise ctypes.WinError(ctypes.get_last_error())
+
+        if memory_bytes is not None:
+            observed = ctypes.create_string_buffer(144)
+            if not self.api.QueryInformationJobObject(self.handle, 9, observed, len(observed), None):
+                self.api.CloseHandle(self.handle)
+                raise ctypes.WinError(ctypes.get_last_error())
+            if ctypes.c_uint64.from_buffer(observed, 120).value != memory_bytes:
+                self.api.CloseHandle(self.handle)
+                raise QaError('Owned Job memory readback differs')
 
     def __enter__(self):
         return self
@@ -590,6 +680,73 @@ class OwnedJob:
         self.api.CloseHandle(self.handle)
 
 
+def validate_source_gate(context: JsonObject, gate: JsonObject) -> dict[str, str]:
+    """Approve only the exact three adapter hashes reviewed for this candidate."""
+    names = {'tools/three_qa.py', 'tools/three_qa_native_ui.py', 'workbench/tests/native-ui-integration.browser.test.mjs'}
+    accepted = gate.get('acceptedSources')
+    if gate.get('verdict') != 'SOURCE_APPROVE' or not isinstance(accepted, dict) or accepted.keys() != names:
+        raise QaError('Current source gate verdict/exact adapter hash set required')
+    current = context['candidate']['sources']
+    for name in names:
+        if not isinstance(accepted[name], str) or re.fullmatch('[a-f0-9]{64}', accepted[name]) is None or accepted[name] != current.get(name):
+            raise QaError('Source gate candidate mismatch: ' + name)
+    return accepted
+
+
+def current_shipping(root: Path, context: JsonObject) -> JsonObject:
+    """Parse the registered current Task15 branch before allocating any child process."""
+    match context.get('task14_15'):
+        case dict() as section:
+            match section.get('shipping'):
+                case dict() as settings:
+                    pass
+                case _:
+                    raise QaError('Current shipping settings required')
+        case _:
+            raise QaError('Task15 context section required')
+    if (settings.get('mode') != 'current-shipping' or section.get('reuseReferenceRelease') is not False
+            or settings.get('phase') != 'current-candidate-task15-acceptance-20261103T091437Z'
+            or settings.get('sourceApproval') != 'SOURCE_APPROVE'
+            or settings.get('applicationMax') != 7 or settings.get('admissionMax') != 9
+            or settings.get('solverWallS') != 540 or settings.get('outerCaseS') != 600
+            or settings.get('jobMemoryBytes') != 2147483648 or settings.get('cadenceObservations') != 611
+            or settings.get('cadenceIntervalMs') != 250 or settings.get('corpusApplications') != 6):
+        raise QaError('Unregistered shipping mode/source gate or application/admission budget')
+    if (context.get('firstClock') != '2026-11-03T09:14:37.158Z'
+            or context.get('deadline') != '2026-11-03T13:14:37.158Z'):
+        raise QaError('Current phase clock required; no old grant/clock reuse')
+    for name in ('registry', 'assets', 'sourceGate', 'observer'):
+        require_file(settings[name])
+    accepted = validate_source_gate(context, json.loads(Path(settings['sourceGate']['path']).read_bytes()))
+    for name, expected_hash in accepted.items():
+        if identity(root / name)['sha256'] != expected_hash:
+            raise QaError('Source gate actual candidate changed: ' + name)
+    registry = json.loads(Path(settings['registry']['path']).read_bytes())
+    expected = root / '.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe'
+    worker_sha = '98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a'
+    if Path(registry['binary']).resolve() != expected.resolve() or registry['binarySha256'] != worker_sha:
+        raise QaError('Corrected current worker registry required')
+    if not registry.get('entries'):
+        raise QaError('Registered shipping entries missing')
+    caps = {'solverConcurrency': 1, 'queueLimit': 128, 'maxCasesPerBatch': 1,
+            'batchWallS': 1800, 'solverWallS': 900, 'jobMemoryBytes': 2147483648,
+            'packageBytes': 2147483648, 'cancelGraceS': 5}
+    for entry in registry['entries']:
+        run = entry['run']
+        if run['profile'] != 'interactive-1' or run['identity']['binarySha256'] != worker_sha:
+            raise QaError('Original interactive profile/current binary required')
+        for key, maximum in caps.items():
+            if not isinstance(run.get('resources'), dict) or key not in run['resources']:
+                raise QaError('Registered resource declaration missing: ' + key)
+            value = run['resources'][key]
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise QaError('Original shipping resource cap exceeded: ' + key)
+        if (run['resources']['solverWallS'] != 540 or run['resources']['jobMemoryBytes'] != 2147483648
+                or not 0 < run['timing']['durationS']['value'] <= 600):
+            raise QaError('Fresh540s entry, original2GiB and duration<=600s required; existing30s fixture is not reused')
+    return settings
+
+
 class Runner:
     """Mutable accumulator for one uniquely owned run and its raw observations."""
     def __init__(self, context: Path, task: int, case: str) -> None:
@@ -621,6 +778,11 @@ class Runner:
         require_file(executable)
         number = len(self.report['commands']) + 1
         stem = self.directory / f'command-{number:02}'
+        if self.report['task'] == 15:
+            launcher = self.context['tools']['rtk']
+            if not Path(launcher['path']).is_absolute() or Path(launcher['path']).suffix.lower() != '.exe':
+                raise QaError('Task15 requires a registered RTK executable, not a wrapper/PATH lookup')
+            require_file(launcher)
         invocation = [self.context['tools']['rtk']['path'], *argv]
         record = {'argv': argv, 'invocation': invocation, 'cwd': str(self.root), 'executable': executable,
                   'startedUtc': datetime.now(timezone.utc).isoformat(), 'environmentOverrides':
@@ -637,7 +799,7 @@ class Runner:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
             with stem.with_suffix('.stdout').open('xb') as out, stem.with_suffix('.stderr').open('xb') as err:
-                with OwnedJob() as job:
+                with OwnedJob(2147483648 if self.report['task'] == 15 else None) as job:
                     with subprocess.Popen(invocation, cwd=self.root, env=self.environment, stdout=out, stderr=err,
                                           creationflags=subprocess.CREATE_NO_WINDOW | 0x4) as child:
                         record['pid'] = child.pid
@@ -676,12 +838,17 @@ class Runner:
         self.check('actual fixed interpreter', str(Path(sys.executable).resolve()), str(PYTHON.resolve()))
         require_bindings(c)
         recipe = json.loads(Path(c['native']['receipt']['path']).read_text(encoding='utf-8'))
+        if self.report['task'] == 15:
+            current_shipping(self.root, c)
         if self.report['task'] in (14, 15) and c.get('task14_15', {}).get('reuseReferenceRelease') is True:
             require_task14_release(self.root, c['native']['receipt'])
             self.report['nativeBuildOrigin'] = 'authorized reference Release; not a current ROOT native build'
         else:
-            self.check(phase + 'native origin is primary', recipe['sourceRoot'], str(self.root))
-            require_native_sources(self.root, recipe['sources'])
+            self.check(phase + 'native origin is primary', Path(recipe['sourceRoot']).resolve(), self.root)
+            if self.report['task'] == 15:
+                require_task15_native_sources(self.root, recipe)
+            else:
+                require_native_sources(self.root, recipe['sources'])
         require_bindings(recipe)
         self.check('fixed Python path', Path(c['tools']['python']['path']).resolve() == PYTHON.resolve())
         self.check('fixed Node path', Path(c['tools']['node']['path']).resolve() == NODE.resolve())
@@ -708,8 +875,11 @@ class Runner:
             self.report['nativeBuildOrigin'] = 'authorized reference Release; not a current ROOT native build'
             self.report.setdefault('binaries', []).append(recipe['binaries'][name])
             return worker
-        self.check('native origin is primary', recipe['sourceRoot'], str(self.root))
-        require_native_sources(self.root, recipe['sources'])
+        self.check('native origin is primary', Path(recipe['sourceRoot']).resolve(), self.root)
+        if self.report['task'] == 15:
+            require_task15_native_sources(self.root, recipe)
+        else:
+            require_native_sources(self.root, recipe['sources'])
         require_file(recipe['compiler'])
         binary = recipe['binaries'][name]
         build_root = ('.omo/build/task-9-qa' if name in ('vehicle_workbench_worker', 'vehicle_cli')
@@ -720,9 +890,24 @@ class Runner:
             build_root = '.omo/build/task-11'
         if self.report['task'] == 13:
             build_root = '.omo/build/task-13-qa'
-        if self.report['task'] in (14, 15):
-            build_root = str(owned_path(self.root / '.omo/build/resume-20261101T051725Z',
-                Path(self.context['task14_15']['nativeBuildRoot'])))
+        if self.report['task'] == 15:
+            current_shipping(self.root, self.context)
+            registered = owned_path(self.root / '.omo/build', Path(self.context['task14_15']['nativeBuildRoot']))
+            expected = (self.root / '.omo/build/native-signed-zero-20261103').resolve()
+            if (registered != expected or recipe.get('buildType') != 'Debug'
+                    or Path(recipe.get('buildRoot', '')).resolve() != expected
+                    or recipe['binaries']['vehicle_workbench_worker']['sha256'] != '98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a'):
+                raise QaError('Task15 requires the exact corrected current Debug build; not old Release')
+            build_root = str(registered)
+        elif self.report['task'] == 14:
+            requested = Path(self.context['task14_15']['nativeBuildRoot']).resolve()
+            producer = self.root / '.omo/build/task-9-qa/core-20261102T065702Z/task15'
+            owner = producer if requested.is_relative_to(producer.resolve()) else self.root / '.omo/build/core-20261102T065702Z/task14'
+            registered = owned_path(owner, requested)
+            if (recipe.get('buildType') != 'Release'
+                    or Path(recipe.get('buildRoot', '')).resolve() != registered):
+                raise QaError('Task14 requires the exact registered current ROOT Release build')
+            build_root = str(registered)
         if self.report['task'] == 19:
             build_root = str(owned_path(self.root / '.omo/build', Path(self.context['task19']['nativeBuildRoot'])))
         owned_path(self.root / build_root, Path(binary['path']))

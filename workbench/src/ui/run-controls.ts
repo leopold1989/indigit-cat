@@ -1,5 +1,5 @@
 import {assertCommandOutcome, confirmsReset, NativeError, sameIdentity} from '../native-client.ts';
-import type {Lifecycle, NativeClient, NativeCommand, NativeRun} from '../native-client.ts';
+import type {Lifecycle, NativeClient, NativeCommand, NativeRun, NativeTiming} from '../native-client.ts';
 import {element} from './telemetry.ts';
 
 export const RESET_UNAVAILABLE = '重置仅限持有原生会话的就绪 / 暂停状态；匹配持久 ACK 后切换代，历史完整保留。';
@@ -35,9 +35,10 @@ export class NativeRunControls {
   private readonly root: HTMLElement;
   private readonly client:Pick<NativeClient,'command'|'read'>;
   private readonly onRun:(run:NativeRun)=>void;
+  private readonly timing:NativeTiming|undefined;
   constructor(host:HTMLElement, client:Pick<NativeClient,'command'|'read'>,
-    onRun:(run:NativeRun)=>void=()=>{}) {
-    this.client=client;this.onRun=onRun;
+    onRun:(run:NativeRun)=>void=()=>{},timing?:NativeTiming) {
+    this.client=client;this.onRun=onRun;this.timing=timing;
     this.root=element('section');this.root.setAttribute('aria-label','原生运行控制');
     const actions=element('div','','actions');
     for(const action of ACTIONS){const button=element('button',action.label);button.type='button';button.dataset.command=action.command;
@@ -84,16 +85,23 @@ export class NativeRunControls {
     const availability=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
     if(!availability.enabled){this.diagnostic=availability.reason;this.paint();return false;}
     const previous=this.run;if(!previous)return false;
+    const started=this.timing?.now()??0;
+    let timingScope=this.timing?.scope('command-readback',action,previous.job.runId,previous.job.status?.generation);
+    let outcome:'ok'|'error'='error';
     const epoch=this.epoch;const request=++this.request;this.pending=action;this.diagnostic='';this.paint();
     try {
       const receipt=await this.client.command(previous.job,action);
+      timingScope=this.timing?.scope('command-readback',receipt.intent.idempotencyKey,previous.job.runId,
+        receipt.intent.expectedGeneration,receipt.intent.commandSequence);
       const next=await this.client.read(previous.job.runId,previous,receipt);
       if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
       assertCommandOutcome(previous.job,receipt,next.job);
-      this.accept(next,previous);this.pending=null;this.uncertain=false;this.paint();return true;
+      this.accept(next,previous);this.pending=null;this.uncertain=false;this.paint();outcome='ok';return true;
     }catch(error){
       if(this.disposed||epoch!==this.epoch||request!==this.request)return false;
       this.pending=null;this.fail(error);throw error;
+    }finally{
+      if(timingScope)this.timing?.record('control.execute-until-aria-idle',started,timingScope,0,0,outcome);
     }
   }
   private fail(error:unknown):void {
@@ -101,6 +109,7 @@ export class NativeRunControls {
     this.diagnostic=error instanceof Error?error.name+': '+error.message:String(error);this.paint();
   }
   private paint():void {
+    const started=this.timing?.now()??0;
     for(const [action,button]of this.buttons){const state=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
       button.disabled=!state.enabled;button.title=state.reason;}
     this.refreshButton.disabled=this.run===null||this.pending!==null;
@@ -109,6 +118,8 @@ export class NativeRunControls {
     this.root.setAttribute('aria-busy',String(this.pending!==null));
     this.reason.textContent=(this.diagnostic?this.diagnostic+' · ':'')+RESET_UNAVAILABLE;
     this.root.dispatchEvent(new CustomEvent('native-control-state',{bubbles:true}));
+    if(this.timing)this.timing.record(this.pending?'control.paint.busy':'control.paint.idle',started,
+      this.timing.scope('command-readback',this.pending??'paint',this.run?.job.runId,this.run?.job.status?.generation,this.run?.job.status?.lastCommandSequence));
   }
   dispose():void {this.disposed=true;++this.epoch;++this.request;this.root.remove();}
 }

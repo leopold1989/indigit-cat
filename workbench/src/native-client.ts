@@ -19,10 +19,15 @@ export type Quantity = {
   readonly frame: string; readonly point: string | null; readonly pointUnavailableReason: string;
   readonly meaning: string; readonly unavailableReason: string;
 };
+export type NativePoint = readonly [number,number,number];
+export type NativeSpatial = {readonly positionM:NativePoint; readonly quaternionWxyz:readonly [number,number,number,number];
+  readonly forces:readonly {readonly name:string;readonly pointM:NativePoint;readonly vectorN:NativePoint}[]};
 export type NativeSide = {
   readonly id: 'A' | 'B'; readonly powertrain: string;
   readonly motion: Readonly<Record<string, number>>;
   readonly extended: JsonObject | null; readonly quantities: readonly Quantity[];
+  readonly spatial?: NativeSpatial;
+  readonly display?: {readonly speedKmh:number;readonly shaftSpeedRpm:number};
 };
 export type NativeSample = {
   readonly generation: number; readonly acceptedStep: number; readonly status: string;
@@ -196,6 +201,21 @@ function quantity(value: unknown): Quantity {
     point: v.point === null ? null : text(v.point), pointUnavailableReason: text(v.pointUnavailableReason),
     meaning: text(v.meaning), unavailableReason: text(v.unavailableReason)};
 }
+function nativePoint(value:unknown):NativePoint {
+  const values=list(value);if(values.length!==3)throw new NativeError('InvalidType','Native point requires three SI coordinates');
+  return [number(values[0]),number(values[1]),number(values[2])];
+}
+function spatial(value:unknown):NativeSpatial {
+  const v=object(value),q=list(v.quaternionWxyz);
+  if(q.length!==4)throw new NativeError('InvalidType','Native pose requires WXYZ');
+  const quaternionWxyz:readonly [number,number,number,number]=[number(q[0]),number(q[1]),number(q[2]),number(q[3])];
+  if(Math.abs(Math.hypot(...quaternionWxyz)-1)>1e-12)throw new NativeError('InvalidType','Native pose quaternion is not unit');
+  const rawForces=list(v.forces);
+  if(rawForces.length>256)throw new NativeError('ResourceExceeded','Native spatial force list exceeds contract bound');
+  const forces=rawForces.map(raw=>{const force=object(raw);return {name:text(force.name),pointM:nativePoint(force.pointM),vectorN:nativePoint(force.vectorN)};});
+  if(new Set(forces.map(f=>f.name)).size!==forces.length)throw new NativeError('InvalidType','Repeated native force reference');
+  return {positionM:nativePoint(v.positionM),quaternionWxyz,forces};
+}
 function sample(value: unknown): NativeSample {
   const v = object(value);
   if (v.units !== 'SI' || v.durable !== false || v.scientificStatus !== 'unvalidated') throw new NativeError('InvalidType', 'Native sample authority differs');
@@ -204,7 +224,9 @@ function sample(value: unknown): NativeSample {
     if (s.id !== 'A' && s.id !== 'B') throw new NativeError('InvalidType', 'Unknown native side');
     for (const [key, val] of Object.entries(object(s.motion))) motion[key] = number(val);
     for (const key of ['timeS', 'positionM', 'speedMps', 'accelerationMps2', 'aeroForceN', 'roadGrade']) number(motion[key]);
-    return {id: s.id, powertrain: text(s.powertrain), motion, extended: s.extended === null ? null : object(s.extended), quantities: list(s.quantities).map(quantity)};
+    return {id: s.id, powertrain: text(s.powertrain), motion, extended: s.extended === null ? null : object(s.extended), quantities: list(s.quantities).map(quantity),
+      ...(s.spatial===undefined?{}:{spatial:spatial(s.spatial)}),
+      ...(s.display===undefined?{}:{display:{speedKmh:number(object(s.display).speedKmh),shaftSpeedRpm:number(object(s.display).shaftSpeedRpm)}})};
   });
   if (sides.length < 1 || sides.length > 2 || sides[0]?.id !== 'A' || (sides.length === 2 && sides[1]?.id !== 'B')) throw new NativeError('InvalidType', 'Native sides must be A then optional B');
   return {generation: integer(v.generation), acceptedStep: integer(v.acceptedStep), status: text(v.status),
@@ -216,22 +238,137 @@ export async function digest(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', copy))).map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
+export const EXPORT_API='workbench-export-v1';
+export const EXPORT_LIMITS={fileBytes:64*1024*1024,bundleBytes:192*1024*1024,pageBytes:65536,pages:4096}as const;
+export type ExportContext={readonly runId:string;readonly generation:number;readonly expectedAcceptedStep:number;readonly expectedCommandSequence:number;readonly expectedJournalSha256:string;readonly identity:Identity;readonly sideIds:readonly ('A'|'B')[];readonly eligible:boolean;readonly reason:string|null};
+export type ExportIntent={readonly apiVersion:typeof EXPORT_API;readonly kind:'nativeExport';readonly runId:string;readonly generation:number;readonly sideId:'A'|'B';readonly expectedAcceptedStep:number;readonly expectedCommandSequence:number;readonly expectedJournalSha256:string;readonly idempotencyKey:string};
+export type ExportDescriptor={readonly artifactId:string;readonly sha256:string;readonly bytes:number;readonly mediaType:'text/csv'|'application/json'};
+export type ExportReceipt={readonly runId:string;readonly generation:number;readonly sideId:'A'|'B';readonly exportId:string;readonly acceptedStep:number;readonly commandSequence:number;readonly journalSha256:string;readonly boundarySha256:string;readonly completeness:'complete'|'partial';readonly artifacts:readonly ExportDescriptor[]};
+export type ExportFile={readonly descriptor:ExportDescriptor;readonly bytes:Uint8Array};
+function exportDocument(value:unknown,kind:string):JsonObject {
+  const v=object(value);if(v.apiVersion!==EXPORT_API||v.kind!==kind)throw new NativeError('UnknownSchema','Native export extension differs');
+  return v;
+}
+function exportScience(v:JsonObject):void {if(v.scientificStatus!=='unvalidated')throw new NativeError('InvalidType','Export scientific status differs');}
+export function parseExportContext(value:unknown):ExportContext {
+  const v=exportDocument(value,'nativeExportContext');exportScience(v);
+  const sideIds=list(v.sideIds).map((side):'A'|'B'=>{if(side!=='A'&&side!=='B')throw new NativeError('InvalidType','Unknown export side');return side;});
+  if(!sideIds.length||sideIds.length>2||new Set(sideIds).size!==sideIds.length||typeof v.eligible!=='boolean'||(v.reason!==null&&(typeof v.reason!=='string'||v.reason.length>2048)))throw new NativeError('InvalidType','Invalid export eligibility');
+  return {runId:opaque(v.runId),generation:integer(v.generation),expectedAcceptedStep:integer(v.expectedAcceptedStep),expectedCommandSequence:integer(v.expectedCommandSequence),expectedJournalSha256:sha(v.expectedJournalSha256),identity:identity(v.identity),sideIds,eligible:v.eligible,reason:v.reason};
+}
+export function exportIntent(context:ExportContext,sideId:'A'|'B',key:string):ExportIntent {
+  if(!context.eligible||!context.sideIds.includes(sideId))throw new NativeError('InvalidTransition',context.reason??'Export side not eligible');
+  if(!/^[A-Za-z0-9_.-]{1,128}$/.test(key))throw new NativeError('InvalidType','Invalid export idempotency key');
+  return {apiVersion:EXPORT_API,kind:'nativeExport',runId:context.runId,generation:context.generation,sideId,expectedAcceptedStep:context.expectedAcceptedStep,expectedCommandSequence:context.expectedCommandSequence,expectedJournalSha256:context.expectedJournalSha256,idempotencyKey:key};
+}
+export function parseExportReceipt(value:unknown):ExportReceipt {
+  const v=exportDocument(value,'nativeExportReceipt');exportScience(v);
+  const exportId=text(v.exportId);if(!/^[a-f0-9]{32}$/.test(exportId)||(v.sideId!=='A'&&v.sideId!=='B')||(v.completeness!=='complete'&&v.completeness!=='partial'))throw new NativeError('InvalidType','Invalid native export receipt');
+  const artifacts=list(v.artifacts).map((raw):ExportDescriptor=>{const a=object(raw),bytes=integer(a.bytes);if(bytes<1||bytes>EXPORT_LIMITS.fileBytes)throw new NativeError('ResourceExceeded','Browser export limit64MiB per file exceeded');if(a.mediaType!=='text/csv'&&a.mediaType!=='application/json')throw new NativeError('InvalidType','Export media type differs');return {artifactId:opaque(a.artifactId),sha256:sha(a.sha256),bytes,mediaType:a.mediaType};});
+  const expected=[['csv','text/csv'],['manifest','application/json'],['receipt','application/json']]as const;
+  if(artifacts.length!==3||artifacts.reduce((n,a)=>n+a.bytes,0)>EXPORT_LIMITS.bundleBytes||expected.some(([suffix,type])=>!artifacts.some(a=>a.artifactId==='export_'+exportId+'_'+suffix&&a.mediaType===type)))throw new NativeError('HashMismatch','Expected exact CSV, native manifest and provenance descriptors');
+  return {runId:opaque(v.runId),generation:integer(v.generation),sideId:v.sideId,exportId,acceptedStep:integer(v.acceptedStep),commandSequence:integer(v.commandSequence),journalSha256:sha(v.journalSha256),boundarySha256:sha(v.boundarySha256),completeness:v.completeness,artifacts};
+}
+export function assertExportReceipt(receipt:ExportReceipt,intent:ExportIntent):void {
+  if(receipt.runId!==intent.runId||receipt.generation!==intent.generation||receipt.sideId!==intent.sideId||receipt.acceptedStep!==intent.expectedAcceptedStep||receipt.commandSequence!==intent.expectedCommandSequence||receipt.journalSha256!==intent.expectedJournalSha256)throw new NativeError('HashMismatch','Native export receipt CAS identity differs');
+}
+
+export type NativeTimingOwner = 'product-refresh' | 'product-command' | 'command-readback' | 'test-observer';
+export type NativeTimingScope = {readonly owner:NativeTimingOwner; readonly requestId:string; readonly parentRequestId:string;
+  readonly correlationId:string; readonly runId:string; readonly generation:number; readonly commandSequence:number};
+type NativeTimingRecord = NativeTimingScope & {readonly stage:string; readonly startedMs:number; readonly durationMs:number;
+  readonly bytes:number; readonly pages:number; readonly outcome:'ok'|'error'};
+
+/** Optional Task15 diagnostic only: fixed metadata buffer, no payloads or live I/O. */
+export class NativeTiming {
+  private readonly records:NativeTimingRecord[]=[];
+  private dropped=0;
+  private sequence=0;
+  private readonly clock:()=>number;
+  private readonly clockId:string;
+  constructor(clock:()=>number=()=>performance.now()){this.clock=clock;this.clockId=crypto.randomUUID();}
+  now():number{return this.clock();}
+  scope(owner:NativeTimingOwner,correlationId:string,runId='',generation=0,commandSequence=0,parentRequestId=''):NativeTimingScope {
+    return {owner,requestId:this.clockId+':b'+(++this.sequence),parentRequestId:parentRequestId.slice(0,80),correlationId:correlationId.slice(0,512),
+      runId:runId.slice(0,128),generation,commandSequence};
+  }
+  record(stage:string,startedMs:number,scope:NativeTimingScope,bytes=0,pages=0,outcome:'ok'|'error'='ok'):void {
+    if(this.records.length===8192){++this.dropped;return;}
+    this.records.push({...scope,stage:stage.slice(0,80),startedMs,durationMs:this.now()-startedMs,bytes,pages,outcome});
+  }
+  snapshot():{clock:string;clockId:string;limit:number;dropped:number;records:NativeTimingRecord[]} {
+    return {clock:'performance.now (this realm only)',clockId:this.clockId,limit:8192,dropped:this.dropped,records:this.records.map(r=>({...r}))};
+  }
+}
+declare global {
+  var nativeQaTimingEnabled:boolean|undefined;
+  var nativeQaTiming:NativeTiming|undefined;
+}
+
 /** One bounded HTTP boundary. No retries or native restart on an uncertain result. */
 export class NativeClient {
   private token = '';
   private readonly base: string;
   private readonly transport: typeof fetch;
-  constructor(base = '', transport: typeof fetch = fetch) { this.base = base; this.transport = transport; }
-  private async request(route: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
+  private readonly timing:NativeTiming|undefined;
+  private readonly timingOwner:NativeTimingOwner;
+  constructor(base = '', transport: typeof fetch = fetch, timing?:NativeTiming, timingOwner:NativeTimingOwner='product-refresh') {
+    this.base = base; this.transport = transport;this.timing=timing;this.timingOwner=timingOwner;
+  }
+  private async measured<T>(stage:string,scope:NativeTimingScope|undefined,work:()=>Promise<T>,bytes=0,pages=0):Promise<T> {
+    const timing=this.timing;if(!timing||!scope)return work();
+    const started=timing.now();let outcome:'ok'|'error'='error';
+    try{const result=await work();outcome='ok';return result;}
+    finally{timing.record(stage,started,scope,bytes,pages,outcome);}
+  }
+  private async request(route: string, body?: unknown, signal?: AbortSignal, parent?:NativeTimingScope): Promise<unknown> {
     const transport = this.transport;
-    const response = await transport(this.base + route, {method: body === undefined ? 'GET' : 'POST',
-      headers: {'Content-Type': 'application/json', ...(this.token ? {Authorization: 'Bearer ' + this.token} : {})},
-      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), cache: 'no-store'});
-    const value: unknown = await response.json();
+    const scope=this.timing?.scope(parent?.owner??this.timingOwner,parent?.correlationId??route,parent?.runId,
+      parent?.generation,parent?.commandSequence,parent?.requestId);
+    const response = await this.measured('request.fetch',scope,()=>transport(this.base + route, {method: body === undefined ? 'GET' : 'POST',
+      headers: {'Content-Type': 'application/json', ...(this.token ? {Authorization: 'Bearer ' + this.token} : {}),
+        ...(scope?{'X-Task15-Request-Id':scope.requestId,'X-Task15-Owner':scope.owner,'X-Task15-Correlation-Id':scope.correlationId}:{})},
+      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), cache: 'no-store'}));
+    const value: unknown = await this.measured('response.parse',scope,()=>response.json());
     if (!response.ok) { const e = object(object(value).error); throw new NativeError(text(e.code), text(e.reason)); }
     return value;
   }
   async schema(): Promise<JsonObject> { return object(await this.request('/api/v1/schema')); }
+  async discoverExport(signal?:AbortSignal):Promise<void> {
+    const schema=object(await this.request('/api/v1/schema',undefined,signal)),extension=object(schema['x-nativeExport']);
+    if(extension.version!==EXPORT_API||extension.route!=='/api/v1/runs/{runId}/exports'||extension.scientificStatus!=='unvalidated')throw new NativeError('UnknownSchema','Native export schema extension unavailable');
+  }
+  async exportContext(runId:string,signal?:AbortSignal):Promise<ExportContext> {
+    const context=parseExportContext(await this.request('/api/v1/runs/'+opaque(runId)+'/exports',undefined,signal));
+    if(context.runId!==runId)throw new NativeError('HashMismatch','Export context run differs');return context;
+  }
+  async createExport(intent:ExportIntent,signal?:AbortSignal):Promise<ExportReceipt> {
+    const receipt=parseExportReceipt(await this.request('/api/v1/runs/'+opaque(intent.runId)+'/exports',intent,signal));assertExportReceipt(receipt,intent);return receipt;
+  }
+  async readExport(runId:string,exportId:string,signal?:AbortSignal):Promise<ExportReceipt> {
+    if(!/^[a-f0-9]{32}$/.test(exportId))throw new NativeError('InvalidType','Invalid export identifier');
+    const receipt=parseExportReceipt(await this.request('/api/v1/runs/'+opaque(runId)+'/exports/'+exportId,undefined,signal));
+    if(receipt.runId!==runId||receipt.exportId!==exportId)throw new NativeError('HashMismatch','Immutable export identity differs');return receipt;
+  }
+  async exportBytes(receipt:ExportReceipt,descriptor:ExportDescriptor,signal?:AbortSignal):Promise<Uint8Array> {
+    if(!receipt.artifacts.some(a=>a.artifactId===descriptor.artifactId&&a.sha256===descriptor.sha256&&a.bytes===descriptor.bytes&&a.mediaType===descriptor.mediaType))throw new NativeError('HashMismatch','Export descriptor not in receipt');
+    if(descriptor.bytes<1||descriptor.bytes>EXPORT_LIMITS.fileBytes)throw new NativeError('ResourceExceeded','Browser export file exceeds64MiB');
+    const output=new Uint8Array(descriptor.bytes);let offset=0;
+    for(let page=0;page<EXPORT_LIMITS.pages;page++){
+      signal?.throwIfAborted();
+      const limit=Math.min(EXPORT_LIMITS.pageBytes,descriptor.bytes-offset);
+      const v=exportDocument(await this.request('/api/v1/runs/'+opaque(receipt.runId)+'/artifacts/'+opaque(descriptor.artifactId)+'?offset='+offset+'&limit='+limit,undefined,signal),'nativeExportPage');
+      signal?.throwIfAborted();
+      if(v.runId!==receipt.runId||v.generation!==receipt.generation||v.exportId!==receipt.exportId||v.artifactId!==descriptor.artifactId||v.sha256!==descriptor.sha256||v.mediaType!==descriptor.mediaType||v.offset!==offset||v.totalBytes!==descriptor.bytes)throw new NativeError('HashMismatch','Export page identity/offset/total differs');
+      const data=text(v.data);if(data.length>87384||!data.length||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data))throw new NativeError('InvalidType','Malformed bounded Base64 export page');
+      const decoded=atob(data);if(btoa(decoded)!==data)throw new NativeError('InvalidType','Noncanonical Base64 export page');
+      if(decoded.length<1||decoded.length>limit||offset+decoded.length>output.length)throw new NativeError('RecordingFailed','Export page byte length/progress differs');
+      output.set(Uint8Array.from(decoded,c=>c.charCodeAt(0)),offset);offset+=decoded.length;
+      if(v.nextOffset===null){if(offset!==descriptor.bytes)throw new NativeError('RecordingFailed','Native export truncated');if(await digest(output)!==descriptor.sha256)throw new NativeError('HashMismatch','Native export exact bytes hash differs');return output;}
+      if(integer(v.nextOffset)!==offset||offset>=descriptor.bytes)throw new NativeError('InvalidType','Native export pagination does not progress');
+    }
+    throw new NativeError('ResourceExceeded','Native export page count exceeded');
+  }
   async configure(draft: unknown, signal: AbortSignal): Promise<unknown> { return this.request('/api/v1/configurations', draft, signal); }
   async configuration(configId: string, signal: AbortSignal): Promise<unknown> { return this.request('/api/v1/configurations/' + opaque(configId), undefined, signal); }
   async connect(): Promise<readonly Identity[]> {
@@ -257,7 +394,8 @@ export class NativeClient {
       // Public schema requires these sentinels; they assert no native generation or ACK.
       const intent = {runId: job.runId, command: 'cancel', idempotencyKey: crypto.randomUUID(),
         commandSequence: 1, expectedGeneration: 0, expectedAcceptedStep: 0} as const;
-      const next = parseJob(await this.request('/api/v1/runs/' + opaque(job.runId) + '/command', {apiVersion: API, kind: 'command', ...intent}));
+      const next = parseJob(await this.request('/api/v1/runs/' + opaque(job.runId) + '/command', {apiVersion: API, kind: 'command', ...intent},undefined,
+        this.timing?.scope('product-command',intent.idempotencyKey,job.runId,0,1)));
       const receipt: CommandReceipt = {kind: 'queuedCancel', intent, job: next};
       assertCommandOutcome(job, receipt, next);
       return receipt;
@@ -267,20 +405,27 @@ export class NativeClient {
     const intent: CommandIntent = {runId: job.runId,
       idempotencyKey: crypto.randomUUID(), command, commandSequence: s.lastCommandSequence + 1,
       expectedGeneration: s.generation, expectedAcceptedStep: s.acceptedStep};
-    const next = parseJob(await this.request('/api/v1/runs/' + opaque(job.runId) + '/command', {apiVersion: API, kind: 'command', ...intent}));
+    const next = parseJob(await this.request('/api/v1/runs/' + opaque(job.runId) + '/command', {apiVersion: API, kind: 'command', ...intent},undefined,
+      this.timing?.scope('product-command',intent.idempotencyKey,job.runId,s.generation,intent.commandSequence)));
     const receipt: CommandReceipt = {kind: 'native', intent, job: next};
     assertCommandOutcome(job, receipt, next);
     return receipt;
   }
   async read(runId: string, previous: NativeRun | null = null, confirmation?: CommandReceipt): Promise<NativeRun> {
     const route = '/api/v1/runs/' + opaque(runId);
+    const scope=this.timing?.scope(this.timingOwner==='test-observer'?'test-observer':confirmation?'command-readback':this.timingOwner,
+      confirmation?.intent.idempotencyKey??route,runId,previous?.job.status?.generation,confirmation?.intent.commandSequence);
+    return this.measured('read.total',scope,async()=>{
     let response: unknown;
-    try { response = await this.request(route); }
+    try { response = await this.request(route,undefined,undefined,scope); }
     catch (value) {
       if (value instanceof NativeError && value.code === 'MissingValue') throw new MissingRunError(runId, value.message);
       throw value;
     }
     const job = parseJob(response), s = job.status, old = previous?.job.status;
+    // The request scope describes the retained/intent boundary; hydration observes the new generation.
+    const hydrationScope=scope&&s?{...scope,generation:s.generation,commandSequence:s.lastCommandSequence}:scope;
+    if(hydrationScope)this.timing?.record('read.observed-boundary',this.timing.now(),hydrationScope);
     if (job.runId !== runId) throw new NativeError('HashMismatch', 'Run response scope differs');
     if (previous && previous.job.runId !== runId) throw new NativeError('HashMismatch', 'Previous run scope differs');
     if (confirmation) {
@@ -298,7 +443,7 @@ export class NativeClient {
     for (const ref of job.artifacts.filter(r => r.artifactId !== 'package')) {
       const cached = previous?.artifacts.find(a => a.artifactId === ref.artifactId);
       if (cached && cached.sha256 !== ref.sha256) throw new NativeError('HashMismatch', 'Committed artifact changed');
-      const artifact = cached ?? await this.artifact(runId, ref);
+      const artifact = cached ?? await this.artifact(runId, ref,hydrationScope);
       artifacts.push(artifact);
       const generation = artifact.samples[0]?.generation;
       if (generation === undefined || !s || generation > s.generation) throw new NativeError('StaleGeneration', 'Artifact generation is outside the observed run');
@@ -316,22 +461,26 @@ export class NativeClient {
     if (s && samples.length !== s.committedStep + 1) throw new NativeError('RecordingFailed', 'Committed native prefix is incomplete');
     return {job, samples, artifacts, history: Array.from(partitions, ([generation, partition]) => ({generation, ...partition})),
       ...(reset && confirmation ? {resetConfirmation: confirmation} : {})};
+    });
   }
-  private async artifact(runId: string, ref: ArtifactRef): Promise<NativeArtifact> {
+  private async artifact(runId: string, ref: ArtifactRef,scope?:NativeTimingScope): Promise<NativeArtifact> {
     const chunks: Uint8Array[] = []; let offset = 0, total: number | null = null;
     while (true) {
-      const v = object(await this.request(`/api/v1/runs/${runId}/artifacts/${ref.artifactId}?offset=${offset}&limit=65536`));
+      const v = object(await this.request(`/api/v1/runs/${runId}/artifacts/${ref.artifactId}?offset=${offset}&limit=65536`,undefined,undefined,scope));
       const size = integer(v.totalBytes);
       if (v.artifactId !== ref.artifactId || v.sha256 !== ref.sha256 || v.offset !== offset || size > 67108864 || (total !== null && total !== size)) throw new NativeError('HashMismatch', 'Artifact page identity/bound differs');
-      total = size; const bytes = Uint8Array.from(atob(text(v.data)), c => c.charCodeAt(0));
+      total = size;const decodeStarted=this.timing?.now()??0;
+      const bytes = Uint8Array.from(atob(text(v.data)), c => c.charCodeAt(0));
+      if(scope)this.timing?.record('artifact.decode',decodeStarted,scope,bytes.length,1);
       chunks.push(bytes); offset += bytes.length;
       if (offset > total || (v.nextOffset !== null && (v.nextOffset !== offset || bytes.length === 0))) throw new NativeError('InvalidType', 'Artifact pagination differs');
       if (v.nextOffset === null) { if (offset !== total) throw new NativeError('RecordingFailed', 'Artifact truncated'); break; }
     }
     const bytes = new Uint8Array(offset); let at = 0; for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
-    if (await digest(bytes) !== ref.sha256) throw new NativeError('HashMismatch', 'Native payload P differs from exact artifact bytes');
-    const value: unknown = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
-    const samples = list(value).map(sample);
+    if (await this.measured('artifact.hash',scope,()=>digest(bytes),bytes.length) !== ref.sha256) throw new NativeError('HashMismatch', 'Native payload P differs from exact artifact bytes');
+    const samples = await this.measured('artifact.parse',scope,async()=>{
+      const value: unknown = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));return list(value).map(sample);
+    },bytes.length);
     if (samples.length < 1 || samples.length > 128) throw new NativeError('ResourceExceeded', 'Native batch exceeds protocol bounds');
     return { ...ref, bytes, samples };
   }

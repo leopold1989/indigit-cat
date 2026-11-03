@@ -29,7 +29,7 @@
 .native-client #native-telemetry{margin-top:16px;min-width:0}
 .native-client #native-telemetry .metric-values{font-size:16px}
 .native-client #native-telemetry .metric-label{font-size:14px;color:var(--muted)}
-.native-client #native-telemetry .telemetry>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
+.native-client #native-telemetry .native-reading-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
 .native-client #native-telemetry .chart-card{margin-top:16px}
 .native-client #native-physics{min-width:0}.native-client #native-physics code{white-space:pre-wrap;overflow-wrap:anywhere}
 .native-client #native-point-status{display:block;margin-top:16px;color:var(--muted);overflow-wrap:anywhere}
@@ -71,3 +71,24 @@
 @media(min-width:901px){.native-client .workspace{grid-template-columns:var(--native-sidebar-width,340px) minmax(0,1fr)}}
 .native-client .workspace:has(> .sidebar[hidden]){grid-template-columns:minmax(0,1fr)}
 .illustrative-scene-label{position:absolute;top:3rem;left:1rem;right:1rem;padding:.5rem;background:var(--panel);color:var(--text);line-height:1.5;pointer-events:none}
+
+.native-client .presentation-histories{margin-top:16px;min-width:0}
+.native-client .history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;min-width:0}
+.native-client .history-side{min-width:0;overflow-wrap:anywhere}
+.native-client .history-side h4{font-size:16px;margin:0 0 12px}
+.native-client .history-side output{font-variant-numeric:tabular-nums}
+.native-client .history-side svg{display:block;width:100%;height:auto;max-width:100%;font-size:14px;overflow:visible}
+.native-client .history-controls{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:16px 0;padding:12px;border:1px solid var(--line);min-width:0}
+.native-client .history-controls label{display:flex;align-items:center;gap:8px;min-height:44px}
+.native-client #native-telemetry .history-controls select{width:auto;min-width:88px}
+.native-client .history-controls input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--cyan)}
+.native-client .history-empty{padding:16px 0;color:var(--muted)}
+.native-client .history-controls :focus-visible,.native-client #native-physics a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.native-client #native-physics a[data-history-target]{display:inline-flex;align-items:center;min-height:44px;white-space:normal}
+.native-client .native-export-panel{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-wrap:anywhere}
+.native-client .native-export-panel p,.native-client .native-export-panel output{display:block;margin:12px 0;color:var(--muted)}
+.native-client .native-export-panel label{display:flex;align-items:center;gap:8px;min-height:44px}
+.native-client .native-export-panel button{margin:8px 8px 8px 0}
+.native-client .native-export-panel select{min-width:88px;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px}
+.native-client .native-export-panel a{display:block;min-height:44px;padding:8px 0;overflow-wrap:anywhere}
+.native-client .native-export-panel :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}

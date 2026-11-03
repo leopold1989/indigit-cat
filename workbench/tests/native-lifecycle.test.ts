@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {API, NativeClient, NativeError, digest, parseJob} from '../src/native-client.ts';
+import {API, NativeClient, NativeError, NativeTiming, digest, parseJob} from '../src/native-client.ts';
 import type {Identity, NativeJob, NativeSample, NativeRun, ResetAck, CommandReceipt, NativeCommand} from '../src/native-client.ts';
 import {SessionStore} from '../src/session-store.ts';
 
@@ -20,7 +20,7 @@ class MemoryStorage {
   getItem(): string | null { return this.value; }
   setItem(_key: string, value: string): void { this.value = value; }
 }
-async function fixture(fault='') {
+async function fixture(fault='', timing?:NativeTiming) {
   const bytes = [new TextEncoder().encode(JSON.stringify([sample(1,0),sample(1,1)])),new TextEncoder().encode(JSON.stringify([sample(2,0)]))];
   const artifacts = await Promise.all(bytes.map(async (raw,index) => ({artifactId:'batch_'+index,sha256:await digest(raw),bytes:raw,
     samples:index===0?[sample(1,0),sample(1,1)]:[sample(2,0)]})));
@@ -47,8 +47,77 @@ async function fixture(fault='') {
     if (artifact) return Response.json({...artifact,totalBytes:artifact.bytes.length,offset:0,nextOffset:null,data:btoa(String.fromCharCode(...artifact.bytes))});
     return Response.json(wireJob(current));
   };
-  return {client:new NativeClient('',transport),previous,posts};
+  return {client:new NativeClient('',transport,timing),previous,posts};
 }
+
+test('timing keeps reset validation, original bytes and command correlation intact',async()=>{
+  const timing=new NativeTiming(),{client,previous,posts}=await fixture('',timing);
+  const receipt=await client.command(previous.job,'reset');
+  const next=await client.read(previous.job.runId,previous,receipt);
+  assert.equal(posts.length,1);assert.deepEqual(next.samples,[sample(2,0)]);
+  assert.deepEqual(next.artifacts[0]?.bytes,previous.artifacts[0]?.bytes);
+  const records=timing.snapshot().records;
+  assert.ok(records.some(r=>r.owner==='product-command'&&r.correlationId===receipt.intent.idempotencyKey));
+  assert.ok(records.some(r=>r.owner==='command-readback'&&r.stage==='artifact.hash'&&r.bytes>0));
+  assert.ok(records.filter(r=>r.stage==='artifact.hash').every(r=>r.generation===2));
+  assert.ok(records.some(r=>r.stage==='artifact.parse'&&r.outcome==='ok'));
+  assert.ok(records.every(r=>r.durationMs>=0&&Number.isFinite(r.durationMs)));
+  assert.equal(new Set(records.filter(r=>r.stage==='request.fetch').map(r=>r.requestId)).size,3);
+});
+test('timing records errors without changing rejection identity or retrying',async()=>{
+  const timing=new NativeTiming(),failure=new TypeError('controlled transport failure');let calls=0;
+  const client=new NativeClient('',async()=>{++calls;throw failure;},timing);
+  await assert.rejects(()=>client.read('run_test'),e=>e===failure);
+  assert.equal(calls,1);
+  assert.ok(timing.snapshot().records.some(r=>r.stage==='request.fetch'&&r.outcome==='error'));
+  for(const fault of ['old-key','pending']){
+    const f=await fixture(fault,timing);await assert.rejects(()=>f.client.command(f.previous.job,'reset'),NativeError);
+    assert.equal(f.posts.length,1);assert.equal(f.previous.job.status?.generation,1);
+  }
+});
+test('timing buffer has a fixed bound and reports loss using only its local clock',()=>{
+  let clock=10;const timing=new NativeTiming(()=>clock),scope=timing.scope('test-observer','bounded','run_test',2,4);
+  const started=timing.now();clock=14;
+  for(let i=0;i<8195;++i)timing.record('artifact.hash',started,scope,12);
+  const snapshot=timing.snapshot();assert.equal(snapshot.records.length,8192);assert.equal(snapshot.dropped,3);
+  assert.equal(snapshot.records[0]?.durationMs,4);assert.equal(snapshot.records[0]?.startedMs,10);
+  snapshot.records.pop();assert.equal(timing.snapshot().records.length,8192);
+  assert.notEqual(timing.scope('test-observer','after-reload').requestId,new NativeTiming().scope('test-observer','after-reload').requestId);
+});
+test('timing distinguishes independent observer reads without adding headers when disabled',async()=>{
+  for(const enabled of [false,true]){
+    const timing=enabled?new NativeTiming():undefined,headers:Headers[]=[];
+    const client=new NativeClient('',async(_input,init)=>{headers.push(new Headers(init?.headers));return Response.json(queued);},timing,'test-observer');
+    const read=await client.read(queued.runId);assert.deepEqual(read.samples,[]);
+    assert.equal(headers[0]?.has('X-Task15-Request-Id'),enabled);
+    if(timing)assert.ok(timing.snapshot().records.every(r=>r.owner==='test-observer'));
+  }
+});
+test('timing counts paged bytes while preserving hash and strict numeric rejection',async()=>{
+  for(const fault of ['none','hash','numeric-type'])for(const enabled of [false,true]){
+    const original=sample(1,0),side=original.sides[0];assert.ok(side);
+    const payload=[fault==='numeric-type'?{...original,sides:[{...side,motion:{...side.motion,speedMps:true}}]}:original];
+    const bytes=new TextEncoder().encode(JSON.stringify(payload)),ref={artifactId:'paged_0',sha256:await digest(bytes)};
+    const current={...job(1,0,0),artifacts:[ref]},timing=enabled?new NativeTiming():undefined;
+    let requests=0;
+    const client=new NativeClient('',async input=>{
+      ++requests;const route=String(input);
+      if(!route.includes('/artifacts/'))return Response.json(wireJob(current));
+      const offset=Number(new URL(route,'http://fixture.invalid').searchParams.get('offset'));
+      const end=offset===0?Math.floor(bytes.length/2):bytes.length,chunk=bytes.slice(offset,end);
+      if(fault==='hash'&&offset===0)chunk[0]=0;
+      return Response.json({...ref,offset,totalBytes:bytes.length,nextOffset:end===bytes.length?null:end,
+        data:btoa(String.fromCharCode(...chunk))});
+    },timing,'test-observer');
+    if(fault==='none')assert.deepEqual((await client.read(current.runId)).artifacts[0]?.bytes,bytes);
+    else await assert.rejects(()=>client.read(current.runId),{code:fault==='hash'?'HashMismatch':'NonFinite'});
+    assert.equal(requests,3,'one status GET and exactly two pages, with no retries');
+    if(timing){const pages=timing.snapshot().records.filter(r=>r.stage==='artifact.decode');
+      assert.equal(pages.reduce((sum,r)=>sum+r.bytes,0),bytes.length);assert.equal(pages.reduce((sum,r)=>sum+r.pages,0),2);
+      if(fault!=='none')assert.ok(timing.snapshot().records.some(r=>r.stage==='read.total'&&r.outcome==='error'));
+    }
+  }
+});
 
 test('an explicit confirmed reset retains old artifacts and persists both generation boundaries', async () => {
   // Given a committed generation and a real HTTP-boundary projection fixture.
@@ -210,3 +279,44 @@ test('singleStep rejects an acknowledged multi-step jump',async()=>{
   // Then the original boundary still denotes step two.
   assert.equal(previous.status?.acceptedStep,2);
 });
+
+async function readSpatialArtifact(spatial:unknown,display?:unknown):Promise<NativeRun> {
+  const original=sample(1,0),side=original.sides[0];assert.ok(side);
+  const payload=[{...original,sides:[{...side,...(spatial===undefined?{}:{spatial}),...(display===undefined?{}:{display})}]}];
+  const bytes=new TextEncoder().encode(JSON.stringify(payload));
+  const ref={artifactId:'spatial_0',sha256:await digest(bytes)};
+  const current={...job(1,0,0),artifacts:[ref]};
+  const client=new NativeClient('',async(input,init)=>{
+    assert.equal(init?.method,'GET');
+    return String(input).includes('/artifacts/')?Response.json({...ref,totalBytes:bytes.length,offset:0,nextOffset:null,data:btoa(String.fromCharCode(...bytes))}):Response.json(wireJob(current));
+  });
+  return client.read(current.runId);
+}
+test('old native artifacts stay readable without invented spatial authority',async()=>{
+  const run=await readSpatialArtifact(undefined);
+  assert.equal(run.samples[0]?.sides[0]?.spatial,undefined);assert.equal(run.samples[0]?.sides[0]?.display,undefined);
+});
+test('native spatial point, vector and WXYZ survive exact artifact parsing',async()=>{
+  const spatial={positionM:[19,-2,3],quaternionWxyz:[1,0,0,0],forces:[{name:'gravityWorldZForceN',pointM:[19,-2,3],vectorN:[0,0,-15]}]};
+  const run=await readSpatialArtifact(spatial);
+  assert.deepEqual(run.samples[0]?.sides[0]?.spatial,spatial);
+});
+for(const [name,spatial]of [
+  ['short point',{positionM:[1,2],quaternionWxyz:[1,0,0,0],forces:[]}],
+  ['nonunit WXYZ',{positionM:[1,2,3],quaternionWxyz:[2,0,0,0],forces:[]}],
+  ['nonfinite coordinate',{positionM:[1,Infinity,3],quaternionWxyz:[1,0,0,0],forces:[]}],
+  ['invalid force point',{positionM:[1,2,3],quaternionWxyz:[1,0,0,0],forces:[{name:'gravityWorldZForceN',pointM:[1,2],vectorN:[0,0,-15]}]}],
+  ['duplicate force',{positionM:[1,2,3],quaternionWxyz:[1,0,0,0],forces:[{name:'x',pointM:[1,2,3],vectorN:[1,2,3]},{name:'x',pointM:[1,2,3],vectorN:[1,2,3]}]}],
+] as const)test('malformed native spatial '+name+' rejects before history acceptance',async()=>{
+  await assert.rejects(()=>readSpatialArtifact(spatial),NativeError);
+});
+
+test('native display readings retain artifact values without rewriting canonical SI motion',async()=>{
+  const run=await readSpatialArtifact(undefined,{speedKmh:36,shaftSpeedRpm:1200});
+  assert.deepEqual(run.samples[0]?.sides[0]?.display,{speedKmh:36,shaftSpeedRpm:1200});
+  assert.equal(run.samples[0]?.sides[0]?.motion.speedMps,0);
+});
+for(const display of [{speedKmh:'36',shaftSpeedRpm:1200},{speedKmh:36},{speedKmh:36,shaftSpeedRpm:Infinity}])
+  test('malformed native display readings cannot become plausible zero measurements '+JSON.stringify(display),async()=>{
+    await assert.rejects(()=>readSpatialArtifact(undefined,display),NativeError);
+  });

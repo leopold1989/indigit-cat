@@ -49,7 +49,7 @@ export class NativeScenePanel {
     this.shell.id='native-scene-panel';this.shell.className='native-scene-panel';this.shell.open=true;
     const summary=document.createElement('summary');summary.textContent='原生显示 / 检查';
     this.status.id='native-display-status';this.status.setAttribute('role','status');this.status.textContent='原生显示 unavailable · 等待工程几何准入';
-    const boundary=document.createElement('p');boundary.textContent='仅显示操作，不写配置或科学边界。包装 / 碰撞 UNKNOWN；内部机构显示可能穿出外壳。力作用点尚未单独准入，不绘制物理力箭头。';
+    const boundary=document.createElement('p');boundary.textContent='仅显示操作，不写配置或科学边界。包装 / 碰撞 UNKNOWN；内部机构显示可能穿出外壳。只有已提交 native 数值参考点允许高亮；轮胎空间接触点未解析，不从网格推断。';
     const classic=this.action('配置参数','classic',()=>this.shell.dispatchEvent(new CustomEvent('native-show-configuration',{bubbles:true})));
     const reload=this.action('重新载入显示','reload',()=>{if(this.body)void this.loadDisplay(this.body);});
     const legend=document.createElement('legend');legend.textContent='A/B 共用几何、朝向与相机；显示车道 Y ±2.2 m，仅涂装不同';this.tools.append(legend);this.tools.disabled=true;
@@ -146,6 +146,7 @@ export class NativeScenePanel {
   private applyPower():void {const id=this.selectedSide(),sample=this.powers[id],[from,to]=this.anchors[id];this.power.disabled=!sample||!from||!to;
     this.powerStatus.textContent=!sample?'功率 unavailable：尚无已提交原生 W 值；不从速度或 TS 推算。':!from||!to?'功率 '+sample.watts+' W；先选两点定义示意端点。':'原生 '+sample.watts+' W · '+sample.sourceIdentity+'；箭头仅为示意，非物理作用点。';
     for(const side of sides)this.scene.inspection(side).setPowerFlow(side===id&&this.power.checked&&sample&&from&&to?[{from,to,watts:sample.watts,sourceIdentity:sample.sourceIdentity}]:[]);}
+  refreshNativeState():void {if(this.ready)this.readback();}
   private readback():void {this.metadata.textContent=JSON.stringify({packaging:'UNKNOWN',scientificStatus:'UNKNOWN',...this.scene.inspectionState()},null,2);}
   private async capture():Promise<void> {try{const capture=await this.scene.capturePng();if(this.disposed)return;for(const url of this.urls)URL.revokeObjectURL(url);this.urls.clear();this.exportLinks.replaceChildren();const save=(blob:Blob,name:string,label:string)=>{const url=URL.createObjectURL(blob);this.urls.add(url);const link=document.createElement('a');link.href=url;link.download=name;link.textContent=label;this.exportLinks.append(link);};save(capture.png,'native-inspection.png','下载 PNG');save(new Blob([JSON.stringify({packaging:'UNKNOWN',scientificStatus:'UNKNOWN',...capture.metadata},null,2)],{type:'application/json'}),'native-inspection.json','下载 JSON 元数据');this.status.textContent='同一帧 PNG 与 JSON 已准备，请分别下载；包装 / 碰撞 UNKNOWN。';}catch(error){this.status.textContent='导出失败 · '+(error instanceof Error?error.message:String(error));}}
   dispose():void {this.disposed=true;this.loading?.abort();this.lifetime.abort();for(const url of this.urls)URL.revokeObjectURL(url);this.urls.clear();this.shell.remove();}

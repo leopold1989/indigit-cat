@@ -5,16 +5,22 @@ import type {Envelope,Payload,Verdict} from './records.ts';
 import {VehicleScene} from './renderer.ts';
 import {NativeScenePanel} from './ui/native-scene-panel.ts';
 import type {ViewMode} from './renderer.ts';
-import {NativeClient, NativeError, MissingRunError, object, text} from './native-client.ts';
+import {NativeClient, NativeError, MissingRunError, NativeTiming, object, text} from './native-client.ts';
 import type {NativeRun} from './native-client.ts';
 import {SessionStore} from './session-store.ts';
 import {ConfigurationPanel, parseConfigurationAdmission, parseConfigurationFields} from './ui/config-panel.ts';
 import type {ConfigurationAvailability} from './ui/config-panel.ts';
 import {commandAvailability, NativeRunControls} from './ui/run-controls.ts';
-import {renderTelemetry} from './ui/telemetry.ts';
+import {renderTelemetry,reading,displayValue,TelemetryHistories} from './ui/telemetry.ts';
 import {parsePhysicsCatalog, QT_ROWS, renderPhysicsPanel} from './ui/physics-panel.ts';
 import type {PhysicsCatalog, NativePointSelection} from './ui/physics-panel.ts';
 import type {NativeForce} from './scene-tools.ts';
+import {NativeExportPanel} from './ui/native-export.ts';
+
+declare global {
+  var nativeQaDeferredObserverEnabled:boolean|undefined;
+  var nativeQaGetAcceptedView:(()=>NativeRun|null)|undefined;
+}
 
 function legacyMain(): void {
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -245,11 +251,13 @@ async function nativeMain(): Promise<void> {
   const geometryAbort=new AbortController();
   let canonicalReady=false;
   const displayHost=document.createElement('section');element('replay-bar').before(displayHost);
-  const displayPanel=new NativeScenePanel(displayHost,scene,element('scene')); 
-  const client = new NativeClient();
+  const displayPanel=new NativeScenePanel(displayHost,scene,element('scene'));
+  const timing=globalThis.nativeQaTimingEnabled?(globalThis.nativeQaTiming=new NativeTiming()):undefined;
+  const client = new NativeClient('',fetch,timing);
   let store: SessionStore | null = null, panel: ConfigurationPanel | null = null, view: NativeRun | null = null;
   let catalog: PhysicsCatalog | null = null, catalogError = '', connection = 'connecting', error = '';
   let busy = false, disposed = false, cursor = 0, selectedGeneration: number | null = null, epoch = 0;
+  if(globalThis.nativeQaDeferredObserverEnabled)globalThis.nativeQaGetAcceptedView=()=>disposed?null:view;
   let missingRunId: string | null = null, timer: ReturnType<typeof setTimeout> | undefined, painted = '', availability = '';
   const toolbar = button('run').parentElement;
   if (!toolbar) throw new NativeError('MissingValue', 'Native toolbar missing');
@@ -288,14 +296,23 @@ async function nativeMain(): Promise<void> {
   const method = document.querySelector('#data-panel > .method'); if (method) method.textContent = 'Python 保存精确 native P / B / ACK 与历代日志；浏览器只保存运行引用和已确认边界。原始 durable=false 与服务持久 ACK 分开。刷新、选择和断线均不提交命令。';
   const headings = element('pool-body').closest('table')?.querySelectorAll('thead th');
   ['运行 / 代','数据来源','提交边界','原生模型','配置摘要','操作'].forEach((value,index)=>{const th=headings?.[index];if(th)th.textContent=value;});
+  const histories = new TelemetryHistories();
+  const exportHost=document.createElement('section');exportHost.id='native-export';telemetryHost.after(exportHost);
+  const exportPanel=new NativeExportPanel(exportHost,client);
+  button('export-json').hidden=true;button('export-csv').hidden=true;
   const controls = new NativeRunControls(controlsHost,client,next=>{
-    store?.accept(next);
+    const started=timing?.now()??0;
+    try{
+    if(!store)throw new NativeError('MissingValue','SessionStore must accept before GUI history binding');
+    histories.accept(store,next);
     const old=view, follow=selectedGeneration===null&&cursor===Math.max(0,(old?.samples.length??0)-1);
     view=next;
     if (old?.job.runId!==next.job.runId || old?.job.status?.generation!==next.job.status?.generation) { selectedGeneration=null;cursor=0; }
     if (follow) cursor=Math.max(0,next.samples.length-1);
     connection='connected';error='';missingRunId=null; render();schedule();
-  });
+    }finally{if(timing)timing.record('render.accepted',started,timing.scope('product-refresh',next.job.runId,
+      next.job.runId,next.job.status?.generation,next.job.status?.lastCommandSequence));}
+  },timing);
   displayHost.addEventListener('native-display-ready',()=>{painted='';render();},{signal:geometryAbort.signal});
   function displayed(): NativeRun | null {
     if (!view || selectedGeneration===null || selectedGeneration===view.job.status?.generation) return view;
@@ -308,8 +325,11 @@ async function nativeMain(): Promise<void> {
     const key=JSON.stringify(value);if(panel&&key!==availability){availability=key;panel.setAvailability(value);}
   }
   function selectPoint(selection: NativePointSelection | null): void {
-    pointStatus.textContent=selection?'原生参考点 '+selection.point+' · '+selection.frame+' · 场景空间高亮尚未接入。':'选择原生力条目查看 frame、作用点与不可用原因。';
-    pointStatus.dataset.sceneHighlight='unavailable';
+    scene.setNativePoint(selection&&canonicalReady?{side:selection.side,worldPointM:selection.pointM,name:selection.quantity,sourceIdentity:selection.runId+'/g'+selection.generation+'/step'+selection.acceptedStep}:null);
+    pointStatus.textContent=selection?'原生参考点 '+selection.point+' · '+selection.frame+' · world '+JSON.stringify(selection.pointM)+' m；A/B 车道偏移仅显示。':'选择原生力条目查看 frame、作用点与不可用原因。';
+    pointStatus.dataset.sceneHighlight=selection&&canonicalReady?'native-world-point':'unavailable';
+    pointStatus.dataset.pointM=selection?JSON.stringify(selection.pointM):'null';
+    displayPanel.refreshNativeState();
   }
   async function loadGeometry(): Promise<void> {
     try{
@@ -326,8 +346,8 @@ async function nativeMain(): Promise<void> {
       scene.setBodyPose('B',{positionM:[0,-2.2,0],quaternionWxyz:[1,0,0,0]});
       scene.setInspectionView('perspective');
       document.body.dataset.nativeGeometry=text(trust.packageHash);
-      element('scene-mode').textContent='原生工程几何 · 静态检查';
-      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；静态姿态无运动推算，物理样本以仪表为准。未准入数值作用点 / 几何绑定时不绘制力箭头，静态姿态不是仿真测量。';
+      element('scene-mode').textContent='原生工程几何 · native 样本姿态 / 检查';
+      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；姿态仅取已接受 native 减缩模型的路径和朝向；不表示悬架/俯仰/侧倾解。力选择只高亮 native 数值参考点；不从网格推断 CG/接触点。';
       await displayPanel.loadDisplay({packageHash:text(trust.packageHash),scientificGeometryHash:text(trust.scientificGeometryHash),sourceInputSha256:text(trust.sourceInputSha256)});
       const assembly=await fetch(mechanism.url,{cache:'no-store',signal:AbortSignal.any([geometryAbort.signal,AbortSignal.timeout(15000)])});
       if(!assembly.ok)throw new NativeError('MissingValue','机构元数据 HTTP '+assembly.status);
@@ -340,9 +360,36 @@ async function nativeMain(): Promise<void> {
       element('scene-note').textContent=message(value)+'；保留已确认数据，不替换为 TS 车体或物理。';
     }
   }
+  function refreshQtPresentation(shown:NativeRun):void {
+    const inputs=Array.from(document.querySelectorAll<HTMLInputElement>('.configuration-panel input[type="number"]'));
+    const search=document.querySelector<HTMLInputElement>('[data-field="search"]');
+    const parameterState=inputs.map(input=>({field:input.dataset.field,disabled:input.disabled,value:input.value,min:input.min,max:input.max,step:input.step}));
+    const draft=panel?.draftIsAdmitted?'草稿与已核验配置一致':'草稿未核验 / 尚未应用；当前记录不变';
+    const stateText=element('status').textContent??'';
+    const values:Readonly<Record<string,string>>={
+      'QTP-0019':shown.samples.at(-1)?.sides.map(side=>side.id+' road '+displayValue(reading(shown,side.id,'motion.speedMps','m/s'))+' / shaft '+displayValue(reading(shown,side.id,'display.shaftSpeedRpm','rpm'))+' / air '+displayValue(reading(shown,side.id,'extended.relativeAirSpeedMps','m/s'))+' / wind '+displayValue(reading(shown,side.id,'configuration.windMps','m/s'))).join(' · ')??'unavailable · 无样本',
+      'QTP-0033':element('scene-note').textContent??'',
+      'QTP-0034':telemetryHost.querySelector('[data-qt-thermal-legend]')?.textContent??'unavailable · 尚无教学色标元数据',
+      'QTP-0037':draft,
+      'QTP-0040':'参数搜索 '+(search?.value??'')+' · 显示 '+inputs.filter(input=>!input.closest('.field')?.parentElement?.hidden).length+' 项；只筛选显示，参数值未改变。',
+      'QTP-0115':'原生仪表 · '+(shown.job.status?.identity.model??'等待 native 身份')+' / SI',
+      'QTP-0292':JSON.stringify(parameterState.map(({field,disabled})=>({field,enabled:!disabled}))),
+      'QTP-0293':draft,'QTP-0294':draft,'QTP-0731':draft,'QTP-0732':draft,'QTP-0746':draft,
+      'QTP-0739':JSON.stringify(parameterState.map(({field,min,max,step})=>({field,min,max,step}))),
+      'QTP-0741':JSON.stringify(parameterState.map(({field,disabled})=>({field,enabled:!disabled}))),
+      'QTP-0744':JSON.stringify(parameterState.map(({field,disabled})=>({field,enabled:!disabled}))),
+      'QTP-0756':JSON.stringify(Array.from(document.querySelectorAll<HTMLInputElement>('.configuration-panel input[type="checkbox"],#native-scene-panel input[type="checkbox"]')).map(input=>({id:input.id,enabled:!input.matches(':disabled'),checked:input.checked}))),
+      'QTP-0760':JSON.stringify(parameterState.map(({field,disabled})=>({field,enabled:!disabled}))),
+      'QTP-0287':stateText,'QTP-0288':shown.job.state,'QTP-0718':stateText,'QTP-0719':shown.job.state,
+    };
+    for(const [id,text]of Object.entries(values)){const row=physicsHost.querySelector<HTMLElement>('[data-qt-row="'+id+'"]');
+      for(const cell of Array.from(row?.querySelectorAll('td')??[]).slice(2)){cell.dataset.available='true';cell.dataset.source='shipping UI / current native run';cell.textContent=text;}
+    }
+  }
   function render(): void {
     if (disposed) return;
     const job=view?.job,s=job?.status,shown=displayed(),samples=shown?.samples??[],sample=samples[cursor];
+    exportPanel.update({run:view,historical:selectedGeneration!==null,pending:busy||controls.commandPending!==null,uncertain:controls.outcomeUncertain||connection!=='connected'});
     controlsHost.hidden=view===null;
     document.body.dataset.connection=connection;document.body.dataset.runId=job?.runId??'';
     document.body.dataset.generation=String(s?.generation??'');document.body.dataset.committedStep=String(s?.committedStep??'');
@@ -358,7 +405,7 @@ async function nativeMain(): Promise<void> {
     element('status-dot').className='dot '+(connection==='error'||job?.state==='unknown'?'error':job?.state==='running'?'running':'');
     element('service').textContent='Node → Python → C++ / 持久日志';
     element('view-title').textContent=selectedGeneration!==null?'历史代 · 只读':'当前原生实验';
-    element('identity').textContent=job?job.runId+' · 代 '+s?.generation+' · '+s?.identity.modelVersion:'草稿尚未创建原生运行';
+    element('identity').textContent=job?job.runId+(s?' · 代 '+s.generation+' · '+s.identity.modelVersion:' · 排队中，尚无 native 身份'):'草稿尚未创建原生运行';
     frozenReadback.textContent=job?JSON.stringify({identity:s?.identity,configuration:job.configuration??null,
       source:job.configuration?'服务实际冻结配置；新实验草稿与当前记录分开。':'unavailable：服务未导出配置，不从草稿补值。'},null,2):'尚未选择原生记录。';
     element('progress').textContent=s?'accepted '+s.acceptedStep+' / committed '+s.committedStep+' / command '+s.lastCommandSequence:'等待显式创建';
@@ -377,21 +424,18 @@ async function nativeMain(): Promise<void> {
       if(shown&&sample){
         const power=(id:'A'|'B')=>{const quantity=sample.sides.find(side=>side.id===id)?.quantities.find(q=>q.unit==='W'&&!q.unavailableReason&&q.value!==null);return quantity&&typeof quantity.value==='number'?{watts:quantity.value,sourceIdentity:shown.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep+'/'+quantity.name}:null;};
         displayPanel.setPowerSample({A:power('A'),B:power('B')});
-        renderTelemetry(telemetryHost,shown,sample.acceptedStep);
-        const frozenSides=shown.job.configuration?.sides;
-        if(Array.isArray(frozenSides)){
-          const winds=frozenSides.map(raw=>{const side=object(raw),options=object(side.options),wind=options['--wind'];
-            return String(side.id)+' '+(typeof wind==='string'?wind+' m/s':'unavailable：冻结配置未导出纵向风速');});
-          const windNote=Array.from(telemetryHost.querySelectorAll('p')).find(node=>node.textContent?.startsWith('环境风速 unavailable'));
-          if(windNote)windNote.textContent='环境风速（原生冻结消费值，沿道路 +X）：'+winds.join(' · ')+'；与车速、相对空气速度、实际轴转速分别显示。';
-        }
+        const observed=histories.forGeneration(shown.job.runId,sample.generation);
+        renderTelemetry(telemetryHost,shown,sample.acceptedStep,observed);
+        for(const side of sample.sides){if(canonicalReady&&side.spatial){const p=side.spatial.positionM;scene.setBodyPose(side.id,{positionM:[p[0],p[1]+(side.id==='A'?2.2:-2.2),p[2]],quaternionWxyz:side.spatial.quaternionWxyz});}}
+        const nativeFocus=sample.sides[0]?.spatial?.positionM;if(canonicalReady&&nativeFocus)scene.followNativePosition(nativeFocus);
         for(const id of ['A','B'] as const){
-          const forces:readonly NativeForce[]=(sample.sides.find(side=>side.id===id)?.quantities??[]).filter(q=>q.unit==='N').map(q=>({kind:'unavailable',name:q.name,
+          const side=sample.sides.find(side=>side.id===id);
+          const forces:readonly NativeForce[]=(side?.quantities??[]).filter(q=>q.unit==='N'&&!side?.spatial?.forces.some(f=>f.name===q.name)).map(q=>({kind:'unavailable',name:q.name,
             sourceIdentity:shown.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep,
             reason:q.unavailableReason||q.pointUnavailableReason||'原生仅提供标量或语义参考点；没有已准入的数值作用点和矢量绑定。'}));
           if(canonicalReady)scene.setNativeForces(id,forces);
         }
-        if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep);
+        if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep,observed);
         else physicsHost.textContent='物理公式 unavailable · '+(catalogError||'等待已发布 catalog');
       }else{displayPanel.setPowerSample({A:null,B:null});telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
     }
@@ -402,6 +446,7 @@ async function nativeMain(): Promise<void> {
           cell.textContent=selectedGeneration!==null?'历史代只读；不会重置所选历史。':reset.enabled?'显式重置可用；匹配持久 ACK 后切换代，历史保留。':reset.reason;}
       }
     }
+    if(shown)refreshQtPresentation(shown);
     const records=store?.records??[];element('pool-count').textContent=String(records.length);element('pool-body').replaceChildren();
     for(const record of records){const tr=document.createElement('tr');
       for(const value of [record.runId+' / 代 '+record.generation,'原生持久 / 只读历史',record.committedStep===null?'等待边界':'step '+record.committedStep,record.identity?.modelVersion??'等待身份',record.identity?.configSha256??'unavailable']){const td=document.createElement('td');td.textContent=value;tr.append(td);}
@@ -503,13 +548,14 @@ async function nativeMain(): Promise<void> {
   },{signal:geometryAbort.signal});
 
   controlsHost.addEventListener('native-control-state',()=>{render();schedule();});
+  for(const event of ['input','change'])document.addEventListener(event,()=>queueMicrotask(()=>{if(!disposed)render();}),{signal:geometryAbort.signal});
   generationSelect.onchange=()=>{selectedGeneration=Number(generationSelect.value)===view?.job.status?.generation?null:Number(generationSelect.value);
     cursor=Math.max(0,(displayed()?.samples.length??1)-1);painted='';render();};
   element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>{tab.onclick=()=>{
     const data=tab.dataset.mode==='data';element('data-panel').hidden=!data;element('visual-panel').hidden=data;navigate(data?'evidence':'view');
     document.querySelectorAll('[data-mode]').forEach(node=>node.classList.toggle('active',node===tab));render();};});
-  window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});
+  window.addEventListener('pagehide',()=>{disposed=true;++epoch;clearTimeout(timer);geometryAbort.abort();help.remove();exportPanel.dispose();displayPanel.dispose();panel?.dispose();controls.dispose();scene.dispose();},{once:true});
   void loadGeometry();
   await connect();
 }

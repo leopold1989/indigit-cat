@@ -10,6 +10,7 @@ import type {BodyPose, CameraState, NativeForce} from './scene-tools.ts';
 import {NativeDisplaySlot} from './native-display.ts';
 import type {DisplayRequest, NativeDisplayPacket} from './display-loader.ts';
 
+export type NativePointHighlight = Readonly<{side:'A'|'B';worldPointM:PointM;sourceIdentity:string;name:string}>;
 export type ViewMode = 'compare' | 'trajectory' | 'tunnel';
 
 // Native right-handed SI coordinates: X forward, Y left, Z up. Lane offsets
@@ -32,6 +33,8 @@ type Car = {
 /** Renderer only: all motion is set by immutable samples in update(). */
 export class VehicleScene {
   private readonly scene = new THREE.Scene();
+  private readonly nativePointMarker = new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),new THREE.MeshBasicMaterial({color:COLORS.drag,depthTest:false}));
+  private nativePoint:NativePointHighlight|null=null;
   private readonly camera = new THREE.PerspectiveCamera(39, 1, .05, 30000);
   private readonly roadFrame = new THREE.Group();
   private readonly road = new THREE.Group();
@@ -394,6 +397,21 @@ export class VehicleScene {
     if(root.parent){root.parent.updateWorldMatrix(true,false);world.premultiply(root.parent.matrixWorld.clone().invert());}
     world.decompose(root.position,root.quaternion,root.scale);this.cars[id].tools?.refresh();
   }
+  followNativePosition(point:PointM):void {
+    finitePoint(point);
+    const next=new THREE.Vector3(...point),delta=next.clone().sub(this.focus);
+    this.camera.position.add(delta);this.controls?.target.add(delta);this.focus.copy(next);
+  }
+  setNativePoint(selection:NativePointHighlight|null):void {
+    if(selection)finitePoint(selection.worldPointM);
+    this.nativePoint=selection?{...selection,worldPointM:[...selection.worldPointM]}:null;
+    this.nativePointMarker.visible=selection!==null;
+    if(selection){
+      this.nativePointMarker.name='native force point '+selection.name;
+      this.nativePointMarker.position.set(selection.worldPointM[0],selection.worldPointM[1]+(selection.side==='A'?LANE:-LANE),selection.worldPointM[2]);
+      this.nativePointMarker.renderOrder=100;this.scene.add(this.nativePointMarker);
+    }
+  }
   cameraState(): CameraState {return {positionM:this.camera.position.toArray(),targetM:this.controls?.target.toArray()??[0,0,0],up:this.camera.up.toArray()};}
   setCameraState(state: CameraState): void {
     finitePoint(state.positionM);finitePoint(state.targetM);finitePoint(state.up);
@@ -426,7 +444,7 @@ export class VehicleScene {
   }
   inspectionState() {
     this.scene.updateMatrixWorld(true);
-    return {geometryHash:this.body?.identity.scientificGeometryHash??null,identity:this.body?.identity??null,camera:this.cameraState(),mode:this.mode,
+    return {pointHighlight:this.nativePoint?{...this.nativePoint,displayOffsetM:[0,this.nativePoint.side==='A'?LANE:-LANE,0],displayPointM:this.nativePointMarker.position.toArray(),frame:'world'}:null,geometryHash:this.body?.identity.scientificGeometryHash??null,identity:this.body?.identity??null,camera:this.cameraState(),mode:this.mode,
       A:this.cars.A.tools?.state()??null,B:this.cars.B.tools?.state()??null,mechanismAssembly:this.mechanism,
       illustration:{mode:this.illustrationMode,flags:{...this.illustrationFlags},visible:this.illustration.visible,layerVisibility:this.illustration.children.map(c=>({name:c.name,visible:c.visible})),boundsM:this.cars.B.tools?.state().nativeDisplay?.boundsM??null,label:'示意 / 非CFD',clock:false},
       forceMode:{A:this.cars.A.nativeForceMode?'native':'legacy',B:this.cars.B.nativeForceMode?'native':'legacy'},
@@ -652,6 +670,7 @@ export class VehicleScene {
     this.disposed = true;this.loadEpoch++;this.loading?.abort();
     for(const car of Object.values(this.cars)){car.tools?.dispose();car.paint.dispose();}
     this.assetStatus.remove();this.illustrationLabel.remove();
+    if(!this.nativePointMarker.parent){this.nativePointMarker.geometry.dispose();this.nativePointMarker.material.dispose();}
     cancelAnimationFrame(this.frame);
     this.resizeObserver?.disconnect();
     this.controls?.dispose();
