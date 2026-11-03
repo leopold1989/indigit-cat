@@ -1,0 +1,170 @@
+{
+  "schema": "task15-r3-combined-pure-ready-1",
+  "status": "COMBINED_PURE_READY_ACTUAL_PASS_PENDING_REVIEWER_DELTA",
+  "recordedAt": "2026-11-03T11:24:42.612Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "deadline": "2026-11-03T13:14:37.158Z",
+  "candidateBindings": {
+    "tools/three_qa.py": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa.py",
+      "bytes": 77085,
+      "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831"
+    },
+    "tools/three_qa_native_ui.py": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa_native_ui.py",
+      "bytes": 47014,
+      "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c"
+    },
+    "workbench/tests/native-ui-integration.browser.test.mjs": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\workbench\\tests\\native-ui-integration.browser.test.mjs",
+      "bytes": 156437,
+      "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd"
+    }
+  },
+  "identityBefore": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\IDENTITIES_BEFORE.json",
+    "bytes": 4888,
+    "sha256": "f32f7150a66ad529261539608d6899dc6dca916b631d019052ff6f0bc813b349"
+  },
+  "identityAfter": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\IDENTITIES_AFTER.json",
+    "bytes": 4888,
+    "sha256": "f32f7150a66ad529261539608d6899dc6dca916b631d019052ff6f0bc813b349"
+  },
+  "identitiesBeforeAfterEqual": true,
+  "driverTestNodePythonAndActualRtkBound": true,
+  "scopeProof": {
+    "candidatePath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa.py",
+    "candidateSha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+    "explicitHelper": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\pure-v2\\native_scope_pure.py",
+      "bytes": 10778,
+      "sha256": "5d88d3834577e65ed5a611b119b0833a791c2980f8bf96e23c83649d0381ce9d"
+    },
+    "proof": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\NATIVE_SCOPE_EXPLICIT_PROOF.json",
+      "bytes": 9184,
+      "sha256": "ee94e17b4c11c973230f573fbcb57b03ae1a6c649c70245488416741416c7021"
+    }
+  },
+  "counts": {
+    "browserContracts": {
+      "run": 36,
+      "pass": 36
+    },
+    "nativeUiArtifactAndGateContracts": {
+      "run": 16,
+      "pass": 16
+    },
+    "nativeUiDownloadAuditComponent": {
+      "run": 9,
+      "pass": 9
+    },
+    "nativeScope171207": {
+      "run": 29,
+      "pass": 29
+    },
+    "total": 90,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "criteria": [
+    {
+      "scenario": "Browser artifact ledger content/dedup/caps/sourceGate/clock/actual executable bindings/download metric",
+      "invocationArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/corrections-01/pure-v2/attempt-03/COMMAND_RECEIPTS.json",
+      "binaryObservable": {
+        "tests": 36,
+        "pass": 36
+      },
+      "artifact": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\browser-pure.stdout",
+        "bytes": 6737,
+        "sha256": "0a077769f00e03e5f8333c488a655b2f6cce8a9cd66d7b931b5fd85029a66e5d"
+      }
+    },
+    {
+      "scenario": "Combined native_ui per-row artifact/required assertion boundary and Python source/resource/tool guards",
+      "invocationArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/corrections-01/pure-v2/attempt-03/COMMAND_RECEIPTS.json",
+      "binaryObservable": {
+        "tests": 16,
+        "passed": true
+      },
+      "artifact": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\PYTHON_CONTRACT_PROOF.json",
+        "bytes": 2130,
+        "sha256": "927ebcbbfc9959f9bb4ceb811e2f9912493705c634793505a6860720ccb8d1ad"
+      }
+    },
+    {
+      "scenario": "Frozen native_ui CSV/manifest/receipt saved/API/native equality and9-event audit statements with corrupt pure fixtures",
+      "invocationArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/corrections-01/pure-v2/attempt-03/COMMAND_RECEIPTS.json",
+      "binaryObservable": {
+        "tests": 9,
+        "passed": true,
+        "sourceSha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+        "statementLines": [
+          231,
+          259
+        ]
+      },
+      "artifact": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\NATIVE_UI_DOWNLOAD_AUDIT_PURE_PROOF.json",
+        "bytes": 2238,
+        "sha256": "c3b55f00eb9dfcbd800386381f52cdff16de7bfb1d1cb81e2e8cff9ff90707f7"
+      }
+    },
+    {
+      "scenario": "Exact qualified171 producer/five binaries/current207 plus changed native/header/current-only/cache rejection",
+      "invocationArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/corrections-01/pure-v2/attempt-03/COMMAND_RECEIPTS.json",
+      "binaryObservable": {
+        "tests": 29,
+        "passed": true,
+        "candidateSha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831"
+      },
+      "artifact": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\NATIVE_SCOPE_EXPLICIT_PROOF.json",
+        "bytes": 9184,
+        "sha256": "ee94e17b4c11c973230f573fbcb57b03ae1a6c649c70245488416741416c7021"
+      }
+    }
+  ],
+  "commands": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\COMMAND_RECEIPTS.json",
+    "bytes": 7212,
+    "sha256": "d98ccaa9c37c1380e5700963624cc697f2c228b43839821f1018b14b8fcdce7c"
+  },
+  "freshResult": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\FRESH_PURE_RESULT.json",
+    "bytes": 1730,
+    "sha256": "754e5ff3bdc2b7a9416e7414678127dbc7ddfb5595c59a95ff24ebae84ceb7d4"
+  },
+  "pythonSyntax": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\PYTHON_SYNTAX.json",
+    "bytes": 765,
+    "sha256": "461c74566179a1b7f4b1e559c83c5a845c789b982bf58a425e1d529a2929b629"
+  },
+  "oldEvidence": {
+    "old26TapUnchanged": true,
+    "normalizationOnly29Proof": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/pure/PURE_VALIDATOR_PROOF.json",
+    "backfilled": false
+  },
+  "modelProof": {
+    "implementerOnly": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PUBLIC_TURN_CONTEXT.json",
+    "reviewerOwned": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/adversarial-verify.json"
+  },
+  "sourceCodeChangedDuringProof": false,
+  "rootPythonApplied": false,
+  "runtimeLaunches": {
+    "native": 0,
+    "browser": 0,
+    "server": 0,
+    "http": 0,
+    "build": 0,
+    "cfd": 0
+  },
+  "qualification": "Pure/component checks only; no claim of full actual UI/native/browser acceptance",
+  "focusedReviewerProofRecheck": "requested by handoff; independent verdict remains reviewer-owned",
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated"
+}

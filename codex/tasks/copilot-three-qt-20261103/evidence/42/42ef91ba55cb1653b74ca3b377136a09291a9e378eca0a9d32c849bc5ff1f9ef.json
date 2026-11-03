@@ -1,0 +1,464 @@
+{
+  "schema": "native-signed-zero-source-ready-vnext",
+  "revision": 5,
+  "status": "SOURCE_READY_VNEXT_SNAPSHOT_WIRE_REQUIRES_FRESH_PARENT_GRANT",
+  "sourceReady": true,
+  "approach": "MODEL_AWARE_SNAPSHOT_WIRE_ONLY",
+  "sourceRevision": "snapshot-wire-1",
+  "packetRevision": 5,
+  "recordedUtc": "2026-11-03T07:37:10.391Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "publicModelRoute": {
+    "observedAt": "2026-11-03T06:39:22.205Z",
+    "source": "C:/Users/94720/.codex/sessions/2026/11/03/rollout-2026-11-03T14-31-59-01a1a01b-829b-7992-8bdd-cbd47da156cd.jsonl",
+    "line": 8,
+    "at": "2026-11-03T06:32:01.515Z",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "privateAnalysisRead": false,
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/PUBLIC_MODEL_ROUTE.json",
+    "artifactSha256": "c6d75fe81d961f01d86fd82483f98edb24d127459b01d175d0bfcee2c1a7ebf0"
+  },
+  "scope": {
+    "ownedEditFiles": [
+      "src/workbench_worker.cpp",
+      "tests/workbench_worker_test.py"
+    ],
+    "authorizedRestoreOnly": [
+      "adapters/dynamic/strict_json.cpp",
+      "adapters/dynamic/dynamic_config.cpp",
+      "tests/dynamic_production_tests.cpp"
+    ],
+    "oldThreeRestoredBeforeNewEdits": true,
+    "baseline": "Current dirty v2 worker/test preimages backed up; never reset to HEAD",
+    "unrelatedWork": "untouched",
+    "gitMutation": false,
+    "agentsUsed": false,
+    "newModuleOrFramework": false
+  },
+  "restoredOriginalFiles": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "restoredSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "bytes": 11637
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "restoredSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "bytes": 15308
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "restoredSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "bytes": 36066
+    }
+  ],
+  "restorationEvidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/RESTORE_3_ORIGINAL_FILES.json",
+  "sourceFiles": [
+    {
+      "path": "src/workbench_worker.cpp",
+      "beforeSha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "beforeBytes": 41317,
+      "afterSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+      "afterBytes": 42235,
+      "baseline": "preserved current dirty v2 source, not HEAD"
+    },
+    {
+      "path": "tests/workbench_worker_test.py",
+      "beforeSha256": "c8de04f80cdf17047fb9378a28cef6a2d54fdcb4128b0b248cf5c5f84bcfa205",
+      "beforeBytes": 48977,
+      "afterSha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de",
+      "afterBytes": 58000,
+      "baseline": "preserved current dirty v2 source, not HEAD"
+    }
+  ],
+  "sourcePatch": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/source.patch",
+    "sha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9",
+    "exactTwoFileDelta": true,
+    "beforeDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/snapshot-wire-before",
+    "afterDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/snapshot-wire-after"
+  },
+  "sourceInspection": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_REVIEW.json",
+  "semanticContract": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SEMANTIC_CONTRACT.json",
+  "historicalGlobalCandidate": {
+    "status": "REJECTED_DO_NOT_RUN",
+    "archive": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/global-format-rejected-v4",
+    "oldSourceReady": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/global-format-rejected-v4/SOURCE_READY.json",
+    "oldPacket": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/global-format-rejected-v4/native-build-unit.packet.json",
+    "v2v3ArchivesPreserved": true,
+    "review19": "Parent-reported independent BLOCK; dynamic CSV exact callchain directly inspected; no global format change remains"
+  },
+  "checks": [
+    {
+      "scenario": "restore only three original global candidate files",
+      "invocation": "mcp__node_repl__js fs.readFile+SHA256 compare candidate and verified preimage before fs.writeFile; readback SHA256",
+      "binaryObservable": "All3 current/restored hashes equal verified before hashes; scoped git diff empty",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/RESTORE_3_ORIGINAL_FILES.json",
+      "status": "PASS_RESTORATION_ONLY"
+    },
+    {
+      "scenario": "local two-file delta from dirty v2 baseline",
+      "invocation": "mcp__node_repl__js: exact byte comparisons for existing Peer/test tail, configuration builder, protocol class and metadata number builder; SHA256 original171 native sources",
+      "binaryObservable": "Only worker differs among171 native inputs; other170 unchanged; existingPeer/tests/config/protocol/metadata byte-identical",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_REVIEW.json",
+      "status": "PASS_SOURCE_INSPECTION_ONLY"
+    },
+    {
+      "scenario": "pure packet/source/tool/path/API/AST preflight",
+      "invocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+      "binaryObservable": "exit0; schema valid;171 native+22 tool/helper/data bindings match; one exact worker method exists; build/temp absent; temp APIs/env bound; no imports/runs of selected test",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight-result.json",
+      "status": "PASS_PURE_PREFLIGHT_ONLY"
+    },
+    {
+      "scenario": "scoped Git whitespace/restoration inspection",
+      "invocation": [
+        "rtk git diff --check -- src/workbench_worker.cpp tests/workbench_worker_test.py adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp tests/dynamic_production_tests.cpp",
+        "rtk git diff -- adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp tests/dynamic_production_tests.cpp"
+      ],
+      "binaryObservable": "exit0 diff --check; old3 diff empty",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/PREPARATION_COMMAND_RECEIPTS.json",
+      "status": "PASS_READ_ONLY_CHECK"
+    },
+    {
+      "scenario": "dynamic-strict_json",
+      "status": "PENDING_FRESH_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "D:/数字汽车/tools/.venv/Scripts/ctest.exe",
+        "--test-dir",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+        "-R",
+        "^dynamic_config[.]strict_json$",
+        "--verbose",
+        "--output-on-failure",
+        "--timeout",
+        "120",
+        "--output-log",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/strict-json.ctest.log",
+        "--output-junit",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/strict_json.junit.xml",
+        "--no-tests=error"
+      ],
+      "expectedObservable": "exit0 plus real nonempty raw proof and cleanup receipts",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/dynamic-strict_json.receipt.json"
+    },
+    {
+      "scenario": "dynamic-canonical_optional",
+      "status": "PENDING_FRESH_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "D:/数字汽车/tools/.venv/Scripts/ctest.exe",
+        "--test-dir",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+        "-R",
+        "^dynamic_config[.]canonical_optional$",
+        "--verbose",
+        "--output-on-failure",
+        "--timeout",
+        "120",
+        "--output-log",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/canonical_optional.ctest.log",
+        "--output-junit",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/canonical_optional.junit.xml",
+        "--no-tests=error"
+      ],
+      "expectedObservable": "exit0 plus real nonempty raw proof and cleanup receipts",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/dynamic-canonical_optional.receipt.json"
+    },
+    {
+      "scenario": "dynamic-uint64_exact",
+      "status": "PENDING_FRESH_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "D:/数字汽车/tools/.venv/Scripts/ctest.exe",
+        "--test-dir",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+        "-R",
+        "^dynamic_config[.]uint64_exact$",
+        "--verbose",
+        "--output-on-failure",
+        "--timeout",
+        "120",
+        "--output-log",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/uint64_exact.ctest.log",
+        "--output-junit",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/uint64_exact.junit.xml",
+        "--no-tests=error"
+      ],
+      "expectedObservable": "exit0 plus real nonempty raw proof and cleanup receipts",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/dynamic-uint64_exact.receipt.json"
+    },
+    {
+      "scenario": "recording-format",
+      "status": "PENDING_FRESH_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\vehicle_native_recording_format_tests.exe",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\proof\\format"
+      ],
+      "expectedObservable": "exit0 plus real nonempty raw proof and cleanup receipts",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/recording-format.receipt.json"
+    },
+    {
+      "scenario": "session",
+      "status": "PENDING_FRESH_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\vehicle_workbench_session_tests.exe",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\proof\\session"
+      ],
+      "expectedObservable": "exit0 plus real nonempty raw proof and cleanup receipts",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/session.receipt.json"
+    },
+    {
+      "scenario": "worker-signed-zero-v2",
+      "status": "PENDING_FRESH_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "-m",
+        "unittest",
+        "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+        "-v"
+      ],
+      "expectedObservable": "exit0 plus real nonempty raw proof and cleanup receipts",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/worker-signed-zero-v2.receipt.json"
+    }
+  ],
+  "nativePacket": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-build-unit.packet.json",
+    "sha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+    "schema": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-build-unit.packet.schema.json",
+    "executor": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/execute_packet.py",
+    "executorSha256": "1b02a071835b8b7114a463def3bed213e40832a1f15d433061c74d213300f1b7",
+    "sourceToolBindings": {
+      "native": 171,
+      "toolHelperData": 22
+    },
+    "freshBuild": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+    "targets": [
+      "vehicle_workbench_worker.exe",
+      "vehicle_cli.exe",
+      "vehicle_native_recording_format_tests.exe",
+      "vehicle_workbench_session_tests.exe",
+      "vehicle_dynamic_production_tests.exe"
+    ],
+    "commands": [
+      {
+        "label": "configure",
+        "capS": 120,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "D:\\数字汽车\\tools\\.venv\\Scripts\\cmake.exe",
+          "-S",
+          "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+          "-B",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+          "-G",
+          "Ninja",
+          "-DCMAKE_BUILD_TYPE=Debug",
+          "-DVEHICLE_DESKTOP=OFF",
+          "-DBUILD_TESTING=ON",
+          "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+          "-DCMAKE_CXX_COMPILER=V:/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+          "-DCMAKE_MAKE_PROGRAM=V:/tools/.venv/Scripts/ninja.exe"
+        ]
+      },
+      {
+        "label": "build",
+        "capS": 600,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "D:\\数字汽车\\tools\\.venv\\Scripts\\cmake.exe",
+          "--build",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+          "--parallel",
+          "2",
+          "--target",
+          "vehicle_native_recording_format_tests",
+          "vehicle_workbench_session_tests",
+          "vehicle_workbench_worker",
+          "vehicle_cli",
+          "vehicle_dynamic_production_tests"
+        ]
+      },
+      {
+        "label": "dynamic-strict_json",
+        "capS": 120,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "D:/数字汽车/tools/.venv/Scripts/ctest.exe",
+          "--test-dir",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+          "-R",
+          "^dynamic_config[.]strict_json$",
+          "--verbose",
+          "--output-on-failure",
+          "--timeout",
+          "120",
+          "--output-log",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/strict-json.ctest.log",
+          "--output-junit",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/strict_json.junit.xml",
+          "--no-tests=error"
+        ]
+      },
+      {
+        "label": "dynamic-canonical_optional",
+        "capS": 120,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "D:/数字汽车/tools/.venv/Scripts/ctest.exe",
+          "--test-dir",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+          "-R",
+          "^dynamic_config[.]canonical_optional$",
+          "--verbose",
+          "--output-on-failure",
+          "--timeout",
+          "120",
+          "--output-log",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/canonical_optional.ctest.log",
+          "--output-junit",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/canonical_optional.junit.xml",
+          "--no-tests=error"
+        ]
+      },
+      {
+        "label": "dynamic-uint64_exact",
+        "capS": 120,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "D:/数字汽车/tools/.venv/Scripts/ctest.exe",
+          "--test-dir",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+          "-R",
+          "^dynamic_config[.]uint64_exact$",
+          "--verbose",
+          "--output-on-failure",
+          "--timeout",
+          "120",
+          "--output-log",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/uint64_exact.ctest.log",
+          "--output-junit",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/uint64_exact.junit.xml",
+          "--no-tests=error"
+        ]
+      },
+      {
+        "label": "recording-format",
+        "capS": 120,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\vehicle_native_recording_format_tests.exe",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\proof\\format"
+        ]
+      },
+      {
+        "label": "session",
+        "capS": 120,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\vehicle_workbench_session_tests.exe",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103\\proof\\session"
+        ]
+      },
+      {
+        "label": "worker-signed-zero-v2",
+        "capS": 120,
+        "exactTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+        "nativeWorkerStarts": 3,
+        "serviceStarts": 0,
+        "cliSolverStarts": 0,
+        "argv": [
+          "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+          "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+          "-X",
+          "utf8",
+          "-B",
+          "-s",
+          "-m",
+          "unittest",
+          "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+          "-v"
+        ]
+      }
+    ],
+    "proposedNativeWorkers": 3,
+    "exactOneWorkerTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+    "CLIExecutions": 0,
+    "services": 0,
+    "HTTP": 0,
+    "fullWorkerClass": false,
+    "jobMemoryBytes": 2147483648,
+    "buildParallel": 2,
+    "configureCapS": 120,
+    "buildCapS": 600,
+    "perUnitCapS": 120,
+    "deadlineUtc": "2026-11-03T08:25:09.144Z",
+    "newClockStarted": false,
+    "maxFailedVerificationAttempts": 3,
+    "reviewFailureCount": 1,
+    "purePreflightFailures": 1,
+    "preservedFailure": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SNAPSHOT_PREFLIGHT_FAILURE_01.json",
+    "nativeVerificationAttempts": 0,
+    "automaticRetry": false,
+    "repeatedSignatureStop": true,
+    "stopOnFirstUnexpectedFailure": true,
+    "oneAttemptPerFreshGrant": true,
+    "driveMappings": {
+      "R:": "\\??\\D:\\数字汽车\\tools",
+      "V:": "\\??\\D:\\数字汽车"
+    },
+    "tempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+    "temporaryDirectoryPolicy": {
+      "absolute": true,
+      "expectedResolvedParent": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp",
+      "requireAbsentBeforeCreate": true,
+      "createOnlyAfterReadOnlyBindingsAndFreshnessChecks": true,
+      "allowParentCreationIfMissing": true,
+      "inheritByAllChildren": true,
+      "archive": "new-grant-attempt-001/temp-fixtures",
+      "archiveBytesHashVerified": true,
+      "deleteOnlyAfterAllOwnedJobsConfirmedExited": true,
+      "revalidateResolvedPathAndCreatedIdentityBeforeDelete": true,
+      "deleteOnlyOwnedTempRoot": true,
+      "keepOnUnknownExitOrPreservationFailure": true,
+      "cleanupReceipt": "new-grant-attempt-001/temp-root.receipt.json",
+      "cleanupReadback": "new-grant-attempt-001/temp-root.readback.json",
+      "parentDirectoryNotRemoved": true,
+      "sharedUserTempUntouched": true
+    },
+    "oldGrantsOrBuildsReusable": false
+  },
+  "pendingProof": {
+    "nativeQualification": "NOT_RUN; fresh binary hashes and format12CSV/12manifest/12replay/session plus existing3selectors required",
+    "actualDirectPS": "NOT_RUN; proposed3 actual workers and6 ACKs. Executor requires3 successful peer receipts, exact1 test-id/proof,6 each original NB/S/P files and full outerJob/TMP cleanup",
+    "independentSourceReview": "PENDING_FOR_NEW_TWO_FILE_DELTA; may run parallel on frozen inputs",
+    "legacyFlatHTTP": "RETAINED_OLD_RED; exactly ONE new case after separate new parent lease, one worker/one service, solver30/validation10/outer120/2GiB; unchanged guard must pass actual run",
+    "fullTask15": "CLOSED_UNMET; other acceptance work not reopened",
+    "scientificStatus": "unvalidated"
+  },
+  "tempIsolationEvidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/TEMP_ISOLATION_PREPARATION.json",
+  "qaPrepNotice": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/QA_PREP_NOTICE.json",
+  "handoff": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/EXECUTION_HANDOFF.md",
+  "notExecuted": {
+    "configure": true,
+    "build": true,
+    "nativeTests": true,
+    "workerTest": true,
+    "HTTP": true,
+    "browser": true,
+    "WSL": true,
+    "install": true
+  },
+  "frozen": true
+}

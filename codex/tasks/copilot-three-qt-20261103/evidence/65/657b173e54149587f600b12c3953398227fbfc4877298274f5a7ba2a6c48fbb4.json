@@ -1,0 +1,816 @@
+{
+  "manualQa": {
+    "surfaceEvidence": [
+      {
+        "scenarioId": "legacy_grade",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_legacy_grade",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"legacy_grade\"]",
+        "verdict": "PASS",
+        "observed": "Completed legacy-grade export retains native bytes; stale/changed idempotency refused",
+        "actualCounts": {
+          "native": 1,
+          "services": 1,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "legacy_grade-result",
+          "legacy_grade-testlog",
+          "legacy_grade-counts",
+          "legacy_grade-closures",
+          "legacy_grade-http-http-012",
+          "legacy_grade-http-http-013"
+        ]
+      },
+      {
+        "scenarioId": "extended_flat",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_extended_flat",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"extended_flat\"]",
+        "verdict": "PASS",
+        "observed": "Completed extended-flat export retains native bytes; stale/changed idempotency refused",
+        "actualCounts": {
+          "native": 1,
+          "services": 1,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "extended_flat-result",
+          "extended_flat-testlog",
+          "extended_flat-counts",
+          "extended_flat-closures",
+          "extended_flat-http-http-016",
+          "extended_flat-http-http-017"
+        ]
+      },
+      {
+        "scenarioId": "extended_grade",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_extended_grade",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"extended_grade\"]",
+        "verdict": "PASS",
+        "observed": "Completed extended-grade export retains native bytes; stale/changed idempotency refused",
+        "actualCounts": {
+          "native": 1,
+          "services": 1,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "extended_grade-result",
+          "extended_grade-testlog",
+          "extended_grade-counts",
+          "extended_grade-closures",
+          "extended_grade-http-http-016",
+          "extended_grade-http-http-017"
+        ]
+      },
+      {
+        "scenarioId": "dynamic_bsfc",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_dynamic_bsfc",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"dynamic_bsfc\"]",
+        "verdict": "PASS",
+        "observed": "Paused running prefix refused; completed BSFC export preserves true fuel/status originals and immutable retrieval",
+        "actualCounts": {
+          "native": 2,
+          "services": 1,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "dynamic_bsfc-result",
+          "dynamic_bsfc-testlog",
+          "dynamic_bsfc-counts",
+          "dynamic_bsfc-closures",
+          "dynamic_bsfc-http-http-006",
+          "dynamic_bsfc-http-http-049",
+          "dynamic_bsfc-http-http-050"
+        ]
+      },
+      {
+        "scenarioId": "dynamic_rate",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_dynamic_rate",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"dynamic_rate\"]",
+        "verdict": "PASS",
+        "observed": "Paused running prefix refused; completed direct-rate export preserves true fuel/status originals and immutable retrieval",
+        "actualCounts": {
+          "native": 2,
+          "services": 1,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "dynamic_rate-result",
+          "dynamic_rate-testlog",
+          "dynamic_rate-counts",
+          "dynamic_rate-closures",
+          "dynamic_rate-http-http-006",
+          "dynamic_rate-http-http-049",
+          "dynamic_rate-http-http-050"
+        ]
+      },
+      {
+        "scenarioId": "mapped_history",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_mapped_history",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"mapped_history\"]",
+        "verdict": "PASS",
+        "observed": "Fresh and historical cached mapped intents rejected422 at /domain/mappedAero with zero native",
+        "actualCounts": {
+          "native": 0,
+          "services": 2,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "mapped_history-result",
+          "mapped_history-testlog",
+          "mapped_history-counts",
+          "mapped_history-closures",
+          "mapped_history-http-http-002",
+          "mapped_history-http-http-003",
+          "mapped_history-http-http-004"
+        ]
+      },
+      {
+        "scenarioId": "files_recovery",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_files_recovery",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"files_recovery\"]",
+        "verdict": "PASS",
+        "observed": "Injected after-files failure503; restart reconciles conclusive partial export without native relaunch",
+        "actualCounts": {
+          "native": 1,
+          "services": 2,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "files_recovery-result",
+          "files_recovery-testlog",
+          "files_recovery-counts",
+          "files_recovery-closures",
+          "files_recovery-http-http-004"
+        ]
+      },
+      {
+        "scenarioId": "lost_ack",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_lost_ack",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"lost_ack\"]",
+        "verdict": "PASS",
+        "observed": "Actual ACK delivery loss leaves pending evidence; restart unresolved without ACK resend/native relaunch; export507",
+        "actualCounts": {
+          "native": 1,
+          "services": 2,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "lost_ack-result",
+          "lost_ack-testlog",
+          "lost_ack-counts",
+          "lost_ack-closures",
+          "lost_ack-http-http-004"
+        ]
+      },
+      {
+        "scenarioId": "corrupt_recovery",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_corrupt_recovery",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"corrupt_recovery\"]",
+        "verdict": "PASS",
+        "observed": "Injected after-files failure and explicit CSV tamper remain unknown; restart refuses409 without publication/native relaunch",
+        "actualCounts": {
+          "native": 1,
+          "services": 2,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "corrupt_recovery-result",
+          "corrupt_recovery-testlog",
+          "corrupt_recovery-counts",
+          "corrupt_recovery-closures",
+          "corrupt_recovery-http-http-004",
+          "corrupt_recovery-http-http-007"
+        ]
+      },
+      {
+        "scenarioId": "reset_cache",
+        "criterionRef": "Original Task15 acceptance plan lane A / unchanged test_native_export_http.test_reset_cache",
+        "surface": "Actual loopback HTTP + qualified Windows native worker + durable stores",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json ; selected child argv=[\"C:/Users/94720/AppData/Roaming/npm/rtk.cmd\",\"C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe\",\"-X\",\"utf8\",\"-B\",\"-s\",\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py\",\"reset_cache\"]",
+        "verdict": "PASS",
+        "observed": "Same worker resets generation2; historical generation1 receipt stays byte-identical across service restart; new old-generation intent409",
+        "actualCounts": {
+          "native": 1,
+          "services": 2,
+          "cli": 0
+        },
+        "artifactRefs": [
+          "execution",
+          "batch",
+          "raw-check",
+          "reset_cache-result",
+          "reset_cache-testlog",
+          "reset_cache-counts",
+          "reset_cache-closures",
+          "reset_cache-http-http-007"
+        ]
+      }
+    ],
+    "adversarialCases": [
+      {
+        "scenarioId": "legacy_grade",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "stale generation / idempotency conflict",
+        "expectedBehavior": "Completed legacy-grade export retains native bytes; stale/changed idempotency refused",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "legacy_grade-result",
+          "legacy_grade-testlog",
+          "legacy_grade-counts",
+          "legacy_grade-closures",
+          "legacy_grade-http-http-012",
+          "legacy_grade-http-http-013"
+        ]
+      },
+      {
+        "scenarioId": "extended_flat",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "stale generation / idempotency conflict",
+        "expectedBehavior": "Completed extended-flat export retains native bytes; stale/changed idempotency refused",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "extended_flat-result",
+          "extended_flat-testlog",
+          "extended_flat-counts",
+          "extended_flat-closures",
+          "extended_flat-http-http-016",
+          "extended_flat-http-http-017"
+        ]
+      },
+      {
+        "scenarioId": "extended_grade",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "stale generation / idempotency conflict",
+        "expectedBehavior": "Completed extended-grade export retains native bytes; stale/changed idempotency refused",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "extended_grade-result",
+          "extended_grade-testlog",
+          "extended_grade-counts",
+          "extended_grade-closures",
+          "extended_grade-http-http-016",
+          "extended_grade-http-http-017"
+        ]
+      },
+      {
+        "scenarioId": "dynamic_bsfc",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "stale generation / idempotency conflict / ineligible running prefix",
+        "expectedBehavior": "Paused running prefix refused; completed BSFC export preserves true fuel/status originals and immutable retrieval",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "dynamic_bsfc-result",
+          "dynamic_bsfc-testlog",
+          "dynamic_bsfc-counts",
+          "dynamic_bsfc-closures",
+          "dynamic_bsfc-http-http-006",
+          "dynamic_bsfc-http-http-049",
+          "dynamic_bsfc-http-http-050"
+        ]
+      },
+      {
+        "scenarioId": "dynamic_rate",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "stale generation / idempotency conflict / ineligible running prefix",
+        "expectedBehavior": "Paused running prefix refused; completed direct-rate export preserves true fuel/status originals and immutable retrieval",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "dynamic_rate-result",
+          "dynamic_rate-testlog",
+          "dynamic_rate-counts",
+          "dynamic_rate-closures",
+          "dynamic_rate-http-http-006",
+          "dynamic_rate-http-http-049",
+          "dynamic_rate-http-http-050"
+        ]
+      },
+      {
+        "scenarioId": "mapped_history",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "unsupported historical mapped admission",
+        "expectedBehavior": "Fresh and historical cached mapped intents rejected422 at /domain/mappedAero with zero native",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "mapped_history-result",
+          "mapped_history-testlog",
+          "mapped_history-counts",
+          "mapped_history-closures",
+          "mapped_history-http-http-002",
+          "mapped_history-http-http-003",
+          "mapped_history-http-http-004"
+        ]
+      },
+      {
+        "scenarioId": "files_recovery",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "interrupted/corrupt durable export recovery",
+        "expectedBehavior": "Injected after-files failure503; restart reconciles conclusive partial export without native relaunch",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "files_recovery-result",
+          "files_recovery-testlog",
+          "files_recovery-counts",
+          "files_recovery-closures",
+          "files_recovery-http-http-004"
+        ]
+      },
+      {
+        "scenarioId": "lost_ack",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "lost acknowledgement / uncertain durable state",
+        "expectedBehavior": "Actual ACK delivery loss leaves pending evidence; restart unresolved without ACK resend/native relaunch; export507",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "lost_ack-result",
+          "lost_ack-testlog",
+          "lost_ack-counts",
+          "lost_ack-closures",
+          "lost_ack-http-http-004"
+        ]
+      },
+      {
+        "scenarioId": "corrupt_recovery",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "interrupted/corrupt durable export recovery",
+        "expectedBehavior": "Injected after-files failure and explicit CSV tamper remain unknown; restart refuses409 without publication/native relaunch",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "corrupt_recovery-result",
+          "corrupt_recovery-testlog",
+          "corrupt_recovery-counts",
+          "corrupt_recovery-closures",
+          "corrupt_recovery-http-http-004",
+          "corrupt_recovery-http-http-007"
+        ]
+      },
+      {
+        "scenarioId": "reset_cache",
+        "criterionRef": "Task15 lane A case-specific failure/idempotency/recovery obligation",
+        "adversarialClass": "reset generation / stale cached intent",
+        "expectedBehavior": "Same worker resets generation2; historical generation1 receipt stays byte-identical across service restart; new old-generation intent409",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "adversarial",
+          "raw-check",
+          "reset_cache-result",
+          "reset_cache-testlog",
+          "reset_cache-counts",
+          "reset_cache-closures",
+          "reset_cache-http-http-007"
+        ]
+      }
+    ],
+    "artifactRefs": [
+      {
+        "id": "batch",
+        "kind": "owned_process_batch",
+        "description": "Exact ten serial argv and OS Job exit/memory/cleanup receipts",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/batch.json"
+      },
+      {
+        "id": "execution",
+        "kind": "command_transcript",
+        "description": "Exact authorized RTK fixed-Python ROOT invocation and exit0",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/EXECUTION_COMMAND_RECEIPT.json"
+      },
+      {
+        "id": "yield",
+        "kind": "lease_yield",
+        "description": "Published immediately after batch before artifact diagnosis/polish; parent consumes/releases",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/LEASE_YIELD_READY.json"
+      },
+      {
+        "id": "raw-check",
+        "kind": "artifact_readback",
+        "description": "Native identity/resource/cleanup and download/original byte verification",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/ACTUAL_HTTP_EVIDENCE.json"
+      },
+      {
+        "id": "adversarial",
+        "kind": "actual_http_readback",
+        "description": "Actual rejected HTTP statuses, identical receipt bodies, no-native reconciliation and reset evidence",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/ACTUAL_ADVERSARIAL_EVIDENCE.json"
+      },
+      {
+        "id": "source-review",
+        "kind": "parent_source_review",
+        "description": "Parent supplied SOURCE_APPROVE, read back before final runtime handoff",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/review-attempt02/adversarial-verify.json"
+      },
+      {
+        "id": "legacy_grade-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/result.json"
+      },
+      {
+        "id": "legacy_grade-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/unittest.txt"
+      },
+      {
+        "id": "legacy_grade-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8/launch-counts.json"
+      },
+      {
+        "id": "legacy_grade-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8/service-closures.ndjson"
+      },
+      {
+        "id": "legacy_grade-http-http-012",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 StaleGeneration",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8/http-012.response.json"
+      },
+      {
+        "id": "legacy_grade-http-http-013",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 IdempotencyConflict",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8/http-013.response.json"
+      },
+      {
+        "id": "extended_flat-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/result.json"
+      },
+      {
+        "id": "extended_flat-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/unittest.txt"
+      },
+      {
+        "id": "extended_flat-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f/launch-counts.json"
+      },
+      {
+        "id": "extended_flat-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f/service-closures.ndjson"
+      },
+      {
+        "id": "extended_flat-http-http-016",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 StaleGeneration",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f/http-016.response.json"
+      },
+      {
+        "id": "extended_flat-http-http-017",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 IdempotencyConflict",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f/http-017.response.json"
+      },
+      {
+        "id": "extended_grade-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/result.json"
+      },
+      {
+        "id": "extended_grade-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/unittest.txt"
+      },
+      {
+        "id": "extended_grade-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1/launch-counts.json"
+      },
+      {
+        "id": "extended_grade-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1/service-closures.ndjson"
+      },
+      {
+        "id": "extended_grade-http-http-016",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 StaleGeneration",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1/http-016.response.json"
+      },
+      {
+        "id": "extended_grade-http-http-017",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 IdempotencyConflict",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1/http-017.response.json"
+      },
+      {
+        "id": "dynamic_bsfc-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/result.json"
+      },
+      {
+        "id": "dynamic_bsfc-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/unittest.txt"
+      },
+      {
+        "id": "dynamic_bsfc-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/launch-counts.json"
+      },
+      {
+        "id": "dynamic_bsfc-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/service-closures.ndjson"
+      },
+      {
+        "id": "dynamic_bsfc-http-http-006",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 InvalidTransition",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/http-006.response.json"
+      },
+      {
+        "id": "dynamic_bsfc-http-http-049",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 StaleGeneration",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/http-049.response.json"
+      },
+      {
+        "id": "dynamic_bsfc-http-http-050",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 IdempotencyConflict",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/http-050.response.json"
+      },
+      {
+        "id": "dynamic_rate-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/result.json"
+      },
+      {
+        "id": "dynamic_rate-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/unittest.txt"
+      },
+      {
+        "id": "dynamic_rate-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/launch-counts.json"
+      },
+      {
+        "id": "dynamic_rate-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/service-closures.ndjson"
+      },
+      {
+        "id": "dynamic_rate-http-http-006",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 InvalidTransition",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/http-006.response.json"
+      },
+      {
+        "id": "dynamic_rate-http-http-049",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 StaleGeneration",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/http-049.response.json"
+      },
+      {
+        "id": "dynamic_rate-http-http-050",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 IdempotencyConflict",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/http-050.response.json"
+      },
+      {
+        "id": "mapped_history-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/result.json"
+      },
+      {
+        "id": "mapped_history-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/unittest.txt"
+      },
+      {
+        "id": "mapped_history-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/launch-counts.json"
+      },
+      {
+        "id": "mapped_history-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/service-closures.ndjson"
+      },
+      {
+        "id": "mapped_history-http-http-002",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 422 UnsupportedCombination",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/http-002.response.json"
+      },
+      {
+        "id": "mapped_history-http-http-003",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 422 UnsupportedCombination",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/http-003.response.json"
+      },
+      {
+        "id": "mapped_history-http-http-004",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 422 UnsupportedCombination",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/http-004.response.json"
+      },
+      {
+        "id": "files_recovery-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/result.json"
+      },
+      {
+        "id": "files_recovery-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/unittest.txt"
+      },
+      {
+        "id": "files_recovery-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/33e228dd/launch-counts.json"
+      },
+      {
+        "id": "files_recovery-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/33e228dd/service-closures.ndjson"
+      },
+      {
+        "id": "files_recovery-http-http-004",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 503 ExecutionFailed",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/33e228dd/http-004.response.json"
+      },
+      {
+        "id": "lost_ack-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/result.json"
+      },
+      {
+        "id": "lost_ack-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/unittest.txt"
+      },
+      {
+        "id": "lost_ack-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/25d42a20/launch-counts.json"
+      },
+      {
+        "id": "lost_ack-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/25d42a20/service-closures.ndjson"
+      },
+      {
+        "id": "lost_ack-http-http-004",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 507 RecordingFailed",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/25d42a20/http-004.response.json"
+      },
+      {
+        "id": "corrupt_recovery-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/result.json"
+      },
+      {
+        "id": "corrupt_recovery-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/unittest.txt"
+      },
+      {
+        "id": "corrupt_recovery-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5/launch-counts.json"
+      },
+      {
+        "id": "corrupt_recovery-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5/service-closures.ndjson"
+      },
+      {
+        "id": "corrupt_recovery-http-http-004",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 503 ExecutionFailed",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5/http-004.response.json"
+      },
+      {
+        "id": "corrupt_recovery-http-http-007",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 InvalidTransition",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5/http-007.response.json"
+      },
+      {
+        "id": "reset_cache-result",
+        "kind": "unittest_result",
+        "description": "Actual selected unchanged test result",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/result.json"
+      },
+      {
+        "id": "reset_cache-testlog",
+        "kind": "unittest_transcript",
+        "description": "Exactly one test, no failures/errors/skips",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/unittest.txt"
+      },
+      {
+        "id": "reset_cache-counts",
+        "kind": "actual_launch_counts",
+        "description": "Observed native journal roots and service process count",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/e7390dd3/launch-counts.json"
+      },
+      {
+        "id": "reset_cache-closures",
+        "kind": "service_cleanup",
+        "description": "Actual service exit0/closed port/revoked token/DB rename proof",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/e7390dd3/service-closures.ndjson"
+      },
+      {
+        "id": "reset_cache-http-http-007",
+        "kind": "http_status_headers_body",
+        "description": "Actual response 409 StaleGeneration",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/e7390dd3/http-007.response.json"
+      }
+    ]
+  }
+}

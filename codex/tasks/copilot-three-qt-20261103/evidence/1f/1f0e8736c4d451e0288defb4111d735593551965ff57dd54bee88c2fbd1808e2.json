@@ -1,0 +1,158 @@
+{
+  "schema": "native-signed-zero-source-ready-1",
+  "status": "BLOCKED_CANONICALIZATION_CONTRACT_CONFLICT",
+  "sourceReady": false,
+  "recordedUtc": "2026-11-03T06:35:25.573Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "publicTurnContext": {
+    "model": "Sol",
+    "effort": "high",
+    "source": "caller-provided public turn_context; no private analysis inspected"
+  },
+  "scope": {
+    "ownedSources": [
+      "adapters/dynamic/strict_json.cpp",
+      "tests/dynamic_production_tests.cpp"
+    ],
+    "changedSources": [],
+    "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z",
+    "unrelatedDirtyWork": "untouched",
+    "gitMutation": false,
+    "agentsUsed": false
+  },
+  "ownedFiles": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "sha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "bytes": 11637,
+      "beforeSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "afterSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "diff": "none"
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "sha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "bytes": 36066,
+      "beforeSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "afterSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "diff": "none"
+    }
+  ],
+  "conflict": {
+    "scenario": "canonical_optional: initial.headingRad=-0 versus +0",
+    "existingContract": "tests/dynamic_production_tests.cpp:183-187 requires identical compact(encodeConfig(decodeConfig(...))) bytes under the assertion -0 normalization",
+    "actualCaller": "adapters/dynamic/dynamic_config.cpp:35-39 routes every double field through Json::number(d); headingRad is bound at line235",
+    "serialization": "Json::number calls exact; exact currently returns 0 for both zero signs",
+    "consequence": "Changing exact(-0.0) to -0.0 would change canonical configuration bytes and canonical SHA256 for negative-zero inputs; expected canonical_optional failure is a static inference, not an executed test result",
+    "outsideOwnedBoundary": "Preserving existing configuration normalization while making Json::number preserve sign requires a configuration encoding boundary change outside the two owned sources",
+    "testOnlyAlternative": "Replacing the -0 normalization assertion changes the existing canonicalization contract; no authority inferred to weaken it",
+    "resolutionNeeded": "Parent must explicitly authorize a narrow configuration encoder normalization change, or explicitly approve the canonicalization contract change before source preparation continues"
+  },
+  "evidence": {
+    "retainedRed": "DIRECT_FAILURE_INSPECTION.json",
+    "sourceContract": "SOURCE_CONFLICT_EXCERPTS.json",
+    "ownedGit": "OWNED_GIT_INSPECTION.json"
+  },
+  "checks": [
+    {
+      "scenario": "owned source clean",
+      "invocation": [
+        "rtk git diff -- adapters/dynamic/strict_json.cpp tests/dynamic_production_tests.cpp",
+        "rtk git status --short -- adapters/dynamic/strict_json.cpp tests/dynamic_production_tests.cpp"
+      ],
+      "binaryObservable": "exitCode=0 for both commands; no source diff/status entries",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/OWNED_GIT_INSPECTION.json",
+      "status": "OBSERVED"
+    },
+    {
+      "scenario": "retained native P versus S signed-zero mismatch",
+      "invocation": "mcp__node_repl__js: fs.readFile of retained 1.S, 1.NB and http-002.response.json; JSON.parse; row column indexing; Object.is(value,-0)",
+      "binaryObservable": "mismatchObserved=true; HTTP200 state=unknown error=RecordingFailed at /nativeRecording: exact-native-legacy-value",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/DIRECT_FAILURE_INSPECTION.json",
+      "status": "OBSERVED_OLD_BYTES_ONLY"
+    },
+    {
+      "scenario": "exact/Json.number/compact/parse signed-zero semantic regressions",
+      "invocation": "Future fresh vehicle_dynamic_production_tests strict_json selector",
+      "binaryObservable": "Future semantic signbit checks and floating negative-zero token; no result this turn",
+      "artifact": null,
+      "status": "NOT_PREPARED_NOT_RUN"
+    },
+    {
+      "scenario": "configuration canonicalization and uint64/raw-input invariants",
+      "invocation": "Future exact CTest dynamic_config.canonical_optional and dynamic_config.uint64_exact selectors",
+      "binaryObservable": "No executed result; conflict recorded",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_CONFLICT_EXCERPTS.json",
+      "status": "BLOCKED"
+    },
+    {
+      "scenario": "actual Python JSON consumer of fresh native output",
+      "invocation": "Fresh parent-granted native output consumed by unchanged recording_v2 Python guard",
+      "binaryObservable": "Pending actual Python json.loads and sign comparison; a -0 integer literal is insufficient",
+      "artifact": null,
+      "status": "PENDING_NOT_RUN"
+    },
+    {
+      "scenario": "fresh native format/session/worker/CLI qualification",
+      "invocation": "Pending fresh hash-bound native packet and parent grant",
+      "binaryObservable": "No configure/build/unit commands executed",
+      "artifact": null,
+      "status": "BLOCKED_PACKET_NOT_PREPARED"
+    },
+    {
+      "scenario": "single new legacy_flat HTTP reproduction",
+      "invocation": "Pending separate newly registered case and fresh parent runtime lease",
+      "binaryObservable": "Ready, signed-zero P/S parity, export/download equality and cleanup remain unproven",
+      "artifact": null,
+      "status": "PENDING_NOT_RUN"
+    }
+  ],
+  "runtimePacket": {
+    "status": "NOT_PREPARED_STOPPED_AT_CONCRETE_KEY_GAP",
+    "priorPacketReadOnly": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-format-fixture-correction/native-build-unit.packet.json",
+    "freshBuild": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+    "freshBuildObservedAbsent": true,
+    "requiredTargets": [
+      "vehicle_workbench_worker",
+      "vehicle_cli",
+      "vehicle_native_recording_format_tests",
+      "vehicle_workbench_session_tests",
+      "vehicle_dynamic_production_tests"
+    ],
+    "requiredSelectors": [
+      "dynamic_config.strict_json",
+      "dynamic_config.canonical_optional",
+      "dynamic_config.uint64_exact"
+    ],
+    "memoryBytes": 2147483648,
+    "parallel": 2,
+    "configureCapS": 120,
+    "buildCapS": 600,
+    "unitCapS": 120,
+    "deadlineUtc": "2026-11-03T08:25:09.144Z",
+    "maxFailedVerificationAttempts": 3,
+    "repeatedSignatureStop": true,
+    "automaticRetry": false,
+    "oldGrantsReusable": false
+  },
+  "limitations": {
+    "nativeCompilation": false,
+    "nativeTests": false,
+    "pythonConsumerExecuted": false,
+    "http": false,
+    "browser": false,
+    "wsl": false,
+    "install": false,
+    "independentReview": false,
+    "scientificStatus": "unvalidated",
+    "originalTask15": "CLOSED_UNMET; other acceptance work not reopened"
+  },
+  "preflightGaps": {
+    "lsp": "status reports clangd missing; no install/start attempted",
+    "loopStatus": "rtk omo-agent-toolkit ulw-loop status --json failed: executable absent on PATH; explicit assigned evidence directory used",
+    "handoffLocation": "Requested review/FINAL_RUNTIME_HANDOFF.json absent; located and read immutable sibling implementation/revision02/FINAL_RUNTIME_HANDOFF.json"
+  },
+  "stopReason": "Caller explicitly requires reporting concrete canonicalization conflict before scope expansion and stopping at a concrete key gap. No source edit made."
+}

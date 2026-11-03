@@ -1,0 +1,42 @@
+{
+  "scenario": "lf",
+  "invocation": [
+    "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\codex\\tasks\\copilot-three-qt-20261103\\verify_handoff.py",
+    "--root",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee\\lf",
+    "--manifest",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee\\lf\\bundle-manifest.json",
+    "--resolve",
+    "OLD//evidence\\ORIGINAL.bin"
+  ],
+  "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier",
+  "exitCode": 0,
+  "stdout": "{\"counts\":{\"files\":1,\"checked\":1,\"passed\":1,\"errors\":0},\"errors\":[],\"resolved\":{\"path\":\"data.bin\",\"bytes\":6,\"sha256\":\"6f52afe4d39e9cf2a7c126277dd775264d5d47ac6af9ed8c6d2040c1839c45aa\",\"hashMode\":\"lf\",\"verified\":true}}\n",
+  "stderr": "",
+  "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\lf.json",
+  "binaryObservable": {
+    "expectedExitCode": 0,
+    "expectedErrorCodes": [],
+    "readOnly": true,
+    "allAssertionsPassed": true
+  },
+  "result": {
+    "counts": {
+      "files": 1,
+      "checked": 1,
+      "passed": 1,
+      "errors": 0
+    },
+    "errors": [],
+    "resolved": {
+      "path": "data.bin",
+      "bytes": 6,
+      "sha256": "6f52afe4d39e9cf2a7c126277dd775264d5d47ac6af9ed8c6d2040c1839c45aa",
+      "hashMode": "lf",
+      "verified": true
+    }
+  }
+}

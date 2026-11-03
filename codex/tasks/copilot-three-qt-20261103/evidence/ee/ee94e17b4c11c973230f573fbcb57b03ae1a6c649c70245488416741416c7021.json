@@ -1,0 +1,190 @@
+{
+  "scope": "Pure validation only; no native/service/browser/probe/HTTP/build launch",
+  "fixture": "Preserved producer/metadata/binary bytes read once, then an isolated in-memory filesystem",
+  "candidatePath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa.py",
+  "candidateSha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+  "testsRun": 29,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "observations": [
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_additional_binary_target_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires exactly the historical five-target argv and binary manifest",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_additional_producer_name_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires the exact saved171 producer list; no subset or historical207 claim",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_all36_current_only_files_cannot_become_historical_producer",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires the exact saved171 producer list; no subset or historical207 claim",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_actual_five_target_build_argv_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 historical producer proof substituted: buildReceipt",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_cmake_cache_bytes_rejected",
+      "observable": "QaError",
+      "diagnostic": "missing, empty or stale file: C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\CMakeCache.txt",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_compile_commands_bytes_rejected",
+      "observable": "QaError",
+      "diagnostic": "missing, empty or stale file: C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\compile_commands.json",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_compile_commands_digest_declaration_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 current-only metadata binding differs: compileCommands",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_current_fifth_binary_bytes_rejected",
+      "observable": "QaError",
+      "diagnostic": "missing, empty or stale file: C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_dynamic_production_tests.exe",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_current_only_preset_rejected",
+      "observable": "QaError",
+      "diagnostic": "native build source inventory differs from current primary candidate",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_current_only_qml_source_rejected",
+      "observable": "QaError",
+      "diagnostic": "native build source inventory differs from current primary candidate",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_current_worker_binary_bytes_rejected",
+      "observable": "QaError",
+      "diagnostic": "missing, empty or stale file: C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_changed_packet_content_even_when_rebound_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 historical producer proof substituted: packet",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_current_global_file_addition_rejected",
+      "observable": "QaError",
+      "diagnostic": "native build source inventory differs from current primary candidate",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_current_global_file_removal_rejected",
+      "observable": "QaError",
+      "diagnostic": "native build source inventory differs from current primary candidate",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_current_native_header_bytes_changed_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 qualified native/header source changed: include/vehicle/workbench_session.hpp",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_current_native_source_bytes_changed_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 qualified native/header source changed: src/workbench_worker.cpp",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_current_observation_cannot_be_backdated_even_when_rebound",
+      "observable": "QaError",
+      "diagnostic": "Task15 producer/current metadata scope was conflated",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_current_snapshot_bytes_drift_rejected",
+      "observable": "QaError",
+      "diagnostic": "missing, empty or stale file: C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_compile_commands.json",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_declared_producer_hash_changed_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires the exact saved171 producer list; no subset or historical207 claim",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_exact_historical171_and_separate_current207_are_accepted",
+      "observable": "returned without exception",
+      "producer": 171,
+      "current": 207,
+      "binaries": 5,
+      "outcome": "accepted pure fixture"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_historical_compile_database_hash_claim_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 producer/current metadata scope was conflated",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_historical_source_snapshot_append_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 historical producer snapshot differs from the saved packet",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_missing_fifth_binary_target_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires exactly the historical five-target argv and binary manifest",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_missing_global_inventory_name_even_when_rebound_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 current207 inventory must independently cover the full repository",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_missing_producer_name_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires the exact saved171 producer list; no subset or historical207 claim",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_same_count_arbitrary_producer_subset_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 requires the exact saved171 producer list; no subset or historical207 claim",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_same_count_global_name_substitution_rejected",
+      "observable": "QaError",
+      "diagnostic": "native build source inventory differs from current primary candidate",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_substituted_binary_manifest_even_when_rebound_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 historical producer proof substituted: binaryManifest",
+      "outcome": "rejected"
+    },
+    {
+      "scenario": "__main__.ScopedValidatorTests.test_substituted_packet_path_with_identical_bytes_rejected",
+      "observable": "QaError",
+      "diagnostic": "Task15 historical producer proof substituted: packet",
+      "outcome": "rejected"
+    }
+  ],
+  "passed": true,
+  "runtimeLaunches": 0
+}

@@ -1,0 +1,704 @@
+{
+  "schema": "readonly-commit-boundary-1",
+  "status": "REVIEWABLE_CONDITIONAL_BOUNDARY_WITH_EXPLICIT_GAPS",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branchObserved": "feat/three-workbench-20261030",
+  "headObserved": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "observationScope": "Initial Git identity/status; source snapshots captured during this lane, not an atomic freeze of the shared worktree. No final Git/source recheck after inspection stop.",
+  "mode": [
+    "STATUS",
+    "HISTORY"
+  ],
+  "safeToCommitNow": false,
+  "commitPerformed": false,
+  "stagingPerformed": false,
+  "conclusion": "Do not commit either complete zero-policy file from HEAD. The reviewed two-file delta is relative to dirty native-v2/readout preimages, and the current binary qualifies their combination. Keep native producer/formatter/test/CMake, Python recording/API/schema, and UI/QA packaging separate. A source-cohesive extraction is described below; qualification of extracted intermediate commits and ownership of prior readout changes remain unresolved.",
+  "publicRouteArtifact": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/PUBLIC_TURN_CONTEXT.json",
+  "constraints": {
+    "writeOnly": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git",
+    "testsBuildNativeRuntimeExecuted": false,
+    "newCheckoutIndexGitMutation": false,
+    "otherAgents": false,
+    "installs": false,
+    "WSL": false,
+    "CFD": false,
+    "admin": false,
+    "pushMerge": false,
+    "parentAliasesChanged": false,
+    "privateAnalysisRead": false,
+    "deadlineUtc": "2026-11-03T13:14:37.158Z",
+    "wholeScope": "Original36+F1-F4 and Task15 157 rows/376 overlapping obligations (533 slots) unchanged; no acceptance promotion.",
+    "concurrency": "tools/three_qa.py, tools/three_qa_native_ui.py, workbench/tests/native-ui-integration.browser.test.mjs have another active owner; byte changes there are allowed concurrency, not evidence of root corruption."
+  },
+  "inspectionStop": {
+    "status": "STOP_FURTHER_VERIFICATION",
+    "countedConservatively": 3,
+    "scope": "Read-only inspection-helper errors, not failed product/runtime tests. No acceptance tests executed.",
+    "failures": [
+      {
+        "signature": "UnicodeDecodeError: gbk cannot decode byte 0x94 in native.diff",
+        "cause": "Path.read_text omitted encoding",
+        "disposition": "Subsequent helper explicitly selected UTF-8."
+      },
+      {
+        "signature": "StopIteration while selecting condensed native.diff section",
+        "cause": "Exact display-heading match did not exist in RTK condensed output",
+        "disposition": "Raw Git diff capture used instead; RTK --output created empty files, so documented RTK bypass recovery captured actual patches."
+      },
+      {
+        "signature": "FileNotFoundError: snapshot-wire-after/src/workbench_worker.cpp",
+        "cause": "Assumed archived snapshot directory layout; after snapshot was not at the constructed path",
+        "disposition": "No retry of that context/apply analysis; partial result is not a PASS."
+      }
+    ],
+    "lastUserSteering": "Use separate rg -e or Node fs reads; continue bounded read-only boundary; no runtime/Git mutation. Subsequent assembly uses Node and captured artifacts.",
+    "artifact": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/INSPECTION_FAILURES.json"
+  },
+  "inputs": {
+    "sourceHashes": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/source-baselines.json",
+    "nativeDiff": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/native.raw.patch",
+    "apiDiff": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/python-api.raw.patch",
+    "hunks": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/hunk-index.json",
+    "schemaSplit": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/schema-semantic-boundary.json",
+    "sourceSnapshot": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/snapshot",
+    "headBlobs": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/head",
+    "initialStatus": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/git-status-initial.txt",
+    "history": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/git-identity-history.txt",
+    "stagedStat": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/git-staged.txt",
+    "invocations": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/inspection-invocations.json",
+    "preexistingDeltaDirectory": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/prerequisite-diffs",
+    "reportsRead": [
+      ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_ONLY_READY.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_REVIEW.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review-wire/adversarial-verify.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/ACTUAL_NATIVE_RUNTIME_EVIDENCE.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/native-build-unit.packet.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/FINAL_RUNTIME_VERDICT.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/ACTUAL_HTTP_EVIDENCE.json",
+      ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/http-command-packet.json",
+      ".omo/evidence/three-qt-full/physics-view-remediation-20261102T221834Z/native-export-candidate/SOURCE_READY.json",
+      ".omo/evidence/three-qt-full/physics-view-remediation-20261102T221834Z/native-export-candidate/root-integration-1/root-hashes.json"
+    ],
+    "reportTrust": "Reports supply leads, not fresh validation. Current source bytes were hashed and diffs inspected directly; raw runtime receipts, P/NB/S/downloads and binary bindings were NOT independently fully rehashed in this lane. Those passes are referenced as prior reported qualification only."
+  },
+  "zeroPolicy": {
+    "patchPath": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/source.patch",
+    "reportedPatchSha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9",
+    "patchHashIndependentRecheck": false,
+    "files": [
+      {
+        "path": "src/workbench_worker.cpp",
+        "beforeDirtyV2": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+        "observedCurrent": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466"
+      },
+      {
+        "path": "tests/workbench_worker_test.py",
+        "beforeDirtyV2": "c8de04f80cdf17047fb9378a28cef6a2d54fdcb4128b0b248cf5c5f84bcfa205",
+        "observedCurrent": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de"
+      }
+    ],
+    "directToHEAD": false,
+    "assessmentKind": "Source/context dependency conclusion, not git apply --check or a compile/test result.",
+    "reasons": [
+      "The reviewed patch modifies pre-existing spatial(const WorkbenchSpatial&) and numbers(array) code plus sample display/spatial entries. HEAD has none of those additions; native.raw.patch:552 records their introduction relative to HEAD.",
+      "The regression calls Peer(..., recording=True), peers through v2 recording pages, reads peer.recordings and checks sample spatial/display/fuel ports. HEAD Peer has no recording keyword, v2 protocol/paging/recordings behavior.",
+      "HEAD lacks untracked src/workbench_recording.hpp and tests/native_recording_format_tests.cpp. Recording-only writer overloads, dynamic formatter functions and acceptedRecording are also uncommitted prerequisites.",
+      "Some motion/extended serializer replacements can be adapted to HEAD, but that would be a different patch and different regression scope, not the already reviewed/frozen two-file delta."
+    ],
+    "policyAnchors": [
+      "sampleNumber(double, WorkbenchModel): J::number(value) first; only non-Dynamic signed zero becomes text -0.0",
+      "motion/extended/AXLE/THERMAL/FUEL/spatial/quantities/display call sites propagate snapshot model",
+      "test_recording_v2_when_snapshot_zero_sign_matches_native_csv"
+    ],
+    "contextAnalysisStatus": "Incomplete helper analysis; no all-context PASS claimed."
+  },
+  "groups": [
+    {
+      "id": "N0",
+      "kind": "prior-native-readout-prerequisite",
+      "subject": "feat(native): expose accepted spatial and numeric readings",
+      "ownership": "Pre-existing dirty baseline, not automatically owned by recording/zero repair. Excluded from an automatic recording/zero commit; Root must account for its owner separately.",
+      "dependsOn": [],
+      "selection": [
+        {
+          "path": "include/vehicle/workbench_session.hpp",
+          "anchors": [
+            "<array>",
+            "WorkbenchForceProjection",
+            "WorkbenchSpatial",
+            "WorkbenchSideSnapshot::spatial"
+          ],
+          "hunks": "native.raw.patch:186/197; prerequisite-diffs/include/vehicle/workbench_session.hpp.patch; select spatial declarations only, not acceptedRecording"
+        },
+        {
+          "path": "src/workbench_session.cpp",
+          "anchors": [
+            "spatial(WorkbenchSideSnapshot&)",
+            "spatial(side)"
+          ],
+          "hunks": "native.raw.patch:335/379; exclude acceptedRecording and dynamic control changes from this group"
+        },
+        {
+          "path": "src/workbench_worker.cpp",
+          "anchors": [
+            "numbers(array)",
+            "spatial(WorkbenchSpatial)",
+            "sample display.speedKmh/shaftSpeedRpm and spatial",
+            "extended.slipPowerW",
+            "fuel.shaftPowerW/rearPowerW"
+          ],
+          "hunks": "native.raw.patch:535/552 contain mixed N0/N2 edits; reconstruct N0 from prerequisite-diffs/src/workbench_worker.cpp.patch, without silently assigning those old edits to N2"
+        },
+        {
+          "path": "tests/workbench_session_tests.cpp",
+          "anchors": [
+            "parity(): spatial path/quaternion/gravity projection"
+          ],
+          "hunks": "native.raw.patch:934"
+        },
+        {
+          "path": "tests/workbench_worker_test.py",
+          "anchors": [
+            "shaft_W/shaftPowerW and rear_port_W/rearPowerW oracle mappings"
+          ],
+          "hunks": "native.raw.patch:1265"
+        }
+      ],
+      "excludedNonessentialReadoutHunks": [
+        "src/workbench_session.cpp explain(): shaftSpeedRpm scalar (native.raw.patch:367)",
+        "src/workbench_worker.cpp configuration(): parameters, explicit flat --road-grade and teaching legend/explanation (native.raw.patch:612/632)",
+        "test_native_spatial_and_numeric_ports_when_samples_are_committed (native.raw.patch:1217) also requires configuration.explanation; keep with those owner's readout additions if integrating their complete feature."
+      ],
+      "closure": "N2's current regression requires N0 numeric ports; their producer types/helper and matching source must travel together. N1 formatter itself has no reference to WorkbenchSpatial.",
+      "evidence": [
+        "E_NATIVE_REPORTED"
+      ],
+      "remaining": [
+        "Owner attribution/selection for prerequisite readout work",
+        "Qualification/review of any extracted N0 subset; current combination proof does not validate this intermediate commit"
+      ]
+    },
+    {
+      "id": "N1",
+      "kind": "native-recording-producer-formatter-control",
+      "subject": "feat(native): preserve accepted Qt recording bytes over worker v2",
+      "dependsOn": [],
+      "wholeFiles": [
+        "include/vehicle/csv_writer.hpp",
+        "include/vehicle/extended_csv.hpp",
+        "include/vehicle/dynamic_recording.hpp",
+        "include/vehicle/manifest.hpp",
+        "src/dynamic_recording.cpp",
+        "src/manifest.cpp",
+        "src/workbench_recording.hpp",
+        "tests/native_recording_format_tests.cpp"
+      ],
+      "selection": [
+        {
+          "path": "CMakeLists.txt",
+          "anchors": [
+            "vehicle_native_recording_format_tests target, vehicle_application/vehicle_json link, source/map definitions, MSVC /utf-8"
+          ],
+          "hunks": "native.raw.patch:5; exactly the new 9-line BUILD_TESTING block"
+        },
+        {
+          "path": "include/vehicle/workbench_session.hpp",
+          "anchors": [
+            "acceptedRecording"
+          ],
+          "hunks": "native.raw.patch:197 is mixed with N0; select acceptedRecording optional/comment only"
+        },
+        {
+          "path": "src/workbench_session.cpp",
+          "anchors": [
+            "sample dynamic acceptedRecording capture",
+            "SingleStep dynamic start/step",
+            "capture actual accepted result then pause cloned candidates and publish public Paused"
+          ],
+          "hunks": "native.raw.patch:379 (mixed with spatial call), 398, 413"
+        },
+        {
+          "path": "tests/workbench_session_tests.cpp",
+          "anchors": [
+            "manual accepted result precedes actual control pause; shared fuel state; physics unchanged"
+          ],
+          "hunks": "native.raw.patch:958"
+        },
+        {
+          "path": "src/workbench_worker.cpp",
+          "anchors": [
+            "include workbench_recording.hpp",
+            "legacyProtocol + per-Worker protocol/wantsRecording state",
+            "native command audit events",
+            "recordingPage",
+            "manifestPage",
+            "recording/manifest operation-specific keys and ACK identity",
+            "prepare recording request/events",
+            "--recording-v2/hello/frame/cache bounds"
+          ],
+          "hunks": "native.raw.patch:438 (mixed includes: exclude <cmath>/<numbers>), 452, 632 (mixed configuration explanation), 659, 688, 824, 836, 851, 877, 896, 917"
+        },
+        {
+          "path": "tests/workbench_worker_test.py",
+          "anchors": [
+            "Peer recording keyword/protocol/argv",
+            "page original S before positive durable ACK with recordingSha256",
+            "test_recording_v2_when_true_dynamic_accepted_status_precedes_control_pause"
+          ],
+          "hunks": "native.raw.patch:992,1013,1034,1073 (split from signed-zero regression)"
+        }
+      ],
+      "closure": "workbench_recording.hpp:59 constructs ostream-based CsvWriter/ExtendedCsvWriter; :99-111 calls dynamicRecording* and true acceptedRecording; :132 calls renderManifest. Worker always includes this header even when v2 is not selected. Omitting it or its helpers breaks a clean checkout. CMake test target and test source must be together. Dynamic control capture and its tests are inseparable from true native row status.",
+      "evidence": [
+        "E_NATIVE_REPORTED",
+        "E_SOURCE_V2_REPORTED"
+      ],
+      "remaining": [
+        "Direct rehash of build nativeSourceBindings and all selected current files, including changed format-test source",
+        "Independent source review covering this exact extracted hunk set; zero-only review does not cover all native-v2 work",
+        "A clean extracted candidate build/format/session/worker proof under Root's applicable future grant; no such candidate was created here"
+      ]
+    },
+    {
+      "id": "N2",
+      "kind": "model-aware-zero-policy",
+      "subject": "fix(native): preserve model-aware signed zero in snapshot samples",
+      "dependsOn": [
+        "N0",
+        "N1"
+      ],
+      "wholeFiles": [],
+      "selection": [
+        {
+          "path": "src/workbench_worker.cpp",
+          "anchors": [
+            "<cmath>",
+            "sampleNumber",
+            "motion/extended signatures and numeric calls",
+            "model-aware numbers overload/spatial",
+            "sample quantity/display and serializer calls"
+          ],
+          "hunks": "ONLY the old/source.patch worker delta from f693... to608...; native.raw.patch:438,465,487,503,522,535,552 are mixed against HEAD"
+        },
+        {
+          "path": "tests/workbench_worker_test.py",
+          "anchors": [
+            "import math",
+            "test_recording_v2_when_snapshot_zero_sign_matches_native_csv"
+          ],
+          "hunks": "ONLY old/source.patch test delta fromc8de... tobf6...; native.raw.patch:980 and part of1073"
+        }
+      ],
+      "closure": "Reviewed as exactly two files against dirty v2 preimages, not as a two-file HEAD commit. Keep global strict_json/config/CSV policies unchanged.",
+      "evidence": [
+        "E_ZERO_SOURCE_REPORTED",
+        "E_NATIVE_REPORTED",
+        "E_HTTP_REPORTED"
+      ],
+      "remaining": [
+        "N0/N1 must already be committed/owned or included with explicit parent accounting",
+        "Bind source review/qualified worker/runtime evidence to final staged hunk set in the later authorized commit lane",
+        "Do not reuse consumed native or HTTP grants"
+      ]
+    },
+    {
+      "id": "P0",
+      "kind": "prior-python-native-readout-contract",
+      "subject": "feat(service): validate optional native spatial readings",
+      "dependsOn": [],
+      "ownership": "Pre-existing dirty baseline; separate from new v2 API ownership.",
+      "selection": [
+        {
+          "path": "tools/workbench_service/records.py",
+          "anchors": [
+            "SCHEMA/_shape import",
+            "samples(): optional spatial/display validation"
+          ],
+          "hunks": "python-api.raw.patch:872 mixes imports with P1 TYPE_CHECKING; :891 is readout only"
+        },
+        {
+          "path": "tests/workbench_service/test_records.py",
+          "anchors": [
+            "test_optional_native_spatial_schema_rejects_before_persistence"
+          ],
+          "hunks": "python-api.raw.patch:517"
+        },
+        {
+          "path": "workbench/contracts/workbench-api-v1.schema.json",
+          "jsonPointers": [
+            "/$defs/NativeSpatial",
+            "/$defs/NativeDisplayReadings",
+            "/x-nativeArtifactCompatibility"
+          ],
+          "hunks": "prerequisite-diffs/workbench/contracts/workbench-api-v1.schema.json.patch; exclude resetAck whitespace-only reformat"
+        }
+      ],
+      "closure": "Records._shape directly indexes both schema definitions; those must accompany its optional validation loop.",
+      "evidence": [
+        "E_SOURCE_V2_REPORTED"
+      ],
+      "remaining": [
+        "Owner attribution and exact extracted P0 regression evidence"
+      ]
+    },
+    {
+      "id": "P1",
+      "kind": "python-recording-export-api",
+      "subject": "feat(service): publish immutable native recording exports",
+      "dependsOn": [
+        "N1",
+        "N2"
+      ],
+      "wholeFilePrefixes": [
+        "tools/workbench_service/recording_v2/",
+        "tests/workbench_service/recording_v2/"
+      ],
+      "selection": [
+        {
+          "path": "tools/workbench_service/application.py",
+          "anchors": [
+            "recording_v2 imports and Worker protocol selection/raw-frame preservation",
+            "PublicExports initialization/recovery",
+            "_capture_native_recording and _batch S-before-ACK/original stores",
+            "launch v2 hello check",
+            "finalize_before_close",
+            "export artifact paging and dispatch",
+            "sqlite3 errors => RecordingFailed"
+          ],
+          "hunks": "python-api.raw.patch:548-826; exclude comment-only noqa at588 if keeping minimum behavior patch"
+        },
+        {
+          "path": "tools/workbench_service/http_api.py",
+          "anchors": [
+            "/exports context/request/read/reconcile routes"
+          ],
+          "hunks": "python-api.raw.patch:845"
+        },
+        {
+          "path": "tools/workbench_service/records.py",
+          "anchors": [
+            "TYPE_CHECKING Ledger import",
+            "verify_native_export delegates both original-store checks"
+          ],
+          "hunks": "python-api.raw.patch:872 split import,907; exclude P0 validation loop unless P0 integrated separately"
+        },
+        {
+          "path": "tests/workbench_service/test_records.py",
+          "anchors": [
+            "NativeExportPolicyTests / NativeExportByteTests"
+          ],
+          "hunks": "python-api.raw.patch:395; mapped policy/recovery/public-original byte tests together"
+        },
+        {
+          "path": "tests/workbench_service/test_http_api.py",
+          "anchors": [
+            "Process.export context/create/read/reconcile/artifact helpers"
+          ],
+          "hunks": "python-api.raw.patch:326"
+        },
+        {
+          "path": "tests/workbench_service/test_native_export_http.py",
+          "anchors": [
+            "NativeExportHttpTests and fault_service"
+          ],
+          "hunks": "untracked; include as its own full file if packaging actual HTTP validation, not a wildcard tests/workbench_service stage"
+        },
+        {
+          "path": "workbench/contracts/workbench-api-v1.schema.json",
+          "jsonPointers": [
+            "/$defs/nativeExportRequest",
+            "/$defs/nativeExportReceipt",
+            "/$defs/nativeExportContext",
+            "/$defs/nativeExportPage",
+            "/x-nativeExport"
+          ],
+          "hunks": "schema-semantic-boundary.json separates P1 from prior P0 and whitespace"
+        }
+      ],
+      "packageFiles": [
+        "__init__.py",
+        "bridge.py",
+        "column_contract.py",
+        "export.py",
+        "ledger.py",
+        "manifest.py",
+        "supplement.py",
+        "wire.py",
+        "data/columns-by-format.json",
+        "data/dynamic-column-types.json",
+        "data/format-identities.json",
+        "data/identity-details.json",
+        "data/native-shapes.json",
+        "data/supplement.schema.json"
+      ],
+      "testPackageFiles": [
+        "__init__.py",
+        "fixtures.py",
+        "test_bridge.py",
+        "test_continuation.py",
+        "test_export.py",
+        "test_mapped_admission.py",
+        "test_wire.py"
+      ],
+      "closure": "Application imports RecordingBridge/PublicExports at startup and enables v2 for actual jobs; package + required data + public schema cannot be omitted. column_contract/manifest/supplement load JSON tables at import. If retaining the whole current records.py, P0 schema/readout additions become mandatory. New HTTP tests use test_http_api Process helpers and mapped-admission fixture. No production TypeScript or renderer is required for this backend group.",
+      "evidence": [
+        "E_SOURCE_V2_REPORTED",
+        "E_HTTP_REPORTED"
+      ],
+      "remaining": [
+        "Current __init__.py/bridge.py/manifest.py, format-test and test_records differ from initial SOURCE_READY snapshot; later exact source reviews/proofs must be identified",
+        "Raw legacy_flat receipt/download/P/NB/S/source/binary binding rehash; only a prior report was read here",
+        "Ten planned HTTP cases remain outside the one confirmed input scenario; obtain their new lane evidence instead of claiming them covered",
+        "If P0 excluded, review/test the extracted Records import/hunk composition",
+        "Actual HTTP harness packaging may require controlled fixture changes; see QA hold below"
+      ]
+    },
+    {
+      "id": "UI_HOLD",
+      "kind": "ui-product-and-active-adapters",
+      "subject": "feat(three): add native controls and physics explanation",
+      "dependsOn": [
+        "N0",
+        "N1",
+        "N2",
+        "P0",
+        "P1"
+      ],
+      "disposition": "EXCLUDE from native/Python commits. No UI completion approval in this lane.",
+      "paths": [
+        "workbench/src/main.ts",
+        "workbench/src/native-client.ts",
+        "workbench/src/renderer.ts",
+        "workbench/src/ui/native-scene-panel.ts",
+        "workbench/src/ui/physics-panel.ts",
+        "workbench/src/ui/run-controls.ts",
+        "workbench/src/ui/telemetry.ts",
+        "workbench/src/ui/native-export.ts",
+        "workbench/src/ui/presentation-history.ts",
+        "workbench/style.css",
+        "workbench/contracts/qt-parity-v1.json",
+        "workbench/tests/native-lifecycle.test.ts",
+        "workbench/tests/telemetry.test.ts",
+        "workbench/tests/native-export.test.ts",
+        "workbench/tests/physics-panel.test.ts",
+        "workbench/tests/presentation-history.test.ts",
+        "workbench/tests/presentation-scope.test.ts",
+        "workbench/tests/speed-plot-history.test.ts",
+        "workbench/tests/native-observer-capture.browser.test.mjs",
+        "workbench/tests/native-observer-capture.mjs",
+        "workbench/tests/native-observer-capture.test.mjs",
+        "docs/design/DES-057-task15-explanation.md"
+      ],
+      "activeOwnerPaths": [
+        "workbench/tests/native-ui-integration.browser.test.mjs",
+        "tools/three_qa.py",
+        "tools/three_qa_native_ui.py"
+      ],
+      "remaining": [
+        "Owner yield/frozen exact candidate, independent review and relevant static/unit proof",
+        "Full actual Task15 happy/failure, all157/376 obligations, >=131 Card and >=611 SpeedPlot observations in one run/gen/side",
+        "Three real downloads + saved-file byte equality; lifecycle/native journal; light/dark genuine100/200% zoom keyboard/focus/CJK/HUD/force/formula matrices"
+      ]
+    },
+    {
+      "id": "QA_HOLD",
+      "kind": "shared-qa-fixture",
+      "subject": "test(native): bind recording export and UI runtime evidence",
+      "disposition": "Do not include whole shared QA files in native/Python production commit.",
+      "paths": [
+        "tests/workbench_service/native_client_qa_fixture.py",
+        "tests/test_three_qa.py"
+      ],
+      "reason": "native_client_qa_fixture diff adds Task15 service timing wrappers, process generation/ancestry handling and audit behavior; this is broader than recording-v2 source and imports tools.three_qa_native_ui. Whole-file inclusion pulls active UI/QA ownership into the boundary. Exact HTTP-required audit delta remains to be separated and bound to its own qualification.",
+      "artifact": "python-api.raw.patch:5/31/294",
+      "remaining": [
+        "Owner-authored fixture hunk split and exact runtime-proof source binding; do not freeze or report allowed concurrent adapter changes as corruption"
+      ]
+    }
+  ],
+  "buildConstraints": [
+    {
+      "reference": "CMakeLists.txt:51-77,94-99",
+      "fact": "worker links vehicle_application and vehicle_json; vehicle_application links vehicle_recording; formatter header is compile-time included in worker."
+    },
+    {
+      "reference": "CMakeLists.txt:129-138,569-571",
+      "fact": "vehicle_cfd_job_client is a separate Qt-dependent target used by desktop/client tests; it is not in the worker/application/recording link chain. Its dirty sources are not needed by the scoped native build."
+    },
+    {
+      "reference": "CMakeLists.txt:387-394",
+      "fact": "New native format target is BUILD_TESTING-gated and manually run with a new evidence directory; the added block has no add_test registration. A generic ctest pass alone does not establish its execution."
+    },
+    {
+      "reference": "CMakeLists.txt:266-269",
+      "fact": "Registered worker test invokes the entire tests.workbench_worker_test module. Existing qualification selector covers only the signed-zero regression; do not silently promote the new spatial/v2-status tests as individually run."
+    },
+    {
+      "reference": "src/workbench_recording.hpp:3-7,59,97-111,132,182-210",
+      "fact": "Native formatter and manifest rely on ostream adapters/renderManifest/dynamicRecording*/acceptedRecording; final manifest requires an ACKed stable boundary; Dynamic requires Completed."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E_SOURCE_V2_REPORTED",
+      "path": ".omo/evidence/three-qt-full/physics-view-remediation-20261102T221834Z/native-export-candidate/SOURCE_READY.json",
+      "status": "PRIOR_SOFTWARE_SOURCE_REPORT_ONLY",
+      "reportedScenario": "G1 true accepted-state capture/G2 durable native recording exports; 28 software tests, no native execution at that checkpoint",
+      "invocationReference": ".omo/evidence/three-qt-full/physics-view-remediation-20261102T221834Z/native-export-candidate/root-integration-1/proof.json",
+      "capturedArtifact": ".omo/evidence/three-qt-full/physics-view-remediation-20261102T221834Z/native-export-candidate/root-integration-1/software/attempt-005/receipt.json",
+      "directlyObservedInThisLane": "Source/report read and current-vs-initial source hashes captured; raw 28-test receipt/artifact tree not revalidated",
+      "doesNotCover": "Current later changed files, native/UI/full Task15/science"
+    },
+    {
+      "id": "E_ZERO_SOURCE_REPORTED",
+      "path": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review-wire/adversarial-verify.json",
+      "status": "PRIOR_FOCUSED_FLASH_SOURCE_APPROVE_OBSERVED",
+      "reportedScenario": "Exactly cpp608ef4.../testbf6de8... two-file model-aware zero delta",
+      "invocationReference": "Review public turn_context says deepseek/deepseek-v4-flash high; not a runtime invocation",
+      "capturedArtifact": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review-wire/SHORT_NOTES.md",
+      "directlyObservedInThisLane": "Review text/source delta inspected; current two file hashes were captured and match declared after hashes",
+      "doesNotCover": "All pre-existing dirty work, full v2/native/Python/UI; no broader approval inferred"
+    },
+    {
+      "id": "E_NATIVE_REPORTED",
+      "path": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/ACTUAL_NATIVE_RUNTIME_EVIDENCE.json",
+      "status": "PRIOR_8_COMMAND_QUALIFICATION_REPORT_NOT_REEXECUTED",
+      "reportedScenario": "configure; build; dynamic strict_json/canonical_optional/uint64_exact; 12-format native formatter/replay; session; exact signed-zero worker test (3 workers/6 ACKs)",
+      "invocationReference": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/native-build-unit.packet.json commands[]",
+      "exactWorkerInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s -m unittest tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv -v",
+      "capturedArtifacts": [
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/configure.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/build.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/dynamic-strict_json.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/dynamic-canonical_optional.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/dynamic-uint64_exact.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/recording-format.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/session.receipt.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/worker-signed-zero-v2.receipt.json"
+      ],
+      "reportedWorkerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+      "binaryObservable": "Prior report says formatter receipt true/12 formats, session summary and originalsMatchWire for six P/NB/S batches. Not directly revalidated as a PASS here.",
+      "doesNotCover": "Extracted intermediate commit states, all worker tests, all Python exports/HTTP scenarios, UI or scientific acceptance"
+    },
+    {
+      "id": "E_HTTP_REPORTED",
+      "path": ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/FINAL_RUNTIME_VERDICT.json",
+      "status": "PRIOR_ONE_LEGACY_FLAT_CONFIRMED_REPORT_OBSERVED",
+      "reportedScenario": "legacy_flat only: native Ready/export/idempotency/download/cleanup",
+      "invocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/run_selected.py legacy_flat",
+      "invocationReference": ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/http-command-packet.json commands[0]",
+      "capturedArtifacts": [
+        ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/ACTUAL_HTTP_EVIDENCE.json",
+        ".omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/EXECUTION_COMMAND_RECEIPT.json",
+        ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/signed-zero-original-proof.json",
+        ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_csv.download",
+        ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_manifest.download",
+        ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_receipt.download"
+      ],
+      "binaryObservable": "Prior report: 1 test/0 errors/0 failures/0 skipped, 31 CSV rows, CSV hash15e02d..., negative-zero P/S parity, one worker/service clean. Raw paths and claims have not been independently fully rehashed here.",
+      "doesNotCover": "Ten other cases, UI/download browser interaction, whole Task15, science"
+    }
+  ],
+  "excluded": {
+    "policy": "All dirty paths outside the explicit selected native/backend hunk groups remain excluded; no blanket add by directory. N0/P0 prior-owner work is a prerequisite inventory, not an ownership grant.",
+    "protectedLiteralPaths": [
+      "workbench/src/renderer.ts",
+      "setRange",
+      "x.trim()",
+      "{console.error(e.message)"
+    ],
+    "CFDPrefixes": [
+      "src/cfd_job_client.cpp",
+      "src/cfd_job_client.hpp",
+      "tests/cfd_job_client_tests.cpp",
+      "tools/cfd/",
+      "tools/three_qa_cfd.py",
+      "docs/design/cfd-persistent-storage-proposal.md",
+      "docs/design/cfd-runtime-binding-proposal.md",
+      "docs/requirements/REQ-060.md"
+    ],
+    "preservedCommits": [
+      {
+        "prefix": "35b9697",
+        "subject": "fix(cfd): preserve qualified Python startup contracts"
+      },
+      {
+        "hash": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+        "subject": "docs(agents): add Grice cooperation rules with Astra exemption"
+      }
+    ]
+  },
+  "requiredBeforeCommit": [
+    "Root resolves ownership of N0/P0 prior dirty changes and preserves unrelated bytes; exact preimage-based selection, no whole-file zero commit.",
+    "Read exact later source/runtime review bindings, rehash raw receipts/native source closure/worker/P/NB/S/download artifacts against the proposed commit content. This lane did not finish that verification.",
+    "Do not infer intermediate source buildability/qualification from the combined current binary. Validate actual extracted candidate under authorized future checks if split changes bytes/dependencies.",
+    "Keep Python API and its data/schema/tests cohesive; do not pull timing/ancestry/active UI adapters through a whole fixture file.",
+    "The independent source/runtime review requirements remain; both evidence gates are DeepSeek-family and must not be called mutually family-independent.",
+    "Ten HTTP scenarios and full Task15 UI obligations remain with their current owners; this report grants no runtime authority, no old-grant reuse and no Task15/science promotion."
+  ],
+  "minimumPracticalOrder": [
+    "Account for prior-owner native readout prerequisite N0 (or wait for its separate commit); P0 is separately owned service contract work.",
+    "N1 native formatter/control/v2 producer + native format test/CMake + direct tests.",
+    "N2 exact reviewed two-file zero delta on its verified preimages after N0+N1.",
+    "P1 backend recording/export package + matching schema/API/test hunks; include P0 only through explicit ownership accounting.",
+    "UI_HOLD/QA_HOLD only after their owners finish and qualify; no native/API commit should claim their acceptance."
+  ],
+  "successCriteria": [
+    {
+      "scenario": "Correct ROOT/branch/HEAD/history and empty staged diff",
+      "invocation": "rtk git branch --show-current; rtk git rev-parse HEAD; rtk git log -15 --format=%H %s; rtk git status --porcelain=v1 --untracked-files=all; rtk git diff --cached --stat (each with explicit ROOT cwd)",
+      "binaryObservable": "Initial branch feat/three-workbench-20261030, HEAD0b3cab9964d7afb35cd43d32b2f2fa466ce40136, existing35b9697/policy commits, staged stat empty.",
+      "artifacts": [
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/git-identity-history.txt",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/git-status-initial.txt",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/git-staged.txt",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/inspection-invocations.json"
+      ],
+      "status": "OBSERVED_INITIAL_ONLY"
+    },
+    {
+      "scenario": "Inspect actual HEAD deltas and untracked formatter/test dependencies",
+      "invocation": "rtk bypass git diff --no-ext-diff --unified=5 --output=.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/native.raw.patch HEAD -- <exact native paths in inspection-invocations.json>; equivalent python-api.raw.patch path list; rtk read src/workbench_recording.hpp; rtk read tests/native_recording_format_tests.cpp",
+      "binaryObservable": "Raw patches contain native-v2/zero/readout mixed hunks; captured untracked header/test source supplies actual dependencies; hunk-index records exact raw patch locations.",
+      "artifacts": [
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/native.raw.patch",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/python-api.raw.patch",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/snapshot/src/workbench_recording.hpp",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/snapshot/tests/native_recording_format_tests.cpp",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/hunk-index.json"
+      ],
+      "status": "SOURCE_BOUNDARY_OBSERVED"
+    },
+    {
+      "scenario": "Zero-policy standalone HEAD applicability",
+      "invocation": "Read supplied source.patch and captured HEAD diff/source; partial in-memory context helper stopped on missing archive path; no git apply used.",
+      "binaryObservable": "HEAD diff adds WorkbenchSpatial/display and Peer(recording); zero delta modifies/requires these missing preimages. Direct standalone application is not source-closed.",
+      "artifacts": [
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/native.raw.patch",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/head/src/workbench_worker.cpp",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/head/tests/workbench_worker_test.py",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/INSPECTION_FAILURES.json"
+      ],
+      "status": "SOURCE_DEPENDENCY_NO; NO_APPLY_PASS"
+    },
+    {
+      "scenario": "Current evidence coverage of proposed groups",
+      "invocation": "rtk read SOURCE_ONLY_READY.json / FINAL_RUNTIME_VERDICT.json / SOURCE_READY.json; source and packet report reads as listed in inputs.reportsRead",
+      "binaryObservable": "Prior qualification scope and raw evidence paths identified; current raw runtime/binary closure not independently fully verified.",
+      "artifacts": [
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/COMMIT_BOUNDARY.json",
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/source-baselines.json"
+      ],
+      "status": "PARTIAL_PROVENANCE; COMMIT_READINESS_NOT_CLAIMED"
+    },
+    {
+      "scenario": "Public actual model/effort",
+      "invocation": "Current thread CODEX_THREAD_ID selected; JSONL processing selected only type=turn_context fields model/effort/cwd/timestamp; private analysis not read.",
+      "binaryObservable": "Public turn_context line8 at2026-11-03T09:17:43.537Z: gpt-6.1-sol/high; session cwd differs, all shell calls explicitly used requested ROOT.",
+      "artifacts": [
+        ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/PUBLIC_TURN_CONTEXT.json"
+      ],
+      "status": "OBSERVED"
+    }
+  ]
+}

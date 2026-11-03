@@ -1,0 +1,58 @@
+{
+  "status": "PASS_SOURCE_PREPARATION_INSPECTION_ONLY",
+  "nativeTestsExecuted": false,
+  "sourceRecords": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "beforeSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "beforeBytes": 11637,
+      "afterSha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "afterBytes": 11664
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "beforeSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "beforeBytes": 15308,
+      "afterSha256": "5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d",
+      "afterBytes": 15323
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "beforeSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "beforeBytes": 36066,
+      "afterSha256": "dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277",
+      "afterBytes": 39869
+    }
+  ],
+  "pythonPureLineCounts": [
+    {
+      "path": "execute_packet.py",
+      "pureLines": 124
+    },
+    {
+      "path": "semantic_probe.py",
+      "pureLines": 53
+    },
+    {
+      "path": "preflight.py",
+      "pureLines": 77
+    }
+  ],
+  "onlyConfigurationEdit": "Fields::field(const char*,double&) OUTPUT expression",
+  "inputBranchUnchanged": true,
+  "canonicalNormalizationAssertionUnchanged": true,
+  "otherNativeInputsMatchPriorPacket": 168,
+  "ownedChangedCount": 3,
+  "architecturalReview": {
+    "responsibilities": "numeric serialization; config scalar encoding policy; existing regression selectors; one-purpose evidence scripts",
+    "boundaryChanges": "none; parse/raw number lexemes and original input read/hash path unchanged",
+    "newFrameworks": false,
+    "newDependencies": false,
+    "newBroadCatches": false,
+    "newProductionParameters": false,
+    "newDefensiveBranches": "none beyond requested sign-preserving zero representation",
+    "regressionsWouldDistinguish": "old exact fails negative-zero wire semantics; absent config scalar normalization fails original canonical_optional assertion",
+    "independentReview": "PENDING"
+  },
+  "canonicalizationRisk": "Scalar double config output normalizes both zero signs. Existing Range/vector output overloads directly use Json::number on elements and remain unchanged by explicit authorization; an accepted negative-zero element can therefore change canonical bytes/hash after the general serializer fix. No project-wide all-position canonical-equivalence claim; existing scalar heading contract retained and runtime checks pending."
+}

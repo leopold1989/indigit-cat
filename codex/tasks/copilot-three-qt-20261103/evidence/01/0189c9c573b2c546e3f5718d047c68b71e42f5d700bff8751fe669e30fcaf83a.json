@@ -1,0 +1,25 @@
+{
+  "status": "PASS_LITERAL_DECODER_ONLY",
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+  "cases": [
+    {
+      "token": "0",
+      "type": "int",
+      "sign": 1.0
+    },
+    {
+      "token": "-0",
+      "type": "int",
+      "sign": 1.0
+    },
+    {
+      "token": "-0.0",
+      "type": "float",
+      "sign": -1.0
+    }
+  ],
+  "nativeExecutedByProbe": false,
+  "actualNativeUnitConsumed": false,
+  "actualNativePSParity": "PENDING",
+  "actualHTTP": "PENDING"
+}

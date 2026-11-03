@@ -1,0 +1,175 @@
+{
+  "schema": "task15-r3-exact-application-receipt-1",
+  "status": "APPLIED_EXACT3_READBACK_CONFIRMED",
+  "recordedAt": "2026-11-03T11:36:07.644Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "authorization": "User explicitly authorized these exact three before/after byte copies; runtime remains separately held",
+  "sourceBefore": [
+    {
+      "path": "tools/three_qa.py",
+      "before": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "after": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+      "beforeBytes": 65361,
+      "candidateBytes": 77085,
+      "backup": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\application-r3-guarded-01\\before\\tools\\three_qa.py",
+        "bytes": 65361,
+        "sha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56"
+      },
+      "candidate": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa.py",
+        "bytes": 77085,
+        "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831"
+      }
+    },
+    {
+      "path": "tools/three_qa_native_ui.py",
+      "before": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "after": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+      "beforeBytes": 23640,
+      "candidateBytes": 47014,
+      "backup": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\application-r3-guarded-01\\before\\tools\\three_qa_native_ui.py",
+        "bytes": 23640,
+        "sha256": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9"
+      },
+      "candidate": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa_native_ui.py",
+        "bytes": 47014,
+        "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c"
+      }
+    },
+    {
+      "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+      "before": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c",
+      "after": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd",
+      "beforeBytes": 145803,
+      "candidateBytes": 156437,
+      "backup": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\application-r3-guarded-01\\before\\workbench\\tests\\native-ui-integration.browser.test.mjs",
+        "bytes": 145803,
+        "sha256": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c"
+      },
+      "candidate": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\workbench\\tests\\native-ui-integration.browser.test.mjs",
+        "bytes": 156437,
+        "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd"
+      }
+    }
+  ],
+  "applied": [
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\three_qa.py",
+      "bytes": 77085,
+      "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+      "expectedSha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\three_qa_native_ui.py",
+      "bytes": 47014,
+      "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+      "expectedSha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\workbench\\tests\\native-ui-integration.browser.test.mjs",
+      "bytes": 156437,
+      "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd",
+      "expectedSha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd"
+    }
+  ],
+  "protectedFiles": [
+    {
+      "path": "workbench/src/renderer.ts",
+      "bytes": 41671,
+      "sha256": "2e99b269b8fa5220684f450ea4480532feb899a8bc9144b023526927d713fcf6",
+      "afterSha256": "2e99b269b8fa5220684f450ea4480532feb899a8bc9144b023526927d713fcf6",
+      "afterBytes": 41671,
+      "preserved": true
+    },
+    {
+      "path": "setRange",
+      "bytes": 584,
+      "sha256": "c4d2c2429584c230e6032389ca55cfcc5bbd428e1effeabef8554de0da053cf8",
+      "afterSha256": "c4d2c2429584c230e6032389ca55cfcc5bbd428e1effeabef8554de0da053cf8",
+      "afterBytes": 584,
+      "preserved": true
+    },
+    {
+      "path": "x.trim()",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "afterSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "afterBytes": 0,
+      "preserved": true
+    },
+    {
+      "path": "{console.error(e.message)",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "afterSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "afterBytes": 0,
+      "preserved": true
+    },
+    {
+      "path": "workbench/src/main.ts",
+      "bytes": 61449,
+      "sha256": "3687c3d447741056fa52028f9441d5a3815a4d3f883c178f3f0dc98265f23cf6",
+      "afterSha256": "3687c3d447741056fa52028f9441d5a3815a4d3f883c178f3f0dc98265f23cf6",
+      "afterBytes": 61449,
+      "preserved": true
+    },
+    {
+      "path": "workbench/src/native-client.ts",
+      "bytes": 40412,
+      "sha256": "b64b39b1f84c55b26e111e496426e10a5c47829b1ca435897e706e2b7f51349e",
+      "afterSha256": "b64b39b1f84c55b26e111e496426e10a5c47829b1ca435897e706e2b7f51349e",
+      "afterBytes": 40412,
+      "preserved": true
+    },
+    {
+      "path": "workbench/src/ui/presentation-history.ts",
+      "bytes": 8140,
+      "sha256": "264098c4b3f241656c504aa5643832d82071c911bf7a1b1ee91d565b3503241a",
+      "afterSha256": "264098c4b3f241656c504aa5643832d82071c911bf7a1b1ee91d565b3503241a",
+      "afterBytes": 8140,
+      "preserved": true
+    },
+    {
+      "path": "workbench/src/ui/native-export.ts",
+      "bytes": 13424,
+      "sha256": "3ee36e34b26e0fb7dee1b4c39ecb1cf3247c815cfb4ce6e1f27c2dd02c7f02d4",
+      "afterSha256": "3ee36e34b26e0fb7dee1b4c39ecb1cf3247c815cfb4ce6e1f27c2dd02c7f02d4",
+      "afterBytes": 13424,
+      "preserved": true
+    },
+    {
+      "path": "workbench/style.css",
+      "bytes": 23450,
+      "sha256": "f506c096d220b2205190cadbe5f32d88f2a55b87dc7e02ef1f59a357918658d9",
+      "afterSha256": "f506c096d220b2205190cadbe5f32d88f2a55b87dc7e02ef1f59a357918658d9",
+      "afterBytes": 23450,
+      "preserved": true
+    }
+  ],
+  "oldQaProofClosure": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\application-r3-guarded-01\\OLD_QA_PROOF_CLOSURE.json",
+    "bytes": 10214,
+    "sha256": "397d2b9dd27f7d9002a3708e0a38a5385b0560a4a140676010f73a94f70896e1"
+  },
+  "review": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\review\\adversarial-verify.json",
+    "bytes": 8962,
+    "sha256": "a5dd7234f13d6f8abd2f2646555fe873b39113853a1e985bc79ffe6f1bb3ed0b"
+  },
+  "onlyThreeReviewedPathsWritten": true,
+  "aliasesRebound": false,
+  "runtimeLaunches": {
+    "native": 0,
+    "browser": 0,
+    "server": 0,
+    "http": 0,
+    "build": 0,
+    "cfd": 0
+  },
+  "runtimeAuthorized": false
+}

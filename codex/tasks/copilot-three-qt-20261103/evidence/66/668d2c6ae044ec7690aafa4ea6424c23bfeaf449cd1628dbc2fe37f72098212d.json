@@ -1,0 +1,8 @@
+{
+  "status": "INSPECTION_PARSER_CORRECTED_NO_RUNTIME_RETRY",
+  "firstInspectionError": "Actual P/S scalar mismatch dynamic:position_m",
+  "cause": "Naive comma split mishandled the quoted JSON source-list CSV cell; actual dynamic P.positionM=0 and correctly parsed S.position_m=0. Not a native test failure.",
+  "correction": "Use CSV quote/doubled-quote aware tokenizer for artifact inspection only.",
+  "runtimeInvocationsRemain": 1,
+  "sourceEdits": false
+}

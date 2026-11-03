@@ -1,0 +1,75 @@
+{
+  "status": "PREPARATION_ONLY_NOT_AUTHORITY",
+  "sourcePlan": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/plans/three-qt-complete-physics-platform-20261031-native-signed-zero-http-harness-repair-20261103T083408Z.md",
+  "state": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/native-signed-zero-http-harness-repair-20261103T083408Z/state.json",
+  "oldBindings": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/scope_preflight.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\scope_preflight.py",
+      "bytes": 8164,
+      "sha256": "30763629171a4436df989063edb0017f821f66249d65c637820dfd860e96a36b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\execute_http_packet.py",
+      "bytes": 7630,
+      "sha256": "895fcd080c970a01cdd5acfc15c42345af3bee24d5d4bfd6cfdca81078392ec1"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/run_selected.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\run_selected.py",
+      "bytes": 6512,
+      "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/http-command-packet.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\http-command-packet.json",
+      "bytes": 178545,
+      "sha256": "4e6e090d70cdbe958c44a20bc031d990ab881912a3084e78007f4de8ea898cc7"
+    }
+  ],
+  "codeDelta": [
+    {
+      "file": "scope_preflight.py",
+      "beforeSha256": "30763629171a4436df989063edb0017f821f66249d65c637820dfd860e96a36b",
+      "afterSha256": "9e7c48fb315de953237f3060f3c5b2e07491ea6513e09a0d0d725a2fbfd34179",
+      "allowedLiteralChangesOnly": true
+    },
+    {
+      "file": "execute_http_packet.py",
+      "beforeSha256": "895fcd080c970a01cdd5acfc15c42345af3bee24d5d4bfd6cfdca81078392ec1",
+      "afterSha256": "db65839cf013ee0e062c34e5822a7d42ffa7e77e91527cb531a0f2bfaec5baa9",
+      "allowedLiteralChangesOnly": true
+    },
+    {
+      "file": "run_selected.py",
+      "beforeSha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49",
+      "afterSha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49",
+      "allowedLiteralChangesOnly": true,
+      "byteIdentical": true
+    }
+  ],
+  "allowedPacketChanges": [
+    "expectedGrantLabel",
+    "expectedGrantPath",
+    "checkpoint",
+    "checkpointDeadlineUtc",
+    "grantNotBeforeUtc",
+    "proposedOutputRoot",
+    "environment.RECORDING_EVIDENCE_DIR",
+    "commands[0].argv[6]",
+    "wrapper path/hash entries in bindings",
+    "executorSha256"
+  ],
+  "allExistingQualificationBindingsIdentical": true,
+  "currentCoreLeaseBefore": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\ulw-execute\\three-qt-complete-physics-platform-20261031\\checkpoints\\core-20261102T065702Z\\native-resource-lease.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\ulw-execute\\three-qt-complete-physics-platform-20261031\\checkpoints\\core-20261102T065702Z\\native-resource-lease.json",
+    "bytes": 580,
+    "sha256": "25bb077a3f60ca67dacb8dd2114e31e48578a9e54de470a511d7021860ca420c"
+  },
+  "realGrantPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json",
+  "realGrantAbsent": true,
+  "newOutputAbsent": true,
+  "actualGrantOrLeaseWritten": false
+}

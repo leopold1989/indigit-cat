@@ -1,0 +1,392 @@
+{
+  "schema": "native-signed-zero-http-one-packet-1",
+  "status": "NOTEXECUTED",
+  "checkpoint": "native-signed-zero-repair-20261103T063030Z",
+  "expectedGrantLabel": "15-native-signed-zero-http-001",
+  "expectedGrantPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/parent-grant-15-native-signed-zero-http-001.json",
+  "coreLeasePath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\ulw-execute\\three-qt-complete-physics-platform-20261031\\checkpoints\\core-20261102T065702Z\\native-resource-lease.json",
+  "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "branch": "feat/three-workbench-20261030",
+  "runtimeSite": "D:/数字汽车/experiments/mcp-lab-runtime/.venv/Lib/site-packages",
+  "driveMappings": {
+    "R:": "\\??\\D:\\数字汽车\\tools",
+    "V:": "\\??\\D:\\数字汽车"
+  },
+  "environment": {
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "WORKBENCH_RUNTIME_SITE": "D:/数字汽车/experiments/mcp-lab-runtime/.venv/Lib/site-packages",
+    "RECORDING_EVIDENCE_DIR": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-one",
+    "PATH": "V:/tools/qt/Tools/mingw1310_64/bin;V:/tools/qt/6.8.3/mingw_64/bin;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell;C:\\Users\\94720\\.codex\\tmp\\arg0-windows\\codex-arg0ERnhtg;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\libheif\\libheif\\bin;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\jxrlib\\jxrlib\\bin;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\poppler\\Library\\bin;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\bin\\override;C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\;C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\;C:\\Windows\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\Git\\cmd;C:\\Program Files\\TortoiseSVN\\bin;C:\\Users\\94720\\AppData\\Roaming\\Python\\Python312\\Scripts;C:\\ProgramData\\chocolatey\\bin;C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR;C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common;C:\\Program Files\\GitHub CLI\\;C:\\Program Files\\nodejs\\;C:\\Program Files\\WSL\\;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell;C:\\Users\\94720\\AppData\\Local\\Microsoft\\WindowsApps;D:\\Microsoft VS Code\\bin;C:\\Users\\94720\\AppData\\Local\\GitHubCopilotCLI\\;C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\GitHub.Copilot_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\\Users\\94720\\AppData\\Roaming\\npm;C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\ast-grep.ast-grep_Microsoft.Winget.Source_8wekyb3d8bbwe;D:\\Microsoft VS Code\\bin\\copilot-shim;C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.2-full_build\\bin;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\bin\\fallback;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin;C:\\Users\\94720\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\git\\cmd;C:\\Users\\94720\\AppData\\Local\\OpenAI\\Codex\\bin\\57159798136552f4;C:\\Users\\94720\\AppData\\Local\\OpenAI\\Codex\\bin\\22cfb1d302613eae"
+  },
+  "proposedOutputRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-one",
+  "jobMemoryBytes": 2147483648,
+  "solverWallS": 30,
+  "validationSolverWallS": 10,
+  "batchWallS": 120,
+  "cancelGraceS": 5,
+  "cleanupReserveS": 30,
+  "checkpointDeadlineUtc": "2026-11-03T08:25:09.144Z",
+  "grantNotBeforeUtc": "2026-11-03T06:46:22.952Z",
+  "initialCases": 1,
+  "initialNativeChildren": 1,
+  "serviceChildren": 1,
+  "configurationAdmissionChildren": 0,
+  "cliChildren": 0,
+  "serial": true,
+  "automaticRetry": false,
+  "commands": [
+    {
+      "scenario": "legacy_flat",
+      "outputTag": "01",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 1,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/run_selected.py",
+        "legacy_flat"
+      ]
+    }
+  ],
+  "bindings": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_native_export_http.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_native_export_http.py",
+      "bytes": 28437,
+      "sha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/three_qa.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\three_qa.py",
+      "bytes": 65361,
+      "sha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_http_api.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_http_api.py",
+      "bytes": 26629,
+      "sha256": "40dc186ed0ec56e8cc014d6a07720ad210d191c375c676d8512056e2c83b0744"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_configurations.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_configurations.py",
+      "bytes": 45740,
+      "sha256": "3a59c817500ebd6584d4194e2f5919d9b10b17deae7c832d6d6cec7ef7e366c1"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_contracts.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_contracts.py",
+      "bytes": 34701,
+      "sha256": "a5ea4292c2f0568d92defdfed8fe668079ada1a8847b17f3825a624badb6b430"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/workbench_service/recording_v2/supplement.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\supplement.py",
+      "bytes": 13133,
+      "sha256": "ca2cb7c96af40a02a96d093f0ece9309dccdce5d7c896b8899ca18259f93426f"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include/vehicle/csv_writer.hpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\include\\vehicle\\csv_writer.hpp",
+      "bytes": 4440,
+      "sha256": "ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\native_rpc.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\native_rpc.py",
+      "bytes": 10151,
+      "sha256": "ab372d1fd3bb79469d951a645a9a852302369f7b1d5be60c94f27bb74c3bbf90"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\native_process.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\native_process.py",
+      "bytes": 11753,
+      "sha256": "3993b2b11e5b710ff7bce39086b75d8389c76897f0d2e3cb131edea0bc0ebe3c"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\windows_spawn.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\windows_spawn.py",
+      "bytes": 4047,
+      "sha256": "ff00a5e6cd767b0122c25d9ffd8cdfc6adc45903cb20eeb915277103b0f68ab8"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\process_identity.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\process_identity.py",
+      "bytes": 2061,
+      "sha256": "0cdbd8ef5f6a4ca6e843962415c5b4b5391110f0bfc89be17599f47a69e73136"
+    },
+    {
+      "path": "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "canonicalPath": "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "bytes": 103704,
+      "sha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae"
+    },
+    {
+      "path": "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.cmd",
+      "canonicalPath": "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.cmd",
+      "bytes": 129,
+      "sha256": "0b9b2499054379b9abdd8a1ad369ef0fb9764e1ac97c19e96885abd1ba4382e1"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\application.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\application.py",
+      "bytes": 47833,
+      "sha256": "eb120b9ac8561ab4c4699c36f7e16204c288b797504958d6accdca76efacd185"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\configurations.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\configurations.py",
+      "bytes": 11344,
+      "sha256": "4a4c29d3a7aac88698f9d440724ea23a267775770c9cb50052e69088897dbed6"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\contracts.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\contracts.py",
+      "bytes": 17789,
+      "sha256": "c442cd7e5bd973786a30a9f222a80d827ee34a848d240af32f3f2d7b016c8ef4"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\http_api.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\http_api.py",
+      "bytes": 10186,
+      "sha256": "e76ec2ff6c86eb206dace37dc22788b910d1333ebc9625f73f912923b60a2701"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\records.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\records.py",
+      "bytes": 16700,
+      "sha256": "718c8469f6f83f02222a38a13a9e4c42538ef7cadc9885e111a6649f61462639"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\store.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\store.py",
+      "bytes": 5037,
+      "sha256": "6f6727e2b43eaad15dfa487dc3b11643d467c8f86fd796ae5c6d12cc0549af85"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\verification.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\verification.py",
+      "bytes": 33245,
+      "sha256": "1b93ae4ea23318e2ce6b213f7e6c0430bbb6222f8e4b41b87585ef4834dd239d"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\__init__.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\__init__.py",
+      "bytes": 80,
+      "sha256": "0bd2152d0e338a54a74abd53c02fc3dd6c2708d9da48128394543ec61b963dfe"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\__main__.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\__main__.py",
+      "bytes": 2811,
+      "sha256": "3062123975a47b98d23a56207ae80e5dd0b6983d7d25912c39e5e4def4d01cd5"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\bridge.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\bridge.py",
+      "bytes": 16467,
+      "sha256": "6f57769b0f2acdf00f664aebcce7f3a216e52161f851f20823906d2d04df47a2"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\column_contract.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\column_contract.py",
+      "bytes": 2119,
+      "sha256": "6e0132cc34a8557f6efb57215f8fbbf183e9ee6652bdc0081fe798763a1fe970"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\export.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\export.py",
+      "bytes": 10954,
+      "sha256": "dbd1ec33012929bd6e7b8e8bf4874192dcb602f0442381d4e8b116ffa4044452"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\ledger.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\ledger.py",
+      "bytes": 18451,
+      "sha256": "3e2be2a2e6d57026207e6861b8f865c87975c5fecdf98f4afe1127b55d322570"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\manifest.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\manifest.py",
+      "bytes": 9843,
+      "sha256": "f312fcdac7e8b2a99f612b55e4408552206d9ae3c86f67b230e2f4d53cf06156"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\supplement.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\supplement.py",
+      "bytes": 13133,
+      "sha256": "ca2cb7c96af40a02a96d093f0ece9309dccdce5d7c896b8899ca18259f93426f"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\wire.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\wire.py",
+      "bytes": 7254,
+      "sha256": "1bade8b6d1b184085bc81498b59564b91bde0e2a4800e3291ad93e5c24ec7281"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\__init__.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\__init__.py",
+      "bytes": 11484,
+      "sha256": "42c7aeb07544faf7d4d38b92d4d72ce8f35c6c2d4c1beb674bf20adb0dd3a434"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\columns-by-format.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\columns-by-format.json",
+      "bytes": 10073,
+      "sha256": "51430288e10e180ccc25e6c92cb8ee5d175670e92fd6ffc841e19790bd1a8f63"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\dynamic-column-types.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\dynamic-column-types.json",
+      "bytes": 4217,
+      "sha256": "118dac51c6e43bfef10fff74cec5cf8714424ef53c4993f113d039d22784ed4a"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\format-identities.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\format-identities.json",
+      "bytes": 2744,
+      "sha256": "149ef83e8ee1d0d26b2246e9ffa0ff4abfc02192a793f7a7bbcd22d35741f829"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\identity-details.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\identity-details.json",
+      "bytes": 1095,
+      "sha256": "fd3628310df436e9cc1bbfe6962adb0cc3974e1f0208acfb3a19e672f674a6b1"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\native-shapes.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\native-shapes.json",
+      "bytes": 3950,
+      "sha256": "e360fd3917d9d941f678a6d36f6bfa49aa11e1dd9d398826a49a287dd47648f4"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\supplement.schema.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\data\\supplement.schema.json",
+      "bytes": 89693,
+      "sha256": "a756ede524eea04f5b1120a9cb20aab3bc9a5f0ef415de58b1586401abef6171"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\errors.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\mcp_lab\\errors.py",
+      "bytes": 1292,
+      "sha256": "8dfd46a13ca00a48a682b27c4eb7cab0136cd78e5381275ae29f53ba997991af"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/scope_preflight.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\scope_preflight.py",
+      "bytes": 7317,
+      "sha256": "42e337d458ab001ca950428178c97526b77e278febcd8d85c1a9fb7586cddf9d"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\execute_http_packet.py",
+      "bytes": 7577,
+      "sha256": "88751addfe09f4c8c3880bd0bf2e3dae604a0b18c4f19cf8618978c7fb80fc35"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/run_selected.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\run_selected.py",
+      "bytes": 6512,
+      "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+    }
+  ],
+  "qualifiedBuildRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+  "qualificationStatus": "UNKNOWN",
+  "qualifiedWorker": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+    "canonicalPath": "UNKNOWN",
+    "sha256": "UNKNOWN",
+    "bytes": "UNKNOWN"
+  },
+  "qualifiedNativeUnitProof": {
+    "strict_json": "UNKNOWN",
+    "canonical_optional": "UNKNOWN",
+    "uint64_exact": "UNKNOWN",
+    "format": "UNKNOWN",
+    "session": "UNKNOWN"
+  },
+  "sourceIndependentReview": "UNKNOWN",
+  "qualifiedCli": "UNKNOWN_NOT_INVOKED_BY_HTTP_CASE",
+  "actualLoadedDllClosure": "UNKNOWN",
+  "runtimeLoadedDllMeasurement": {
+    "phase": "OWNED_RUNTIME_ONLY",
+    "prelaunchGate": false,
+    "actualObservation": "UNKNOWN",
+    "capture": "run_selected.py observes the SAME live Ready worker using OpenProcess + process_identity birth/hash match + EnumProcessModules/GetModuleFileNameEx and on-disk hashes at the observed loaded paths. Observation-only wait wrapper returns original job unchanged. No extra process, worker or HTTP call. Access/process-expiry failures remain UNKNOWN with reason; no pregate and no inference from static PE/disk resolution."
+  },
+  "forbiddenExpansion": [
+    "old nine-case batch",
+    "remaining eight",
+    "corrupt_recovery",
+    "reset_cache",
+    "W1",
+    "UI",
+    "full-suite discovery",
+    "retry"
+  ],
+  "scientificStatus": "unvalidated",
+  "historicalProducerSourceBindings": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/strict_json.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\strict_json.cpp",
+      "bytes": 11664,
+      "sha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "status": "SUPERSEDED_INITIAL_OBSERVATION_NOT_NEW_QUALIFICATION"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/dynamic_config.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\dynamic_config.cpp",
+      "bytes": 15323,
+      "sha256": "5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d",
+      "status": "SUPERSEDED_INITIAL_OBSERVATION_NOT_NEW_QUALIFICATION"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/dynamic_production_tests.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\dynamic_production_tests.cpp",
+      "bytes": 39869,
+      "sha256": "dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277",
+      "status": "SUPERSEDED_INITIAL_OBSERVATION_NOT_NEW_QUALIFICATION"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/src/workbench_worker.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\workbench_worker.cpp",
+      "bytes": 41317,
+      "sha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "status": "SUPERSEDED_INITIAL_OBSERVATION_NOT_NEW_QUALIFICATION"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/native_recording_format_tests.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\native_recording_format_tests.cpp",
+      "bytes": 14630,
+      "sha256": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6",
+      "status": "SUPERSEDED_INITIAL_OBSERVATION_NOT_NEW_QUALIFICATION"
+    }
+  ],
+  "pendingProducerQualification": {
+    "status": "AWAIT_NEW_PRODUCER_PROOF",
+    "basis": "Caller update only; implementation/restoration/test outcomes not independently verified here",
+    "rejectedApproach": "Global serializer draft: exact also feeds dynamic CSV. No global serializer/config/CSV contract change.",
+    "expectedFixBoundary": "Existing src/workbench_worker.cpp snapshot JSON at model boundary plus direct worker test; exact test path/proof pending",
+    "requiredSemantics": "legacy/extended snapshot JSON preserves signed zero; dynamic snapshot JSON retains canonical zero; ALL CSV/config/global JSON contracts preserved",
+    "restoredFiles": [
+      "adapters/dynamic/strict_json.cpp",
+      "adapters/dynamic/dynamic_config.cpp",
+      "tests/dynamic_production_tests.cpp"
+    ],
+    "freshProducerSourceBindings": "UNKNOWN",
+    "directWorkerTestPath": "UNKNOWN",
+    "directWorkerTestReceipt": "UNKNOWN",
+    "forbiddenQualificationInputs": "Old 7606aa worker or v3/global-serializer draft source hashes",
+    "httpCaseSource": "UNCHANGED: exact single legacy_flat existing test",
+    "parentMustRebind": true
+  }
+}

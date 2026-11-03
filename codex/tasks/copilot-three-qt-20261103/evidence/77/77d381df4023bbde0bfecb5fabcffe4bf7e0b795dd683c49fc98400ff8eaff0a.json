@@ -1,0 +1,132 @@
+{
+  "status": "OLD_BYTES_REINSPECTED_NO_RERUN",
+  "invocation": "node:fs read exact retained HTTP/P/NB/S and cleanup receipt files; JSON.parse; first-row column lookup; Object.is(value,-0)",
+  "http": {
+    "status": 200,
+    "state": "unknown",
+    "error": "RecordingFailed at /nativeRecording: exact-native-legacy-value"
+  },
+  "mismatch": [
+    {
+      "column": "brake_x_N",
+      "field": "brakeForceN",
+      "csvToken": "-0",
+      "jsonValue": 0,
+      "jsonNegativeZero": false
+    },
+    {
+      "column": "aero_x_N",
+      "field": "aeroForceN",
+      "csvToken": "-0",
+      "jsonValue": 0,
+      "jsonNegativeZero": false
+    }
+  ],
+  "payloadMatchesNb": true,
+  "cleanup": {
+    "outer": {
+      "exitCode": 1,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "cleanupConfirmed": true
+    },
+    "service": {
+      "creationFileTime": 134381598032893800,
+      "databaseRenameAfterExit": true,
+      "executable": "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "executableHash": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae",
+      "exitCode": 0,
+      "pid": 34288,
+      "port": 59103,
+      "portClosed": true,
+      "rootExitConfirmed": true,
+      "tokenRemoved": true
+    },
+    "native": {
+      "activeAfterCleanup": 0,
+      "cleanupConfirmed": true,
+      "registeredHandlesClosed": 8,
+      "registeredHandleCount": 8,
+      "controlledIdentities": [
+        {
+          "creationFileTime": 134381598038097840,
+          "executable": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\vehicle_workbench_worker.exe",
+          "executableHash": "7606aa68062dbbe67f84fda00fe416345ee75c8b2662babfbf3157ffbbd31f77",
+          "exitConfirmed": true,
+          "pid": 34600
+        },
+        {
+          "creationFileTime": 134381598038479440,
+          "executable": "C:\\Windows\\System32\\conhost.exe",
+          "executableHash": "c86146188b78e484f32cc29e2331689659943b47689a85570342044f499938ac",
+          "exitConfirmed": true,
+          "pid": 34752
+        }
+      ]
+    }
+  },
+  "bindings": [
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h/01/44e65369/http-002.response.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\http-002.response.json",
+      "bytes": 3218,
+      "sha256": "8c16127adc90d7a8c2bdd45ba76ba0fa510a3b35bf2727f1c13625d6e8e57ddd"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/store/run_2b4d8177db4f405c9471d2ce6f156eee/recording-v2/run_2b4d8177db4f405c9471d2ce6f156eee/1/1.P",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\store\\run_2b4d8177db4f405c9471d2ce6f156eee\\recording-v2\\run_2b4d8177db4f405c9471d2ce6f156eee\\1\\1.P",
+      "bytes": 7639,
+      "sha256": "baad75b840078e56e520e9c422a50a40326fd93eb085c474dcfabdd804a55ff1"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/store/run_2b4d8177db4f405c9471d2ce6f156eee/recording-v2/run_2b4d8177db4f405c9471d2ce6f156eee/1/1.NB",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\store\\run_2b4d8177db4f405c9471d2ce6f156eee\\recording-v2\\run_2b4d8177db4f405c9471d2ce6f156eee\\1\\1.NB",
+      "bytes": 10423,
+      "sha256": "cea3a457eb7a8460f74e0fc30cd615b05b19785708013e1576f263d34632eea8"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/store/run_2b4d8177db4f405c9471d2ce6f156eee/recording-v2/run_2b4d8177db4f405c9471d2ce6f156eee/1/1.S",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\store\\run_2b4d8177db4f405c9471d2ce6f156eee\\recording-v2\\run_2b4d8177db4f405c9471d2ce6f156eee\\1\\1.S",
+      "bytes": 9567,
+      "sha256": "7088d7841f407dc9a3e4c4b96454e6a3afbdf58c0d972e57711ecbf3db80fd92"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/legacy_flat.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\legacy_flat.process.json",
+      "bytes": 993,
+      "sha256": "8b026fcf562292b1b913555d16bda372a11441a8804bc3f5b4a2338f8ac5ab60"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/service-closures.ndjson",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\service-closures.ndjson",
+      "bytes": 638,
+      "sha256": "d2410696924431d847b66fbf9b36537dad58a69fd0354ae4552921156b13683f"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/process-0/cleanup.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\process-0\\cleanup.json",
+      "bytes": 345,
+      "sha256": "4cdce97307bb69f82596ab3523e4687ef0aa24988d3aa4af6e14c99726d9d961"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/store/service-cleanup.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\store\\service-cleanup.json",
+      "bytes": 86,
+      "sha256": "f4e1f06a0ad51408d3e833c330f37e5a780be348d6af8fc7ec3c09eec2dc7d01"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/assertions.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\assertions.json",
+      "bytes": 758,
+      "sha256": "ea6098a54a34074f83f416889fc9a3003054f73ae868b2bb75759d7c95579c7f"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/store/run_2b4d8177db4f405c9471d2ce6f156eee/native/app-server.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-export-fixture-corrected-20261103\\proof\\h\\01\\44e65369\\store\\run_2b4d8177db4f405c9471d2ce6f156eee\\native\\app-server.process.json",
+      "bytes": 1764,
+      "sha256": "ea667106e33a2ef018e9d5c4e002548c368061d20e0b34b08cc1a8b7793964c6"
+    }
+  ],
+  "oldCheckpoint": "CLOSED_UNMET",
+  "newAcceptance": "NOTEXECUTED"
+}

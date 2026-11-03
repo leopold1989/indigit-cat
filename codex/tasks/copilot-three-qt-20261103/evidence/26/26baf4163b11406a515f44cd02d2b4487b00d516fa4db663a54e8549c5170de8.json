@@ -1,0 +1,170 @@
+{
+  "schema": "task15-r3-focused-source-recheck-1",
+  "recordedAt": "2026-11-03T11:20:00.000Z",
+  "reviewType": "SOURCE_ONLY_FOCUSED_R3",
+  "runtimeApproval": false,
+  "sourceApply": false,
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated",
+  "reviewModel": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "pointer": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/PUBLIC_REVIEWER_TURN_CONTEXT.json"
+  },
+  "scope": {
+    "combinedCandidate": [
+      {
+        "path": "tools/three_qa.py",
+        "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+        "bytes": 77085
+      },
+      {
+        "path": "tools/three_qa_native_ui.py",
+        "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+        "bytes": 47014
+      },
+      {
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+        "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd",
+        "bytes": 156437
+      }
+    ],
+    "normalizationOnly": {
+      "path": "tools/three_qa.py",
+      "sha256": "c18ba7ad674a936fcbe1fc8a1075dc74f1ea6d962c8eb566bc13cc02f6eae83d",
+      "bytes": 75430
+    },
+    "r2Bases": {
+      "qa": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+      "nativeUi": "23435be084485956fefed44b39fa6a31e8f56330bdf66bb96bcb3545335a19bc",
+      "browser": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c"
+    },
+    "r2VerdictPreserved": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/adversarial-verify.r2.json"
+  },
+  "verdict": "BLOCKED_PENDING_FRESH_HASH_BOUND_PURE_PROOF",
+  "codeQualityStatus": "BLOCK",
+  "recommendation": "REQUEST_CHANGES",
+  "blockers": [
+    "No hash-bound fresh pure proof for the combined candidate 6ba6bf76.../3a9ad575.../7d00dc7a... . CODE_ONLY_READY.validation.status is WORKING_NOT_CLAIMED_PASS; pure-v2/NATIVE_SCOPE_PURE_PROOF.json is missing. The only Python proof, pure/PURE_VALIDATOR_PROOF.json, binds the normalization-only c18ba7 candidate, not the combined candidate.",
+    "pure-v2/native_scope_pure.py targets revision-03/candidate/tools/three_qa.py (c18ba7), not corrections-01/candidate/tools/three_qa.py (6ba6), so running it cannot produce the required combined-candidate proof. The combined native_ui artifact-content/download audit and the combined browser sourceGate/clock/tool/download pure checks are not yet hash-bound by a fresh receipt.",
+    "The current execution context remains non-runnable by design: sourceGate is null, sourceApproval is pending, the registered RTK binding is the 129-byte .CMD shim rather than the actual .exe, the final Python candidates are not applied, and no fresh core lease/grant exists. These are held runtime-context blockers, not source-code defects."
+  ],
+  "registeredFindings": {
+    "EVID-MODELPROOF": "Resolved by the previously saved reviewer pointer; PUBLIC_TURN_CONTEXT correctly describes the implementer.",
+    "EVID-PURE-HASH": "UNRESOLVED: fresh combined-candidate pure proof absent. This is the blocking criterion.",
+    "LEDGER-VALIDATOR-CONTENT": "SOURCE FIXED: browser verifyDomainLedger now takes artifact bytes, parses row/domain documents, checks scenario/boundary/assertion content; native_ui verify_domain_artifacts mirrors the binding. Targeted blanket fixture was rejected.",
+    "LEDGER-DUPLICATE-CAP": "SOURCE FIXED: recordShippingObservation deduplicates exact identity, preserves changed state/delivery evidence; targeted results [true,false,true,true].",
+    "CLOCK-CARD": "SOURCE FIXED: sourceLeaseClock uses the validated current context for shipping, rejects an old env clock; targeted old rejection passed.",
+    "SOURCEGATE-CONTENT": "SOURCE FIXED: qa.py and browser both parse sourceGate.acceptedSources, require exactly the three adapter names, verdict SOURCE_APPROVE, and actual candidate hashes; targeted extra-name rejection passed.",
+    "DOWNLOAD-METRIC": "SOURCE FIXED: explicit 3 export intents, 3 file types per export, 9 distinct Browser events, 9 saved files; targeted metric and short-list rejection passed.",
+    "CHROME-RTK-IDENTITY": "SOURCE FIXED: registeredTool verifies absolute .exe path/bytes/hash for RTK and Chrome; targeted .CMD rejection and .exe acceptance passed. Actual RTK .exe context binding is still pending.",
+    "171/207": "SOURCE FIXED: require_task15_native_sources pins the exact 171 producer packet/receipts/snapshot, checks 171 current bytes, exact five-target argv/binaries, separate 207 current inventory with 36 extras, and current-only compile/cache metadata; nonTask15 call sites retain the old guard. The existing 29-case proof binds only c18ba7.",
+    "NONTASK15-UNCHANGED": "Verified in the r3 diff: the new guard is dispatched only when task==15; Task14 and other tasks keep require_native_sources and the prior branches."
+  },
+  "sourceFindings": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [
+      "Verification gap: fresh combined-candidate pure proof is absent; CODE_ONLY_READY itself reports WORKING_NOT_CLAIMED_PASS and lists the new artifact/dedup/sourceGate/clock/tools/download checks and combined 171/207 negative checks as remaining.",
+      "Proof-target defect: pure-v2/native_scope_pure.py points its CANDIDATE at the normalization-only c18ba7 file, not the combined 6ba6 file; it must be parameterized or pointed at corrections-01 before a combined proof can be produced.",
+      "Runtime-context gap (held): actual RTK .exe binding, sourceGate acceptedSources, sourceApproval, final candidate application and fresh grant are not yet present. The source code now fails closed on these, as intended."
+    ],
+    "LOW": []
+  },
+  "targetedValidation": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/TARGETED_VALIDATION.json",
+    "results": {
+      "scope": "targeted static recheck of registered r2 findings",
+      "fixtureBlanketRejected": true,
+      "semanticDedup": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "clock": {
+        "current": {
+          "original14Start": "2026-11-01T05:35:07.782Z",
+          "original15Start": "2026-11-03T09:14:37.158Z",
+          "deadline": "2026-11-03T13:14:37.158Z"
+        },
+        "oldRejected": true,
+        "oldMessage": "Task15 clock differs from validated context"
+      },
+      "toolBinding": {
+        "cmdRejected": true,
+        "exeAccepted": "C:/x/rtk.exe"
+      },
+      "downloads": {
+        "metric": {
+          "exportIntents": 3,
+          "fileTypesPerExport": 3,
+          "browserDownloadEvents": 9,
+          "savedFiles": 9,
+          "perIntent": [
+            {
+              "exportId": "export-0",
+              "runId": "run",
+              "generation": 1,
+              "sideId": "A",
+              "acceptedStep": 1,
+              "fileTypes": [
+                "csv",
+                "manifest",
+                "receipt"
+              ],
+              "files": 3
+            },
+            {
+              "exportId": "export-1",
+              "runId": "run",
+              "generation": 1,
+              "sideId": "A",
+              "acceptedStep": 1,
+              "fileTypes": [
+                "csv",
+                "manifest",
+                "receipt"
+              ],
+              "files": 3
+            },
+            {
+              "exportId": "export-2",
+              "runId": "run",
+              "generation": 1,
+              "sideId": "A",
+              "acceptedStep": 1,
+              "fileTypes": [
+                "csv",
+                "manifest",
+                "receipt"
+              ],
+              "files": 3
+            }
+          ]
+        },
+        "shortRejected": true
+      },
+      "sourceGate": {
+        "valid": {
+          "tools/three_qa.py": "1111111111111111111111111111111111111111111111111111111111111111",
+          "tools/three_qa_native_ui.py": "2222222222222222222222222222222222222222222222222222222222222222",
+          "workbench/tests/native-ui-integration.browser.test.mjs": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "extraRejected": true
+      },
+      "fixtureRejection": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'blanket'\n- 'QTP-0019'\n"
+    },
+    "scope": "Reviewer-run static checks of the combined browser adapter; no browser/native/service/http/build launches."
+  },
+  "noRuntime": {
+    "native": 0,
+    "browser": 0,
+    "service": 0,
+    "http": 0,
+    "build": 0,
+    "cfd": 0
+  },
+  "r2Preservation": "Original r2 report is preserved at ui/review/adversarial-verify.r2.json; the current r2-plus-reviewer-pointer report remains at ui/review/adversarial-verify.json. This r3 report is separate.",
+  "reportPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/adversarial-verify.json"
+}

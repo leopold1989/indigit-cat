@@ -1,0 +1,120 @@
+[
+  {
+    "scenario": "final-components",
+    "kind": "actual direct child argv; outer shell used rtk",
+    "argv": [
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "tools.cfd.tests.test_task20_completion",
+      "tools.cfd.tests.test_task20_runtime",
+      "tools.cfd.tests.test_task20_corrections",
+      "tools.cfd.tests.test_task20_transactions",
+      "tools.cfd.tests.test_task20_maintenance",
+      "tools.cfd.tests.test_task20_preparation",
+      "tools.cfd.tests.test_task20_startup",
+      "tools.cfd.tests.test_job",
+      "tools.cfd.tests.test_linux_output_binding",
+      "tools.cfd.tests.test_job_contract"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "artifact": "final-components/invocation.json"
+  },
+  {
+    "scenario": "writer-dispatch-local",
+    "kind": "actual direct child argv; outer shell used rtk",
+    "argv": [
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_ancestor_and_journal_replacement_are_blocked_during_transaction",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_append_hardlink_cannot_mutate_outside_file",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_bootstrap_collision_never_truncates_external_hardlink",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_bootstrap_flush_failure_releases_journal_and_ancestors",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_create_race_hardlink_is_never_opened_or_truncated",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_fdopen_failure_releases_transferred_descriptor",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_hardlink_added_after_reservation_is_rejected_before_data_write",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_journal_hardlink_added_after_data_write_is_rejected_before_commit",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_journal_hardlink_cannot_mutate_outside_file",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_journal_same_length_identity_replacement_is_rejected",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_legitimate_append_nested_create_and_reopen",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_native_handle_transfer_failure_does_not_leak_handles",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_rejection_closes_handles_and_allows_legitimate_no_replace_publication",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_reopen_identity_failure_closes_journal_even_with_traceback_retained",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_reopened_append_retains_committed_file_identity",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_reservation_flush_race_replacement_is_blocked_by_handle",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_root_identity_replacement_is_rejected_before_journal_write",
+      "tools.cfd.tests.test_writer_security.WriterSecurityTests.test_same_length_identity_replacement_is_rejected",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_all_approved_q_scenarios_are_registered",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_bundle_without_complete_consumer_is_blocked_with_zero_samples",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_ctest_scenario_without_build_dir_is_blocked_not_passed",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_ctest_scenario_empty_build_dir_cannot_pass",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_ctest_scenario_requires_absolute_existing_build_dir",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_timeout_kills_child_and_writes_scenario",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_relative_context_is_rejected",
+      "tools.cfd.tests.test_integration_dispatch.DispatchTests.test_unknown_scenario_is_rejected"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "artifact": "writer-dispatch-local/invocation.json"
+  },
+  {
+    "scenario": "verify_red_green.py",
+    "kind": "exact outer shell invocation",
+    "argv": [
+      "rtk",
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      ".omo/evidence/three-qt-full/controlled-runtime-completion-20261102T223931Z/verify_red_green.py"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench"
+  },
+  {
+    "scenario": "run_registered_local.py",
+    "kind": "exact outer shell invocation",
+    "argv": [
+      "rtk",
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      ".omo/evidence/three-qt-full/controlled-runtime-completion-20261102T223931Z/run_registered_local.py"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench"
+  },
+  {
+    "scenario": "source_gate.py",
+    "kind": "exact outer shell invocation",
+    "argv": [
+      "rtk",
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      ".omo/evidence/three-qt-full/controlled-runtime-completion-20261102T223931Z/source_gate.py"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench"
+  },
+  {
+    "scenario": "verify_source_package.py",
+    "kind": "exact outer shell invocation",
+    "argv": [
+      "rtk",
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      ".omo/evidence/three-qt-full/controlled-runtime-completion-20261102T223931Z/verify_source_package.py"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench"
+  }
+]

@@ -1,0 +1,109 @@
+--- a/adapters/dynamic/strict_json.cpp
++++ b/adapters/dynamic/strict_json.cpp
+@@ -326,7 +326,7 @@
+     if (!std::isfinite(d))
+         bad("nonfinite number");
+     if (d == 0)
+-        return "0";
++        return std::signbit(d) ? "-0.0" : "0";
+     char buf[64];
+     auto r = std::to_chars(buf, buf + sizeof buf, d, std::chars_format::general, std::numeric_limits<double>::max_digits10);
+     if (r.ec != std::errc{})
+--- a/adapters/dynamic/dynamic_config.cpp
++++ b/adapters/dynamic/dynamic_config.cpp
+@@ -36,7 +36,7 @@
+         if (input)
+             d = get(k).real();
+         else
+-            output.object[k] = Json::number(d);
++            output.object[k] = Json::number(d == 0 ? 0.0 : d);
+     }
+     void field(const char* k, bool& b) {
+         if (input)
+--- a/tests/dynamic_production_tests.cpp
++++ b/tests/dynamic_production_tests.cpp
+@@ -7,6 +7,7 @@
+ #include <functional>
+ #include <iostream>
+ #include <iterator>
++#include <limits>
+ #include <sstream>
+ 
+ namespace {
+@@ -92,6 +93,43 @@
+     require(!fs::exists(dir / "missing.csv"), "no successful sample after config failure");
+ }
+ void strict_json() {
++    for (double value : {0.0, -0.0}) {
++        const auto token = io::exact(value);
++        require(token == (std::signbit(value) ? "-0.0" : "0"), "zero wire literal preserves decoder sign");
++        const auto decoded = io::parse(token).real();
++        require(decoded == 0 && std::signbit(decoded) == std::signbit(value), "exact zero sign roundtrip");
++        const auto number = J::number(value);
++        require(number.real() == 0 && std::signbit(number.real()) == std::signbit(value), "Json.number zero sign");
++        const auto compacted = io::parse(io::compact(number)).real();
++        require(compacted == 0 && std::signbit(compacted) == std::signbit(value), "compact zero sign roundtrip");
++    }
++    for (const std::string token : {"-0", "-0.0", "-0e0"}) {
++        const auto number = io::parse(token);
++        require(number.real() == 0 && std::signbit(number.real()), "raw negative zero parse sign");
++        require(io::compact(number) == token, "raw number lexeme retained");
++    }
++    for (double value : {1.0, -1.0, 0.1, -0.1, std::numeric_limits<double>::min(),
++                         std::numeric_limits<double>::denorm_min(), -std::numeric_limits<double>::denorm_min(),
++                         std::numeric_limits<double>::max(),
++                         std::numeric_limits<double>::lowest(), std::nextafter(1.0, 2.0)}) {
++        require(io::parse(io::exact(value)).real() == value, "finite exact roundtrip");
++        require(io::parse(io::compact(J::number(value))).real() == value, "finite Json.number roundtrip");
++    }
++    for (double value : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
++                         -std::numeric_limits<double>::infinity()}) {
++        rejects([&] { (void)io::exact(value); });
++        rejects([&] { (void)J::number(value); });
++    }
++    J wire;
++    wire.object["exactNegative"] = io::parse(io::exact(-0.0));
++    wire.object["numberNegative"] = J::number(-0.0);
++    wire.object["positive"] = J::number(0.0);
++    const auto wireText = io::compact(wire);
++    const auto decodedWire = io::parse(wireText);
++    for (const auto key : {"exactNegative", "numberNegative"})
++        require(decodedWire.at(key).real() == 0 && std::signbit(decodedWire.at(key).real()), "object zero sign");
++    require(decodedWire.at("positive").real() == 0 && !std::signbit(decodedWire.at("positive").real()), "object positive zero");
++    std::cout << "SIGNED_ZERO_JSON " << wireText << '\n';
+     const auto base = fixture();
+     for (double grade : {0., .1}) {
+         auto badGrade = base;
+@@ -185,6 +223,23 @@
+     auto neg = io::compact(io::encodeConfig(io::decodeConfig(node)));
+     node.object["initial"].object["headingRad"] = J::number(0);
+     require(neg == io::compact(io::encodeConfig(io::decodeConfig(node))), "-0 normalization");
++    const auto positiveRaw = io::compact(node) + "\n";
++    write(input, positiveRaw);
++    const auto positive = app::prepareDynamic(input);
++    node.object["initial"].object["headingRad"] = io::parse("-0");
++    const auto negativeRaw = io::compact(node) + "\n";
++    write(input, negativeRaw);
++    const auto negative = app::prepareDynamic(input);
++    require(std::signbit(negative.configuration().initial.headingRad) &&
++                !std::signbit(positive.configuration().initial.headingRad), "decoded zero signs remain untouched");
++    require(negative.identity().canonical == positive.identity().canonical &&
++                negative.identity().canonicalSha256 == positive.identity().canonicalSha256, "zero canonical bytes and hash equal");
++    require(negative.identity().rawSha256 == app::sha256(negativeRaw) &&
++                positive.identity().rawSha256 == app::sha256(positiveRaw) &&
++                negative.identity().rawSha256 != positive.identity().rawSha256, "zero raw hashes retain original bytes");
++    require(negative.identity().rawBytes == negativeRaw.size() && positive.identity().rawBytes == positiveRaw.size(),
++            "zero raw byte counts retain original input");
++    node.object["initial"].object["headingRad"] = J::number(0);
+     require(!io::parse(lf.identity().canonical).at("fuelModel").object.contains("idle"), "optional absent, not null/default");
+     auto back = fixture(true);
+     node.object["fuelModel"].object["dfco"] = back.at("fuelModel").at("dfco");
+@@ -218,7 +273,7 @@
+         require(io::compact(J::integer(j.uint64())) == s, "uint64 lexical precision");
+     }
+     require(io::parse("9007199254740992").uint64() + 1 == io::parse("9007199254740993").uint64(), "2^53+1 distinct");
+-    for (const std::string s : {"-0", "-1", "1.0", "1e0", "18446744073709551616", "\"1\"", "true"})
++    for (const std::string s : {"-0", "-0.0", "-1", "1.0", "1e0", "18446744073709551616", "\"1\"", "true"})
+         rejects([&] { (void)io::parse(s).uint64(); });
+ }
+ void domain_maps() {

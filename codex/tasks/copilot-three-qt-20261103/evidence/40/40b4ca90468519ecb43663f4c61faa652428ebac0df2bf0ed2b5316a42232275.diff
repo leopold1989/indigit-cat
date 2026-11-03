@@ -1,0 +1,564 @@
+
+
+Changes:
+
+tests/workbench_service/native_client_qa_fixture.py
+@@ -7,19 +7,23 @@ Run through the fixed Python with PYTHONNOUSERSITE=1 and WORKBENCH_RUNTIME_SITE.
+ # ///
+ from __future__ import annotations
+ 
+-from contextlib import closing
++from contextlib import closing, ExitStack, contextmanager
++from dataclasses import replace
+ import ctypes
+ from ctypes import wintypes
+ import json
+ import os
+ from pathlib import Path
+ import sqlite3
+ import sys
+-from typing import Final
++import threading
++from collections.abc import Iterator
++from typing import Final, TYPE_CHECKING
++from unittest.mock import patch
+ 
+ from tools.workbench_service.__main__ import configure_runtime
+ 
+ configure_runtime(Path(os.environ['WORKBENCH_RUNTIME_SITE']))
+ 
+@@ -33,57 +37,233 @@ from tools.mcp_lab.process_identity import process_identity
+ 
+ KEYS: Final = ('pid', 'creationFileTime', 'executableHash')
+ 
++if TYPE_CHECKING:
++    from concurrent.futures import Future
++    from types import TracebackType
++    from tools.workbench_service.application import Application, Call, Operation, Worker
++    from tools.workbench_service.contracts import Document
++    from tools.workbench_service.http_api import Handler
++    from tools.workbench_service.records import Records
++    from tools.three_qa_native_ui import Task15Timing, TimingContext
++
++
++@contextmanager
++def task15_service_timing(output: Path) -> Iterator[Task15Timing]:
++    """Wrap the real service methods; restore them and flush only after it exits."""
++    from tools.workbench_service import application as app, http_api
++    from tools.workbench_service.records import Records
++    from tools.three_qa_native_ui import Task15Timing, TimingContext
++    trace, local = Task15Timing(), threading.local()
++    pending: dict[int, tuple[float, TimingContext]] = {}
++    pending_lock = threading.Lock()
++    original_call, original_dispatch = app.Call, app.Application._dispatch
++    original_invoke, original_http = app.Application.invoke, http_api.Handler._handle
++    original_enter, original_native, original_message = app.Worker.__enter__, app.Worker.call, app.Worker.message
++    original_exit = app.Worker.__exit__
++    original_persist, original_confirm = Records.persist, Records.confirm_ack
++
++    def context() -> TimingContext:
++        return replace(getattr(local, 'context', None) or TimingContext())
++
++    def worker_context(worker: Worker, operation: str = '') -> TimingContext:
++        value = context()
++        value.runId = worker.directory.parent.name
++        if not value.requestId:
++            value.requestId, value.owner = 'native-' + str(worker.sequence), 'native-background'
++        value.generation, value.nativeSequence = worker.generation, worker.sequence
++        value.deadlineS, value.operation = worker.run_deadline, operation
++        value.frozenWallS = worker.resources['solverWallS']
++        return value
++
++    def http(handler: Handler) -> None:
++        previous = getattr(local, 'context', None)
++        local.context = TimingContext(requestId=(handler.headers.get('X-Task15-Request-Id') or trace.request_id())[:80],
++            owner=(handler.headers.get('X-Task15-Owner') or '')[:80], operation=handler.command,
++            correlationId=(handler.headers.get('X-Task15-Correlation-Id') or handler.command + ' ' + handler.path)[:512])
++        try:
++            with trace.span('http.arrival-to-response', local.context):
++                return original_http(handler)
++        finally:
++            local.context = previous
++
++    def invoke(owner: Application, operation: Operation, run_id: str = '', raw: bytes = b'') -> JsonObject:
++        previous, value = getattr(local, 'context', None), context()
++        value.requestId = value.requestId or trace.request_id()
++        value.runId, value.operation = run_id, operation
++        if operation == 'command':
++            try:
++                document = json.loads(raw)
++            except (ValueError, UnicodeError):
++                document = None  # The actual service still parses/rejects the original raw bytes.
++            if isinstance(document, dict):
++                key = document.get('idempotencyKey')
++                if isinstance(key, str):
++                    value.correlationId = key[:512]
++                for field, target in [('expectedGeneration', 'generation'), ('commandSequence', 'commandSequence')]:
++                    if type(document.get(field)) is int:
++                        setattr(value, target, document[field])
++        local.context = value
++        try:
++            with trace.span('actor.invoke', value):
++                return original_invoke(owner, operation, run_id, raw)
++        finally:
++            local.context = previous
++
++    def call(operation: Operation, run_id: str, raw: bytes, future: Future[JsonObject]) -> Call:
++        value = original_call(operation, run_id, raw, future)
++        with pending_lock:
++            if len(pending) < 129:  # Real actor queue128 plus its one blocked producer.
++                pending[id(future)] = (trace.clock(), context())
++            else:
++                trace.record('actor.correlation-overflow', trace.clock(), context(), 'error')
++        return value
++
++    def dispatch(owner: Application, value: Call) -> JsonObject:
++        with pending_lock:
++            queued, metadata = pending.pop(id(value.future), (trace.clock(), TimingContext(operation=value.operation, runId=value.run_id)))
++        trace.record('actor.queue', queued, metadata)
++        previous = getattr(local, 'context', None)
++        local.context = metadata
++        try:
++            with trace.span('actor.dispatch', metadata):
++                return original_dispatch(owner, value)
++        finally:
++            local.context = previous
++
++    def enter(worker: Worker) -> Worker:
++        with trace.span('worker.launch', worker_context(worker, 'launch')):
++            return original_enter(worker)
++
++    def native(worker: Worker, operation: str, fields: JsonObject | None = None) -> JsonObject:
++        metadata = worker_context(worker, operation)
++        with trace.span('native.call', metadata):
+  ... (29 deletions, 105 additions truncated)
+@@ -148,16 +328,27 @@ def audit(directory: Path, exported: Path) -> JsonObject:
+ 
+ def main() -> None:
+     match sys.argv[1:]:  # noqa: MATCH_OK -- CLI shapes fail explicitly.
++        case ['--serve-timed', output, *arguments]:
++            from tools.workbench_service.__main__ import main as serve
++            original = sys.argv
++            try:
++                sys.argv = [original[0], *arguments]
++                with task15_service_timing(Path(output)):
++                    serve()
++            finally:
++                sys.argv = original
+         case ['--fixture', target]:
+             directory = Path(target).resolve()
+             registry, run = make_registry(directory)
+             print(json.dumps({'registry': str(registry), 'configId': run['identity']['configId']}))
+         case ['--inventory', pid]:
+             print(json.dumps(inventory(int(pid))))
++        case ['--inventory', pid, birth]:
++            print(json.dumps(inventory(int(pid), birth)))
+         case ['--kill', binding]:
+             print(json.dumps(kill(json.loads(Path(binding).read_bytes()))))
+         case ['--audit', store, exported, output]:
+             result = audit(Path(store).resolve(), Path(exported))
+             Path(output).write_bytes(encoded(result))
+  +222 -31
+
+tests/workbench_service/test_http_api.py
+@@ -110,11 +110,64 @@ class Process:
+         return receipt
+ 
+ 
++class ExportRouteTests(unittest.TestCase):
++    """Real HTTP routing/body/auth gates and actor methods; no socket/native launch."""
++    def test_export_routes_when_body_and_method_are_rejected_before_native(self) -> None:
++        from tests.workbench_service.recording_v2.fixtures import actor_fixture
++        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
++        from tools.workbench_service.http_api import Rejected
++        from tools.workbench_service.contracts import ContractError
++        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'http-route-gates'
++        directory.mkdir()
++        app, capture = actor_fixture(directory)
++        route = '/api/v1/runs/' + capture.run + '/exports'
++        with self.assertRaises(Rejected) as method:
++            BridgeTests.route(self, app, 'PUT', route)
++        self.assertEqual(method.exception.status, 405)
++        with self.assertRaises(Rejected) as body:
++            BridgeTests.route(self, app, 'POST', route, b'x' * 1048577)
++        self.assertEqual(body.exception.status, 413)
++        context = BridgeTests.route(self, app, 'GET', route)
++        request = BridgeTests.intent(self, context)
++        with self.assertRaises(ContractError):
++            BridgeTests.route(self, app, 'POST', route, encoded(dict(request, complete=True)))
++        self.assertEqual(app.worker.calls, [])
++        (directory / 'http-route-observations.json').write_bytes(encoded({'method':405,'body':413,
++            'callerAuthorityRefused':True,'nativeCalls':0,'scope':'in-process real Handler/actor; no listening socket'}))
++
++
+ class HttpTests(unittest.TestCase):
++    def test_happy_export_when_real_native_ready_prefix_and_bytes_are_downloaded(self) -> None:
++        """Parent native lease only: real HTTP, worker, durable stores and CSV bytes."""
++        import base64
++        job = self.submit('native-csv-export')
++        self.wait(job['runId'], {'ready'})
++        route = '/api/v1/runs/' + job['runId'] + '/exports'
++        context = self.request('GET', route)
++        value = {key:context[key] for key in ('runId','generation','expectedAcceptedStep','expectedCommandSequence','expectedJournalSha256')}
++        value.update(apiVersion='workbench-export-v1',kind='nativeExport',sideId='A',idempotencyKey='download-native-csv')
++        receipt = self.request('POST', route, value)
++        self.check(receipt['completeness'], 'partial', 'Ready is an explicit native prefix')
++        self.check(self.request('POST', route, value), receipt, 'HTTP export retry has one immutable outcome')
++        for reference in receipt['artifacts']:
++            parts, offset = [], 0
++            while True:
++                page = self.request('GET', '/api/v1/runs/' + job['runId'] + '/artifacts/' + reference['artifactId'] + '?offset=' + str(offset) + '&limit=65536')
++                self.check(page['exportId'], receipt['exportId'], 'immutable native export page identity')
++                raw = base64.b64decode(page['data'], validate=True)
++                parts.append(raw)
++                offset += len(raw)
++                if page['nextOffset'] is None:
++                    break
++                self.check(page['nextOffset'], offset, 'bounded native byte page progress')
++            raw = b''.join(parts)
++            self.check(digest(raw), reference['sha256'], 'real native CSV/manifest/provenance download hash')
++            (self.directory / (reference['artifactId'] + '.download')).write_bytes(raw)
++
+     def setUp(self) -> None:
+         case = 'failure' if 'failure' in self._testMethodName else 'happy'
+         base = Path(os.environ.get('WB_HTTP_EVIDENCE', ROOT / '.omo/evidence/task-11-http'))
+         self.directory = base / case / (self._testMethodName + '-' + uuid4().hex[:8])
+         self.directory.mkdir(parents=True)
+  +53 -0
+
+tests/workbench_service/test_records.py
+@@ -40,10 +40,121 @@ def request() -> bytes:
+     return json.dumps(value, indent=2).encode()
+ 
+ 
++class MappedExportAdmissionTests(unittest.TestCase):
++    """Actual actor/HTTP methods and durable records; no native/map approval."""
++    def test_mapped_context_create_and_finalize_when_map_admission_is_unavailable(self) -> None:
++        from tests.workbench_service.recording_v2.fixtures import actor_fixture
++        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
++        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'mapped-admission-unavailable'
++        directory.mkdir()
++        app, capture = actor_fixture(directory, 4)
++        route = '/api/v1/runs/' + capture.run + '/exports'
++        context = BridgeTests.route(self, app, 'GET', route)
++        value = BridgeTests.intent(self, context)
++        outcomes = {}
++        for operation in ['create', 'finalize']:
++            try:
++                result = (BridgeTests.route(self, app, 'POST', route, encoded(value)) if operation == 'create' else
++                          app.exports.finalize_before_close(app._job(capture.run)))
++                outcomes[operation] = {'refused':False, 'result':result}
++            except ContractError as error:
++                outcomes[operation] = {'refused':True, 'code':error.code, 'pointer':error.pointer, 'reason':error.reason}
++        with app.store.connect() as db:
++            original = tuple(db.execute('SELECT raw,payload,ack FROM batches WHERE run=?', (capture.run,)).fetchone())
++            intents = db.execute('SELECT count(*) FROM recording_export_intents').fetchone()[0]
++        observation = {'scope':'real actor/Handler/SQLite; software-only mapped producer specimen, never approved',
++            'broadModel':context['identity']['model'], 'recordedVersion':json.loads(capture.supplement)['sides'][0]['manifest']['model_version'],
++            'context':context, 'outcomes':outcomes,'nativePipeCalls':app.worker.calls,'intentRows':intents,
++            'originalsUnchanged':original == (capture.public_batch,capture.payload,capture.public_ack)}
++        (directory / 'mapped-counterexample.json').write_bytes(encoded(observation))
++        self.assertEqual(context['identity']['model'], 'extended')
++        self.assertFalse(context['eligible'])
++        self.assertIn('mapped', context['reason'].lower())
++        for operation in outcomes.values():
++            self.assertTrue(operation['refused'])
++            self.assertEqual(operation['code'], 'UnsupportedCombination')
++        self.assertEqual(app.worker.calls, [])
++        self.assertEqual(intents, 0)
++        self.assertTrue(observation['originalsUnchanged'])
++
++    def test_nonmapped_extended_when_actual_recorded_domain_is_available(self) -> None:
++        from tests.workbench_service.recording_v2.fixtures import actor_fixture
++        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
++        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'nonmapped-extended-admission'
++        directory.mkdir()
++        app, capture = actor_fixture(directory, 2)
++        route = '/api/v1/runs/' + capture.run + '/exports'
++        context = BridgeTests.route(self, app, 'GET', route)
++        self.assertEqual(context['identity']['model'], 'extended')
++        self.assertTrue(context['eligible'])
++        value = BridgeTests.intent(self, context)
++        result = BridgeTests.route(self, app, 'POST', route, encoded(value))
++        self.assertEqual(result['kind'], 'nativeExportReceipt')
++        self.assertEqual(result['completeness'], 'complete')
++        (directory / 'nonmapped-positive.json').write_bytes(encoded({'scope':'software-only native pipe; real actor/Handler/files',
++            'context':context,'receipt':result,'recordedVersion':json.loads(capture.supplement)['sides'][0]['manifest']['model_version']}))
++
++    def test_mapped_caller_approval_flag_cannot_grant_admission(self) -> None:
++        from tests.workbench_service.recording_v2.fixtures import actor_fixture
++        from tests.workbench_service.recording_v2.test_bridge import BridgeTests
++        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'mapped-caller-flags'
++        directory.mkdir()
++        app, capture = actor_fixture(directory, 4)
++        route = '/api/v1/runs/' + capture.run + '/exports'
++        context = BridgeTests.route(self, app, 'GET', route)
++        value = BridgeTests.intent(self, context)
++        with self.assertRaises(ContractError) as denied:
++            BridgeTests.route(self, app, 'POST', route, encoded(dict(value, mappedApproved=True)))
++        self.assertEqual(denied.exception.code, 'InvalidType')
++        self.assertEqual(app.worker.calls, [])
++        (directory / 'caller-flag-refusal.json').write_bytes(encoded({'code':denied.exception.code,
++            'nativeCalls':0,'fixtureApprovalGranted':False}))
++
++
++class NativeExportByteTests(unittest.TestCase):
++    def test_recovery_when_native_ack_is_durable_before_public_confirmation(self) -> None:
++        from tests.workbench_service.recording_v2.fixtures import actor_fixture
++        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'native-ack-confirmation-window'
++        directory.mkdir()
++        app, capture = actor_fixture(directory)
++        # Software fault checkpoint: exact originals/positive native ACK exist,
++        # while public confirmation metadata represents its pre-commit state.
++        with app.store.connect(transaction=True) as db:
++            db.execute('UPDATE runs SET confirmed=NULL,pending=? WHERE run=?', (parse(capture.public_batch).canonical, capture.run))
++            db.execute('UPDATE batches SET confirmed=0 WHERE run=?', (capture.run,))
++        app.active, app.worker = None, None
++        recovered = app.invoke('exportRecover', capture.run, b'{}')
++        with app.store.connect() as db:
++            state = app.store.run(db, (capture.run,1))
++            self.assertEqual(state['confirmed'], 1)
++            self.assertIsNone(state['pending'])
++            original = db.execute('SELECT raw,payload,ack FROM batches WHERE run=?', (capture.run,)).fetchone()
++        self.assertEqual(tuple(original), (capture.public_batch,capture.payload,capture.public_ack))
++        self.assertEqual(recovered['reconciledBatches'], 1)
++        self.assertFalse(recovered['nativeLaunched'])
++        (directory / 'conclusive-ack-reconciliation.json').write_bytes(encoded({'recovered':recovered,
++            'originalsUnchanged':True,'publicConfirmationReconciled':True,'scope':'software fault checkpoint, real SQLite'}))
++
++    def test_export_when_public_original_differs_despite_unchanged_canonical_hash(self) -> None:
++        from tests.workbench_service.recording_v2.fixtures import actor_fixture
++        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'public-original-mismatch'
++        directory.mkdir()
++        app, capture = actor_fixture(directory)
+  ... (11 additions truncated)
+@@ -129,10 +240,26 @@ class RecordsTests(unittest.TestCase):
+             self.addCleanup(temporary.cleanup)
+             self.directory = Path(temporary.name)
+ 
++    def test_optional_native_spatial_schema_rejects_before_persistence(self) -> None:
++        # Given a complete immutable store and a native artifact with malformed numeric coordinates.
++        store, records = initialized(self.directory)
++        raw, payload = batch(0, 0)
++        samples = json.loads(payload)
++        samples[0]['sides'][0]['spatial'] = {'positionM': [1, 2], 'quaternionWxyz': [1, 0, 0, 0], 'forces': []}
++        payload = encoded(samples)
++        wire = json.loads(raw)
++        wire['payload']['sha256'] = digest(payload)
++        # When the optional spatial extension contradicts its published finite-tuple contract.
++        with self.assertRaises(ContractError):
++            records.persist(encoded(wire), payload)
++        # Then no batch or ACK may replace the prior durable boundary.
++        with store.connect() as db:
++            self.assertEqual(db.execute('SELECT count(*) FROM batches').fetchone()[0], 0)
++
+     def test_captured_native_coordinates_preserve_original_bytes(self) -> None:
+         # Given the complete original worker array, including native frame text.
+         payload = NATIVE_SAMPLE
+         self.assertEqual(digest(payload), '83c249b95aa41aae7b5614d0c416746ad6a2f4ac06a67ab05b949fb9a9964227')
+         store = Store(self.directory)
+  +127 -0
+
+tools/workbench_service/application.py
+@@ -12,10 +12,11 @@ from enum import StrEnum
+ from pathlib import Path
+ from queue import Empty, Queue
+ import re
++import sqlite3
+ import threading
+ import time
+ from typing import Final, Literal, assert_never
+ from uuid import uuid4
+ 
+@@ -31,10 +32,14 @@ from tools.mcp_lab.native_rpc import NativeRpc
+ from .contracts import ContractError, Document, Kind, Record, SCHEMA, encoded, digest, parse, strict_json
+ from .records import Records, expected_last
+ from .store import Store
++from .recording_v2.bridge import RecordingBridge
++from .recording_v2.bridge import PublicExports
++from .recording_v2.ledger import Capture as NativeCapture, Ledger as RecordingLedger
++from .recording_v2.wire import Scope as RecordingScope, Rejected as RecordingRejected, integer as recording_integer
+ 
+ API: Final = 'workbench-api-v1'
+ PROTOCOL: Final = 'workbench-worker-v1'
+ TERMINAL: Final = {'completed', 'cancelled', 'failed', 'unknown'}
+ FROZEN: Final = ('identity', 'timing', 'domain', 'seed', 'sources', 'units', 'coordinates', 'resources', 'profile')
+@@ -45,11 +50,11 @@ CREATE TABLE IF NOT EXISTS application_requests(
+ '''
+ 
+ type Operation = Literal['prepare', 'submit', 'status', 'command', 'artifact', 'replay', 'shutdown',
+-    'configure', 'configuration', 'capabilities', 'template']
++    'configure', 'configuration', 'capabilities', 'template', 'export', 'exportRead', 'exportRecover', 'exportContext']
+ 
+ 
+ class Command(StrEnum):
+     START = 'start'
+     PAUSE = 'pause'
+@@ -167,11 +172,11 @@ class Registry:
+         return approved.run.data()
+ 
+ 
+-@dataclass(slots=True)  # Exception traceback/context must remain mutable.
++@dataclass(slots=True)  # noqa: MUTABLE_OK — Exception traceback/context must remain mutable.
+ class NativeRejection(ContractError):
+     """Keep bounded native fields separate from the safe public failure message."""
+     native_code: str = ''
+     native_reason: str = ''
+ 
+@@ -182,11 +187,11 @@ class Worker(NativeRpc):
+     frozen package budget instead. No transcript or writer list grows per step.
+     """
+ 
+-    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None):
++    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None, *, recording_v2: bool = False):
+         self.session_id = uuid4().hex
+         self.resources = resources
+         self.limit_applied = False
+         self.sequence = self.generation = self.step = 0
+         self.accepted_sequence: int | None = None
+@@ -194,11 +199,14 @@ class Worker(NativeRpc):
+         runtime_path = ';'.join(dict.fromkeys(str(Path(entry['path']).parent) for entry in registry.runtime_dlls))
+         environment = dict(os.environ, PYTHONNOUSERSITE='1')
+         environment['PATH'] = runtime_path + ';' + environment.get('PATH', '')
++        self.protocol = 'workbench-worker-v2' if recording_v2 else PROTOCOL
+         argv = [str(registry.binary), '--session-id', self.session_id]
++        if recording_v2:
++            argv.append('--recording-v2')
+         if approved is not None and approved.configuration_path is not None:
+             approved.check_configuration()
+             argv.extend(['--config', json.loads(approved.prepare)['configId'],
+                 str(approved.configuration_path), approved.configuration_hash])
+         super().__init__(argv, directory,
+@@ -258,11 +266,12 @@ class Worker(NativeRpc):
+             if b'\n' in self.pending:
+                 line, _, remainder = self.pending.partition(b'\n')
+                 self.pending = bytearray(remainder)
+-                response = native_json(bytes(line))
++                self.last_raw = bytes(line) + b'\n'  # Exact producer frame; preserve CR and LF.
++                response = native_json(self.last_raw)
+                 self.records.append({'direction': 'received', 'seq': response.get('seq'),
+                     'kind': response.get('kind'), 'bytes': len(line)})
+                 return response
+             chunk = self.drain(self.stdout)
+             self.read_bytes += len(chunk)
+@@ -278,11 +287,11 @@ class Worker(NativeRpc):
+         self.deadline = min(self.run_deadline, time.monotonic() + 2)
+         response = self.message()
+         self.deadline = self.run_deadline
+-        if response.get('protocol') != PROTOCOL or response.get('sessionId') != self.session_id:
++        if response.get('protocol') != self.protocol or response.get('sessionId') != self.session_id:
+             raise ContractError('HashMismatch', '', 'Native session/protocol differs')
+         is_error = response.get('kind') == 'error'
+         sequence = response.get('seq')
+         # Native errors retain the last successfully dispatched sequence.
+         expected_sequence = self.accepted_sequence if is_error else self.sequence
+@@ -310,11 +319,11 @@ class Worker(NativeRpc):
+ 
+     def call(self, operation: str, fields: Record | None = None) -> Record:
+         self.sequence += 1
+-        message = {'protocol': PROTOCOL, 'sessionId': self.session_id, 'seq': self.sequence,
++        message = {'protocol': self.protocol, 'sessionId': self.session_id, 'seq': self.sequence,
+             'op': operation, 'expectedGeneration': self.generation, 'expectedAcceptedStep': self.step, **(fields or {})}
+         raw = encoded(message)
+         if len(raw) > 65536:
+             raise ContractError('ResourceExceeded', '', 'Native input exceeds 64 KiB')
+         self.deadline = min(self.run_deadline, time.monotonic() + 2)
+@@ -353,10 +362,12 @@ class Application:
+                         ('unknown', encoded(observation), row['id']))
+             from .configurations import Configurations
+             self.configurations = Configurations(self)
++            self.exports = PublicExports(self)
++            self.export_recovery = self.exports.recover()
+         except (ContractError, LabError, OSError):
+             self.mutex.__exit__(None, None, None)
+             raise
+         self.calls: Queue[Call] = Queue(maxsize=128)
+         self.active: str | None = None
+@@ -438,10 +449,20 @@ class Application:
+         return parse(encoded(value)).data()
+ 
++    def _capture_native_recording(self, job: Record, pending: NativeCapture):
++        """Private v2 gateway after Registry/consumed-config admission; not an HTTP input."""
++        bridge = RecordingBridge(RecordingLedger(self.worker.directory.parent / 'recording-v2', budget_root=self.worker.directory.parent, public_store=self.store.path))
++        bridge.ledger.initialize(job['runId'], pending.scope.generation, self._input(job['runId']))
++        try:
++            captured = bridge.before_ack(self.worker, pending)
++        except RecordingRejected as error:
++            raise ContractError('RecordingFailed', '/nativeRecording', error.field) from error
++        return bridge, captured
++
+     def _batch(self, job: Record, response: Record, reason: str, *, publish: bool = True) -> None:
+         worker = self.worker
+         payload = response['samplesJson'].encode('utf-8')
+         if digest(payload) != response['payloadSha256']:
+             raise ContractError('HashMismatch', '/payload', 'Native payload bytes differ from native hash')
+@@ -450,17 +471,26 @@ class Application:
+-        ack = records.persist(encoded(batch), payload)
++        batch_raw = encoded(batch)  # The producer serializes public B exactly once.
++        ack = records.persist(batch_raw, payload)
++        bridge, captured = self._capture_native_recording(job, NativeCapture(
++            job['runId'], RecordingScope(worker.session_id, recording_integer(worker.generation),
++                recording_integer(response['batchSequence']), recording_integer(response['lastAcceptedStep']), digest(payload)),
++            batch_raw, payload, b'', ack.canonical, worker.last_raw))
+         native_ack = worker.call('ack', {'batchSequence': response['batchSequence'],
+-            'payloadSha256': digest(payload), 'durable': True})
++            'payloadSha256': digest(payload), 'durable': True, 'recordingSha256': digest(captured.supplement)})
+         if (native_ack['kind'] != 'ack' or native_ack.get('acknowledgedBatch') != response['batchSequence']
+                 or native_ack['generation'] != batch['generation']
+                 or native_ack['pendingSamples'] != 0 or native_ack['acceptedStep'] != batch['acceptedStep']):
+             raise ContractError('RecordingFailed', '', 'Positive native ACK does not match disk transaction')
++        try:
++            bridge.after_ack(captured, worker)
++        except RecordingRejected as error:
++            raise ContractError('RecordingFailed', '/nativeRecordingAck', error.field) from error
+         records.confirm_ack(ack.canonical)
+         job['artifacts'].append(batch['payload'])
+         with (worker.directory / 'store-ack.ndjson').open('ab') as stream:
+             stream.write(encoded({'publicAck': ack.data(), 'nativeAck': native_ack,
+                 'nativePayloadSha256': digest(payload), 'batchSha256': digest(parse(encoded(batch)).canonical)}))
+@@ -475,18 +505,23 @@ class Application:
+-        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved)
++        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved, recording_v2=True)
+         worker = self.worker
+         worker.__enter__()
+         job['process'] = worker.receipt
+         self._save(job)
+         hello = worker.receive()
+         if hello['kind'] != 'hello' or hello['maxPendingSamples'] != 128:
+             raise ContractError('HashMismatch', '', 'Native worker handshake differs')
++        if (hello.get('recordingFormat') != 'qt-csv-supplement-2'
++                or type(hello.get('recordingPageBytes')) is not int or hello['recordingPageBytes'] != 65536
++                or type(hello.get('frameLimitBytes')) is not int or hello['frameLimitBytes'] != 1048576):
++            raise ContractError('VersionUnsupported', '/nativeRecording', 'Explicit v2 recording handshake required; no fallback')
++        job['nativeRecordingFormat'] = 'qt-csv-supplement-2'
+         response = worker.call('prepare', json.loads(self.registry.entries[data['identity']['configId']].prepare))
+         if approved.readback is not None and encoded(response.get('configuration')) != approved.readback:
+             raise ContractError('HashMismatch', '/identity/configSha256', 'Native consumed configuration differs from frozen admission')
+         if 'configuration' in response:
+             job['configuration'] = response['configuration']
+@@ -509,10 +544,12 @@ class Application:
++        if state == 'completed':
++            self.exports.finalize_before_close(job)
+         response = self.worker.call('close')
+         job['status'] = self._status(job, response)
+         job['state'] = state
+         job['status']['status'] = state
+         self._close_worker(job)
+@@ -664,10 +701,12 @@ class Application:
++        if artifact_id.startswith('export_'):
++            return self.exports.storage.page(run_id, artifact_id, offset, limit)
+         job = self._job(run_id)
+         if artifact_id == 'package':
+             reference = next((ref for ref in job['artifacts'] if ref['artifactId'] == 'package'), None)
+             if reference is None:
+                 raise ContractError('MissingValue', '/artifactId', 'No published package')
+@@ -713,10 +752,27 @@ class Application:
++            case 'export':
++                try:
+
+... (more changes truncated)
+  +50 -9
+[full diff: rtk git diff --no-compact]
+
+STDERR:
+[rtk] /!\ No hook installed — run `rtk init -g` for automatic token savings

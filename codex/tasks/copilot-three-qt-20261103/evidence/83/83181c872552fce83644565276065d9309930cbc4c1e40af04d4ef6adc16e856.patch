@@ -1,0 +1,23 @@
+--- HEAD/tools/workbench_service/records.py
++++ pre-v2-dirty/tools/workbench_service/records.py
+@@ -9,7 +9,7 @@
+ import zipfile
+ from typing import Final
+ 
+-from .contracts import ContractError, Document, Json, Kind, Record, digest, encoded, parse, strict_json
++from .contracts import ContractError, Document, Json, Kind, Record, SCHEMA, _shape, digest, encoded, parse, strict_json
+ from .store import Store
+ 
+ PACKAGE: Final = 'workbench-package-1'
+@@ -58,6 +58,11 @@
+             value = strict_json(encoded(item))
+         except (ValueError, RecursionError) as exc:
+             raise ContractError('RecordingFailed', '/payload', 'Native sample cannot contain nonfinite numbers') from exc
++        for index, side in enumerate(value.get('sides', [])):
++            if isinstance(side, dict) and 'spatial' in side:
++                _shape(side['spatial'], SCHEMA['$defs']['NativeSpatial'], f'/payload/sides/{index}/spatial')
++            if isinstance(side, dict) and 'display' in side:
++                _shape(side['display'], SCHEMA['$defs']['NativeDisplayReadings'], f'/payload/sides/{index}/display')
+         identity = request['identity']
+         if (type(value.get('acceptedStep')) is not int or value['acceptedStep'] != step
+                 or type(value.get('generation')) is not int or value['generation'] != batch['generation']

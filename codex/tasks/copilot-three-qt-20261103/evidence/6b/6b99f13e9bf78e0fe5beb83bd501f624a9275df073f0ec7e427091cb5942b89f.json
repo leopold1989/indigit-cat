@@ -1,0 +1,84 @@
+[
+  {
+    "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\git\\git-status-initial.txt",
+    "invocation": [
+      "rtk",
+      "git",
+      "status",
+      "--porcelain=v1",
+      "--untracked-files=all"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exit_code": 0
+  },
+  {
+    "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\git\\git-identity-history.txt",
+    "invocation": [
+      "rtk",
+      "git",
+      "log",
+      "-15",
+      "--format=%H %s"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exit_code": 0
+  },
+  {
+    "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\git\\git-staged.txt",
+    "invocation": [
+      "rtk",
+      "git",
+      "diff",
+      "--cached",
+      "--stat"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exit_code": 0
+  },
+  {
+    "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\git\\native.diff",
+    "invocation": [
+      "rtk",
+      "git",
+      "diff",
+      "--no-ext-diff",
+      "--unified=5",
+      "HEAD",
+      "--",
+      "CMakeLists.txt",
+      "include/vehicle/csv_writer.hpp",
+      "include/vehicle/dynamic_recording.hpp",
+      "include/vehicle/extended_csv.hpp",
+      "include/vehicle/manifest.hpp",
+      "include/vehicle/workbench_session.hpp",
+      "src/dynamic_recording.cpp",
+      "src/manifest.cpp",
+      "src/workbench_session.cpp",
+      "src/workbench_worker.cpp",
+      "tests/workbench_session_tests.cpp",
+      "tests/workbench_worker_test.py"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exit_code": 0
+  },
+  {
+    "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\git\\python-api.diff",
+    "invocation": [
+      "rtk",
+      "git",
+      "diff",
+      "--no-ext-diff",
+      "--unified=5",
+      "HEAD",
+      "--",
+      "tools/workbench_service/application.py",
+      "tools/workbench_service/http_api.py",
+      "tools/workbench_service/records.py",
+      "tests/workbench_service/native_client_qa_fixture.py",
+      "tests/workbench_service/test_http_api.py",
+      "tests/workbench_service/test_records.py"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,114 @@
+{
+  "passed": true,
+  "sourceOnly": true,
+  "realRootApplied": false,
+  "cases": [
+    {
+      "scenario": "apply",
+      "argv": [
+        "rtk",
+        "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\source_apply_rollback.py",
+        "--root",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\t20pkg-rzby_o9v",
+        "--mode",
+        "apply"
+      ],
+      "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "exit": 0,
+      "expectedExitClass": "zero",
+      "allExpectedHashesMatched": true,
+      "unrelatedPreserved": true,
+      "conflictChangedNoFiles": null,
+      "observedHashes": {
+        "unrelated-task15.txt": "44ae69782ff787e810b0276d9f7c14a618cd78b0073c590fdcb1464c816fab4c",
+        "tools/three_qa_cfd.py": "6dfbd1647090282346444819f177420fe4fba1ade560b3e7f1b411089bbea60d",
+        "docs/design/cfd-persistent-storage-proposal.md": "bda0aaeb9d5ba3dc4ac50c73e61356d935e6fe3ee533307b56a47957fff59f07",
+        "docs/design/cfd-runtime-binding-proposal.md": "9c59be4a3e13cf8f87cf339102625fd31732d66cd58d4310d5c7c66cf0989f80",
+        "tools/cfd/job.py": "b11dbfeb4b219ecfbc6a95f658207cf7d6e1e1b622598744f0b07668e9eeaa84",
+        "tools/cfd/linux_job.py": "1ddc423f6b8b2119fd9b6968dbecd85a283bf6e9c6892c055b40d9cd24235af2",
+        "tools/cfd/task20_transactions.py": "049658512d2962a488cb8fd1c4b002dd80c48229ce9e88e7a39675cc1a03f8b7",
+        "tools/cfd/tests/test_linux_output_binding.py": "17019cbe849e8a652110810790d1159c604f42e09198d7e9cb4691a840b2c0ca",
+        "tools/cfd/tests/test_task20_completion.py": "d3c7ac83537b8269af207a3b690300d4f71d4e6952cf81f4b84810e24fd3f7be",
+        "tools/cfd/tests/test_task20_maintenance.py": "a1b289434f52849d0903db2b4baa36fa6cdb760cc754238f0fff1142dae4c956"
+      },
+      "runtimeReady": false,
+      "environmentApply": false
+    },
+    {
+      "scenario": "rollback",
+      "argv": [
+        "rtk",
+        "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\source_apply_rollback.py",
+        "--root",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\t20pkg-rzby_o9v",
+        "--mode",
+        "rollback"
+      ],
+      "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "exit": 0,
+      "expectedExitClass": "zero",
+      "allExpectedHashesMatched": true,
+      "unrelatedPreserved": true,
+      "conflictChangedNoFiles": null,
+      "observedHashes": {
+        "unrelated-task15.txt": "44ae69782ff787e810b0276d9f7c14a618cd78b0073c590fdcb1464c816fab4c",
+        "tools/three_qa_cfd.py": "3b4ed280189112b4138a62d5206b519b4df89939bca853a968dce174d7465d74",
+        "docs/design/cfd-persistent-storage-proposal.md": "1d6072096e334b1ccd32e3acf45ccec8d0da929a8a6e34504d652af0c1f2884c",
+        "docs/design/cfd-runtime-binding-proposal.md": "24cc13f30a0807a6f19fb36f3f69b468af625923270b1412555d53114c2c758c",
+        "tools/cfd/job.py": "92f92629dc301697ba76bc76aa32be68c747cdf70e4c91b3e7b416329059b050",
+        "tools/cfd/linux_job.py": "059d478e36be35f82b66689ff9d564d72e32d4a2a34b69861c5a32a0fd897244",
+        "tools/cfd/task20_transactions.py": "0ff9a031365ae7178207c9f11394a4a96d5afd6088e7d01655406a1d186e3e98",
+        "tools/cfd/tests/test_linux_output_binding.py": "35b6c38052cc497edc8e9ea5fe544c530ab96c93f37667693bd407516338b10c",
+        "tools/cfd/tests/test_task20_maintenance.py": "dbbb7a80b37b9fb33d23500dcd42e2474ad83ce80d72d5eaf0451ecd70e3a0f2"
+      },
+      "runtimeReady": false,
+      "environmentApply": false
+    },
+    {
+      "scenario": "conflict",
+      "argv": [
+        "rtk",
+        "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\source_apply_rollback.py",
+        "--root",
+        "C:\\Users\\94720\\AppData\\Local\\Temp\\t20pkg-rzby_o9v",
+        "--mode",
+        "apply"
+      ],
+      "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "exit": 1,
+      "expectedExitClass": "nonzero",
+      "allExpectedHashesMatched": false,
+      "unrelatedPreserved": true,
+      "conflictChangedNoFiles": true,
+      "observedHashes": {
+        "unrelated-task15.txt": "44ae69782ff787e810b0276d9f7c14a618cd78b0073c590fdcb1464c816fab4c",
+        "tools/three_qa_cfd.py": "3b4ed280189112b4138a62d5206b519b4df89939bca853a968dce174d7465d74",
+        "docs/design/cfd-persistent-storage-proposal.md": "1d6072096e334b1ccd32e3acf45ccec8d0da929a8a6e34504d652af0c1f2884c",
+        "docs/design/cfd-runtime-binding-proposal.md": "24cc13f30a0807a6f19fb36f3f69b468af625923270b1412555d53114c2c758c",
+        "tools/cfd/job.py": "d4d128a56f4e7ffb932f61c2acefe8cbbf00284d27b12456588f71cff9b87f77",
+        "tools/cfd/linux_job.py": "059d478e36be35f82b66689ff9d564d72e32d4a2a34b69861c5a32a0fd897244",
+        "tools/cfd/task20_transactions.py": "0ff9a031365ae7178207c9f11394a4a96d5afd6088e7d01655406a1d186e3e98",
+        "tools/cfd/tests/test_linux_output_binding.py": "35b6c38052cc497edc8e9ea5fe544c530ab96c93f37667693bd407516338b10c",
+        "tools/cfd/tests/test_task20_maintenance.py": "dbbb7a80b37b9fb33d23500dcd42e2474ad83ce80d72d5eaf0451ecd70e3a0f2"
+      },
+      "runtimeReady": false,
+      "environmentApply": false
+    }
+  ],
+  "fixturePathMapping": {
+    "original": "C:\\Users\\94720\\AppData\\Local\\Temp\\t20pkg-rzby_o9v",
+    "captured": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\package-verification\\final-private-copy"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "http-repro-producer-update-1",
+  "recordedUtc": "2026-11-03T07:17:45.316Z",
+  "status": "CALLER_UPDATE_RECORDED_AWAIT_PROOF",
+  "runtimeStatus": "NOTEXECUTED",
+  "callerReport": {
+    "status": "AWAIT_NEW_PRODUCER_PROOF",
+    "basis": "Caller update only; implementation/restoration/test outcomes not independently verified here",
+    "rejectedApproach": "Global serializer draft: exact also feeds dynamic CSV. No global serializer/config/CSV contract change.",
+    "expectedFixBoundary": "Existing src/workbench_worker.cpp snapshot JSON at model boundary plus direct worker test; exact test path/proof pending",
+    "requiredSemantics": "legacy/extended snapshot JSON preserves signed zero; dynamic snapshot JSON retains canonical zero; ALL CSV/config/global JSON contracts preserved",
+    "restoredFiles": [
+      "adapters/dynamic/strict_json.cpp",
+      "adapters/dynamic/dynamic_config.cpp",
+      "tests/dynamic_production_tests.cpp"
+    ],
+    "freshProducerSourceBindings": "UNKNOWN",
+    "directWorkerTestPath": "UNKNOWN",
+    "directWorkerTestReceipt": "UNKNOWN",
+    "forbiddenQualificationInputs": "Old 7606aa worker or v3/global-serializer draft source hashes",
+    "httpCaseSource": "UNCHANGED: exact single legacy_flat existing test",
+    "parentMustRebind": true
+  },
+  "rejectedDraftBindingsMovedToHistorical": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/strict_json.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\strict_json.cpp",
+      "bytes": 11664,
+      "sha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/dynamic_config.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\dynamic_config.cpp",
+      "bytes": 15323,
+      "sha256": "5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/dynamic_production_tests.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\dynamic_production_tests.cpp",
+      "bytes": 39869,
+      "sha256": "dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/src/workbench_worker.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\workbench_worker.cpp",
+      "bytes": 41317,
+      "sha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/native_recording_format_tests.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\native_recording_format_tests.cpp",
+      "bytes": 14630,
+      "sha256": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6"
+    }
+  ],
+  "unchanged": {
+    "oneCase": "legacy_flat",
+    "httpTestSourceSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+    "newWorkerSha256": "UNKNOWN",
+    "nativeUnitReceipts": "UNKNOWN",
+    "deadlineUtc": "2026-11-03T08:25:09.144Z",
+    "oldWorkerBindingAsCurrent": false
+  },
+  "verification": "Metadata synchronization only; no producer code inspection, implementation change, native build/test, service, HTTP or old batch rerun performed. Earlier guard checks remain historical code/scope evidence, not producer qualification.",
+  "previousMetadataDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/producer-update-001.previous"
+}

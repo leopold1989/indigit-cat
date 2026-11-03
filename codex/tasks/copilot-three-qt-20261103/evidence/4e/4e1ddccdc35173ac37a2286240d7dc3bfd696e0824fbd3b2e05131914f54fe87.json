@@ -1,0 +1,82 @@
+{
+  "scope": "targeted static recheck of registered r2 findings",
+  "fixtureBlanketRejected": true,
+  "semanticDedup": [
+    true,
+    false,
+    true,
+    true
+  ],
+  "clock": {
+    "current": {
+      "original14Start": "2026-11-01T05:35:07.782Z",
+      "original15Start": "2026-11-03T09:14:37.158Z",
+      "deadline": "2026-11-03T13:14:37.158Z"
+    },
+    "oldRejected": true,
+    "oldMessage": "Task15 clock differs from validated context"
+  },
+  "toolBinding": {
+    "cmdRejected": true,
+    "exeAccepted": "C:/x/rtk.exe"
+  },
+  "downloads": {
+    "metric": {
+      "exportIntents": 3,
+      "fileTypesPerExport": 3,
+      "browserDownloadEvents": 9,
+      "savedFiles": 9,
+      "perIntent": [
+        {
+          "exportId": "export-0",
+          "runId": "run",
+          "generation": 1,
+          "sideId": "A",
+          "acceptedStep": 1,
+          "fileTypes": [
+            "csv",
+            "manifest",
+            "receipt"
+          ],
+          "files": 3
+        },
+        {
+          "exportId": "export-1",
+          "runId": "run",
+          "generation": 1,
+          "sideId": "A",
+          "acceptedStep": 1,
+          "fileTypes": [
+            "csv",
+            "manifest",
+            "receipt"
+          ],
+          "files": 3
+        },
+        {
+          "exportId": "export-2",
+          "runId": "run",
+          "generation": 1,
+          "sideId": "A",
+          "acceptedStep": 1,
+          "fileTypes": [
+            "csv",
+            "manifest",
+            "receipt"
+          ],
+          "files": 3
+        }
+      ]
+    },
+    "shortRejected": true
+  },
+  "sourceGate": {
+    "valid": {
+      "tools/three_qa.py": "1111111111111111111111111111111111111111111111111111111111111111",
+      "tools/three_qa_native_ui.py": "2222222222222222222222222222222222222222222222222222222222222222",
+      "workbench/tests/native-ui-integration.browser.test.mjs": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "extraRejected": true
+  },
+  "fixtureRejection": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'blanket'\n- 'QTP-0019'\n"
+}

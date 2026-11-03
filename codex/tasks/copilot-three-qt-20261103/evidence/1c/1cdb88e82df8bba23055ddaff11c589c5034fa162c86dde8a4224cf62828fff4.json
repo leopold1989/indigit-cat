@@ -1,0 +1,145 @@
+{
+  "schema": "native-signed-zero-adversarial-verify-1",
+  "status": "SOURCE_BLOCK",
+  "codeQualityStatus": "BLOCK",
+  "recommendation": "REQUEST_CHANGES",
+  "reviewedAtUtc": "2026-11-03T07:02:12Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "scope": {
+    "sourceFrozen": true,
+    "changedProductFiles": [
+      "adapters/dynamic/strict_json.cpp",
+      "adapters/dynamic/dynamic_config.cpp",
+      "tests/dynamic_production_tests.cpp"
+    ],
+    "sourceHashesObserved": {
+      "adapters/dynamic/strict_json.cpp": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "adapters/dynamic/dynamic_config.cpp": "d9efb08b589660b1d7715776ca585c3d50cd9ff9051aa331d197a505a0090c0a",
+      "tests/dynamic_production_tests.cpp": "ffd27a0c411bca25019f2feaa5711683d0f1653170ac0191573fdd537006c6aa"
+    },
+    "sourceHashesMatchSourceReadyV3": true,
+    "onlyRequestedProductFilesReviewed": true
+  },
+  "publicTurnContext": {
+    "source": "C:/Users/94720/.codex/sessions/2026/11/03/rollout-2026-11-03T14-58-33-01a1a033-d3f7-7b82-9fad-1acbb830d2c4.jsonl",
+    "line": 6,
+    "timestamp": "2026-11-03T06:58:34.408Z",
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "privateAnalysisInspected": false
+  },
+  "evidenceInspected": {
+    "sourcePatchSha256": "1f6ae5e510229f8d1be7c1b1e912587f17d8a66bb2af93c3e7e73effb85e054d",
+    "nativePacketSha256Observed": "af7d3dd3ca97012605f21e28b4065aebf3eeb9258b0e3dd7d099c99b58482165",
+    "nativePacketSha256MatchesRequestedHistoricalPacket": true,
+    "semanticContractRevision": 3,
+    "retainedFailureClassification": ".omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-api-qa-preparation/implementation/revision02/review/ACTUAL_FAILURE_CLASSIFICATION.json"
+  },
+  "findingsBySeverity": {
+    "CRITICAL": [],
+    "HIGH": [
+      {
+        "id": "SIGNED-ZERO-GENERIC-EXACT-CHANGES-DYNAMIC-CSV",
+        "summary": "The generic exact() change reaches the dynamic recording CSV producer, so a negative-zero cell now changes from 0 to -0.0 even though the task requires CSV output to remain unchanged.",
+        "codeEvidence": [
+          "adapters/dynamic/strict_json.cpp:325-329 changes exact(-0.0) from \"0\" to \"-0.0\".",
+          "src/dynamic_recording.cpp:215 builds CSV cells with io::exact(x).",
+          "src/dynamic_recording.cpp:232 passes s.headingRad through that formatter.",
+          "src/dynamic_recording.cpp:448-453 turns those cells into the dynamic recording CSV row.",
+          "src/extended.cpp:997 and src/extended.cpp:1033 copy an accepted initial headingRad, including -0.0, into the running state.",
+          "include/vehicle/extended_csv.hpp:28,134-156 independently writes the Qt/reference CSV through std::ostream, whose negative-zero spelling is -0; tests/native_recording_format_tests.cpp:99 requires all native CSV bytes to equal actual Qt writer bytes."
+        ],
+        "concreteTrigger": "A valid dynamic configuration with initial.headingRad=-0.0 (accepted and asserted at tests/dynamic_production_tests.cpp:229-234) reaches the dynamic CSV heading_rad cell. The patched native producer now emits -0.0 through io::exact, changing the existing CSV bytes; the Qt/reference path emits -0.",
+        "impact": "This is a direct contract regression from the globally shared formatter change. It can break byte-level native/Qt CSV parity and violates the stated CSV-unchanged boundary. The new tests at tests/dynamic_production_tests.cpp:95-132 exercise JSON formatting but do not exercise this existing dynamic CSV caller.",
+        "requiredResolution": "Separate signed-zero preservation for JSON number output from the existing CSV cell formatter, or explicitly normalize the dynamic CSV caller so its prior bytes remain unchanged. That requires changing or wrapping an existing caller outside the current three-file boundary. Add a negative-zero dynamic CSV regression covering the exact/reference byte path. The range/vector slices of the patch are correct and can remain."
+      }
+    ],
+    "MEDIUM": [
+      {
+        "id": "NATIVE-PACKET-PENDING-SCRATCH-ISOLATION-REFRESH",
+        "summary": "The inspected af7d3dd3... packet is historical and is not yet grant-ready.",
+        "evidence": [
+          "native-build-unit.packet.json has the requested historical SHA-256 and source bindings matching the frozen three files.",
+          "The canonical_optional selector creates its scratch under std::filesystem::temp_directory_path() as vehicle-dynamic-test-canonical.",
+          "The packet/executor do not yet pin TEMP, TMP and TMPDIR to the fresh ROOT-owned attempt scratch directory required by the owner."
+        ],
+        "impact": "Native reruns must wait for the owner's metadata-only packet/executor refresh and new hash. No runtime, cleanup, selector, native-format, manifest/replay, session, or Python-consumption result is claimed here.",
+        "requiredResolution": "Use only the refreshed packet hash and ROOT-pinned scratch configuration after a new grant. This item does not alter the product-source finding."
+      }
+    ],
+    "LOW": []
+  },
+  "blockers": [
+    "HIGH SIGNED-ZERO-GENERIC-EXACT-CHANGES-DYNAMIC-CSV: exact(-0.0) now returns -0.0, but exact() also formats dynamic recording CSV cells at src/dynamic_recording.cpp:215,232,453. That changes existing CSV output and has no regression covering the generic caller."
+  ],
+  "contractAssessment": {
+    "negativeZeroJsonLiteral": {
+      "status": "PASS",
+      "evidence": "strict_json.cpp:325-329 emits -0.0 for a negative double; tests/dynamic_production_tests.cpp:96-132 verify exact, Json::number, compact, parse, object round-trip and a real Python-consumable marker."
+    },
+    "configurationCanonicalization": {
+      "status": "PASS",
+      "evidence": "dynamic_config.cpp:35-39,59-65 and 67-80 normalize both zero signs in scalar, both Range endpoints and every vector<double> output element; input branches retain decoded values. encodeConfig copies the configuration at dynamic_config.cpp:358-362."
+    },
+    "rawIdentityAndCanonicalHash": {
+      "status": "PASS",
+      "evidence": "src/dynamic_recording.cpp:508-511 hashes the original buffer before canonical encoding. tests/dynamic_production_tests.cpp:235-241 and 260-269 assert canonical equality, raw-hash distinction and raw byte counts."
+    },
+    "fieldValidity": {
+      "status": "PASS",
+      "evidence": "accessoryPowerW.lo uses existing 0 with nonzero companion 500; enginePowerW.hi uses existing 0 with lo -10000 and satisfies fuel.cpp:122-123; controlAxis[0] uses existing 0 with companion 0.8 and satisfies dynamic_fuel.cpp:138 validation. These are valid existing schema fields."
+    },
+    "positiveNonzeroUint64NaNInf": {
+      "status": "PASS",
+      "evidence": "Positive zero and nonzero finite values retain their paths. Json::integer is outside exact(); uint64 parsing rejects -0.0 in the expanded test. exact and Json::number reject NaN and both infinities at strict_json.cpp:325-327."
+    },
+    "csvUnchanged": {
+      "status": "FAIL",
+      "evidence": "The generic exact() path feeds dynamic CSV cells through src/dynamic_recording.cpp:215 and 453; see the HIGH finding."
+    }
+  },
+  "targetedNativePacketAssessment": {
+    "status": "PENDING_OWNER_REFRESH_AND_NEW_GRANT",
+    "historicalPacketOnly": true,
+    "historicalPacketMustNotBeUsedForExecution": true,
+    "selectorCoverageObserved": [
+      "dynamic_config.strict_json",
+      "dynamic_config.canonical_optional",
+      "dynamic_config.uint64_exact",
+      "Python consumption of the fresh strict_json CTest log",
+      "native recording format, including manifest and replay assertions",
+      "workbench session"
+    ],
+    "formatCaseCountObservedInSource": 12,
+    "manifestAndReplayAssertionsObserved": true,
+    "freshLogConsumptionDesign": "semantic_probe.py requires the exact build-root strict_json log, enforces one SIGNED_ZERO_JSON specimen, requires Python float type and negative sign, and writes an attempt-scoped proof.",
+    "requiredRefresh": "Pin TEMP, TMP and TMPDIR to a fresh ROOT/.omo/tmp/native-signed-zero-20261103T063030Z tree and preserve/clean the owned canonical_optional scratch after job exit; publish the new packet hash."
+  },
+  "testRelevance": {
+    "meaningfulRegressionCoverage": true,
+    "wouldFailOnRevert": "The JSON exact/Json.number/compact tests, scalar canonical assertion, Range.lo, Range.hi and vector cases each exercise changed behavior.",
+    "gap": "No test covers the existing exact() dynamic CSV caller, which is the source of the blocker.",
+    "deletionOnlyOrTautologicalTests": false,
+    "mirroredImplementationConstants": false,
+    "unrequestedDataExtraction": false
+  },
+  "skillPerspectiveCheck": {
+    "gitMasterConsultedBeforeGit": true,
+    "removeAiSlopsConsulted": true,
+    "programmingConsulted": true,
+    "removeAiSlopsViolation": false,
+    "programmingViolation": false,
+    "notes": "The added tests are behavior regressions and are not deletion-only or tautological. The defect is a missing direct-call-chain regression plus changed CSV behavior, not an AI-slop style issue."
+  },
+  "runtimeBoundary": {
+    "testsRunByReviewer": false,
+    "nativeRunByReviewer": false,
+    "processOrBrowserOrHttpRunByReviewer": false,
+    "sourceEditsByReviewer": false,
+    "task15Status": "CLOSED_UNMET",
+    "scientificStatus": "unvalidated"
+  },
+  "reportPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review/SHORT_NOTES.md"
+}

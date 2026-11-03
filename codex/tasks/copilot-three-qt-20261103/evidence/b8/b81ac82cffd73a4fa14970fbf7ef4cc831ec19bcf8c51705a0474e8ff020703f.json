@@ -1,0 +1,53 @@
+{
+  "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "receipts": [
+    {
+      "cmd": "rtk git diff --check -- adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp tests/dynamic_production_tests.cpp",
+      "chunk_id": "f37422",
+      "wall_time_seconds": 0.5781076,
+      "exit_code": 0,
+      "original_token_count": 20,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n"
+    },
+    {
+      "cmd": "rtk git status --short -- adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp tests/dynamic_production_tests.cpp",
+      "chunk_id": "aae47b",
+      "wall_time_seconds": 0.5628432,
+      "exit_code": 0,
+      "original_token_count": 48,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n M adapters/dynamic/dynamic_config.cpp\n M adapters/dynamic/strict_json.cpp\n M tests/dynamic_production_tests.cpp"
+    },
+    {
+      "cmd": "rtk git rev-parse HEAD",
+      "chunk_id": "645425",
+      "wall_time_seconds": 0.5310174,
+      "exit_code": 0,
+      "original_token_count": 30,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n0b3cab9964d7afb35cd43d32b2f2fa466ce40136\n"
+    },
+    {
+      "cmd": "rtk git branch --show-current",
+      "chunk_id": "cd39d4",
+      "wall_time_seconds": 0.5821883,
+      "exit_code": 0,
+      "original_token_count": 27,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\nfeat/three-workbench-20261030\n"
+    },
+    {
+      "cmd": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+      "chunk_id": "3ed542",
+      "wall_time_seconds": 0.818901,
+      "exit_code": 0,
+      "original_token_count": 215,
+      "output": "{\r\n  \"status\": \"PASS_PURE_PREFLIGHT_ONLY\",\r\n  \"recordedUtc\": \"2026-11-03T06:44:25.174575+00:00\",\r\n  \"packetSha256\": \"c3def6c6e259c134a1305d24aebf9c298a940fa5e2f862a1bdd6d0a81ea1bed8\",\r\n  \"driveMappings\": {\r\n    \"R:\": \"\\\\??\\\\D:\\\\\\u6570\\u5b57\\u6c7d\\u8f66\\\\tools\",\r\n    \"V:\": \"\\\\??\\\\D:\\\\\\u6570\\u5b57\\u6c7d\\u8f66\"\r\n  },\r\n  \"buildRootAbsent\": true,\r\n  \"packetSchemaValid\": true,\r\n  \"nativeSourcesVerified\": 171,\r\n  \"toolHelperDataBindingsVerified\": 22,\r\n  \"pythonAstParsed\": [\r\n    \"execute_packet.py\",\r\n    \"semantic_probe.py\",\r\n    \"preflight.py\"\r\n  ],\r\n  \"sourceDiff\": \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\.omo\\\\evidence\\\\three-qt-full\\\\native-signed-zero-repair-20261103T063030Z\\\\source.patch\",\r\n  \"nativeExecuted\": false,\r\n  \"nativePSParity\": \"PENDING\",\r\n  \"http\": \"NOT_RUN\",\r\n  \"scientificStatus\": \"unvalidated\"\r\n}\r\n"
+    },
+    {
+      "cmd": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/semantic_probe.py",
+      "chunk_id": "179c3e",
+      "wall_time_seconds": 0.6008733,
+      "exit_code": 0,
+      "original_token_count": 135,
+      "output": "{\r\n  \"status\": \"PASS_LITERAL_DECODER_ONLY\",\r\n  \"python\": \"3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]\",\r\n  \"cases\": [\r\n    {\r\n      \"token\": \"0\",\r\n      \"type\": \"int\",\r\n      \"sign\": 1.0\r\n    },\r\n    {\r\n      \"token\": \"-0\",\r\n      \"type\": \"int\",\r\n      \"sign\": 1.0\r\n    },\r\n    {\r\n      \"token\": \"-0.0\",\r\n      \"type\": \"float\",\r\n      \"sign\": -1.0\r\n    }\r\n  ],\r\n  \"nativeExecutedByProbe\": false,\r\n  \"actualNativeUnitConsumed\": false,\r\n  \"actualNativePSParity\": \"PENDING\",\r\n  \"actualHTTP\": \"PENDING\"\r\n}\r\n"
+    }
+  ]
+}

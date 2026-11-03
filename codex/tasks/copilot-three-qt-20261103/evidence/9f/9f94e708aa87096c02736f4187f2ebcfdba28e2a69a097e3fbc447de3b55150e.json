@@ -1,0 +1,24 @@
+{
+  "status": "STOP_FURTHER_VERIFICATION",
+  "countedConservatively": 3,
+  "scope": "Read-only inspection-helper errors, not failed product/runtime tests. No acceptance tests executed.",
+  "failures": [
+    {
+      "signature": "UnicodeDecodeError: gbk cannot decode byte 0x94 in native.diff",
+      "cause": "Path.read_text omitted encoding",
+      "disposition": "Subsequent helper explicitly selected UTF-8."
+    },
+    {
+      "signature": "StopIteration while selecting condensed native.diff section",
+      "cause": "Exact display-heading match did not exist in RTK condensed output",
+      "disposition": "Raw Git diff capture used instead; RTK --output created empty files, so documented RTK bypass recovery captured actual patches."
+    },
+    {
+      "signature": "FileNotFoundError: snapshot-wire-after/src/workbench_worker.cpp",
+      "cause": "Assumed archived snapshot directory layout; after snapshot was not at the constructed path",
+      "disposition": "No retry of that context/apply analysis; partial result is not a PASS."
+    }
+  ],
+  "lastUserSteering": "Use separate rg -e or Node fs reads; continue bounded read-only boundary; no runtime/Git mutation. Subsequent assembly uses Node and captured artifacts.",
+  "artifact": ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/INSPECTION_FAILURES.json"
+}

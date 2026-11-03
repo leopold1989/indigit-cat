@@ -1,0 +1,531 @@
+{
+  "schema": "task15-qualified-producer-build-scope-1",
+  "historicalEvidence": {
+    "packet": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\native-build-unit.packet.json",
+      "bytes": 46910,
+      "sha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f"
+    },
+    "configureReceipt": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\new-grant-attempt-001\\configure.receipt.json",
+      "bytes": 1409,
+      "sha256": "1d616641cf7401611b4247fc666c31c1e4d17c4e203ed6f8a2d16ac9cdbb894f"
+    },
+    "buildReceipt": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\new-grant-attempt-001\\build.receipt.json",
+      "bytes": 1249,
+      "sha256": "26dfa0ba828b99c0530862f457f3f8c12cd57a424903255b5b56711848078fea"
+    },
+    "buildStdout": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\new-grant-attempt-001\\build.stdout",
+      "bytes": 3507,
+      "sha256": "1c1fa3ea9c25860d1d6b25280ee8e1ee0c9b3aa23b85b0971a330e5fef66bc33"
+    },
+    "binaryManifest": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\new-grant-attempt-001\\binary-bindings.json",
+      "bytes": 1433,
+      "sha256": "4f294ded81b3000cdf84243a46c1f91c57bd712c73fef6a1f2de4a41a64a97cf"
+    },
+    "configureArgv": [
+      "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+      "D:\\数字汽车\\tools\\.venv\\Scripts\\cmake.exe",
+      "-S",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "-B",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Debug",
+      "-DVEHICLE_DESKTOP=OFF",
+      "-DBUILD_TESTING=ON",
+      "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "-DCMAKE_CXX_COMPILER=V:/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+      "-DCMAKE_MAKE_PROGRAM=V:/tools/.venv/Scripts/ninja.exe"
+    ],
+    "buildArgv": [
+      "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+      "D:\\数字汽车\\tools\\.venv\\Scripts\\cmake.exe",
+      "--build",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+      "--parallel",
+      "2",
+      "--target",
+      "vehicle_native_recording_format_tests",
+      "vehicle_workbench_session_tests",
+      "vehicle_workbench_worker",
+      "vehicle_cli",
+      "vehicle_dynamic_production_tests"
+    ],
+    "exactRequestedTargets": [
+      "vehicle_native_recording_format_tests",
+      "vehicle_workbench_session_tests",
+      "vehicle_workbench_worker",
+      "vehicle_cli",
+      "vehicle_dynamic_production_tests"
+    ],
+    "exactLinkedExecutables": [
+      "vehicle_cli.exe",
+      "vehicle_workbench_worker.exe",
+      "vehicle_native_recording_format_tests.exe",
+      "vehicle_dynamic_production_tests.exe",
+      "vehicle_workbench_session_tests.exe"
+    ],
+    "targetBinaries": [
+      {
+        "target": "vehicle_cli",
+        "original": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_cli.exe",
+          "sha256": "a108afbce54958e2f5c5c33a764024859d9c7f9a0ac5d195e2e2a5b976d161c3",
+          "bytes": 16483773
+        },
+        "current": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_cli.exe",
+          "bytes": 16483773,
+          "sha256": "a108afbce54958e2f5c5c33a764024859d9c7f9a0ac5d195e2e2a5b976d161c3"
+        },
+        "matched": true
+      },
+      {
+        "target": "vehicle_dynamic_production_tests",
+        "original": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_dynamic_production_tests.exe",
+          "sha256": "2e8de2d4956e3b0d1092e6b56193ddcb7d74d234b5f9d969c34fda6eadc3f4b4",
+          "bytes": 13590054
+        },
+        "current": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_dynamic_production_tests.exe",
+          "bytes": 13590054,
+          "sha256": "2e8de2d4956e3b0d1092e6b56193ddcb7d74d234b5f9d969c34fda6eadc3f4b4"
+        },
+        "matched": true
+      },
+      {
+        "target": "vehicle_native_recording_format_tests",
+        "original": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_native_recording_format_tests.exe",
+          "sha256": "1aeab05016171dfe9e1774c149a387783338fc93ef7fbe2f70b25262d36e3872",
+          "bytes": 19056562
+        },
+        "current": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_native_recording_format_tests.exe",
+          "bytes": 19056562,
+          "sha256": "1aeab05016171dfe9e1774c149a387783338fc93ef7fbe2f70b25262d36e3872"
+        },
+        "matched": true
+      },
+      {
+        "target": "vehicle_workbench_session_tests",
+        "original": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_session_tests.exe",
+          "sha256": "f6785baaab99f28ee90429cfa8ee0798f451456a764614005463e223da409a02",
+          "bytes": 19468807
+        },
+        "current": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_session_tests.exe",
+          "bytes": 19468807,
+          "sha256": "f6785baaab99f28ee90429cfa8ee0798f451456a764614005463e223da409a02"
+        },
+        "matched": true
+      },
+      {
+        "target": "vehicle_workbench_worker",
+        "original": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+          "sha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+          "bytes": 19988913
+        },
+        "current": {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+          "bytes": 19988913,
+          "sha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+        },
+        "matched": true
+      }
+    ],
+    "configureArgvMatchesSavedPacket": true,
+    "buildArgvMatchesSavedPacket": true,
+    "producerRecordsBinding": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\QUALIFIED_PRODUCER_171.original.json",
+      "bytes": 28518,
+      "sha256": "85f7ab5b6917585c89bfc220351b025dcabe7242e0f714911cc8d9eaa2dd23e1"
+    },
+    "compiledObjectCount": 30
+  },
+  "currentOnlyMetadata": {
+    "observedAt": "2026-11-03T10:25:49.720Z",
+    "compileCommands": {
+      "live": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\compile_commands.json",
+        "bytes": 64385,
+        "sha256": "fc3c5de975ada7439e5b418176b67401b5bb05bb98d68b86bf658bfc7cd3f9f7"
+      },
+      "snapshot": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_compile_commands.json",
+        "bytes": 64385,
+        "sha256": "fc3c5de975ada7439e5b418176b67401b5bb05bb98d68b86bf658bfc7cd3f9f7"
+      },
+      "configuredEntries": 79,
+      "historicallyCapturedHashAvailable": false,
+      "claim": "Current database bound now. It was not hash-frozen in the preserved historical qualification packet; do not backdate this hash."
+    },
+    "cmakeCache": {
+      "live": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\CMakeCache.txt",
+        "bytes": 19299,
+        "sha256": "8d765a5839bc1e054f072eefbe74794c86405d9dff988323ba909a61f2a2f7d7"
+      },
+      "snapshot": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_CMakeCache.txt",
+        "bytes": 19299,
+        "sha256": "8d765a5839bc1e054f072eefbe74794c86405d9dff988323ba909a61f2a2f7d7"
+      },
+      "claim": "Current configuration readback, consistent with preserved configure arguments; not a newly executed configure/build."
+    },
+    "objectsMatchedToCapturedBuild": [
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_common.dir/src/common/sha256.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_common",
+          "output": "CMakeFiles/vehicle_common.dir/src/common/sha256.cpp.obj",
+          "file": "src/common/sha256.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_common.dir\\src\\common\\sha256.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\common\\sha256.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "2e91469efe4e8818a913323de0c3c858103dc911d05afb32de28ab1de8a9646c"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_common.dir/src/common/io.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_common",
+          "output": "CMakeFiles/vehicle_common.dir/src/common/io.cpp.obj",
+          "file": "src/common/io.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_common.dir\\src\\common\\io.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\common\\io.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "df3a37e76cc271a8dd7adad14ce9cc37afd8a6616ded1981e6cefe5f146d0524"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_json.dir/adapters/dynamic/strict_json.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_json",
+          "output": "CMakeFiles/vehicle_json.dir/adapters/dynamic/strict_json.cpp.obj",
+          "file": "adapters/dynamic/strict_json.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_json.dir\\adapters\\dynamic\\strict_json.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\strict_json.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/simulation.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/simulation.cpp.obj",
+          "file": "src/simulation.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\simulation.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\simulation.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "fae826e98c0c096f0cdeedac4a64993e809a8323e340cde1c640df81d2c931b1"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/lateral.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/lateral.cpp.obj",
+          "file": "src/lateral.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\lateral.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\lateral.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "2af2bbf85f304a032730d7d8c508bea9d25f7c30d70e3f7f5e8f4e57be136103"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/aero.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/aero.cpp.obj",
+          "file": "src/aero.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\aero.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\aero.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "8055332e79e34902e0405e9de1c9e4f11a7d0193158da4df98f1304770a1783f"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/extended.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/extended.cpp.obj",
+          "file": "src/extended.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\extended.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\extended.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "db42a4f54a21dd30a0b0e1418c0e19b4406f3d8561ac73fb4cc7fe98c130b186"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/tire.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/tire.cpp.obj",
+          "file": "src/tire.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\tire.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\tire.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "a4206884498b7f1625ef166e9922a0a2079ac3b509ed1b6c9b3d90ba029e97b4"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/cycle.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/cycle.cpp.obj",
+          "file": "src/cycle.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\cycle.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\cycle.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "ca6e943c25a0049f03522d7a0b0365645adc310a0852c540ceed5d4961f76d9d"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/fuel.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/fuel.cpp.obj",
+          "file": "src/fuel.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\fuel.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\fuel.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "9ed856e332c7f20a1c13fd393f4888958f634af7507204949ef3998252b63941"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/rwd.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/rwd.cpp.obj",
+          "file": "src/rwd.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\rwd.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\rwd.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "9e6f25cbcfdee06c2d4dd56f0ba7a3db57a6d0be7c230d943ba628a1fa604cb0"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/dynamic_fuel.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/dynamic_fuel.cpp.obj",
+          "file": "src/dynamic_fuel.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\dynamic_fuel.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\dynamic_fuel.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "40fba62a83fb56fcf28f795f7ea58ba2632a557686e6bf1563c066441061c86a"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/component_vehicle.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/component_vehicle.cpp.obj",
+          "file": "src/component_vehicle.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\component_vehicle.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\component_vehicle.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "5451a9dc9e113ff472cf60e19a520f55e7e49949f1b99af90116073976641467"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/wheel_contact.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/wheel_contact.cpp.obj",
+          "file": "src/wheel_contact.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\wheel_contact.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\wheel_contact.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "bbab0f0f1718ea6bccf72dd562b270f1cd8ea2c9ada4f891ed2232f2b10268c6"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/component_dynamics.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/component_dynamics.cpp.obj",
+          "file": "src/component_dynamics.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\component_dynamics.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\component_dynamics.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "4ec5b26a0689fbbbfe9a83b62a7403be20327f83427908d19c106dfa5e1174a8"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_aero_import.dir/adapters/aero/aero_import.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_aero_import",
+          "output": "CMakeFiles/vehicle_aero_import.dir/adapters/aero/aero_import.cpp.obj",
+          "file": "adapters/aero/aero_import.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -o CMakeFiles\\vehicle_aero_import.dir\\adapters\\aero\\aero_import.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\aero\\aero_import.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "9239f3ef9dc7c4e1257f7d61fc8c2888d5b09bd9570d6bf24feded3a3dd3146f"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_core.dir/src/component_suspension.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_core",
+          "output": "CMakeFiles/vehicle_core.dir/src/component_suspension.cpp.obj",
+          "file": "src/component_suspension.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_core.dir\\src\\component_suspension.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\component_suspension.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "71e36bddab31af27bc1077e058d6014b79c2379228f4a7146dff8289c9e45cb8"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_dynamic_config.dir/adapters/dynamic/dynamic_config.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_dynamic_config",
+          "output": "CMakeFiles/vehicle_dynamic_config.dir/adapters/dynamic/dynamic_config.cpp.obj",
+          "file": "adapters/dynamic/dynamic_config.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_dynamic_config.dir\\adapters\\dynamic\\dynamic_config.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\dynamic_config.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_recording.dir/src/manifest.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_recording",
+          "output": "CMakeFiles/vehicle_recording.dir/src/manifest.cpp.obj",
+          "file": "src/manifest.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_recording.dir\\src\\manifest.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\manifest.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "377541f3e102631f3f60c9de757e121adb1c4dee2531e875fcf37494c3dfe56a"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_recording.dir/src/dynamic_application.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_recording",
+          "output": "CMakeFiles/vehicle_recording.dir/src/dynamic_application.cpp.obj",
+          "file": "src/dynamic_application.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_recording.dir\\src\\dynamic_application.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\dynamic_application.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "cea4afc7acaf049199e3ca66e57cd3146143251d2665a08645bac5e24108b686"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_application.dir/src/experiment_report.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_application",
+          "output": "CMakeFiles/vehicle_application.dir/src/experiment_report.cpp.obj",
+          "file": "src/experiment_report.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_application.dir\\src\\experiment_report.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\experiment_report.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "8675e568b2d1fb393ae3136a082ab18651f1f31e976996a9b6f73546a9753a89"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_recording.dir/src/dynamic_recording.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_recording",
+          "output": "CMakeFiles/vehicle_recording.dir/src/dynamic_recording.cpp.obj",
+          "file": "src/dynamic_recording.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_recording.dir\\src\\dynamic_recording.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\dynamic_recording.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_application.dir/src/paired_experiment.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_application",
+          "output": "CMakeFiles/vehicle_application.dir/src/paired_experiment.cpp.obj",
+          "file": "src/paired_experiment.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_application.dir\\src\\paired_experiment.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\paired_experiment.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "a9631345dc48d816158dd0129696871d474327b93754d37b27244617540c6f4a"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_cycle_import.dir/adapters/cycle/cycle_import.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_cycle_import",
+          "output": "CMakeFiles/vehicle_cycle_import.dir/adapters/cycle/cycle_import.cpp.obj",
+          "file": "adapters/cycle/cycle_import.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/cycle -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -g -std=c++20 -o CMakeFiles\\vehicle_cycle_import.dir\\adapters\\cycle\\cycle_import.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\cycle\\cycle_import.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "50c46734ed5c093d0d9daa143ca4c4092d6ed2857950d8469eb98b95785439d2"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_application.dir/src/workbench_session.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_application",
+          "output": "CMakeFiles/vehicle_application.dir/src/workbench_session.cpp.obj",
+          "file": "src/workbench_session.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_application.dir\\src\\workbench_session.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\workbench_session.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "b741724761ce142c1bbceeaaf76393411f7d4a527fba56064180bc9f1776c2bd"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_cli.dir/src/headless.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_cli",
+          "output": "CMakeFiles/vehicle_cli.dir/src/headless.cpp.obj",
+          "file": "src/headless.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/cycle -g -std=c++20 -o CMakeFiles\\vehicle_cli.dir\\src\\headless.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\headless.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "9d2fd2bacf7d7d5eb606be7991f79d6009aca45bb5e9f37f587b96054864b3ab"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_workbench_worker.dir/src/workbench_worker.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_workbench_worker",
+          "output": "CMakeFiles/vehicle_workbench_worker.dir/src/workbench_worker.cpp.obj",
+          "file": "src/workbench_worker.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles\\vehicle_workbench_worker.dir\\src\\workbench_worker.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\workbench_worker.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_native_recording_format_tests.dir/tests/native_recording_format_tests.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_native_recording_format_tests",
+          "output": "CMakeFiles/vehicle_native_recording_format_tests.dir/tests/native_recording_format_tests.cpp.obj",
+          "file": "tests/native_recording_format_tests.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -DVEHICLE_PLANAR_MAP=\\\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero/examples/assumed-planar.aeromap\\\" -DVEHICLE_SOURCE_ROOT=\\\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench\\\" -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -o CMakeFiles\\vehicle_native_recording_format_tests.dir\\tests\\native_recording_format_tests.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\native_recording_format_tests.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_workbench_session_tests.dir/tests/workbench_session_tests.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_workbench_session_tests",
+          "output": "CMakeFiles/vehicle_workbench_session_tests.dir/tests/workbench_session_tests.cpp.obj",
+          "file": "tests/workbench_session_tests.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -DVEHICLE_DYNAMIC_DATA=\\\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/data\\\" -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -o CMakeFiles\\vehicle_workbench_session_tests.dir\\tests\\workbench_session_tests.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_session_tests.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "592cab9940f5226f58b8d0e9c39fa551138ad39f8177edeed8447ba0355cdd91"
+      },
+      {
+        "capturedBuildObject": "CMakeFiles/vehicle_dynamic_production_tests.dir/tests/dynamic_production_tests.cpp.obj",
+        "currentCompileDatabaseEntry": {
+          "target": "vehicle_dynamic_production_tests",
+          "output": "CMakeFiles/vehicle_dynamic_production_tests.dir/tests/dynamic_production_tests.cpp.obj",
+          "file": "tests/dynamic_production_tests.cpp",
+          "command": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\g++.exe -DVEHICLE_BASELINE_FILE=\\\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/data/baseline/bmw-330i-sedan-rwd-2024-us.params\\\" -DVEHICLE_DYNAMIC_DATA=\\\"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/data\\\" -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/aero -IC:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic -g -std=c++20 -o CMakeFiles\\vehicle_dynamic_production_tests.dir\\tests\\dynamic_production_tests.cpp.obj -c C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\dynamic_production_tests.cpp"
+        },
+        "sourceInExactHistorical171": true,
+        "currentSourceHash": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91"
+      }
+    ],
+    "configuredEntriesNotObservedInThisBuildLog": 49,
+    "globalCurrentInventory": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_NATIVE_INVENTORY_207.json",
+      "bytes": 21249,
+      "sha256": "80e0a222196babca68344848a0b788fe8dd155f979dc6dd6c5b9ebcf1751338a"
+    },
+    "currentOnly36": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_ONLY_36_CLASSIFICATION.json",
+      "bytes": 11863,
+      "sha256": "338224964b8a9d15675d73e72fe94cdceeb6e5f071aa1485c7efc9fcba1e1bfa"
+    }
+  },
+  "scopeBoundary": "Qualified binary/actual compiled scope is the exact historical five-target invocation and captured30 compilation objects/dependencies under the exact saved171 source-binding closure. Neither all207 current files nor all79 configured compilation entries gain historical compilation authority.",
+  "runtimeCommandsRunHere": 0,
+  "oldGrantReuse": false
+}

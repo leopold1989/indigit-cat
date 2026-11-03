@@ -1,0 +1,40 @@
+927: def inspect_runtime(value:Record,binding:Record,job_path:Path,*,deadline:float|None=None)->Record:
+928:     import subprocess
+929:     # Setup authority is an actual referenced Artifact, scoped to this exact
+930:     # job/helper. It is configuration supplied by the authorized maintainer;
+931:     # neither an LLM response nor a fixture flag creates authorization.
+932:     validate_runtime_authorization(value,binding,job_path)
+933:     policy_art=next(a for a in value['outputArtifacts'] if a['role']=='budget_policy')
+934:     policy=strict_json(read_bytes(job_path.parent,policy_art['path']))
+935:     if policy['parallel']['nRanks']!=1:return {'status':'blocked','contractExit':3,'reason':'Explicit MPI adapter unavailable; no serial fallback','solverLaunches':0}
+936:     argv=_bridge_argv(binding,job_path,'inspect')
+937:     if deadline is None:deadline=time.monotonic()+min(30,value['budget']['wall_s'])
+938:     if deadline<=time.monotonic():return {'status':'blocked','contractExit':124,'solverLaunches':0,'reason':'Original inspection/action deadline exhausted'}
+939:     p=subprocess.Popen(argv,cwd=Path(__file__).resolve().parents[2],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+940:     try:out,err=p.communicate(timeout=max(0,deadline-time.monotonic()))
+941:     except subprocess.TimeoutExpired:
+942:         p.terminate()
+943:         try:out,err=p.communicate(timeout=max(0,deadline-time.monotonic()))
+944:         except subprocess.TimeoutExpired:
+945:             p.kill();p.poll();out,err=b'',b''
+946:         return {'status':'unknown','contractExit':8,'reason':'Read-only bridge timed out; native inspection cleanup not inferred','bridgePid':p.pid,'bridgeExit':p.returncode}
+947:     if len(out)>1048576 or len(err)>1048576:
+948:         return {'status':'blocked','contractExit':3,'reason':'Inspection output exceeded registered parser bound'}
+949:     if p.returncode!=0:
+950:         return {'status':'blocked','contractExit':3,'reason':'Configured native prerequisite query failed',
+951:                 'bridgePid':p.pid,'bridgeExit':p.returncode,'stdoutSha256':digest(out),'stderrSha256':digest(err),
+952:                 'nativeDiagnostic':out.decode('utf-8','backslashreplace'),'bridgeDiagnostic':err.decode('utf-8','backslashreplace')}
+953:     facts=strict_json(out)
+954:     if 'authority' not in facts:
+955:         raise ContractError('RuntimeBlocked','/runtime/authority','Direct native protected-registry proof missing')
+956:     # This record is data transported by the fixed inspection child. It cannot
+957:     # be passed as the protected-reader capability required by a full receipt.
+958:     from tools.cfd.task20_authority import match_entry
+959:     proof=closed(facts['authority'],'configId registrySha256 entryIndex jobId runId generation bindingSha256 approvalSha256 evidence')
+960:     entry={k:proof[k] for k in ('configId','jobId','runId','generation','bindingSha256','approvalSha256','evidence')}
+961:     binding_art=next(a for a in value['inputArtifacts'] if a['role']=='service_runtime_binding')
+962:     approval_art=next(a for a in value['inputArtifacts'] if a['id']==binding['approvalRef'])
+963:     match_entry(encoded({'entries':[entry]}),value,(binding_art,approval_art))
+964:     return {'status':'prepared_for_explicit_manager','contractExit':0,'nativeFacts':facts,
+965:             'argv':argv,'bridgePid':p.pid,'bridgeExit':p.returncode,'stdoutSha256':digest(out),'stderrSha256':digest(err),
+966:             'solverLaunches':0,'reason':'Configured prerequisite facts; native helper still rechecks actual enforced limits before every launch'}

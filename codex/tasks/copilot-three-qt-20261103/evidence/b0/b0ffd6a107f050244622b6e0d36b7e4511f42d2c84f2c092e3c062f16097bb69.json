@@ -1,0 +1,532 @@
+{
+  "schema": "one-case-http-final-runtime-handoff-1",
+  "status": "FINAL_RUNTIME_HANDOFF_READY",
+  "recordedUtc": "2026-11-03T09:01:39.070Z",
+  "checkpoint": "native-signed-zero-http-harness-repair-20261103T083408Z",
+  "scopeResult": "ONE_REAL_LEGACY_FLAT_PASS_CLEANUP_CONFIRMED",
+  "execution": {
+    "invocations": 1,
+    "testsRun": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "automaticRetry": false,
+    "extraCases": 0,
+    "exactOuterArgv": [
+      "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+      "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "-s",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+    ],
+    "exactChildArgv": [
+      "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+      "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "-s",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/run_selected.py",
+      "legacy_flat"
+    ],
+    "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+    "commandReceipt": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/EXECUTION_COMMAND_RECEIPT.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\EXECUTION_COMMAND_RECEIPT.json",
+      "bytes": 982,
+      "sha256": "fc52d4e55285cc83610c175e5216a0acc9581331c97f74ad78acea20fb447edc"
+    },
+    "startedUtc": "2026-11-03T08:45:27.801056+00:00",
+    "endedUtc": "2026-11-03T08:45:32.983130+00:00",
+    "outerExitCode": 0
+  },
+  "unchangedBindings": {
+    "verification": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/FINAL_BINDINGS_UNCHANGED.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\FINAL_BINDINGS_UNCHANGED.json",
+      "bytes": 129343,
+      "sha256": "ae166a7bf0fe4e0bd1ab69b1c0cb6d94bd37d04316e2d45bf2a7a802ed8a9750"
+    },
+    "uniqueBindingsVerified": 247,
+    "nativeSourceInputsVerified": 171,
+    "sourceCandidate": [
+      {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/src/workbench_worker.cpp",
+        "sha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+        "unchanged": true
+      },
+      {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_worker_test.py",
+        "sha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de",
+        "unchanged": true
+      }
+    ],
+    "restoredGlobals": [
+      {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/strict_json.cpp",
+        "sha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+        "unchanged": true
+      },
+      {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/dynamic_config.cpp",
+        "sha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+        "unchanged": true
+      },
+      {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/dynamic_production_tests.cpp",
+        "sha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+        "unchanged": true
+      }
+    ],
+    "worker": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+      "bytes": 19988913,
+      "sha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    "httpTest": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_native_export_http.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_native_export_http.py",
+      "bytes": 28437,
+      "sha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+      "expectedSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+      "unchanged": true
+    },
+    "packet": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/http-command-packet.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\http-command-packet.json",
+      "bytes": 178543,
+      "sha256": "7018815f25e3c5fd53be872190c4e3992766d1abb6148d2f2fbc1635395a9ab4"
+    },
+    "executor": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\execute_http_packet.py",
+      "bytes": 7630,
+      "sha256": "db65839cf013ee0e062c34e5822a7d42ffa7e77e91527cb531a0f2bfaec5baa9"
+    },
+    "guard": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/scope_preflight.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\scope_preflight.py",
+      "bytes": 8191,
+      "sha256": "9e7c48fb315de953237f3060f3c5b2e07491ea6513e09a0d0d725a2fbfd34179"
+    },
+    "runner": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/run_selected.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\run_selected.py",
+      "bytes": 6512,
+      "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+    },
+    "sourceReview": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review-wire/adversarial-verify.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\review-wire\\adversarial-verify.json",
+      "bytes": 6830,
+      "sha256": "2999b0daa347cf749ce839b5fdd64bfda0781d3fa02a2daaea81760bddb3c81b"
+    },
+    "sourcePatch": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/source.patch",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\source.patch",
+      "bytes": 18116,
+      "sha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9"
+    },
+    "nativeAll8ReceiptsUnchanged": true,
+    "allVerifiedUnchanged": true,
+    "productSourceEdited": false
+  },
+  "actualHttp": {
+    "runId": "run_ee3a6d376adf4601b979f7c6fa9befed",
+    "responses": 19,
+    "ready": {
+      "httpStatus": 200,
+      "state": "ready",
+      "response": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-002.response.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\http-002.response.json",
+        "bytes": 3669,
+        "sha256": "56c7066948ca2125f93e4fe79b80c9af1316fd1f1274f4040b1f8f655429cf0b"
+      }
+    },
+    "completion": {
+      "httpStatus": 200,
+      "state": "completed",
+      "response": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-007.response.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\http-007.response.json",
+        "bytes": 6427,
+        "sha256": "ad273517ce755639e5dc451431bce78334388e258d2be5b64f0a55e3f305d022"
+      }
+    },
+    "export": {
+      "httpStatus": 200,
+      "exportId": "fdd4c1ba8ae54aaca6ac027b0b244043",
+      "completeness": "complete",
+      "firstResponse": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-009.response.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\http-009.response.json",
+        "bytes": 1427,
+        "sha256": "37eb576708ff82d416a83739a4f3ea0927a1c18ba9af37e64b9496cb431f1ee6"
+      },
+      "replayResponse": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-010.response.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\http-010.response.json",
+        "bytes": 1429,
+        "sha256": "ec0cbaa88f61a6dd579596e865c151b840d5ce72ce15515093fb4c7f397225d4"
+      },
+      "identicalReplayBodyBytes": true
+    },
+    "downloads": [
+      {
+        "artifactId": "export_fdd4c1ba8ae54aaca6ac027b0b244043_csv",
+        "bytes": 10518,
+        "mediaType": "text/csv",
+        "sha256": "15e02d29194d0634f643b33e46b2ba17a50b6c127df56fbad884c5f5636b581a",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_csv.download",
+        "pages": 3
+      },
+      {
+        "artifactId": "export_fdd4c1ba8ae54aaca6ac027b0b244043_manifest",
+        "bytes": 1221,
+        "mediaType": "application/json",
+        "sha256": "c6823451a7122b03b5bac7eb8772503fad116cdc860b30c420e79eb99ac4c3c9",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_manifest.download",
+        "pages": 1
+      },
+      {
+        "artifactId": "export_fdd4c1ba8ae54aaca6ac027b0b244043_receipt",
+        "bytes": 1472,
+        "mediaType": "application/json",
+        "sha256": "67018d4c00d442fc25eb407d341a947bccc2fa5b00dfd95a31cdf5e1cc1312a0",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_receipt.download",
+        "pages": 1
+      }
+    ],
+    "conflictResponses": [
+      {
+        "status": 409,
+        "code": "StaleGeneration",
+        "path": "/api/v1/runs/run_ee3a6d376adf4601b979f7c6fa9befed/exports",
+        "file": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-012.response.json"
+      },
+      {
+        "status": 409,
+        "code": "IdempotencyConflict",
+        "path": "/api/v1/runs/run_ee3a6d376adf4601b979f7c6fa9befed/exports",
+        "file": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-013.response.json"
+      }
+    ],
+    "originalJournal": {
+      "batches": 6,
+      "confirmedStep": 30,
+      "generation": 1,
+      "journalSha256": "fa9382ee0313917d996933337401819b0206b25e697698f8d84a3279588b560a",
+      "runId": "run_ee3a6d376adf4601b979f7c6fa9befed",
+      "artifact": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/original-journal-proof.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\original-journal-proof.json",
+        "bytes": 178,
+        "sha256": "75606966b0d1184c7b9ff8869c2f992e3448097ad5df9d4e651b570bba69e58f"
+      }
+    }
+  },
+  "originalPsSignProof": {
+    "P": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\run_ee3a6d376adf4601b979f7c6fa9befed\\1\\1.P",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\run_ee3a6d376adf4601b979f7c6fa9befed\\1\\1.P",
+      "bytes": 7678,
+      "sha256": "44f0ca6e7a401fc548324a4c97324bf950eaa71534f2648e962ffeeddb12ecd3"
+    },
+    "S": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\run_ee3a6d376adf4601b979f7c6fa9befed\\1\\1.S",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\run_ee3a6d376adf4601b979f7c6fa9befed\\1\\1.S",
+      "bytes": 9567,
+      "sha256": "7460ebda484c478f1cd9428b254802f63bb43239ede0f10063c8e964331f4255"
+    },
+    "proof": [
+      {
+        "column": "brake_x_N",
+        "field": "brakeForceN",
+        "csvToken": "-0",
+        "jsonToken": "-0.0",
+        "negativeZeroMatched": true
+      },
+      {
+        "column": "aero_x_N",
+        "field": "aeroForceN",
+        "csvToken": "-0",
+        "jsonToken": "-0.0",
+        "negativeZeroMatched": true
+      }
+    ],
+    "unchangedStrictPythonConsumerAccepted": true,
+    "fullExistingCasePassed": true,
+    "signedZeroProof": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/signed-zero-original-proof.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\signed-zero-original-proof.json",
+      "bytes": 1012,
+      "sha256": "611d18114de418eca40f4dded3b0d075cd3c71ff19ac3553decf168f1d28f92f"
+    },
+    "originalSupplementBatches": 6,
+    "originalCsvManifestReceiptBytesEqualToDownloads": true,
+    "verificationArtifact": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/ACTUAL_HTTP_EVIDENCE.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\ACTUAL_HTTP_EVIDENCE.json",
+      "bytes": 5902,
+      "sha256": "17603cae78e6f31cc6db9ab9a98edda952ae6ce2adb64185ca7eaa434a5b8e40"
+    }
+  },
+  "counts": {
+    "applicationNativeWorkers": 1,
+    "services": 1,
+    "configurationAdmission": 0,
+    "cliSolvers": 0,
+    "conhostInfrastructureProcesses": 1,
+    "countsArtifact": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\launch-counts.json",
+      "bytes": 404,
+      "sha256": "1f3be61bec6a6d4911eb5fd00b8e9ce09d9b23bbb9835f0ab258f4190b747e11"
+    }
+  },
+  "cleanup": {
+    "confirmed": true,
+    "outerJob": {
+      "pid": 26308,
+      "exitCode": 0,
+      "assignedBeforeResume": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "cleanupConfirmed": true,
+      "receipt": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/legacy_flat.process.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\legacy_flat.process.json",
+        "bytes": 939,
+        "sha256": "9bf6c245470f137a1156e7bee586d7a87f21f9270f94fc767babb040e513f991"
+      }
+    },
+    "native": {
+      "pid": 10480,
+      "executableHash": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+      "exitCode": 0,
+      "complete": true,
+      "rootExitConfirmed": true,
+      "activeAfterCleanup": 0,
+      "writersJoined": true,
+      "registeredHandleCount": 8,
+      "registeredHandlesClosed": 8,
+      "cleanupInformationUnknown": false,
+      "cleanupFaults": [],
+      "effectiveLimits": {
+        "activeProcessLimit": 2,
+        "jobMemoryBytes": 2147483648
+      },
+      "controlledIdentities": [
+        {
+          "pid": 10480,
+          "executable": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+          "executableHash": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+          "exitConfirmed": true
+        },
+        {
+          "pid": 36104,
+          "executable": "C:\\Windows\\System32\\conhost.exe",
+          "executableHash": "c86146188b78e484f32cc29e2331689659943b47689a85570342044f499938ac",
+          "exitConfirmed": true
+        }
+      ],
+      "receipt": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native/app-server.process.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native\\app-server.process.json",
+        "bytes": 1728,
+        "sha256": "40d5e6af7c32929edf2c5248a963764023c03036f7ddc7e40b1e99f552b96ec7"
+      }
+    },
+    "service": {
+      "pid": 31040,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "port": 64095,
+      "portClosed": true,
+      "tokenPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\session.json",
+      "tokenRemoved": true,
+      "tokenAbsentAtHandoff": true,
+      "databaseRenameAfterExit": true,
+      "receipt": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/service-closures.ndjson",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\service-closures.ndjson",
+        "bytes": 639,
+        "sha256": "9aaccaa79142823ed70395c4b47e3f513ab5fa539faf3223fd6d0c6ec9dc1029"
+      }
+    },
+    "store": {
+      "activeRun": null,
+      "modelCalls": 0,
+      "ownerJoined": true,
+      "scientificStatus": "unvalidated",
+      "nonterminalJobs": 0,
+      "nonterminalAssertionPassed": true,
+      "databaseFiles": [
+        {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\recording-v2.sqlite3",
+          "bytes": 765952,
+          "sha256": "fbe425e5faf0e36571d4c5e99c667efd308ecf24502ae290b900707dc12c0d89"
+        },
+        {
+          "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\workbench-records-v1.sqlite3",
+          "bytes": 360448,
+          "sha256": "08643503815d1dbd3a93b1613720fa750143d3dc0ed4aab6d2cb517c8a7bf247"
+        }
+      ],
+      "dbHandleEvidence": "Existing service close performed real public DB rename-after-exit probe; store owner joined. No additional write/probe during handoff.",
+      "receipt": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/service-cleanup.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\service-cleanup.json",
+        "bytes": 86,
+        "sha256": "f4e1f06a0ad51408d3e833c330f37e5a780be348d6af8fc7ec3c09eec2dc7d01"
+      }
+    },
+    "rawYieldPublishedBeforeFurtherAudit": true,
+    "rawYield": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/LEASE_YIELD_READY.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\LEASE_YIELD_READY.json",
+      "bytes": 4675,
+      "sha256": "b756bd7374e976f106b4284ad78784faa007365b61b0ece2175e8b148483fd03"
+    }
+  },
+  "actualDllObservation": {
+    "status": "OBSERVED_LOADED_MODULES",
+    "sameOwnedWorkerPid": 10480,
+    "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+    "modulesObserved": 17,
+    "nonSystemModules": [
+      {
+        "path": "D:\\数字汽车\\tools\\qt\\Tools\\mingw1310_64\\bin\\libgcc_s_seh-1.dll",
+        "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86"
+      },
+      {
+        "path": "D:\\数字汽车\\tools\\qt\\Tools\\mingw1310_64\\bin\\libwinpthread-1.dll",
+        "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce"
+      },
+      {
+        "path": "D:\\数字汽车\\tools\\qt\\Tools\\mingw1310_64\\bin\\libstdc++-6.dll",
+        "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0"
+      }
+    ],
+    "method": "Live owned worker OpenProcess identity match, EnumProcessModules/GetModuleFileNameEx, disk hashes at observed loaded paths; observation during actual Ready wait",
+    "prelaunchGate": false,
+    "staticPeOrPathResolutionUsedAsLoadedProof": false,
+    "inMemoryImageHashMeasured": false,
+    "snapshot": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/actual-loaded-dlls.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\actual-loaded-dlls.json",
+      "bytes": 4090,
+      "sha256": "50017788ac2936e47b3a07333ec2f2c9c1a40eb44f1dd8039f87608646cb6c08"
+    }
+  },
+  "authorityAtHandoff": {
+    "grantConsumed": true,
+    "grantSnapshot": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/CONSUMED_PARENT_GRANT.observed.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\CONSUMED_PARENT_GRANT.observed.json",
+      "bytes": 88534,
+      "sha256": "a7b7b87f3eb1604848fb10f315b3b1111697b42a915959f5f960e0ec60cb9908"
+    },
+    "coreLeaseStatus": "available",
+    "coreLeaseOwner": null,
+    "coreLeaseSnapshot": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/CORE_LEASE_AVAILABLE.observed.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\CORE_LEASE_AVAILABLE.observed.json",
+      "bytes": 586,
+      "sha256": "c37ab6acff279ab876044cacff32fdd97145faee5c8573336d01737b0226999a"
+    },
+    "childMutatedGrantOrCoreLease": false
+  },
+  "rawArtifacts": {
+    "manifest": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/RAW_ARTIFACTS_SHA256.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\RAW_ARTIFACTS_SHA256.json",
+      "bytes": 419677,
+      "sha256": "bee944fbaeeb2234f9468828370814156860cb642f0740edc362f86b2cbaeba2"
+    },
+    "entryField": "artifacts",
+    "artifactCount": 589,
+    "actualHttpRawFiles": 113,
+    "nativeAll8RawFiles": 188,
+    "includesOriginalDatabasesWireRequestsResponsesAllThreeDownloadsAndCleanup": true,
+    "totalBytes": 106493295,
+    "allRawArtifactRefsAndSha256InManifest": true
+  },
+  "manualQa": {
+    "matrix": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/native-signed-zero-http-harness-repair-20261103T083408Z-manual-qa.md",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\native-signed-zero-http-harness-repair-20261103T083408Z-manual-qa.md",
+      "bytes": 10017,
+      "sha256": "093cad7966a9c49dea1dccee7609fd368e60c6dc908e1574824eca71ad725d47"
+    },
+    "structured": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/manualQa-runtime.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\manualQa-runtime.json",
+      "bytes": 14670,
+      "sha256": "6ea59a2c60467eaa0cc8744ca4c7d5090529b63e9621fe8caae5ba3c2a14b475"
+    }
+  },
+  "history": {
+    "oldUnknown": {
+      "outcome": "CLOSED_UNMET_PRESERVED",
+      "symptom": "HTTP200 state unknown; RecordingFailed at /nativeRecording: exact-native-legacy-value",
+      "historicalWorkerNotCurrent": "7606aa68062dbbe67f84fda00fe416345ee75c8b2662babfbf3157ffbbd31f77",
+      "rawArtifactsHashVerified": 34,
+      "handoff": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-api-qa-preparation/implementation/revision02/FINAL_RUNTIME_HANDOFF.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-ui-export-verification-20261103T042509Z\\native-api-qa-preparation\\implementation\\revision02\\FINAL_RUNTIME_HANDOFF.json",
+        "bytes": 33153,
+        "sha256": "25722d5a64f33e3d975daf0f05dd737ca8303b04d76b445da469a4ba830c45da"
+      },
+      "classification": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-api-qa-preparation/implementation/revision02/review/ACTUAL_FAILURE_CLASSIFICATION.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-ui-export-verification-20261103T042509Z\\native-api-qa-preparation\\implementation\\revision02\\review\\ACTUAL_FAILURE_CLASSIFICATION.json",
+        "bytes": 7596,
+        "sha256": "1152a1f10eece7c90fcd6ae3ddf8f0717c090998ee21fc093491d80660f7846d"
+      }
+    },
+    "oldMalformedGrant": {
+      "outcome": "CLOSED_UNMET_PRESERVED_ZERO_RUNTIME_LAUNCH",
+      "error": "KeyError: 'packetSha256'",
+      "cause": "Parent confirmed copied request container instead of materializing required grant fields",
+      "yield": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/LEASE_YIELD_READY.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\LEASE_YIELD_READY.json",
+        "bytes": 1769,
+        "sha256": "ebad53deb06fe09262c832bad1f812e86f164187e038a8ce303d5b5aee1dfec0"
+      },
+      "rawError": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/grant-preflight-refusal.stderr.txt",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\grant-preflight-refusal.stderr.txt",
+        "bytes": 1461,
+        "sha256": "07f85238fd0463d3ce3eff28e646923dfb64fe3d74d5bd3b82faa0c10a0daa25"
+      }
+    },
+    "originalFailedArtifactsEdited": false,
+    "oldCheckpointsReclassified": false,
+    "oldGrantsReused": false
+  },
+  "reviewBoundary": {
+    "sourceApproval": "SOURCE_APPROVE",
+    "harnessDeltaApproval": "INTAKEN_BY_PARENT_BEFORE_GRANT",
+    "finalSingleCaseEvidenceReview": "PARENT_REVIEWER_IN_PARALLEL; no verdict inferred by executor"
+  },
+  "remainingGaps": {
+    "originalTask15": "UNMET",
+    "fullUiAcceptance": "UNMET",
+    "scientificAcceptance": "UNMET/unvalidated",
+    "originalTask15Requeued": false,
+    "goalComplete": false
+  },
+  "stop": {
+    "newExecutions": 0,
+    "retries": 0,
+    "sourceChanges": 0,
+    "anotherFollowupAllowed": false
+  }
+}

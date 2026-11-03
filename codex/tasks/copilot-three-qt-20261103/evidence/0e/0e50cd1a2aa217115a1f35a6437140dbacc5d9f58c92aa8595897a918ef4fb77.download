@@ -1,0 +1,7 @@
+# schema=longitudinal-demo-1; model=assumed-1d-v0.1; validation=unvalidated
+# frame=world; X=forward,Y=left,Z=up; attitude=[1,0,0,0]; forces_at=CG
+# provenance=assumed; source=explicit demonstration configuration; not manufacturer data
+# powertrain=electric; mass_kg=1500; wheel_radius_m=0.32000000000000001; drag_area_m2=0.65000000000000002; rolling_coefficient=0.012; friction_coefficient=0.90000000000000002; air_density_kg_m3=1.2250000000000001; wind_m_s=0; throttle=0.29999999999999999; brake=0; initial_speed_m_s=0; duration_s=0.029999999999999999; step_s=0.001; integrator=implicit-midpoint; seed=none; solver_threads=1
+# Fuel consumption, battery, tire slip, suspension, CFD and full experiment packages unavailable
+time_s,position_x_m,speed_x_m_s,acceleration_x_m_s2,drive_x_N,brake_x_N,aero_x_N,rolling_x_N,normal_z_N,gravity_z_N,shaft_rad_s,shaft_Nm,wheel_angle_rad,mechanical_W,kinetic_J,work_J,dissipated_J,energy_residual_J
+0,0,0,1.3448202,2193.75,-0,-0,-176.5197,14709.974999999999,-14709.974999999999,0,78,0,0,0,0,0,0

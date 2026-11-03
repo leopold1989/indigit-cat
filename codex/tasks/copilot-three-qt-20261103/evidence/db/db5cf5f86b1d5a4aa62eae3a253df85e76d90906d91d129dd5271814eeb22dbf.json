@@ -1,0 +1,52 @@
+{
+  "schema": "native-snapshot-wire-semantic-contract-1",
+  "before": {
+    "status": "RETAINED_ACTUAL_LEGACY_HTTP_RED",
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/DIRECT_FAILURE_INSPECTION.json",
+    "observation": "Actual original S brake_x_N/aero_x_N=-0 while old native P had0; HTTP200 unknown/RecordingFailed exact-native-legacy-value"
+  },
+  "rejectedGlobalApproach": {
+    "status": "REJECTED_AND_RESTORED",
+    "reason": "Shared exact also formats dynamic CSV; global signed-zero preservation would rewrite existing CSV/config contracts",
+    "archive": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/global-format-rejected-v4",
+    "restoreEvidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/RESTORE_3_ORIGINAL_FILES.json",
+    "reviewFailureCount": 1
+  },
+  "sourcePrepared": {
+    "status": "NATIVE_NOT_RUN",
+    "policy": "Trusted WorkbenchSnapshot.model only. sampleNumber validates using unchanged J::number before replacing only Legacy/Extended negative-zero number text with floating -0.0. Dynamic uses unchanged canonical zero0, matching original CSV. Positive zero/nonzero finite values use unchanged J::number formatting.",
+    "paths": [
+      "motion",
+      "extended scalars",
+      "optional thermal",
+      "axles",
+      "fuel and endpoint numbers",
+      "spatial positions/quaternion/force points/vectors",
+      "quantity values",
+      "display conversions"
+    ],
+    "unchanged": "Shared exact/Json.number; configuration and metadata numbers; every CSV writer; protocol and ACK logic; UInt/bool/string/null handling; original Peer and existing tests",
+    "snapshotSourceInspection": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_REVIEW.json"
+  },
+  "regression": {
+    "exactTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+    "budget": 3,
+    "plannedWorkers": [
+      "legacy-paired (two sides)",
+      "extended",
+      "dynamic"
+    ],
+    "plannedACKs": 6,
+    "actualWorkersRun": 0,
+    "actualACKs": 0,
+    "proof": "Real Python json.loads of actual original native P/NB, original S CSV float tokens, exact values and zero signs, positive zeros/display/nonzero values, dynamic zero-only signed initial copy, close/wait/reader cleanup",
+    "actualNativePSParity": "PENDING_NEW_RUN",
+    "expectedFutureArtifactPattern": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/unit-proof/w/happy/*/snapshot-zero-sign.json"
+  },
+  "literalConsumerDesignEvidence": {
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/consumer-literal-proof.json",
+    "status": "PREVIOUS_REAL_PYTHON_LITERAL_CHECK_ONLY",
+    "meaning": "-0 decodes as int0 with positive sign; -0.0 decodes as float negativezero. This is not producer/native/HTTP proof."
+  },
+  "laterUnchangedGuardHTTP": "PENDING_ONE_NEW_LEGACY_FLAT_ONLY; old failure remains RED"
+}

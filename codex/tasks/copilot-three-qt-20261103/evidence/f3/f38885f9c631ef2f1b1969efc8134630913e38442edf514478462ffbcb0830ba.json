@@ -1,0 +1,384 @@
+{
+  "bindings": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "sha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "bytes": 11637
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "sha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "bytes": 36066
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "sha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "bytes": 15308
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.hpp",
+      "sha256": "e17870e15045aabbd2f67fa4bb7d896918cdc0610b30fe11436905a479d69d50",
+      "bytes": 830
+    },
+    {
+      "path": "src/dynamic_recording.cpp",
+      "sha256": "2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912",
+      "bytes": 46898
+    },
+    {
+      "path": "src/workbench_worker.cpp",
+      "sha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "bytes": 41317
+    },
+    {
+      "path": "tools/workbench_service/recording_v2/supplement.py",
+      "sha256": "ca2cb7c96af40a02a96d093f0ece9309dccdce5d7c896b8899ca18259f93426f",
+      "bytes": 13133
+    },
+    {
+      "path": "tests/workbench_service/recording_v2/test_continuation.py",
+      "sha256": "cf7b2c20b2211de752bb5eb7ff3e5746129b83be7141ca14717a2de6f1479816",
+      "bytes": 13534
+    }
+  ],
+  "snippets": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "sha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "ranges": [
+        {
+          "start": 253,
+          "end": 267,
+          "lines": [
+            "Json Json::string(std::string s) {\r",
+            "    Json j;\r",
+            "    j.kind = Kind::String;\r",
+            "    j.text = std::move(s);\r",
+            "    return j;\r",
+            "}\r",
+            "Json Json::number(double d) {\r",
+            "    Json j;\r",
+            "    j.kind = Kind::Number;\r",
+            "    j.text = exact(d);\r",
+            "    return j;\r",
+            "}\r",
+            "Json Json::integer(std::uint64_t n) {\r",
+            "    Json j;\r",
+            "    j.kind = Kind::Number;\r"
+          ]
+        },
+        {
+          "start": 296,
+          "end": 312,
+          "lines": [
+            "double Json::real() const {\r",
+            "    if (kind != Kind::Number)\r",
+            "        bad(\"expected finite number\");\r",
+            "    double d;\r",
+            "    auto r = std::from_chars(text.data(), text.data() + text.size(), d, std::chars_format::general);\r",
+            "    if (r.ec != std::errc{} || r.ptr != text.data() + text.size() || !std::isfinite(d))\r",
+            "        bad(\"nonfinite/unrepresentable number\");\r",
+            "    return d;\r",
+            "}\r",
+            "std::uint64_t Json::uint64() const {\r",
+            "    if (kind != Kind::Number || text.empty() || text.find_first_not_of(\"0123456789\") != std::string::npos)\r",
+            "        bad(\"expected uint64 decimal integer\");\r",
+            "    std::uint64_t n;\r",
+            "    auto r = std::from_chars(text.data(), text.data() + text.size(), n);\r",
+            "    if (r.ec != std::errc{} || r.ptr != text.data() + text.size())\r",
+            "        bad(\"uint64 overflow\");\r",
+            "    return n;\r"
+          ]
+        },
+        {
+          "start": 325,
+          "end": 345,
+          "lines": [
+            "std::string exact(double d) {\r",
+            "    if (!std::isfinite(d))\r",
+            "        bad(\"nonfinite number\");\r",
+            "    if (d == 0)\r",
+            "        return \"0\";\r",
+            "    char buf[64];\r",
+            "    auto r = std::to_chars(buf, buf + sizeof buf, d, std::chars_format::general, std::numeric_limits<double>::max_digits10);\r",
+            "    if (r.ec != std::errc{})\r",
+            "        bad(\"number formatting failed\");\r",
+            "    return {buf, r.ptr};\r",
+            "}\r",
+            "std::string compact(const Json& j) {\r",
+            "    switch (j.kind) {\r",
+            "    case Json::Kind::String:\r",
+            "        return quote(j.text);\r",
+            "    case Json::Kind::Number:\r",
+            "        return j.text;\r",
+            "    case Json::Kind::Boolean:\r",
+            "        return j.boolean ? \"true\" : \"false\";\r",
+            "    case Json::Kind::Null:\r",
+            "        return \"null\";\r"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "sha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "ranges": [
+        {
+          "start": 173,
+          "end": 188,
+          "lines": [
+            "    auto original = read(fs::path(VEHICLE_DYNAMIC_DATA) / \"dynamic-d1.json\");\r",
+            "    write(input, original);\r",
+            "    auto lf = app::prepareDynamic(input);\r",
+            "    std::string crlf;\r",
+            "    for (char c : original)\r",
+            "        crlf += c == '\\n' ? \"\\r\\n\" : std::string(1, c);\r",
+            "    write(input, crlf);\r",
+            "    auto cr = app::prepareDynamic(input);\r",
+            "    require(lf.identity().canonical == cr.identity().canonical && lf.identity().rawSha256 != cr.identity().rawSha256, \"same semantics, different raw bytes\");\r",
+            "    require(lf.identity().rawSha256 == app::sha256(original) && lf.identity().rawBytes == original.size(), \"same buffer raw identity\");\r",
+            "    auto node = fixture();\r",
+            "    node.object[\"initial\"].object[\"headingRad\"] = io::parse(\"-0\");\r",
+            "    auto neg = io::compact(io::encodeConfig(io::decodeConfig(node)));\r",
+            "    node.object[\"initial\"].object[\"headingRad\"] = J::number(0);\r",
+            "    require(neg == io::compact(io::encodeConfig(io::decodeConfig(node))), \"-0 normalization\");\r",
+            "    require(!io::parse(lf.identity().canonical).at(\"fuelModel\").object.contains(\"idle\"), \"optional absent, not null/default\");\r"
+          ]
+        },
+        {
+          "start": 217,
+          "end": 225,
+          "lines": [
+            "        auto j = io::parse(s);\r",
+            "        require(io::compact(J::integer(j.uint64())) == s, \"uint64 lexical precision\");\r",
+            "    }\r",
+            "    require(io::parse(\"9007199254740992\").uint64() + 1 == io::parse(\"9007199254740993\").uint64(), \"2^53+1 distinct\");\r",
+            "    for (const std::string s : {\"-0\", \"-1\", \"1.0\", \"1e0\", \"18446744073709551616\", \"\\\"1\\\"\", \"true\"})\r",
+            "        rejects([&] { (void)io::parse(s).uint64(); });\r",
+            "}\r",
+            "void domain_maps() {\r",
+            "    const auto base = fixture();\r"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "sha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "ranges": [
+        {
+          "start": 34,
+          "end": 40,
+          "lines": [
+            "    const std::string& identity() const { return identity_; }\r",
+            "    void field(const char* k, double& d) {\r",
+            "        if (input)\r",
+            "            d = get(k).real();\r",
+            "        else\r",
+            "            output.object[k] = Json::number(d);\r",
+            "    }\r"
+          ]
+        },
+        {
+          "start": 230,
+          "end": 238,
+          "lines": [
+            "        N(frontAngleRad);\r",
+            "        N(rearAngleRad);\r",
+            "        N(frontTemperatureK);\r",
+            "        N(rearTemperatureK);\r",
+            "        N(engineMapTemperatureK);\r",
+            "        N(headingRad);\r",
+            "        N(worldXM);\r",
+            "        N(worldYM);\r",
+            "#undef N\r"
+          ]
+        },
+        {
+          "start": 388,
+          "end": 409,
+          "lines": []
+        },
+        {
+          "start": 358,
+          "end": 364,
+          "lines": [
+            "Json encodeConfig(const DynamicFuelConfig& d) {\r",
+            "    auto copy = d;\r",
+            "    Fields f(nullptr);\r",
+            "    bind(f, copy);\r",
+            "    return f.done();\r",
+            "}\r",
+            "Json encodeMetadata(const fuel::Metadata& m) {\r"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.hpp",
+      "sha256": "e17870e15045aabbd2f67fa4bb7d896918cdc0610b30fe11436905a479d69d50",
+      "ranges": [
+        {
+          "start": 1,
+          "end": 15,
+          "lines": [
+            "#pragma once\r",
+            "#include \"strict_json.hpp\"\r",
+            "#include \"vehicle/dynamic_fuel.hpp\"\r",
+            "\r",
+            "namespace vehicle::dynamic_io {\r",
+            "inline constexpr const char* configSchema = \"vehicle-dynamic-fuel-config-1\";\r",
+            "inline constexpr const char* canonicalFormat = \"dynamic-config-canonical-1\";\r",
+            "inline constexpr const char* syntheticIdentity = \"des004-synthetic-only\";\r",
+            "inline constexpr const char* rateConfigSchema = \"vehicle-dynamic-fuel-config-2\";\r",
+            "inline constexpr const char* genericRateIdentity = \"generic-rwd-epa-honda-l15b7-tier2-rate-v1\";\r",
+            "inline const char* schemaFor(const DynamicFuelConfig& c) {\r",
+            "    return c.fuelModel.directRate ? rateConfigSchema : configSchema;\r",
+            "}\r",
+            "DynamicFuelConfig decodeConfig(const Json&);\r",
+            "Json encodeConfig(const DynamicFuelConfig&);\r"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/dynamic_recording.cpp",
+      "sha256": "2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912",
+      "ranges": [
+        {
+          "start": 487,
+          "end": 516,
+          "lines": [
+            "PreparedDynamicRun prepareDynamic(const fs::path& input) {",
+            "    try {",
+            "        require(!input.empty(), \"empty config path\");",
+            "        auto absolute = input;",
+            "#ifdef _WIN32",
+            "        // MinGW treats the extended namespace as relative. Normalize the ordinary",
+            "        // spelling for frozen identity, then extend only the actual I/O path.",
+            "        const auto& supplied = input.native();",
+            "        if (supplied.starts_with(L\"\\\\\\\\?\\\\UNC\\\\\"))",
+            "            absolute = fs::path(L\"\\\\\\\\\" + supplied.substr(8));",
+            "        else if (supplied.starts_with(L\"\\\\\\\\?\\\\\"))",
+            "            absolute = fs::path(supplied.substr(4));",
+            "#endif",
+            "        absolute = fs::absolute(absolute).lexically_normal();",
+            "        auto readable = absolute;",
+            "#ifdef _WIN32",
+            "        readable.make_preferred();",
+            "        const auto& native = readable.native();",
+            "        if (native.size() >= 260)",
+            "            readable = fs::path(native.starts_with(L\"\\\\\\\\\") ? L\"\\\\\\\\?\\\\UNC\\\\\" + native.substr(2) : L\"\\\\\\\\?\\\\\" + native);",
+            "#endif",
+            "        const auto raw = read(readable); // exactly one read, hash and parse this buffer",
+            "        auto c = io::decodeConfig(io::parse(raw));",
+            "        const auto canonical = io::compact(io::encodeConfig(c)) + \"\\n\";",
+            "        DynamicFrozenIdentity id{utf8(absolute), sha256(raw), canonical, sha256(canonical), raw.size(), canonical.size()};",
+            "        auto prepared = PreparedDynamicRun(std::make_unique<PreparedDynamicRun::Impl>(std::move(c), std::move(id)));",
+            "        require(io::compact(io::encodeConfig(prepared.configuration())) + \"\\n\" == prepared.identity().canonical, \"actual frozen config mismatch\");",
+            "        return prepared;",
+            "    } catch (const std::exception& e) {",
+            "        throw std::invalid_argument(\"prepareDynamic: \" + std::string(e.what()));"
+          ]
+        },
+        {
+          "start": 815,
+          "end": 820,
+          "lines": [
+            "    const auto& canonical = prepared.identity().canonical;",
+            "    const auto& embedded = m.at(\"dynamic_config_canonical\").str();",
+            "    require(embedded == canonical && sha256(embedded) == m.at(\"dynamic_config_canonical_sha256\").str() &&",
+            "                embedded.size() == m.at(\"dynamic_config_canonical_bytes\").uint64(),",
+            "            \"SourceIdentityMismatch: canonical hash/bytes mismatch\");",
+            "    require(io::compact(io::encodeConfig(io::decodeConfig(io::parse(embedded)))) + \"\\n\" == embedded, \"noncanonical snapshot\");"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/workbench_worker.cpp",
+      "sha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "ranges": [
+        {
+          "start": 147,
+          "end": 159,
+          "lines": [
+            "    J out;",
+            "#define NUMBER(F) out.object[#F] = J::number(s.F)",
+            "    NUMBER(timeS);",
+            "    NUMBER(positionM);",
+            "    NUMBER(speedMps);",
+            "    NUMBER(accelerationMps2);",
+            "    NUMBER(driveForceN);",
+            "    NUMBER(brakeForceN);",
+            "    NUMBER(aeroForceN);",
+            "    NUMBER(rollingForceN);",
+            "    NUMBER(normalForceN);",
+            "    NUMBER(gravityForceN);",
+            "    NUMBER(shaftSpeedRadS);"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tools/workbench_service/recording_v2/supplement.py",
+      "sha256": "ca2cb7c96af40a02a96d093f0ece9309dccdce5d7c896b8899ca18259f93426f",
+      "ranges": [
+        {
+          "start": 217,
+          "end": 234,
+          "lines": [
+            "            for token, column in zip(table[0], columns, strict=True):",
+            "                cell(token, column)",
+            "            values = dict(zip(names, table[0], strict=True))",
+            "            motion = native['motion']",
+            "            if not isinstance(motion, dict):",
+            "                raise Rejected('motion')",
+            "            observed = float(values['time_s'])",
+            "            if observed != motion['timeS'] or (observed == 0 and math.copysign(1, observed) != math.copysign(1, motion['timeS'])):",
+            "                raise Rejected('exact-native-time')",
+            "            if manifest['model'] == 'legacy':",
+            "                for token, field in zip(table[0], SHAPES['motion'][:len(columns)], strict=True):",
+            "                    observed = float(token)",
+            "                    if observed != motion[field] or (observed == 0 and math.copysign(1, observed) != math.copysign(1, motion[field])):",
+            "                        raise Rejected('exact-native-legacy-value')",
+            "            if manifest['model'] == 'dynamic':",
+            "                if values['run_status'] != accepted_status or int(values['generation']) != snapshot['acceptedStep']:",
+            "                    raise Rejected('declared-accepted-status-or-fuel-generation')",
+            "                if snapshot['status'] != accepted_status and (snapshot['status'], accepted_status) != ('paused', 'running'):"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tests/workbench_service/recording_v2/test_continuation.py",
+      "sha256": "cf7b2c20b2211de752bb5eb7ff3e5746129b83be7141ca14717a2de6f1479816",
+      "ranges": [
+        {
+          "start": 65,
+          "end": 82,
+          "lines": [
+            "                column[field] = replacement",
+            "                with self.subTest(index=index, field=field), self.assertRaisesRegex(Rejected, 'native-column-type-optionality'):",
+            "                    parse(encode(s), capture.payload, capture.scope)",
+            "                outcomes.append({'formatIndex': index, 'field': field, 'rejected': True})",
+            "        (self.directory / 'descriptor-rejections.json').write_bytes(encode(outcomes))",
+            "",
+            "    def test_signed_zero_when_original_payload_and_csv_disagree_or_agree(self) -> None:",
+            "        capture, input_raw, _ = fixture()",
+            "        p, s = json.loads(capture.payload), json.loads(capture.supplement)",
+            "        p[0]['sides'][0]['motion']['speedMps'] = -0.0",
+            "        payload = encode(p)",
+            "        s['payloadSha256'] = digest(payload)",
+            "        scope = replace(capture.scope, payload_hash=digest(payload))",
+            "        with self.assertRaisesRegex(Rejected, 'exact-native-legacy-value'):",
+            "            parse(encode(s), payload, scope)",
+            "        fields = next(csv.reader([s['sides'][0]['rows'][0]]))",
+            "        fields[2] = '-0'",
+            "        out = io.StringIO(newline='')"
+          ]
+        }
+      ]
+    }
+  ]
+}

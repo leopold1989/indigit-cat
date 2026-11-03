@@ -1,0 +1,941 @@
+{
+  "schema": "native-signed-zero-http-repro-prepared-1",
+  "status": "NOTEXECUTED",
+  "preparationStatus": "PREPARED_ONE_CASE_ONLY",
+  "recordedUtc": "2026-11-03T06:54:02.106Z",
+  "checkpoint": "native-signed-zero-repair-20261103T063030Z",
+  "label": "15-native-signed-zero-http-001",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "publicTurnContext": {
+    "source": "C:/Users/94720/.codex/sessions/2026/11/03/rollout-2026-11-03T14-41-14-01a1a023-f7bf-7480-b0bf-6d7668ebf9c9.jsonl",
+    "line": 8,
+    "timestamp": "2026-11-03T06:41:14.742Z",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "cwd": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车",
+    "privateAnalysisInspected": false
+  },
+  "writeScope": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction",
+  "initialPacketBinding": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/http-command-packet.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\http-command-packet.json",
+    "bytes": 25307,
+    "sha256": "3ec0eb44caa6ba66b2aebe1e91eea10c29a8a3452ad8bc9d19a32b942f96ec9c"
+  },
+  "futureFinalQualifiedPacketSha256": "UNKNOWN_PARENT_BINDS_AFTER_FRESH_QUALIFICATION",
+  "exactFutureArgv": {
+    "outer": [
+      "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+      "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "-s",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/parent-grant-15-native-signed-zero-http-001.json"
+    ],
+    "child": [
+      "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+      "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "-s",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/run_selected.py",
+      "legacy_flat"
+    ],
+    "existingUnchangedMethod": "tests.workbench_service.test_native_export_http.NativeExportHttpTests.test_legacy_flat",
+    "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench"
+  },
+  "initialSourceBindings": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_native_export_http.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_native_export_http.py",
+      "bytes": 28437,
+      "sha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tests__workbench_service__test_native_export_http.py",
+      "snapshotSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/three_qa.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\three_qa.py",
+      "bytes": 65361,
+      "sha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tools__three_qa.py",
+      "snapshotSha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_http_api.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_http_api.py",
+      "bytes": 26629,
+      "sha256": "40dc186ed0ec56e8cc014d6a07720ad210d191c375c676d8512056e2c83b0744",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tests__workbench_service__test_http_api.py",
+      "snapshotSha256": "40dc186ed0ec56e8cc014d6a07720ad210d191c375c676d8512056e2c83b0744"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_configurations.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_configurations.py",
+      "bytes": 45740,
+      "sha256": "3a59c817500ebd6584d4194e2f5919d9b10b17deae7c832d6d6cec7ef7e366c1",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tests__workbench_service__test_configurations.py",
+      "snapshotSha256": "3a59c817500ebd6584d4194e2f5919d9b10b17deae7c832d6d6cec7ef7e366c1"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_contracts.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_service\\test_contracts.py",
+      "bytes": 34701,
+      "sha256": "a5ea4292c2f0568d92defdfed8fe668079ada1a8847b17f3825a624badb6b430",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tests__workbench_service__test_contracts.py",
+      "snapshotSha256": "a5ea4292c2f0568d92defdfed8fe668079ada1a8847b17f3825a624badb6b430"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/workbench_service/recording_v2/supplement.py",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\workbench_service\\recording_v2\\supplement.py",
+      "bytes": 13133,
+      "sha256": "ca2cb7c96af40a02a96d093f0ece9309dccdce5d7c896b8899ca18259f93426f",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tools__workbench_service__recording_v2__supplement.py",
+      "snapshotSha256": "ca2cb7c96af40a02a96d093f0ece9309dccdce5d7c896b8899ca18259f93426f"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/include/vehicle/csv_writer.hpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\include\\vehicle\\csv_writer.hpp",
+      "bytes": 4440,
+      "sha256": "ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/include__vehicle__csv_writer.hpp",
+      "snapshotSha256": "ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/strict_json.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\strict_json.cpp",
+      "bytes": 11664,
+      "sha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/adapters__dynamic__strict_json.cpp",
+      "snapshotSha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/adapters/dynamic/dynamic_config.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\adapters\\dynamic\\dynamic_config.cpp",
+      "bytes": 15323,
+      "sha256": "5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/adapters__dynamic__dynamic_config.cpp",
+      "snapshotSha256": "5c6d9b26ecd9a7cc60dfa57f49a1f4e9ffe9d6c74b0067729a5a6d5330b0958d"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/dynamic_production_tests.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\dynamic_production_tests.cpp",
+      "bytes": 39869,
+      "sha256": "dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tests__dynamic_production_tests.cpp",
+      "snapshotSha256": "dbf359c58c916115be031368d2fdde0c18213372739cfffc4d5ece9d31026277"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/src/workbench_worker.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\src\\workbench_worker.cpp",
+      "bytes": 41317,
+      "sha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/src__workbench_worker.cpp",
+      "snapshotSha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/native_recording_format_tests.cpp",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\native_recording_format_tests.cpp",
+      "bytes": 14630,
+      "sha256": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6",
+      "snapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bytes/tests__native_recording_format_tests.cpp",
+      "snapshotSha256": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6"
+    }
+  ],
+  "bindingsManifest": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bindings.json",
+  "newProducer": {
+    "buildRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+    "worker": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+      "canonicalPath": "UNKNOWN",
+      "sha256": "UNKNOWN",
+      "bytes": "UNKNOWN"
+    },
+    "binaryHash": "UNKNOWN",
+    "nativeUnitReceipts": {
+      "strict_json": "UNKNOWN",
+      "canonical_optional": "UNKNOWN",
+      "uint64_exact": "UNKNOWN",
+      "format": "UNKNOWN",
+      "session": "UNKNOWN"
+    },
+    "sourceIndependentReview": "UNKNOWN",
+    "qualifiedCli": "UNKNOWN_NOT_INVOKED_BY_THIS_HTTP_CASE",
+    "actualLoadedDllObservation": "UNKNOWN_NOTEXECUTED"
+  },
+  "producerQualificationRequirements": [
+    "strict_json semantic sign checks through exact/Json.number/compact/parse; floating negative-zero literal must survive Python json.loads",
+    "canonical_optional preserves config ±0 canonical equality solely at dynamic_config encoding boundary; decoded/stored values unchanged",
+    "uint64_exact and raw-input identity unchanged",
+    "native12 CSV/manifest/replay formatCases=manifestCases=replayCases=12, continuousFormatterParityPassed and manualDynamicQtParity true",
+    "workbench.session fresh pass; exact new binary/source/tool/receipt hashes and real owned cleanup receipts independently reviewed"
+  ],
+  "parentBinding": {
+    "status": "NOT_GRANTED",
+    "grantPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/parent-grant-15-native-signed-zero-http-001.json",
+    "currentCoreLeasePath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\ulw-execute\\three-qt-complete-physics-platform-20261031\\checkpoints\\core-20261102T065702Z\\native-resource-lease.json",
+    "oneWay": "packet names NEW grant path/label; final grant and CURRENT core lease bind exact finalized packet SHA256",
+    "oldGrantsReusable": false,
+    "oldWorkerShaAcceptedAsCurrent": false,
+    "parentIndependentReviewRequired": true
+  },
+  "resourceEnvelope": {
+    "applicationNativeWorkers": 1,
+    "services": 1,
+    "configurationAdmission": 0,
+    "cli": 0,
+    "conhost": "separate OS infrastructure identity and cleanup; not a second native application worker",
+    "jobMemoryBytes": 2147483648,
+    "solverWallS": 30,
+    "validationWallS": 10,
+    "outerWallS": 120,
+    "cleanupReserveS": 30,
+    "cancelGraceS": 5,
+    "serial": true,
+    "automaticRetry": false,
+    "deadlineUtc": "2026-11-03T08:25:09.144Z",
+    "outputRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-one",
+    "outputObservedAbsent": true
+  },
+  "guardNegativePureChecks": {
+    "status": "PURE_CHECKS_PASS_HTTP_NOTEXECUTED",
+    "checks": 36,
+    "negativeCases": 35,
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/guard-negative-purechecks.json",
+    "nativeServiceHttpInvocations": 0
+  },
+  "runtimeLoadedDllMeasurement": {
+    "phase": "OWNED_RUNTIME_ONLY",
+    "prelaunchGate": false,
+    "actualObservation": "UNKNOWN",
+    "capture": "run_selected.py observes the SAME live Ready worker using OpenProcess + process_identity birth/hash match + EnumProcessModules/GetModuleFileNameEx and on-disk hashes at the observed loaded paths. Observation-only wait wrapper returns original job unchanged. No extra process, worker or HTTP call. Access/process-expiry failures remain UNKNOWN with reason; no pregate and no inference from static PE/disk resolution."
+  },
+  "laterAcceptance": [
+    "HTTP Ready is ready, never unknown",
+    "original JSON P floating signed-zero matches CSV S and unchanged strict consumer accepts",
+    "all existing legacy export/idempotency/retry/paging/hash/native-byte assertions pass",
+    "one native+one service counts; full service/native/outer Job/conhost/port/token/DB/registered-handle cleanup receipts clean"
+  ],
+  "remainingGaps": [
+    "fresh final producer qualification and source review UNKNOWN",
+    "new parent grant/current core lease binding absent",
+    "real HTTP execution NOTEXECUTED",
+    "candidate acceptance/full Task15/UI/scientific acceptance remain UNMET/unvalidated"
+  ],
+  "oldFailure": {
+    "status": "PRESERVED_CLOSED_UNMET_NO_RERUN",
+    "classification": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-api-qa-preparation/implementation/revision02/review/ACTUAL_FAILURE_CLASSIFICATION.json",
+    "handoff": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-api-qa-preparation/implementation/revision02/FINAL_RUNTIME_HANDOFF.json",
+    "inspection": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/RETAINED_FAILURE_INSPECTION.json"
+  },
+  "forbiddenExpansion": [
+    "old nine-case batch",
+    "remaining eight",
+    "corrupt_recovery",
+    "reset_cache",
+    "W1",
+    "UI",
+    "full-suite discovery",
+    "retry"
+  ],
+  "manualQa": {
+    "scope": "Preparation-only. PASS covers actual read-only/pure checks, never future runtime. Runtime acceptance remains failed/unmet until authorized and executed.",
+    "surfaceEvidence": [
+      {
+        "scenarioId": "PREP-ROUTE",
+        "criterionRef": "caller.model/root",
+        "surface": "public turn_context and read-only Git CLI",
+        "exactInvocation": [
+          "public turn_context only: C:/Users/94720/.codex/sessions/2026/11/03/rollout-2026-11-03T14-41-14-01a1a023-f7bf-7480-b0bf-6d7668ebf9c9.jsonl:8",
+          "rtk git rev-parse HEAD",
+          "rtk git branch --show-current"
+        ],
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A-ROUTE"
+        ]
+      },
+      {
+        "scenarioId": "PREP-INITIAL-BYTES",
+        "criterionRef": "caller.frozen-source / NZ1",
+        "surface": "filesystem bytes",
+        "exactInvocation": "mcp__node_repl__js: fs.readFile for 12 explicitly listed initial paths; Buffer snapshots under initial-source-bytes; SHA256; frozen test hash exact comparison",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A-BINDINGS",
+          "A-BOUNDARY"
+        ]
+      },
+      {
+        "scenarioId": "PREP-RETAINED-RED",
+        "criterionRef": "NZ1.retained-red",
+        "surface": "retained HTTP/native artifacts, read-only (not a new HTTP run)",
+        "exactInvocation": "mcp__node_repl__js: read retained http-002.response.json, 1.P, 1.NB, 1.S and old process/service/native cleanup JSON; first-row column lookup and Object.is negative-zero check",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A-RED",
+          "A-BOUNDARY"
+        ]
+      },
+      {
+        "scenarioId": "PREP-OWNEDJOB-REUSE",
+        "criterionRef": "NZ3.proven-OwnedJob",
+        "surface": "Python source bytes",
+        "exactInvocation": "mcp__node_repl__js: compare old/new executor substrings from with qa.OwnedJob() through except (OSError, RuntimeError); SHA256 identical block",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A-REUSE"
+        ]
+      },
+      {
+        "scenarioId": "PREP-PURE-GUARD",
+        "criterionRef": "NZ3.scope/binding",
+        "surface": "pure Python CLI",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "PREP-SYNTAX-AND-STYLE",
+        "criterionRef": "caller.programming-skill",
+        "surface": "pure Python CLI / AST",
+        "exactInvocation": [
+          "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+          "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/programming/scripts/python/check-no-excuse-rules.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/scope_preflight.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/run_selected.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py"
+        ],
+        "verdict": "PASS",
+        "artifactRefs": [
+          "A-COMMANDS",
+          "A-CODE",
+          "A-AUDIT"
+        ]
+      },
+      {
+        "scenarioId": "HTTP-legacy_flat",
+        "criterionRef": "NZ3.real-HTTP-acceptance",
+        "surface": "future real HTTP service/native/store/exports",
+        "exactInvocation": [
+          "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+          "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+          "-X",
+          "utf8",
+          "-B",
+          "-s",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/parent-grant-15-native-signed-zero-http-001.json"
+        ],
+        "verdict": "FAIL",
+        "executionStatus": "NOTEXECUTED",
+        "blocker": "Caller explicitly authorizes preparation only. Fresh qualified worker/native receipts/source independent review/new parent grant/current lease binding are absent or UNKNOWN. No runtime acceptance can pass.",
+        "artifactRefs": [
+          "A-PACKET",
+          "A-HANDOFF",
+          "A-BOUNDARY"
+        ]
+      }
+    ],
+    "adversarialCases": [
+      {
+        "scenarioId": "prepared_unknown",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "prepared_unknown",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: fresh qualification UNKNOWN/incomplete",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "old_grant",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "old_grant",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: old or unspecified parent grant refused",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "consumed_grant",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "consumed_grant",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: grant unavailable/consumed",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "available_lease",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "available_lease",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: current core lease not held by unconsumed owner",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "wrong_owner",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "wrong_owner",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: current core lease not held by unconsumed owner",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "consumed_lease",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "consumed_lease",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: current core lease not held by unconsumed owner",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "old_checkpoint",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "old_checkpoint",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: wrong checkpoint/core lease path",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "lease_checkpoint",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "lease_checkpoint",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: current lease checkpoint/SHA differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "packet_sha",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "packet_sha",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: parent grant does not bind exact current packet bytes",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "lease_sha",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "lease_sha",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: current lease checkpoint/SHA differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "extra_case",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "extra_case",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "other_case",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "other_case",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "extra_argv",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "extra_argv",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "wrong_python",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "wrong_python",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "wrong_output",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "wrong_output",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: wrong fresh output root",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "wrong_build",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "wrong_build",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: wrong fresh build root",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "native_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "native_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: one-case process budget differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "service_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "service_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: one-case process budget differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "admission_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "admission_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: one-case process budget differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "cli_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "cli_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: one-case process budget differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "memory_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "memory_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: memory/solver caps differ",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "solver_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "solver_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: memory/solver caps differ",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "validation_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "validation_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: memory/solver caps differ",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "outer_budget",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "outer_budget",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "cleanup_reserve",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "cleanup_reserve",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "retry",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "retry",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "parallel",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "parallel",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "old_worker",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "old_worker",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: new worker bytes unknown or old worker reused",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "unknown_worker",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "unknown_worker",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: new worker bytes unknown or old worker reused",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "unknown_units",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "unknown_units",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: native receipt still UNKNOWN",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "unknown_review",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "unknown_review",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: independent source review UNKNOWN/differs",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "extended_deadline",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "extended_deadline",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: old issuance/extended deadline refused",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "old_issuance",
+        "criterionRef": "NZ3.scope",
+        "adversarialClass": "old_issuance",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "rejected: old issuance/extended deadline refused",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "wrong_concrete_packet",
+        "criterionRef": "NZ3.binding",
+        "adversarialClass": "wrong_concrete_packet",
+        "expectedBehavior": "reject before file access",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "wrong concrete packet",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      },
+      {
+        "scenarioId": "wrong_concrete_grant",
+        "criterionRef": "NZ3.binding",
+        "adversarialClass": "wrong_concrete_grant",
+        "expectedBehavior": "reject before file access",
+        "verdict": "PASS",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "observed": "wrong concrete new grant",
+        "artifactRefs": [
+          "A-PURE",
+          "A-COMMANDS"
+        ]
+      }
+    ],
+    "artifactRefs": [
+      {
+        "id": "A-PACKET",
+        "kind": "json",
+        "description": "One future legacy_flat command; all fresh producer qualifications UNKNOWN",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/http-command-packet.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\http-command-packet.json",
+        "bytes": 25307,
+        "sha256": "3ec0eb44caa6ba66b2aebe1e91eea10c29a8a3452ad8bc9d19a32b942f96ec9c"
+      },
+      {
+        "id": "A-PURE",
+        "kind": "json",
+        "description": "36 executed pure checks, including 35 rejection cases; HTTP NOTEXECUTED",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/guard-negative-purechecks.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\guard-negative-purechecks.json",
+        "bytes": 9800,
+        "sha256": "1761f3f5b0f014d6d03133f0ce61a35b96d63ecb9e01afc08ad47442cf331821"
+      },
+      {
+        "id": "A-COMMANDS",
+        "kind": "cli_transcript",
+        "description": "Exact RTK pure-check and no-excuse invocations with exit codes and outputs",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/pure-command-transcripts.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\pure-command-transcripts.json",
+        "bytes": 1538,
+        "sha256": "4b71b1a2c3eb4588e4379d88ebc6b3c6cf316a12e420d76660aaaaa7af423fcf"
+      },
+      {
+        "id": "A-BINDINGS",
+        "kind": "json",
+        "description": "Initial exact-byte source snapshots and old immutable artifact bindings",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/initial-source-bindings.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\initial-source-bindings.json",
+        "bytes": 21470,
+        "sha256": "a4b86ec12597d786929e482e73e3cafbc219663edabd67dcf99a9fe299f6b5ef"
+      },
+      {
+        "id": "A-ROUTE",
+        "kind": "public_metadata",
+        "description": "Actual current public turn_context gpt-6.1-sol/high; no private analysis",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/PUBLIC_TURN_CONTEXT.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\PUBLIC_TURN_CONTEXT.json",
+        "bytes": 571,
+        "sha256": "d758306ce94fadfeaae54e8d8dc327191ebb9704832e16dbc5504625ef268b38"
+      },
+      {
+        "id": "A-REUSE",
+        "kind": "json",
+        "description": "Byte-identical original OwnedJob block and bounded wrapper changes",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/OWNEDJOB_REUSE.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\OWNEDJOB_REUSE.json",
+        "bytes": 2045,
+        "sha256": "fd9e57312cb0947e072e173697b58709e425d995ed21b00b26a0a63613a7714a"
+      },
+      {
+        "id": "A-BOUNDARY",
+        "kind": "json",
+        "description": "Frozen source and retained-old-evidence comparison; no new grant/output",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/PREPARATION_BOUNDARY_CHECK.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\PREPARATION_BOUNDARY_CHECK.json",
+        "bytes": 16581,
+        "sha256": "6c303672636ce8e270839a4308f6292dc05396d612bd8e65b2dc9e843ccb6a16"
+      },
+      {
+        "id": "A-RED",
+        "kind": "json",
+        "description": "Direct retained old HTTP/P/NB/S and cleanup reinspection; no rerun",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/RETAINED_FAILURE_INSPECTION.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\RETAINED_FAILURE_INSPECTION.json",
+        "bytes": 7892,
+        "sha256": "77d381df4023bbde0bfecb5fabcffe4bf7e0b795dd683c49fc98400ff8eaff0a"
+      },
+      {
+        "id": "A-CODE",
+        "kind": "json",
+        "description": "Four evidence Python sizes and scoped self-review; not independent review",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/CODE_SIZE_AND_REVIEW.json",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\CODE_SIZE_AND_REVIEW.json",
+        "bytes": 1999,
+        "sha256": "60f7bd8cf9b732bab91eb3ca4ae267aae8ec6ea1f03f73b8a3c48b2d4e8b5ec1"
+      },
+      {
+        "id": "A-EXECUTOR",
+        "kind": "python",
+        "description": "Prepared reuse of proven OwnedJob executor; NOTEXECUTED",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\execute_http_packet.py",
+        "bytes": 7577,
+        "sha256": "88751addfe09f4c8c3880bd0bf2e3dae604a0b18c4f19cf8618978c7fb80fc35"
+      },
+      {
+        "id": "A-RUNNER",
+        "kind": "python",
+        "description": "Prepared one existing legacy_flat test invocation and same-worker DLL observer; NOTEXECUTED",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/run_selected.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\run_selected.py",
+        "bytes": 6512,
+        "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+      },
+      {
+        "id": "A-GUARD",
+        "kind": "python",
+        "description": "Concrete one-case packet/new parent grant/current lease guard",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/scope_preflight.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\scope_preflight.py",
+        "bytes": 7317,
+        "sha256": "42e337d458ab001ca950428178c97526b77e278febcd8d85c1a9fb7586cddf9d"
+      },
+      {
+        "id": "A-VERIFIER",
+        "kind": "python",
+        "description": "Offline actual pure rejection scenarios; no runtime import",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\verify_pure.py",
+        "bytes": 8154,
+        "sha256": "47cf84b7c6f2baef9f1cf2c8fe969de0bb337a26ba580703dd0f433bf017a753"
+      },
+      {
+        "id": "A-HANDOFF",
+        "kind": "markdown",
+        "description": "Exact parent finalization sequence, future argv, qualifications and acceptance",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/PARENT_RUNTIME_HANDOFF.md",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\PARENT_RUNTIME_HANDOFF.md",
+        "bytes": 6176,
+        "sha256": "3c984da0a33174f062ba63fdc1f856b83104ba9f2d4ec60c507322b002c18e46"
+      },
+      {
+        "id": "A-AUDIT",
+        "kind": "text",
+        "description": "No-excuse checker output: no violations in four files",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/no-excuse-audit.txt",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\no-excuse-audit.txt",
+        "bytes": 28,
+        "sha256": "f05ae128a1623cf40614b0c6b9b38f98f57eaa3ccaccdc10cbc5347718c10ecd"
+      }
+    ]
+  },
+  "matrixPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/native-signed-zero-repair-20261103T063030Z-manual-qa.md"
+}

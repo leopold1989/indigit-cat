@@ -1,0 +1,55 @@
+{
+  "schema": "snapshot-wire-temp-isolation-preparation-1",
+  "status": "READY_ONLY_NOT_EXECUTED",
+  "sourceRevision": "snapshot-wire-1",
+  "packetRevision": 5,
+  "tempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+  "childEnvironment": {
+    "TEMP": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+    "TMP": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+    "TMPDIR": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z"
+  },
+  "preflightInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+  "observable": {
+    "exitCode": 0,
+    "tempRootAbsent": true,
+    "tempEnvironmentBound": true,
+    "tempPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+    "tempParent": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp",
+    "tempAPIChecks": {
+      "Path.resolve": true,
+      "Path.mkdir": true,
+      "Path.is_relative_to": true,
+      "Path.is_junction": true,
+      "shutil.copytree": true,
+      "shutil.rmtree": true
+    },
+    "tempDirectoryCreated": false
+  },
+  "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight-result.json",
+  "policy": {
+    "absolute": true,
+    "expectedResolvedParent": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp",
+    "requireAbsentBeforeCreate": true,
+    "createOnlyAfterReadOnlyBindingsAndFreshnessChecks": true,
+    "allowParentCreationIfMissing": true,
+    "inheritByAllChildren": true,
+    "archive": "new-grant-attempt-001/temp-fixtures",
+    "archiveBytesHashVerified": true,
+    "deleteOnlyAfterAllOwnedJobsConfirmedExited": true,
+    "revalidateResolvedPathAndCreatedIdentityBeforeDelete": true,
+    "deleteOnlyOwnedTempRoot": true,
+    "keepOnUnknownExitOrPreservationFailure": true,
+    "cleanupReceipt": "new-grant-attempt-001/temp-root.receipt.json",
+    "cleanupReadback": "new-grant-attempt-001/temp-root.readback.json",
+    "parentDirectoryNotRemoved": true,
+    "sharedUserTempUntouched": true
+  },
+  "runtimeArchiveAndCleanup": "PENDING; executor preserves/hashes fixtures only after all Job exits, then removes only identity-checked owned temp and reads cleanup receipt back",
+  "expectedFutureArtifacts": [
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-fixtures",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-root.receipt.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-root.readback.json"
+  ],
+  "nativeExecuted": false
+}

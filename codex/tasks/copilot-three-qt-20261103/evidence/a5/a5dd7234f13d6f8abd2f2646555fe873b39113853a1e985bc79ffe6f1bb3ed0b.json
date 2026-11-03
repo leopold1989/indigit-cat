@@ -1,0 +1,183 @@
+{
+  "schema": "task15-r3-combined-source-approval-1",
+  "recordedAt": "2026-11-03T11:32:00.000Z",
+  "reviewType": "SOURCE_ONLY_FOCUSED_R3_PROOF_RECHECK",
+  "reviewModel": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "pointer": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/PUBLIC_REVIEWER_TURN_CONTEXT.json"
+  },
+  "verdict": "SOURCE_APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "recommendation": "APPROVE",
+  "blockers": [],
+  "readyForRootApplication": true,
+  "runtimeApproval": false,
+  "sourceApply": false,
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated",
+  "scope": {
+    "combinedCandidate": [
+      {
+        "path": "tools/three_qa.py",
+        "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+        "bytes": 77085
+      },
+      {
+        "path": "tools/three_qa_native_ui.py",
+        "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+        "bytes": 47014
+      },
+      {
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+        "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd",
+        "bytes": 156437
+      }
+    ],
+    "liveRootUnapplied": {
+      "threeQa": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "nativeUi": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "browser": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c"
+    },
+    "r2Preserved": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/adversarial-verify.r2.json",
+    "oldBlockV1": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/adversarial-verify.v1.json"
+  },
+  "proof": {
+    "combinedPureReady": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/COMBINED_PURE_READY.json",
+      "status": "COMBINED_PURE_READY_ACTUAL_PASS_PENDING_REVIEWER_DELTA",
+      "bytes": 10029,
+      "sha256": "cebfbe55c816314c369fb8a68dfc2d1f0509fee62143b0e78a3d7a0624169381"
+    },
+    "freshResult": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-03\\FRESH_PURE_RESULT.json",
+      "bytes": 1730,
+      "sha256": "754e5ff3bdc2b7a9416e7414678127dbc7ddfb5595c59a95ff24ebae84ceb7d4"
+    },
+    "counts": {
+      "browser": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0
+      },
+      "pythonContracts": {
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "downloadAudit": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "nativeScope": {
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "total": 90
+    },
+    "countsMatch": true,
+    "allReferencedArtifactsMatch": true,
+    "adversarialContent": {
+      "browserContracts": "36/36, including source-gate/clock/dedup/cap/executable/download negatives",
+      "nativeUiContracts": "16/16, including blanket/reused/wrong-row/wrong-assertion negatives",
+      "downloadAudit": "9/9, one 3-export/9-file/101-assertion accept plus corruption rejects",
+      "nativeScope": "29/29, 28 guard negatives plus exact171/current207 accept"
+    },
+    "auditRows": "native_ui row-specific 533 ledger/assertion content is accepted only with row/domain/scenario/boundary binding; the 9-event download audit is byte-checked; 171 historical and 207 current remain separate",
+    "identity": {
+      "beforeAfterEqual": true,
+      "allIdentityFilesMatch": true,
+      "rootPythonUnapplied": true,
+      "browserDriver": {
+        "sha256": "1f48c1522c4271da6371d5b1c146c9b360377b8e2b603203b0e62558efd112cb",
+        "bytes": 13265
+      },
+      "observerDriver": {
+        "sha256": "95a275913d77012352d0617d9eda0869be3a0302d4c79498cdb1f3261af42801",
+        "bytes": 17534
+      },
+      "adapterTest": {
+        "sha256": "0b14ce880cd2a690e88d00919b5838e4ab9ab09b325784137a81f1bfda4b7b9d",
+        "bytes": 14355
+      },
+      "pythonContractTest": {
+        "sha256": "0cbcb76a195f3d55c8a38ab1e999ed67ecf6de1799d76bb95e926d30fce67f04",
+        "bytes": 8124
+      },
+      "nativeScopeTest": {
+        "sha256": "5d88d3834577e65ed5a611b119b0833a791c2980f8bf96e23c83649d0381ce9d",
+        "bytes": 10778
+      },
+      "downloadAuditTest": {
+        "sha256": "51907519b3fe9b53cde7724726cb494b08f5c9c9688e18b640adf4ce1b1c1faa",
+        "bytes": 7896
+      },
+      "testRunner": {
+        "sha256": "7ec9051d1cd255ab325f9a232b312e2af9192133201f6211be8922292e6750ca",
+        "bytes": 5164
+      },
+      "node": {
+        "sha256": "5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5",
+        "bytes": 93381448
+      },
+      "python": {
+        "sha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae",
+        "bytes": 103704
+      },
+      "rtkExecutable": {
+        "sha256": "4f7ad08aa8d43ccb7d3a11106b41284fd4b0e69466ab03920ae7a3359267ed1e",
+        "bytes": 17945600
+      },
+      "rtkRegisteredShim": {
+        "sha256": "0b9b2499054379b9abdd8a1ad369ef0fb9764e1ac97c19e96885abd1ba4382e1",
+        "bytes": 129
+      },
+      "old26TapPreservedOnly": {
+        "sha256": "b00caedcdd84154b840780fe040aee876349e4ffe647a75ff0a5cb1fba44c703",
+        "bytes": 5106
+      }
+    },
+    "sourceCodeChangedDuringProof": false,
+    "old26TapPreservedOnly": true,
+    "deepArtifacts": {
+      "PROOF_RECHECK": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/PROOF_RECHECK.json",
+      "IDENTITY_RECHECK": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/IDENTITY_RECHECK.json",
+      "TARGETED_VALIDATION": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/TARGETED_VALIDATION.json"
+    }
+  },
+  "resolvedFindings": {
+    "EVID-PURE-HASH": "RESOLVED: combined 90/90 fresh proof, candidate hashes 6ba6/3a9a/7d00, driver/test/Node/Python/RTK identities equal before/after, old26 tap preserved but not reused.",
+    "LEDGER-VALIDATOR-CONTENT": "RESOLVED by combined browser 36 and native_ui 16 proofs, including blanket/reused/wrong-row/wrong-assertion negatives.",
+    "LEDGER-DUPLICATE-CAP": "RESOLVED by browser proof identity dedup/cap/changed/stale/negative-zero tests.",
+    "CLOCK-CARD": "RESOLVED by browser current/old/Task14 clock tests and sourceLeaseClock implementation.",
+    "SOURCEGATE-CONTENT": "RESOLVED by exact current source-gate hash-set and negative tests.",
+    "DOWNLOAD-METRIC": "RESOLVED by explicit 3 export intents/3 file types/9 Browser events/9 saved files and corrupt-fixture tests.",
+    "CHROME-RTK-IDENTITY": "RESOLVED at source/proof level by actual RTK .exe identity plus .CMD-shim rejection; runtime context still requires the registered .exe binding.",
+    "171/207": "RESOLVED by fresh 29/29 combined proof on 6ba6 and exact 171 historical / 207 current / 36-current-only guard negatives.",
+    "NONTASK15-UNCHANGED": "RESOLVED in the combined source diff and Task14 clock contract; no non-Task15 source change."
+  },
+  "sourceFindings": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": []
+  },
+  "runtimeContextBlockers": [
+    "Root application, sourceGate acceptedSources, sourceApproval, actual RTK .exe registration in the execution context, final source inventory, fresh grant and real Chromium/native runtime remain outstanding and are held by design. This source approval does not approve runtime."
+  ],
+  "noRuntime": {
+    "native": 0,
+    "browser": 0,
+    "service": 0,
+    "http": 0,
+    "build": 0,
+    "cfd": 0
+  },
+  "r2Preservation": "Original r2 report remains at ui/review/adversarial-verify.r2.json; current r2-plus-reviewer-pointer report remains at ui/review/adversarial-verify.json; the prior blocked r3 report is preserved at ui/revision-03/review/adversarial-verify.v1.json.",
+  "reportPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/adversarial-verify.json"
+}

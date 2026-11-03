@@ -1,0 +1,1 @@
+{"acceptedStep":0,"apiVersion":"workbench-api-v1","batchId":"batch_1","durable":false,"elapsedMs":1.8428,"firstAcceptedStep":0,"flushReason":"singleStep","generation":1,"kind":"batch","payload":{"artifactId":"batch_1","sha256":"44f0ca6e7a401fc548324a4c97324bf950eaa71534f2648e962ffeeddb12ecd3"},"runId":"run_ee3a6d376adf4601b979f7c6fa9befed","sampleCount":1}

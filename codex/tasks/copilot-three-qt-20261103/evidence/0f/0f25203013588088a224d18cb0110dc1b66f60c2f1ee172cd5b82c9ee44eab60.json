@@ -1,0 +1,2524 @@
+{
+  "nativeWorkers": 3,
+  "services": 0,
+  "cliSolvers": 0,
+  "batchesAcknowledged": 6,
+  "families": [
+    "legacy-paired",
+    "extended",
+    "dynamic"
+  ],
+  "processes": [
+    {
+      "argv": [
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+        "--session-id",
+        "89f7a9b1984246a796dec73bbf568a21",
+        "--recording-v2"
+      ],
+      "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "pid": 16020,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "readerStopped": true,
+      "spawnedChildren": 0,
+      "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    {
+      "argv": [
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+        "--session-id",
+        "28abfe6c44ac4b10a1fdbb4f6c257bce",
+        "--recording-v2"
+      ],
+      "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "pid": 36716,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "readerStopped": true,
+      "spawnedChildren": 0,
+      "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    {
+      "argv": [
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+        "--session-id",
+        "7a0c98ef7a424129b3340f9ab5a5edcd",
+        "--recording-v2",
+        "--config",
+        "config-0",
+        "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\w\\happy\\695318f4\\signed-zero-dynamic.json",
+        "20db1a74996a7f2cd11ef995fd4b6b6c7e3a41ce0aea32d9ffe771b15aaaa8de"
+      ],
+      "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "pid": 23412,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "readerStopped": true,
+      "spawnedChildren": 0,
+      "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    }
+  ],
+  "comparisons": [
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "time_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "position_x_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "speed_x_m_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "acceleration_x_m_s2",
+      "csvToken": "1.2788045750000001",
+      "native": 1.278804575,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "drive_x_N",
+      "csvToken": "2234.375",
+      "native": 2234.375,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "brake_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "aero_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "rolling_x_N",
+      "csvToken": "-188.28767999999999",
+      "native": -188.28768,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "normal_z_N",
+      "csvToken": "15690.639999999999",
+      "native": 15690.64,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "gravity_z_N",
+      "csvToken": "-15690.639999999999",
+      "native": -15690.64,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_rad_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_Nm",
+      "csvToken": "71.5",
+      "native": 71.5,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "wheel_angle_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "mechanical_W",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "kinetic_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "dissipated_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "A",
+      "column": "energy_residual_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "time_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "position_x_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "speed_x_m_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "acceleration_x_m_s2",
+      "csvToken": "1.2788045750000001",
+      "native": 1.278804575,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "drive_x_N",
+      "csvToken": "2234.375",
+      "native": 2234.375,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "brake_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "aero_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "rolling_x_N",
+      "csvToken": "-188.28767999999999",
+      "native": -188.28768,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "normal_z_N",
+      "csvToken": "15690.639999999999",
+      "native": 15690.64,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "gravity_z_N",
+      "csvToken": "-15690.639999999999",
+      "native": -15690.64,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "shaft_rad_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "shaft_Nm",
+      "csvToken": "71.5",
+      "native": 71.5,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "wheel_angle_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "mechanical_W",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "kinetic_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "dissipated_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 0,
+      "side": "B",
+      "column": "energy_residual_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "time_s",
+      "csvToken": "0.001",
+      "native": 0.001,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "position_x_m",
+      "csvToken": "6.3940228746780286e-07",
+      "native": 6.394022874678029e-07,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "speed_x_m_s",
+      "csvToken": "0.0012788045749356058",
+      "native": 0.0012788045749356058,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "acceleration_x_m_s2",
+      "csvToken": "1.2788045747495884",
+      "native": 1.2788045747495884,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "drive_x_N",
+      "csvToken": "2234.375",
+      "native": 2234.375,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "brake_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "aero_x_N",
+      "csvToken": "-4.0065857951467768e-07",
+      "native": -4.006585795146777e-07,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "rolling_x_N",
+      "csvToken": "-188.28767999999999",
+      "native": -188.28768,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "normal_z_N",
+      "csvToken": "15690.639999999999",
+      "native": 15690.64,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "gravity_z_N",
+      "csvToken": "-15690.639999999999",
+      "native": -15690.64,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_rad_s",
+      "csvToken": "0.039962642966737683",
+      "native": 0.03996264296673768,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_Nm",
+      "csvToken": "71.5",
+      "native": 71.5,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "wheel_angle_rad",
+      "csvToken": "1.9981321483368838e-06",
+      "native": 1.9981321483368838e-06,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "mechanical_W",
+      "csvToken": "2.8573289721217443",
+      "native": 2.8573289721217443,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "kinetic_J",
+      "csvToken": "0.0013082729127009884",
+      "native": 0.0013082729127009884,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "work_J",
+      "csvToken": "0.001428664486060872",
+      "native": 0.001428664486060872,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "dissipated_J",
+      "csvToken": "0.00012039157335805117",
+      "native": 0.00012039157335805117,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "A",
+      "column": "energy_residual_J",
+      "csvToken": "-1.8323423290819707e-15",
+      "native": -1.8323423290819707e-15,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "time_s",
+      "csvToken": "0.001",
+      "native": 0.001,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "position_x_m",
+      "csvToken": "6.3940228742715989e-07",
+      "native": 6.394022874271599e-07,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "speed_x_m_s",
+      "csvToken": "0.0012788045748543197",
+      "native": 0.0012788045748543197,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "acceleration_x_m_s2",
+      "csvToken": "1.2788045744365741",
+      "native": 1.2788045744365741,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "drive_x_N",
+      "csvToken": "2234.375",
+      "native": 2234.375,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "brake_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "aero_x_N",
+      "csvToken": "-9.0148180379342087e-07",
+      "native": -9.014818037934209e-07,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "rolling_x_N",
+      "csvToken": "-188.28767999999999",
+      "native": -188.28768,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "normal_z_N",
+      "csvToken": "15690.639999999999",
+      "native": 15690.64,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "gravity_z_N",
+      "csvToken": "-15690.639999999999",
+      "native": -15690.64,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "shaft_rad_s",
+      "csvToken": "0.039962642964197492",
+      "native": 0.03996264296419749,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "shaft_Nm",
+      "csvToken": "71.5",
+      "native": 71.5,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "wheel_angle_rad",
+      "csvToken": "1.9981321482098746e-06",
+      "native": 1.9981321482098746e-06,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "mechanical_W",
+      "csvToken": "2.8573289719401207",
+      "native": 2.8573289719401207,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "kinetic_J",
+      "csvToken": "0.0013082729125346699",
+      "native": 0.0013082729125346699,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "work_J",
+      "csvToken": "0.0014286644859700603",
+      "native": 0.0014286644859700603,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "dissipated_J",
+      "csvToken": "0.00012039157343045548",
+      "native": 0.00012039157343045548,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "legacy",
+      "step": 1,
+      "side": "B",
+      "column": "energy_residual_J",
+      "csvToken": "-4.9349088183936463e-15",
+      "native": -4.934908818393646e-15,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "time_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "position_x_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "speed_x_m_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "acceleration_x_m_s2",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "aero_x_N",
+      "csvToken": "-0",
+      "native": -0.0,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "normal_z_N",
+      "csvToken": "15690.639999999999",
+      "native": 15690.64,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "gravity_z_N",
+      "csvToken": "-15690.639999999999",
+      "native": -15690.64,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_rad_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_Nm",
+      "csvToken": "38.11334805462451",
+      "native": 38.11334805462451,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "body_kinetic_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "relative_air_m_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "density_kg_m3",
+      "csvToken": "1.2041183163746156",
+      "native": 1.2041183163746156,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "wheel_source_W",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "source_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "aero_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "heading_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "world_x_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "mechanical_residual_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "engine_heat_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_wheel_rad_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_wheel_angle_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_force_x_N",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_normal_z_N",
+      "csvToken": "7845.3199999999997",
+      "native": 7845.32,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_slip_ratio",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_slip_velocity_m_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_slip_W",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_tire_K",
+      "csvToken": "293.14999999999998",
+      "native": 293.15,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_drive_Nm",
+      "csvToken": "221.54526957192135",
+      "native": 221.54526957192135,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "front_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_wheel_rad_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_wheel_angle_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_force_x_N",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_normal_z_N",
+      "csvToken": "7845.3199999999997",
+      "native": 7845.32,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_slip_ratio",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_slip_velocity_m_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_slip_W",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_tire_K",
+      "csvToken": "293.14999999999998",
+      "native": 293.15,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_drive_Nm",
+      "csvToken": "411.44121491928257",
+      "native": 411.4412149192826,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 0,
+      "side": "A",
+      "column": "rear_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "time_s",
+      "csvToken": "0.001",
+      "native": 0.001,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "position_x_m",
+      "csvToken": "3.2754070942838375e-07",
+      "native": 3.2754070942838375e-07,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "speed_x_m_s",
+      "csvToken": "0.00081817796508337412",
+      "native": 0.0008181779650833741,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "acceleration_x_m_s2",
+      "csvToken": "1.1288943702089065",
+      "native": 1.1288943702089065,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "aero_x_N",
+      "csvToken": "-2.6196790183371237e-07",
+      "native": -2.6196790183371237e-07,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "normal_z_N",
+      "csvToken": "15690.639999999999",
+      "native": 15690.64,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "gravity_z_N",
+      "csvToken": "-15690.639999999999",
+      "native": -15690.64,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_rad_s",
+      "csvToken": "0.78469724745047897",
+      "native": 0.784697247450479,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_Nm",
+      "csvToken": "38.151345882682691",
+      "native": 38.15134588268269,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "body_kinetic_J",
+      "csvToken": "0.00053553214603837673",
+      "native": 0.0005355321460383767,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "relative_air_m_s",
+      "csvToken": "0.00081817796508337412",
+      "native": 0.0008181779650833741,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "density_kg_m3",
+      "csvToken": "1.2041183163746156",
+      "native": 1.2041183163746156,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "wheel_source_W",
+      "csvToken": "29.937256100672268",
+      "native": 29.93725610067227,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "source_work_J",
+      "csvToken": "0.021061365726839788",
+      "native": 0.02106136572683979,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "aero_work_J",
+      "csvToken": "-4.033408754936582e-14",
+      "native": -4.033408754936582e-14,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "heading_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "world_x_m",
+      "csvToken": "3.2754070942838375e-07",
+      "native": 3.2754070942838375e-07,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "mechanical_residual_J",
+      "csvToken": "-1.2319150560768932e-10",
+      "native": -1.2319150560768932e-10,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "engine_heat_J",
+      "csvToken": "9.2583705224961044",
+      "native": 9.258370522496104,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_wheel_rad_s",
+      "csvToken": "0.030720019886694559",
+      "native": 0.03072001988669456,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_wheel_angle_rad",
+      "csvToken": "2.146752360901549e-05",
+      "native": 2.146752360901549e-05,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_force_x_N",
+      "csvToken": "627.15745660421862",
+      "native": 627.1574566042186,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_normal_z_N",
+      "csvToken": "7528.437369719918",
+      "native": 7528.437369719918,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_slip_ratio",
+      "csvToken": "0.0090122283986588843",
+      "native": 0.009012228398658884,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_slip_velocity_m_s",
+      "csvToken": "0.0090122283986588843",
+      "native": 0.009012228398658884,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_slip_W",
+      "csvToken": "5.6520862408392158",
+      "native": 5.652086240839216,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_tire_K",
+      "csvToken": "293.15000015071075",
+      "native": 293.15000015071075,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_drive_Nm",
+      "csvToken": "221.76614334685794",
+      "native": 221.76614334685794,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "front_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_wheel_rad_s",
+      "csvToken": "0.056147909798160367",
+      "native": 0.05614790979816037,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_wheel_angle_rad",
+      "csvToken": "3.959897712543518e-05",
+      "native": 3.959897712543518e-05,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_force_x_N",
+      "csvToken": "1179.0735359919995",
+      "native": 1179.0735359919995,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_normal_z_N",
+      "csvToken": "8162.2026302800814",
+      "native": 8162.202630280081,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_slip_ratio",
+      "csvToken": "0.017149153170327943",
+      "native": 0.017149153170327943,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_slip_velocity_m_s",
+      "csvToken": "0.017149153170327943",
+      "native": 0.017149153170327943,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_slip_W",
+      "csvToken": "20.220112667806976",
+      "native": 20.220112667806976,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_tire_K",
+      "csvToken": "293.150000532989",
+      "native": 293.150000532989,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_drive_Nm",
+      "csvToken": "411.8514090727362",
+      "native": 411.8514090727362,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "extended",
+      "step": 1,
+      "side": "A",
+      "column": "rear_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "time_s",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "position_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "speed_m_s",
+      "csvToken": "8",
+      "native": 8,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "acceleration_m_s2",
+      "csvToken": "0.63009330808069841",
+      "native": 0.6300933080806984,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "aero_x_N",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "normal_z_N",
+      "csvToken": "13925.442999999999",
+      "native": 13925.443,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "gravity_z_N",
+      "csvToken": "-13925.442999999999",
+      "native": -13925.443,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_rad_s",
+      "csvToken": "174",
+      "native": 174,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_Nm",
+      "csvToken": "66",
+      "native": 66,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "body_kinetic_J",
+      "csvToken": "45440",
+      "native": 45440,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "relative_air_m_s",
+      "csvToken": "8",
+      "native": 8,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "density_kg_m3",
+      "csvToken": "1.0996488612000579",
+      "native": 1.099648861200058,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "source_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "aero_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "heading_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "world_x_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "world_y_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "mechanical_residual_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_wheel_rad_s",
+      "csvToken": "24",
+      "native": 24,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_wheel_angle_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_force_x_N",
+      "csvToken": "-1237.3493699436997",
+      "native": -1237.3493699436997,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_normal_z_N",
+      "csvToken": "6544.9582099999989",
+      "native": 6544.958209999999,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_slip_ratio",
+      "csvToken": "-0.070000000000000062",
+      "native": -0.07000000000000006,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_slip_velocity_m_s",
+      "csvToken": "-0.5600000000000005",
+      "native": -0.5600000000000005,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_slip_W",
+      "csvToken": "692.91564716847245",
+      "native": 692.9156471684724,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_tire_K",
+      "csvToken": "321",
+      "native": 321,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_drive_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "front_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_wheel_rad_s",
+      "csvToken": "29",
+      "native": 29,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_wheel_angle_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_force_x_N",
+      "csvToken": "2132.0818674182915",
+      "native": 2132.0818674182915,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_normal_z_N",
+      "csvToken": "7380.4847900000004",
+      "native": 7380.48479,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_slip_ratio",
+      "csvToken": "0.12375000000000003",
+      "native": 0.12375000000000003,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_slip_velocity_m_s",
+      "csvToken": "0.99000000000000021",
+      "native": 0.9900000000000002,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_slip_W",
+      "csvToken": "2110.7610487441088",
+      "native": 2110.761048744109,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_tire_K",
+      "csvToken": "321",
+      "native": 321,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_drive_Nm",
+      "csvToken": "316.80000000000001",
+      "native": 316.8,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "initial_fuel_kg",
+      "csvToken": "0.017000000000000001",
+      "native": 0.017,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "remaining_fuel_kg",
+      "csvToken": "0.017000000000000001",
+      "native": 0.017,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "consumed_fuel_kg",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_W",
+      "csvToken": "11484",
+      "native": 11484,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "rear_port_W",
+      "csvToken": "9187.2000000000007",
+      "native": 9187.2,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "shaft_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "engine_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "accessory_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "transmission_loss_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 0,
+      "side": "A",
+      "column": "fuel_rate_kg_s",
+      "csvToken": "0.00153816",
+      "native": 0.00153816,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "time_s",
+      "csvToken": "0.001",
+      "native": 0.001,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "position_m",
+      "csvToken": "0.0080003162841936343",
+      "native": 0.008000316284193634,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "speed_m_s",
+      "csvToken": "8.0006337742966256",
+      "native": 8.000633774296626,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "acceleration_m_s2",
+      "csvToken": "0.63732962140993132",
+      "native": 0.6373296214099313,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "aero_x_N",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "normal_z_N",
+      "csvToken": "13925.442999999999",
+      "native": 13925.443,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "gravity_z_N",
+      "csvToken": "-13925.442999999999",
+      "native": -13925.443,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_rad_s",
+      "csvToken": "173.37384368848575",
+      "native": 173.37384368848575,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_Nm",
+      "csvToken": "65.986515244525592",
+      "native": 65.98651524452559,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "body_kinetic_J",
+      "csvToken": "45447.199961195263",
+      "native": 45447.19996119526,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "relative_air_m_s",
+      "csvToken": "8.0006337742966256",
+      "native": 8.000633774296626,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "density_kg_m3",
+      "csvToken": "1.0996488612000579",
+      "native": 1.099648861200058,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "source_work_J",
+      "csvToken": "9.1695575396118141",
+      "native": 9.169557539611814,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "aero_work_J",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "heading_rad",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "world_x_m",
+      "csvToken": "0.0080006337742966251",
+      "native": 0.008000633774296625,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "world_y_m",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "mechanical_residual_J",
+      "csvToken": "-2.8219782066685184e-10",
+      "native": -2.8219782066685184e-10,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_wheel_rad_s",
+      "csvToken": "24.116165599457599",
+      "native": 24.1161655994576,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_wheel_angle_rad",
+      "csvToken": "0.024058693984217672",
+      "native": 0.02405869398421767,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_force_x_N",
+      "csvToken": "-1161.6387930010674",
+      "native": -1161.6387930010674,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_normal_z_N",
+      "csvToken": "6544.9582099999989",
+      "native": 6544.958209999999,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_slip_ratio",
+      "csvToken": "-0.065572610028746411",
+      "native": -0.06557261002874641,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_slip_velocity_m_s",
+      "csvToken": "-0.52462243846477019",
+      "native": -0.5246224384647702,
+      "csvSign": -1.0,
+      "nativeSign": -1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_slip_W",
+      "csvToken": "609.42177619949234",
+      "native": 609.4217761994923,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_tire_K",
+      "csvToken": "321.0000236470911",
+      "native": 321.0000236470911,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_drive_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "front_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_wheel_rad_s",
+      "csvToken": "28.895640614747627",
+      "native": 28.895640614747627,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_wheel_angle_rad",
+      "csvToken": "0.02894729375236638",
+      "native": 0.02894729375236638,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_force_x_N",
+      "csvToken": "2066.6468554031699",
+      "native": 2066.64685540317,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_normal_z_N",
+      "csvToken": "7380.4847900000004",
+      "native": 7380.48479,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_slip_ratio",
+      "csvToken": "0.11961737573212128",
+      "native": 0.11961737573212128,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_slip_velocity_m_s",
+      "csvToken": "0.95701481627513907",
+      "native": 0.9570148162751391,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_slip_W",
+      "csvToken": "1977.8116606292585",
+      "native": 1977.8116606292585,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_tire_K",
+      "csvToken": "321.00007430227492",
+      "native": 321.0000743022749,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_drive_Nm",
+      "csvToken": "316.73527317372287",
+      "native": 316.7352731737229,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_brake_Nm",
+      "csvToken": "0",
+      "native": 0,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "initial_fuel_kg",
+      "csvToken": "0.017000000000000001",
+      "native": 0.017,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "remaining_fuel_kg",
+      "csvToken": "0.016998465109633286",
+      "native": 0.016998465109633286,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "consumed_fuel_kg",
+      "csvToken": "1.5348903667137255e-06",
+      "native": 1.5348903667137255e-06,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_W",
+      "csvToken": "11440.335779552262",
+      "native": 11440.335779552262,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "rear_port_W",
+      "csvToken": "9152.2686236418122",
+      "native": 9152.268623641812,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "shaft_work_J",
+      "csvToken": "11.461946924514764",
+      "native": 11.461946924514764,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "engine_work_J",
+      "csvToken": "11.809946924514765",
+      "native": 11.809946924514765,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "accessory_J",
+      "csvToken": "0.34800000000000003",
+      "native": 0.34800000000000003,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "transmission_loss_J",
+      "csvToken": "2.2923893849029509",
+      "native": 2.292389384902951,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    },
+    {
+      "family": "dynamic",
+      "step": 1,
+      "side": "A",
+      "column": "fuel_rate_kg_s",
+      "csvToken": "0.0015316872046640126",
+      "native": 0.0015316872046640126,
+      "csvSign": 1.0,
+      "nativeSign": 1.0
+    }
+  ]
+}

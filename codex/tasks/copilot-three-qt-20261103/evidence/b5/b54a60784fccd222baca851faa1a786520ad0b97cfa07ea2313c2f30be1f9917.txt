@@ -1,0 +1,50 @@
+176: def finalize_receipt(writer: Writer, authority: ReaderAuthority, deadline: tuple[Deadline,Callable[[],float]]) -> Record:
+177:     """S6 full checker over registered authority and the same writer's originals.
+178: 
+179:     The host obtains authority directly from the fixed native registry bridge;
+180:     this internal API is never populated from a supplied verified Boolean.
+181:     """
+182:     budget,clock=deadline
+183:     budget.remaining(clock())
+184:     root=writer.root/'sealed'
+185:     raw=read_bytes(root,'manifest.json')
+186:     value=parse_document(raw,root)
+187:     from tools.cfd import job,linux_job
+188:     binding=linux_job.runtime_binding(value,root)
+189:     if binding is None:raise ContractError('RuntimeBlocked','','Full seal requires the original runtime binding')
+190:     job.validate_runtime_authorization(value,binding,root/'manifest.json',native_authority=authority)
+191:     artifacts={a['id']:a for a in value['inputArtifacts']+value['outputArtifacts']}
+192:     control_art=next(a for a in value['outputArtifacts'] if a['role']=='job_control')
+193:     control=strict_json(read_bytes(root,control_art['path']))
+194:     if control['lifecycleState']!='sealing' or control['sealRef'] is not None or control['completeness']!='full':
+195:         raise ContractError('OwnershipOrRecoveryUnknown','','Full receipt requires exact frozen full precommit control')
+196:     cleanup_art=artifacts.get(control['cleanupRef'])
+197:     if cleanup_art is None:raise ContractError('OwnershipOrRecoveryUnknown','','Full cleanup receipt missing')
+198:     cleanup=strict_json(read_bytes(root,cleanup_art['path']))
+199:     if any(cleanup[k]!=value[k] for k in ('jobId','runId','generation')) or cleanup['nonce']!=binding['nonce']:
+200:         raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup is stale or cross-run')
+201:     originals=checked_cleanup(cleanup,artifacts,root)
+202:     if Path(binding['windowsRoot']) / value['runId'] != writer.root:
+203:         raise ContractError('OwnershipOrRecoveryUnknown','','Windows owner root is not the registered run root')
+204:     inventory=originals[cleanup['inventoryRef']]
+205:     expected={a['path'] for a in artifacts.values()}
+206:     actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+207:     if actual!=expected|{'manifest.json'}:
+208:         raise ContractError('IdentityMismatch','','Sealed package has omitted or extra artifacts')
+209:     for captured in inventory['artifacts']:
+210:         matches=[a for a in artifacts.values() if a['path']==captured['path']]
+211:         if len(matches)!=1 or any(matches[0][k]!=captured[k] for k in ('bytes','sha256')):
+212:             raise ContractError('HashMismatch','','Complete native inventory differs from received package')
+213:     for reference in cleanup['resourceRefs']:
+214:         if originals[reference].get('pending_bytes')!=0:
+215:             raise ContractError('OwnershipOrRecoveryUnknown','','Unresolved resource charge cannot become full')
+216:     receipt={'runId':value['runId'],'generation':value['generation'],'completeness':'full',
+217:              'manifestPath':'manifest.json','manifestBytes':len(raw),'manifestSha256':digest(raw),
+218:              'inputInventoryHash':inventory['inputInventoryHash'],'policySnapshotHash':control['policySnapshotHash'],
+219:              'verified':True,'reason':'Registered authority and complete frozen cleanup/resource/inventory originals checked'}
+220:     budget.remaining(clock())
+221:     relative='service-control/'+value['runId']+'.seal.json'
+222:     if relative not in getattr(writer,'service_handles',{}):
+223:         raise ContractError('RuntimeBlocked','','Full external receipt needs its already-held fixed service-control handle')
+224:     writer.write(relative,encoded(receipt))
+225:     return receipt

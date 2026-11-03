@@ -1,0 +1,21 @@
+{
+  "manifest_schema": "vehicle-experiment-manifest-1",
+  "entry_point": "desktop",
+  "model": "legacy",
+  "csv_schema": "longitudinal-demo-1",
+  "model_version": "assumed-1d-v0.1",
+  "options": [["--model", "legacy"], ["--powertrain", "electric"], ["--mass-kg", "1600"], ["--wheel-radius-m", "0.32000000000000001"], ["--drag-area-m2", "0.65000000000000002"], ["--rolling-coefficient", "0.012"], ["--friction-coefficient", "0.90000000000000002"], ["--air-density-kg-m3", "1.2250000000000001"], ["--initial-speed", "0"], ["--duration", "0.002"], ["--step-s", "0.001"], ["--throttle", "0.65000000000000002"], ["--brake", "0"], ["--wind", "0"], ["--stop-after-steps", "2"]],
+  "events": [{"sim_time_s": 0, "accepted_step": 0, "command": "Reset"}, {"sim_time_s": 0, "accepted_step": 0, "command": "Start"}],
+  "step_s": 0.001,
+  "integrator": "implicit-midpoint",
+  "seed": "none",
+  "solver_threads": 1,
+  "parameter_provenance": "assumed",
+  "csv_file": "legacy-ev-flat-qt.csv",
+  "csv_bytes": 1689,
+  "csv_sha256": "4ec078ce222fd4b3354309191b2cb7eed44a09e47e85d3033c2156eaf108ecd1",
+  "execution_status": "completed",
+  "scientific_validation": "unvalidated",
+  "replayable": true,
+  "replay_note": "frozen SI config and accepted-step prefix; command events are audit only"
+}

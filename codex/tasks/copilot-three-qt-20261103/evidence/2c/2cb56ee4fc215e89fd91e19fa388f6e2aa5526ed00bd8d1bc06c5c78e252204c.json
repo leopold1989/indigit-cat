@@ -1,0 +1,41 @@
+{
+  "status": "PASS_PURE_PREFLIGHT_ONLY",
+  "recordedUtc": "2026-11-03T07:34:50.601956+00:00",
+  "packetSha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+  "driveMappings": {
+    "R:": "\\??\\D:\\\u6570\u5b57\u6c7d\u8f66\\tools",
+    "V:": "\\??\\D:\\\u6570\u5b57\u6c7d\u8f66"
+  },
+  "buildRootAbsent": true,
+  "packetSchemaValid": true,
+  "nativeSourcesVerified": 171,
+  "toolHelperDataBindingsVerified": 22,
+  "pythonAstParsed": [
+    "execute_packet.py",
+    "preflight.py",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_worker_test.py"
+  ],
+  "tempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+  "resolvedTempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+  "resolvedTempParent": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp",
+  "tempRootAbsent": true,
+  "tempParentAlreadyExists": false,
+  "tempEnvironmentBound": true,
+  "tempAPIChecks": {
+    "Path.resolve": true,
+    "Path.mkdir": true,
+    "Path.is_relative_to": true,
+    "Path.is_junction": true,
+    "shutil.copytree": true,
+    "shutil.rmtree": true
+  },
+  "tempDirectoryCreated": false,
+  "selectedWorkerTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+  "plannedNativeWorkers": 3,
+  "selectedWorkerTestImportedOrRun": false,
+  "sourceDiff": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\source.patch",
+  "nativeExecuted": false,
+  "nativePSParity": "PENDING",
+  "http": "NOT_RUN",
+  "scientificStatus": "unvalidated"
+}

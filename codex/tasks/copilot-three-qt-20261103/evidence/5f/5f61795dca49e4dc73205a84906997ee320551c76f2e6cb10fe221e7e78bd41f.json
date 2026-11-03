@@ -1,0 +1,187 @@
+{
+  "passed": 34,
+  "total": 34,
+  "blocked": [
+    {
+      "scenario": "symlink",
+      "status": "BLOCKED",
+      "winerror": 1314,
+      "reason": "Host rejected creation of private symlink fixture",
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\symlink.json"
+    }
+  ],
+  "fixtureRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee",
+  "sourceReview": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\source-review.json",
+  "scenarios": [
+    {
+      "scenario": "normal",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\normal.json"
+    },
+    {
+      "scenario": "hash_corrupt",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\hash_corrupt.json"
+    },
+    {
+      "scenario": "size_corrupt",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\size_corrupt.json"
+    },
+    {
+      "scenario": "missing",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\missing.json"
+    },
+    {
+      "scenario": "escape",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\escape.json"
+    },
+    {
+      "scenario": "escape_backslash",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\escape_backslash.json"
+    },
+    {
+      "scenario": "absolute_posix",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\absolute_posix.json"
+    },
+    {
+      "scenario": "absolute_windows",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\absolute_windows.json"
+    },
+    {
+      "scenario": "drive_relative",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\drive_relative.json"
+    },
+    {
+      "scenario": "unc",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\unc.json"
+    },
+    {
+      "scenario": "ads",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\ads.json"
+    },
+    {
+      "scenario": "trailing_dot",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\trailing_dot.json"
+    },
+    {
+      "scenario": "lf",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\lf.json"
+    },
+    {
+      "scenario": "raw_crlf",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\raw_crlf.json"
+    },
+    {
+      "scenario": "resolve_source",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\resolve_source.json"
+    },
+    {
+      "scenario": "resolve_alias",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\resolve_alias.json"
+    },
+    {
+      "scenario": "resolve_missing",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\resolve_missing.json"
+    },
+    {
+      "scenario": "resolve_corrupt",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\resolve_corrupt.json"
+    },
+    {
+      "scenario": "resolve_ambiguous",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\resolve_ambiguous.json"
+    },
+    {
+      "scenario": "duplicate",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\duplicate.json"
+    },
+    {
+      "scenario": "parent_junction",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\parent_junction.json"
+    },
+    {
+      "scenario": "root_junction",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\root_junction.json"
+    },
+    {
+      "scenario": "schema",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\schema.json"
+    },
+    {
+      "scenario": "files_type",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\files_type.json"
+    },
+    {
+      "scenario": "entry_type",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\entry_type.json"
+    },
+    {
+      "scenario": "bytes_boolean",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\bytes_boolean.json"
+    },
+    {
+      "scenario": "sha_invalid",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\sha_invalid.json"
+    },
+    {
+      "scenario": "hash_mode",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\hash_mode.json"
+    },
+    {
+      "scenario": "aliases_type",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\aliases_type.json"
+    },
+    {
+      "scenario": "invalid_json",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\invalid_json.json"
+    },
+    {
+      "scenario": "missing_manifest",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\missing_manifest.json"
+    },
+    {
+      "scenario": "bad_argument",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\bad_argument.json"
+    },
+    {
+      "scenario": "defaults",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\defaults.json"
+    },
+    {
+      "scenario": "unknown_fields",
+      "passed": true,
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\unknown_fields.json"
+    }
+  ]
+}

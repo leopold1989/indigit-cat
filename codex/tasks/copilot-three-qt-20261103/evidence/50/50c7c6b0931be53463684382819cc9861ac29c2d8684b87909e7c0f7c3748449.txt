@@ -1,0 +1,113 @@
+ M CMakeLists.txt
+ M docs/design/cfd-persistent-storage-proposal.md
+ M docs/design/cfd-runtime-binding-proposal.md
+ M docs/requirements/REQ-060.md
+ M include/vehicle/csv_writer.hpp
+ M include/vehicle/dynamic_recording.hpp
+ M include/vehicle/extended_csv.hpp
+ M include/vehicle/manifest.hpp
+ M include/vehicle/workbench_session.hpp
+ M src/cfd_job_client.cpp
+ M src/cfd_job_client.hpp
+ M src/dynamic_recording.cpp
+ M src/manifest.cpp
+ M src/workbench_session.cpp
+ M src/workbench_worker.cpp
+ M tests/cfd_job_client_tests.cpp
+ M tests/test_three_qa.py
+ M tests/workbench_service/native_client_qa_fixture.py
+ M tests/workbench_service/test_http_api.py
+ M tests/workbench_service/test_records.py
+ M tests/workbench_session_tests.cpp
+ M tests/workbench_worker_test.py
+ M tools/cfd/job.py
+ M tools/cfd/linux_job.py
+ M tools/cfd/task20_configuration.py
+ M tools/cfd/task20_execution.py
+ M tools/cfd/task20_io.py
+ M tools/cfd/task20_lease.py
+ M tools/cfd/task20_manager.py
+ M tools/cfd/task20_protocol.py
+ M tools/cfd/task20_transactions.py
+ M tools/cfd/task20_writer.py
+ M tools/cfd/tests/test_linux_output_binding.py
+ M tools/cfd/tests/test_task20_corrections.py
+ M tools/cfd/tests/test_task20_maintenance.py
+ M tools/cfd/tests/test_task20_transactions.py
+ M tools/three_qa.py
+ M tools/three_qa_cfd.py
+ M tools/three_qa_native_ui.py
+ M tools/workbench_service/application.py
+ M tools/workbench_service/http_api.py
+ M tools/workbench_service/records.py
+ M workbench/contracts/qt-parity-v1.json
+ M workbench/contracts/workbench-api-v1.schema.json
+ M workbench/src/main.ts
+ M workbench/src/native-client.ts
+ M workbench/src/renderer.ts
+ M workbench/src/ui/native-scene-panel.ts
+ M workbench/src/ui/physics-panel.ts
+ M workbench/src/ui/run-controls.ts
+ M workbench/src/ui/telemetry.ts
+ M workbench/style.css
+ M workbench/tests/native-lifecycle.test.ts
+ M workbench/tests/native-ui-integration.browser.test.mjs
+ M workbench/tests/telemetry.test.ts
+?? docs/design/DES-057-task15-explanation.md
+?? setRange
+?? src/workbench_recording.hpp
+?? tests/native_recording_format_tests.cpp
+?? tests/workbench_service/recording_v2/__init__.py
+?? tests/workbench_service/recording_v2/fixtures.py
+?? tests/workbench_service/recording_v2/test_bridge.py
+?? tests/workbench_service/recording_v2/test_continuation.py
+?? tests/workbench_service/recording_v2/test_export.py
+?? tests/workbench_service/recording_v2/test_mapped_admission.py
+?? tests/workbench_service/recording_v2/test_wire.py
+?? tests/workbench_service/test_native_export_http.py
+?? tools/cfd/task20_caller.py
+?? tools/cfd/task20_cancel.py
+?? tools/cfd/task20_channel.py
+?? tools/cfd/task20_context.py
+?? tools/cfd/task20_continue.py
+?? tools/cfd/task20_dispatch.py
+?? tools/cfd/task20_ledger.py
+?? tools/cfd/task20_native_seal.py
+?? tools/cfd/task20_native_view.py
+?? tools/cfd/task20_observer.py
+?? tools/cfd/task20_observer_job.py
+?? tools/cfd/task20_sealing.py
+?? tools/cfd/tests/test_task20_authority_seal.py
+?? tools/cfd/tests/test_task20_cancel.py
+?? tools/cfd/tests/test_task20_completion.py
+?? tools/cfd/tests/test_task20_continue.py
+?? tools/cfd/tests/test_task20_final_accounting.py
+?? tools/cfd/tests/test_task20_observer.py
+?? tools/workbench_service/recording_v2/__init__.py
+?? tools/workbench_service/recording_v2/bridge.py
+?? tools/workbench_service/recording_v2/column_contract.py
+?? tools/workbench_service/recording_v2/data/columns-by-format.json
+?? tools/workbench_service/recording_v2/data/dynamic-column-types.json
+?? tools/workbench_service/recording_v2/data/format-identities.json
+?? tools/workbench_service/recording_v2/data/identity-details.json
+?? tools/workbench_service/recording_v2/data/native-shapes.json
+?? tools/workbench_service/recording_v2/data/supplement.schema.json
+?? tools/workbench_service/recording_v2/export.py
+?? tools/workbench_service/recording_v2/ledger.py
+?? tools/workbench_service/recording_v2/manifest.py
+?? tools/workbench_service/recording_v2/supplement.py
+?? tools/workbench_service/recording_v2/wire.py
+?? workbench/src/ui/native-export.ts
+?? workbench/src/ui/presentation-history.ts
+?? workbench/tests/native-export.test.ts
+?? workbench/tests/native-observer-capture.browser.test.mjs
+?? workbench/tests/native-observer-capture.mjs
+?? workbench/tests/native-observer-capture.test.mjs
+?? workbench/tests/physics-panel.test.ts
+?? workbench/tests/presentation-history.test.ts
+?? workbench/tests/presentation-scope.test.ts
+?? workbench/tests/speed-plot-history.test.ts
+?? x.trim()
+?? {console.error(e.message)
+STDERR:
+[rtk] /!\ No hook installed — run `rtk init -g` for automatic token savings

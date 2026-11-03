@@ -1,0 +1,88 @@
+# /// script
+# requires-python = "==3.12.6"
+# dependencies = []
+# ///
+# Run from explicit ROOT: rtk <fixed Python3.12.6> -X utf8 -B -s <this file>
+"""Pure source/packet inspection; never launch a process, service, or native binary."""
+from __future__ import annotations
+
+import ast
+import ctypes
+from datetime import datetime, timezone
+import difflib
+import hashlib
+import json
+from pathlib import Path
+import sys
+from typing import Final
+
+ROOT: Final = Path('C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench')
+BASE: Final = Path(__file__).resolve().parent
+OWNED: Final = ('adapters/dynamic/strict_json.cpp', 'adapters/dynamic/dynamic_config.cpp',
+                'tests/dynamic_production_tests.cpp')
+
+
+def main() -> None:
+    """Freeze evidence of static checks without claiming native execution."""
+    if Path.cwd().resolve() != ROOT or sys.version_info[:3] != (3, 12, 6) or not sys.dont_write_bytecode:
+        raise SystemExit('Explicit ROOT cwd and fixed Python3.12.6 -B -s required')
+    def audit(event: str, _args: tuple) -> None:
+        if event in ('subprocess.Popen', 'os.system', 'socket.bind', 'socket.connect'):
+            raise RuntimeError('Source-only preflight forbids process/network execution')
+    sys.addaudithook(audit)
+    packet_path = BASE / 'native-build-unit.packet.json'
+    packet = json.loads(packet_path.read_bytes())
+    if Path(packet['buildRoot']).exists():
+        raise SystemExit('Fresh native build already exists; do not reuse or remove it')
+    if datetime.now(timezone.utc) >= datetime.fromisoformat(packet['deadlineUtc'].replace('Z', '+00:00')):
+        raise SystemExit('Retained deadline expired')
+    for binding in packet['bindings']:
+        target = Path(binding['path'])
+        if hashlib.sha256(target.read_bytes()).hexdigest() != binding['sha256']:
+            raise SystemExit('Tool/helper/data binding mismatch: ' + str(target))
+        if target.resolve(strict=True) != Path(binding['canonicalPath']):
+            raise SystemExit('Canonical path mismatch: ' + str(target))
+    for binding in packet['nativeSourceBindings']:
+        if hashlib.sha256((ROOT / binding['path']).read_bytes()).hexdigest() != binding['sha256']:
+            raise SystemExit('Source binding mismatch: ' + binding['path'])
+    mappings = {}
+    for drive in ('R:', 'V:'):
+        buffer = ctypes.create_unicode_buffer(32768)
+        if not ctypes.windll.kernel32.QueryDosDeviceW(drive, buffer, len(buffer)):
+            raise SystemExit('Cannot inspect existing mapping: ' + drive)
+        mappings[drive] = buffer.value
+    if mappings != packet['driveMappings']:
+        raise SystemExit('Parent-owned R/V mappings differ; no remap authorized')
+    sys.path.insert(0, str(ROOT))
+    from tools.workbench_service.__main__ import configure_runtime
+    configure_runtime(Path(packet['runtimeSite']))
+    from jsonschema import Draft202012Validator
+    schema = json.loads((BASE / 'native-build-unit.packet.schema.json').read_bytes())
+    Draft202012Validator.check_schema(schema)
+    Draft202012Validator(schema).validate(packet)
+    syntax = []
+    for name in ('execute_packet.py', 'semantic_probe.py', 'preflight.py'):
+        ast.parse((BASE / name).read_text(encoding='utf-8'), filename=name)
+        syntax.append(name)
+    patch = ''
+    for name in OWNED:
+        before = (BASE / 'before' / name.replace('/', '__')).read_bytes().decode('utf-8')
+        after = (ROOT / name).read_bytes().decode('utf-8')
+        patch += ''.join(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                            fromfile='a/' + name, tofile='b/' + name))
+    with (BASE / 'source.patch').open('x', encoding='utf-8', newline='') as output:
+        output.write(patch)
+    result = {'status': 'PASS_PURE_PREFLIGHT_ONLY', 'recordedUtc': datetime.now(timezone.utc).isoformat(),
+              'packetSha256': hashlib.sha256(packet_path.read_bytes()).hexdigest(),
+              'driveMappings': mappings, 'buildRootAbsent': True, 'packetSchemaValid': True,
+              'nativeSourcesVerified': len(packet['nativeSourceBindings']),
+              'toolHelperDataBindingsVerified': len(packet['bindings']), 'pythonAstParsed': syntax,
+              'sourceDiff': str(BASE / 'source.patch'), 'nativeExecuted': False,
+              'nativePSParity': 'PENDING', 'http': 'NOT_RUN', 'scientificStatus': 'unvalidated'}
+    with (BASE / 'preflight-result.json').open('x', encoding='utf-8') as output:
+        output.write(json.dumps(result, indent=2) + '\n')
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == '__main__':
+    main()

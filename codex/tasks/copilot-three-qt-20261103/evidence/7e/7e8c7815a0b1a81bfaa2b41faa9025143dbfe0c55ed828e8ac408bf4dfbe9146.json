@@ -1,0 +1,177 @@
+{
+  "phase": "build",
+  "invocation": [
+    "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+    "R:/.venv/Scripts/cmake.exe",
+    "--build",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-renderer\\.omo\\build\\task-8-closure-20261103T030435Z-02",
+    "--target",
+    "vehicle_studio_assembly_tests",
+    "--parallel",
+    "2"
+  ],
+  "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-renderer",
+  "grant": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\ulw-execute\\three-qt-complete-physics-platform-20261031\\checkpoints\\core-20261102T065702Z\\native-resource-lease.json",
+  "grantSha256": "d43ecdf373838c68682aea4187a8e2f03a92a1a6b39808b7de45c01120308a6e",
+  "requestSha256": "608bf6fad560d8d656e11959bd87aa61733908d838f8af5e983c5e34f454a8d2",
+  "sourceManifest": [
+    {
+      "path": "CMakeLists.txt",
+      "beforeSha256": "b41fdc1ee8793663d49516f96b3e2308ea038090caddf9692493cfd2bb90304a",
+      "sha256": "b41fdc1ee8793663d49516f96b3e2308ea038090caddf9692493cfd2bb90304a",
+      "bytes": 62877
+    },
+    {
+      "path": "docs/design/DES-056-task8-domain-addendum.md",
+      "beforeSha256": "d8e5fbdd0be4eedfe8e671742717c3fdeaf03b1216a21a79d6059d3c09cb23f5",
+      "sha256": "e6b8ca54f1831b1a1b6118a04293488488a7dd8f2bafedb62d79228f4aa0c353",
+      "bytes": 37197
+    },
+    {
+      "path": "include/vehicle/display_parts.hpp",
+      "beforeSha256": "5a1b23e696bec939ae1b3ceafb3d1e9a0ef9315f950104595b2069c10f368a0d",
+      "sha256": "5a1b23e696bec939ae1b3ceafb3d1e9a0ef9315f950104595b2069c10f368a0d",
+      "bytes": 19386
+    },
+    {
+      "path": "include/vehicle/neutral_body.hpp",
+      "beforeSha256": "0158c938863c2cb491f7cdc5dcd8353880e25f7fe84e1fa3b007662e60d1e6ad",
+      "sha256": "0158c938863c2cb491f7cdc5dcd8353880e25f7fe84e1fa3b007662e60d1e6ad",
+      "bytes": 2587
+    },
+    {
+      "path": "include/vehicle/studio_assembly.hpp",
+      "beforeSha256": "322e95326814a707ef59992e353e0c5f0e829690063850bf8735f7e1d0d4069b",
+      "sha256": "322e95326814a707ef59992e353e0c5f0e829690063850bf8735f7e1d0d4069b",
+      "bytes": 6816
+    },
+    {
+      "path": "include/vehicle/studio_display.hpp",
+      "beforeSha256": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83",
+      "sha256": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83",
+      "bytes": 5427
+    },
+    {
+      "path": "include/vehicle/studio_geometry.hpp",
+      "beforeSha256": "c69e2fecdba148cf44911d95fc0f0b37de2a7f41c28377cdf3b1839021e03e2d",
+      "sha256": "c69e2fecdba148cf44911d95fc0f0b37de2a7f41c28377cdf3b1839021e03e2d",
+      "bytes": 7148
+    },
+    {
+      "path": "include/vehicle/studio_model.hpp",
+      "beforeSha256": "30d9aa0e4b45e238898191062bc34b2996c3111e0aa52a76a3f775f3a41e913b",
+      "sha256": "30d9aa0e4b45e238898191062bc34b2996c3111e0aa52a76a3f775f3a41e913b",
+      "bytes": 4436
+    },
+    {
+      "path": "src/model_studio.cpp",
+      "beforeSha256": "f17ea28d6a39b8d837e55f33e2f85e563dbea8a687897d2c6d188d4b3bab5515",
+      "sha256": "f17ea28d6a39b8d837e55f33e2f85e563dbea8a687897d2c6d188d4b3bab5515",
+      "bytes": 63089
+    },
+    {
+      "path": "src/model_studio.hpp",
+      "beforeSha256": "f34c9fc35ac43f749a41feacb4eda630bb67f3b13885a39649afa6f488310a16",
+      "sha256": "f34c9fc35ac43f749a41feacb4eda630bb67f3b13885a39649afa6f488310a16",
+      "bytes": 642
+    },
+    {
+      "path": "src/studio_assembly.cpp",
+      "beforeSha256": "cbfc861de5d079b662a8d4040a2041f581106cc7760b73142547d18524e23cd6",
+      "sha256": "26f37512651c0ea20a55d4a52786d2ac98c7f275ae1c8723aed1952ac600e678",
+      "bytes": 32391
+    },
+    {
+      "path": "src/studio_display.cpp",
+      "beforeSha256": "25c4f8dca590b09fc6d41026cf10f1e78af4fea1a7d654e6fdf71a302a074f97",
+      "sha256": "e6cfef4885df42278200f805942a1e93e72843a6484f59313cc53db6c5355d3e",
+      "bytes": 143805
+    },
+    {
+      "path": "src/studio_display_export.cpp",
+      "beforeSha256": "e604d58b762a12dca1e677162ab1b5ec7484b86e60d17e70859d6b5842b76b2e",
+      "sha256": "e604d58b762a12dca1e677162ab1b5ec7484b86e60d17e70859d6b5842b76b2e",
+      "bytes": 5646
+    },
+    {
+      "path": "src/studio_geometry.cpp",
+      "beforeSha256": "070d808ae92d32d0bb4536a6f82bd9eceb004bfdecdf618413cb1236b3a356f9",
+      "sha256": "070d808ae92d32d0bb4536a6f82bd9eceb004bfdecdf618413cb1236b3a356f9",
+      "bytes": 78866
+    },
+    {
+      "path": "src/vehicle_scene.cpp",
+      "beforeSha256": "6ced09624a07eda7b82998a7b2539e964b154842a51fcfa6492db51145cce3cd",
+      "sha256": "6ced09624a07eda7b82998a7b2539e964b154842a51fcfa6492db51145cce3cd",
+      "bytes": 360893
+    },
+    {
+      "path": "src/vehicle_scene.hpp",
+      "beforeSha256": "95c85de708891575bc78b8190dd63448a3123acad8170c0dfe49ec6d7a35ac90",
+      "sha256": "95c85de708891575bc78b8190dd63448a3123acad8170c0dfe49ec6d7a35ac90",
+      "bytes": 13987
+    },
+    {
+      "path": "tests/studio_assembly_qa_test.py",
+      "beforeSha256": "e8a04dcf588214a36d3e72f216b51f08835b54910ae8e901200b91715147d22b",
+      "sha256": "e8a04dcf588214a36d3e72f216b51f08835b54910ae8e901200b91715147d22b",
+      "bytes": 14664
+    },
+    {
+      "path": "tests/studio_assembly_tests.cpp",
+      "beforeSha256": "6914a35f87a6ecd2fb9f1febc63c7e3af2ea77ba274f210e50c3a59c23ebd9d7",
+      "sha256": "4bcd2b864badd86e582cdb412652d8c84eb18f3ed56eda4a9ce80e647057d4a6",
+      "bytes": 96807
+    },
+    {
+      "path": "tests/studio_display_tests.cpp",
+      "beforeSha256": "a227ba7b44dfa0dc54359816161c6e4bf02050eca7bf82aee6adafe92356384c",
+      "sha256": "a227ba7b44dfa0dc54359816161c6e4bf02050eca7bf82aee6adafe92356384c",
+      "bytes": 17729
+    }
+  ],
+  "sourceFingerprint": "f1f7a2b990a98db79d78e9f2ae28a1558605e7671c971324301bda73ac670de8",
+  "candidateDigestIncludingTests": "8e7201da852af2ecff29d816beb2fc0a819330d8c243d4a0f9b807097394d086",
+  "publicMetadata": {
+    "path": "C:\\Users\\94720\\.codex\\sessions\\2026\\11\\03\\rollout-2026-11-03T11-04-35-01a19f5d-9e5c-76d1-8721-e97595b43d11.jsonl",
+    "line": 8,
+    "timestamp": "2026-11-03T03:04:35.739Z",
+    "model": "gpt-6-astra",
+    "effort": "high"
+  },
+  "aliases": {
+    "R:": "\\??\\D:\\\u6570\u5b57\u6c7d\u8f66\\tools",
+    "V:": "\\??\\D:\\\u6570\u5b57\u6c7d\u8f66"
+  },
+  "rtkSha256": "0b9b2499054379b9abdd8a1ad369ef0fb9764e1ac97c19e96885abd1ba4382e1",
+  "supervisorSha256": "e4a854315054659cf7f515ff228e276872c9739bca0ec9a46358127f74e7f338",
+  "timeoutSeconds": 180,
+  "timedOut": false,
+  "observedUtc": "2026-11-03T03:59:23.527061+00:00",
+  "pid": 24468,
+  "creationFileTime": "134381519636070675",
+  "exitCode": 0,
+  "remainingAtRootExit": 1,
+  "activeOwnedAfterCleanup": 0,
+  "rootHandleExited": true,
+  "elapsedSeconds": 20.17199999999866,
+  "sourceUnchanged": true,
+  "passed": true,
+  "stdout.log": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-build-02\\stdout.log",
+    "sha256": "75f34e00d5279a6d46c2483ea2825d2fa8561b05c4e8602c4c8a0e446b983349"
+  },
+  "stderr.log": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-build-02\\stderr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "compile_commands.json": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-build-02\\compile_commands.json",
+    "sha256": "e7856be7faebbfadaabec6dc929d4761561c471139a0919b4ccb3b4ea5055a1f"
+  },
+  "CMakeCache.txt": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-build-02\\CMakeCache.txt",
+    "sha256": "49a50cf1d5554f250dabf25ac5987e5e0cabdad71053c06518e0fa221b0c9eec"
+  },
+  "binarySha256": "aa49833e561ad1acf6ce7e61fe6b0da1631f0e74ffa6d695f19019dfe5e9c717"
+}

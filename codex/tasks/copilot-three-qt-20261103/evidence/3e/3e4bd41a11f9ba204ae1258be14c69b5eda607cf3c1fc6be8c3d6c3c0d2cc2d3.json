@@ -1,0 +1,40 @@
+{
+  "scenario": "root_junction",
+  "invocation": [
+    "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\codex\\tasks\\copilot-three-qt-20261103\\verify_handoff.py",
+    "--root",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee\\root_junction-junction",
+    "--manifest",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee\\root_junction\\bundle-manifest.json"
+  ],
+  "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier",
+  "exitCode": 1,
+  "stdout": "{\"counts\":{\"files\":0,\"checked\":0,\"passed\":0,\"errors\":1},\"errors\":[{\"code\":\"link_forbidden\",\"index\":null}]}\n",
+  "stderr": "",
+  "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\root_junction.json",
+  "binaryObservable": {
+    "expectedExitCode": 1,
+    "expectedErrorCodes": [
+      "link_forbidden"
+    ],
+    "readOnly": true,
+    "allAssertionsPassed": true
+  },
+  "result": {
+    "counts": {
+      "files": 0,
+      "checked": 0,
+      "passed": 0,
+      "errors": 1
+    },
+    "errors": [
+      {
+        "code": "link_forbidden",
+        "index": null
+      }
+    ]
+  }
+}

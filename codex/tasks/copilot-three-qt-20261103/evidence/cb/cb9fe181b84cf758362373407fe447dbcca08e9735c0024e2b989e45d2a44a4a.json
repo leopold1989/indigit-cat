@@ -1,0 +1,66 @@
+[
+  {
+    "scenario": "browser-syntax",
+    "invocation": [
+      "C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe\\rtk.exe",
+      "C:\\Program Files\\nodejs\\node.exe",
+      "--check",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\workbench\\tests\\native-ui-integration.browser.test.mjs"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exitCode": 0,
+    "stdout": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\browser-syntax.stdout",
+    "stderr": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\browser-syntax.stderr"
+  },
+  {
+    "scenario": "browser-pure",
+    "invocation": [
+      "C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe\\rtk.exe",
+      "C:\\Program Files\\nodejs\\node.exe",
+      "--import",
+      "file:///C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/browser-driver.mjs",
+      "--test",
+      "--test-reporter=tap",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\adapter-contracts.test.mjs"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exitCode": 0,
+    "stdout": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\browser-pure.stdout",
+    "stderr": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\browser-pure.stderr"
+  },
+  {
+    "scenario": "python-contracts",
+    "invocation": [
+      "C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe\\rtk.exe",
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\qa_contracts_pure.py",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exitCode": 0,
+    "stdout": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\python-contracts.stdout",
+    "stderr": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\python-contracts.stderr"
+  },
+  {
+    "scenario": "native-scope-pure",
+    "invocation": [
+      "C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe\\rtk.exe",
+      "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-X",
+      "utf8",
+      "-B",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\native_scope_pure.py",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01",
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization"
+    ],
+    "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+    "exitCode": 0,
+    "stdout": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\native-scope-pure.stdout",
+    "stderr": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\pure-v2\\attempt-02\\native-scope-pure.stderr"
+  }
+]

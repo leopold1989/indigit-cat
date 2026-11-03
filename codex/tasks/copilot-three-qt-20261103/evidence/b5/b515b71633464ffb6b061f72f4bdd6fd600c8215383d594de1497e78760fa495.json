@@ -1,0 +1,82 @@
+{
+  "scenario": "Read back generated boundary delivery only; no product/runtime verification",
+  "invocation": "mcp__node_repl.js: fs.readFile of the listed files under the assigned git evidence directory; JSON.parse COMMIT_BOUNDARY.json; nonempty byte check + SHA256",
+  "binaryObservable": true,
+  "artifactManifest": [
+    {
+      "path": "COMMIT_BOUNDARY.json",
+      "bytes": 41682,
+      "sha256": "06c6072d3e0636fea409051789a5ea4ee66bab71c56b3c00604c82325e81585e"
+    },
+    {
+      "path": "NOTES.md",
+      "bytes": 3794,
+      "sha256": "c07eab155f81e9979e60d964e334595adbb85efe74d334938961820a2649c82b"
+    },
+    {
+      "path": "INSPECTION_FAILURES.json",
+      "bytes": 1361,
+      "sha256": "9f94e708aa87096c02736f4187f2ebcfdba28e2a69a097e3fbc447de3b55150e"
+    },
+    {
+      "path": "PUBLIC_TURN_CONTEXT.json",
+      "bytes": 498,
+      "sha256": "9bad0952aa12f6a625e73b6f17cfb5d571b435c8d612955e5728a8b9d5eb438b"
+    },
+    {
+      "path": "source-baselines.json",
+      "bytes": 21059,
+      "sha256": "903a811fad33ba8b763b5a4b2a20b3d6dcff36c3a102629749d9869de1ca580b"
+    },
+    {
+      "path": "hunk-index.json",
+      "bytes": 103374,
+      "sha256": "e4f3fc528e0c84fa13eee8734db279084daa274bba94dcb727b3055b02c69e99"
+    },
+    {
+      "path": "schema-semantic-boundary.json",
+      "bytes": 1909,
+      "sha256": "53a941a0f1527b90d6f9f4700d9b8082b13ae5527d0787b78111b4a440e07297"
+    },
+    {
+      "path": "native.raw.patch",
+      "bytes": 75516,
+      "sha256": "46e8e08fea99d8a66bf90d15c7cafc5f9dca6938ba0ce9847ae901db26965aca"
+    },
+    {
+      "path": "python-api.raw.patch",
+      "bytes": 53400,
+      "sha256": "8c68d2ddc749de2631af2c9dfb17a51539254fc86c56f7053f7f6a8a90519c7c"
+    },
+    {
+      "path": "git-status-initial.txt",
+      "bytes": 4694,
+      "sha256": "50c7c6b0931be53463684382819cc9861ac29c2d8684b87909e7c0f7c3748449"
+    },
+    {
+      "path": "git-identity-history.txt",
+      "bytes": 1566,
+      "sha256": "16a859bfdd594d85b4891d8bdc5edd50202b7c21b6395b714c62f46761ed578d"
+    },
+    {
+      "path": "git-staged.txt",
+      "bytes": 90,
+      "sha256": "531462f40ea13bb24be5deb2fdd4fd1a8f91c11bbee04662d7fb09acbbee7886"
+    },
+    {
+      "path": "inspection-invocations.json",
+      "bytes": 3061,
+      "sha256": "6b99f13e9bf78e0fe5beb83bd501f624a9275df073f0ec7e427091cb5942b89f"
+    },
+    {
+      "path": "raw-diff-invocations.json",
+      "bytes": 1983,
+      "sha256": "33e1ac5a11635b758b2956e140c1215707547f259a3ecd3948da25a9aecec33c"
+    },
+    {
+      "path": "git-identity-observation.json",
+      "bytes": 434,
+      "sha256": "0fa9a6bf2be973f4ae8a0ef26cdc66dc3e4368f6b679934ec08a2ed28be783a1"
+    }
+  ]
+}

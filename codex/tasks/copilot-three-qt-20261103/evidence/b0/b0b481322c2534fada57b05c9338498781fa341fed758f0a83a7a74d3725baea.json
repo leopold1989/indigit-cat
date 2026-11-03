@@ -1,0 +1,40 @@
+{
+  "status": "PREPARATION_SELF_REVIEW_NOT_INDEPENDENT_REVIEW",
+  "counts": [
+    {
+      "file": "scope_preflight.py",
+      "pureLOC": 88,
+      "sha256": "30763629171a4436df989063edb0017f821f66249d65c637820dfd860e96a36b"
+    },
+    {
+      "file": "execute_http_packet.py",
+      "pureLOC": 115,
+      "sha256": "895fcd080c970a01cdd5acfc15c42345af3bee24d5d4bfd6cfdca81078392ec1"
+    },
+    {
+      "file": "run_selected.py",
+      "pureLOC": 101,
+      "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+    },
+    {
+      "file": "verify_pure.py",
+      "pureLOC": 129,
+      "sha256": "126bc1cb09caf8ee455d257cfded0a30c87f58023d1046210abdb818910ab11a"
+    }
+  ],
+  "singleResponsibility": [
+    "scope_preflight: one exact checkpoint packet boundary",
+    "execute_http_packet: existing OwnedJob lifecycle",
+    "run_selected: one exact existing HTTP scenario with evidence observations",
+    "verify_pure: pure guard adversarial scenarios"
+  ],
+  "boundaryParsing": "Exact packet/grant/lease boundary now requires a bound real WorkerTest P/S zero-policy envelope, legacy/extended/dynamic families and proposed3 actual native applications; independent parent checks actual original receipts. Synthetic guard fixtures do not qualify a worker.",
+  "variants": "Explicit pure mutation cases reject unexpected names; runtime job state used only as observation predicate.",
+  "escapeHatches": "No Any/cast/type-ignore/broad except introduced.",
+  "defensiveBranches": "Actual wrong grant/scope/argv/budget/unknown producer cases exercised; optional module observation records OS errors as UNKNOWN.",
+  "singleCallerHelper": "observe_wait is a required three-argument replacement callable for observation-only patch.object; it returns the original job without changing HTTP behavior.",
+  "newRuntimeBehavior": "NOTEXECUTED. Only evidence prelaunch binding changed; one-case runner, unchanged Python test/consumer and proven OwnedJob block preserved.",
+  "tests": "44 pure checks (43 negatives), four AST parses, no-excuse checker; no runtime tests or project source edits.",
+  "parameters": "All new functions at most three parameters; preserved OwnedJob block unchanged.",
+  "updatedUtc": "2026-11-03T07:22:30.580Z"
+}

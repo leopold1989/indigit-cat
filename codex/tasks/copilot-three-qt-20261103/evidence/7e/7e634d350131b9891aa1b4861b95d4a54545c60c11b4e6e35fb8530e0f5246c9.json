@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "all_artifacts_nonempty": true,
+    "source_matches_validated_sha256": true,
+    "scenarios_passed": true,
+    "source_checks_passed": true
+  },
+  "artifactCount": 38,
+  "passed": 34,
+  "total": 34,
+  "blocked": [
+    {
+      "scenario": "symlink",
+      "status": "BLOCKED",
+      "winerror": 1314,
+      "reason": "Host rejected creation of private symlink fixture",
+      "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\symlink.json"
+    }
+  ],
+  "pureLOC": 182
+}

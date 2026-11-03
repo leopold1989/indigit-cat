@@ -1,0 +1,45 @@
+{
+  "status": "ONLY_ALLOWED_LITERAL_CHANGES",
+  "files": [
+    {
+      "file": "scope_preflight.py",
+      "changedLines": [
+        {
+          "line": 21,
+          "before": "LABEL: Final = '15-native-signed-zero-http-001'",
+          "after": "LABEL: Final = '15-native-signed-zero-http-repair-001'"
+        },
+        {
+          "line": 22,
+          "before": "CHECKPOINT: Final = 'native-signed-zero-repair-20261103T063030Z'",
+          "after": "CHECKPOINT: Final = 'native-signed-zero-http-harness-repair-20261103T083408Z'"
+        },
+        {
+          "line": 25,
+          "before": "OUTPUT: Final = BUILD / 'proof/http-one'",
+          "after": "OUTPUT: Final = BUILD / 'proof/http-repair-one'"
+        },
+        {
+          "line": 30,
+          "before": "DEADLINE: Final = datetime.fromisoformat('2026-11-03T08:25:09.144+00:00')",
+          "after": "DEADLINE: Final = datetime.fromisoformat('2026-11-03T09:04:08.463+00:00')"
+        }
+      ]
+    },
+    {
+      "file": "execute_http_packet.py",
+      "changedLines": [
+        {
+          "line": 21,
+          "before": "DEADLINE = datetime.fromisoformat('2026-11-03T08:25:09.144+00:00')",
+          "after": "DEADLINE = datetime.fromisoformat('2026-11-03T09:04:08.463+00:00')"
+        }
+      ]
+    },
+    {
+      "file": "run_selected.py",
+      "changedLines": []
+    }
+  ],
+  "reviewRequiredBeforeActualGrant": true
+}

@@ -1,0 +1,333 @@
+{
+  "status": "READY_FOR_PARENT_REVIEW_NOT_RUNTIME",
+  "label": "15-http-remaining-001",
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "deadlineUtc": "2026-11-03T13:14:37.158Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "packet": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/http-command-packet.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\http-command-packet.json",
+    "bytes": 187818,
+    "sha256": "e04d37fbcb563cb8328ccb4a7a738e5de7459a1e4c36beb68e2759ad76162bcf"
+  },
+  "grantProposal": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/GRANT_PROPOSAL.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\GRANT_PROPOSAL.json",
+    "bytes": 88421,
+    "sha256": "a63402cd3497856cf340f67d2183e0a86c3c561895fc2be405f62b8e6c893dc3"
+  },
+  "coreLeaseProposal": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/CORE_LEASE_PROPOSAL.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\CORE_LEASE_PROPOSAL.json",
+    "bytes": 434,
+    "sha256": "3dc3da98da7fe50076980a51c958bf7569fc2eebf2a6791b34f31acb2c477c2a"
+  },
+  "completeConcreteObjects": true,
+  "grantFields": 16,
+  "leaseFields": 8,
+  "requestTemplateContainer": false,
+  "packetSha256": "e04d37fbcb563cb8328ccb4a7a738e5de7459a1e4c36beb68e2759ad76162bcf",
+  "pureProof": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_PREFLIGHT_PROOF.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\PURE_PREFLIGHT_PROOF.json",
+    "bytes": 113335,
+    "sha256": "9b5a2cb7170fc609294e16b088fcd3b8d9a3be3f11ced4f00ded349a5b0d13a2"
+  },
+  "guardProof": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PROPOSAL_PURE_PROOF.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\PROPOSAL_PURE_PROOF.json",
+    "bytes": 9683,
+    "sha256": "c901f200418240a6b57a013fdbcb772c28535465cee2252f5f85df620f3b0612"
+  },
+  "pureCommandReceipt": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_COMMAND_RECEIPTS.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\PURE_COMMAND_RECEIPTS.json",
+    "bytes": 896,
+    "sha256": "31a32da2232bb1bd6c18e05802f216df84f3f7c1769209368e7e57ddc5efdcde"
+  },
+  "counts": {
+    "native": 11,
+    "simulationNative": 9,
+    "admissionNativeSubset": 2,
+    "services": 15,
+    "cli": 0
+  },
+  "cases": [
+    {
+      "scenario": "legacy_grade",
+      "outputTag": "01",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 1,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "legacy_grade"
+      ],
+      "argvSha256": "a5e166684b92c5e54a750cc094f8f663dfe1a5e1359c7e358b50e6ab64f7ce19"
+    },
+    {
+      "scenario": "extended_flat",
+      "outputTag": "02",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 1,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "extended_flat"
+      ],
+      "argvSha256": "27106b699ffd55a6003cdd9772ca6c220c7097664d3a5724e0edd55944a88f9f"
+    },
+    {
+      "scenario": "extended_grade",
+      "outputTag": "03",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 1,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "extended_grade"
+      ],
+      "argvSha256": "497913352e7f4d75a0e0a93bbaea647a602ff2e9185771019e822c660c212a66"
+    },
+    {
+      "scenario": "dynamic_bsfc",
+      "outputTag": "04",
+      "outerWallS": 120,
+      "nativeChildren": 2,
+      "serviceChildren": 1,
+      "configurationAdmissionChildren": 1,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "dynamic_bsfc"
+      ],
+      "argvSha256": "2fcd1e03473ab8a401958a5157e35e21d107628dc3354eabb8176a184551a9de"
+    },
+    {
+      "scenario": "dynamic_rate",
+      "outputTag": "05",
+      "outerWallS": 120,
+      "nativeChildren": 2,
+      "serviceChildren": 1,
+      "configurationAdmissionChildren": 1,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "dynamic_rate"
+      ],
+      "argvSha256": "2ac931531d704587e3c8666c19440ea17390c5594e19b3826424c57e8c1b0e04"
+    },
+    {
+      "scenario": "mapped_history",
+      "outputTag": "06",
+      "outerWallS": 120,
+      "nativeChildren": 0,
+      "serviceChildren": 2,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "mapped_history"
+      ],
+      "argvSha256": "b11cf5d06c24909d349e18b609ab215480f42768cda1f7f0e71fad539364a7ce"
+    },
+    {
+      "scenario": "files_recovery",
+      "outputTag": "07",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 2,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "files_recovery"
+      ],
+      "argvSha256": "efb6ec1db7be331bb8417a1373e7f116ee799267afa94ef7bd698a5f2765ca42"
+    },
+    {
+      "scenario": "lost_ack",
+      "outputTag": "08",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 2,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "lost_ack"
+      ],
+      "argvSha256": "bb391c08288aae2f39b1f1d2923d9f3958aed4c49e2b0a4627520504e8325caf"
+    },
+    {
+      "scenario": "corrupt_recovery",
+      "outputTag": "09",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 2,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "corrupt_recovery"
+      ],
+      "argvSha256": "be3262433135c8505d2477895ea1262db517142ffc1fd38c505086b35abe749e"
+    },
+    {
+      "scenario": "reset_cache",
+      "outputTag": "10",
+      "outerWallS": 120,
+      "nativeChildren": 1,
+      "serviceChildren": 2,
+      "configurationAdmissionChildren": 0,
+      "cliChildren": 0,
+      "argv": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "reset_cache"
+      ],
+      "argvSha256": "7eec7a170eb97a0d9eb8f23951b7a9a621c204da1c3a5d1dd2111e72fd962493"
+    }
+  ],
+  "caseCount": 10,
+  "ceilings": {
+    "native": 12,
+    "service": 16,
+    "profileCases": 20
+  },
+  "envelope": {
+    "jobMemoryBytes": 2147483648,
+    "solverWallS": 30,
+    "admissionWallS": 10,
+    "outerCaseWallS": 120,
+    "batchWallS": 1800,
+    "cleanupReserveS": 30,
+    "cancelGraceS": 5,
+    "serial": true,
+    "attempts": 1,
+    "automaticRetry": false,
+    "stopFirstFailure": true
+  },
+  "verification": {
+    "exitCode": 0,
+    "qualifiedMetadataChecks": 262,
+    "historicalEightCommandReceiptsChecked": 8,
+    "guardNegativeCases": 33,
+    "failedVerificationAttemptsThisRepair": 0
+  },
+  "modelRouteProof": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PUBLIC_MODEL_ROUTE.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\PUBLIC_MODEL_ROUTE.json",
+    "bytes": 436,
+    "sha256": "99ca4cc218b176591bcaec86cfbb1d48800c48c149c39860c308d5200ebb5436"
+  },
+  "runtimeAuthorized": false,
+  "actualGrantPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json",
+  "actualCoreLeasePath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\ulw-execute\\three-qt-complete-physics-platform-20261031\\checkpoints\\core-20261102T065702Z\\native-resource-lease.json",
+  "actualGrantAbsent": true,
+  "actualLeaseAvailableUnchanged": true,
+  "runtimeCounts": {
+    "native": 0,
+    "service": 0,
+    "httpRequests": 0,
+    "browser": 0
+  },
+  "outputRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001",
+  "outputRootAbsent": true,
+  "rootRegistrationBoundary": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/ROOT_REGISTRATION_BOUNDARY.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\ROOT_REGISTRATION_BOUNDARY.json",
+    "bytes": 1608,
+    "sha256": "ca75ef0c7651f45d0d40d176e915534dc530ec568ce06ab0e47d75e3e0733f8f"
+  },
+  "minimalDelta": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/HARNESS_REPAIR_DELTA.json",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\HARNESS_REPAIR_DELTA.json",
+    "bytes": 6367,
+    "sha256": "3ba35a9d25e5a795435194b3567461e5f84c5f6b0d9944f8d62be5de5bfe0984"
+  },
+  "manualQaPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/current-candidate-task15-acceptance-20261103T091437Z-manual-qa.md",
+  "history": {
+    "stopReport": "PREPARATION_STOP.json",
+    "v1Ready": "HTTP_REMAINING_READY-v1.json",
+    "classification": "known RTK Windows quoting harness failure, not product/runtime failure",
+    "authorizedHarnessRepairsConsumed": 1
+  },
+  "parentHandoff": "Review exact wrapper delta/packet first. Grant the WHOLE GRANT_PROPOSAL object at actualGrantPath with actual issuedAtUtc; hold the WHOLE CORE_LEASE_PROPOSAL at actualCoreLeasePath. Preserve exact packetSha256/qualification bindings. No request-template extraction. Only parent may issue/modify authority. Future command below is NOT executed.",
+  "futureExactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json",
+  "sourceEdited": false,
+  "uiOwnerPythonEdited": false,
+  "borrowedAliasesChanged": false,
+  "historicalLegacyFlatRerun": false,
+  "eightNativeCommandsRerun": false,
+  "mappedHistory": "Historical seed negative-only; no positive native mapped/CFD claim",
+  "acceptanceScope": "Original36+F1–F4; full Task15 157 rows/376 overlapping obligations unchanged; preparation closes no runtime/UI/scientific acceptance",
+  "scientificStatus": "unvalidated"
+}

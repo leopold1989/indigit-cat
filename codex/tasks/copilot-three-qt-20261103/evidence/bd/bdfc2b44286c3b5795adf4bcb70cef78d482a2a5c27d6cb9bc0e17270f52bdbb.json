@@ -1,0 +1,26 @@
+[
+  {
+    "cmd": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/preflight.py",
+    "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+    "status": "fulfilled",
+    "value": {
+      "chunk_id": "a159fc",
+      "wall_time_seconds": 0.9391981,
+      "exit_code": 0,
+      "original_token_count": 617,
+      "output": "{\r\n  \"status\": \"PASS_PURE_PREFLIGHT_ONLY\",\r\n  \"recordedUtc\": \"2026-11-03T07:54:42.181166+00:00\",\r\n  \"packetSha256\": \"f27f80702838f3f904d36c1db6fd5091ea45787fa73e49d26c5df8414d8bb7de\",\r\n  \"driveMappings\": {\r\n    \"R:\": \"\\\\??\\\\D:\\\\\\u6570\\u5b57\\u6c7d\\u8f66\\\\tools\",\r\n    \"V:\": \"\\\\??\\\\D:\\\\\\u6570\\u5b57\\u6c7d\\u8f66\"\r\n  },\r\n  \"buildRootAbsent\": true,\r\n  \"packetSchemaValid\": true,\r\n  \"nativeSourcesVerified\": 171,\r\n  \"toolHelperDataBindingsVerified\": 27,\r\n  \"pythonAstParsed\": [\r\n    \"execute_packet.py\",\r\n    \"preflight.py\",\r\n    \"native_scope.py\",\r\n    \"verify_native_scope.py\",\r\n    \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\tests\\\\workbench_worker_test.py\"\r\n  ],\r\n  \"tempRoot\": \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\.omo\\\\tmp\\\\native-signed-zero-20261103T063030Z\",\r\n  \"resolvedTempRoot\": \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\.omo\\\\tmp\\\\native-signed-zero-20261103T063030Z\",\r\n  \"resolvedTempParent\": \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\.omo\\\\tmp\",\r\n  \"tempRootAbsent\": true,\r\n  \"tempParentAlreadyExists\": false,\r\n  \"tempEnvironmentBound\": true,\r\n  \"tempAPIChecks\": {\r\n    \"Path.resolve\": true,\r\n    \"Path.mkdir\": true,\r\n    \"Path.is_relative_to\": true,\r\n    \"Path.is_junction\": true,\r\n    \"shutil.copytree\": true,\r\n    \"shutil.rmtree\": true\r\n  },\r\n  \"tempDirectoryCreated\": false,\r\n  \"selectedWorkerTest\": \"tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv\",\r\n  \"plannedNativeWorkers\": 3,\r\n  \"selectedWorkerTestImportedOrRun\": false,\r\n  \"sourceDiff\": \"C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/source.patch\",\r\n  \"ownedJobWin32APIs\": {\r\n    \"attach\": true,\r\n    \"birth\": true,\r\n    \"active\": true,\r\n    \"settle\": true,\r\n    \"stop\": true,\r\n    \"__enter__\": true,\r\n    \"__exit__\": true,\r\n    \"QueryInformationJobObject\": true,\r\n    \"SetInformationJobObject\": true\r\n  },\r\n  \"unittestPackageResolution\": [\r\n    \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\tests\"\r\n  ],\r\n  \"newParentGrantAbsent\": true,\r\n  \"newParentGrantMissingDenied\": true,\r\n  \"guardNegativeCases\": 22,\r\n  \"ownedJobCreated\": false,\r\n  \"nativeExecuted\": false,\r\n  \"nativePSParity\": \"PENDING\",\r\n  \"http\": \"NOT_RUN\",\r\n  \"scientificStatus\": \"unvalidated\"\r\n}\r\n"
+    }
+  },
+  {
+    "cmd": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/programming/scripts/python/check-no-excuse-rules.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/execute_packet.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/preflight.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/native_scope.py .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/verify_native_scope.py",
+    "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+    "status": "fulfilled",
+    "value": {
+      "chunk_id": "c74270",
+      "wall_time_seconds": 0.6258659,
+      "exit_code": 0,
+      "original_token_count": 7,
+      "output": "no violations in 4 file(s)\r\n"
+    }
+  }
+]

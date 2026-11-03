@@ -1,0 +1,56 @@
+{
+  "testsRun": 16,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "observations": [
+    {
+      "scenario": "__main__.ContractTests.test_blanket_fixture_artifacts_rejected",
+      "observed": "QaError",
+      "diagnostic": "Happy artifact is not the actual original row/model corpus"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_fabricated_model_availability_rejected",
+      "observed": "QaError",
+      "diagnostic": "Model availability artifact contains fabricated availability"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_missing_model_scenario_assertion_rejected",
+      "observed": "QaError",
+      "diagnostic": "Happy row scenario boundary/assertions missing"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_reused_happy_row_artifact_rejected",
+      "observed": "QaError",
+      "diagnostic": "Happy artifact is not the actual original row/model corpus"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_shared_assertion_cannot_claim_unmeasured_equal_values",
+      "observed": "QaError",
+      "diagnostic": "Named assertion does not measure its artifact row/domain"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_wrong_ledger_scenario_rejected",
+      "observed": "QaError",
+      "diagnostic": "Ledger claim differs from actual artifact contents"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_wrong_named_assertion_boundary_rejected",
+      "observed": "QaError",
+      "diagnostic": "Named assertion belongs to another observed row boundary"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_wrong_observed_row_identity_rejected",
+      "observed": "QaError",
+      "diagnostic": "Happy row scenario boundary/assertions missing"
+    },
+    {
+      "scenario": "__main__.ContractTests.test_wrong_shared_domain_observation_rejected",
+      "observed": "QaError",
+      "diagnostic": "Rejection row boundary/required assertions mismatch"
+    }
+  ],
+  "fixtureScope": "pure contract objects only; no synthetic DOM/native PASS",
+  "runtimeLaunches": 0
+}

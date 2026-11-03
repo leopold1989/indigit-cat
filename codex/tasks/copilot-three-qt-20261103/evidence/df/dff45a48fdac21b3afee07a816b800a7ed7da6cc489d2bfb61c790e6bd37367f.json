@@ -1,0 +1,86 @@
+{
+  "status": "UNRESOLVED_CONTRACT",
+  "sourceReady": false,
+  "runtimeReady": false,
+  "fullTask20Done": false,
+  "doneClaim": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\DoneClaim.json",
+  "blockingContracts": [
+    {
+      "consumer": "finalize_receipt -> validate_runtime_authorization -> require_reader_authority: in-process ReaderAuthority singleton origin",
+      "id": "T20-AUTHORITY-HANDOFF",
+      "producer": "job.inspect_runtime nativeFacts.authority: decoded Record",
+      "requiredDecision": "Specify a trusted host authority handoff with equivalent provenance/freshness, or place full verification at the protected reader. No decoded JSON is promoted to authority."
+    },
+    {
+      "acceptedRequirement": "runtime binding proposal section 6 S3/S6: coordinator remains alive through final same-writer commit",
+      "currentRequirement": "checked_cleanup requires a matching Windows PID/birth receipt, and every process receipt exitConfirmed=true",
+      "id": "T20-SEAL-COORDINATOR-LIFETIME",
+      "requiredDecision": "Define the exited payload-writer set versus the still-live sealing coordinator and its held claim/receipt handles. Do not invent an exited coordinator or silently exempt it."
+    }
+  ],
+  "sourceHashes": [
+    {
+      "path": "tools/cfd/job.py",
+      "beforeSha256": "92f92629dc301697ba76bc76aa32be68c747cdf70e4c91b3e7b416329059b050",
+      "afterSha256": "b11dbfeb4b219ecfbc6a95f658207cf7d6e1e1b622598744f0b07668e9eeaa84",
+      "bytes": 76123,
+      "beforeProvenance": "direct pre-edit bytes"
+    },
+    {
+      "path": "tools/cfd/linux_job.py",
+      "beforeSha256": "059d478e36be35f82b66689ff9d564d72e32d4a2a34b69861c5a32a0fd897244",
+      "afterSha256": "1ddc423f6b8b2119fd9b6968dbecd85a283bf6e9c6892c055b40d9cd24235af2",
+      "bytes": 75498,
+      "beforeProvenance": "direct pre-edit bytes"
+    },
+    {
+      "path": "tools/cfd/task20_transactions.py",
+      "beforeSha256": "0ff9a031365ae7178207c9f11394a4a96d5afd6088e7d01655406a1d186e3e98",
+      "afterSha256": "049658512d2962a488cb8fd1c4b002dd80c48229ce9e88e7a39675cc1a03f8b7",
+      "bytes": 15276,
+      "beforeProvenance": "direct pre-edit bytes"
+    },
+    {
+      "path": "tools/cfd/tests/test_linux_output_binding.py",
+      "beforeSha256": "35b6c38052cc497edc8e9ea5fe544c530ab96c93f37667693bd407516338b10c",
+      "afterSha256": "17019cbe849e8a652110810790d1159c604f42e09198d7e9cb4691a840b2c0ca",
+      "bytes": 26441,
+      "beforeProvenance": "original HEAD blob; initially clean in captured worktree status"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_maintenance.py",
+      "beforeSha256": "dbbb7a80b37b9fb33d23500dcd42e2474ad83ce80d72d5eaf0451ecd70e3a0f2",
+      "afterSha256": "a1b289434f52849d0903db2b4baa36fa6cdb760cc754238f0fff1142dae4c956",
+      "bytes": 25001,
+      "beforeProvenance": "original HEAD blob; initially clean in captured worktree status"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_completion.py",
+      "beforeSha256": null,
+      "afterSha256": "d3c7ac83537b8269af207a3b690300d4f71d4e6952cf81f4b84810e24fd3f7be",
+      "bytes": 7352,
+      "beforeProvenance": "new assigned test file"
+    },
+    {
+      "path": "tools/three_qa_cfd.py",
+      "beforeSha256": "3b4ed280189112b4138a62d5206b519b4df89939bca853a968dce174d7465d74",
+      "afterSha256": "6dfbd1647090282346444819f177420fe4fba1ade560b3e7f1b411089bbea60d",
+      "bytes": 12214,
+      "beforeProvenance": "direct pre-edit bytes"
+    },
+    {
+      "path": "docs/design/cfd-runtime-binding-proposal.md",
+      "beforeSha256": "24cc13f30a0807a6f19fb36f3f69b468af625923270b1412555d53114c2c758c",
+      "afterSha256": "9c59be4a3e13cf8f87cf339102625fd31732d66cd58d4310d5c7c66cf0989f80",
+      "bytes": 39853,
+      "beforeProvenance": "direct pre-edit bytes"
+    },
+    {
+      "path": "docs/design/cfd-persistent-storage-proposal.md",
+      "beforeSha256": "1d6072096e334b1ccd32e3acf45ccec8d0da929a8a6e34504d652af0c1f2884c",
+      "afterSha256": "bda0aaeb9d5ba3dc4ac50c73e61356d935e6fe3ee533307b56a47957fff59f07",
+      "bytes": 60089,
+      "beforeProvenance": "direct pre-edit bytes"
+    }
+  ]
+}

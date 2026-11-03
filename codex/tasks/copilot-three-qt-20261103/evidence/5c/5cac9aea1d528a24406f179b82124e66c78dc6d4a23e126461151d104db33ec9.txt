@@ -1,0 +1,40 @@
+768: def verify_external_seal(manifest_path: Path, receipt_path: Path) -> Record:
+769:     """Verify exact published bytes without upgrading a partial/unknown execution.
+770: 
+771:     This read-only verifier deliberately has no publication side effects. A full
+772:     engineering completion additionally needs the native resource/cleanup
+773:     evidence checker, which is an unresolved configured-backend integration.
+774:     """
+775:     with locked_read(receipt_path) as raw_receipt:
+776:         receipt = closed(strict_json(raw_receipt),
+777:                          'runId generation completeness manifestPath manifestBytes manifestSha256 inputInventoryHash policySnapshotHash verified reason')
+778:     if receipt['manifestPath'] != manifest_path.name:
+779:         raise ServiceFailure(8, 'External receipt targets a different manifest')
+780:     with locked_read(manifest_path) as raw_manifest:
+781:         if len(raw_manifest) != receipt['manifestBytes'] or digest(raw_manifest) != receipt['manifestSha256']:
+782:             raise ServiceFailure(8, 'Manifest exact-byte seal hash mismatch')
+783:         value = parse_document(raw_manifest, manifest_path.parent)
+784:     from tools.cfd.task20_transactions import verify_inventory
+785:     inventory = [{k: a[k] for k in ('path', 'bytes', 'sha256')}
+786:                  for a in value['inputArtifacts'] + value['outputArtifacts']]
+787:     inventory.append({'path': manifest_path.name, 'bytes': len(raw_manifest), 'sha256': digest(raw_manifest)})
+788:     if receipt_path.parent == manifest_path.parent:
+789:         inventory.append({'path': receipt_path.name, 'bytes': len(raw_receipt), 'sha256': digest(raw_receipt)})
+790:     verify_inventory(manifest_path.parent, inventory)
+791:     if value['schema'] != 'cfd-job-2' or (receipt['runId'],receipt['generation']) != (value['runId'],value['generation']):
+792:         raise ServiceFailure(8, 'External receipt run/generation mismatch')
+793:     controls = [a for a in value['outputArtifacts'] if a['role']=='job_control']
+794:     if len(controls)!=1:
+795:         raise ServiceFailure(8, 'Seal lacks a unique precommit control')
+796:     control = strict_json(read_bytes(manifest_path.parent,controls[0]['path']))
+797:     if control['lifecycleState']!='sealing' or control['sealRef'] is not None:
+798:         raise ServiceFailure(8, 'Precommit control was changed or forms a seal hash cycle')
+799:     if receipt['policySnapshotHash']!=control['policySnapshotHash'] or receipt['completeness']!=control['completeness']:
+800:         raise ServiceFailure(8, 'Receipt/control completeness or policy hash mismatch')
+801:     if receipt['completeness']!='full':
+802:         if value['execution']=='complete':
+803:             raise ServiceFailure(8, 'Partial seal cannot imply complete execution')
+804:         return {'bytesVerified':True,'executionVerified':False,'completeness':'partial',
+805:                 'contractExit':7,'reason':'Exact artifacts retained; partial is not full engineering completion'}
+806:     return {'bytesVerified':True,'executionVerified':False,'completeness':'full',
+807:             'contractExit':8,'reason':'Native owned resource/cleanup proof checker not configured; do not trust a Boolean seal marker'}

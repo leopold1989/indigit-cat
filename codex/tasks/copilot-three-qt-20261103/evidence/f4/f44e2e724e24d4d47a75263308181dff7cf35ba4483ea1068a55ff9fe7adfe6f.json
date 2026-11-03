@@ -1,0 +1,156 @@
+{
+  "schema": "task15-static-launch-counts-1",
+  "basis": "Exact frozen current-shipping source; successful full happy/failure paths. Counts are launch intents, not measured descendants.",
+  "cases": [
+    {
+      "case": "happy",
+      "initialLifecycleApplications": 1,
+      "corpus": [
+        "extended-ice",
+        "extended-ev",
+        "legacy-ice",
+        "legacy-ev",
+        "dynamic-bsfc",
+        "dynamic-rate"
+      ],
+      "corpusApplications": 6,
+      "applicationWorkers": 7,
+      "nativeAdmissionWorkers": {
+        "successful": 7,
+        "rejectedNativeUnits": 2,
+        "total": 9
+      },
+      "nativeWorkerTotal": 16,
+      "services": 1,
+      "proxies": 1,
+      "chromiumRoots": 1,
+      "frontendTypeScriptCompiles": 1,
+      "nodeTestRootInvocations": 1,
+      "nativeAuditCommands": 1,
+      "inventoryHelperInvocations": 11,
+      "zeroJobSqliteHelperInvocations": 1,
+      "ownedWaitAndCleanupHelperInvocations": 2,
+      "initialNativeCommandPosts": 9,
+      "corpusCommandPosts": 624,
+      "totalNativeCommandPosts": 633,
+      "exportIntents": 3,
+      "actualDownloadEventsExpected": 9,
+      "solverWallS": 540,
+      "admissionWallS": 10,
+      "outerCaseS": 600,
+      "jobMemoryBytes": 2147483648
+    },
+    {
+      "case": "failure",
+      "initialLifecycleApplications": 1,
+      "corpus": [
+        "extended-ice",
+        "extended-ev",
+        "legacy-ice",
+        "legacy-ev",
+        "dynamic-bsfc",
+        "dynamic-rate"
+      ],
+      "corpusApplications": 6,
+      "applicationWorkers": 7,
+      "nativeAdmissionWorkers": {
+        "successful": 7,
+        "rejectedNativeUnits": 2,
+        "total": 9
+      },
+      "nativeWorkerTotal": 16,
+      "services": 1,
+      "proxies": 1,
+      "chromiumRoots": 1,
+      "frontendTypeScriptCompiles": 1,
+      "nodeTestRootInvocations": 1,
+      "nativeAuditCommands": 1,
+      "inventoryHelperInvocations": 11,
+      "zeroJobSqliteHelperInvocations": 1,
+      "ownedWaitAndCleanupHelperInvocations": 2,
+      "initialNativeCommandPosts": 4,
+      "corpusCommandPosts": 624,
+      "totalNativeCommandPosts": 628,
+      "exportIntents": 3,
+      "actualDownloadEventsExpected": 9,
+      "solverWallS": 540,
+      "admissionWallS": 10,
+      "outerCaseS": 600,
+      "jobMemoryBytes": 2147483648
+    }
+  ],
+  "totals": {
+    "applications": 14,
+    "nativeAdmissionWorkers": 18,
+    "nativeWorkers": 32,
+    "services": 2,
+    "proxies": 2,
+    "chromiumRoots": 2,
+    "frontendTypeScriptCompiles": 2,
+    "exportIntents": 6,
+    "actualDownloadEventsExpected": 18,
+    "cases": 2,
+    "maxBatchWallS": 1800
+  },
+  "bounds": {
+    "originalInteractiveSolverMaxS": 900,
+    "selectedSolverWallS": 540,
+    "originalDurationMaxS": 600,
+    "registeredSeedDurationS": 600,
+    "outerCaseS": 600,
+    "jobMemoryBytes": 2147483648,
+    "packageBytes": 2147483648,
+    "cancelGraceS": 5,
+    "cleanupS": 30,
+    "cadenceObservations": 611,
+    "cadenceIntervalMs": 250,
+    "cadenceNominalFloorS": 152.5,
+    "observerResponsesMax": 4096,
+    "observerResponseBytesMax": 1048576,
+    "observerTotalBytesMax": 268435456
+  },
+  "anchors": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 900,
+      "contains": "const specimens=shipping?"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 975,
+      "contains": "for(const kind of ['missing-unit','wrong-unit'])"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 503,
+      "contains": "for(let i=0;i<611;i++)"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 272,
+      "contains": "service=await launch('service'"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 278,
+      "contains": "proxy=await launch('proxy'"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 280,
+      "contains": "browser=await omowright.connectPipe"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/tests/native-ui-integration.browser.test.mjs",
+      "line": 250,
+      "contains": "sync('compile-main'"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/three_qa_native_ui.py",
+      "line": 532,
+      "contains": "'--audit-shipping' if task == 15"
+    }
+  ],
+  "notCountedAsFixed": "Chromium/GPU/utility descendants and RTK/Node/Python wrapper descendants must be inventoried during the granted run and remain in the owned 2GiB Job; no fabricated fixed descendant count",
+  "runtimeMeasured": false
+}

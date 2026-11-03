@@ -1,0 +1,104 @@
+{
+  "binary": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+  "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+  "runtimeDlls": [
+    {
+      "path": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\libstdc++-6.dll",
+      "bytes": 2243072,
+      "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0"
+    },
+    {
+      "path": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\libgcc_s_seh-1.dll",
+      "bytes": 109056,
+      "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86"
+    },
+    {
+      "path": "V:\\tools\\qt\\Tools\\mingw1310_64\\bin\\libwinpthread-1.dll",
+      "bytes": 53248,
+      "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce"
+    }
+  ],
+  "entries": [
+    {
+      "run": {
+        "apiVersion": "workbench-api-v1",
+        "kind": "run",
+        "requestId": "task15-shipping-cadence-seed",
+        "idempotencyKey": "task15-shipping-cadence-seed",
+        "profile": "interactive-1",
+        "resources": {
+          "solverConcurrency": 1,
+          "queueLimit": 2,
+          "maxCasesPerBatch": 1,
+          "batchWallS": 1800,
+          "solverWallS": 540,
+          "jobMemoryBytes": 2147483648,
+          "packageBytes": 2147483648,
+          "cancelGraceS": 5
+        },
+        "caseCount": 1,
+        "identity": {
+          "model": "legacy",
+          "modelVersion": "assumed-1d-v0.1",
+          "integrator": "implicit-midpoint",
+          "configId": "assumed-task15-shipping-cadence",
+          "configSha256": "0bd5da9d6606b7aaf35f9ee6071c73a48aff16a7f4d88697715bde09f1156748",
+          "geometrySha256": "9c1e73152b42020bff34a4cd491e1be3f0be48379c7e1f2b7756d6466bbca5de",
+          "backendVersion": "cpp-shared-1",
+          "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+        },
+        "timing": {
+          "durationS": {
+            "value": 600,
+            "unit": "s"
+          },
+          "stepS": {
+            "value": 0.001,
+            "unit": "s"
+          }
+        },
+        "domain": {
+          "powertrain": "electric",
+          "paired": false,
+          "roadGrade": {
+            "value": 0,
+            "unit": "1"
+          },
+          "steerAngleRad": {
+            "value": 0,
+            "unit": "rad"
+          },
+          "crossWindMps": {
+            "value": 0,
+            "unit": "m/s"
+          },
+          "mappedAero": false,
+          "applicableIdentity": "assumed-demo-only"
+        },
+        "seed": 17,
+        "sources": [
+          {
+            "sourceId": "qt-demo",
+            "provenance": "assumed",
+            "reference": "Existing Config bridge; synthetic QA and separately admitted body identity; uncalibrated",
+            "sha256": null
+          }
+        ],
+        "units": "SI",
+        "coordinates": "RH_X_FORWARD_Y_LEFT_Z_UP"
+      },
+      "prepare": {
+        "model": "legacy",
+        "units": "SI",
+        "parameters": {
+          "durationS": 600,
+          "stepS": 0.001,
+          "powertrain": "electric",
+          "throttle": 0.3,
+          "massKg": 1500,
+          "roadGrade": 0
+        }
+      }
+    }
+  ]
+}

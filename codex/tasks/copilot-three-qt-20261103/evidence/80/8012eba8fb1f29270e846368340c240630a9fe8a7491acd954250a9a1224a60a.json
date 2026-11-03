@@ -1,0 +1,126 @@
+{
+  "schema": "task15-source-only-ready-1",
+  "status": "SOURCE_ONLY_READY_FOR_INDEPENDENT_REVIEW",
+  "recordedAt": "2026-11-03T10:00:43.149Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "branch": "feat/three-workbench-20261030",
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "deadline": "2026-11-03T13:14:37.158Z",
+  "modelProof": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PUBLIC_TURN_CONTEXT.json",
+  "sourceBindings": [
+    {
+      "path": "tools/three_qa.py",
+      "beforeSha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "beforeBytes": 65361,
+      "candidateSha256": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+      "candidateBytes": 69843,
+      "liveSha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "liveBytes": 65361,
+      "liveApplied": false,
+      "candidatePath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/candidate/tools/three_qa.py",
+      "beforePath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/before/tools/three_qa.py"
+    },
+    {
+      "path": "tools/three_qa_native_ui.py",
+      "beforeSha256": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "beforeBytes": 23640,
+      "candidateSha256": "23435be084485956fefed44b39fa6a31e8f56330bdf66bb96bcb3545335a19bc",
+      "candidateBytes": 39016,
+      "liveSha256": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "liveBytes": 23640,
+      "liveApplied": false,
+      "candidatePath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/candidate/tools/three_qa_native_ui.py",
+      "beforePath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/before/tools/three_qa_native_ui.py"
+    },
+    {
+      "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+      "beforeSha256": "b7f6684c2bd0c15f5ec695ab3d1cc647b82bb0c5da2c7d724f33636b57e178c1",
+      "beforeBytes": 100796,
+      "candidateSha256": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c",
+      "candidateBytes": 145803,
+      "liveSha256": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c",
+      "liveBytes": 145803,
+      "liveApplied": true,
+      "candidatePath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/candidate/workbench/tests/native-ui-integration.browser.test.mjs",
+      "beforePath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/before/workbench/tests/native-ui-integration.browser.test.mjs"
+    }
+  ],
+  "exactDelta": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/SOURCE_EXACT_DELTA.json",
+  "ownership": {
+    "onlyLiveEdit": "workbench/tests/native-ui-integration.browser.test.mjs",
+    "pythonCopiesOffline": true,
+    "pythonApplyAllowed": false,
+    "requires": "Parent ownership transfer after HTTP cleanup; exact before/live hash precondition before Python application",
+    "protectedProof": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PROTECTED_AFTER_SOURCE_FREEZE.json",
+    "oldAliasesRebound": false,
+    "oldGrantsReused": false
+  },
+  "validation": {
+    "scope": "source syntax and new pure acceptance logic only; fixtures are never browser/native acceptance",
+    "tests": 26,
+    "passed": 26,
+    "failed": 0,
+    "skipped": 0,
+    "tap": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/frozen-pure-adapter.tap",
+    "invocations": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/FROZEN_VALIDATION.json",
+    "pythonSyntax": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/python-syntax-revision-2.json",
+    "generatedProxy": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/instrumented-server.mjs",
+    "lsp": "Unavailable: no installed servers; no installation",
+    "pythonRevision2Invocation": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/PYTHON_REVISION_2_VALIDATION.json"
+  },
+  "implemented": [
+    "Qualified 98808 worker and current checkpoint clock/profile bounds; old Task15 A/B/H15 rejected",
+    "Actual six-model/powertrain/fuel corpus; native rejected-source attempts",
+    "Independent bounded original responses plus explicit negative deliveries; terminal full-data equality gate",
+    "533 exact original row/domain slots with per-row scenario, invocation, observed boundary, named assertions and artifact hashes",
+    "611 actual accepted observations per side in one run/generation; native SI comparison and GUI120/600 tails; raw P/B/ACK/S and native frame audit",
+    "Paused and dynamic Completed original exports; actual Chromium download events, saved file bytes and hashes",
+    "Lifecycle, stale snapshot, duplicate step, uncertain/reset confirmation and retained histories; Task14 v1 audit isolated",
+    "Exact 1366x900/1920x1080 light/dark 100/200% genuine zoom gates; keyboard/focus/CJK/HUD/formula/force-point captures"
+  ],
+  "remainingGaps": [
+    "Independent Flash/high review of these exact three after hashes is pending; no self approval",
+    "Parent qualification/registry/assets/context normalization and fresh core lease/grant remain pending; Python candidates cannot be applied yet",
+    "Actual Chromium browser-zoom accelerators, physical PNG geometry and Browser.download events require first real proof; no capture mechanism is claimed verified",
+    "Actual six-model corpus, all157/376 obligations, cadence, raw-response journals and downloaded files have not run on this candidate",
+    "Fresh screenshot visual review including CJK/focus/HUD overlap is pending; source/DOM/unit checks are not visual acceptance"
+  ],
+  "runtimeLaunches": {
+    "native": 0,
+    "browser": 0,
+    "service": 0,
+    "http": 0,
+    "build": 0,
+    "cfd": 0
+  },
+  "verificationFailures": 0,
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated",
+  "reviewScope": [
+    {
+      "path": "tools/three_qa.py",
+      "beforeSha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "afterSha256": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+      "afterBytes": 69843,
+      "mode": "offline-only-python"
+    },
+    {
+      "path": "tools/three_qa_native_ui.py",
+      "beforeSha256": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "afterSha256": "23435be084485956fefed44b39fa6a31e8f56330bdf66bb96bcb3545335a19bc",
+      "afterBytes": 39016,
+      "mode": "offline-only-python"
+    },
+    {
+      "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+      "beforeSha256": "b7f6684c2bd0c15f5ec695ab3d1cc647b82bb0c5da2c7d724f33636b57e178c1",
+      "afterSha256": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c",
+      "afterBytes": 145803,
+      "mode": "live-browser"
+    }
+  ],
+  "revision": 2,
+  "supersedes": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/SOURCE_ONLY_READY.revision-1.json",
+  "revisionReason": "Static context normalization found strict three-key FileBinding equality; strip explanatory metadata only at the two new audit require_file calls"
+}

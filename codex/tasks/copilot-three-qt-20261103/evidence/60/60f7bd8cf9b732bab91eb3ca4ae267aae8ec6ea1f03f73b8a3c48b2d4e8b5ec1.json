@@ -1,0 +1,39 @@
+{
+  "status": "PREPARATION_SELF_REVIEW_NOT_INDEPENDENT_REVIEW",
+  "counts": [
+    {
+      "file": "scope_preflight.py",
+      "pureLOC": 78,
+      "sha256": "42e337d458ab001ca950428178c97526b77e278febcd8d85c1a9fb7586cddf9d"
+    },
+    {
+      "file": "execute_http_packet.py",
+      "pureLOC": 115,
+      "sha256": "88751addfe09f4c8c3880bd0bf2e3dae604a0b18c4f19cf8618978c7fb80fc35"
+    },
+    {
+      "file": "run_selected.py",
+      "pureLOC": 101,
+      "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+    },
+    {
+      "file": "verify_pure.py",
+      "pureLOC": 113,
+      "sha256": "47cf84b7c6f2baef9f1cf2c8fe969de0bb337a26ba580703dd0f433bf017a753"
+    }
+  ],
+  "singleResponsibility": [
+    "scope_preflight: one exact checkpoint packet boundary",
+    "execute_http_packet: existing OwnedJob lifecycle",
+    "run_selected: one exact existing HTTP scenario with evidence observations",
+    "verify_pure: pure guard adversarial scenarios"
+  ],
+  "boundaryParsing": "Retained JSON Document shape follows prior scoped guard; concrete packet/grant/lease fields are checked at the single guard boundary. No general permission framework or new dependency.",
+  "variants": "Explicit pure mutation cases reject unexpected names; runtime job state used only as observation predicate.",
+  "escapeHatches": "No Any/cast/type-ignore/broad except introduced.",
+  "defensiveBranches": "Actual wrong grant/scope/argv/budget/unknown producer cases exercised; optional module observation records OS errors as UNKNOWN.",
+  "singleCallerHelper": "observe_wait is a required three-argument replacement callable for observation-only patch.object; it returns the original job without changing HTTP behavior.",
+  "newRuntimeBehavior": "NOTEXECUTED; actual worker observation and all runtime paths await parent grant",
+  "tests": "Pure guard checks only; no test added/edited in project.",
+  "parameters": "All new functions at most three parameters; preserved OwnedJob block unchanged."
+}

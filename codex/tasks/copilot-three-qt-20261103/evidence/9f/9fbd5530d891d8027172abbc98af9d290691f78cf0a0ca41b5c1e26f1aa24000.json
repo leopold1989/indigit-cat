@@ -1,0 +1,124 @@
+{
+  "schema": "three-qa-context-partial-1",
+  "status": "PREPARED_PARTIAL_NOT_EXECUTION_READY",
+  "executionAllowed": false,
+  "checkoutRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "branch": "feat/three-workbench-20261030",
+  "firstClock": "2026-11-03T09:14:37.158Z",
+  "deadline": "2026-11-03T13:14:37.158Z",
+  "evidenceRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution",
+  "tools": {
+    "python": {
+      "path": "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "bytes": 103704,
+      "sha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae"
+    },
+    "node": {
+      "path": "C:\\Program Files\\nodejs\\node.exe",
+      "bytes": 93381448,
+      "sha256": "5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5"
+    },
+    "git": {
+      "path": "C:\\Program Files\\Git\\cmd\\git.exe",
+      "bytes": 45616,
+      "sha256": "6c4dbb77d05ca5c482ce3782255f56bb904445809f1df3b655e2505eac7fa0b2"
+    },
+    "rtk": {
+      "path": "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+      "bytes": 129,
+      "sha256": "0b9b2499054379b9abdd8a1ad369ef0fb9764e1ac97c19e96885abd1ba4382e1"
+    },
+    "browser": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4525720,
+      "sha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65"
+    }
+  },
+  "toolVersionsObserved": {
+    "node": "24.20.0",
+    "python": "3.12.6",
+    "git": "2.38.1.windows.1",
+    "browser": "NOT_LAUNCHED"
+  },
+  "driveMappingsDeclaredByParent": {
+    "R:": "\\??\\D:\\数字汽车\\tools",
+    "V:": "\\??\\D:\\数字汽车"
+  },
+  "driveMappingFreshReadback": null,
+  "env": {
+    "WORKBENCH_RUNTIME_SITE": "D:\\数字汽车\\experiments\\mcp-lab-runtime\\.venv\\Lib\\site-packages"
+  },
+  "candidate": {
+    "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+    "frozenAdapterHashes": {
+      "tools/three_qa.py": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+      "tools/three_qa_native_ui.py": "23435be084485956fefed44b39fa6a31e8f56330bdf66bb96bcb3545335a19bc",
+      "workbench/tests/native-ui-integration.browser.test.mjs": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c"
+    },
+    "fullSourceInventoryAfterPythonTransfer": null
+  },
+  "native": {
+    "partial": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\native-build-binding.partial.json",
+      "bytes": 29892,
+      "sha256": "cd23b1ba370f0124ff18e65ce9b96484ddd643e58b49cfc8a3635996914ff130"
+    },
+    "receipt": null
+  },
+  "task14_15": {
+    "reuseReferenceRelease": false,
+    "nativeBuildRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103",
+    "uiBuildRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/current-candidate-task15-acceptance-20261103T091437Z/ui",
+    "shipping": {
+      "mode": "current-shipping",
+      "phase": "current-candidate-task15-acceptance-20261103T091437Z",
+      "sourceApproval": "PENDING_FLASH_HIGH_REVIEW22",
+      "sourceGate": null,
+      "applicationMax": 7,
+      "admissionMax": 9,
+      "solverWallS": 540,
+      "outerCaseS": 600,
+      "jobMemoryBytes": 2147483648,
+      "cadenceObservations": 611,
+      "cadenceIntervalMs": 250,
+      "corpusApplications": 6,
+      "registry": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\cadence-registry.proposal.json",
+        "bytes": 3279,
+        "sha256": "6aee5c9f0a16e21221442cf3154a382a09600095a4e78609ea3253f1dd9970e6"
+      },
+      "assets": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\asset-launch.json",
+        "bytes": 699,
+        "sha256": "bc37de44fc9d5995a20eb96fcd45fa445f0ffbeaaa7eccad3fa376533827fcd1"
+      },
+      "observer": {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\workbench\\tests\\native-observer-capture.mjs",
+        "bytes": 17534,
+        "sha256": "95a275913d77012352d0617d9eda0869be3a0302d4c79498cdb1f3261af42801"
+      }
+    }
+  },
+  "launchCounts": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\LAUNCH_COUNTS.json",
+    "bytes": 5160,
+    "sha256": "f44e2e724e24d4d47a75263308181dff7cf35ba4483ea1068a55ff9fe7adfe6f"
+  },
+  "authorization": {
+    "parentLease": null,
+    "parentGrant": null,
+    "consumed": false,
+    "oldGrantsReusable": false,
+    "stopFirstFailure": true,
+    "automaticRetry": false
+  },
+  "missingDependencies": [
+    "Flash/high source review22 at ui/review for all three exact frozen hashes",
+    "HTTP cleanup plus explicit parent Python ownership transfer; ROOT Python helpers remain baseline",
+    "Parent native receipt normalization: qualified171 producer scope versus207 global native inventory",
+    "Exact full source inventory after permitted Python application and fresh R:/V: readback",
+    "Fresh parent core lease and reviewed case-specific grant; no old A/B/H15 reuse",
+    "First actual Chromium zoom/download capture mechanism proof and fresh full native/browser scenarios"
+  ]
+}

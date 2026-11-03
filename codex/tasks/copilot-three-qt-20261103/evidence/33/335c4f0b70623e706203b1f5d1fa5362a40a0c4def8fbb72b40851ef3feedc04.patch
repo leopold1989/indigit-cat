@@ -1,0 +1,89 @@
+--- HEAD/src/workbench_worker.cpp
++++ pre-v2-dirty/src/workbench_worker.cpp
+@@ -3,6 +3,7 @@
+ #include "vehicle/workbench_session.hpp"
+ #include <algorithm>
+ #include <chrono>
++#include <numbers>
+ #include <deque>
+ #include <iostream>
+ #include <map>
+@@ -242,6 +243,7 @@
+         axles.push_back(std::move(axle));
+     }
+     out.object["axles"] = J::list(std::move(axles));
++    out.object["slipPowerW"] = J::number(s.axles[0].slipPowerW + s.axles[1].slipPowerW);
+     J fuel = null();
+     if (const auto* f = std::get_if<std::shared_ptr<const DynamicFuelAvailable>>(&s.fuel)) {
+         fuel = J{};
+@@ -258,6 +260,8 @@
+         FUEL(intervalEndS);
+         FUEL(minimumInternalStepS);
+ #undef FUEL
++        fuel.object["shaftPowerW"] = J::number((*f)->endpoint.mechanical.shaftPowerW);
++        fuel.object["rearPowerW"] = J::number((*f)->endpoint.mechanical.rearPowerW);
+         fuel.object["generation"] = J::integer((*f)->generation);
+         fuel.object["rejectedTrials"] = J::integer((*f)->rejectedTrials);
+         fuel.object["stageEvaluations"] = J::integer((*f)->stageEvaluations);
+@@ -267,6 +271,19 @@
+     }
+     out.object["fuel"] = std::move(fuel);
+     return out;
++}
++template <std::size_t N>
++J numbers(const std::array<double, N>& input) {
++    std::vector<J> values;
++    for (double value : input)
++        values.push_back(J::number(value));
++    return J::list(std::move(values));
++}
++J spatial(const WorkbenchSpatial& input) {
++    std::vector<J> forces;
++    for (const auto& force : input.forces)
++        forces.push_back(object({{"name", J::string(force.name)}, {"pointM", numbers(force.pointM)}, {"vectorN", numbers(force.vectorN)}}));
++    return object({{"positionM", numbers(input.positionM)}, {"quaternionWxyz", numbers(input.quaternionWxyz)}, {"forces", J::list(std::move(forces))}});
+ }
+ J sample(const WorkbenchSnapshot& s) {
+     std::vector<J> sides;
+@@ -277,6 +294,9 @@
+         sides.push_back(object({{"id", J::string(side.id)},
+                                 {"powertrain", J::string(side.powertrain == Powertrain::Electric ? "electric" : "combustion")},
+                                 {"motion", motion(side.motion)},
++                                {"display", object({{"speedKmh", J::number(side.motion.speedMps * 3.6)},
++                                                    {"shaftSpeedRpm", J::number(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>))}})},
++                                {"spatial", spatial(side.spatial)},
+                                 {"extended", side.extended ? extended(*side.extended, side.powertrain) : null()},
+                                 {"quantities", J::list(std::move(quantities))}}));
+     }
+@@ -296,7 +316,14 @@
+         J options;
+         for (const auto& [key, value] : frozenOptions(run))
+             options.object[key] = J::string(value);
+-        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}}));
++        const auto& base = run.extendedModel ? run.extended.base : run.config;
++        // frozenOptions omits flat grade for manifest compatibility; readback is explicit.
++        options.object["--road-grade"] = J::string(j::exact(base.roadGrade));
++        const auto parameters = object({{"totalMassKg", J::number(base.massKg + (run.extendedModel ? run.extended.payloadKg : 0))},
++                                        {"evTorqueLimitNm", base.powertrain == Powertrain::Electric ? J::number(260) : null()},
++                                        {"evPowerLimitW", base.powertrain == Powertrain::Electric ? J::number(90000) : null()},
++                                        {"iceTorqueTableMaxNm", base.powertrain == Powertrain::Combustion ? J::number(run.extendedModel ? 390 : 220) : null()}});
++        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}, {"parameters", parameters}}));
+     };
+     std::visit([&](const auto& input) {
+         using T = std::decay_t<decltype(input)>;
+@@ -309,7 +336,14 @@
+         }
+     },
+                request.input);
+-    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}});
++    // Teaching descriptor mirrors Qt temperatureColor/thermalLegendImage.
++    // It is static presentation metadata, never a physical temperature sample.
++    const auto legend = object({{"source", J::string("src/vehicle_scene.cpp:temperatureColor/thermalLegendImage; teaching only, not calibrated or safety thresholds")},
++                                {"tireRangeK", numbers(std::array<double, 2>{293.15, 373.15})},
++                                {"engineRangeK", numbers(std::array<double, 2>{313.15, 393.15})},
++                                {"rgb", J::list({numbers(std::array<double, 3>{.20, .65, .94}), numbers(std::array<double, 3>{.21, .79, .66}),
++                                                 numbers(std::array<double, 3>{.98, .72, .25}), numbers(std::array<double, 3>{.96, .34, .27})})}});
++    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}, {"explanation", object({{"displayUnits", object({{"speedKmh", J::string("km/h")}, {"shaftSpeedRpm", J::string("rpm")}})}, {"thermalLegend", legend}, {"spatialReference", J::string("world SI; accepted lumped CG path coordinates; yaw and geometric road grade only; spatial.forces are projections of the SAME single load; unknown contacts omitted; mesh is not a CG/mass/inertia authority")}})}});
+ }
+ class Worker {
+     std::string id;

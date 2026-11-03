@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\94720\Documents\Codex\2026-10-31\task\vehicle-three-workbench\.omo\evidence\three-qt-full\native-signed-zero-repair-20261103T063030Z\http-reproduction\execute_http_packet.py", line 129, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\94720\Documents\Codex\2026-10-31\task\vehicle-three-workbench\.omo\evidence\three-qt-full\native-signed-zero-repair-20261103T063030Z\http-reproduction\execute_http_packet.py", line 34, in main
+    packet, grant = read_scope(packet_path, Path(sys.argv[1]))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\94720\Documents\Codex\2026-10-31\task\vehicle-three-workbench\.omo\evidence\three-qt-full\native-signed-zero-repair-20261103T063030Z\http-reproduction\scope_preflight.py", line 107, in read_scope
+    packet = bound_documents(packet_path.read_bytes(), grant, json.loads(LEASE.read_bytes()))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\94720\Documents\Codex\2026-10-31\task\vehicle-three-workbench\.omo\evidence\three-qt-full\native-signed-zero-repair-20261103T063030Z\http-reproduction\scope_preflight.py", line 96, in bound_documents
+    require(grant['packetSha256'] == hashlib.sha256(raw).hexdigest(), 'parent grant does not bind exact current packet bytes')
+            ~~~~~^^^^^^^^^^^^^^^^
+KeyError: 'packetSha256'

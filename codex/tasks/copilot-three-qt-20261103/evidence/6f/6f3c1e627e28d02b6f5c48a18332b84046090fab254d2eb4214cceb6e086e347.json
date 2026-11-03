@@ -1,0 +1,123 @@
+{
+  "status": "BLOCKED_STOP_NOT_READY",
+  "label": "15-http-remaining-001",
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "deadlineUtc": "2026-11-03T13:14:37.158Z",
+  "runtimeAuthorized": false,
+  "runtimeCounts": {
+    "native": 0,
+    "service": 0,
+    "httpRequests": 0,
+    "browser": 0
+  },
+  "blocker": "Repeated consecutive source-read failure signature triggered STOP before pure preflight was complete.",
+  "missingPrerequisites": [
+    "Complete current source callchain/root-registration and qualified metadata checks",
+    "Exact ten-case canonical argv/hash packet",
+    "Complete concrete GRANT_PROPOSAL and CORE_LEASE_PROPOSAL pure validation",
+    "Independent parent review then NEW bounded grant/core lease"
+  ],
+  "packetProduced": false,
+  "grantProposalProduced": false,
+  "coreLeaseProposalProduced": false,
+  "actualGrantCreated": false,
+  "actualLeaseModified": false,
+  "tenCases": [
+    "legacy_grade",
+    "extended_flat",
+    "extended_grade",
+    "dynamic_bsfc",
+    "dynamic_rate",
+    "mapped_history",
+    "files_recovery",
+    "lost_ack",
+    "corrupt_recovery",
+    "reset_cache"
+  ],
+  "provisionalStaticCounts": {
+    "nativeTotal": 11,
+    "services": 15,
+    "admissionNativeSubset": 2,
+    "cli": 0,
+    "fullyCallchainVerified": false,
+    "rows": [
+      {
+        "scenario": "legacy_grade",
+        "native": 1,
+        "services": 1
+      },
+      {
+        "scenario": "extended_flat",
+        "native": 1,
+        "services": 1
+      },
+      {
+        "scenario": "extended_grade",
+        "native": 1,
+        "services": 1
+      },
+      {
+        "scenario": "dynamic_bsfc",
+        "native": 2,
+        "services": 1
+      },
+      {
+        "scenario": "dynamic_rate",
+        "native": 2,
+        "services": 1
+      },
+      {
+        "scenario": "mapped_history",
+        "native": 0,
+        "services": 2
+      },
+      {
+        "scenario": "files_recovery",
+        "native": 1,
+        "services": 2
+      },
+      {
+        "scenario": "lost_ack",
+        "native": 1,
+        "services": 2
+      },
+      {
+        "scenario": "corrupt_recovery",
+        "native": 1,
+        "services": 2
+      },
+      {
+        "scenario": "reset_cache",
+        "native": 1,
+        "services": 2
+      }
+    ],
+    "basis": "Read unchanged test COUNTS constant, completed(), launch(), start/restart branches; downstream admission/root-registration verification incomplete."
+  },
+  "futureRequestedEnvelope": {
+    "nativeCeiling": 12,
+    "serviceCeiling": 16,
+    "jobMemoryBytes": 2147483648,
+    "solverWallS": 30,
+    "admissionWallS": 10,
+    "outerCaseWallS": 120,
+    "batchWallS": 1800,
+    "cleanupReserveS": 30,
+    "cancelGraceS": 5,
+    "serial": true,
+    "attempts": 1,
+    "automaticRetry": false,
+    "stopFirstFailure": true
+  },
+  "publicModelRouteProof": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PUBLIC_MODEL_ROUTE.json",
+  "sourceEdited": false,
+  "uiPythonEdited": false,
+  "parentAliasesChanged": false,
+  "historicalLegacyFlatRerun": false,
+  "nativeProofsRerun": false,
+  "acceptanceScope": "Original36+F1–F4 and full Task15 157 rows/376 overlapping domain obligations unchanged",
+  "scientificStatus": "unvalidated",
+  "wholeTask15Complete": false,
+  "attemptDirectoryDecision": "Required ulw-loop status binary unavailable; used caller's explicitly assigned evidence directory.",
+  "stopArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PREPARATION_STOP.json"
+}

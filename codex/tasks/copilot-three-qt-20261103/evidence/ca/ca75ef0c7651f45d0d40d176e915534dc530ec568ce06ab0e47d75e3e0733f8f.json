@@ -1,0 +1,40 @@
+{
+  "status": "SOURCE_BOUNDARY_ONLY_NOT_NEW_RUNTIME_DEFECT",
+  "criterion": "root registration; do not edit test to green",
+  "sourceBoundaries": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/workbench_service/application.py",
+      "lines": [
+        510,
+        512,
+        513
+      ],
+      "observation": "Application assigns self.worker, enters it, then publishes job.process = worker.receipt. Publication follows successful __enter__."
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/mcp_lab/native_rpc.py",
+      "lines": [
+        66,
+        70,
+        76,
+        77,
+        78,
+        80,
+        81
+      ],
+      "observation": "Suspended native child retained identity goes into receipt; observe(job) and tick occur before resume; failure calls __exit__ then propagates."
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/mcp_lab/native_process.py",
+      "lines": [
+        57,
+        58,
+        65,
+        73
+      ],
+      "observation": "identities population relies on Job PID enumeration/open-handle observation; root is not separately inserted from retained creation handle."
+    }
+  ],
+  "limit": "This records the exact unchanged product seam for a root-registration failure report; no new native run or runtime failure was produced here.",
+  "action": "No product/test/consumer/fixture edits. If actual launch fails, preserve first failure and report these source boundaries; do not change tests to green."
+}

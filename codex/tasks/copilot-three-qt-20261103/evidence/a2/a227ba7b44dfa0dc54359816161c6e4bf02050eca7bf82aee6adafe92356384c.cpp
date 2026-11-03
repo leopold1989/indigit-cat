@@ -1,0 +1,243 @@
+#include "vehicle/studio_display.hpp"
+#include "vehicle/studio_geometry.hpp"
+#include "vehicle/common/sha256.hpp"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <set>
+
+using namespace vehicle::studio;
+namespace {
+void require(bool ok, const std::string& message) {
+    if (!ok)
+        throw std::runtime_error(message);
+}
+void write(const std::filesystem::path& p, const std::string& bytes) {
+    std::filesystem::create_directories(p.parent_path());
+    std::ofstream out(p, std::ios::binary);
+    out.exceptions(std::ios::failbit | std::ios::badbit);
+    out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+}
+std::string field(const std::string& s, const std::string& key) {
+    const auto start = s.find("\"" + key + "\":\"");
+    require(start != std::string::npos, "missing field " + key);
+    const auto a = start + key.size() + 4, b = s.find('"', a);
+    return s.substr(a, b - a);
+}
+void save(const std::filesystem::path& dir, const DisplayPacket& p, const StudioDisplayRequest& r) {
+    const auto data = studioDisplayPayload(p, r);
+    write(dir / "display.json", data.manifest);
+    write(dir / "display.bin", data.binary);
+}
+double distance(Vec a, Vec b) {
+    const auto d = a - b;
+    return std::sqrt(dot(d, d));
+}
+template <class F>
+void rejects(std::ofstream& log, const char* scenario, F action) {
+    bool rejected = false;
+    try {
+        action();
+    } catch (const std::invalid_argument& e) {
+        rejected = true;
+        log << scenario << ",rejected," << e.what() << '\n';
+    }
+    require(rejected, std::string("not rejected: ") + scenario);
+}
+void sameGeometry(const DisplayPacket& a, const DisplayPacket& b) {
+    require(a.size() == b.size(), "paint changed batch count");
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        const auto& p = a[i];
+        const auto& q = b[i];
+        require(p.component == q.component && p.canonicalPart == q.canonicalPart && p.owner == q.owner && p.instance == q.instance && p.matrix == q.matrix && p.primitive == q.primitive && p.visible == q.visible && p.vertices.size() == q.vertices.size(), "paint changed geometry binding");
+        require(p.materialPart == q.materialPart && p.materialSolid == q.materialSolid && p.assemblyRole == q.assemblyRole, "paint changed material/contact identity");
+    }
+}
+} // namespace
+int main(int argc, char** argv) {
+    try {
+        const auto root = std::filesystem::path(argc > 1 ? argv[1] : "studio-display-qa");
+        std::filesystem::create_directories(root);
+        // Given: the actual default sculpted Scene with all available structural groups shown.
+        StudioDisplayRequest request;
+        request.showStructure = true;
+        // When: the native authority produces repeated packets and a paint-only B variant.
+        const auto a = makeStudioDisplay(request), again = makeStudioDisplay(request);
+        auto bRequest = request;
+        bRequest.alternatePaint = true;
+        const auto b = makeStudioDisplay(bRequest);
+        const auto pa = studioDisplayPayload(a, request), repeat = studioDisplayPayload(again, request), pb = studioDisplayPayload(b, bRequest);
+        // Then: binary geometry and assembly are identical; only explicitly classified paint changes.
+        require(pa.binary == repeat.binary && pa.manifest == repeat.manifest, "display output nondeterministic");
+        require(pa.binary == pb.binary, "paint changed position/normal/index bytes");
+        sameGeometry(a, b);
+        require(field(pa.manifest, "displayAssemblyHash") == field(pb.manifest, "displayAssemblyHash"), "paint changed display assembly identity");
+        require(field(pa.manifest, "displayAppearanceHash") != field(pb.manifest, "displayAppearanceHash"), "paint has no appearance identity");
+        std::size_t paint = 0, fixed = 0;
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            const auto& p = a[i].style;
+            const auto& q = b[i].style;
+            const bool same = p.rgba.r == q.rgba.r && p.rgba.g == q.rgba.g && p.rgba.b == q.rgba.b && p.rgba.a == q.rgba.a;
+            if (p.bodyPaint) {
+                require(!same, "native paint did not change");
+                ++paint;
+            } else {
+                require(same, "glass/rubber/metal/fixed cue recolored");
+                ++fixed;
+            }
+            require(p.bodyPaint == q.bodyPaint && p.specular == q.specular && p.shininess == q.shininess && p.lighting == q.lighting && p.blend == q.blend && p.lineWidth == q.lineWidth && p.pointSize == q.pointSize, "paint changed fixed material properties");
+        }
+        require(paint == 13 && fixed > 100, "native material classification lost actual parts");
+        save(root / "default-A", a, request);
+        save(root / "default-B", b, bRequest);
+        // Given: native DisplayParts group names and actual merged body draw lists.
+        const auto groups = studioDisplayBoundaries(request);
+        // When: component ownership and wheel instance schedules are inspected.
+        std::set<std::string> instances;
+        std::set<std::string> owners;
+        for (const auto& p : a) {
+            owners.insert(p.owner);
+            if (!p.instance.empty())
+                instances.insert(p.instance);
+        }
+        // Then: merged cabin/trim are never presented as independently separable solids.
+        require(groups.size() == 8 && groups[1].status == "merged" && groups[1].owner == "body" && groups[6].status == "merged" && groups[6].owner == "body", "sculpted Qt group boundaries changed");
+        require(instances == std::set<std::string>{"FL", "FR", "RL", "RR"}, "missing actual wheel instances");
+        require(owners == std::set<std::string>{"body", "wheels", "engine", "drivetrain", "suspension", "interior"}, "wrong actual owners");
+        auto studio = request;
+        studio.surface = DisplaySurface::ModelStudio;
+        require(studioDisplayBoundaries(studio)[5].status == "unavailable" && studioDisplayBoundaries(studio)[4].owner == "engine", "Model Studio unavailable/merged boundaries falsified");
+        // Given: canonical closed engineering buffers, fixed independently of display packets.
+        const auto& g = studioGeometry();
+        const auto shell = makeStudioDisplayComponent(DisplayComponent::BodyShell);
+        // When: the body shell is selected by the same component/patch predicate as Qt.
+        std::vector<Vec> expected;
+        for (const auto& f : g.faces)
+            if (f.component == 0 && f.patch != BodyPatch::Hood && f.patch != BodyPatch::Glass)
+                for (auto v : f.vertex)
+                    expected.push_back(g.vertices[v]);
+        // Then: every body vertex has the exact canonical Float64 coordinates.
+        require(shell.size() == 1 && shell[0].vertices.size() == expected.size(), "body primitive/vertex schedule changed");
+        for (std::size_t i = 0; i < expected.size(); ++i)
+            require(distance(expected[i], shell[0].vertices[i].position) == 0, "body vertex differs from canonical master");
+        // Given: the original seat back's native T(-.08,-.38,.85) RY(-12 degrees).
+        const auto interior = makeStudioDisplayComponent(DisplayComponent::Interior);
+        // When: its emitted local vertex is transformed by the packet matrix.
+        bool seat = false;
+        for (const auto& p : interior)
+            if (std::abs(p.matrix[12] + .08) < 1e-12 && std::abs(p.matrix[13] + .38) < 1e-12 && std::abs(p.matrix[14] - .85) < 1e-12) {
+                const auto v = p.vertices.front().position;
+                const double c = std::cos(-12 * pi / 180), s = std::sin(-12 * pi / 180);
+                const Vec q{-.08 + c * v.x + s * v.z, -.38 + v.y, .85 - s * v.x + c * v.z};
+                require(distance(displayPoint(p.matrix, v), q) < 1e-12, "independent original seat transform mismatch");
+                seat = true;
+                break;
+            }
+        // Then: that real rotated piece exists, rather than a replacement axis-aligned box.
+        require(seat, "actual angled seat geometry absent");
+        std::ofstream cases(root / "keyframes.csv");
+        cases << "surface,mode,phaseDeg,hoodDeg,batches,binarySha256\n";
+        // Given: all four existing I4 modes and all requested phase keyframes.
+        studio.object = DisplayObject::Engine;
+        // When: native packets consume the existing StudioAssembly at each keyframe.
+        for (int mode = 0; mode < 4; ++mode)
+            for (int degree : {0, 180, 360, 540, 720}) {
+                studio.mode = static_cast<EngineMode>(mode);
+                studio.crankRadians = degree * pi / 180;
+                const auto p = makeStudioDisplay(studio);
+                // Given the actual moving primitives, When emitted at every
+                // required keyframe, Then each lies in the certified full-cycle
+                // material envelope (including hub/journal constructive unions).
+                auto materialRequest = studio;
+                materialRequest.effects = false;
+                const auto moving = makeStudioDisplayComponent(DisplayComponent::EngineMoving, materialRequest);
+                AssemblyRequest assemblyRequest;
+                assemblyRequest.mode = studio.mode;
+                assemblyRequest.crankRadians = studio.crankRadians;
+                const auto envelopes = assemblyMovingEnvelopes(makeStudioAssembly(assemblyRequest));
+                std::size_t movingVertices = 0;
+                for (const auto& batch : moving)
+                    for (const auto& vertex : batch.vertices) {
+                        const auto q = displayPoint(batch.matrix, vertex.position);
+                        require(std::any_of(envelopes.begin(), envelopes.end(), [&](const auto& e) { return std::abs(q.x - e.center.x) <= e.half.x + 1e-12 && std::abs(q.y - e.center.y) <= e.half.y + 1e-12 && std::abs(q.z - e.center.z) <= e.half.z + 1e-12; }), "emitted moving geometry escaped its certified full-phase envelope");
+                        ++movingVertices;
+                    }
+                require(movingVertices > 0, "moving-geometry envelope correspondence was vacuous");
+                const auto payload = studioDisplayPayload(p, studio);
+                require(!p.empty(), "missing I4 mode");
+                for (const auto& batch : p)
+                    require(batch.owner == "engine", "standalone I4 leaked driving scene geometry");
+                const auto dir = root / ("mode-" + std::to_string(mode) + "-phase-" + std::to_string(degree));
+                save(dir, p, studio);
+                cases << "model-studio," << mode << ',' << degree << ",0," << p.size() << ',' << vehicle::common::sha256(payload.binary) << '\n';
+            }
+        // Then: 0/32/65-degree hood transforms match an independent hinge rotation too.
+        studio.object = DisplayObject::Body;
+        studio.mode = EngineMode::Assembled;
+        studio.crankRadians = 30 * pi / 180;
+        for (int degrees : {0, 32, 65}) {
+            studio.hoodDegrees = degrees;
+            const auto p = makeStudioDisplay(studio);
+            bool found = false;
+            for (const auto& batch : p)
+                if (batch.component == "hood") {
+                    const auto v = batch.vertices.front().position;
+                    const Vec hinge{1.02, 0, top(1.02, 0).z}, d = v - hinge;
+                    const double t = degrees * pi / 180;
+                    const Vec expectedPoint = hinge + Vec{std::cos(t) * d.x - std::sin(t) * d.z, d.y, std::sin(t) * d.x + std::cos(t) * d.z};
+                    require(distance(displayPoint(batch.matrix, v), expectedPoint) < 1e-12, "hood axis/pivot mismatch");
+                    found = true;
+                }
+            require(found, "hood geometry absent");
+            save(root / ("hood-" + std::to_string(degrees)), p, studio);
+            cases << "model-studio,0,30," << degrees << ',' << p.size() << ',' << vehicle::common::sha256(studioDisplayPayload(p, studio).binary) << '\n';
+        }
+        // Given: malformed external state or mutated serialized geometry.
+        auto fuel = studio;
+        fuel.hoodDegrees = 0;
+        fuel.electric = false;
+        auto electric = fuel;
+        electric.electric = true;
+        const auto fuelPacket = makeStudioDisplay(fuel), electricPacket = makeStudioDisplay(electric);
+        require(field(studioDisplayPayload(fuelPacket, fuel).manifest, "displayAssemblyHash") != field(studioDisplayPayload(electricPacket, electric).manifest, "displayAssemblyHash"), "ICE and EV assembly identities collided");
+        require(field(studioVerifiedAssemblyManifest(makeStudioAssembly(), false), "assemblyHash") != field(studioVerifiedAssemblyManifest(makeStudioAssembly(), true), "assemblyHash"), "verified whole-model identity omitted the powertrain family");
+        require(std::none_of(electricPacket.begin(), electricPacket.end(), [](const auto& b) { return b.component == "engine-bay" || b.component == "engine-moving"; }) && std::any_of(electricPacket.begin(), electricPacket.end(), [](const auto& b) { return b.component == "electric-bay"; }), "EV bay manufactured an I4 instance");
+        std::ofstream failures(root / "rejections.csv");
+        failures << "scenario,status,diagnostic\n";
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        // When: it crosses the native factory/payload boundary.
+        rejects(failures, "unknown-component", [&] { (void)makeStudioDisplayComponent(static_cast<DisplayComponent>(999)); });
+        rejects(failures, "unknown-surface", [&] {auto r=request;r.surface=static_cast<DisplaySurface>(99);(void)makeStudioDisplay(r); });
+        rejects(failures, "unknown-object", [&] {auto r=request;r.object=static_cast<DisplayObject>(99);(void)makeStudioDisplay(r); });
+        rejects(failures, "unknown-mode", [&] {auto r=request;r.mode=static_cast<EngineMode>(99);(void)makeStudioDisplay(r); });
+        rejects(failures, "mixed-driving-I4-object", [&] {auto r=request;r.object=DisplayObject::Engine;(void)makeStudioDisplay(r); });
+        rejects(failures, "driving-cutaway", [&] {auto r=request;r.mode=EngineMode::Cutaway;(void)makeStudioDisplay(r); });
+        rejects(failures, "driving-open-hood", [&] {auto r=request;r.hoodDegrees=32;(void)makeStudioDisplay(r); });
+        rejects(failures, "body-engine-mode", [&] {auto r=request;r.surface=DisplaySurface::ModelStudio;r.mode=EngineMode::Cutaway;(void)makeStudioDisplay(r); });
+        rejects(failures, "standalone-I4-hood", [&] {auto r=request;r.surface=DisplaySurface::ModelStudio;r.object=DisplayObject::Engine;r.hoodDegrees=32;(void)makeStudioDisplay(r); });
+        rejects(failures, "component-surface-mismatch", [&] {auto r=request;r.surface=DisplaySurface::ModelStudio;(void)makeStudioDisplayComponent(DisplayComponent::SceneEngine,r); });
+        rejects(failures, "nonplanar-wheel-centre", [&] { (void)makeStudioDisplayComponent(DisplayComponent::Wheel, request, {wheelX, wheelY, .35}); });
+        rejects(failures, "nan-phase", [&] {auto r=request;r.crankRadians=nan;(void)makeStudioDisplay(r); });
+        rejects(failures, "nan-hood", [&] {auto r=request;r.hoodDegrees=nan;(void)makeStudioDisplay(r); });
+        rejects(failures, "hood-outside-domain", [&] {auto r=request;r.hoodDegrees=66;(void)makeStudioDisplay(r); });
+        rejects(failures, "nan-wheel", [&] { (void)makeStudioDisplayComponent(DisplayComponent::Wheel, request, {0, nan, 0}); });
+        rejects(failures, "unknown-wheel-side", [&] { (void)makeStudioDisplayComponent(DisplayComponent::Wheel); });
+        rejects(failures, "nan-vertex", [&] {auto p=shell;p[0].vertices[0].position.x=nan;validateStudioDisplay(p); });
+        rejects(failures, "nan-normal", [&] {auto p=shell;p[0].vertices[0].normal.y=nan;validateStudioDisplay(p); });
+        rejects(failures, "nan-transform", [&] {auto p=shell;p[0].matrix[12]=nan;validateStudioDisplay(p); });
+        rejects(failures, "nan-material", [&] {auto p=shell;p[0].style.rgba.r=static_cast<float>(nan);validateStudioDisplay(p); });
+        rejects(failures, "unknown-packet-component", [&] {auto p=shell;p[0].component="invented";validateStudioDisplay(p); });
+        rejects(failures, "unknown-group", [&] {auto p=shell;p[0].canonicalPart="invented";validateStudioDisplay(p); });
+        rejects(failures, "unknown-primitive", [&] {auto p=shell;p[0].primitive=static_cast<DisplayPrimitive>(99);validateStudioDisplay(p); });
+        rejects(failures, "incomplete-triangle", [&] {auto p=shell;p[0].vertices.pop_back();validateStudioDisplay(p); });
+        // Then: errors are explicit and no geometry packet claims scientific readiness.
+        require(pa.manifest.find("\"scientificStatus\":\"UNKNOWN\"") != std::string::npos && pa.manifest.find("\"solverReady\":false") != std::string::npos && pa.manifest.find("\"mapEligible\":false") != std::string::npos, "display promoted scientific eligibility");
+        write(root / "receipt.json", "{\"passed\":true,\"deterministic\":true,\"paintOnly\":true,\"paintBatches\":13,\"groups\":8,\"wheelInstances\":4,\"engineKeyframes\":20,\"hoodKeyframes\":3,\"rejectedCases\":24,\"scientificStatus\":\"UNKNOWN\"}");
+        std::cout << "PASS studio.display; artifacts=" << root.string() << " batches=" << a.size() << " paint=" << paint << " fixed=" << fixed << " scientificStatus=UNKNOWN\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

@@ -1,0 +1,227 @@
+--- HEAD/workbench/contracts/workbench-api-v1.schema.json
++++ pre-v2-dirty/workbench/contracts/workbench-api-v1.schema.json
+@@ -941,22 +941,84 @@
+     "resetAck": {
+       "type": "object",
+       "properties": {
+-        "apiVersion": { "const": "workbench-api-v1" },
+-        "kind": { "const": "resetAck" },
+-        "runId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$", "minLength": 1, "maxLength": 128 },
+-        "idempotencyKey": { "type": "string", "pattern": "^[!-~]{1,128}$", "maxLength": 128 },
+-        "commandSequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+-        "parentGeneration": { "type": "integer", "minimum": 0, "maximum": 2147483646 },
+-        "parentAcceptedStep": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+-        "parentJournalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+-        "generation": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+-        "acceptedStep": { "const": 0 },
+-        "committedStep": { "const": 0 },
+-        "journalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+-        "durable": { "const": true },
+-        "nativeAcknowledged": { "const": true }
++        "apiVersion": {
++          "const": "workbench-api-v1"
++        },
++        "kind": {
++          "const": "resetAck"
++        },
++        "runId": {
++          "type": "string",
++          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
++          "minLength": 1,
++          "maxLength": 128
++        },
++        "idempotencyKey": {
++          "type": "string",
++          "pattern": "^[!-~]{1,128}$",
++          "maxLength": 128
++        },
++        "commandSequence": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 9007199254740991
++        },
++        "parentGeneration": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 2147483646
++        },
++        "parentAcceptedStep": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 9007199254740991
++        },
++        "parentJournalSha256": {
++          "type": "string",
++          "pattern": "^[0-9a-f]{64}$",
++          "minLength": 64,
++          "maxLength": 64
++        },
++        "generation": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 2147483647
++        },
++        "acceptedStep": {
++          "const": 0
++        },
++        "committedStep": {
++          "const": 0
++        },
++        "journalSha256": {
++          "type": "string",
++          "pattern": "^[0-9a-f]{64}$",
++          "minLength": 64,
++          "maxLength": 64
++        },
++        "durable": {
++          "const": true
++        },
++        "nativeAcknowledged": {
++          "const": true
++        }
+       },
+-      "required": ["apiVersion", "kind", "runId", "idempotencyKey", "commandSequence", "parentGeneration", "parentAcceptedStep", "parentJournalSha256", "generation", "acceptedStep", "committedStep", "journalSha256", "durable", "nativeAcknowledged"],
++      "required": [
++        "apiVersion",
++        "kind",
++        "runId",
++        "idempotencyKey",
++        "commandSequence",
++        "parentGeneration",
++        "parentAcceptedStep",
++        "parentJournalSha256",
++        "generation",
++        "acceptedStep",
++        "committedStep",
++        "journalSha256",
++        "durable",
++        "nativeAcknowledged"
++      ],
+       "additionalProperties": false
+     },
+     "continue": {
+@@ -2807,6 +2869,97 @@
+         "sources",
+         "units",
+         "coordinates"
++      ],
++      "additionalProperties": false
++    },
++    "NativeSpatial": {
++      "type": "object",
++      "properties": {
++        "positionM": {
++          "type": "array",
++          "items": {
++            "type": "number",
++            "minimum": -1e+308,
++            "maximum": 1e+308
++          },
++          "minItems": 3,
++          "maxItems": 3
++        },
++        "quaternionWxyz": {
++          "type": "array",
++          "items": {
++            "type": "number",
++            "minimum": -1e+308,
++            "maximum": 1e+308
++          },
++          "minItems": 4,
++          "maxItems": 4
++        },
++        "forces": {
++          "type": "array",
++          "maxItems": 256,
++          "items": {
++            "type": "object",
++            "properties": {
++              "name": {
++                "type": "string",
++                "minLength": 1
++              },
++              "pointM": {
++                "type": "array",
++                "items": {
++                  "type": "number",
++                  "minimum": -1e+308,
++                  "maximum": 1e+308
++                },
++                "minItems": 3,
++                "maxItems": 3
++              },
++              "vectorN": {
++                "type": "array",
++                "items": {
++                  "type": "number",
++                  "minimum": -1e+308,
++                  "maximum": 1e+308
++                },
++                "minItems": 3,
++                "maxItems": 3
++              }
++            },
++            "required": [
++              "name",
++              "pointM",
++              "vectorN"
++            ],
++            "additionalProperties": false
++          },
++          "minItems": 0
++        }
++      },
++      "required": [
++        "positionM",
++        "quaternionWxyz",
++        "forces"
++      ],
++      "additionalProperties": false
++    },
++    "NativeDisplayReadings": {
++      "type": "object",
++      "properties": {
++        "speedKmh": {
++          "type": "number",
++          "minimum": -1e+308,
++          "maximum": 1e+308
++        },
++        "shaftSpeedRpm": {
++          "type": "number",
++          "minimum": -1e+308,
++          "maximum": 1e+308
++        }
++      },
++      "required": [
++        "speedKmh",
++        "shaftSpeedRpm"
+       ],
+       "additionalProperties": false
+     }
+@@ -3191,5 +3344,26 @@
+     "mappedAero": "unavailable: no approved full mapped CFD consumer; scientific gate unchanged",
+     "dynamicDemoEditors": "unavailable: complete native typed import required",
+     "dragAreaDomainSource": "tools/mcp_lab/schema_build.py PARAMETERS.dragAreaM2 server admission envelope"
++  },
++  "x-nativeArtifactCompatibility": {
++    "protocol": "workbench-worker-v1",
++    "authority": "Exact samplesJson artifact P bytes, never substituted by public status quantities",
++    "optionalSideFields": {
++      "spatial": {
++        "$ref": "#/$defs/NativeSpatial"
++      },
++      "display": {
++        "$ref": "#/$defs/NativeDisplayReadings"
++      }
++    },
++    "numericProjectionExtensions": [
++      "display.speedKmh",
++      "display.shaftSpeedRpm",
++      "extended.slipPowerW",
++      "extended.fuel.shaftPowerW",
++      "extended.fuel.rearPowerW"
++    ],
++    "oldRecords": "Missing spatial/numeric fields remain explicitly unavailable; no backfill from animation, mesh or current draft",
++    "staticMetadata": "configuration.explanation.thermalLegend/spatialReference and configuration.sides[].parameters; no repeated per-sample formula catalog"
+   }
+ }

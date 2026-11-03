@@ -1,0 +1,63 @@
+{
+  "schema": "task15-runner-scoped-adaptation-proposal-1",
+  "status": "REPORTED_NOT_APPLIED_AWAIT_PARENT_REGISTRATION_AFTER_REVIEW22",
+  "onlyProposedSourceFile": "tools/three_qa.py",
+  "frozenBaseSha256": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+  "otherFrozenFilesRequireNormalizationChange": false,
+  "callSites": [
+    {
+      "function": "Runner.preflight",
+      "line": 749,
+      "before": "require_native_sources(self.root, recipe['sources'])",
+      "proposedDispatch": "Task15 -> require_task15_native_sources(self.root, recipe); all other tasks retain require_native_sources(self.root, recipe['sources'])"
+    },
+    {
+      "function": "Runner.native",
+      "line": 777,
+      "before": "require_native_sources(self.root, recipe['sources'])",
+      "proposedDispatch": "Task15 -> require_task15_native_sources(self.root, recipe); all other tasks retain require_native_sources(self.root, recipe['sources'])"
+    }
+  ],
+  "newValidatorContract": {
+    "name": "require_task15_native_sources",
+    "scope": "Task15 only",
+    "historicalPacket": {
+      "expectedPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-build-unit.packet.json",
+      "expectedSha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+      "mustBeHashBoundToHistoricalConfigureAndBuildReceipts": true
+    },
+    "exactProducerChecks": [
+      "Read the immutable packet nativeSourceBindings, reject duplicate names, require the exact saved171 names and hashes",
+      "Require recipe.sources equals the complete saved171 map: reject omissions, additions, altered hashes, or a caller-selected subset",
+      "Require current bytes of every one of those171 files match the saved build proof",
+      "Require the exact five-target build argv and exactly five saved binary bindings from the immutable binary manifest; recheck all five actual hashes"
+    ],
+    "separateCurrentChecks": [
+      "Require the registered currentNativeInventory file binding, then reuse require_native_sources(root, loaded207Map) for exact full set/hash equality",
+      "Do not subtract/ignore the36 current-only files in global drift checks",
+      "Bind live current compile_commands/CMakeCache and their observed snapshots, explicitly current-only; do not assert a historical hash was captured",
+      "Existing full candidate source inventory/preflight/postflight/context binding remains in force"
+    ],
+    "nonTask15Behavior": "unchanged; existing require_native_sources remains intact",
+    "negativeChecksToRunOnlyAfterRegistration": [
+      "Missing or additional producer name",
+      "Appended36 global-only names falsely presented as historical producer records",
+      "Changed saved171 source hash or current producer file bytes",
+      "Caller-substituted historical packet or binary manifest",
+      "Missing/extra fifth binary target or changed binary bytes",
+      "Missing/extra/changed global207 current file including any classified current-only file",
+      "Changed current compile_commands or CMakeCache binding"
+    ],
+    "noFallback": true,
+    "arbitrarySubsetAcceptance": false
+  },
+  "proposedRecipe": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\native-build-binding.scoped.proposal.json",
+    "bytes": 25112,
+    "sha256": "f8b233eb18cb32810488d7e3401cd9da0c304a51329ba67b5c372569971d4bf5"
+  },
+  "codeApplied": false,
+  "pythonApplied": false,
+  "review22InputsChanged": false,
+  "testsRunForProposedAdaptation": 0
+}

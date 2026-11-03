@@ -1,0 +1,39 @@
+{
+  "status": "RESTORED_VERIFIED_BEFORE_BYTES_ONLY",
+  "invocation": "mcp__node_repl__js fs.readFile+SHA256 compare candidate and verified preimage before fs.writeFile; readback SHA256",
+  "restores": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "rejectedSha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "beforeSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "bytes": 11637
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "rejectedSha256": "d9efb08b589660b1d7715776ca585c3d50cd9ff9051aa331d197a505a0090c0a",
+      "beforeSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "bytes": 15308
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "rejectedSha256": "ffd27a0c411bca25019f2feaa5711683d0f1653170ac0191573fdd537006c6aa",
+      "beforeSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "bytes": 36066
+    }
+  ],
+  "newDirtyBaselinePreserved": [
+    {
+      "path": "src/workbench_worker.cpp",
+      "backup": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/snapshot-wire-before/src__workbench_worker.cpp"
+    },
+    {
+      "path": "tests/workbench_worker_test.py",
+      "backup": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/snapshot-wire-before/tests__workbench_worker_test.py"
+    }
+  ],
+  "otherSourceFilesWritten": false,
+  "oldCandidateAndPackets": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/global-format-rejected-v4",
+  "reviewFailureCount": 1,
+  "review": "Independent review19 BLOCK per parent; global exact also feeds dynamic CSV, approach rejected",
+  "nativeExecuted": false
+}

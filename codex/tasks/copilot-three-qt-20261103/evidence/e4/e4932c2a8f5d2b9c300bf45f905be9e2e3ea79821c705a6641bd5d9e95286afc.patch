@@ -1,0 +1,25 @@
+--- HEAD/tests/workbench_service/test_records.py
++++ pre-v2-dirty/tests/workbench_service/test_records.py
+@@ -130,6 +130,22 @@
+             temporary = tempfile.TemporaryDirectory(prefix='wb-records-')
+             self.addCleanup(temporary.cleanup)
+             self.directory = Path(temporary.name)
++
++    def test_optional_native_spatial_schema_rejects_before_persistence(self) -> None:
++        # Given a complete immutable store and a native artifact with malformed numeric coordinates.
++        store, records = initialized(self.directory)
++        raw, payload = batch(0, 0)
++        samples = json.loads(payload)
++        samples[0]['sides'][0]['spatial'] = {'positionM': [1, 2], 'quaternionWxyz': [1, 0, 0, 0], 'forces': []}
++        payload = encoded(samples)
++        wire = json.loads(raw)
++        wire['payload']['sha256'] = digest(payload)
++        # When the optional spatial extension contradicts its published finite-tuple contract.
++        with self.assertRaises(ContractError):
++            records.persist(encoded(wire), payload)
++        # Then no batch or ACK may replace the prior durable boundary.
++        with store.connect() as db:
++            self.assertEqual(db.execute('SELECT count(*) FROM batches').fetchone()[0], 0)
+ 
+     def test_captured_native_coordinates_preserve_original_bytes(self) -> None:
+         # Given the complete original worker array, including native frame text.

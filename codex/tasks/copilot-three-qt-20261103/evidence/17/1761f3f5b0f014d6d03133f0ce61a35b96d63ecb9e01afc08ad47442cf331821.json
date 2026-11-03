@@ -1,0 +1,307 @@
+{
+  "status": "PURE_CHECKS_PASS_HTTP_NOTEXECUTED",
+  "invocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/verify_pure.py",
+  "scenarios": [
+    {
+      "scenarioId": "schema_only_positive",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "schema accept only; no authority",
+      "observed": "schema accepted",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "prepared_unknown",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: fresh qualification UNKNOWN/incomplete",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_grant",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: old or unspecified parent grant refused",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "consumed_grant",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: grant unavailable/consumed",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "available_lease",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: current core lease not held by unconsumed owner",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_owner",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: current core lease not held by unconsumed owner",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "consumed_lease",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: current core lease not held by unconsumed owner",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_checkpoint",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: wrong checkpoint/core lease path",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "lease_checkpoint",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: current lease checkpoint/SHA differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "packet_sha",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: parent grant does not bind exact current packet bytes",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "lease_sha",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: current lease checkpoint/SHA differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "extra_case",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "other_case",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "extra_argv",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_python",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_output",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: wrong fresh output root",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_build",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: wrong fresh build root",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "native_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: one-case process budget differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "service_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: one-case process budget differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "admission_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: one-case process budget differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "cli_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: one-case process budget differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "memory_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: memory/solver caps differ",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "solver_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: memory/solver caps differ",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "validation_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: memory/solver caps differ",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "outer_budget",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: exact legacy_flat command required; no extra cases/argv",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "cleanup_reserve",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: wall/cleanup/serial/retry envelope differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "retry",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: wall/cleanup/serial/retry envelope differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "parallel",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: wall/cleanup/serial/retry envelope differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_worker",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: new worker bytes unknown or old worker reused",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "unknown_worker",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: new worker bytes unknown or old worker reused",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "unknown_units",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: native receipt still UNKNOWN",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "unknown_review",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: independent source review UNKNOWN/differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "extended_deadline",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: old issuance/extended deadline refused",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_issuance",
+      "criterionRef": "NZ3.scope",
+      "surface": "pure Python guard",
+      "expected": "reject",
+      "observed": "rejected: old issuance/extended deadline refused",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_concrete_packet",
+      "criterionRef": "NZ3.binding",
+      "surface": "pure Python file boundary",
+      "expected": "reject before file access",
+      "observed": "wrong concrete packet",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_concrete_grant",
+      "criterionRef": "NZ3.binding",
+      "surface": "pure Python file boundary",
+      "expected": "reject before file access",
+      "observed": "wrong concrete new grant",
+      "verdict": "PASS"
+    }
+  ],
+  "negativeCases": 35,
+  "pythonSignedZeroSemantics": {
+    "integerMinusZeroLosesSign": true,
+    "floatingMinusZeroRetainsSign": true
+  },
+  "syntaxParsed": 4,
+  "syntheticMetadataOnly": true,
+  "syntheticGrantPersisted": false,
+  "httpTestImported": false,
+  "nativeLaunched": 0,
+  "serviceLaunched": 0,
+  "httpRequests": 0,
+  "runtimeAcceptance": "NOTEXECUTED"
+}

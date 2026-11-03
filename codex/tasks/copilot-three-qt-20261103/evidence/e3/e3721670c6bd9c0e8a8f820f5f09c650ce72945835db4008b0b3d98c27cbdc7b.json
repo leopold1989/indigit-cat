@@ -1,0 +1,39 @@
+{
+  "owner": "15-ui-r3-first-happy-001",
+  "leaseId": "15-ui-r3-first-happy-001",
+  "status": "PROPOSED_NOT_HELD",
+  "consumed": false,
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "packetSha256": "9dd29eb3818809384b2c31c4eeb68b0abb22f38d5c8aac072fa8fc5f70c7db53",
+  "case": "happy",
+  "scope": "Exclusive actual Task15 UI first-happy case; all original157/376 obligations; no failure case or old HTTP execution",
+  "counts": {
+    "nativeWorkers": 16,
+    "applicationWorkers": 7,
+    "admissionWorkers": 9,
+    "services": 1,
+    "proxies": 1,
+    "chromiumRoots": 1,
+    "frontendTypeScriptCompiles": 1
+  },
+  "bounds": {
+    "outerCaseS": 600,
+    "cleanupS": 30,
+    "cancelGraceS": 5,
+    "maxJobMemoryBytes": 2147483648,
+    "solverWallS": 540,
+    "admissionWallS": 10,
+    "batchWallS": 1800,
+    "stopFirstUnexpectedFailure": true,
+    "automaticRetry": false
+  },
+  "parentOwnedAliases": {
+    "R:": "D:/数字汽车/tools",
+    "V:": "D:/数字汽车"
+  },
+  "doNotRemoveBorrowedAliases": true,
+  "historicalCfdGuestResidual": "UNKNOWN; no WSL/target grant",
+  "knownPreviousState": "AVAILABLE: parent confirmed all HTTP10 ended/clean and released lease",
+  "issuedAtUtc": null,
+  "deadlineUtc": "2026-11-03T13:14:37.158Z"
+}

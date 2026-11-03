@@ -1,0 +1,194 @@
+{
+  "status": "PASS_PURE_ONLY_NOT_RUNTIME",
+  "scenarios": [
+    {
+      "scenarioId": "schema_only_positive",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "accept synthetic schema only",
+      "observed": "synthetic metadata accepted; no grant persisted",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_grant",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "old/foreign parent grant",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "consumed_grant",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "grant unavailable/consumed",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_lease_owner",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "current core lease not held/unconsumed",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "available_lease",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "current core lease not held/unconsumed",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "consumed_lease",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "current core lease not held/unconsumed",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_checkpoint",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "wrong checkpoint/core lease",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "grant_packet_sha",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "grant does not bind exact current packet bytes",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "lease_packet_sha",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "current lease checkpoint/SHA differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "executor_sha",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "grant executor bytes differ",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "extra_command",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "only eight exact configure/build/unit commands allowed",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "full_worker_class",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "no full class/extra selector/old consumer",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "wrong_worker_count",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "exact selected three-worker test required",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "service_start",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "exact selected three-worker test required",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "cli_start",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "exact selected three-worker test required",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_consumer",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "no full class/extra selector/old consumer",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "memory_cap",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "memory/native/cleanup budget differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "cleanup_reserve",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "memory/native/cleanup budget differs",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "retry",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "one attempt, stop first failure, no retry required",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "extra_attempt",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "one attempt, stop first failure, no retry required",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "extended_deadline",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "old issuance/extended deadline",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "old_issuance",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "old issuance/extended deadline",
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "unreviewed_source",
+      "criterionRef": "NZ2.native-lease-scope",
+      "surface": "pure Python guard",
+      "expectedBehavior": "reject",
+      "observed": "parent must bind accepted independent source review",
+      "verdict": "PASS"
+    }
+  ],
+  "checks": 23,
+  "negativeCases": 22,
+  "missingGrantDeniedBeforeRuntimeImports": true,
+  "syntheticGrantPersisted": false,
+  "processOrNetworkStarted": false
+}

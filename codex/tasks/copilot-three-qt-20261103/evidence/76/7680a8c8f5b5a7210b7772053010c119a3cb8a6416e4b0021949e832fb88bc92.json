@@ -1,0 +1,172 @@
+{
+  "status": "PROSPECTIVE_GRANT_AND_LEASE_PURE_VALIDATED_NOT_RUNTIME",
+  "packetSha256": "7018815f25e3c5fd53be872190c4e3992766d1abb6148d2f2fbc1635395a9ab4",
+  "grantTopLevelKeys": [
+    "checkpoint",
+    "consumed",
+    "deadlineUtc",
+    "issuedAtUtc",
+    "label",
+    "leaseId",
+    "nativeUnitProof",
+    "outputRoot",
+    "packetSha256",
+    "qualifiedBindings",
+    "qualifiedNativeUnits",
+    "qualifiedWorker",
+    "scope",
+    "sourceIndependentReview",
+    "status",
+    "workerZeroPolicyProof"
+  ],
+  "grantTypes": {
+    "label": "str",
+    "leaseId": "str",
+    "status": "str",
+    "consumed": "bool",
+    "checkpoint": "str",
+    "scope": "str",
+    "packetSha256": "str",
+    "qualifiedNativeUnits": "bool",
+    "qualifiedBindings": "list",
+    "qualifiedWorker": "dict",
+    "nativeUnitProof": "dict",
+    "workerZeroPolicyProof": "dict",
+    "sourceIndependentReview": "dict",
+    "outputRoot": "str",
+    "issuedAtUtc": "str",
+    "deadlineUtc": "str"
+  },
+  "actualGuardGrantKeys": [
+    "checkpoint",
+    "consumed",
+    "deadlineUtc",
+    "issuedAtUtc",
+    "label",
+    "leaseId",
+    "nativeUnitProof",
+    "outputRoot",
+    "packetSha256",
+    "qualifiedBindings",
+    "qualifiedNativeUnits",
+    "qualifiedWorker",
+    "scope",
+    "sourceIndependentReview",
+    "status",
+    "workerZeroPolicyProof"
+  ],
+  "leaseTopLevelKeys": [
+    "checkpoint",
+    "consumed",
+    "doNotRemoveBorrowedAliases",
+    "historicalCfdGuestResidual",
+    "owner",
+    "packetSha256",
+    "parentOwnedAliases",
+    "status"
+  ],
+  "leaseTypes": {
+    "owner": "str",
+    "status": "str",
+    "consumed": "bool",
+    "checkpoint": "str",
+    "packetSha256": "str",
+    "parentOwnedAliases": "dict",
+    "doNotRemoveBorrowedAliases": "bool",
+    "historicalCfdGuestResidual": "str"
+  },
+  "actualGuardLeaseKeys": [
+    "checkpoint",
+    "consumed",
+    "owner",
+    "packetSha256",
+    "status"
+  ],
+  "allRequiredKeysTypesPresent": true,
+  "noRequestTemplateContainer": true,
+  "shaQualificationAgreement": true,
+  "negativeCases": [
+    {
+      "scenarioId": "missing_packet_sha",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "'packetSha256'"
+    },
+    {
+      "scenarioId": "packet_sha_mismatch",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "parent grant does not bind exact current packet bytes"
+    },
+    {
+      "scenarioId": "old_label",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "old or unspecified parent grant refused"
+    },
+    {
+      "scenarioId": "old_checkpoint",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "wrong grant scope/checkpoint"
+    },
+    {
+      "scenarioId": "unit_mismatch",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "native proof binding differs"
+    },
+    {
+      "scenarioId": "worker_mismatch",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "wrong qualified worker"
+    },
+    {
+      "scenarioId": "wireproof_mismatch",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "WorkerTest proof parent binding differs"
+    },
+    {
+      "scenarioId": "extra_case",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "exact legacy_flat command required; no extra cases/argv"
+    },
+    {
+      "scenarioId": "memory_cap",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "memory/solver caps differ"
+    },
+    {
+      "scenarioId": "actual_available_lease",
+      "criterionRef": "HF1.concrete-grant",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "current core lease not held by unconsumed owner"
+    },
+    {
+      "scenarioId": "proposal_path_is_not_actual_grant",
+      "criterionRef": "HF1.no-authority",
+      "expectedBehavior": "reject",
+      "verdict": "PASS",
+      "observed": "wrong concrete new grant"
+    }
+  ],
+  "actualCoreLeaseAvailableUnchanged": true,
+  "actualGrantAbsent": true,
+  "outputAbsent": true,
+  "runtimeImports": false,
+  "runtimeInvocations": 0
+}

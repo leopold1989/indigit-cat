@@ -1,0 +1,70 @@
+{
+  "status": "LEASE_YIELD_READY",
+  "recordedUtc": "2026-11-03T03:41:55.207356+00:00",
+  "owner": "8-closure-controls",
+  "agentId": "01a19f5d-9e5c-76d1-8721-e97595b43d11",
+  "sourceFingerprint": "180c1a8484242f8297ec8f6ba240054cf58f2482ffb275b240a404b60459ba33",
+  "candidateDigestIncludingTests": "c23e271d9d774501c18c50227857a8795e04f20dfd8c46a132bf3484408c9aa0",
+  "nativeOutcome": "LOCAL_CONTROLS_TIMEOUT_60S_NOT_PASS",
+  "controlExitCode": 124,
+  "automaticRetries": 0,
+  "newBuilds": 1,
+  "controlInvocations": 1,
+  "fullAcceptanceRuns": 0,
+  "standaloneInventoryRuns": 0,
+  "qtRuns": 0,
+  "browserRuns": 0,
+  "sourceReady": false,
+  "cleanup": {
+    "heldRootsExited": true,
+    "ownedJobActiveAfterCleanup": 0,
+    "borrowedRVAliasesChanged": false,
+    "retainedBuild": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-renderer\\.omo\\build\\task-8-closure-20261103T030435Z",
+    "retainedRaw": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-controls-01\\raw",
+    "persistentOwnedProcesses": 0
+  },
+  "processes": [
+    {
+      "phase": "configure",
+      "pid": 18996,
+      "creationFileTime": "134381507513296222",
+      "rootHandleExited": true,
+      "activeOwnedAfterCleanup": 0,
+      "exitCode": 0,
+      "timedOut": false
+    },
+    {
+      "phase": "build",
+      "pid": 29316,
+      "creationFileTime": "134381507678156915",
+      "rootHandleExited": true,
+      "activeOwnedAfterCleanup": 0,
+      "exitCode": 0,
+      "timedOut": false
+    },
+    {
+      "phase": "controls",
+      "pid": 27732,
+      "creationFileTime": "134381507988065030",
+      "rootHandleExited": true,
+      "activeOwnedAfterCleanup": 0,
+      "exitCode": 124,
+      "timedOut": true
+    }
+  ],
+  "receipts": [
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-configure-01\\receipt.json",
+      "sha256": "94ced7e8410c12d8546ac0d499e6899bb2000f53c28f406631a0c02b7734f8ea"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-build-01\\receipt.json",
+      "sha256": "c9cc2e80cc333be7aa285b1ca7244a04375a461afb7dc9d9ac4eca2b63d5dd2c"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-controls-01\\receipt.json",
+      "sha256": "6e3d7f9130932296bc762b8e672afbbe299eddc98e5ad42e7605d547bfb4c560"
+    }
+  ],
+  "disposition": "Resources released before analysis. All partial raw results retained; no rerun authorized. Next source hypothesis must retain tests and limits."
+}

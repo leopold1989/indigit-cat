@@ -1,0 +1,33 @@
+{
+  "status": "STATIC_REUSE_VERIFIED_NOT_RUNTIME",
+  "oldExecutor": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-ui-export-verification-20261103T042509Z/native-api-qa-preparation/implementation/revision02/execute_http_packet.py",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-ui-export-verification-20261103T042509Z\\native-api-qa-preparation\\implementation\\revision02\\execute_http_packet.py",
+    "bytes": 7104,
+    "sha256": "b10abdcd816afe7a5ed60761e1e41b88d0cdb1564a5be3ff44bc507cbec14a81"
+  },
+  "newExecutor": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\http-reproduction\\execute_http_packet.py",
+    "bytes": 7577,
+    "sha256": "88751addfe09f4c8c3880bd0bf2e3dae604a0b18c4f19cf8618978c7fb80fc35"
+  },
+  "ownedJobBlockByteIdentical": true,
+  "ownedJobBlockSha256": "c137164f87263558f264bb7aaacdf464e165c0ead0bb2d45a921adcd127b794c",
+  "executorChanges": [
+    "new scope import",
+    "millisecond deadline retained",
+    "all five fresh native receipt hashes and contents",
+    "format manifest/replay counts 12",
+    "source review hash binding"
+  ],
+  "runnerChanges": [
+    "exact one-case INITIAL from new guard",
+    "pre-run countTestCases==1",
+    "post-test one native/one service/zero CLI launch receipts",
+    "original first P/S brake+aero Python floating negative-zero proof",
+    "optional actual loaded-module capture of same live Ready worker; preserve original HTTP wait result, no extra launch/request; unknown on observation failure"
+  ],
+  "existingHttpTestUnmodified": true,
+  "dllObserverNotRuntimeTested": true
+}

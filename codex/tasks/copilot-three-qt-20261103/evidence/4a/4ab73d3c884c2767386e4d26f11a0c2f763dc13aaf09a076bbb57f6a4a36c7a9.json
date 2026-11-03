@@ -1,0 +1,46 @@
+{
+  "updatedAt": "2026-11-03T12:05:04.610Z",
+  "globalGoal": "paused",
+  "wholeGoalComplete": false,
+  "confirmedOriginalTasks": 12,
+  "totalOriginalTasks": 36,
+  "finalGates": 4,
+  "originalTask15": "UNMET_full_scope",
+  "latestScopedOutcome": "11 actual HTTP cases independently confirmed; 90 UI pure/component checks passed; exact three UI QA files source-approved and applied; runtime acceptance unrun",
+  "localPolicyCommit": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "grice": {
+    "allModels": true,
+    "astraExempt": true,
+    "routingUnchanged": true
+  },
+  "native": {
+    "commandsPassed": 8,
+    "formats": 12,
+    "manifests": 12,
+    "replay": 12,
+    "modelFamilies": 3,
+    "ACKs": 6,
+    "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+  },
+  "http": {
+    "casesPassed": 11,
+    "priorCase": "legacy_flat",
+    "newCases": 10,
+    "newActualHTTPResponses": 372,
+    "newNativeProcesses": 11,
+    "newServiceStarts": 15,
+    "independentVerdict": "CONFIRMED",
+    "rawArtifactHashesVerified": 427,
+    "sourcePinsVerified": 211,
+    "scope": "Software/native service transport/export/recovery only; mapped historical case negative-only"
+  },
+  "ui": "SOURCE_APPROVE/CLEAR; exact3 applied; 90 pure/component checks passed; actual157 rows/376 obligations/cadence/download/visual NOT_RUN",
+  "science": "unvalidated; frozen gates retained",
+  "cleanup": "HTTP owned resources cleaned; UI owner reports no live owned execution/resources; both remaining agents closed; historical CFD guest still UNKNOWN",
+  "sourceFixCommit": "not yet packaged; existing v2 baseline dirty, no blanket staging",
+  "nextCheckpoint": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/plans/three-qt-complete-physics-platform-20261031-current-candidate-task15-acceptance-20261103T091437Z.md",
+  "latestEvidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/runtime-gate/FINAL_RUNTIME_VERDICT.json",
+  "activeCheckpoint": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/current-candidate-task15-acceptance-20261103T091437Z",
+  "pauseSnapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/pause-2026-11-03T12-05-04-610Z/PAUSED_STATE.json",
+  "resumeRequiresExplicitUserInstruction": true
+}

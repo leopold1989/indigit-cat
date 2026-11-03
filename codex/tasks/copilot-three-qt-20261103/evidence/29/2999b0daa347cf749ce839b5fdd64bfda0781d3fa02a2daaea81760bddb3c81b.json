@@ -1,0 +1,135 @@
+{
+  "schema": "native-snapshot-wire-adversarial-verify-1",
+  "status": "SOURCE_APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "recommendation": "APPROVE",
+  "reviewedAtUtc": "2026-11-03T07:47:56Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "publicTurnContext": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "privateAnalysisUsed": false
+  },
+  "priorReviewHistory": {
+    "globalCandidateReview": "SOURCE_BLOCK preserved",
+    "globalCandidateReviewPath": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review/adversarial-verify.json",
+    "reviewFailureCount": 1,
+    "resolution": "The three rejected global files were restored to their verified preimages; this approval applies only to the new two-file model-aware snapshot-wire delta."
+  },
+  "focusedSourceScope": {
+    "sourceFrozen": true,
+    "sameSizeUnauditedWorktreeException": "Focused review of the exact new wire/test delta only; the broader dirty worktree was not re-audited.",
+    "changedFiles": [
+      {
+        "path": "src/workbench_worker.cpp",
+        "beforeSha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+        "currentSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+        "bytes": 42235
+      },
+      {
+        "path": "tests/workbench_worker_test.py",
+        "beforeSha256": "c8de04f80cdf17047fb9378a28cef6a2d54fdcb4128b0b248cf5c5f84bcfa205",
+        "currentSha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de",
+        "bytes": 58000
+      }
+    ],
+    "sourcePatchSha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9",
+    "sourcePatchContainsOnlyTheseTwoFiles": true
+  },
+  "restoredGlobalContract": {
+    "status": "PASS",
+    "files": [
+      {
+        "path": "adapters/dynamic/strict_json.cpp",
+        "currentSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+        "matchesRestoredPreimage": true
+      },
+      {
+        "path": "adapters/dynamic/dynamic_config.cpp",
+        "currentSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+        "matchesRestoredPreimage": true
+      },
+      {
+        "path": "tests/dynamic_production_tests.cpp",
+        "currentSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+        "matchesRestoredPreimage": true
+      }
+    ],
+    "globalExactRestored": "adapters/dynamic/strict_json.cpp:325-329 again maps both zero signs to 0 after finite validation.",
+    "configurationRestored": "The rejected scalar/range/vector normalization edits are absent.",
+    "csvBoundariesUnchanged": "source.patch does not touch src/dynamic_recording.cpp, include/vehicle/csv_writer.hpp, include/vehicle/extended_csv.hpp, or src/workbench_recording.hpp."
+  },
+  "wirePolicyAssessment": {
+    "status": "PASS",
+    "trustedModelSource": "sampleNumber uses the server-owned WorkbenchModel from WorkbenchSnapshot.model; no client-provided model sign hint is introduced.",
+    "modelPolicy": "src/workbench_worker.cpp:147-151 calls unchanged J::number first, then rewrites only Legacy/Extended negative-zero number text to -0.0. Dynamic retains the canonical 0 from restored exact().",
+    "pairedPolicy": "Paired legacy and paired extended snapshots retain their WorkbenchModel; test coverage exercises the paired legacy two-side case and the single-side extended case.",
+    "finiteValidation": "J::number invokes exact(), whose std::isfinite guard executes before sampleNumber can replace text. NaN and infinities therefore still reject.",
+    "positiveAndNonzero": "Positive zero and every nonzero finite value return the unchanged J::number object.",
+    "coverageOfSamplePaths": [
+      "motion",
+      "extended scalars",
+      "optional thermal values",
+      "axles",
+      "fuel and endpoint values",
+      "spatial positions, quaternion components, force points and vectors",
+      "quantity values",
+      "display conversions"
+    ],
+    "globalScopeContained": true
+  },
+  "regressionTestAssessment": {
+    "status": "PASS_SOURCE_INSPECTION_ONLY",
+    "selector": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+    "sourceLocations": [
+      "tests/workbench_worker_test.py:158-267"
+    ],
+    "actualWireUse": "The test uses the existing Peer class to start a real VEHICLE_WORKER_BINARY subprocess, parse raw stdout, page raw recording supplements, ACK payload hashes, close each worker and retain process receipts.",
+    "families": {
+      "legacy-paired": "Two sides; two ACKs for initial and step batches.",
+      "extended": "One side; two ACKs.",
+      "dynamic": "One real dynamic configuration with task-owned -0.0 input copies; two ACKs and canonical zero expectations."
+    },
+    "budget": {
+      "nativeWorkers": 3,
+      "acks": 6,
+      "services": 0,
+      "cliSolvers": 0,
+      "http": 0
+    },
+    "meaningfulness": "The test compares actual native float values and signs against the original native CSV tokens for every mapped present column, specifically distinguishes legacy/extended -0 CSV cells from dynamic canonical zero, checks exact Python float type for legacy aero -0.0, verifies payload hashes and checks real child exit/reader closure.",
+    "fakeOrTautological": false,
+    "scopeInflation": false,
+    "newPacketExecutionRequired": true
+  },
+  "findingsBySeverity": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": []
+  },
+  "blockers": [],
+  "skillPerspectiveCheck": {
+    "gitMasterConsulted": true,
+    "removeAiSlopsConsulted": true,
+    "programmingConsulted": true,
+    "removeAiSlopsViolation": false,
+    "programmingViolation": false,
+    "notes": "The new test is a non-tautological native regression, not a deletion-only test or implementation mirror. The production helper is typed by WorkbenchModel, validates through the existing J::number boundary and avoids a new framework or parser."
+  },
+  "nativeVerificationBoundary": {
+    "status": "PENDING_SEPARATE_QA_OWNER_PACKET_AND_GRANT",
+    "handoffPacketSha256Observed": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+    "handoffSpecifiesExactSelector": true,
+    "handoffSpecifiesThreeWorkerBudget": true,
+    "handoffSpecifiesSixACKs": true,
+    "nativeRuntimeExecutedByReviewer": false,
+    "serverOrHttpRunByReviewer": false,
+    "sourceEditsByReviewer": false,
+    "task15Status": "CLOSED_UNMET",
+    "scientificStatus": "unvalidated"
+  },
+  "reportPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review-wire/SHORT_NOTES.md"
+}

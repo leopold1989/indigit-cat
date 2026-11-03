@@ -1,0 +1,266 @@
+--- a/src/workbench_worker.cpp
++++ b/src/workbench_worker.cpp
+@@ -4,6 +4,7 @@
+ #include "vehicle/workbench_session.hpp"
+ #include <algorithm>
+ #include <chrono>
++#include <cmath>
+ #include <numbers>
+ #include <deque>
+ #include <iostream>
+@@ -143,9 +144,15 @@
+ bool digest(std::string_view hash) {
+     return hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+ }
+-J motion(const Snapshot& s) {
++J sampleNumber(double value, WorkbenchModel snapshotModel) {
++    auto out = J::number(value);
++    if (snapshotModel != WorkbenchModel::Dynamic && value == 0 && std::signbit(value))
++        out.text = "-0.0";
++    return out;
++}
++J motion(const Snapshot& s, WorkbenchModel snapshotModel) {
+     J out;
+-#define NUMBER(F) out.object[#F] = J::number(s.F)
++#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
+     NUMBER(timeS);
+     NUMBER(positionM);
+     NUMBER(speedMps);
+@@ -174,9 +181,9 @@
+ #undef NUMBER
+     return out;
+ }
+-J extended(const ExtendedSnapshot& s, Powertrain power) {
++J extended(const ExtendedSnapshot& s, Powertrain power, WorkbenchModel snapshotModel) {
+     J out;
+-#define NUMBER(F) out.object[#F] = J::number(s.F)
++#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
+     NUMBER(relativeAirSpeedMps);
+     NUMBER(airDensityKgM3);
+     NUMBER(sourcePowerW);
+@@ -206,11 +213,11 @@
+ #undef NUMBER
+     out.object["internalSubsteps"] = J::integer(s.internalSubsteps);
+     out.object["gearIndexApplicable"] = J::flag(s.gearIndexApplicable);
+-    out.object["gear"] = s.gearIndexApplicable ? J::number(s.gear) : null();
++    out.object["gear"] = s.gearIndexApplicable ? sampleNumber(s.gear, snapshotModel) : null();
+     const bool thermal = s.engineThermalAndBoostSupported && power == Powertrain::Combustion;
+     out.object["engineThermalAndBoostSupported"] = J::flag(thermal);
+-    out.object["shiftPhase"] = s.gearIndexApplicable ? J::number(static_cast<int>(s.shiftPhase)) : null();
+-#define THERMAL(F) out.object[#F] = thermal ? J::number(s.F) : null()
++    out.object["shiftPhase"] = s.gearIndexApplicable ? sampleNumber(static_cast<int>(s.shiftPhase), snapshotModel) : null();
++#define THERMAL(F) out.object[#F] = thermal ? sampleNumber(s.F, snapshotModel) : null()
+     THERMAL(boostFraction);
+     THERMAL(engineTemperatureK);
+     THERMAL(engineHeatInputW);
+@@ -222,7 +229,7 @@
+     std::vector<J> axles;
+     for (const auto& a : s.axles) {
+         J axle;
+-#define AXLE(F) axle.object[#F] = J::number(a.F)
++#define AXLE(F) axle.object[#F] = sampleNumber(a.F, snapshotModel)
+         AXLE(wheelSpeedRadS);
+         AXLE(wheelAngleRad);
+         AXLE(longitudinalForceN);
+@@ -244,11 +251,11 @@
+         axles.push_back(std::move(axle));
+     }
+     out.object["axles"] = J::list(std::move(axles));
+-    out.object["slipPowerW"] = J::number(s.axles[0].slipPowerW + s.axles[1].slipPowerW);
++    out.object["slipPowerW"] = sampleNumber(s.axles[0].slipPowerW + s.axles[1].slipPowerW, snapshotModel);
+     J fuel = null();
+     if (const auto* f = std::get_if<std::shared_ptr<const DynamicFuelAvailable>>(&s.fuel)) {
+         fuel = J{};
+-#define FUEL(F) fuel.object[#F] = J::number((*f)->F)
++#define FUEL(F) fuel.object[#F] = sampleNumber((*f)->F, snapshotModel)
+         FUEL(initialFuelKg);
+         FUEL(remainingFuelKg);
+         FUEL(consumedFuelKg);
+@@ -261,14 +268,14 @@
+         FUEL(intervalEndS);
+         FUEL(minimumInternalStepS);
+ #undef FUEL
+-        fuel.object["shaftPowerW"] = J::number((*f)->endpoint.mechanical.shaftPowerW);
+-        fuel.object["rearPowerW"] = J::number((*f)->endpoint.mechanical.rearPowerW);
++        fuel.object["shaftPowerW"] = sampleNumber((*f)->endpoint.mechanical.shaftPowerW, snapshotModel);
++        fuel.object["rearPowerW"] = sampleNumber((*f)->endpoint.mechanical.rearPowerW, snapshotModel);
+         fuel.object["generation"] = J::integer((*f)->generation);
+         fuel.object["rejectedTrials"] = J::integer((*f)->rejectedTrials);
+         fuel.object["stageEvaluations"] = J::integer((*f)->stageEvaluations);
+         fuel.object["fuelRateKgS"] = null();
+         if (const auto* rate = std::get_if<vehicle::fuel::AvailableFuel>(&(*f)->endpoint.fuel))
+-            fuel.object["fuelRateKgS"] = J::number(rate->fuelRateKgS);
++            fuel.object["fuelRateKgS"] = sampleNumber(rate->fuelRateKgS, snapshotModel);
+     }
+     out.object["fuel"] = std::move(fuel);
+     return out;
+@@ -280,25 +287,32 @@
+         values.push_back(J::number(value));
+     return J::list(std::move(values));
+ }
+-J spatial(const WorkbenchSpatial& input) {
++template <std::size_t N>
++J numbers(const std::array<double, N>& input, WorkbenchModel snapshotModel) {
++    std::vector<J> values;
++    for (double value : input)
++        values.push_back(sampleNumber(value, snapshotModel));
++    return J::list(std::move(values));
++}
++J spatial(const WorkbenchSpatial& input, WorkbenchModel snapshotModel) {
+     std::vector<J> forces;
+     for (const auto& force : input.forces)
+-        forces.push_back(object({{"name", J::string(force.name)}, {"pointM", numbers(force.pointM)}, {"vectorN", numbers(force.vectorN)}}));
+-    return object({{"positionM", numbers(input.positionM)}, {"quaternionWxyz", numbers(input.quaternionWxyz)}, {"forces", J::list(std::move(forces))}});
++        forces.push_back(object({{"name", J::string(force.name)}, {"pointM", numbers(force.pointM, snapshotModel)}, {"vectorN", numbers(force.vectorN, snapshotModel)}}));
++    return object({{"positionM", numbers(input.positionM, snapshotModel)}, {"quaternionWxyz", numbers(input.quaternionWxyz, snapshotModel)}, {"forces", J::list(std::move(forces))}});
+ }
+ J sample(const WorkbenchSnapshot& s) {
+     std::vector<J> sides;
+     for (const auto& side : s.sides) {
+         std::vector<J> quantities;
+         for (const auto& q : side.quantities)
+-            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? J::number(*q.value) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
++            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? sampleNumber(*q.value, s.model) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
+         sides.push_back(object({{"id", J::string(side.id)},
+                                 {"powertrain", J::string(side.powertrain == Powertrain::Electric ? "electric" : "combustion")},
+-                                {"motion", motion(side.motion)},
+-                                {"display", object({{"speedKmh", J::number(side.motion.speedMps * 3.6)},
+-                                                    {"shaftSpeedRpm", J::number(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>))}})},
+-                                {"spatial", spatial(side.spatial)},
+-                                {"extended", side.extended ? extended(*side.extended, side.powertrain) : null()},
++                                {"motion", motion(side.motion, s.model)},
++                                {"display", object({{"speedKmh", sampleNumber(side.motion.speedMps * 3.6, s.model)},
++                                                    {"shaftSpeedRpm", sampleNumber(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>), s.model)}})},
++                                {"spatial", spatial(side.spatial, s.model)},
++                                {"extended", side.extended ? extended(*side.extended, side.powertrain, s.model) : null()},
+                                 {"quantities", J::list(std::move(quantities))}}));
+     }
+     return object({{"generation", J::integer(s.generation)}, {"acceptedStep", J::integer(s.acceptedStep)}, {"status", J::string(state(s.status))}, {"model", J::string(model(s.model))}, {"modelVersion", J::string(s.modelVersion)}, {"integrator", J::string(s.integrator)}, {"units", J::string(s.units)}, {"coordinates", J::string(s.coordinates)}, {"scientificStatus", J::string(s.scientificStatus)}, {"durable", J::flag(false)}, {"sides", J::list(std::move(sides))}});
+--- a/tests/workbench_worker_test.py
++++ b/tests/workbench_worker_test.py
+@@ -13,6 +13,7 @@
+ import csv
+ import hashlib
+ import json
++import math
+ import os
+ from pathlib import Path
+ from queue import Empty, Queue
+@@ -154,6 +155,117 @@
+ 
+ 
+ class WorkerTest(unittest.TestCase):
++    def test_recording_v2_when_snapshot_zero_sign_matches_native_csv(self) -> None:
++        config = json.loads((ROOT / 'tests/data/dynamic-d1.json').read_bytes())
++        for field in ('positionM', 'frontAngleRad', 'rearAngleRad', 'headingRad', 'worldXM', 'worldYM'):
++            self.assertEqual(config['initial'][field], 0)
++            config['initial'][field] = -0.0
++        dynamic = self.directory / 'signed-zero-dynamic.json'
++        dynamic.write_text(json.dumps(config, allow_nan=False), encoding='utf-8')
++        motion_fields = dict(time_s='timeS', position_x_m='positionM', position_m='positionM',
++            speed_x_m_s='speedMps', speed_m_s='speedMps', acceleration_x_m_s2='accelerationMps2',
++            acceleration_m_s2='accelerationMps2', drive_x_N='driveForceN', brake_x_N='brakeForceN',
++            aero_x_N='aeroForceN', rolling_x_N='rollingForceN', normal_z_N='normalForceN',
++            gravity_z_N='gravityForceN', shaft_rad_s='shaftSpeedRadS', shaft_Nm='shaftTorqueNm',
++            wheel_angle_rad='wheelAngleRad', mechanical_W='mechanicalPowerW', kinetic_J='kineticEnergyJ',
++            body_kinetic_J='kineticEnergyJ', work_J='workJ', dissipated_J='dissipatedEnergyJ',
++            energy_residual_J='energyResidualJ')
++        extended_fields = dict(relative_air_m_s='relativeAirSpeedMps', density_kg_m3='airDensityKgM3',
++            wheel_source_W='sourcePowerW', source_work_J='sourceWorkJ', aero_work_J='aeroWorkJ',
++            heading_rad='headingRad', world_x_m='worldXPositionM', world_y_m='lateralPositionM',
++            mechanical_residual_J='mechanicalEnergyResidualJ', engine_heat_J='engineHeatInputJ')
++        axle_fields = dict(wheel_rad_s='wheelSpeedRadS', wheel_angle_rad='wheelAngleRad',
++            force_x_N='longitudinalForceN', normal_z_N='normalForceN', slip_ratio='slipRatio',
++            slip_velocity_m_s='slipVelocityMps', slip_W='slipPowerW', tire_K='tireTemperatureK',
++            drive_Nm='driveTorqueNm', brake_Nm='brakeTorqueNm')
++        fuel_fields = dict(initial_fuel_kg='initialFuelKg', remaining_fuel_kg='remainingFuelKg',
++            consumed_fuel_kg='consumedFuelKg', shaft_W='shaftPowerW', rear_port_W='rearPowerW',
++            shaft_work_J='shaftWorkJ', engine_work_J='engineWorkJ', accessory_J='accessoryEnergyJ',
++            transmission_loss_J='transmissionLossJ', fuel_rate_kg_s='fuelRateKgS')
++        processes, comparisons = [], []
++        for family in ('legacy', 'extended', 'dynamic'):
++            directory = self.directory / family
++            with Peer(directory, (dynamic,) if family == 'dynamic' else (), recording=True) as peer:
++                self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')
++                if family == 'dynamic':
++                    batch = peer.call('prepare', model=family, units='SI', configId='config-0')
++                else:
++                    parameters = dict(durationS=.002, stepS=.001, powertrain='combustion')
++                    pair = dict(paired=dict(dragAreaAM2=.4, dragAreaBM2=.9)) if family == 'legacy' else {}
++                    batch = peer.call('prepare', model=family, units='SI', parameters=parameters, **pair)
++                for boundary in range(2):
++                    if boundary:
++                        batch = peer.call('step')
++                    samples = self.check_batch(batch)
++                    ack = peer.ack(batch)
++                    self.assertEqual(ack['kind'], 'ack')
++                    self.assertEqual(ack['pendingSamples'], 0)
++                    supplement = peer.recordings[batch['batchSequence']]
++                    self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())
++                    self.assertEqual(len(supplement['sides']), 2 if family == 'legacy' else 1)
++                    for side_index, recorded in enumerate(supplement['sides']):
++                        rows = list(csv.DictReader([recorded['header'].splitlines()[-1], *recorded['rows']]))
++                        self.assertEqual(len(rows), len(samples))
++                        for row, frame in zip(rows, samples, strict=True):
++                            side = frame['sides'][side_index]
++                            self.assertEqual(frame['model'], family)
++                            self.assertEqual(recorded['id'], side['id'])
++                            fields = [(column, side['motion'][field]) for column, field in motion_fields.items() if column in row]
++                            if side['extended'] is not None:
++                                extra = side['extended']
++                                fields.extend((column, extra[field]) for column, field in extended_fields.items() if column in row)
++                                for axle, prefix in zip(extra['axles'], ('front', 'rear'), strict=True):
++                                    fields.extend((prefix + '_' + column, axle[field]) for column, field in axle_fields.items())
++                                if family == 'dynamic':
++                                    fields.extend((column, extra['fuel'][field]) for column, field in fuel_fields.items())
++                                    self.assertEqual(extra['gearIndexApplicable'], False)
++                                    self.assertIsNone(extra['engineTemperatureK'])
++                            for column, value in fields:
++                                expected = float(row[column])
++                                self.assertTrue(math.isfinite(value))
++                                self.assertEqual(value, expected, family + ':' + column)
++                                if expected == 0:
++                                    self.assertEqual(math.copysign(1, value), math.copysign(1, expected), family + ':' + column)
++                                comparisons.append(dict(family=family, step=frame['acceptedStep'], side=side['id'],
++                                    column=column, csvToken=row[column], native=value,
++                                    csvSign=math.copysign(1, expected), nativeSign=math.copysign(1, value)))
++                            motion, spatial = side['motion'], side['spatial']
++                            quantities = {q['name']: q['value'] for q in side['quantities']}
++                            aero = motion['aeroForceN']
++                            self.assertEqual(quantities['aeroLongitudinalForceN'], aero)
++                            self.assertEqual(math.copysign(1, quantities['aeroLongitudinalForceN']), math.copysign(1, aero))
++                            self.assertEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)
++                            self.assertEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * math.pi))
++                            self.assertEqual(spatial['quaternionWxyz'][2], 0)
++                            self.assertEqual(math.copysign(1, spatial['quaternionWxyz'][2]), 1 if family == 'dynamic' else -1)
++                            if boundary == 0:
++                                self.assertEqual(motion['timeS'], 0)
++                                self.assertEqual(math.copysign(1, motion['timeS']), 1)
++                                if family == 'dynamic':
++                                    self.assertEqual(row['position_m'], '0')
++                                    self.assertEqual(row['front_wheel_angle_rad'], '0')
++                                    for value in (motion['positionM'], side['extended']['headingRad'], *spatial['positionM']):
++                                        self.assertEqual(value, 0)
++                                        self.assertEqual(math.copysign(1, value), 1)
++                                else:
++                                    self.assertEqual(row['aero_x_N'], '-0')
++                                    self.assertEqual(aero, 0)
++                                    self.assertEqual(type(aero).__name__, 'float')
++                                    self.assertEqual(math.copysign(1, aero), -1)
++                                    self.assertEqual(side['display']['speedKmh'], 0)
++                                    self.assertEqual(math.copysign(1, side['display']['speedKmh']), 1)
++                peer.call('close')
++                self.assertEqual(peer.child.wait(timeout=5), 0)
++            process = json.loads((directory / 'process.json').read_bytes())
++            self.assertEqual(process['rootExitConfirmed'], True)
++            self.assertEqual(process['readerStopped'], True)
++            self.assertEqual(process['exitCode'], 0)
++            processes.append(process)
++        self.assertEqual(len(processes), 3)
++        (self.directory / 'snapshot-zero-sign.json').write_text(json.dumps(dict(
++            nativeWorkers=3, services=0, cliSolvers=0, batchesAcknowledged=6,
++            families=['legacy-paired', 'extended', 'dynamic'], processes=processes, comparisons=comparisons), indent=2), encoding='utf-8')
++
+     def test_recording_v2_when_true_dynamic_accepted_status_precedes_control_pause(self) -> None:
+         config = ROOT / 'tests/data/dynamic-d1.json'
+         with Peer(self.directory / 'recording-v2', (config,), recording=True) as peer:

@@ -1,0 +1,58 @@
+{
+  "basis": "Captured HEAD and captured current schema; no fresh project reads",
+  "addedDefinitions": [
+    "NativeSpatial",
+    "NativeDisplayReadings",
+    "nativeExportRequest",
+    "nativeExportReceipt",
+    "nativeExportContext",
+    "nativeExportPage"
+  ],
+  "changedExistingDefinitions": [],
+  "changedRoot": [
+    "x-nativeArtifactCompatibility",
+    "x-nativeExport"
+  ],
+  "nativeReadoutDefinitions": [
+    "NativeSpatial",
+    "NativeDisplayReadings"
+  ],
+  "exportDefinitions": [
+    "nativeExportRequest",
+    "nativeExportReceipt",
+    "nativeExportContext",
+    "nativeExportPage"
+  ],
+  "currentExportRoot": {
+    "version": "workbench-export-v1",
+    "route": "/api/v1/runs/{runId}/exports",
+    "nativeSupplement": "qt-csv-supplement-2",
+    "discovery": "GET context, POST closed request, GET immutable receipt",
+    "legacyAndExtended": "stable nonfailed prefix",
+    "dynamic": "Completed only; true producer accepted recording",
+    "mappedApprovalRequired": true,
+    "scientificStatus": "unvalidated",
+    "runtimeProof": "pending"
+  },
+  "currentCompatibilityRoot": {
+    "protocol": "workbench-worker-v1",
+    "authority": "Exact samplesJson artifact P bytes, never substituted by public status quantities",
+    "optionalSideFields": {
+      "spatial": {
+        "$ref": "#/$defs/NativeSpatial"
+      },
+      "display": {
+        "$ref": "#/$defs/NativeDisplayReadings"
+      }
+    },
+    "numericProjectionExtensions": [
+      "display.speedKmh",
+      "display.shaftSpeedRpm",
+      "extended.slipPowerW",
+      "extended.fuel.shaftPowerW",
+      "extended.fuel.rearPowerW"
+    ],
+    "oldRecords": "Missing spatial/numeric fields remain explicitly unavailable; no backfill from animation, mesh or current draft",
+    "staticMetadata": "configuration.explanation.thermalLegend/spatialReference and configuration.sides[].parameters; no repeated per-sample formula catalog"
+  }
+}

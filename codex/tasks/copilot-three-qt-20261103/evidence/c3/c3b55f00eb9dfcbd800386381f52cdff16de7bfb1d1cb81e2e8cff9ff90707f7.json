@@ -1,0 +1,56 @@
+{
+  "scope": "Actual frozen native_ui download-audit statement component in isolated stdlib fixtures; not full native/UI acceptance",
+  "source": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\corrections-01\\candidate\\tools\\three_qa_native_ui.py",
+  "sourceSha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+  "sourceStatementLines": [
+    231,
+    259
+  ],
+  "testsRun": 9,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "observations": [
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_all_three_file_types_per_three_exports_are_checked",
+      "assertions": 101,
+      "fixtureExports": 3,
+      "fixtureFiles": 9,
+      "outcome": "accepted pure audit component"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_canceled_download_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_changed_independent_manifest_bytes_are_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_changed_native_manifest_source_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_changed_native_receipt_scope_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_changed_saved_csv_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_duplicate_download_guid_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_missing_csv_type_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    },
+    {
+      "scenario": "__main__.NativeDownloadAuditTests.test_missing_one_file_is_rejected",
+      "outcome": "rejected corrupted pure fixture"
+    }
+  ],
+  "runtimeLaunches": 0
+}

@@ -1,0 +1,139 @@
+{
+  "schema": "task15-revision3-ready-1",
+  "status": "REVISION3_CODE_READY_PURE_VERIFIED_ROOT_APPLY_AND_RUNTIME_HELD",
+  "recordedAt": "2026-11-03T10:45:33.551Z",
+  "deadline": "2026-11-03T13:14:37.158Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "change": {
+    "onlySourceFile": "tools/three_qa.py",
+    "baseSha256": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+    "candidate": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\candidate\\tools\\three_qa.py",
+      "bytes": 75430,
+      "sha256": "c18ba7ad674a936fcbe1fc8a1075dc74f1ea6d962c8eb566bc13cc02f6eae83d"
+    },
+    "exactDelta": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\REVISION3_EXACT_DELTA.json",
+      "bytes": 200317,
+      "sha256": "95b6732266d5b9b0e54be1fe367f2ed52f23f17c3d2d531fae5028f7d120d359"
+    },
+    "scope": "One Task15 validator plus two Task15-only dispatch sites; remaining AST exactly r2",
+    "r2ThreeFilesUnmodified": true,
+    "rootPythonUnmodified": true
+  },
+  "behavior": {
+    "historicalProof": "Pin original packet/configure/build/binary-manifest hashes and exact171 source list/current bytes",
+    "binaryScope": "Exact historical five-target argv and all five current binary hashes",
+    "currentDrift": "Separate exact207 current repository-native inventory, including all36 current-only files; no exclusions",
+    "currentMetadata": "Live compile_commands/cache and observed snapshots hash-bound as current-only; reject historical hash claims",
+    "nonTask15GuardUnchanged": true,
+    "arbitrarySubsetAcceptance": false
+  },
+  "validation": {
+    "scenario": "Targeted pure corruption checks over preserved bytes and an isolated in-memory filesystem; no native/browser/service/probe/HTTP/build execution",
+    "invocations": [
+      {
+        "argv": [
+          "rtk",
+          "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+          "-X",
+          "utf8",
+          "-B",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/pure/task15_validator_pure.py",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization"
+        ],
+        "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+        "exitCode": 0
+      },
+      {
+        "argv": [
+          "rtk",
+          "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+          "-X",
+          "utf8",
+          "-B",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/pure/scope_audit.py",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/candidate/tools/three_qa.py",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/candidate/tools/three_qa.py",
+          "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/pure/AST_SCOPE_PROOF.json"
+        ],
+        "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+        "exitCode": 0
+      }
+    ],
+    "binaryObservable": {
+      "pureCases": 29,
+      "negativeRejections": 28,
+      "pureValidFixtures": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "syntaxCompiled": true,
+      "newHelpers": 1,
+      "exactTask15Dispatches": 2,
+      "remainingAstIdentical": true
+    },
+    "pureProof": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\pure\\PURE_VALIDATOR_PROOF.json",
+      "bytes": 8934,
+      "sha256": "1d9cc64bfaaa47f92a67493eab98914daa21419a434a54f0bd73341eeb9dd08b"
+    },
+    "scopeProof": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\pure\\AST_SCOPE_PROOF.json",
+      "bytes": 533,
+      "sha256": "b58de5106c7dac97d38532dfcf0834b27a297551186cb3187efb498cb23bb54f"
+    },
+    "commandReceipts": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\pure\\COMMAND_RECEIPTS.json",
+      "bytes": 5122,
+      "sha256": "72c250d734ec781a91e0473250e0012dae4178b558f6af726b5e05bd064ba117"
+    },
+    "rawOutput": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\pure\\pure-validator.stdout.txt",
+      "bytes": 4140,
+      "sha256": "80901f971b791c2a6ba67a9bb54466a37461000888229f7b20d9e9843198029f"
+    }
+  },
+  "preservation": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\OWNERSHIP_AND_R2_PRESERVATION.json",
+    "bytes": 2645,
+    "sha256": "56980ebf95669e3358f4e51dff4e8de34d890295848e983c66e2679324428ba4"
+  },
+  "runtimeContextInputs": {
+    "scopedRecipeProposal": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\native-build-binding.scoped.proposal.json",
+      "bytes": 25112,
+      "sha256": "f8b233eb18cb32810488d7e3401cd9da0c304a51329ba67b5c372569971d4bf5"
+    },
+    "normalizationDecision": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\NORMALIZATION_DECISION.json",
+      "bytes": 5718,
+      "sha256": "3886726e5bbec3865be74da95f8d9cca96860ac6dcc613f6cf0b1c402c4b2ef6"
+    },
+    "sourceGate": "Parent must combine review22 r2 feedback with this r3 delta and bind the final approved three source hashes",
+    "pythonApply": "Still held; explicit parent ownership transfer/application required",
+    "candidateInventory": "Generate final full source inventory/context after authorized Python application; native207 snapshot remains separate",
+    "executionContext": "Parent must finalize registered recipe/current-only metadata, profile/registry/assets/tool/alias bindings and fresh case-specific grant",
+    "captureQualification": "Actual Chromium zoom/download mechanism and full157/376 UI scenarios remain unrun"
+  },
+  "holds": {
+    "review22R2Unchanged": true,
+    "r2FeedbackMergeNotDone": true,
+    "rootApplyAuthorized": false,
+    "runtimeAuthorized": false
+  },
+  "runtimeLaunches": {
+    "native": 0,
+    "browser": 0,
+    "service": 0,
+    "http": 0,
+    "build": 0,
+    "cfd": 0
+  },
+  "sourceVerificationFailuresThisRevision": 0,
+  "full157Rows376Obligations": "unchanged; not claimed complete",
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated"
+}

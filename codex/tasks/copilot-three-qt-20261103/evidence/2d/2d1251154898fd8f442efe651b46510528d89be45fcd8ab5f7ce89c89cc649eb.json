@@ -1,0 +1,43 @@
+{
+  "surfaceEvidence": [
+    {
+      "scenarioId": "legacy_flat-final-grant",
+      "criterionRef": "NZ3.real-HTTP",
+      "surface": "Windows CLI grant preflight before real HTTP",
+      "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/parent-grant-15-native-signed-zero-http-001.json",
+      "verdict": "FAIL",
+      "blocker": "KeyError: 'packetSha256'; no real HTTP prerequisite satisfied",
+      "artifactRefs": [
+        "REFUSAL",
+        "YIELD"
+      ]
+    }
+  ],
+  "adversarialCases": [
+    {
+      "scenarioId": "grant-required-field-absent",
+      "criterionRef": "NZ3.fail-closed",
+      "adversarialClass": "missing grant packetSha256",
+      "expectedBehavior": "Refuse before any Job/native/service/HTTP launch",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "REFUSAL",
+        "YIELD"
+      ]
+    }
+  ],
+  "artifactRefs": [
+    {
+      "id": "REFUSAL",
+      "kind": "cli-transcript",
+      "description": "Exact actual preflight traceback, exit1",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/grant-preflight-refusal.stderr.txt"
+    },
+    {
+      "id": "YIELD",
+      "kind": "json",
+      "description": "Actual single invocation / zero launch / output absent / no retry yield",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/LEASE_YIELD_READY.json"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "stage": "pure AST preflight; no native execution",
+  "cmd": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+  "chunk_id": "24f0e5",
+  "wall_time_seconds": 0.844575,
+  "exit_code": 1,
+  "original_token_count": 207,
+  "output": "Traceback (most recent call last):\r\n  File \"C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\preflight.py\", line 118, in <module>\r\n    main()\r\n  File \"C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\preflight.py\", line 81, in main\r\n    ast.parse((BASE / name).read_text(encoding='utf-8'), filename=name)\r\n  File \"C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\ast.py\", line 52, in parse\r\n    return compile(source, filename, mode, flags,\r\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"execute_packet.py\", line 123\r\n    if label == 'worker-signed-zero-v2':\r\n    ^^\r\nSyntaxError: expected 'except' or 'finally' block\r\n"
+}

@@ -1,0 +1,28 @@
+{
+  "source": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\codex\\tasks\\copilot-three-qt-20261103\\verify_handoff.py",
+  "sha256": "57546a5069bff03cd4646c78bb5581b07ccdcb3bb9d6cd9b3de03365b4e92d71",
+  "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+  "executable": "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+  "syntax": "PASS",
+  "pureLOC": 182,
+  "imports": [
+    "__future__",
+    "argparse",
+    "dataclasses",
+    "enum",
+    "hashlib",
+    "json",
+    "pathlib",
+    "re",
+    "stat",
+    "typing"
+  ],
+  "binaryChecks": {
+    "syntaxPython312": true,
+    "stdlibOnly": true,
+    "noExecutionOrWrites": true
+  },
+  "scope": "handoff manifest verification only; standard library; no subprocess in verifier",
+  "architecturalReview": "Single responsibility; typed parsed entries; exhaustive hash modes; no Any/cast/ignore; input guards only; CLI assertions cover behavior; no helpers for trivial one-off operations; no parameter bloat; no setters/deletion in verifier; positive naming; no logging framework.",
+  "limitations": "Independent review not performed; user prohibited agents/network/git/build. Real bundle manifest absent at initial inspection."
+}

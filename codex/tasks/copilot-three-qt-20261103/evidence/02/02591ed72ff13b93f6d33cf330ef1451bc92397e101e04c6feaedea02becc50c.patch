@@ -1,0 +1,56 @@
+--- HEAD/tests/workbench_worker_test.py
++++ pre-v2-dirty/tests/workbench_worker_test.py
+@@ -148,6 +148,43 @@
+             self.assertEqual(peer.call('configuration')['configuration'], consumed)
+             peer.call('close')
+             self.assertEqual(peer.child.wait(timeout=5), 0)
++
++    def test_native_spatial_and_numeric_ports_when_samples_are_committed(self) -> None:
++        # Given actual native models, not a browser/geometry-derived substitute.
++        for model in ('legacy', 'extended', 'dynamic'):
++            with self.subTest(model=model), Peer(self.directory / ('spatial-' + model),
++                    (ROOT / 'tests/data/dynamic-d1.json',) if model == 'dynamic' else ()) as peer:
++                batch = (peer.call('prepare', model='dynamic', units='SI', configId='config-0')
++                         if model == 'dynamic' else peer.prepare(model, initialSpeedMps=7, roadGrade=.1))
++                configuration = batch['configuration']
++                peer.ack(batch)
++                batch = peer.call('step')
++                frames = self.check_batch(batch)
++                self.assertEqual(batch['acceptedStep'], 1)
++                self.assertEqual(batch['status'], 'paused')
++                side = frames[-1]['sides'][0]
++                motion, spatial = side['motion'], side['spatial']
++                # Then the published point/load are actual reduction references.
++                self.assertEqual(spatial['forces'][0]['pointM'], spatial['positionM'])
++                self.assertEqual(spatial['forces'][0]['vectorN'], [0, 0, motion['gravityForceN']])
++                self.assertEqual({f['name'] for f in spatial['forces']},
++                    {'gravityWorldZForceN', 'gravityAlongRoadForceN', 'aeroLongitudinalForceN'})
++                self.assertAlmostEqual(sum(v * v for v in spatial['quaternionWxyz']), 1, places=12)
++                self.assertEqual(configuration['explanation']['displayUnits'], {'speedKmh': 'km/h', 'shaftSpeedRpm': 'rpm'})
++                self.assertNotIn('speedKmh', motion)
++                self.assertNotIn('shaftSpeedRpm', motion)
++                self.assertAlmostEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)
++                self.assertAlmostEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * 3.141592653589793))
++                self.assertEqual(spatial['positionM'][2], motion['worldZPositionM'])
++                if model != 'legacy':
++                    extended = side['extended']
++                    self.assertEqual(extended['slipPowerW'], sum(a['slipPowerW'] for a in extended['axles']))
++                    if model == 'dynamic':
++                        self.assertNotEqual(extended['fuel']['shaftPowerW'], extended['fuel']['rearPowerW'])
++                        self.assertGreater(extended['fuel']['shaftPowerW'], 0)
++                peer.ack(batch)
++                peer.call('close')
++                self.assertEqual(peer.child.wait(timeout=5), 0)
+ 
+     def test_configuration_replacement_when_generation_is_stale(self) -> None:
+         # Given one accepted native configuration with a released initial journal.
+@@ -374,7 +411,8 @@
+                            acceleration_m_s2="accelerationMps2", aero_x_N="aeroForceN", normal_z_N="normalForceN")),
+                           (side["extended"], dict(source_work_J="sourceWorkJ", mechanical_residual_J="mechanicalEnergyResidualJ")),
+                           (side["extended"]["fuel"], dict(consumed_fuel_kg="consumedFuelKg", remaining_fuel_kg="remainingFuelKg",
+-                           fuel_rate_kg_s="fuelRateKgS", shaft_work_J="shaftWorkJ", engine_work_J="engineWorkJ",
++                           fuel_rate_kg_s="fuelRateKgS", shaft_W="shaftPowerW", rear_port_W="rearPowerW",
++                           shaft_work_J="shaftWorkJ", engine_work_J="engineWorkJ",
+                            transmission_loss_J="transmissionLossJ", accessory_J="accessoryEnergyJ")))
+                 for values, fields in groups:
+                     for column, field in fields.items():

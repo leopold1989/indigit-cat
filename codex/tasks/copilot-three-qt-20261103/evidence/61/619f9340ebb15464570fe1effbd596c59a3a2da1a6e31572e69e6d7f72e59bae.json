@@ -1,0 +1,44 @@
+{
+  "before": {
+    "observation": "retained native CSV brake_x_N/aero_x_N=-0 versus actual native JSON motion brakeForceN/aeroForceN=0; HTTP200 unknown with RecordingFailed exact-native-legacy-value",
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/DIRECT_FAILURE_INSPECTION.json",
+    "runtimeRetried": false
+  },
+  "after": {
+    "status": "SOURCE_PREPARED_NATIVE_NOT_RUN",
+    "generalWire": "exact(-0.0) and Json::number(-0.0) produce floating token -0.0; +0 remains token0",
+    "scalarConfig": "Only scalar-double OUTPUT expression feeds positive0 when d==0; decoded signs and raw input paths stay untouched",
+    "preserved": "Original canonical_optional -0 normalization assertion retained; finite formatting path, NaN/Inf guard, parse/raw lexemes, integer formatting and uint64 parser unchanged",
+    "regressionPreparation": [
+      "exact and Json.number signbit checks for both zeros",
+      "compact scalar and object parse signbit checks",
+      "raw -0/-0.0/-0e0 sign and lexeme preservation",
+      "finite extrema/subnormal/nextafter roundtrips and NaN/+Inf/-Inf rejection",
+      "canonical bytes/hash equality with decoded signs retained and raw hash/byte-count distinction",
+      "uint64 rejects -0.0 in addition to existing strict lexemes"
+    ],
+    "pythonLiteralSemantics": {
+      "status": "PASS_LITERAL_DECODER_ONLY",
+      "invocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/semantic_probe.py",
+      "observable": "-0 -> int0 sign+1; -0.0 -> float0 sign-1",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/consumer-literal-proof.json"
+    },
+    "actualCppToPythonUnit": {
+      "status": "PENDING_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/semantic_probe.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/strict-json.ctest.log"
+      ],
+      "expectedObservable": "exit0 with real raw artifacts and cleanup receipts; never infer PASS from registration",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/python-native-unit-consumer.receipt.json"
+    },
+    "actualNativePSConsumer": "PENDING separate single newly granted legacy_flat HTTP case; no actual fixed native bytes produced"
+  },
+  "canonicalizationRisk": "Scalar double config output normalizes both zero signs. Existing Range/vector output overloads directly use Json::number on elements and remain unchanged by explicit authorization; an accepted negative-zero element can therefore change canonical bytes/hash after the general serializer fix. No project-wide all-position canonical-equivalence claim; existing scalar heading contract retained and runtime checks pending."
+}

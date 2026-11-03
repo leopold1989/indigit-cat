@@ -1,0 +1,1278 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8656302..af9ae3c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -381,10 +381,19 @@ if(BUILD_TESTING)
+     add_executable(vehicle_tire_tests tests/tire_tests.cpp)
+     target_link_libraries(vehicle_tire_tests PRIVATE vehicle_core)
+     foreach(name analytic invalid_inputs provenance golden combined_slip combined_denominator pac02_smoke)
+         add_test(NAME tire.${name} COMMAND vehicle_tire_tests ${name})
+     endforeach()
++    # Candidate only; run manually with a NEW directory under the authorized evidence attempt.
++    add_executable(vehicle_native_recording_format_tests tests/native_recording_format_tests.cpp)
++    target_link_libraries(vehicle_native_recording_format_tests PRIVATE vehicle_application vehicle_json)
++    target_compile_definitions(vehicle_native_recording_format_tests PRIVATE
++        VEHICLE_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
++        VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap")
++    if(MSVC)
++        target_compile_options(vehicle_native_recording_format_tests PRIVATE /utf-8)
++    endif()
+     add_executable(vehicle_workbench_session_tests tests/workbench_session_tests.cpp)
+     target_link_libraries(vehicle_workbench_session_tests PRIVATE vehicle_application)
+     target_compile_definitions(vehicle_workbench_session_tests PRIVATE
+         VEHICLE_DYNAMIC_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+     add_test(NAME workbench.session COMMAND vehicle_workbench_session_tests
+diff --git a/include/vehicle/csv_writer.hpp b/include/vehicle/csv_writer.hpp
+index 4058d83..9aeef23 100644
+--- a/include/vehicle/csv_writer.hpp
++++ b/include/vehicle/csv_writer.hpp
+@@ -10,14 +10,22 @@
+ 
+ namespace vehicle::storage {
+ 
+ class CsvWriter {
+   public:
+-    CsvWriter(const std::filesystem::path& path, const Config& config) : grade_(config.roadGrade != 0) {
+-        stream_.imbue(std::locale::classic());
+-        stream_.exceptions(std::ios::failbit | std::ios::badbit);
+-        stream_.open(path, std::ios::out | std::ios::trunc);
++    CsvWriter(const std::filesystem::path& path, const Config& config)
++        : stream_(file_), grade_(config.roadGrade != 0) {
++        file_.imbue(std::locale::classic());
++        file_.exceptions(std::ios::failbit | std::ios::badbit);
++        file_.open(path, std::ios::out | std::ios::trunc);
++        header(config);
++    }
++    CsvWriter(std::ostream& stream, const Config& config)
++        : stream_(stream), grade_(config.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
++    CsvWriter(CsvWriter&&) = delete;
++  private:
++    void header(const Config& config) {
+         stream_ << std::setprecision(17);
+         if (grade_) {
+             stream_ << "# schema=" << gradeCsvSchema << "; model=" << gradeModelVersion << "; validation=unvalidated\n"
+                     << "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=" << config.roadGrade << '\n'
+                     << "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG;"
+@@ -40,10 +48,11 @@ class CsvWriter {
+             << "shaft_rad_s,shaft_Nm,wheel_angle_rad,mechanical_W,kinetic_J,work_J,dissipated_J,energy_residual_J";
+         if (grade_)
+             stream_ << ",grade,road_angle_rad,world_x_m,world_z_m,gravity_t_N,potential_J,domain_reaction_N";
+         stream_ << '\n';
+     }
++  public:
+     void write(const Snapshot& s) {
+         stream_ << s.timeS << ',' << s.positionM << ',' << s.speedMps << ',' << s.accelerationMps2 << ','
+                 << s.driveForceN << ',' << s.brakeForceN << ',' << s.aeroForceN << ',' << s.rollingForceN << ','
+                 << s.normalForceN << ',' << s.gravityForceN << ',' << s.shaftSpeedRadS << ','
+                 << s.shaftTorqueNm << ',' << s.wheelAngleRad << ',' << s.mechanicalPowerW << ','
+@@ -53,13 +62,14 @@ class CsvWriter {
+                     << ',' << s.gravityAlongRoadForceN << ',' << s.potentialEnergyJ << ',' << s.domainReactionN;
+         stream_ << '\n';
+     }
+     void close() {
+         stream_.flush();
+-        stream_.close();
++        if (file_.is_open()) file_.close();
+     }
+ 
+   private:
+-    std::ofstream stream_;
++    std::ofstream file_;
++    std::ostream& stream_;
+     bool grade_;
+ };
+ } // namespace vehicle::storage
+diff --git a/include/vehicle/dynamic_recording.hpp b/include/vehicle/dynamic_recording.hpp
+index 3e74477..d3c093b 100644
+--- a/include/vehicle/dynamic_recording.hpp
++++ b/include/vehicle/dynamic_recording.hpp
+@@ -82,10 +82,15 @@ class DynamicInteractiveSession {
+ 
+   private:
+     struct Impl;
+     std::unique_ptr<Impl> impl_;
+ };
++// Recording-only adapters over actual accepted typed snapshots; never run a solver.
++std::string dynamicRecordingHeader(const DynamicFrozenIdentity&, const ExtendedSnapshot&);
++std::string dynamicRecordingColumns();
++std::string dynamicRecordingRow(const ExtendedSnapshot&);
++std::string dynamicRecordingManifest(const DynamicFrozenIdentity&, const ExtendedSnapshot&);
+ ReplayResult replayDynamic(const std::filesystem::path&);
+ class DynamicReplayError : public std::runtime_error {
+   public:
+     using std::runtime_error::runtime_error;
+ };
+diff --git a/include/vehicle/extended_csv.hpp b/include/vehicle/extended_csv.hpp
+index 593b4f7..8e69b98 100644
+--- a/include/vehicle/extended_csv.hpp
++++ b/include/vehicle/extended_csv.hpp
+@@ -11,14 +11,21 @@
+ namespace vehicle::storage {
+ 
+ class ExtendedCsvWriter {
+   public:
+     ExtendedCsvWriter(const std::filesystem::path& path, const ExtendedConfig& config)
+-        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
+-        stream_.imbue(std::locale::classic());
+-        stream_.exceptions(std::ios::failbit | std::ios::badbit);
+-        stream_.open(path, std::ios::out | std::ios::trunc);
++        : stream_(file_), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
++        file_.imbue(std::locale::classic());
++        file_.exceptions(std::ios::failbit | std::ios::badbit);
++        file_.open(path, std::ios::out | std::ios::trunc);
++        header(config);
++    }
++    ExtendedCsvWriter(std::ostream& stream, const ExtendedConfig& config)
++        : stream_(stream), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
++    ExtendedCsvWriter(ExtendedCsvWriter&&) = delete;
++  private:
++    void header(const ExtendedConfig& config) {
+         const auto& c = config.base;
+         stream_ << std::setprecision(17)
+                 << "# schema=" << (grade_ ? extendedGradeCsvSchema : mapped_ ? mappedCsvSchema
+                                                                              : identity::extended.csvSchema)
+                 << "; model=" << (grade_ ? extendedGradeModelVersion : mapped_ ? mappedModelVersion
+@@ -117,10 +124,11 @@ class ExtendedCsvWriter {
+                        "aero_hold_endpoint_fy_N,aero_hold_endpoint_mz_cg_Nm,"
+                        "aero_hold_endpoint_warnings,aero_interval_applied_y_N,"
+                        "aero_interval_applied_mz_cg_Nm";
+         stream_ << '\n';
+     }
++  public:
+     void write(const ExtendedSnapshot& s) {
+         if (!std::holds_alternative<FuelNotSelected>(s.fuel))
+             throw std::invalid_argument("dynamic fuel: StageAHasNoLegacyCsvFormat");
+         const auto& m = s.motion;
+         stream_ << m.timeS << ',' << m.positionM << ',' << m.speedMps << ',' << m.accelerationMps2 << ','
+@@ -167,15 +175,16 @@ class ExtendedCsvWriter {
+         }
+         stream_ << '\n';
+     }
+     void close() {
+         stream_.flush();
+-        stream_.close();
++        if (file_.is_open()) file_.close();
+     }
+ 
+   private:
+-    std::ofstream stream_;
++    std::ofstream file_;
++    std::ostream& stream_;
+     bool ice_;
+     bool mapped_;
+     bool grade_;
+ };
+ } // namespace vehicle::storage
+diff --git a/include/vehicle/manifest.hpp b/include/vehicle/manifest.hpp
+index 86989a3..b17baab 100644
+--- a/include/vehicle/manifest.hpp
++++ b/include/vehicle/manifest.hpp
+@@ -108,10 +108,11 @@ std::string sha256File(const std::filesystem::path& path);
+ // Fills model/schema/version/solver fields for a request.
+ Manifest describe(const RunRequest& request, std::string entryPoint);
+ // Hashes `csv` and records its name relative to the manifest directory.
+ void attachCsv(Manifest& manifest, const std::filesystem::path& csv);
+ // Throws std::runtime_error on any write failure (never silent).
++std::string renderManifest(const Manifest& manifest);
+ void writeManifest(const Manifest& manifest, const std::filesystem::path& path);
+ Manifest readManifest(const std::filesystem::path& path);
+ std::filesystem::path manifestPathFor(const std::filesystem::path& csv);
+ 
+ struct ReplayResult {
+diff --git a/include/vehicle/workbench_session.hpp b/include/vehicle/workbench_session.hpp
+index d9dd382..597b4a6 100644
+--- a/include/vehicle/workbench_session.hpp
++++ b/include/vehicle/workbench_session.hpp
+@@ -1,9 +1,10 @@
+ #pragma once
+ 
+ #include "vehicle/dynamic_recording.hpp"
+ #include "vehicle/paired_experiment.hpp"
++#include <array>
+ #include <memory>
+ #include <optional>
+ #include <stdexcept>
+ #include <variant>
+ 
+@@ -60,18 +61,32 @@ struct WorkbenchQuantity {
+     std::string unit, frame;
+     std::optional<std::string> point;
+     std::string pointUnavailableReason;
+     std::string meaning, unavailableReason;
+ };
++// Native reduced-model references, not mesh-derived physical geometry.
++struct WorkbenchForceProjection {
++    std::string name;
++    std::array<double, 3> pointM, vectorN;
++};
++struct WorkbenchSpatial {
++    std::array<double, 3> positionM;
++    std::array<double, 4> quaternionWxyz;
++    std::vector<WorkbenchForceProjection> forces;
++};
+ struct WorkbenchSideSnapshot {
+     std::string id;
+     Powertrain powertrain = Powertrain::Electric;
+     bool mappedAeroSelected = false;
+     Snapshot motion;
++    WorkbenchSpatial spatial;
+     // Exact native projection. Respect its support flags: dynamic engine heat,
+     // boost and demo gear index are placeholders, not physical measurements.
+     std::optional<ExtendedSnapshot> extended;
++    // Actual dynamic accepted result before a manual control pause. Never a
++    // relabelled public snapshot; bounded by the same retained journal window.
++    std::optional<ExtendedSnapshot> acceptedRecording;
+     std::vector<WorkbenchQuantity> quantities;
+ };
+ struct WorkbenchSnapshot {
+     WorkbenchModel model = WorkbenchModel::Legacy;
+     std::string modelVersion, integrator;
+diff --git a/src/dynamic_recording.cpp b/src/dynamic_recording.cpp
+index 0dd7e6b..a86a034 100644
+--- a/src/dynamic_recording.cpp
++++ b/src/dynamic_recording.cpp
+@@ -411,10 +411,59 @@ Table table(const fs::path& p) {
+         require(r.size() == header.size(), "CSV row width mismatch");
+     t.rows = std::move(records);
+     return t;
+ }
+ } // namespace
++std::string dynamicRecordingHeader(const DynamicFrozenIdentity& id, const ExtendedSnapshot& initial) {
++    require(sha256(id.canonical) == id.canonicalSha256, "frozen canonical bytes changed");
++    std::ostringstream out;
++    out << "# descriptor=" << io::compact(descriptor(id, initial, DynamicEntryPoint::Desktop))
++        << "\n# configuration=" << id.canonical.substr(0, id.canonical.size() - 1) << '\n';
++    std::vector<std::string> names;
++    for (const auto& c : columns()) names.push_back(c.name);
++    csvRow(out, names);
++    return out.str();
++}
++std::string dynamicRecordingColumns() {
++    std::vector<J> result;
++    for (const auto& c : columns()) {
++        const char* type = nullptr;
++        switch (c.type) {
++        case CellType::Continuous: type = "number"; break;
++        case CellType::Exact: type = "text"; break;
++        case CellType::UInt: type = "uint"; break;
++        case CellType::Bool: type = "bool"; break;
++        case CellType::Time: type = "time"; break;
++        }
++        const bool optional = c.name == "input_efficiency" || c.name == "reported_efficiency" ||
++            c.name == "minimum_internal_step_s" || c.name == "chemical_energy_J" ||
++            c.name == "exhaust_energy_J" || c.name == "engine_thermal_energy_J";
++        J item;
++        item.object["name"] = J::string(c.name);
++        item.object["type"] = J::string(type);
++        item.object["optional"] = J::flag(optional);
++        result.push_back(std::move(item));
++    }
++    return io::compact(J::list(std::move(result)));
++}
++std::string dynamicRecordingRow(const ExtendedSnapshot& snapshot) {
++    const auto& a = available(snapshot);
++    std::ostringstream out;
++    // Preserve the actual accepted native status. Qt's pre-pause Running label
++    // does not exist in a WorkbenchSession manual-step record; never infer it.
++    csvRow(out, cells(snapshot, *a.endpoint.operatingPoint.source));
++    return out.str();
++}
++std::string dynamicRecordingManifest(const DynamicFrozenIdentity& id, const ExtendedSnapshot& snapshot) {
++    auto result = manifestBase(id, *available(snapshot).configuration, DynamicEntryPoint::Desktop);
++    result.object["csv_file"] = J::string("");
++    result.object["csv_bytes"] = J::integer(0);
++    result.object["csv_sha256"] = J::string("");
++    result.object["csv_rows"] = J::integer(available(snapshot).generation + 1);
++    return io::compact(result);
++}
++
+ struct PreparedDynamicRun::Impl {
+     ExtendedExperiment experiment;
+     const DynamicFrozenIdentity id;
+     const J description;
+     const fuel::Metadata derived;
+diff --git a/src/manifest.cpp b/src/manifest.cpp
+index 844bdb8..456abfd 100644
+--- a/src/manifest.cpp
++++ b/src/manifest.cpp
+@@ -605,11 +605,11 @@ void attachCsv(Manifest& manifest, const std::filesystem::path& csv) {
+     manifest.csvFile = pathUtf8(csv.filename());
+     manifest.csvBytes = static_cast<std::uint64_t>(std::filesystem::file_size(csv));
+     manifest.csvSha256 = sha256File(csv);
+ }
+ 
+-void writeManifest(const Manifest& m, const std::filesystem::path& path) {
++std::string renderManifest(const Manifest& m) {
+     checkEvents(m.events);
+     std::ostringstream out;
+     out << "{\n";
+     const auto field = [&out](const char* name, const std::string& json, bool last = false) {
+         out << "  " << quote(name) << ": " << json << (last ? "\n" : ",\n");
+@@ -675,15 +675,18 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
+     field("execution_status", quote(m.executionStatus));
+     field("scientific_validation", quote(m.scientificValidation));
+     field("replayable", m.replayable ? "true" : "false");
+     field("replay_note", quote(m.replayNote), true);
+     out << "}\n";
++    return out.str();
++}
++void writeManifest(const Manifest& m, const std::filesystem::path& path) {
++    const auto text = renderManifest(m);
+     std::ofstream stream;
+     stream.exceptions(std::ios::failbit | std::ios::badbit);
+     try {
+         stream.open(path, std::ios::out | std::ios::trunc | std::ios::binary);
+-        const auto text = out.str();
+         stream.write(text.data(), static_cast<std::streamsize>(text.size()));
+         stream.flush();
+         stream.close();
+     } catch (const std::ios_base::failure&) {
+         throw std::runtime_error("Manifest write failed: " + pathUtf8(path));
+diff --git a/src/workbench_session.cpp b/src/workbench_session.cpp
+index c8ef7ce..41eb16c 100644
+--- a/src/workbench_session.cpp
++++ b/src/workbench_session.cpp
+@@ -46,10 +46,31 @@ void supported(const RunRequest& r, bool paired) {
+ Backend backend(const RunRequest& r) {
+     if (r.extendedModel)
+         return ExtendedExperiment(r.extended);
+     return Experiment(r.config);
+ }
++// Native projection of accepted coordinates. No rendering or force application.
++void spatial(WorkbenchSideSnapshot& out) {
++    const auto& s = out.motion;
++    const bool planar = out.extended && s.roadGrade == 0;
++    const double yaw = planar ? out.extended->headingRad : 0;
++    const double pitch = s.roadAngleRad;
++    const double cy = std::cos(yaw / 2), sy = std::sin(yaw / 2);
++    const double cp = std::cos(pitch / 2), sp = std::sin(pitch / 2);
++    auto& p = out.spatial;
++    p.positionM = {planar ? out.extended->worldXPositionM : s.worldXPositionM,
++                   planar ? out.extended->lateralPositionM : 0, s.worldZPositionM};
++    p.quaternionWxyz = {cy * cp, sy * sp, -cy * sp, sy * cp};
++    const std::array<double, 3> tangent{std::cos(pitch) * std::cos(yaw),
++                                        std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
++    const auto longitudinal = [&](const char* name, double value) {
++        p.forces.push_back({name, p.positionM, {value * tangent[0], value * tangent[1], value * tangent[2]}});
++    };
++    p.forces.push_back({"gravityWorldZForceN", p.positionM, {0, 0, s.gravityForceN}});
++    longitudinal("gravityAlongRoadForceN", s.gravityAlongRoadForceN);
++    longitudinal("aeroLongitudinalForceN", s.aeroForceN);
++}
+ void explain(WorkbenchSideSnapshot& out) {
+     const auto& s = out.motion;
+     const char* longitudinalFrame = out.extended && s.roadGrade == 0 ? "body +X (longitudinal reduction)" : "road tangent +t";
+     const auto add = [&](std::string name, std::optional<double> value, std::string unit,
+                          std::string frame, std::optional<std::string> point,
+@@ -70,10 +91,11 @@ void explain(WorkbenchSideSnapshot& out) {
+     add("aeroLongitudinalForceN", s.aeroForceN, "N", longitudinalFrame, "lumped CG", "longitudinal endpoint aero load; no full 3D wrench");
+     add("domainReactionN", s.domainReactionN, "N", longitudinalFrame, std::nullopt, "forward-only domain reaction; zero actual work, not parking brake");
+     scalar("kineticEnergyJ", s.kineticEnergyJ, "J", "translational kinetic energy");
+     scalar("potentialEnergyJ", s.potentialEnergyJ, "J", "gravity potential change from initial CG height");
+     scalar("shaftSpeedRadS", s.shaftSpeedRadS, "rad/s", "actual kinematic shaft speed; not teaching RPM or idle floor");
++    scalar("shaftSpeedRpm", s.shaftSpeedRadS * 60 / (2 * std::acos(-1.)), "rpm", "unit conversion of accepted native shaft speed; not idle floor");
+     unavailable("aeroForceZ", "N", "vertical aerodynamic force is not consumed by this model");
+     unavailable("aeroMomentX", "N*m", "roll aerodynamic moment is not consumed by this model");
+     unavailable("aeroMomentY", "N*m", "pitch aerodynamic moment is not consumed by this model");
+     unavailable("chemicalEnergyResidualJ", "J", "fuel chemical energy closure is not modeled");
+     if (!out.extended) {
+@@ -164,15 +186,18 @@ void sample(const std::vector<Backend>& solvers, WorkbenchSnapshot& f) {
+                 side.motion = s;
+                 side.powertrain = solver.config().powertrain;
+             } else {
+                 side.motion = s.motion;
+                 side.extended = s;
++                if (f.model == WorkbenchModel::Dynamic)
++                    side.acceptedRecording = s;
+                 side.powertrain = f.model == WorkbenchModel::Dynamic ? Powertrain::Combustion : solver.config().base.powertrain;
+                 side.mappedAeroSelected = f.model != WorkbenchModel::Dynamic && solver.config().mappedAero.has_value();
+             }
+         },
+                    solvers[i]);
++        spatial(side);
+         explain(side);
+         f.sides.push_back(std::move(side));
+     }
+     f.status = status(f.sides.front().motion.status);
+ }
+@@ -319,10 +344,14 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,
+                     break;
+                 case WorkbenchCommand::Pause:
+                     solver.pause();
+                     break;
+                 case WorkbenchCommand::SingleStep:
++                    if (f->model == WorkbenchModel::Dynamic)
++                        solver.start();
++                    solver.step();
++                    break;
+                 case WorkbenchCommand::Advance:
+                     solver.step();
+                     break;
+                 case WorkbenchCommand::Reset:
+                     solver.reset();
+@@ -333,10 +362,20 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,
+                     break;
+                 }
+             },
+                        candidate);
+         sample(candidates, *f);
++        if (command == WorkbenchCommand::SingleStep && f->model == WorkbenchModel::Dynamic) {
++            // Both capture and control pause remain inside the cloned public
++            // transaction. A rejected step publishes neither this result nor
++            // a fuel/heat/journal change, matching the existing failure path.
++            const auto accepted = f->sides.front().extended;
++            for (auto& candidate : candidates)
++                std::visit([](auto& solver) { solver.pause(); }, candidate);
++            sample(candidates, *f);
++            f->sides.front().acceptedRecording = accepted;
++        }
+         if (command == WorkbenchCommand::Cancel)
+             f->status = WorkbenchStatus::Cancelled;
+         if (advances)
+             ++f->acceptedStep;
+         if (resets) {
+diff --git a/src/workbench_worker.cpp b/src/workbench_worker.cpp
+index 5e1bae8..c11dcba 100644
+--- a/src/workbench_worker.cpp
++++ b/src/workbench_worker.cpp
+@@ -1,10 +1,13 @@
+ #include "strict_json.hpp"
++#include "workbench_recording.hpp"
+ #include "vehicle/common/io.hpp"
+ #include "vehicle/workbench_session.hpp"
+ #include <algorithm>
+ #include <chrono>
++#include <cmath>
++#include <numbers>
+ #include <deque>
+ #include <iostream>
+ #include <map>
+ #include <string_view>
+ #include <type_traits>
+@@ -23,11 +26,11 @@ using namespace vehicle;
+ using namespace vehicle::app;
+ namespace j = vehicle::dynamic_io;
+ using J = j::Json;
+ using Clock = std::chrono::steady_clock;
+ constexpr std::size_t inputLimit = 65536, outputLimit = 4194304, replayLimit = 16777216;
+-constexpr const char* protocol = "workbench-worker-v1";
++constexpr const char* legacyProtocol = "workbench-worker-v1";
+ J object(std::initializer_list<std::pair<const std::string, J>> fields) {
+     J out;
+     out.object = fields;
+     return out;
+ }
+@@ -139,13 +142,19 @@ bool identifier(std::string_view id) {
+            id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") == std::string_view::npos;
+ }
+ bool digest(std::string_view hash) {
+     return hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+ }
+-J motion(const Snapshot& s) {
++J sampleNumber(double value, WorkbenchModel snapshotModel) {
++    auto out = J::number(value);
++    if (snapshotModel != WorkbenchModel::Dynamic && value == 0 && std::signbit(value))
++        out.text = "-0.0";
++    return out;
++}
++J motion(const Snapshot& s, WorkbenchModel snapshotModel) {
+     J out;
+-#define NUMBER(F) out.object[#F] = J::number(s.F)
++#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
+     NUMBER(timeS);
+     NUMBER(positionM);
+     NUMBER(speedMps);
+     NUMBER(accelerationMps2);
+     NUMBER(driveForceN);
+@@ -170,13 +179,13 @@ J motion(const Snapshot& s) {
+     NUMBER(potentialEnergyJ);
+     NUMBER(domainReactionN);
+ #undef NUMBER
+     return out;
+ }
+-J extended(const ExtendedSnapshot& s, Powertrain power) {
++J extended(const ExtendedSnapshot& s, Powertrain power, WorkbenchModel snapshotModel) {
+     J out;
+-#define NUMBER(F) out.object[#F] = J::number(s.F)
++#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
+     NUMBER(relativeAirSpeedMps);
+     NUMBER(airDensityKgM3);
+     NUMBER(sourcePowerW);
+     NUMBER(driveTorqueNm);
+     NUMBER(engineBrakeTorqueNm);
+@@ -202,15 +211,15 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
+     NUMBER(worldXPositionM);
+     NUMBER(steerAngleRad);
+ #undef NUMBER
+     out.object["internalSubsteps"] = J::integer(s.internalSubsteps);
+     out.object["gearIndexApplicable"] = J::flag(s.gearIndexApplicable);
+-    out.object["gear"] = s.gearIndexApplicable ? J::number(s.gear) : null();
++    out.object["gear"] = s.gearIndexApplicable ? sampleNumber(s.gear, snapshotModel) : null();
+     const bool thermal = s.engineThermalAndBoostSupported && power == Powertrain::Combustion;
+     out.object["engineThermalAndBoostSupported"] = J::flag(thermal);
+-    out.object["shiftPhase"] = s.gearIndexApplicable ? J::number(static_cast<int>(s.shiftPhase)) : null();
+-#define THERMAL(F) out.object[#F] = thermal ? J::number(s.F) : null()
++    out.object["shiftPhase"] = s.gearIndexApplicable ? sampleNumber(static_cast<int>(s.shiftPhase), snapshotModel) : null();
++#define THERMAL(F) out.object[#F] = thermal ? sampleNumber(s.F, snapshotModel) : null()
+     THERMAL(boostFraction);
+     THERMAL(engineTemperatureK);
+     THERMAL(engineHeatInputW);
+     THERMAL(engineCoolingW);
+     THERMAL(engineTorqueFactor);
+@@ -218,11 +227,11 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
+     THERMAL(engineCoolingJ);
+ #undef THERMAL
+     std::vector<J> axles;
+     for (const auto& a : s.axles) {
+         J axle;
+-#define AXLE(F) axle.object[#F] = J::number(a.F)
++#define AXLE(F) axle.object[#F] = sampleNumber(a.F, snapshotModel)
+         AXLE(wheelSpeedRadS);
+         AXLE(wheelAngleRad);
+         AXLE(longitudinalForceN);
+         AXLE(normalForceN);
+         AXLE(leftNormalForceN);
+@@ -240,14 +249,15 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
+         AXLE(tireCoolingW);
+ #undef AXLE
+         axles.push_back(std::move(axle));
+     }
+     out.object["axles"] = J::list(std::move(axles));
++    out.object["slipPowerW"] = sampleNumber(s.axles[0].slipPowerW + s.axles[1].slipPowerW, snapshotModel);
+     J fuel = null();
+     if (const auto* f = std::get_if<std::shared_ptr<const DynamicFuelAvailable>>(&s.fuel)) {
+         fuel = J{};
+-#define FUEL(F) fuel.object[#F] = J::number((*f)->F)
++#define FUEL(F) fuel.object[#F] = sampleNumber((*f)->F, snapshotModel)
+         FUEL(initialFuelKg);
+         FUEL(remainingFuelKg);
+         FUEL(consumedFuelKg);
+         FUEL(accessoryEnergyJ);
+         FUEL(transmissionLossJ);
+@@ -256,30 +266,55 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
+         FUEL(rearNetWorkJ);
+         FUEL(intervalBeginS);
+         FUEL(intervalEndS);
+         FUEL(minimumInternalStepS);
+ #undef FUEL
++        fuel.object["shaftPowerW"] = sampleNumber((*f)->endpoint.mechanical.shaftPowerW, snapshotModel);
++        fuel.object["rearPowerW"] = sampleNumber((*f)->endpoint.mechanical.rearPowerW, snapshotModel);
+         fuel.object["generation"] = J::integer((*f)->generation);
+         fuel.object["rejectedTrials"] = J::integer((*f)->rejectedTrials);
+         fuel.object["stageEvaluations"] = J::integer((*f)->stageEvaluations);
+         fuel.object["fuelRateKgS"] = null();
+         if (const auto* rate = std::get_if<vehicle::fuel::AvailableFuel>(&(*f)->endpoint.fuel))
+-            fuel.object["fuelRateKgS"] = J::number(rate->fuelRateKgS);
++            fuel.object["fuelRateKgS"] = sampleNumber(rate->fuelRateKgS, snapshotModel);
+     }
+     out.object["fuel"] = std::move(fuel);
+     return out;
+ }
++template <std::size_t N>
++J numbers(const std::array<double, N>& input) {
++    std::vector<J> values;
++    for (double value : input)
++        values.push_back(J::number(value));
++    return J::list(std::move(values));
++}
++template <std::size_t N>
++J numbers(const std::array<double, N>& input, WorkbenchModel snapshotModel) {
++    std::vector<J> values;
++    for (double value : input)
++        values.push_back(sampleNumber(value, snapshotModel));
++    return J::list(std::move(values));
++}
++J spatial(const WorkbenchSpatial& input, WorkbenchModel snapshotModel) {
++    std::vector<J> forces;
++    for (const auto& force : input.forces)
++        forces.push_back(object({{"name", J::string(force.name)}, {"pointM", numbers(force.pointM, snapshotModel)}, {"vectorN", numbers(force.vectorN, snapshotModel)}}));
++    return object({{"positionM", numbers(input.positionM, snapshotModel)}, {"quaternionWxyz", numbers(input.quaternionWxyz, snapshotModel)}, {"forces", J::list(std::move(forces))}});
++}
+ J sample(const WorkbenchSnapshot& s) {
+     std::vector<J> sides;
+     for (const auto& side : s.sides) {
+         std::vector<J> quantities;
+         for (const auto& q : side.quantities)
+-            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? J::number(*q.value) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
++            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? sampleNumber(*q.value, s.model) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
+         sides.push_back(object({{"id", J::string(side.id)},
+                                 {"powertrain", J::string(side.powertrain == Powertrain::Electric ? "electric" : "combustion")},
+-                                {"motion", motion(side.motion)},
+-                                {"extended", side.extended ? extended(*side.extended, side.powertrain) : null()},
++                                {"motion", motion(side.motion, s.model)},
++                                {"display", object({{"speedKmh", sampleNumber(side.motion.speedMps * 3.6, s.model)},
++                                                    {"shaftSpeedRpm", sampleNumber(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>), s.model)}})},
++                                {"spatial", spatial(side.spatial, s.model)},
++                                {"extended", side.extended ? extended(*side.extended, side.powertrain, s.model) : null()},
+                                 {"quantities", J::list(std::move(quantities))}}));
+     }
+     return object({{"generation", J::integer(s.generation)}, {"acceptedStep", J::integer(s.acceptedStep)}, {"status", J::string(state(s.status))}, {"model", J::string(model(s.model))}, {"modelVersion", J::string(s.modelVersion)}, {"integrator", J::string(s.integrator)}, {"units", J::string(s.units)}, {"coordinates", J::string(s.coordinates)}, {"scientificStatus", J::string(s.scientificStatus)}, {"durable", J::flag(false)}, {"sides", J::list(std::move(sides))}});
+ }
+ struct ConfigFile {
+@@ -294,11 +329,18 @@ J configuration(const WorkbenchRequest& request) {
+     std::vector<J> sides;
+     const auto add = [&](const RunRequest& run, const char* id) {
+         J options;
+         for (const auto& [key, value] : frozenOptions(run))
+             options.object[key] = J::string(value);
+-        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}}));
++        const auto& base = run.extendedModel ? run.extended.base : run.config;
++        // frozenOptions omits flat grade for manifest compatibility; readback is explicit.
++        options.object["--road-grade"] = J::string(j::exact(base.roadGrade));
++        const auto parameters = object({{"totalMassKg", J::number(base.massKg + (run.extendedModel ? run.extended.payloadKg : 0))},
++                                        {"evTorqueLimitNm", base.powertrain == Powertrain::Electric ? J::number(260) : null()},
++                                        {"evPowerLimitW", base.powertrain == Powertrain::Electric ? J::number(90000) : null()},
++                                        {"iceTorqueTableMaxNm", base.powertrain == Powertrain::Combustion ? J::number(run.extendedModel ? 390 : 220) : null()}});
++        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}, {"parameters", parameters}}));
+     };
+     std::visit([&](const auto& input) {
+         using T = std::decay_t<decltype(input)>;
+         if constexpr (std::is_same_v<T, RunRequest>)
+             add(input, "A");
+@@ -307,13 +349,25 @@ J configuration(const WorkbenchRequest& request) {
+             add(inputs[0], "A");
+             add(inputs[1], "B");
+         }
+     },
+                request.input);
+-    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}});
++    // Teaching descriptor mirrors Qt temperatureColor/thermalLegendImage.
++    // It is static presentation metadata, never a physical temperature sample.
++    const auto legend = object({{"source", J::string("src/vehicle_scene.cpp:temperatureColor/thermalLegendImage; teaching only, not calibrated or safety thresholds")},
++                                {"tireRangeK", numbers(std::array<double, 2>{293.15, 373.15})},
++                                {"engineRangeK", numbers(std::array<double, 2>{313.15, 393.15})},
++                                {"rgb", J::list({numbers(std::array<double, 3>{.20, .65, .94}), numbers(std::array<double, 3>{.21, .79, .66}),
++                                                 numbers(std::array<double, 3>{.98, .72, .25}), numbers(std::array<double, 3>{.96, .34, .27})})}});
++    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}, {"explanation", object({{"displayUnits", object({{"speedKmh", J::string("km/h")}, {"shaftSpeedRpm", J::string("rpm")}})}, {"thermalLegend", legend}, {"spatialReference", J::string("world SI; accepted lumped CG path coordinates; yaw and geometric road grade only; spatial.forces are projections of the SAME single load; unknown contacts omitted; mesh is not a CG/mass/inertia authority")}})}});
+ }
+ class Worker {
++    const char* protocol;
++    bool wantsRecording;
++    std::optional<WorkbenchRequest> recordingRequest;
++    std::vector<AuditEvent> recordingEvents;
++    std::string recordingBytes, recordingHash, ackRecordingHash;
+     std::string id;
+     std::map<std::string, ConfigFile> configs;
+     WorkbenchSession session{128};
+     std::uint64_t sequence = 0, nativeSequence = 0, batchSequence = 0;
+     std::uint64_t pendingBatch = 0, pendingFirst = 0, pendingLast = 0, lastAck = 0, ackGeneration = 0, ackStep = 0;
+@@ -322,11 +376,28 @@ class Worker {
+     std::deque<Cached> cache;
+     std::size_t cacheBytes = 0;
+     J acceptedConfiguration = null();
+     void native(WorkbenchCommand command) {
+         const auto f = session.snapshot();
++        if (wantsRecording && f->model != WorkbenchModel::Dynamic && command != WorkbenchCommand::Advance &&
++            command != WorkbenchCommand::Cancel && command != WorkbenchCommand::Reset && recordingEvents.size() >= 60002)
++            fail("ResourceExceeded", "existing Qt audit event capacity exhausted");
+         session.command(++nativeSequence, command, f->generation, f->acceptedStep);
++        if (wantsRecording && session.snapshot()->model != WorkbenchModel::Dynamic) {
++            const char* name = nullptr;
++            switch (command) {
++            case WorkbenchCommand::Start: case WorkbenchCommand::Resume: name = "Start"; break;
++            case WorkbenchCommand::Pause: name = "Pause"; break;
++            case WorkbenchCommand::SingleStep: name = "Step"; break;
++            case WorkbenchCommand::Reset: recordingEvents.clear(); name = "Reset"; break;
++            case WorkbenchCommand::Advance: case WorkbenchCommand::Cancel: break;
++            }
++            if (name) {
++                const auto actual = session.snapshot();
++                recordingEvents.push_back({actual->sides.front().motion.timeS, actual->acceptedStep, name});
++            }
++        }
+     }
+     J envelope(std::uint64_t seq, const char* kind) const {
+         const auto f = session.snapshot();
+         return object({{"protocol", J::string(protocol)}, {"sessionId", J::string(id)}, {"seq", J::integer(seq)}, {"kind", J::string(kind)}, {"status", J::string(state(f->status))}, {"generation", J::integer(f->generation)}, {"acceptedStep", J::integer(f->acceptedStep)}, {"pendingSamples", J::integer(session.retainedSamples())}, {"durable", J::flag(false)}, {"scientificStatus", J::string("unvalidated")}});
+     }
+@@ -416,50 +487,133 @@ class Worker {
+         out.object["elapsedMs"] = J::number(elapsed);
+         out.object["payloadSha256"] = J::string(hash);
+         out.object["samplesJson"] = J::string(payload);
+         return out;
+     }
++    J recordingPage(const J& input, std::uint64_t seq) {
++        if (!wantsRecording || !pendingBatch || !recordingRequest)
++            fail("InvalidTransition", "recording requires an opt-in unacknowledged typed prefix");
++        if (input.at("batchSequence").uint64() != pendingBatch || input.at("payloadSha256").str() != pendingHash)
++            fail("IdentityMismatch", "recording scope does not match original P/B");
++        const auto offset = input.at("offset").uint64(), limit = input.at("limit").uint64();
++        if (limit != 65536) fail("ResourceExceeded", "v2 recording pages require exactly 65536 bytes");
++        if (recordingBytes.empty()) {
++            recordingBytes = j::compact(recording::supplement(*recordingRequest, session.journal(pendingFirst, 128), id, pendingBatch, pendingHash, recordingEvents));
++            if (recordingBytes.size() > replayLimit) fail("ResourceExceeded", "recording supplement exceeds existing 16 MiB retention bound");
++            recordingHash = sha256(recordingBytes);
++            while (!cache.empty() && cacheBytes + recordingBytes.size() > replayLimit) {
++                cacheBytes -= cache.front().request.size() + cache.front().response.size();
++                cache.pop_front();
++            }
++        }
++        if (offset >= recordingBytes.size() || offset % 65536 != 0) fail("ResourceExceeded", "recording page offset must address a nonempty aligned page");
++        const auto end = std::min<std::uint64_t>(recordingBytes.size(), offset + limit);
++        constexpr char digits[] = "0123456789abcdef";
++        std::string hex;
++        hex.reserve(2 * (end - offset));
++        for (auto i = offset; i < end; ++i) {
++            const auto c = static_cast<unsigned char>(recordingBytes[i]);
++            hex += digits[c >> 4]; hex += digits[c & 15];
++        }
++        auto out = envelope(seq, "recording");
++        out.object["format"] = J::string("qt-csv-supplement-2");
++        out.object["batchSequence"] = J::integer(pendingBatch);
++        out.object["payloadSha256"] = J::string(pendingHash);
++        out.object["supplementSha256"] = J::string(recordingHash);
++        out.object["offset"] = J::integer(offset);
++        out.object["nextOffset"] = end == recordingBytes.size() ? null() : J::integer(end);
++        out.object["totalBytes"] = J::integer(recordingBytes.size());
++        out.object["dataHex"] = J::string(std::move(hex));
++        return out;
++    }
++
++    J manifestPage(const J& input, std::uint64_t seq) {
++        if (!wantsRecording || !recordingRequest || pendingBatch || !lastAck ||
++            ackGeneration != session.snapshot()->generation || ackStep != session.snapshot()->acceptedStep)
++            fail("AckRequired", "manifest requires the same fully ACKed native boundary");
++        const auto bytes = recording::finalize(*recordingRequest, *session.snapshot(), id, lastAck, ackHash, input, recordingEvents);
++        if (bytes.size() > replayLimit) fail("ResourceExceeded", "manifest exceeds existing retention bound");
++        const auto offset = input.at("offset").uint64(), limit = input.at("limit").uint64();
++        if (limit != 65536 || offset >= bytes.size() || offset % 65536 != 0) fail("ResourceExceeded", "invalid manifest page");
++        const auto end = std::min<std::uint64_t>(bytes.size(), offset + limit);
++        constexpr char digits[] = "0123456789abcdef";
++        std::string hex;
++        for (auto i = offset; i < end; ++i) {
++            const auto c = static_cast<unsigned char>(bytes[i]);
++            hex += digits[c >> 4]; hex += digits[c & 15];
++        }
++        auto out = envelope(seq, "manifest");
++        out.object["format"] = J::string("qt-csv-manifest-1");
++        out.object["sideId"] = input.at("sideId");
++        out.object["csvSha256"] = input.at("csvSha256");
++        out.object["csvBytes"] = input.at("csvBytes");
++        out.object["offset"] = J::integer(offset);
++        out.object["nextOffset"] = end == bytes.size() ? null() : J::integer(end);
++        out.object["totalBytes"] = J::integer(bytes.size());
++        out.object["manifestSha256"] = J::string(sha256(bytes));
++        out.object["dataHex"] = J::string(std::move(hex));
++        return out;
++    }
++
+     J dispatch(const J& input, std::uint64_t seq) {
+         const auto op = input.at("op").str();
+         j::keys(input, {"protocol", "sessionId", "seq", "op", "expectedGeneration", "expectedAcceptedStep"},
+-                {"units", "model", "parameters", "configId", "paired", "maxSamples", "batchSequence", "payloadSha256", "durable"});
++                {"units", "model", "parameters", "configId", "paired", "maxSamples", "batchSequence", "payloadSha256", "durable", "offset", "limit", "recordingSha256", "sideId", "csvFile", "csvBytes", "csvSha256"});
+         // Operation-specific closed envelopes, before any native mutation.
+         for (const auto& [key, value] : input.object) {
+             (void)value;
+             if (key == "units" || key == "model" || key == "parameters" || key == "configId" || key == "paired") {
+                 if (op != "prepare")
+                     fail("UnknownField", "prepare-only field on another operation");
+             } else if (key == "maxSamples") {
+                 if (op != "advance")
+                     fail("UnknownField", "advance-only field on another operation");
+             } else if (key == "batchSequence" || key == "payloadSha256" || key == "durable") {
+-                if (op != "ack")
++                if (op != "ack" && !(wantsRecording && op == "recording" && key != "durable"))
+                     fail("UnknownField", "ACK-only field on another operation");
++            } else if (key == "offset" || key == "limit") {
++                if (!wantsRecording || (op != "recording" && op != "manifest")) fail("UnknownField", "recording page field on another operation");
++            } else if (key == "recordingSha256") {
++                if (!wantsRecording || op != "ack") fail("UnknownField", "recording ACK field on another operation");
++            } else if (key == "sideId" || key == "csvFile" || key == "csvBytes" || key == "csvSha256") {
++                if (!wantsRecording || op != "manifest") fail("UnknownField", "manifest-only field on another operation");
+             }
+         }
+         boundary(input);
++        if (op == "recording") return recordingPage(input, seq);
++        if (op == "manifest") return manifestPage(input, seq);
++        if (wantsRecording && pendingBatch && op != "ack") fail("AckRequired", "record and ACK original prefix before another operation");
+         if (op == "ack") {
+             const auto b = input.at("batchSequence").uint64();
+             const auto hash = input.at("payloadSha256").str();
++            const auto suppliedRecording = wantsRecording ? input.at("recordingSha256").str() : "";
++            if (wantsRecording && suppliedRecording != (pendingBatch ? recordingHash : ackRecordingHash))
++                fail("AckMismatch", "recording supplement hash differs");
++            if (wantsRecording && pendingBatch && recordingBytes.empty()) fail("AckRequired", "recording supplement has not been captured");
+             if (!input.at("durable").bit())
+                 fail("RecordingFailed", "ACK requires caller-confirmed durable transaction");
+             if (b == lastAck && b != 0 && hash == ackHash &&
+                 session.snapshot()->generation == ackGeneration && session.snapshot()->acceptedStep == ackStep) {
+                 auto out = envelope(seq, "ack");
+                 out.object["acknowledgedBatch"] = J::integer(b);
++                if (wantsRecording) out.object["recordingSha256"] = J::string(ackRecordingHash);
+                 return out;
+             }
+             if (!pendingBatch || b != pendingBatch || hash != pendingHash)
+                 fail("AckMismatch", "ACK does not match pending batch sequence and exact payload hash");
+             session.releaseJournalPrefix(session.snapshot()->generation, pendingLast);
++            ackRecordingHash = recordingHash;
++            recordingBytes.clear();
++            recordingHash.clear();
+             lastAck = b;
+             ackHash = hash;
+             ackGeneration = session.snapshot()->generation;
+             ackStep = session.snapshot()->acceptedStep;
+             pendingBatch = 0;
+             auto out = envelope(seq, "ack");
+             out.object["acknowledgedBatch"] = J::integer(b);
++                if (wantsRecording) out.object["recordingSha256"] = J::string(ackRecordingHash);
+             return out;
+         }
+         if (op == "pause") {
+             native(WorkbenchCommand::Pause);
+             return envelope(seq, "status");
+@@ -477,10 +631,11 @@ class Worker {
+         if (op == "prepare") {
+             auto r = request(input);
+             // Serialize the same typed request consumed below, including native
+             // defaults and per-side pair expansion; never reflect browser JSON.
+             auto frozen = configuration(r);
++            if (wantsRecording) recordingRequest = r;
+             session.prepare(++nativeSequence, std::move(r));
+             if (session.snapshot()->dynamicIdentity) {
+                 const auto found = configs.find(input.at("configId").str());
+                 if (session.snapshot()->dynamicIdentity->rawSha256 != found->second.hash ||
+                     sha256File(found->second.path) != found->second.hash)
+@@ -494,10 +649,14 @@ class Worker {
+             const auto snapshot = session.snapshot();
+             frozen.object["model"] = J::string(model(snapshot->model));
+             frozen.object["modelVersion"] = J::string(snapshot->modelVersion);
+             frozen.object["integrator"] = J::string(snapshot->integrator);
+             acceptedConfiguration = std::move(frozen);
++            if (wantsRecording) {
++                recordingEvents.clear();
++                if (session.snapshot()->model != WorkbenchModel::Dynamic) recordingEvents.push_back({0, 0, "Reset"});
++            }
+             pendingFirst = 0;
+             auto out = batch(seq, started);
+             out.object["configuration"] = acceptedConfiguration;
+             return out;
+         }
+@@ -545,18 +704,23 @@ class Worker {
+         return batch(seq, started);
+     }
+ 
+   public:
+     bool closed = false;
+-    Worker(std::string sessionId, std::map<std::string, ConfigFile> allowed)
+-        : id(std::move(sessionId)), configs(std::move(allowed)) {}
++    Worker(std::string sessionId, std::map<std::string, ConfigFile> allowed, bool recordingV2)
++        : protocol(recordingV2 ? "workbench-worker-v2" : legacyProtocol), wantsRecording(recordingV2), id(std::move(sessionId)), configs(std::move(allowed)) {}
+     J hello() const {
+         auto out = envelope(0, "hello");
+         out.object["maxPendingSamples"] = J::integer(128);
+         out.object["maxInputBytes"] = J::integer(inputLimit);
+         out.object["maxOutputBytes"] = J::integer(outputLimit);
+         out.object["maxBatchWallMs"] = J::integer(20);
++        if (wantsRecording) {
++            out.object["recordingFormat"] = J::string("qt-csv-supplement-2");
++            out.object["recordingPageBytes"] = J::integer(65536);
++            out.object["frameLimitBytes"] = J::integer(1048576);
++        }
+         return out;
+     }
+     std::string receive(const std::string& line) {
+         const auto input = j::parse(line);
+         if (input.at("protocol").str() != protocol || input.at("sessionId").str() != id)
+@@ -572,16 +736,16 @@ class Worker {
+                 return c.response;
+             }
+         if (seq <= sequence)
+             fail("StaleSequence", "sequence is stale/outside bounded replay cache");
+         auto response = j::compact(dispatch(input, seq));
+-        if (response.size() > outputLimit)
++        if (response.size() > (wantsRecording ? 1048574 : outputLimit))
+             fail("ResourceExceeded", "output line exceeds bound");
+         sequence = seq;
+         cacheBytes += canonical.size() + response.size();
+         cache.push_back({seq, canonical, response});
+-        while (cache.size() > 128 || cacheBytes > replayLimit) {
++        while (cache.size() > 128 || cacheBytes + recordingBytes.size() > replayLimit) {
+             cacheBytes -= cache.front().request.size() + cache.front().response.size();
+             cache.pop_front();
+         }
+         return response;
+     }
+@@ -627,17 +791,18 @@ int main(int argc, char** argv) {
+         argv = argumentPointers.data();
+ #endif
+         if (argc < 3 || std::string_view(argv[1]) != "--session-id" || !identifier(argv[2]))
+             fail("InvalidLaunch", "launch requires --session-id ID [--config ID PATH SHA256]");
+         std::map<std::string, ConfigFile> configs;
+-        for (int i = 3; i < argc; i += 4) {
++        const bool recordingV2 = argc > 3 && std::string_view(argv[3]) == "--recording-v2";
++        for (int i = recordingV2 ? 4 : 3; i < argc; i += 4) {
+             if (argc - i < 4 || std::string_view(argv[i]) != "--config" || !identifier(argv[i + 1]) ||
+                 !digest(argv[i + 3]) || configs.size() == 16 ||
+                 !configs.emplace(argv[i + 1], ConfigFile{trustedConfigPath(argv[i + 2]), argv[i + 3]}).second)
+                 fail("InvalidLaunch", "invalid/duplicate/excess trusted config registration");
+         }
+-        worker = std::make_unique<Worker>(argv[2], std::move(configs));
++        worker = std::make_unique<Worker>(argv[2], std::move(configs), recordingV2);
+         emit(j::compact(worker->hello()));
+         while (!worker->closed)
+             emit(worker->receive(readLine()));
+         return 0;
+     } catch (const std::exception& e) {
+@@ -645,11 +810,11 @@ int main(int argc, char** argv) {
+         const auto* w = dynamic_cast<const WorkbenchError*>(&e);
+         const std::string errorCode = p ? p->code : w ? code(w->code())
+                                                       : "InvalidInput";
+         // A bounded single diagnostic, never input payload or an arbitrary path.
+         std::cerr << "workbench_worker session=" << (worker ? argv[2] : "unbound") << " code=" << errorCode << '\n';
+-        const auto out = worker ? worker->error(errorCode, e.what()) : object({{"protocol", J::string(protocol)}, {"kind", J::string("error")}, {"code", J::string(errorCode)}, {"durable", J::flag(false)}, {"status", J::string("failed")}});
++        const auto out = worker ? worker->error(errorCode, e.what()) : object({{"protocol", J::string(legacyProtocol)}, {"kind", J::string("error")}, {"code", J::string(errorCode)}, {"durable", J::flag(false)}, {"status", J::string("failed")}});
+         std::cout << j::compact(out) << '\n'
+                   << std::flush;
+         return 2;
+     }
+ }
+diff --git a/tests/workbench_session_tests.cpp b/tests/workbench_session_tests.cpp
+index a640324..80cf410 100644
+--- a/tests/workbench_session_tests.cpp
++++ b/tests/workbench_session_tests.cpp
+@@ -242,10 +242,23 @@ void parity() {
+                 }
+                 check(read(application) == read(session), "all serialized application/session columns must agree exactly");
+                 check(original->acceptedStep == 0 && original->sides[0].motion.timeS == 0, "immutable initial snapshot changed");
+                 check(!s.snapshot()->durable && s.snapshot()->scientificStatus == "unvalidated", "unpersisted run presented as confirmed");
+                 const auto& side = frames.back()->sides[0];
++                const auto& spatial = side.spatial;
++                check(spatial.positionM[0] == (extended && side.motion.roadGrade == 0 ? side.extended->worldXPositionM : side.motion.worldXPositionM) &&
++                          spatial.positionM[2] == side.motion.worldZPositionM,
++                      "spatial reference differs from native CG path");
++                double quaternionNorm = 0;
++                for (double v : spatial.quaternionWxyz)
++                    quaternionNorm += v * v;
++                check(std::abs(quaternionNorm - 1) < 1e-12, "native body-to-world orientation is not unit");
++                check(spatial.forces.size() == 3, "only resolved CG-reference projections may be published");
++                const auto& gravity = spatial.forces[0];
++                check(gravity.name == "gravityWorldZForceN" && gravity.pointM == spatial.positionM &&
++                          gravity.vectorN == std::array<double, 3>{0, 0, side.motion.gravityForceN},
++                      "gravity projection lost its actual native point/load");
+                 const auto& contact = quantity(side, extended ? "frontContactForceN" : "driveForceN");
+                 check(contact.value && !contact.point && !contact.pointUnavailableReason.empty(), "unresolved contact point invented");
+                 check(!quantity(side, "aeroForceZ").value && !quantity(side, "aeroForceZ").unavailableReason.empty(), "unsupported 3D force became zero");
+                 check(!quantity(side, "fuelConsumedKg").value, "demo fuel invented");
+                 if (extended && power == Powertrain::Electric)
+@@ -356,10 +369,17 @@ void lifecycleAndValidation() {
+         rejects(WorkbenchErrorCode::InvalidTransition, [&] { send(s, WorkbenchCommand::Advance); });
+         check(s.snapshot() == paused && s.journal(0, 32) == journal, "paused advance changed accepted journal");
+         send(s, WorkbenchCommand::SingleStep);
+         const auto first = s.snapshot();
+         check(first->acceptedStep == 1 && first->status == WorkbenchStatus::Paused, "manual public step not safe");
++        if (model == 2) {
++            const auto& side = first->sides.front();
++            check(side.acceptedRecording.has_value() && side.acceptedRecording->motion.status == RunStatus::Running,
++                  "manual accepted result was not captured before actual control pause");
++            check(values(*side.extended) == values(*side.acceptedRecording), "recording capture changed physics/fuel/heat");
++            check(&fuelState(*side.extended) == &fuelState(*side.acceptedRecording), "capture recomputed fuel state");
++        }
+         rejects(WorkbenchErrorCode::StaleSequence, [&] { s.command(first->lastCommandSequence, WorkbenchCommand::SingleStep, first->generation, 0); });
+         rejects(WorkbenchErrorCode::StaleStep, [&] { s.command(first->lastCommandSequence + 1, WorkbenchCommand::SingleStep, first->generation, 0); });
+         rejects(WorkbenchErrorCode::StaleGeneration, [&] { s.command(first->lastCommandSequence + 1, WorkbenchCommand::SingleStep, first->generation - 1, 1); });
+         check(s.snapshot() == first && s.retainedSamples() == 2, "duplicate/stale delivery advanced twice");
+         auto invalid = r;
+diff --git a/tests/workbench_worker_test.py b/tests/workbench_worker_test.py
+index 3380361..8df99cb 100644
+--- a/tests/workbench_worker_test.py
++++ b/tests/workbench_worker_test.py
+@@ -11,10 +11,11 @@ Only standard-library real subprocess tests; no fixtures stand in for native run
+ from __future__ import annotations
+ 
+ import csv
+ import hashlib
+ import json
++import math
+ import os
+ from pathlib import Path
+ from queue import Empty, Queue
+ import subprocess
+ import threading
+@@ -28,15 +29,19 @@ Json = None | bool | int | float | str | list["Json"] | dict[str, "Json"]
+ 
+ 
+ class Peer:
+     """Own one native subprocess and retain raw wire bytes until teardown."""
+ 
+-    def __init__(self, directory: Path, configs: tuple[Path, ...] = ()) -> None:
++    def __init__(self, directory: Path, configs: tuple[Path, ...] = (), *, recording: bool = False) -> None:
+         self.directory = directory
+         directory.mkdir(parents=True)
+         self.session_id = uuid.uuid4().hex
+         self.argv = [os.environ["VEHICLE_WORKER_BINARY"], "--session-id", self.session_id]
++        self.protocol = 'workbench-worker-v2' if recording else PROTOCOL
++        self.recordings = {}
++        if recording:
++            self.argv.append('--recording-v2')
+         for index, config in enumerate(configs):
+             self.argv.extend(["--config", f"config-{index}", str(config),
+                              hashlib.sha256(config.read_bytes()).hexdigest()])
+         self.seq = 0
+         self.generation = 0
+@@ -66,18 +71,19 @@ class Peer:
+                 if len(line) > 4194305:
+                     return
+ 
+     def response(self) -> dict[str, Json]:
+         raw = self.queue.get(timeout=10)
++        self.last_raw = raw
+         result = json.loads(raw)
+         if not isinstance(result, dict):
+             raise AssertionError("native output must be a JSON object")
+         return result
+ 
+     def message(self, op: str, **fields: Json) -> dict[str, Json]:
+         self.seq += 1
+-        return dict(protocol=PROTOCOL, sessionId=self.session_id, seq=self.seq, op=op,
++        return dict(protocol=self.protocol, sessionId=self.session_id, seq=self.seq, op=op,
+                     expectedGeneration=self.generation, expectedAcceptedStep=self.step, **fields)
+ 
+     def send(self, message: dict[str, Json]) -> dict[str, Json]:
+         self.raw(json.dumps(message, separators=(",", ":"), allow_nan=False).encode() + b"\n")
+         reply = self.response()
+@@ -99,16 +105,37 @@ class Peer:
+         return self.call("prepare", model=model, units="SI",
+                          parameters=dict(durationS=.0135, stepS=.001, powertrain="combustion", **parameters))
+ 
+     def ack(self, batch: dict[str, Json]) -> dict[str, Json]:
+         payload = str(batch["samplesJson"]).encode("utf-8")
++        extra = {}
++        if self.protocol == 'workbench-worker-v2':
++            (self.directory / f"batch-{batch['batchSequence']}.NB").write_bytes(self.last_raw)
++            chunks, offset = [], 0
++            while True:
++                page = self.call('recording', batchSequence=batch['batchSequence'], payloadSha256=batch['payloadSha256'], offset=offset, limit=65536)
++                chunk = bytes.fromhex(page['dataHex'])
++                if page['offset'] != offset or not 0 < len(chunk) <= 65536:
++                    raise AssertionError('invalid native recording page')
++                chunks.append(chunk)
++                offset += len(chunk)
++                if page['nextOffset'] is None:
++                    break
++                if page['nextOffset'] != offset or offset > 16777216:
++                    raise AssertionError('native recording page bound/progress')
++            raw = b''.join(chunks)
++            if len(raw) != page['totalBytes'] or hashlib.sha256(raw).hexdigest() != page['supplementSha256']:
++                raise AssertionError('native supplement original hash/length')
++            (self.directory / f"batch-{batch['batchSequence']}.S").write_bytes(raw)
++            self.recordings[batch['batchSequence']] = json.loads(raw)
++            extra['recordingSha256'] = page['supplementSha256']
+         with (self.directory / f"batch-{batch['batchSequence']}.samples.json").open("xb") as stream:
+             stream.write(payload)
+             stream.flush()
+             os.fsync(stream.fileno())
+         return self.call("ack", batchSequence=batch["batchSequence"],
+-                         payloadSha256=batch["payloadSha256"], durable=True)
++                         payloadSha256=batch["payloadSha256"], durable=True, **extra)
+ 
+     def __enter__(self) -> Peer:
+         return self
+ 
+     def __exit__(self, *_exc: Json) -> None:
+@@ -126,10 +153,143 @@ class Peer:
+                        binarySha256=hashlib.sha256(Path(self.argv[0]).read_bytes()).hexdigest())
+         (self.directory / "process.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+ 
+ 
+ class WorkerTest(unittest.TestCase):
++    def test_recording_v2_when_snapshot_zero_sign_matches_native_csv(self) -> None:
++        config = json.loads((ROOT / 'tests/data/dynamic-d1.json').read_bytes())
++        for field in ('positionM', 'frontAngleRad', 'rearAngleRad', 'headingRad', 'worldXM', 'worldYM'):
++            self.assertEqual(config['initial'][field], 0)
++            config['initial'][field] = -0.0
++        dynamic = self.directory / 'signed-zero-dynamic.json'
++        dynamic.write_text(json.dumps(config, allow_nan=False), encoding='utf-8')
++        motion_fields = dict(time_s='timeS', position_x_m='positionM', position_m='positionM',
++            speed_x_m_s='speedMps', speed_m_s='speedMps', acceleration_x_m_s2='accelerationMps2',
++            acceleration_m_s2='accelerationMps2', drive_x_N='driveForceN', brake_x_N='brakeForceN',
++            aero_x_N='aeroForceN', rolling_x_N='rollingForceN', normal_z_N='normalForceN',
++            gravity_z_N='gravityForceN', shaft_rad_s='shaftSpeedRadS', shaft_Nm='shaftTorqueNm',
++            wheel_angle_rad='wheelAngleRad', mechanical_W='mechanicalPowerW', kinetic_J='kineticEnergyJ',
++            body_kinetic_J='kineticEnergyJ', work_J='workJ', dissipated_J='dissipatedEnergyJ',
++            energy_residual_J='energyResidualJ')
++        extended_fields = dict(relative_air_m_s='relativeAirSpeedMps', density_kg_m3='airDensityKgM3',
++            wheel_source_W='sourcePowerW', source_work_J='sourceWorkJ', aero_work_J='aeroWorkJ',
++            heading_rad='headingRad', world_x_m='worldXPositionM', world_y_m='lateralPositionM',
++            mechanical_residual_J='mechanicalEnergyResidualJ', engine_heat_J='engineHeatInputJ')
++        axle_fields = dict(wheel_rad_s='wheelSpeedRadS', wheel_angle_rad='wheelAngleRad',
++            force_x_N='longitudinalForceN', normal_z_N='normalForceN', slip_ratio='slipRatio',
++            slip_velocity_m_s='slipVelocityMps', slip_W='slipPowerW', tire_K='tireTemperatureK',
++            drive_Nm='driveTorqueNm', brake_Nm='brakeTorqueNm')
++        fuel_fields = dict(initial_fuel_kg='initialFuelKg', remaining_fuel_kg='remainingFuelKg',
++            consumed_fuel_kg='consumedFuelKg', shaft_W='shaftPowerW', rear_port_W='rearPowerW',
++            shaft_work_J='shaftWorkJ', engine_work_J='engineWorkJ', accessory_J='accessoryEnergyJ',
++            transmission_loss_J='transmissionLossJ', fuel_rate_kg_s='fuelRateKgS')
++        processes, comparisons = [], []
++        for family in ('legacy', 'extended', 'dynamic'):
++            directory = self.directory / family
++            with Peer(directory, (dynamic,) if family == 'dynamic' else (), recording=True) as peer:
++                self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')
++                if family == 'dynamic':
++                    batch = peer.call('prepare', model=family, units='SI', configId='config-0')
++                else:
++                    parameters = dict(durationS=.002, stepS=.001, powertrain='combustion')
++                    pair = dict(paired=dict(dragAreaAM2=.4, dragAreaBM2=.9)) if family == 'legacy' else {}
++                    batch = peer.call('prepare', model=family, units='SI', parameters=parameters, **pair)
++                for boundary in range(2):
++                    if boundary:
++                        batch = peer.call('step')
++                    samples = self.check_batch(batch)
++                    ack = peer.ack(batch)
++                    self.assertEqual(ack['kind'], 'ack')
++                    self.assertEqual(ack['pendingSamples'], 0)
++                    supplement = peer.recordings[batch['batchSequence']]
++                    self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())
++                    self.assertEqual(len(supplement['sides']), 2 if family == 'legacy' else 1)
++                    for side_index, recorded in enumerate(supplement['sides']):
++                        rows = list(csv.DictReader([recorded['header'].splitlines()[-1], *recorded['rows']]))
++                        self.assertEqual(len(rows), len(samples))
++                        for row, frame in zip(rows, samples, strict=True):
++                            side = frame['sides'][side_index]
++                            self.assertEqual(frame['model'], family)
++                            self.assertEqual(recorded['id'], side['id'])
++                            fields = [(column, side['motion'][field]) for column, field in motion_fields.items() if column in row]
++                            if side['extended'] is not None:
++                                extra = side['extended']
++                                fields.extend((column, extra[field]) for column, field in extended_fields.items() if column in row)
++                                for axle, prefix in zip(extra['axles'], ('front', 'rear'), strict=True):
++                                    fields.extend((prefix + '_' + column, axle[field]) for column, field in axle_fields.items())
++                                if family == 'dynamic':
++                                    fields.extend((column, extra['fuel'][field]) for column, field in fuel_fields.items())
++                                    self.assertEqual(extra['gearIndexApplicable'], False)
++                                    self.assertIsNone(extra['engineTemperatureK'])
++                            for column, value in fields:
++                                expected = float(row[column])
++                                self.assertTrue(math.isfinite(value))
++                                self.assertEqual(value, expected, family + ':' + column)
++                                if expected == 0:
++                                    self.assertEqual(math.copysign(1, value), math.copysign(1, expected), family + ':' + column)
++                                comparisons.append(dict(family=family, step=frame['acceptedStep'], side=side['id'],
++                                    column=column, csvToken=row[column], native=value,
++                                    csvSign=math.copysign(1, expected), nativeSign=math.copysign(1, value)))
++                            motion, spatial = side['motion'], side['spatial']
++                            quantities = {q['name']: q['value'] for q in side['quantities']}
++                            aero = motion['aeroForceN']
++                            self.assertEqual(quantities['aeroLongitudinalForceN'], aero)
++                            self.assertEqual(math.copysign(1, quantities['aeroLongitudinalForceN']), math.copysign(1, aero))
++                            self.assertEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)
++                            self.assertEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * math.pi))
++                            self.assertEqual(spatial['quaternionWxyz'][2], 0)
++                            self.assertEqual(math.copysign(1, spatial['quaternionWxyz'][2]), 1 if family == 'dynamic' else -1)
++                            if boundary == 0:
++                                self.assertEqual(motion['timeS'], 0)
++                                self.assertEqual(math.copysign(1, motion['timeS']), 1)
++                                if family == 'dynamic':
++                                    self.assertEqual(row['position_m'], '0')
++                                    self.assertEqual(row['front_wheel_angle_rad'], '0')
++                                    for value in (motion['positionM'], side['extended']['headingRad'], *spatial['positionM']):
++                                        self.assertEqual(value, 0)
++                                        self.assertEqual(math.copysign(1, value), 1)
++                                else:
++                                    self.assertEqual(row['aero_x_N'], '-0')
++                                    self.assertEqual(aero, 0)
++                                    self.assertEqual(type(aero).__name__, 'float')
++                                    self.assertEqual(math.copysign(1, aero), -1)
++                                    self.assertEqual(side['display']['speedKmh'], 0)
++                                    self.assertEqual(math.copysign(1, side['display']['speedKmh']), 1)
++                peer.call('close')
++                self.assertEqual(peer.child.wait(timeout=5), 0)
++            process = json.loads((directory / 'process.json').read_bytes())
++            self.assertEqual(process['rootExitConfirmed'], True)
++            self.assertEqual(process['readerStopped'], True)
++            self.assertEqual(process['exitCode'], 0)
++            processes.append(process)
++        self.assertEqual(len(processes), 3)
++        (self.directory / 'snapshot-zero-sign.json').write_text(json.dumps(dict(
++            nativeWorkers=3, services=0, cliSolvers=0, batchesAcknowledged=6,
++            families=['legacy-paired', 'extended', 'dynamic'], processes=processes, comparisons=comparisons), indent=2), encoding='utf-8')
++
++    def test_recording_v2_when_true_dynamic_accepted_status_precedes_control_pause(self) -> None:
++        config = ROOT / 'tests/data/dynamic-d1.json'
++        with Peer(self.directory / 'recording-v2', (config,), recording=True) as peer:
++            self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')
++            initial = peer.call('prepare', model='dynamic', units='SI', configId='config-0')
++            peer.ack(initial)
++            batch = peer.call('step')
++            p = json.loads(batch['samplesJson'])[-1]
++            self.assertEqual(p['status'], 'paused')
++            ack = peer.ack(batch)
++            supplement = peer.recordings[batch['batchSequence']]
++            side = supplement['sides'][0]
++            self.assertEqual(side['acceptedStatuses'], ['running'])
++            self.assertIn(',running,', side['rows'][0])
++            self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())
++            self.assertEqual(ack['status'], 'paused')
++            while batch['status'] != 'completed':
++                batch = peer.call('step')
++                peer.ack(batch)
++            peer.call('close')
++            self.assertEqual(peer.child.wait(timeout=5), 0)
++
+     def test_configuration_readback_when_native_road_and_defaults_are_consumed(self) -> None:
+         # Given an explicit road and a partial trusted SI request.
+         with Peer(self.directory / 'readback') as peer:
+             # When native parsing and session construction accept the request.
+             batch = peer.call('prepare', model='extended', units='SI',
+@@ -147,10 +307,47 @@ class WorkerTest(unittest.TestCase):
+             peer.ack(batch)
+             self.assertEqual(peer.call('configuration')['configuration'], consumed)
+             peer.call('close')
+             self.assertEqual(peer.child.wait(timeout=5), 0)
+ 
++    def test_native_spatial_and_numeric_ports_when_samples_are_committed(self) -> None:
++        # Given actual native models, not a browser/geometry-derived substitute.
++        for model in ('legacy', 'extended', 'dynamic'):
++            with self.subTest(model=model), Peer(self.directory / ('spatial-' + model),
++                    (ROOT / 'tests/data/dynamic-d1.json',) if model == 'dynamic' else ()) as peer:
++                batch = (peer.call('prepare', model='dynamic', units='SI', configId='config-0')
++                         if model == 'dynamic' else peer.prepare(model, initialSpeedMps=7, roadGrade=.1))
++                configuration = batch['configuration']
++                peer.ack(batch)
++                batch = peer.call('step')
++                frames = self.check_batch(batch)
++                self.assertEqual(batch['acceptedStep'], 1)
++                self.assertEqual(batch['status'], 'paused')
++                side = frames[-1]['sides'][0]
++                motion, spatial = side['motion'], side['spatial']
++                # Then the published point/load are actual reduction references.
++                self.assertEqual(spatial['forces'][0]['pointM'], spatial['positionM'])
++                self.assertEqual(spatial['forces'][0]['vectorN'], [0, 0, motion['gravityForceN']])
++                self.assertEqual({f['name'] for f in spatial['forces']},
++                    {'gravityWorldZForceN', 'gravityAlongRoadForceN', 'aeroLongitudinalForceN'})
++                self.assertAlmostEqual(sum(v * v for v in spatial['quaternionWxyz']), 1, places=12)
++                self.assertEqual(configuration['explanation']['displayUnits'], {'speedKmh': 'km/h', 'shaftSpeedRpm': 'rpm'})
++                self.assertNotIn('speedKmh', motion)
++                self.assertNotIn('shaftSpeedRpm', motion)
++                self.assertAlmostEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)
++                self.assertAlmostEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * 3.141592653589793))
++                self.assertEqual(spatial['positionM'][2], motion['worldZPositionM'])
++                if model != 'legacy':
++                    extended = side['extended']
++                    self.assertEqual(extended['slipPowerW'], sum(a['slipPowerW'] for a in extended['axles']))
++                    if model == 'dynamic':
++                        self.assertNotEqual(extended['fuel']['shaftPowerW'], extended['fuel']['rearPowerW'])
++                        self.assertGreater(extended['fuel']['shaftPowerW'], 0)
++                peer.ack(batch)
++                peer.call('close')
++                self.assertEqual(peer.child.wait(timeout=5), 0)
++
+     def test_configuration_replacement_when_generation_is_stale(self) -> None:
+         # Given one accepted native configuration with a released initial journal.
+         with Peer(self.directory / 'stale-configuration') as peer:
+             initial = peer.prepare()
+             peer.ack(initial)
+@@ -372,11 +569,12 @@ class WorkerTest(unittest.TestCase):
+                 side = snapshot["sides"][0]
+                 groups = ((side["motion"], dict(time_s="timeS", position_m="positionM", speed_m_s="speedMps",
+                            acceleration_m_s2="accelerationMps2", aero_x_N="aeroForceN", normal_z_N="normalForceN")),
+                           (side["extended"], dict(source_work_J="sourceWorkJ", mechanical_residual_J="mechanicalEnergyResidualJ")),
+                           (side["extended"]["fuel"], dict(consumed_fuel_kg="consumedFuelKg", remaining_fuel_kg="remainingFuelKg",
+-                           fuel_rate_kg_s="fuelRateKgS", shaft_work_J="shaftWorkJ", engine_work_J="engineWorkJ",
++                           fuel_rate_kg_s="fuelRateKgS", shaft_W="shaftPowerW", rear_port_W="rearPowerW",
++                           shaft_work_J="shaftWorkJ", engine_work_J="engineWorkJ",
+                            transmission_loss_J="transmissionLossJ", accessory_J="accessoryEnergyJ")))
+                 for values, fields in groups:
+                     for column, field in fields.items():
+                         actual, expected = values[field], float(row[column])
+                         difference = abs(actual - expected) / max(1., abs(actual), abs(expected))

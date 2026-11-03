@@ -1,0 +1,133 @@
+{
+  "schema": "native-signed-zero-http-one-case-review-1",
+  "status": "SOURCE_APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "recommendation": "APPROVE",
+  "reviewedAtUtc": "2026-11-03T08:17:25Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "publicTurnContext": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "privateAnalysisUsed": false
+  },
+  "priorSourceReview": {
+    "status": "SOURCE_APPROVE",
+    "path": ".omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/review-wire/adversarial-verify.json",
+    "sha256": "2999b0daa347cf749ce839b5fdd64bfda0781d3fa02a2daaea81760bddb3c81b",
+    "matchesPacketBinding": true,
+    "reopened": false
+  },
+  "reviewedHarnesses": {
+    "execute_http_packet.py": "895fcd080c970a01cdd5acfc15c42345af3bee24d5d4bfd6cfdca81078392ec1",
+    "run_selected.py": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49",
+    "scope_preflight.py": "30763629171a4436df989063edb0017f821f66249d65c637820dfd860e96a36b",
+    "frozen_http_test": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0"
+  },
+  "oneCaseBoundary": {
+    "status": "PASS",
+    "case": "legacy_flat",
+    "commands": 1,
+    "nativeWorkers": 1,
+    "services": 1,
+    "configurationAdmissions": 0,
+    "cliSolvers": 0,
+    "serial": true,
+    "automaticRetry": false,
+    "jobMemoryBytes": 2147483648,
+    "solverWallS": 30,
+    "validationWallS": 10,
+    "outerWallS": 120,
+    "cancelGraceS": 5,
+    "cleanupReserveS": 30,
+    "forbiddenExpansionRejected": [
+      "remaining eight cases",
+      "W1",
+      "UI",
+      "full-suite discovery"
+    ]
+  },
+  "bindingGuard": {
+    "status": "PASS",
+    "newGrantLabelAndPath": "15-native-signed-zero-http-001",
+    "currentCoreLeasePathChecked": true,
+    "grantMustBindExactCurrentPacketSha256": true,
+    "leaseMustMatchGrantAndPacketSha256": true,
+    "grantMustBeUnconsumed": true,
+    "leaseMustBeHeldBySameOwnerAndUnconsumed": true,
+    "oldGrantAccepted": false,
+    "oldWorkerAccepted": false,
+    "deadlineClampedToParentDeadline": true,
+    "freshOutputRootRequired": true,
+    "harnessAndSourceHashesCheckedBeforeLaunch": true
+  },
+  "producerQualification": {
+    "status": "PASS_ACTUAL_ALL8",
+    "leaseReceipt": "new-grant-attempt-001/LEASE_YIELD_READY.json",
+    "commandsRun": 8,
+    "allCommandsPassed": true,
+    "cleanupConfirmed": true,
+    "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+    "workerBytes": 19988913,
+    "workerReceiptSha256": "4eb9802216b7147c9c5db85c2cd7b4886e3a43e499666f960adc857a9c06574b",
+    "wireProofSha256": "0f25203013588088a224d18cb0110dc1b66f60c2f1ee172cd5b82c9ee44eab60",
+    "wireProof": {
+      "kind": "selected-real-WorkerTest-P/S-zero-policy",
+      "families": ["legacy-paired", "extended", "dynamic"],
+      "nativeWorkers": 3,
+      "acks": 6,
+      "allWorkerExitReceiptsBound": true
+    },
+    "nativeUnits": {
+      "strict_json": "PASS",
+      "canonical_optional": "PASS",
+      "uint64_exact": "PASS",
+      "formatCases": 12,
+      "manifestCases": 12,
+      "replayCases": 12,
+      "session": "PASS",
+      "sessionAssertions": 271013,
+      "sessionNumericComparisons": 132534
+    },
+    "ownedTempRootRemoved": true,
+    "ownedJobsActive": 0
+  },
+  "httpRunnerAssessment": {
+    "status": "PASS_SOURCE_INSPECTION_ONLY",
+    "oneUnchangedTestMethod": "tests.workbench_service.test_native_export_http.NativeExportHttpTests.test_legacy_flat",
+    "testCountMustEqualOne": true,
+    "skipsRejected": true,
+    "freshExactCaseOutputRequired": true,
+    "singleOwnedJobEnvelope": true,
+    "workerAndServiceCountsCrossChecked": true,
+    "exactNativePSCheck": "The runner reads the original native .P and .S for the initial row and requires brakeForceN/aeroForceN and brake_x_N/aero_x_N to be floating negative zero with matching sign.",
+    "exportAndDownloadPreserved": "The unchanged HTTP test still owns completed-export, byte-retrieval and cleanup assertions.",
+    "freshRealRunStillRequired": true
+  },
+  "pureChecks": {
+    "status": "PASS",
+    "checks": 44,
+    "negativeCases": 43,
+    "nativeLaunched": 0,
+    "httpRequests": 0
+  },
+  "nonBlockingNotes": [
+    "HTTP_REPRO_PREPARED.json retains historical UNKNOWN qualification fields; the executable http-command-packet.json is currently qualified with the actual bindings above and is the runtime authority after the new grant.",
+    "Actual loaded-DLL closure remains an observation-only runtime field; the packet explicitly marks it non-gating and uses worker birth/hash verification plus the qualified binding set before launch."
+  ],
+  "findingsBySeverity": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": []
+  },
+  "blockers": [],
+  "runtimeBoundary": {
+    "testsRunByReviewer": false,
+    "nativeRunByReviewer": false,
+    "serverOrHttpRunByReviewer": false,
+    "sourceEditsByReviewer": false,
+    "newGrantIssuedByReviewer": false,
+    "task15Status": "CLOSED_UNMET",
+    "scientificStatus": "unvalidated"
+  }
+}

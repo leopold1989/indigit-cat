@@ -1,0 +1,39 @@
+{
+  "revision": 3,
+  "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "receipts": [
+    {
+      "cmd": "rtk git diff --check -- adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp tests/dynamic_production_tests.cpp",
+      "chunk_id": "87898f",
+      "wall_time_seconds": 0.5881572,
+      "exit_code": 0,
+      "original_token_count": 20,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n"
+    },
+    {
+      "cmd": "rtk git status --short -- adapters/dynamic/strict_json.cpp adapters/dynamic/dynamic_config.cpp tests/dynamic_production_tests.cpp",
+      "chunk_id": "23b7e6",
+      "wall_time_seconds": 0.5913065,
+      "exit_code": 0,
+      "original_token_count": 48,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n M adapters/dynamic/dynamic_config.cpp\n M adapters/dynamic/strict_json.cpp\n M tests/dynamic_production_tests.cpp"
+    },
+    {
+      "cmd": "rtk git diff -- adapters/dynamic/dynamic_config.cpp",
+      "chunk_id": "075cc6",
+      "wall_time_seconds": 0.6673704,
+      "exit_code": 0,
+      "original_token_count": 302,
+      "output": "[rtk] /!\\ No hook installed — run `rtk init -g` for automatic token savings\n\n\nChanges:\n\nadapters/dynamic/dynamic_config.cpp\n@@ -36,7 +36,7 @@ class Fields {\n         if (input)\n             d = get(k).real();\n         else\n-            output.object[k] = Json::number(d);\n+            output.object[k] = Json::number(d == 0 ? 0.0 : d);\n     }\n     void field(const char* k, bool& b) {\n         if (input)\n@@ -62,7 +62,7 @@ class Fields {\n             require(a.kind == Json::Kind::Array && a.array.size() == 2, \"range size\");\n             r = {a.array[0].real(), a.array[1].real()};\n         } else\n-            output.object[k] = Json::list({Json::number(r.lo), Json::number(r.hi)});\n+            output.object[k] = Json::list({Json::number(r.lo == 0 ? 0.0 : r.lo), Json::number(r.hi == 0 ? 0.0 : r.hi)});\n     }\n     void field(const char* k, std::vector<double>& v) {\n         if (input) {\n@@ -74,7 +74,7 @@ class Fields {\n         } else {\n             std::vector<Json> a;\n             for (double n : v)\n-                a.push_back(Json::number(n));\n+                a.push_back(Json::number(n == 0 ? 0.0 : n));\n             output.object[k] = Json::list(std::move(a));\n         }\n     }\n  +3 -3\n"
+    },
+    {
+      "cmd": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+      "chunk_id": "1eaec2",
+      "wall_time_seconds": 0.8385304,
+      "exit_code": 0,
+      "original_token_count": 215,
+      "output": "{\r\n  \"status\": \"PASS_PURE_PREFLIGHT_ONLY\",\r\n  \"recordedUtc\": \"2026-11-03T06:52:38.896209+00:00\",\r\n  \"packetSha256\": \"af7d3dd3ca97012605f21e28b4065aebf3eeb9258b0e3dd7d099c99b58482165\",\r\n  \"driveMappings\": {\r\n    \"R:\": \"\\\\??\\\\D:\\\\\\u6570\\u5b57\\u6c7d\\u8f66\\\\tools\",\r\n    \"V:\": \"\\\\??\\\\D:\\\\\\u6570\\u5b57\\u6c7d\\u8f66\"\r\n  },\r\n  \"buildRootAbsent\": true,\r\n  \"packetSchemaValid\": true,\r\n  \"nativeSourcesVerified\": 171,\r\n  \"toolHelperDataBindingsVerified\": 22,\r\n  \"pythonAstParsed\": [\r\n    \"execute_packet.py\",\r\n    \"semantic_probe.py\",\r\n    \"preflight.py\"\r\n  ],\r\n  \"sourceDiff\": \"C:\\\\Users\\\\94720\\\\Documents\\\\Codex\\\\2026-10-31\\\\task\\\\vehicle-three-workbench\\\\.omo\\\\evidence\\\\three-qt-full\\\\native-signed-zero-repair-20261103T063030Z\\\\source.patch\",\r\n  \"nativeExecuted\": false,\r\n  \"nativePSParity\": \"PENDING\",\r\n  \"http\": \"NOT_RUN\",\r\n  \"scientificStatus\": \"unvalidated\"\r\n}\r\n"
+    }
+  ],
+  "literalOnlyReceiptPreserved": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/v2/PREPARATION_COMMAND_RECEIPTS.json"
+}

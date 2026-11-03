@@ -1,0 +1,107 @@
+{
+  "schema": "snapshot-wire-source-inspection-1",
+  "status": "PASS_SOURCE_INSPECTION_ONLY",
+  "sourceRecords": [
+    {
+      "path": "src/workbench_worker.cpp",
+      "beforeSha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "beforeBytes": 41317,
+      "afterSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+      "afterBytes": 42235,
+      "baseline": "preserved current dirty v2 source, not HEAD"
+    },
+    {
+      "path": "tests/workbench_worker_test.py",
+      "beforeSha256": "c8de04f80cdf17047fb9378a28cef6a2d54fdcb4128b0b248cf5c5f84bcfa205",
+      "beforeBytes": 48977,
+      "afterSha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de",
+      "afterBytes": 58000,
+      "baseline": "preserved current dirty v2 source, not HEAD"
+    }
+  ],
+  "restoredSources": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "rejectedSha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "beforeSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "bytes": 11637
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "rejectedSha256": "d9efb08b589660b1d7715776ca585c3d50cd9ff9051aa331d197a505a0090c0a",
+      "beforeSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "bytes": 15308
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "rejectedSha256": "ffd27a0c411bca25019f2feaa5711683d0f1653170ac0191573fdd537006c6aa",
+      "beforeSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "bytes": 36066
+    }
+  ],
+  "untouchedCSVBoundaries": [
+    {
+      "path": "src/dynamic_recording.cpp",
+      "sha256": "2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912",
+      "bytes": 46898
+    },
+    {
+      "path": "include/vehicle/csv_writer.hpp",
+      "sha256": "ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0",
+      "bytes": 4440
+    },
+    {
+      "path": "include/vehicle/extended_csv.hpp",
+      "sha256": "5da6a81f0209a7a33c7f7c45bfe29ee0c72af29e3c2380963df457bed4b0a1fb",
+      "bytes": 15729
+    },
+    {
+      "path": "src/workbench_recording.hpp",
+      "sha256": "a038b59c99e3bd71d30c37538490d943a8bb03368cd0950540295132e7f0dae6",
+      "bytes": 11899
+    }
+  ],
+  "existingPeerBytesUnchanged": true,
+  "allExistingTestsBytesUnchanged": true,
+  "configurationBuilderBytesUnchanged": true,
+  "workerProtocolClassBytesUnchanged": true,
+  "canonicalMetadataNumbersBytesUnchanged": true,
+  "nativeInputsChangedFromPriorFrozenPacket": [
+    "src/workbench_worker.cpp"
+  ],
+  "other170NativeInputsUnchanged": true,
+  "sampleNumericPaths": [
+    "motion",
+    "extended scalars",
+    "optional thermal",
+    "axles",
+    "fuel and endpoint numbers",
+    "spatial positions/quaternion/force points/vectors",
+    "quantity values",
+    "display conversions"
+  ],
+  "policy": "sampleNumber invokes unchanged J::number first, then only negative-zero Legacy/Extended sample values get text -0.0; Dynamic remains canonical0",
+  "newAPIApprovalFlags": false,
+  "newModule": false,
+  "jsonGlobalReplacement": false,
+  "newRegression": {
+    "exactTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+    "nativeWorkerBudget": 3,
+    "actualWorkersRun": 0,
+    "plannedFamilies": [
+      "legacy-paired two sides",
+      "extended",
+      "dynamic with zero-only sign changes in task-owned input copy"
+    ],
+    "plannedACKs": 6,
+    "actualACKs": 0,
+    "CLI": false,
+    "HTTP": false,
+    "uses": "existing Peer, real Python json.loads of original P/NB and S, native CSV row parsing and exact value/sign checks, real close/wait/reader receipts"
+  },
+  "reviewFailureCount": 1,
+  "review19": "Parent-reported independent BLOCK; own direct inspection confirmed dynamic CSV calls shared exact, so global candidate restored and archived",
+  "preflightFailure": "SNAPSHOT_PREFLIGHT_FAILURE_01.json preserved; executor indentation corrected and full pure preflight rerun passed",
+  "independentReview": "PENDING_FOR_THIS_NEW_TWO_FILE_DELTA",
+  "nativeExecuted": false
+}

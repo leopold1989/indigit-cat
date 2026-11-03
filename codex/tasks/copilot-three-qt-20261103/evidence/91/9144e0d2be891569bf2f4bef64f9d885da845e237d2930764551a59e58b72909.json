@@ -1,0 +1,78 @@
+{
+  "schema": "native-signed-zero-temp-isolation-preparation-1",
+  "status": "READY_ONLY_REQUIRES_FRESH_PARENT_GRANT",
+  "productSourceRevision": 3,
+  "resourcePacketRevision": 4,
+  "scenario": "dynamic_production_tests::scratch canonical selector must use task-owned temp instead of shared user Temp",
+  "invocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+  "observable": {
+    "exitCode": 0,
+    "tempRootAbsent": true,
+    "tempEnvironmentBound": true,
+    "tempPathUnderExactOwnedParent": true,
+    "packetSchemaValid": true,
+    "tempAPIChecks": {
+      "Path.resolve": true,
+      "Path.mkdir": true,
+      "Path.is_relative_to": true,
+      "Path.is_junction": true,
+      "shutil.copytree": true,
+      "shutil.rmtree": true
+    },
+    "createdByPreflight": false
+  },
+  "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight-result.json",
+  "tempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+  "childEnvironment": {
+    "TEMP": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+    "TMP": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+    "TMPDIR": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z"
+  },
+  "executionDesign": {
+    "creation": "After all source/tool/drive/build freshness checks; absolute exact path, resolved within ROOT/.omo/tmp, absent including dangling links; mkdir fail if task root exists",
+    "children": "Existing Popen environment override inherited by every command and descendants",
+    "preservation": "finally after all per-command cleanup receipts confirm zero active Job processes; copytree into execution evidence and compare every saved file SHA256 before deletion",
+    "removal": "Recheck resolved target, parent containment and created st_dev/st_ino; delete only task temp root; keep root on unknown exit or archive/path failure",
+    "readback": "Write temp-root.receipt.json; parse it back; record receipt SHA, content equality and actual task-root absence in temp-root.readback.json; final cleanup/success depend on these checks",
+    "parentDirectory": "May be created if missing; not removed; shared user Temp and R/V mappings untouched"
+  },
+  "runtimeValidation": {
+    "status": "PENDING_NOT_EXECUTED",
+    "expectedFutureArtifacts": [
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-fixtures",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-root.receipt.json",
+      "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-root.readback.json"
+    ],
+    "noTempDirectoryCreatedThisTurn": true
+  },
+  "frozenSourceFiles": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "sha256": "ff7a9933c9a8e080c6d384b2fe42fbb2394f9b5f0c3bee66370014cfc65c0c7b",
+      "unchangedFromSourceV3": true
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "sha256": "d9efb08b589660b1d7715776ca585c3d50cd9ff9051aa331d197a505a0090c0a",
+      "unchangedFromSourceV3": true
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "sha256": "ffd27a0c411bca25019f2feaa5711683d0f1653170ac0191573fdd537006c6aa",
+      "unchangedFromSourceV3": true
+    }
+  ],
+  "sourcePatchSha256Unchanged": "1f6ae5e510229f8d1be7c1b1e912587f17d8a66bb2af93c3e7e73effb85e054d",
+  "executor": {
+    "before": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/v3/execute_packet.py",
+    "beforeSha256": "782145dca1e439cfcf57435aceb75e82b3567d8d3d4aec3b766aa3af24836250",
+    "after": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/execute_packet.py",
+    "afterSha256": "6536e0030b700b535932e3ce48952b12170c9d0d31405f552947d8d5ac947501",
+    "pureLines": 185
+  },
+  "preflightPureLines": 98,
+  "sourceAndCommandScope": "No product/CMake/fixture/validator change; exact eight commands, caps and retained deadline unchanged",
+  "architecturalReview": "Existing executor owns one per-task resource lifecycle; no wrapper, framework, dependency, subprocess retry or new abstraction. New checks guard the explicitly requested creation/archive/recursive-delete boundary. Cleanup readback is expressly required by parent.",
+  "deadlineUtc": "2026-11-03T08:25:09.144Z",
+  "nativeExecuted": false
+}

@@ -1,0 +1,204 @@
+{
+  "schema": "task15-source-adversarial-verify-1",
+  "task": "Independent SOURCE review of the frozen Task15 browser/QA adapter candidate",
+  "recordedAt": "2026-11-03T10:55:00.000Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "branch": "feat/three-workbench-20261030",
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "deadline": "2026-11-03T13:14:37.158Z",
+  "reviewType": "SOURCE_ONLY",
+  "runtimeApproval": false,
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated",
+  "reviewModel": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "timestamp": "2026-11-03T10:25:46.212Z",
+    "cwd": "C:\\Users\\94720\\.codex\\worktrees\\cfd-a\\数字汽车",
+    "publicTurnContext": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/PUBLIC_REVIEWER_TURN_CONTEXT.json",
+    "reviewerPointer": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/PUBLIC_REVIEWER_TURN_CONTEXT.json",
+    "pointerLabel": "REVIEWER_PUBLIC_TURN_CONTEXT"
+  },
+  "verdict": "SOURCE_APPROVE_R2_DELTA_ONLY",
+  "codeQualityStatus": "WATCH",
+  "recommendation": "APPROVE",
+  "blockers": [],
+  "runtimeApprovalBlockers": [
+    "Qualified producer native inventory is 171 files; current native inventory is 207. The r2 Runner still calls require_native_sources exact equality, so the shipping preflight will raise until the separately authored r3 normalization/metadata delta is registered. This is a known r3/pre-run precondition, not a r2 delta defect.",
+    "The execution-context proposals still carry sourceApproval=PENDING_FLASH_HIGH_REVIEW and sourceGate=null. The parent must transfer Python ownership, bind the source gate, apply the approved Python candidates, and obtain a fresh core lease/grant before any run.",
+    "No actual Chromium/native/service run was executed in this review; the frozen evidence explicitly reports zero launches. All 26 pure tests are source-level unit checks only, not browser, native, visual, or scientific acceptance."
+  ],
+  "reviewScope": [
+    {
+      "path": "tools/three_qa.py",
+      "beforeSha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "beforeBytes": 65361,
+      "candidateSha256": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+      "candidateBytes": 69843,
+      "liveSha256": "047a098bfcb2c87ab1ecf55c60828345f84b1ab70a17f12acf957484e33dca56",
+      "liveBytes": 65361,
+      "mode": "offline Python candidate; not applied"
+    },
+    {
+      "path": "tools/three_qa_native_ui.py",
+      "beforeSha256": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "beforeBytes": 23640,
+      "candidateSha256": "23435be084485956fefed44b39fa6a31e8f56330bdf66bb96bcb3545335a19bc",
+      "candidateBytes": 39016,
+      "liveSha256": "1b951dbf537020cace9bb3dd00cfa320884238d9521a6255e84d4774d53bd2e9",
+      "liveBytes": 23640,
+      "mode": "offline Python candidate; not applied"
+    },
+    {
+      "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+      "beforeSha256": "b7f6684c2bd0c15f5ec695ab3d1cc647b82bb0c5da2c7d724f33636b57e178c1",
+      "beforeBytes": 100796,
+      "candidateSha256": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c",
+      "candidateBytes": 145803,
+      "liveSha256": "1a876606bad5f8861bad42ba9bb179eaaa2790c9f41a3ededd1d45fea058060c",
+      "liveBytes": 145803,
+      "mode": "live-applied browser test"
+    }
+  ],
+  "protectedBindings": {
+    "workbench/src/renderer.ts": "2e99b269b8fa5220684f450ea4480532feb899a8bc9144b023526927d713fcf6",
+    "workbench/src/main.ts": "3687c3d447741056fa52028f9441d5a3815a4d3f883c178f3f0dc98265f23cf6",
+    "workbench/src/native-client.ts": "b64b39b1f84c55b26e111e496426e10a5c47829b1ca435897e706e2b7f51349e",
+    "workbench/src/ui/presentation-history.ts": "264098c4b3f241656c504aa5643832d82071c911bf7a1b1ee91d565b3503241a",
+    "workbench/src/ui/native-export.ts": "3ee36e34b26e0fb7dee1b4c39ecb1cf3247c815cfb4ce6e1f27c2dd02c7f02d4",
+    "workbench/style.css": "f506c096d220b2205190cadbe5f32d88f2a55b87dc7e02ef1f59a357918658d9"
+  },
+  "coverage": {
+    "533 ledger": "Source builds exactly 157 happy slots plus 376 rejection-domain slots and validates the exact 533 key set. Each slot carries a scenario, invocation, binaryObservable, nonempty assertionNames, and artifact hash/bytes. The happy artifact is per-row; domain artifacts contain the domain row proofs. Strong row construction, but see MEDIUM finding on validator content binding. Not runtime-proven.",
+    "611 cadence": "collectCadence performs 611 serial GUI singleStep clicks after a paused run, scans the accepted-view ledger, and requires >=611 distinct timeS per side in one run/generation. The ledger entries are cross-checked against native journal samples (model, side inventory, motion, powertrain, thermal) in the shipping audit. Not runtime-proven.",
+    "120/600 history": "Card retention is checked at 120, SpeedPlot and independent thermal at 600, with scope runId/generation; same-time speed changes and rewind are tested. Not runtime-proven.",
+    "downloads": "Three export intents are exercised (one paused static, two dynamic Completed), each with three native artifacts. Browser.downloadWillBegin/Progress and saved bytes are compared to independent native bytes. This yields nine file download events for three export intents; see MEDIUM finding if the original criterion meant exactly three Chromium events.",
+    "corpus": "Six specimens cover extended/legacy x combustion/electric plus dynamic-bsfc/dynamic-rate. collectRows runs over all 157 rows for each specimen and records model applicability. Not runtime-proven.",
+    "lifecycle/faults": "Happy path covers ready/reset/start/pause/step/reset/resume/cancel and reload; failure path covers stale held GET, duplicate singleStep, mismatched reset ACK. Dynamic identity, input-range, and grade faults are exercised in the shipping path. Not runtime-proven.",
+    "zoom/visual": "shippingMatrix requires 1366x900 and 1920x1080, light/dark, 100/200 percent, genuine window bounds plus Ctrl+0/Ctrl+=, with physical viewport and PNG geometry checks. Keyboard/focus/CJK/HUD/force-point/formula captures are attempted. Not runtime-proven.",
+    "original vs delivered": "A bounded proxy writes raw response/request bytes keyed by a per-request shipping id; the browser observer writes exact delivered bytes and hashes; the shipping audit compares both and rejects previews, deferred bodies, substituted bytes, and undeclared negative deliveries. The observer does not self-certify the original. Not runtime-proven.",
+    "Task14": "Task14 stays on the non-shipping branches; the new Task15 guard, current_shipping call, and 2GiB OwnedJob apply only when task===15. Task14 behavior is preserved in source.",
+    "worker/profile/clock": "Source binds CURRENT_WORKER_SHA 98808..., Debug build root native-signed-zero-20261103, interactive-1 profile, exact 2GiB job memory, applicationMax 7, admissionMax 9, solverWallS 540, outerCaseS 600, and the 2026-11-03T09:14:37.158Z/13:14:37.158Z clock. The 171/207 source inventory normalization remains a known r3/pre-run blocker."
+  },
+  "findings": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [
+      {
+        "id": "EVID-MODELPROOF",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PUBLIC_TURN_CONTEXT.json",
+        "impact": "The public turn-context file correctly describes the implementer. The issue was the modelProof pointer labeling it as reviewer proof. The actual reviewer context is now saved and pointed to at PUBLIC_REVIEWER_TURN_CONTEXT.json; the original r2 report is preserved.",
+        "status": "METADATA_CLARIFIED",
+        "reviewerPointer": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/PUBLIC_REVIEWER_TURN_CONTEXT.json"
+      },
+      {
+        "id": "EVID-PURE-HASH",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/frozen-pure-adapter.tap",
+        "impact": "The 26-test TAP receipt does not bind the tested candidate file hash. Only the Python syntax receipt binds the two Python hashes. The TAP is unit-level source evidence and cannot independently prove it ran against browser hash 1a876606...; the test source does import that candidate path, but the receipt itself lacks the binding."
+      },
+      {
+        "id": "LEDGER-VALIDATOR-CONTENT",
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs:62-74",
+        "impact": "verifyDomainLedger checks the exact 533 keys, row-prefixed passing assertion names, and artifact hash/bytes, but does not parse the artifact or require binaryObservable to be row-specific. The pure positive test uses fixture:true and a single fixture artifact for all 533 and still passes. The shipping producer does write row-specific snapshots (lines 813-817, 887-894, 986-995), so this is a validator false-positive risk rather than an observed blanket PASS, but it does not independently enforce the stated row/domain artifact binding."
+      },
+      {
+        "id": "LEDGER-DUPLICATE-CAP",
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs:96-105; workbench/src/main.ts:309",
+        "impact": "installShippingLedger deduplicates with a WeakSet keyed by the view object, but main.ts assigns a new view object on each read (view=next). A read that does not advance the accepted step can add a duplicate entry. Duplicates do not inflate the distinct-time 611 count, but they consume the 2048-entry/8MiB cap and can force incomplete=true and a false failure during a long run."
+      },
+      {
+        "id": "SOURCEGATE-CONTENT",
+        "path": "tools/three_qa.py:608-660; workbench/tests/native-ui-integration.browser.test.mjs:172,224",
+        "impact": "The sourceGate binding is existence/hash checked but its content is not parsed, so it cannot itself enforce an allow/deny source set. The native inventory equality check is the actual source gate; after r3 normalization that check needs to remain the authoritative source-set guard."
+      },
+      {
+        "id": "DOWNLOAD-METRIC",
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs:458-480,936,951,1017",
+        "impact": "The acceptance counts three export intents and nine exported files, and observes a Browser.downloadWillBegin/Progress pair for each of the nine files. If the original criterion was exactly three Chromium download events, this metric is broader; if it meant three export downloads, it matches. Clarify at runtime rather than treating the summary as exact event-count proof.",
+        "status": "CLARIFIED_BY_ROOT",
+        "clarification": "Three file types per export. Three export intents therefore produce nine real Browser file events, which is valid when explicit and byte-checked."
+      },
+      {
+        "id": "CLOCK-CARD",
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs:248-249; tools/three_qa_native_ui.py:518",
+        "impact": "The shipping context clock is correctly gated, but the source-lease-bound card still uses the old Task15 fallback timestamps (2026-11-02) because native_ui sets TASK14_OPENED_AT/TASK14_DEADLINE only and the browser test reads TASK15_OPENED_AT/TASK15_DEADLINE for task15. The card can contradict the current 2026-11-03 phase clock. Set the TASK15 clock variables for shipping or have the card consume the current context clock before handoff."
+      }
+    ],
+    "LOW": [
+      {
+        "id": "RESOURCE-KEYERROR",
+        "path": "tools/three_qa.py:640-650",
+        "impact": "current_shipping indexes run.resources[key] directly; a missing registry resource raises KeyError instead of QaError. It fails closed, but the diagnostic is less clear."
+      },
+      {
+        "id": "CHROME-RTK-HASH",
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs:280-281,199-201",
+        "impact": "The context records Chrome and RTK hashes, but the browser launch hardcodes the Chrome path and commands resolve rtk from PATH. The native worker and Python/Node paths are hash-bound; the launcher binaries are not checked at use."
+      },
+      {
+        "id": "HAND-MAPPED-157",
+        "path": "workbench/tests/native-ui-integration.browser.test.mjs:819-885",
+        "impact": "The sourcePath and ledgerOptions maps are hand-maintained for 157 rows. Unknown rows throw rather than silently pass, so this is maintenance risk, not a false PASS."
+      }
+    ]
+  },
+  "skills": {
+    "programming": "Loaded. The new Python validator uses match/case for the typed JSON boundary and fails closed. Minor KeyError diagnostic noted LOW. The browser/observer code is bounded and throws on incomplete capture; no untyped escape hatch was found in the reviewed delta.",
+    "remove-ai-slops": "Loaded. No deletion-only or tautological tests were found. The 26 tests are meaningful positive/negative unit checks of the pure validators, but the positive 533 fixture is not runtime proof. The row-specific producer code is required by the goal; no unnecessary production parsing/abstraction was added beyond the ledger, observer, and shipping gates.",
+    "frontend": "Loaded for the source perspective. The delta is test/adapter code and does not change product CSS or components; visual/HUD/zoom behavior is only asserted by the browser test and was not run in this review.",
+    "review-work": "Loaded. Its real-surface manual QA lane is intentionally not run because the task forbids actual browser QA; its gate checklist was applied inline as the single source reviewer. No extra reviewer panel was spawned.",
+    "git-master": "Loaded before read-only git status/diff inspection; no git mutation was performed."
+  },
+  "evidenceRead": [
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/SOURCE_ONLY_READY.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/SOURCE_EXACT_DELTA.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/FROZEN_SOURCE_BINDINGS.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PUBLIC_TURN_CONTEXT.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PROTECTED_BEFORE.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PROTECTED_AFTER_SOURCE_FREEZE.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/frozen-pure-adapter.tap",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/FROZEN_VALIDATION.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/VALIDATION.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/python-syntax-revision-2.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/static/pure-adapter.test.mjs",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/NATIVE_INVENTORY_SCOPE_DIFFERENCE.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/QUALIFIED_NATIVE_BINDINGS_READBACK.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/prepare_context.py",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/execution-context.partial.json"
+  ],
+  "reportPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/adversarial-verify.json",
+  "reviewerTurnContext": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/PUBLIC_REVIEWER_TURN_CONTEXT.json",
+    "label": "REVIEWER_PUBLIC_TURN_CONTEXT",
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "timestamp": "2026-11-03T10:25:46.212Z",
+    "turnId": "01a1a0f1-869b-74c0-bbe2-4875411b82e8",
+    "implementerContext": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PUBLIC_TURN_CONTEXT.json",
+    "implementerContextStatus": "CORRECTLY_DESCRIBES_IMPLEMENTER_NOT_REVIEWER"
+  },
+  "modelProofPointerClarification": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PUBLIC_TURN_CONTEXT.json",
+    "recordedModel": "gpt-6.1-sol",
+    "recordedEffort": "high",
+    "status": "POINTER_CORRECTED",
+    "clarification": "The PUBLIC_TURN_CONTEXT file correctly describes the implementer session. SOURCE_ONLY_READY.modelProof pointed at it as if it were reviewer proof; that pointer was misleading. The reviewer pointer is now the separately verified PUBLIC_REVIEWER_TURN_CONTEXT.json.",
+    "originalFindingPreservedIn": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/adversarial-verify.r2.json"
+  },
+  "postVerdictRootNotes": {
+    "verdictUnchanged": true,
+    "downloadClarification": "3 file types per export; 3 export intents = 9 real Browser file events; valid if explicit and byte-checked.",
+    "r3CorrectionsRegisteredByRoot": [
+      "ledger artifact content",
+      "identical-view dedup preserving changed/stale evidence",
+      "current clock",
+      "typed source gate",
+      "actual Chrome/RTK identity",
+      "hash-bound pure-test receipt",
+      "171/207 normalization"
+    ],
+    "r3Status": "HOLD_FOR_FOCUSED_RECHECK; not reviewed in this r2 metadata update",
+    "originalReportPreservedAt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/review/adversarial-verify.r2.json"
+  }
+}

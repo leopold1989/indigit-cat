@@ -1,0 +1,570 @@
+
+
+Changes:
+
+CMakeLists.txt
+@@ -381,10 +381,19 @@ if(BUILD_TESTING)
+     foreach(name analytic invalid_inputs provenance golden combined_slip combined_denominator pac02_smoke)
+         add_test(NAME tire.${name} COMMAND vehicle_tire_tests ${name})
+     endforeach()
++    # Candidate only; run manually with a NEW directory under the authorized evidence attempt.
++    add_executable(vehicle_native_recording_format_tests tests/native_recording_format_tests.cpp)
++    target_link_libraries(vehicle_native_recording_format_tests PRIVATE vehicle_application vehicle_json)
++    target_compile_definitions(vehicle_native_recording_format_tests PRIVATE
++        VEHICLE_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
++        VEHICLE_PLANAR_MAP="${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap")
++    if(MSVC)
++        target_compile_options(vehicle_native_recording_format_tests PRIVATE /utf-8)
++    endif()
+     add_executable(vehicle_workbench_session_tests tests/workbench_session_tests.cpp)
+     target_link_libraries(vehicle_workbench_session_tests PRIVATE vehicle_application)
+     target_compile_definitions(vehicle_workbench_session_tests PRIVATE
+         VEHICLE_DYNAMIC_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+     add_test(NAME workbench.session COMMAND vehicle_workbench_session_tests
+  +9 -0
+
+include/vehicle/csv_writer.hpp
+@@ -10,14 +10,22 @@
+ 
+ class CsvWriter {
+   public:
+-    CsvWriter(const std::filesystem::path& path, const Config& config) : grade_(config.roadGrade != 0) {
+-        stream_.imbue(std::locale::classic());
+-        stream_.exceptions(std::ios::failbit | std::ios::badbit);
+-        stream_.open(path, std::ios::out | std::ios::trunc);
++    CsvWriter(const std::filesystem::path& path, const Config& config)
++        : stream_(file_), grade_(config.roadGrade != 0) {
++        file_.imbue(std::locale::classic());
++        file_.exceptions(std::ios::failbit | std::ios::badbit);
++        file_.open(path, std::ios::out | std::ios::trunc);
++        header(config);
++    }
++    CsvWriter(std::ostream& stream, const Config& config)
++        : stream_(stream), grade_(config.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
++    CsvWriter(CsvWriter&&) = delete;
++  private:
++    void header(const Config& config) {
+         stream_ << std::setprecision(17);
+         if (grade_) {
+             stream_ << "# schema=" << gradeCsvSchema << "; model=" << gradeModelVersion << "; validation=unvalidated\n"
+                     << "# road_geometry=constant-grade-1; provenance=assumed; grade_domain=[-0.30,+0.30]; road_grade=" << config.roadGrade << '\n'
+                     << "# distance_speed_acceleration_forces=road_tangent; support=road_normal; gravity=world_Z_at_CG;"
+@@ -40,10 +48,11 @@ class CsvWriter {
+             stream_ << ",grade,road_angle_rad,world_x_m,world_z_m,gravity_t_N,potential_J,domain_reaction_N";
+         stream_ << '\n';
+     }
++  public:
+     void write(const Snapshot& s) {
+         stream_ << s.timeS << ',' << s.positionM << ',' << s.speedMps << ',' << s.accelerationMps2 << ','
+                 << s.driveForceN << ',' << s.brakeForceN << ',' << s.aeroForceN << ',' << s.rollingForceN << ','
+                 << s.normalForceN << ',' << s.gravityForceN << ',' << s.shaftSpeedRadS << ','
+                 << s.shaftTorqueNm << ',' << s.wheelAngleRad << ',' << s.mechanicalPowerW << ','
+@@ -53,13 +62,14 @@ class CsvWriter {
+     }
+     void close() {
+         stream_.flush();
+-        stream_.close();
++        if (file_.is_open()) file_.close();
+     }
+ 
+   private:
+-    std::ofstream stream_;
++    std::ofstream file_;
++    std::ostream& stream_;
+     bool grade_;
+ };
+ } // namespace vehicle::storage
+  +16 -6
+
+include/vehicle/dynamic_recording.hpp
+@@ -82,10 +82,15 @@ class DynamicInteractiveSession {
+     struct Impl;
+     std::unique_ptr<Impl> impl_;
+ };
++// Recording-only adapters over actual accepted typed snapshots; never run a solver.
++std::string dynamicRecordingHeader(const DynamicFrozenIdentity&, const ExtendedSnapshot&);
++std::string dynamicRecordingColumns();
++std::string dynamicRecordingRow(const ExtendedSnapshot&);
++std::string dynamicRecordingManifest(const DynamicFrozenIdentity&, const ExtendedSnapshot&);
+ ReplayResult replayDynamic(const std::filesystem::path&);
+ class DynamicReplayError : public std::runtime_error {
+   public:
+     using std::runtime_error::runtime_error;
+ };
+  +5 -0
+
+include/vehicle/extended_csv.hpp
+@@ -11,14 +11,21 @@
+ class ExtendedCsvWriter {
+   public:
+     ExtendedCsvWriter(const std::filesystem::path& path, const ExtendedConfig& config)
+-        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
+-        stream_.imbue(std::locale::classic());
+-        stream_.exceptions(std::ios::failbit | std::ios::badbit);
+-        stream_.open(path, std::ios::out | std::ios::trunc);
++        : stream_(file_), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
++        file_.imbue(std::locale::classic());
++        file_.exceptions(std::ios::failbit | std::ios::badbit);
++        file_.open(path, std::ios::out | std::ios::trunc);
++        header(config);
++    }
++    ExtendedCsvWriter(std::ostream& stream, const ExtendedConfig& config)
++        : stream_(stream), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
++    ExtendedCsvWriter(ExtendedCsvWriter&&) = delete;
++  private:
++    void header(const ExtendedConfig& config) {
+         const auto& c = config.base;
+         stream_ << std::setprecision(17)
+                 << "# schema=" << (grade_ ? extendedGradeCsvSchema : mapped_ ? mappedCsvSchema
+                                                                              : identity::extended.csvSchema)
+                 << "; model=" << (grade_ ? extendedGradeModelVersion : mapped_ ? mappedModelVersion
+@@ -117,10 +124,11 @@ class ExtendedCsvWriter {
+                        "aero_interval_applied_mz_cg_Nm";
+         stream_ << '\n';
+     }
++  public:
+     void write(const ExtendedSnapshot& s) {
+         if (!std::holds_alternative<FuelNotSelected>(s.fuel))
+             throw std::invalid_argument("dynamic fuel: StageAHasNoLegacyCsvFormat");
+         const auto& m = s.motion;
+         stream_ << m.timeS << ',' << m.positionM << ',' << m.speedMps << ',' << m.accelerationMps2 << ','
+@@ -167,15 +175,16 @@ class ExtendedCsvWriter {
+     }
+     void close() {
+         stream_.flush();
+-        stream_.close();
++        if (file_.is_open()) file_.close();
+     }
+ 
+   private:
+-    std::ofstream stream_;
++    std::ofstream file_;
++    std::ostream& stream_;
+     bool ice_;
+     bool mapped_;
+     bool grade_;
+ };
+ } // namespace vehicle::storage
+  +15 -6
+
+include/vehicle/manifest.hpp
+@@ -108,10 +108,11 @@ std::string sha256File(const std::filesystem::path& path);
+ // Hashes `csv` and records its name relative to the manifest directory.
+ void attachCsv(Manifest& manifest, const std::filesystem::path& csv);
+ // Throws std::runtime_error on any write failure (never silent).
++std::string renderManifest(const Manifest& manifest);
+ void writeManifest(const Manifest& manifest, const std::filesystem::path& path);
+ Manifest readManifest(const std::filesystem::path& path);
+ std::filesystem::path manifestPathFor(const std::filesystem::path& csv);
+ 
+ struct ReplayResult {
+  +1 -0
+
+include/vehicle/workbench_session.hpp
+@@ -1,9 +1,10 @@
+ 
+ #include "vehicle/dynamic_recording.hpp"
+ #include "vehicle/paired_experiment.hpp"
++#include <array>
+ #include <memory>
+ #include <optional>
+ #include <stdexcept>
+ #include <variant>
+ 
+@@ -60,18 +61,32 @@ struct WorkbenchQuantity {
+     std::string pointUnavailableReason;
+     std::string meaning, unavailableReason;
+ };
++// Native reduced-model references, not mesh-derived physical geometry.
++struct WorkbenchForceProjection {
++    std::string name;
++    std::array<double, 3> pointM, vectorN;
++};
++struct WorkbenchSpatial {
++    std::array<double, 3> positionM;
++    std::array<double, 4> quaternionWxyz;
++    std::vector<WorkbenchForceProjection> forces;
++};
+ struct WorkbenchSideSnapshot {
+     std::string id;
+     Powertrain powertrain = Powertrain::Electric;
+     bool mappedAeroSelected = false;
+     Snapshot motion;
++    WorkbenchSpatial spatial;
+     // Exact native projection. Respect its support flags: dynamic engine heat,
+     // boost and demo gear index are placeholders, not physical measurements.
+     std::optional<ExtendedSnapshot> extended;
++    // Actual dynamic accepted result before a manual control pause. Never a
++    // relabelled public snapshot; bounded by the same retained journal window.
++    std::optional<ExtendedSnapshot> acceptedRecording;
+     std::vector<WorkbenchQuantity> quantities;
+ };
+ struct WorkbenchSnapshot {
+     WorkbenchModel model = WorkbenchModel::Legacy;
+     std::string modelVersion, integrator;
+  +15 -0
+
+src/dynamic_recording.cpp
+@@ -411,10 +411,59 @@ Table table(const fs::path& p) {
+     return t;
+ }
+ } // namespace
++std::string dynamicRecordingHeader(const DynamicFrozenIdentity& id, const ExtendedSnapshot& initial) {
++    require(sha256(id.canonical) == id.canonicalSha256, "frozen canonical bytes changed");
++    std::ostringstream out;
++    out << "# descriptor=" << io::compact(descriptor(id, initial, DynamicEntryPoint::Desktop))
++        << "\n# configuration=" << id.canonical.substr(0, id.canonical.size() - 1) << '\n';
++    std::vector<std::string> names;
++    for (const auto& c : columns()) names.push_back(c.name);
++    csvRow(out, names);
++    return out.str();
++}
++std::string dynamicRecordingColumns() {
++    std::vector<J> result;
++    for (const auto& c : columns()) {
++        const char* type = nullptr;
++        switch (c.type) {
++        case CellType::Continuous: type = "number"; break;
++        case CellType::Exact: type = "text"; break;
++        case CellType::UInt: type = "uint"; break;
++        case CellType::Bool: type = "bool"; break;
++        case CellType::Time: type = "time"; break;
++        }
++        const bool optional = c.name == "input_efficiency" || c.name == "reported_efficiency" ||
++            c.name == "minimum_internal_step_s" || c.name == "chemical_energy_J" ||
++            c.name == "exhaust_energy_J" || c.name == "engine_thermal_energy_J";
++        J item;
++        item.object["name"] = J::string(c.name);
++        item.object["type"] = J::string(type);
++        item.object["optional"] = J::flag(optional);
++        result.push_back(std::move(item));
++    }
++    return io::compact(J::list(std::move(result)));
++}
++std::string dynamicRecordingRow(const ExtendedSnapshot& snapshot) {
++    const auto& a = available(snapshot);
++    std::ostringstream out;
++    // Preserve the actual accepted native status. Qt's pre-pause Running label
++    // does not exist in a WorkbenchSession manual-step record; never infer it.
++    csvRow(out, cells(snapshot, *a.endpoint.operatingPoint.source));
++    return out.str();
++}
++std::string dynamicRecordingManifest(const DynamicFrozenIdentity& id, const ExtendedSnapshot& snapshot) {
++    auto result = manifestBase(id, *available(snapshot).configuration, DynamicEntryPoint::Desktop);
++    result.object["csv_file"] = J::string("");
++    result.object["csv_bytes"] = J::integer(0);
++    result.object["csv_sha256"] = J::string("");
++    result.object["csv_rows"] = J::integer(available(snapshot).generation + 1);
++    return io::compact(result);
++}
++
+ struct PreparedDynamicRun::Impl {
+     ExtendedExperiment experiment;
+     const DynamicFrozenIdentity id;
+     const J description;
+     const fuel::Metadata derived;
+  +49 -0
+
+src/manifest.cpp
+@@ -605,11 +605,11 @@ void attachCsv(Manifest& manifest, const std::filesystem::path& csv) {
+     manifest.csvSha256 = sha256File(csv);
+ }
+ 
+-void writeManifest(const Manifest& m, const std::filesystem::path& path) {
++std::string renderManifest(const Manifest& m) {
+     checkEvents(m.events);
+     std::ostringstream out;
+     out << "{\n";
+     const auto field = [&out](const char* name, const std::string& json, bool last = false) {
+         out << "  " << quote(name) << ": " << json << (last ? "\n" : ",\n");
+@@ -675,15 +675,18 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {
+     field("replayable", m.replayable ? "true" : "false");
+     field("replay_note", quote(m.replayNote), true);
+     out << "}\n";
++    return out.str();
++}
++void writeManifest(const Manifest& m, const std::filesystem::path& path) {
++    const auto text = renderManifest(m);
+     std::ofstream stream;
+     stream.exceptions(std::ios::failbit | std::ios::badbit);
+     try {
+         stream.open(path, std::ios::out | std::ios::trunc | std::ios::binary);
+-        const auto text = out.str();
+         stream.write(text.data(), static_cast<std::streamsize>(text.size()));
+         stream.flush();
+         stream.close();
+     } catch (const std::ios_base::failure&) {
+         throw std::runtime_error("Manifest write failed: " + pathUtf8(path));
+  +5 -2
+
+src/workbench_session.cpp
+@@ -46,10 +46,31 @@ void supported(const RunRequest& r, bool paired) {
+         return ExtendedExperiment(r.extended);
+     return Experiment(r.config);
+ }
++// Native projection of accepted coordinates. No rendering or force application.
++void spatial(WorkbenchSideSnapshot& out) {
++    const auto& s = out.motion;
++    const bool planar = out.extended && s.roadGrade == 0;
++    const double yaw = planar ? out.extended->headingRad : 0;
++    const double pitch = s.roadAngleRad;
++    const double cy = std::cos(yaw / 2), sy = std::sin(yaw / 2);
++    const double cp = std::cos(pitch / 2), sp = std::sin(pitch / 2);
++    auto& p = out.spatial;
++    p.positionM = {planar ? out.extended->worldXPositionM : s.worldXPositionM,
++                   planar ? out.extended->lateralPositionM : 0, s.worldZPositionM};
++    p.quaternionWxyz = {cy * cp, sy * sp, -cy * sp, sy * cp};
++    const std::array<double, 3> tangent{std::cos(pitch) * std::cos(yaw),
++                                        std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
++    const auto longitudinal = [&](const char* name, double value) {
++        p.forces.push_back({name, p.positionM, {value * tangent[0], value * tangent[1], value * tangent[2]}});
++    };
++    p.forces.push_back({"gravityWorldZForceN", p.positionM, {0, 0, s.gravityForceN}});
++    longitudinal("gravityAlongRoadForceN", s.gravityAlongRoadForceN);
++    longitudinal("aeroLongitudinalForceN", s.aeroForceN);
++}
+ void explain(WorkbenchSideSnapshot& out) {
+     const auto& s = out.motion;
+     const char* longitudinalFrame = out.extended && s.roadGrade == 0 ? "body +X (longitudinal reduction)" : "road tangent +t";
+     const auto add = [&](std::string name, std::optional<double> value, std::string unit,
+                          std::string frame, std::optional<std::string> point,
+@@ -70,10 +91,11 @@ void explain(WorkbenchSideSnapshot& out) {
+     scalar("kineticEnergyJ", s.kineticEnergyJ, "J", "translational kinetic energy");
+     scalar("potentialEnergyJ", s.potentialEnergyJ, "J", "gravity potential change from initial CG height");
+     scalar("shaftSpeedRadS", s.shaftSpeedRadS, "rad/s", "actual kinematic shaft speed; not teaching RPM or idle floor");
++    scalar("shaftSpeedRpm", s.shaftSpeedRadS * 60 / (2 * std::acos(-1.)), "rpm", "unit conversion of accepted native shaft speed; not idle floor");
+     unavailable("aeroForceZ", "N", "vertical aerodynamic force is not consumed by this model");
+     unavailable("aeroMomentX", "N*m", "roll aerodynamic moment is not consumed by this model");
+     unavailable("aeroMomentY", "N*m", "pitch aerodynamic moment is not consumed by this model");
+     unavailable("chemicalEnergyResidualJ", "J", "fuel chemical energy closure is not modeled");
+     if (!out.extended) {
+@@ -164,15 +186,18 @@ void sample(const std::vector<Backend>& solvers, WorkbenchSnapshot& f) {
+                 side.motion = s.motion;
+                 side.extended = s;
++                if (f.model == WorkbenchModel::Dynamic)
++                    side.acceptedRecording = s;
+                 side.powertrain = f.model == WorkbenchModel::Dynamic ? Powertrain::Combustion : solver.config().base.powertrain;
+                 side.mappedAeroSelected = f.model != WorkbenchModel::Dynamic && solver.config().mappedAero.has_value();
+             }
+         },
+                    solvers[i]);
++        spatial(side);
+         explain(side);
+         f.sides.push_back(std::move(side));
+     }
+     f.status = status(f.sides.front().motion.status);
+ }
+@@ -319,10 +344,14 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,
++                    if (f->model == WorkbenchModel::Dynamic)
++                        solver.start();
++                    solver.step();
++                    break;
+                 case WorkbenchCommand::Advance:
+                     solver.step();
+                     break;
+                 case WorkbenchCommand::Reset:
+                     solver.reset();
+@@ -333,10 +362,20 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,
++        if (command == WorkbenchCommand::SingleStep && f->model == WorkbenchModel::Dynamic) {
++            // Both capture and control pause remain inside the cloned public
++            // transaction. A rejected step publishes neither this result nor
++            // a fuel/heat/journal change, matching the existing failure path.
++            const auto accepted = f->sides.front().extended;
++            for (auto& candidate : candidates)
++                std::visit([](auto& solver) { solver.pause(); }, candidate);
++            sample(candidates, *f);
++            f->sides.front().acceptedRecording = accepted;
++        }
+         if (command == WorkbenchCommand::Cancel)
+             f->status = WorkbenchStatus::Cancelled;
+         if (advances)
+             ++f->acceptedStep;
+         if (resets) {
+  +39 -0
+
+src/workbench_worker.cpp
+@@ -1,10 +1,13 @@
++#include "workbench_recording.hpp"
+ #include "vehicle/common/io.hpp"
+ #include "vehicle/workbench_session.hpp"
+ #include <algorithm>
+ #include <chrono>
++#include <cmath>
++#include <numbers>
+ #include <deque>
+ #include <iostream>
+ #include <map>
+ #include <string_view>
+ #include <type_traits>
+@@ -23,11 +26,11 @@ using namespace vehicle;
+-constexpr const char* protocol = "workbench-worker-v1";
++constexpr const char* legacyProtocol = "workbench-worker-v1";
+ J object(std::initializer_list<std::pair<const std::string, J>> fields) {
+     J out;
+     out.object = fields;
+     return out;
+ }
+@@ -139,13 +142,19 @@ bool identifier(std::string_view id) {
+-J motion(const Snapshot& s) {
++J sampleNumber(double value, WorkbenchModel snapshotModel) {
++    auto out = J::number(value);
++    if (snapshotModel != WorkbenchModel::Dynamic && value == 0 && std::signbit(value))
++        out.text = "-0.0";
++    return out;
++}
++J motion(const Snapshot& s, WorkbenchModel snapshotModel) {
+     J out;
+-#define NUMBER(F) out.object[#F] = J::number(s.F)
++#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
+     NUMBER(timeS);
+     NUMBER(positionM);
+     NUMBER(speedMps);
+     NUMBER(accelerationMps2);
+     NUMBER(driveForceN);
+@@ -170,13 +179,13 @@ J motion(const Snapshot& s) {
+-J extended(const ExtendedSnapshot& s, Powertrain power) {
++J extended(const ExtendedSnapshot& s, Powertrain power, WorkbenchModel snapshotModel) {
+     J out;
+-#define NUMBER(F) out.object[#F] = J::number(s.F)
++#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)
+     NUMBER(relativeAirSpeedMps);
+     NUMBER(airDensityKgM3);
+     NUMBER(sourcePowerW);
+     NUMBER(driveTorqueNm);
+     NUMBER(engineBrakeTorqueNm);
+@@ -202,15 +211,15 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
+-    out.object["gear"] = s.gearIndexApplicable ? J::number(s.gear) : null();
++    out.object["gear"] = s.gearIndexApplicable ? sampleNumber(s.gear, snapshotModel) : null();
+     const bool thermal = s.engineThermalAndBoostSupported && power == Powertrain::Combustion;
+     out.object["engineThermalAndBoostSupported"] = J::flag(thermal);
+-    out.object["shiftPhase"] = s.gearIndexApplicable ? J::number(static_cast<int>(s.shiftPhase)) : null();
+-#define THERMAL(F) out.object[#F] = thermal ? J::number(s.F) : null()
++    out.object["shiftPhase"] = s.gearIndexApplicable ? sampleNumber(static_cast<int>(s.shiftPhase), snapshotModel) : null();
++#define THERMAL(F) out.object[#F] = thermal ? sampleNumber(s.F, snapshotModel) : null()
+     THERMAL(boostFraction);
+     THERMAL(engineTemperatureK);
+     THERMAL(engineHeatInputW);
+     THERMAL(engineCoolingW);
+     THERMAL(engineTorqueFactor);
+@@ -218,11 +227,11 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
+-#define AXLE(F) axle.object[#F] = J::number(a.F)
++#define AXLE(F) axle.object[#F] = sampleNumber(a.F, snapshotModel)
+         AXLE(wheelSpeedRadS);
+         AXLE(wheelAngleRad);
+         AXLE(longitudinalForceN);
+         AXLE(normalForceN);
+         AXLE(leftNormalForceN);
+@@ -240,14 +249,15 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
++    out.object["slipPowerW"] = sampleNumber(s.axles[0].slipPowerW + s.axles[1].slipPowerW, snapshotModel);
+     J fuel = null();
+     if (const auto* f = std::get_if<std::shared_ptr<const DynamicFuelAvailable>>(&s.fuel)) {
+         fuel = J{};
+-#define FUEL(F) fuel.object[#F] = J::number((*f)->F)
++#define FUEL(F) fuel.object[#F] = sampleNumber((*f)->F, snapshotModel)
+         FUEL(initialFuelKg);
+         FUEL(remainingFuelKg);
+         FUEL(consumedFuelKg);
+         FUEL(accessoryEnergyJ);
+         FUEL(transmissionLossJ);
+@@ -256,30 +266,55 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {
++        fuel.object["shaftPowerW"] = sampleNumber((*f)->endpoint.mechanical.shaftPowerW, snapshotModel);
++        fuel.object["rearPowerW"] = sampleNumber((*f)->endpoint.mechanical.rearPowerW, snapshotModel);
+         fuel.object["generation"] = J::integer((*f)->generation);
+         fuel.object["rejectedTrials"] = J::integer((*f)->rejectedTrials);
+         fuel.object["stageEvaluations"] = J::integer((*f)->stageEvaluations);
+         fuel.object["fuelRateKgS"] = null();
+         if (const auto* rate = std::get_if<vehicle::fuel::AvailableFuel>(&(*f)->endpoint.fuel))
+-            fuel.object["fuelRateKgS"] = J::number(rate->fuelRateKgS);
++            fuel.object["fuelRateKgS"] = sampleNumber(rate->fuelRateKgS, snapshotModel);
+     }
+     out.object["fuel"] = std::move(fuel);
+     return out;
+ }
++template <std::size_t N>
++J numbers(const std::array<double, N>& input) {
++    std::vector<J> values;
++    for (double value : input)
++        values.push_back(J::number(value));
++    return J::list(std::move(values));
++}
++template <std::size_t N>
++J numbers(const std::array<double, N>& input, WorkbenchModel snapshotModel) {
++    std::vector<J> values;
++    for (double value : input)
++        values.push_back(sampleNumber(value, snapshotModel));
++    return J::list(std::move(values));
++}
++J spatial(const WorkbenchSpatial& input, WorkbenchModel snapshotModel) {
++    std::vector<J> forces;
++    for (const auto& force : input.forces)
++        forces.push_back(object({{"name", J::string(force.name)}, {"pointM", numbers(force.pointM, snapshotModel)}, {"vectorN", numbers(force.vectorN, snapshotModel)}}));
++    return object({{"positionM", numbers(input.positionM, snapshotModel)}, {"quaternionWxyz", numbers(input.quaternionWxyz, snapshotModel)}, {"forces", J::list(std::move(forces))}});
++}
+ J sample(const WorkbenchSnapshot& s) {
+     std::vector<J> sides;
+     for (const auto& side : s.sides) {
+         std::vector<J> quantities;
+         for (const auto& q : side.quantities)
+-            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? J::number(*q.value) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
++            quantities.push_back(object({{"name", J::string(q.name)}, {"value", q.value ? sampleNumber(*q.value, s.model) : null()}, {"unit", J::string(q.unit)}, {"frame", J::string(q.frame)}, {"point", q.point ? J::string(*q.point) : null()}, {"pointUnavailableReason", J::string(q.pointUnavailableReason)}, {"meaning", J::string(q.meaning)}, {"unavailableReason", J::string(q.unavailableReason)}}));
+         sides.push_back(object({{"id", J::string(side.id)},
+                                 {"powertrain", J::string(side.powertrain == Powertrain::Electric ? "electric" : "combustion")},
+-                                {"motion", motion(side.motion)},
+-                                {"extended", side.extended ? extended(*side.extended, side.powertrain) : null()},
++                                {"motion", motion(side.motion, s.model)},
++                                {"display", object({{"speedKmh", sampleNumber(side.motion.speedMps * 3.6, s.model)},
++                                                    {"shaftSpeedRpm", sampleNumber(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>), s.model)}})},
++                                {"spatial", spatial(side.spatial, s.model)},
++                                {"extended", side.extended ? extended(*side.extended, side.powertrain, s.model) : null()},
+                                 {"quantities", J::list(std::move(quantities))}}));
+     }
+     return object({{"generation", J::integer(s.generation)}, {"acceptedStep", J::integer(s.acceptedStep)}, {"status", J::string(state(s.status))}, {"model", J::string(model(s.model))}, {"modelVersion", J::string(s.modelVersion)}, {"integrator", J::string(s.integrator)}, {"units", J::string(s.units)}, {"coordinates", J::string(s.coordinates)}, {"scientificStatus", J::string(s.scientificStatus)}, {"durable", J::flag(false)}, {"sides", J::list(std::move(sides))}});
+ }
+ struct ConfigFile {
+@@ -294,11 +329,18 @@ J configuration(const WorkbenchRequest& request) {
+-        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}}));
++        const auto& base = run.extendedModel ? run.extended.base : run.config;
++        // frozenOptions omits flat grade for manifest compatibility; readback is explicit.
++        options.object["--road-grade"] = J::string(j::exact(base.roadGrade));
++        const auto parameters = object({{"totalMassKg", J::number(base.massKg + (run.extendedModel ? run.extended.payloadKg : 0))},
++                                        {"evTorqueLimitNm", base.powertrain == Powertrain::Electric ? J::number(260) : null()},
++                                        {"evPowerLimitW", base.powertrain == Powertrain::Electric ? J::number(90000) : null()},
++                                        {"iceTorqueTableMaxNm", base.powertrain == Powertrain::Combustion ? J::number(run.extendedModel ? 390 : 220) : null()}});
++        sides.push_back(object({{"id", J::string(id)}, {"options", std::move(options)}, {"parameters", parameters}}));
+     };
+     std::visit([&](const auto& input) {
+         using T = std::decay_t<decltype(input)>;
+         if constexpr (std::is_same_v<T, RunRequest>)
+             add(input, "A");
+@@ -307,13 +349,25 @@ J configuration(const WorkbenchRequest& request) {
+-    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}});
++    // Teaching descriptor mirrors Qt temperatureColor/thermalLegendImage.
++    // It is static presentation metadata, never a physical temperature sample.
++    const auto legend = object({{"source", J::string("src/vehicle_scene.cpp:temperatureColor/thermalLegendImage; teaching only, not calibrated or safety thresholds")},
++                                {"tireRangeK", numbers(std::array<double, 2>{293.15, 373.15})},
++                                {"engineRangeK", numbers(std::array<double, 2>{313.15, 393.15})},
++                                {"rgb", J::list({numbers(std::array<double, 3>{.20, .65, .94}), numbers(std::array<double, 3>{.21, .79, .66}),
++                                                 numbers(std::array<double, 3>{.98, .72, .25}), numbers(std::array<double, 3>{.96, .34, .27})})}});
++    return object({{"sides", J::list(std::move(sides))}, {"dynamic", null()}, {"explanation", object({{"displayUnits", object({{"speedKmh", J::string("km/h")}, {"shaftSpeedRpm", J::string("rpm")}})}, {"thermalLegend", legend}, {"spatialReference", J::string("world SI; accepted lumped CG path coordinates; yaw and geometric road grade only; spatial.forces are projections of the SAME single load; unknown contacts omitted; mesh is not a CG/mass/inertia authority")}})}});
+ }
+ class Worker {
++    const char* protocol;
++    bool wantsRecording;
++    std::optional<WorkbenchRequest> recordingRequest;
++    std::vector<AuditEvent> recordingEvents;
++    std::string recordingBytes, recordingHash, ackRecordingHash;
+     std::string id;
+     std::map<std::string, ConfigFile> configs;
+     WorkbenchSession session{128};
+     std::uint64_t sequence = 0, nativeSequence = 0, batchSequence = 0;
+     std::uint64_t pendingBatch = 0, pendingFirst = 0, pendingLast = 0, lastAck = 0, ackGeneration = 0, ackStep = 0;
+@@ -322,11 +376,28 @@ class Worker {
++        if (wantsRecording && f->model != WorkbenchModel::Dynamic && command != WorkbenchCommand::Advance &&
++            command != WorkbenchCommand::Cancel && command != WorkbenchCommand::Reset && recordingEvents.size() >= 60002)
+
+... (more changes truncated)
+  +72 -16
+[full diff: rtk git diff --no-compact]
+
+STDERR:
+[rtk] /!\ No hook installed — run `rtk init -g` for automatic token savings

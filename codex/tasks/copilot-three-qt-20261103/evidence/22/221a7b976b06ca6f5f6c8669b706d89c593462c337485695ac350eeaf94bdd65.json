@@ -1,0 +1,61 @@
+{
+  "status": "PASS_PURE_PREFLIGHT_ONLY",
+  "recordedUtc": "2026-11-03T07:53:24.623139+00:00",
+  "packetSha256": "240675db82b9c32565efddabafeee3490d74dd7c60fce5f5f010fa1869231dcb",
+  "driveMappings": {
+    "R:": "\\??\\D:\\\u6570\u5b57\u6c7d\u8f66\\tools",
+    "V:": "\\??\\D:\\\u6570\u5b57\u6c7d\u8f66"
+  },
+  "buildRootAbsent": true,
+  "packetSchemaValid": true,
+  "nativeSourcesVerified": 171,
+  "toolHelperDataBindingsVerified": 27,
+  "pythonAstParsed": [
+    "execute_packet.py",
+    "preflight.py",
+    "native_scope.py",
+    "verify_native_scope.py",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests\\workbench_worker_test.py"
+  ],
+  "tempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+  "resolvedTempRoot": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp\\native-signed-zero-20261103T063030Z",
+  "resolvedTempParent": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\tmp",
+  "tempRootAbsent": true,
+  "tempParentAlreadyExists": false,
+  "tempEnvironmentBound": true,
+  "tempAPIChecks": {
+    "Path.resolve": true,
+    "Path.mkdir": true,
+    "Path.is_relative_to": true,
+    "Path.is_junction": true,
+    "shutil.copytree": true,
+    "shutil.rmtree": true
+  },
+  "tempDirectoryCreated": false,
+  "selectedWorkerTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+  "plannedNativeWorkers": 3,
+  "selectedWorkerTestImportedOrRun": false,
+  "sourceDiff": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/source.patch",
+  "ownedJobWin32APIs": {
+    "attach": true,
+    "birth": true,
+    "active": true,
+    "settle": true,
+    "stop": true,
+    "__enter__": true,
+    "__exit__": true,
+    "QueryInformationJobObject": true,
+    "SetInformationJobObject": true
+  },
+  "unittestPackageResolution": [
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tests"
+  ],
+  "newParentGrantAbsent": true,
+  "newParentGrantMissingDenied": true,
+  "guardNegativeCases": 22,
+  "ownedJobCreated": false,
+  "nativeExecuted": false,
+  "nativePSParity": "PENDING",
+  "http": "NOT_RUN",
+  "scientificStatus": "unvalidated"
+}

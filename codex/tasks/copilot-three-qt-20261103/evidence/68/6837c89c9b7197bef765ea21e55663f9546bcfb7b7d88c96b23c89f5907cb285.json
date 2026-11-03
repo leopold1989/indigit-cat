@@ -1,0 +1,351 @@
+{
+  "schema": "http-remaining-10-case-review-2",
+  "status": "SOURCE_APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "recommendation": "APPROVE",
+  "reviewedAtUtc": "2026-11-03T10:03:54Z",
+  "publicTurnContext": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "publicRecordType": "turn_context",
+    "source": "C:/Users/94720/.codex/sessions/2026/11/03/rollout-2026-11-03T17-49-55-01a1a0d0-b6df-7c22-939c-cb0c034728e6.jsonl",
+    "turnId": "01a1a0d0-b6ff-7691-8c11-f49f14344f8d",
+    "verification": "The public rollout contains this exact TASK and one matching turn_context with model deepseek/deepseek-v4-flash and effort high.",
+    "privateAnalysisUsed": false
+  },
+  "sourceRouteDistinction": {
+    "packetModelRouteProof": "PUBLIC_MODEL_ROUTE.json records the producing parent route gpt-6.1-sol/high; it is not the reviewer route.",
+    "reviewerRoute": "deepseek/deepseek-v4-flash/high from the reviewer session turn_context above.",
+    "fallbackUsed": false
+  },
+  "scope": {
+    "reviewType": "TEN_REMAINING_CASE_HTTP_PACKET_SOURCE_REVIEW_ATTEMPT02",
+    "newCheckpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+    "newLabel": "15-http-remaining-001",
+    "cases": [
+      "legacy_grade",
+      "extended_flat",
+      "extended_grade",
+      "dynamic_bsfc",
+      "dynamic_rate",
+      "mapped_history",
+      "files_recovery",
+      "lost_ack",
+      "corrupt_recovery",
+      "reset_cache"
+    ],
+    "passedCaseExcluded": "legacy_flat",
+    "productSourceChanged": false,
+    "productTestChanged": false,
+    "nativeRebuildPerformed": false,
+    "broaderSourceAuditPerformed": false,
+    "runtimeAuthorized": false,
+    "runtimeExecuted": false,
+    "scientificStatus": "unvalidated"
+  },
+  "packet": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/http-command-packet.json",
+    "sha256": "e04d37fbcb563cb8328ccb4a7a738e5de7459a1e4c36beb68e2759ad76162bcf",
+    "bytes": 187818,
+    "matchesReady": true,
+    "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+    "caseCount": 10,
+    "commands": 10,
+    "nativeChildren": 11,
+    "simulationNative": 9,
+    "admissionNativeSubset": 2,
+    "serviceChildren": 15,
+    "cliChildren": 0,
+    "jobMemoryBytes": 2147483648,
+    "solverWallS": 30,
+    "admissionWallS": 10,
+    "outerCaseWallS": 120,
+    "batchWallS": 1800,
+    "cleanupReserveS": 30,
+    "cancelGraceS": 5,
+    "serial": true,
+    "attempts": 1,
+    "automaticRetry": false,
+    "stopFirstFailure": true,
+    "deadlineUtc": "2026-11-03T13:14:37.158Z",
+    "commandHashesVerified": 10,
+    "commandHashFailures": 0
+  },
+  "wrapperDelta": {
+    "basis": "native-signed-zero-http-harness-repair-20261103T083408Z",
+    "status": "PASS_ALLOWED_DELTA_ONLY",
+    "files": {
+      "scope_preflight.py": {
+        "beforeSha256": "9e7c48fb315de953237f3060f3c5b2e07491ea6513e09a0d0d725a2fbfd34179",
+        "afterSha256": "8d36ae7f88a55247cba3aaccd688b818a3cc2ee7fd19f8977dffbe6ba19347c0",
+        "changed": [
+          "label",
+          "checkpoint",
+          "ten exact case list",
+          "per-case counts",
+          "output root",
+          "deadline",
+          "batch 1800"
+        ]
+      },
+      "run_selected.py": {
+        "beforeSha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49",
+        "afterSha256": "4ea76397d778755a45d9b2be83e160b0c5c321416e058308fedc677103d472fa",
+        "changed": "Removed legacy_flat signed-zero supplement; added exact existing launch-count receipt assertions for the selected remaining case. One-method loader and observation-only DLL wrapper retained."
+      },
+      "execute_http_packet.py": {
+        "beforeSha256": "db65839cf013ee0e062c34e5822a7d42ffa7e77e91527cb531a0f2bfaec5baa9",
+        "afterSha256": "f49a04c1e7a0960147558c794ae6dbf526724399ad5ad8b185d98c4d7ddea758",
+        "changed": "Deadline and batch-1800 ceiling only; OwnedJob suspended/attach/resume/2GiB/cleanup loop unchanged."
+      },
+      "validate_proposals.py": {
+        "beforeSha256": "94fe39fac7a3de64a9b6e3b466c4ad422efc0573b0c3427ae6ef50eb4ca0665e",
+        "afterSha256": "30022f0cddb0165f105813495e32f6dc896b46194ca36ce2067c1259e6daab54",
+        "changed": "Added exact ten-case and envelope negative mutations to the existing prospective-guard validator."
+      },
+      "verify_packet_pure.py": {
+        "afterSha256": "not separately copied in HARNESS_REPAIR_DELTA",
+        "changed": "New pure evidence helper; hashes/static AST counts only, no product runtime imports."
+      }
+    },
+    "validationOrLifecycleLogicWeakened": false
+  },
+  "grantProposal": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/GRANT_PROPOSAL.json",
+    "sha256": "a63402cd3497856cf340f67d2183e0a86c3c561895fc2be405f62b8e6c893dc3",
+    "labelMatches": true,
+    "leaseIdMatches": true,
+    "status": "granted",
+    "consumed": false,
+    "checkpointMatches": true,
+    "scopeMatches": true,
+    "packetSha256Matches": true,
+    "requiredTopLevelFieldsPresent": 16,
+    "missingRequiredFields": [],
+    "requestTemplateContainerPresent": false,
+    "qualifiedBindings": 208,
+    "issuedAtUtc": "2026-11-03T09:29:09.558Z",
+    "deadlineUtc": "2026-11-03T13:14:37.158Z",
+    "deadlineMatchesPacketAndGuard": true,
+    "proposalIsNotActualAuthority": "validate_proposals rejects the proposal path as an actual grant"
+  },
+  "coreLeaseProposal": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/CORE_LEASE_PROPOSAL.json",
+    "sha256": "3dc3da98da7fe50076980a51c958bf7569fc2eebf2a6791b34f31acb2c477c2a",
+    "owner": "15-http-remaining-001",
+    "status": "held",
+    "consumed": false,
+    "checkpointMatches": true,
+    "packetSha256Matches": true,
+    "requiredFieldsPresent": 8,
+    "actualLease": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/core-20261102T065702Z/native-resource-lease.json",
+      "sha256": "c37ab6acff279ab876044cacff32fdd97145faee5c8573336d01737b0226999a",
+      "status": "available",
+      "owner": null,
+      "available": true
+    }
+  },
+  "authorityState": {
+    "actualGrantPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json",
+    "actualGrantAbsent": true,
+    "actualLeaseAvailable": true,
+    "actualLeaseUntouchedByReview": true,
+    "outputRootAbsent": true,
+    "runtimeCounts": {
+      "native": 0,
+      "service": 0,
+      "httpRequests": 0,
+      "browser": 0
+    },
+    "runtimeExecuted": false
+  },
+  "qualificationReuse": {
+    "status": "PASS_FROM_PRIOR_APPROVED_QUALIFICATION",
+    "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+    "workerBytesVerified": true,
+    "httpTestSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+    "workerZeroPolicyProofSha256": "0f25203013588088a224d18cb0110dc1b66f60c2f1ee172cd5b82c9ee44eab60",
+    "sourceIndependentReviewSha256": "2999b0daa347cf749ce839b5fdd64bfda0781d3fa02a2daaea81760bddb3c81b",
+    "nativeAll8ProofsReused": true,
+    "priorLegacyFlatPassReused": true,
+    "priorPassEvidence": [
+      "native-signed-zero-http-harness-repair-20261103T083408Z/review/adversarial-verify.json",
+      "native-signed-zero-http-harness-repair-20261103T083408Z/FINAL_RUNTIME_VERDICT.json",
+      "native-signed-zero-http-harness-repair-20261103T083408Z/ACTUAL_HTTP_EVIDENCE.json"
+    ],
+    "sourceBindings": {
+      "declared": {
+        "bindings": 46,
+        "qualifiedBindings": 208,
+        "nativeSourceBindings": 171,
+        "unitProofs": 5
+      },
+      "hashed": 253,
+      "failures": 0
+    }
+  },
+  "countVerification": {
+    "testFile": "tests/workbench_service/test_native_export_http.py",
+    "testSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+    "helperFile": "tests/workbench_service/test_http_api.py",
+    "helperSha256": "40dc186ed0ec56e8cc014d6a07720ad210d191c375c676d8512056e2c83b0744",
+    "rows": [
+      {
+        "scenario": "legacy_grade",
+        "native": 1,
+        "services": 1,
+        "admission": 0
+      },
+      {
+        "scenario": "extended_flat",
+        "native": 1,
+        "services": 1,
+        "admission": 0
+      },
+      {
+        "scenario": "extended_grade",
+        "native": 1,
+        "services": 1,
+        "admission": 0
+      },
+      {
+        "scenario": "dynamic_bsfc",
+        "native": 2,
+        "services": 1,
+        "admission": 1
+      },
+      {
+        "scenario": "dynamic_rate",
+        "native": 2,
+        "services": 1,
+        "admission": 1
+      },
+      {
+        "scenario": "mapped_history",
+        "native": 0,
+        "services": 2,
+        "admission": 0
+      },
+      {
+        "scenario": "files_recovery",
+        "native": 1,
+        "services": 2,
+        "admission": 0
+      },
+      {
+        "scenario": "lost_ack",
+        "native": 1,
+        "services": 2,
+        "admission": 0
+      },
+      {
+        "scenario": "corrupt_recovery",
+        "native": 1,
+        "services": 2,
+        "admission": 0
+      },
+      {
+        "scenario": "reset_cache",
+        "native": 1,
+        "services": 2,
+        "admission": 0
+      }
+    ],
+    "totals": {
+      "native": 11,
+      "services": 15,
+      "admission": 2,
+      "cli": 0
+    },
+    "sourceRefs": [
+      "test_native_export_http.py:33-35 COUNTS map; :53-83 finish closes and records; :278-425 ten remaining methods",
+      "test_http_api.py:42 make_registry default solverWallS 30; :180-198 start appends and tearDown checks nonterminal jobs",
+      "configurations.py:110 admission Worker solverWallS=min(10, template cap)",
+      "application.py:200 run deadline from resources solverWallS; :502-512 one recording worker launch"
+    ],
+    "legacyFlatExcluded": true,
+    "legacyFlatPriorResult": "one legacy_flat HTTP pass/clean from prior checkpoint; not rerun"
+  },
+  "cleanupVerification": {
+    "status": "STATIC_SOURCE_AND_PRIOR_RUNTIME_EVIDENCE_PASS",
+    "currentRuntimeExecuted": false,
+    "everyServiceClosedByTest": true,
+    "evidence": [
+      "NativeExportHttpTests.finish() closes every open process via close_service() before HttpTests.tearDown().",
+      "close_service() appends service-closures.ndjson with exitCode, rootExitConfirmed, portClosed, tokenRemoved and databaseRenameAfterExit, and asserts each value.",
+      "test_http_api.HttpTests.start() appends every restarted service; tearDown() closes leftovers and asserts no nonterminal jobs.",
+      "mapped_history, files_recovery, lost_ack, corrupt_recovery and reset_cache each use exactly two real services; both are retained in processes and closed.",
+      "launch-counts.json and per-service cleanup.json/service-closures.ndjson remain under the case output directory.",
+      "Prior legacy_flat run confirmed service port/token/DB cleanup and outer/native activeAfterCleanup=0; this review did not rerun it."
+    ]
+  },
+  "mappedHistory": {
+    "status": "NEGATIVE_ONLY_NO_NATIVE_OR_SCIENCE_CLAIM",
+    "testMethod": "tests/workbench_service/test_native_export_http.py:302-327",
+    "services": 2,
+    "nativeLaunches": 0,
+    "httpResult": "422 UnsupportedCombination /domain/mappedAero before and after historical seed",
+    "snapshotUnchanged": true,
+    "scienceProof": false
+  },
+  "pureValidation": {
+    "status": "PASS_PURE_PREPARATION_NOT_RUNTIME",
+    "packetSha256": "e04d37fbcb563cb8328ccb4a7a738e5de7459a1e4c36beb68e2759ad76162bcf",
+    "qualifiedMetadataChecks": 262,
+    "historicalCommandReceiptsChecked": 8,
+    "negativeGuardCases": 33,
+    "negativeGuardFailures": 0,
+    "runtimeImports": false,
+    "runtimeInvocations": 0,
+    "proofs": {
+      "purePreflight": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_PREFLIGHT_PROOF.json",
+        "sha256": "9b5a2cb7170fc609294e16b088fcd3b8d9a3be3f11ced4f00ded349a5b0d13a2"
+      },
+      "proposalGuard": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PROPOSAL_PURE_PROOF.json",
+        "sha256": "c901f200418240a6b57a013fdbcb772c28535465cee2252f5f85df620f3b0612"
+      },
+      "commandReceipt": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_COMMAND_RECEIPTS.json",
+        "sha256": "31a32da2232bb1bd6c18e05802f216df84f3f7c1769209368e7e57ddc5efdcde"
+      },
+      "staticCounts": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/STATIC_COUNTS_PROOF.json"
+      }
+    }
+  },
+  "skillPerspective": {
+    "removeAiSlops": "CONSULTED; no deletion-only/tautological tests, no production data extraction or unnecessary normalization in the actual delta, no product/test edits, no test weakening. The 33 mutations are prospective-guard rejection cases, not mirror constants.",
+    "programming": "CONSULTED; the delta is bounded evidence tooling with specific exceptions and explicit types at the reviewed boundaries. The product test is unchanged; pure scripts use typed aliases and do not introduce untyped escape hatches into production. No validation moved into product code.",
+    "verdict": "No remove-ai-slops or programming-perspective blocker in the reviewed delta."
+  },
+  "findingsBySeverity": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": []
+  },
+  "blockers": [],
+  "notes": [
+    "One verdict for the prepared packet: SOURCE_APPROVE. This is source/packet approval only; no runtime, UI, scientific, or full Task15 acceptance is claimed.",
+    "The exact ten remaining cases exclude the previously passed legacy_flat. Counts and argv hashes match the unchanged test/helper branches.",
+    "The packet is fresh under outputRoot http-remaining-001; actual parent grant is absent and the actual core lease is available, so the parent must issue the whole 16-field grant and hold the whole 8-field lease before any run.",
+    "The packet PUBLIC_MODEL_ROUTE.json is the parent route (gpt-6.1-sol/high); the reviewer route was independently verified as deepseek/deepseek-v4-flash/high from this session public turn_context.",
+    "Mapped history is a negative HTTP guard only; it is not native-positive or scientific evidence. Pure checks recorded 33 rejected negatives and zero runtime launches."
+  ],
+  "evidencePaths": {
+    "ready": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/HTTP_REMAINING_READY.json",
+    "packet": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/http-command-packet.json",
+    "grantProposal": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/GRANT_PROPOSAL.json",
+    "coreLeaseProposal": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/CORE_LEASE_PROPOSAL.json",
+    "harnessDelta": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/HARNESS_REPAIR_DELTA.json",
+    "staticCounts": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/STATIC_COUNTS_PROOF.json",
+    "purePreflight": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_PREFLIGHT_PROOF.json",
+    "proposalGuard": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PROPOSAL_PURE_PROOF.json",
+    "pureCommands": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_COMMAND_RECEIPTS.json",
+    "priorReview": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/review/adversarial-verify.json",
+    "priorFinalVerdict": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/FINAL_RUNTIME_VERDICT.json"
+  }
+}

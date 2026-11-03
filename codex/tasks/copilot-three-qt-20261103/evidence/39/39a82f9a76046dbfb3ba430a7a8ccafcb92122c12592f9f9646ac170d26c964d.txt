@@ -1,0 +1,176 @@
+969: def configured_action(action:str,value:Record,binding:Record,job_path:Path,*,block_started:float)->tuple[int,Record]:
+970:     import base64
+971:     import queue
+972:     import subprocess
+973:     from multiprocessing.connection import Listener,Client
+974:     from multiprocessing import AuthenticationError
+975:     validate_runtime_authorization(value,binding,job_path)
+976:     if action == 'start' and value['budget']['solverCalls'] < 1:
+977:         raise ContractError('InvalidType', '/budget/solverCalls', 'Explicit start requires a positive solver-call cap')
+978:     if action == 'start':
+979:         return 3, {'action': action, 'status': 'blocked', 'contractExit': 3,
+980:                    'contractValid': True, 'jobId': value['jobId'], 'runId': value['runId'],
+981:                    'generation': value['generation'], 'solverLaunches': 0,
+982:                    'reason': 'Missing protected runtime authority and verified dynamic UID; configured start is disabled',
+983:                    'quality': 'PROPOSED_UNFROZEN; not map eligible; scientific unvalidated'}
+984:     global_root=Path(binding['windowsRoot'])
+985:     expected_root=Path(os.environ['LOCALAPPDATA'])/'vehicle-cfd-offline-service'
+986:     if global_root.absolute()!=expected_root.absolute():
+987:         raise ContractError('UnsafePath','/runtime/windowsRoot','One fixed per-user global service root is required')
+988:     if not global_root.is_absolute() or not global_root.is_dir():
+989:         return 3,{'status':'blocked','reason':'Explicit persistent Windows service root not preconfigured'}
+990:     if global_root.is_symlink() or getattr(global_root.stat(),'st_file_attributes',0)&0x400:
+991:         raise ContractError('UnsafePath','/runtime/windowsRoot','Service root alias rejected')
+992:     run_root=global_root/value['runId']
+993:     pipe=r'\\.\pipe\vehicle-cfd-'+value['runId']
+994:     auth=binding['nonce'].encode('utf-8')
+995:     if action=='cancel':
+996:         try:
+997:             with Client(pipe,family='AF_PIPE',authkey=auth) as connection:
+998:                 connection.send_bytes(encoded({'action':'cancel','jobId':value['jobId'],'runId':value['runId'],
+999:                                                'generation':value['generation'],'nonce':binding['nonce']}))
+1000:                 reply=strict_json(connection.recv_bytes(65536))
+1001:                 return (0 if reply.get('accepted') else 8),reply
+1002:         except (OSError,EOFError,AuthenticationError) as exc:
+1003:             return 8,{'execution':'unknown','reason':'Original owner control pipe unavailable; no PID signal sent','detail':str(exc)}
+1004:     if action=='status':
+1005:         if not run_root.exists():return 0,{'execution':'created','reason':'No owned block launched'}
+1006:         terminal=run_root/'terminal.json'
+1007:         if terminal.exists():
+1008:             try:
+1009:                 checked=LogicalWriter(run_root,binding['windowsPartition_bytes'],binding['diagnosticReserve_bytes'],value['runId'],value['generation'],binding['nonce'],create=False)
+1010:                 if checked.poisoned:raise ServiceFailure(8,'Unresolved journal reservation')
+1011:                 record=strict_json(read_bytes(run_root,'terminal.json'))
+1012:                 if record.get('execution')=='complete':return 8,{'execution':'unknown','reason':'Complete requires external full seal, not a terminal Boolean'}
+1013:                 return 0,record
+1014:             except (ServiceFailure,ContractError,OSError) as exc:return 8,{'execution':'unknown','reason':str(exc)}
+1015:         return 8,{'execution':'unknown','reason':'No verified terminal/seal receipt; no automatic recovery'}
+1016:     if action=='continue':
+1017:         return 8,{'execution':'unknown','reason':'Explicit checked parent cleanup/cumulative transaction required; original run retained','newRunCreated':False}
+1018:     end=block_started+value['budget']['wall_s']
+1019:     if time.monotonic()>=end-binding['stopSealReserve_s']:return 124,{'execution':'timed_out','reason':'Block budget exhausted during parsing/preflight'}
+1020:     readiness=inspect_runtime(value,binding,job_path,deadline=end)
+1021:     if action=='preflight':return readiness['contractExit'],readiness
+1022:     if readiness['contractExit']!=0:return readiness['contractExit'],readiness
+1023:     if run_root.exists():return 8,{'execution':'unknown','reason':'Existing run directory never overwritten/reclaimed'}
+1024:     # The persistent global claim survives crashes. All configured instances use
+1025:     # this one root; no user/host fallback or hidden next block is available.
+1026:     owner=dict(native_owner(),jobId=value['jobId'],runId=value['runId'],generation=value['generation'],nonce=binding['nonce'])
+1027:     started=block_started
+1028:     with claim(global_root,owner,writer_factory=lambda stream:LogicalWriter(run_root,binding['windowsPartition_bytes'],binding['diagnosticReserve_bytes'],value['runId'],value['generation'],binding['nonce'],service_handles={'service-control/active.claim':stream})) as writer:
+1029:         writer.write('owner.json',encoded(owner))
+1030:         writer.write('request.json',encoded(value))
+1031:         stopped=threading.Event();cancel=threading.Event()
+1032:         listener=Listener(pipe,family='AF_PIPE',authkey=auth)
+1033:         def control()->None:
+1034:             while not stopped.is_set():
+1035:                 try:
+1036:                     with listener.accept() as connection:
+1037:                         request=strict_json(connection.recv_bytes(4096))
+1038:                         valid=all(request.get(k)==owner[k] for k in ('jobId','runId','generation','nonce'))
+1039:                         if valid and request.get('action')=='cancel':
+1040:                             
+1041:                             if 'cancel-request.json' not in writer.paths:writer.write('cancel-request.json',encoded(request))
+1042:                             cancel.set()
+1043:                             connection.send_bytes(encoded({'accepted':True,'jobId':value['jobId'],'runId':value['runId'],'generation':value['generation']}))
+1044:                         else:connection.send_bytes(encoded({'accepted':False,'reason':'Stale or wrong owner tuple'}))
+1045:                 except (OSError,EOFError,ContractError):
+1046:                     stopped.set();cancel.set()
+1047:         controller=threading.Thread(target=control,daemon=True);controller.start()
+1048:         from tools.cfd.task20_configuration import load_configuration
+1049:         from tools.cfd.task20_accounting import SharedLogs,account_bridge
+1050:         from tools.cfd.task20_protocol import Deadline, guest_deadline
+1051:         from tools.cfd.task20_io import bounded_write,cancel_owned_io
+1052:         configuration=load_configuration(value,job_path.parent)
+1053:         logs=SharedLogs(writer,value['budget']['log_bytes'])
+1054:         log_grant=logs.allocate(configuration.manager_log_bytes)
+1055:         native_binding=dict(binding,_budget=value['budget'],_remaining_s=end-time.monotonic())
+1056:         argv=_bridge_argv(native_binding,job_path,'execute')
+1057:         child=subprocess.Popen(argv,cwd=Path(__file__).resolve().parents[2],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+1058:         sample_nonce=str(uuid.uuid4());sample_h0=time.monotonic()
+1059:         bounded_write(child.stdin,encoded({'action':'deadline_sample_request',**{k:owner[k] for k in ('jobId','runId','generation','nonce')},
+1060:                                           'sampleNonce':sample_nonce,'logGrant':log_grant}),Deadline(end,0))
+1061:         events=queue.Queue(maxsize=4)
+1062:         def enqueue(item)->None:
+1063:             while not stopped.is_set() and time.monotonic()<end:
+1064:                 try:events.put(item,timeout=min(.05,max(0,end-time.monotonic())));return
+1065:                 except queue.Full:continue
+1066:         def read_events()->None:
+1067:             try:
+1068:                 while True:
+1069:                     raw=child.stdout.readline(1048577)
+1070:                     if not raw:break
+1071:                     if len(raw)>1048576:raise ContractError('InvalidJson','','Native frame too large')
+1072:                     enqueue(('event',raw))
+1073:             except (OSError,ContractError) as exc:enqueue(('error',str(exc).encode()))
+1074:             finally:enqueue(('eof',b''))
+1075:         def read_bridge_errors()->None:
+1076:             try:
+1077:                 while raw:=child.stderr.read(32768):enqueue(('stderr',raw))
+1078:             except OSError as exc:enqueue(('error',str(exc).encode()))
+1079:         readers=[threading.Thread(target=read_events,daemon=True),threading.Thread(target=read_bridge_errors,daemon=True)]
+1080:         for thread in readers:thread.start()
+1081:         native_finished=None;exports={};owner_event=None;events_count=0;bridge_log=0;next_lease=0;clock_granted=False
+1082:         try:
+1083:             while time.monotonic()<end-binding['stopSealReserve_s']:
+1084:                 now=time.monotonic()
+1085:                 if clock_granted and now>=next_lease and child.poll() is None:
+1086:                     message={'action':'cancel' if cancel.is_set() else 'lease',**{k:owner[k] for k in ('jobId','runId','generation','nonce')}}
+1087:                     bounded_write(child.stdin,encoded(message),Deadline(end,0));next_lease=now+min(1,binding['lease_s']/2)
+1088:                 try:kind,raw=events.get(timeout=min(.1,max(.001,end-now)))
+1089:                 except queue.Empty:continue
+1090:                 if kind=='eof':break
+1091:                 if kind=='error':raise ServiceFailure(8,raw.decode('utf-8','backslashreplace'))
+1092:                 event=account_bridge(logs,kind,raw)
+1093:                 if kind=='stderr':
+1094:                     continue
+1095:                 name=event.get('event')
+1096:                 if name=='deadline_sample':
+1097:                     if (clock_granted or event.get('sampleNonce')!=sample_nonce
+1098:                             or any(event.get(k)!=owner[k] for k in ('jobId','runId','generation','nonce'))):
+1099:                         raise ServiceFailure(8,'Replayed or wrong original deadline sample')
+1100:                     dg=guest_deadline(event,Deadline(end,binding['stopSealReserve_s']),
+1101:                                       (sample_h0,time.monotonic(),configuration.clock_error_s))
+1102:                     bounded_write(child.stdin,encoded({'action':'deadline_grant',**{k:owner[k] for k in ('jobId','runId','generation','nonce')},
+1103:                                                       'sampleNonce':sample_nonce,'guestDeadline_s':dg.end}),Deadline(end,0));clock_granted=True
+1104:                 if name=='artifact_chunk':
+1105:                     relative='partial/'+event['path'];safe_relative(relative)
+1106:                     chunk=b''.join(base64.b64decode(part,validate=True) for part in event['base64'])
+1107:                     current=writer.paths.get(relative,(0,''))[0]
+1108:                     if current!=event['offset']:raise ServiceFailure(8,'Native export offset changed')
+1109:                     writer.write(relative,chunk,append=relative in writer.paths)
+1110:                 elif name=='artifact_end':
+1111:                     relative='partial/'+event['path'];safe_relative(relative)
+1112:                     if relative not in writer.paths:writer.write(relative,b'')
+1113:                     if writer.paths[relative]!=(event['bytes'],event['sha256']):raise ServiceFailure(5,'Native export exact-byte hash mismatch')
+1114:                     exports[event['path']]={'path':event['path'],'bytes':event['bytes'],'sha256':event['sha256']}
+1115:                 else:
+1116:                     events_count+=1;writer.write(f'native-event-{events_count:06d}.json',raw)
+1117:                     if name=='owner':owner_event=event
+1118:                     if name=='finished':native_finished=event
+1119:             if child.poll() is None:
+1120:                 child.stdin.close()
+1121:                 try:child.wait(timeout=max(.001,min(5,end-time.monotonic())))
+1122:                 except subprocess.TimeoutExpired:raise ServiceFailure(8,'Bridge still active; native cleanup unknown')
+1123:             for thread in readers:thread.join(timeout=max(.001,min(1,end-time.monotonic())))
+1124:             # A bridge exit is insufficient. No full completion is issued until
+1125:             # the separate actual kernel/unit/PID cleanup query and full seal.
+1126:             code=8 if native_finished is None or owner_event is None else native_finished['contractExit']
+1127:             terminal={'execution':'unknown' if code==8 else ('partial' if code==0 else 'failed'),
+1128:                       'contractExit':8 if code==0 else code,'bridgeExit':child.returncode,
+1129:                       'nativeReceipt':native_finished,'nativeOwner':owner_event,'exports':list(exports.values()),
+1130:                       'wall_s':time.monotonic()-started,'recording':'unsealed',
+1131:                       'reason':'Actual configured stages/export retained; complete requires independent native-empty readback and atomic full seal'}
+1132:             writer.write('terminal.json',encoded(terminal),diagnostic=True)
+1133:             raise ServiceFailure(terminal['contractExit'],'Configured raw run retained at '+str(run_root)+'; native cleanup/full seal reconciliation still required; persistent claim retained')
+1134:         finally:
+1135:             stopped.set()
+1136:             for thread in readers+[controller]:cancel_owned_io(thread)
+1137:             listener.close()
+1138:             if child.stdin and not child.stdin.closed:child.stdin.close()
+1139:             for stream in (child.stdout,child.stderr):
+1140:                 if stream:stream.close()
+1141:             for thread in readers+[controller]:thread.join(timeout=max(0,end-time.monotonic()))
+1142:             writer.write('thread-cleanup.json',encoded({'threads':[{'name':t.name,'nativeId':t.native_id,'joined':not t.is_alive()} for t in readers+[controller]],
+1143:                                                         'complete':all(not t.is_alive() for t in readers+[controller])}),diagnostic=True)
+1144:             if any(t.is_alive() for t in readers+[controller]):raise ServiceFailure(8,'Owned readers/controller did not exit before original deadline')

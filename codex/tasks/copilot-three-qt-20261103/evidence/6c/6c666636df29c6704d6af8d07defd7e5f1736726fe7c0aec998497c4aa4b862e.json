@@ -1,0 +1,24 @@
+{
+  "status": "STOPPED_AT_STATIC_NATIVE_INVENTORY_NORMALIZATION",
+  "invocation": [
+    "rtk",
+    "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+    "-X",
+    "utf8",
+    "-B",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/prepare_context.py",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui"
+  ],
+  "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "result": {
+    "chunk_id": "a1373c",
+    "wall_time_seconds": 1.4805202,
+    "exit_code": 1,
+    "original_token_count": 24,
+    "output": "Current native source differs from the qualified build packet; parent qualification required\r\n"
+  },
+  "runtimeLaunches": 0,
+  "automaticRetry": false,
+  "classification": "Static context-dependency mismatch; no actual UI/native/HTTP scenario attempted"
+}

@@ -1,0 +1,73 @@
+{
+  "status": "LEASE_YIELD_READY",
+  "recordedUtc": "2026-11-03T04:01:34.032154+00:00",
+  "owner": "8-closure-controls-02",
+  "agentId": "01a19f5d-9e5c-76d1-8721-e97595b43d11",
+  "sourceFingerprint": "f1f7a2b990a98db79d78e9f2ae28a1558605e7671c971324301bda73ac670de8",
+  "candidateDigestIncludingTests": "8e7201da852af2ecff29d816beb2fc0a819330d8c243d4a0f9b807097394d086",
+  "nativeOutcome": "LOCAL_CONTROLS_TIMEOUT_60S_NOT_PASS",
+  "controlExitCode": 124,
+  "automaticRetries": 0,
+  "newBuilds": 1,
+  "controlInvocations": 1,
+  "fullAcceptanceRuns": 0,
+  "standaloneInventoryRuns": 0,
+  "qtRuns": 0,
+  "browserRuns": 0,
+  "sourceReady": false,
+  "failureCount": 2,
+  "lastNormalizedSignature": "timeout60/mode3complete-host+/:all unordered material pairs checked or source-cell certified; finite authored unions and bidirectional containment",
+  "stopMarkerPresent": false,
+  "cleanup": {
+    "heldRootsExited": true,
+    "ownedJobActiveAfterCleanup": 0,
+    "borrowedRVAliasesChanged": false,
+    "retainedBuild": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-renderer\\.omo\\build\\task-8-closure-20261103T030435Z-02",
+    "retainedRaw": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-controls-02\\raw",
+    "persistentOwnedProcesses": 0
+  },
+  "processes": [
+    {
+      "phase": "configure",
+      "pid": 34340,
+      "creationFileTime": "134381519499326155",
+      "rootHandleExited": true,
+      "activeOwnedAfterCleanup": 0,
+      "exitCode": 0,
+      "timedOut": false
+    },
+    {
+      "phase": "build",
+      "pid": 24468,
+      "creationFileTime": "134381519636070675",
+      "rootHandleExited": true,
+      "activeOwnedAfterCleanup": 0,
+      "exitCode": 0,
+      "timedOut": false
+    },
+    {
+      "phase": "controls",
+      "pid": 36708,
+      "creationFileTime": "134381520056411165",
+      "rootHandleExited": true,
+      "activeOwnedAfterCleanup": 0,
+      "exitCode": 124,
+      "timedOut": true
+    }
+  ],
+  "receipts": [
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-configure-02\\receipt.json",
+      "sha256": "73782560ae457eabdde533144058c1b22c962c5d541c12e68cdfdb5df025dfbd"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-build-02\\receipt.json",
+      "sha256": "7e8c7815a0b1a81bfaa2b41faa9025143dbfe0c55ed828e8ac408bf4dfbe9146"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\engine-bay-closure-20261103T030435Z\\local-controls-02\\receipt.json",
+      "sha256": "b730ff5f9b8a01c016423f22a0f9cb1822d101d7ce98721ae55a4885ee8ad804"
+    }
+  ],
+  "disposition": "Resources released before analysis; no rerun authorized."
+}

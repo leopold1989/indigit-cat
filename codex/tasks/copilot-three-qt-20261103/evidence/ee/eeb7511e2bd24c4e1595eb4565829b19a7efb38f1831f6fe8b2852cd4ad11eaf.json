@@ -1,0 +1,402 @@
+{
+  "status": "LEASE_YIELD_READY_PARENT_CONSUMES_RELEASES",
+  "label": "15-http-remaining-001",
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "packetSha256": "e04d37fbcb563cb8328ccb4a7a738e5de7459a1e4c36beb68e2759ad76162bcf",
+  "actualInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/parent-grant-15-http-remaining-001.json",
+  "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "batchExitCode": 0,
+  "oneAttempt": true,
+  "automaticRetry": false,
+  "completedCases": 10,
+  "actualCounts": {
+    "nativeJournalRoots": 11,
+    "services": 15,
+    "cliSolvers": 0
+  },
+  "results": [
+    {
+      "scenario": "legacy_grade",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 1,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/legacy_grade.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8/launch-counts.json"
+    },
+    {
+      "scenario": "extended_flat",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 1,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/extended_flat.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f/launch-counts.json"
+    },
+    {
+      "scenario": "extended_grade",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 1,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/extended_grade.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1/launch-counts.json"
+    },
+    {
+      "scenario": "dynamic_bsfc",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 2,
+      "services": 1,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/dynamic_bsfc.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/launch-counts.json"
+    },
+    {
+      "scenario": "dynamic_rate",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 2,
+      "services": 1,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/dynamic_rate.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/launch-counts.json"
+    },
+    {
+      "scenario": "mapped_history",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 0,
+      "services": 2,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/mapped_history.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/launch-counts.json"
+    },
+    {
+      "scenario": "files_recovery",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 2,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/files_recovery.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/33e228dd/launch-counts.json"
+    },
+    {
+      "scenario": "lost_ack",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 2,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/lost_ack.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/25d42a20/launch-counts.json"
+    },
+    {
+      "scenario": "corrupt_recovery",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 2,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/corrupt_recovery.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5/launch-counts.json"
+    },
+    {
+      "scenario": "reset_cache",
+      "testsRun": 1,
+      "passed": true,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "nativeJournalRoots": 1,
+      "services": 2,
+      "cliSolvers": 0,
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "activeAfterCleanup": 0,
+      "unexpectedDescendants": 0,
+      "processReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/reset_cache.process.json",
+      "resultPath": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/result.json",
+      "countReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/e7390dd3/launch-counts.json"
+    }
+  ],
+  "cleanup": {
+    "allCaseJobsConfirmed": true,
+    "allCaseJobActiveAfterCleanup": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "authorityMutationByWorker": false,
+    "parentMustConsumeAndRelease": true
+  },
+  "runtimeOutput": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001",
+  "artifacts": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/legacy_grade.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\legacy_grade.process.json",
+      "bytes": 927,
+      "sha256": "2d0dea1010e376f1511f3378dc0d8e9af31f800009d4faa596a24554632a4b0b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\01\\result.json",
+      "bytes": 471,
+      "sha256": "17efacf0445e69f9f7925085c00d122b0b94ed74dd049c946ae4afe0a2ffe40b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\01\\d26827d8\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "8155416870c12de94fd49448d3316e6958ff7eeebf0ff533feb0320922732733"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/extended_flat.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\extended_flat.process.json",
+      "bytes": 929,
+      "sha256": "16d632883fe8b18d982871058becbca88f342892ab9c36e70c4a6ae13acf56e3"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\02\\result.json",
+      "bytes": 473,
+      "sha256": "36d218db487b5bf83b7f5a24f94589696f39ebf03d6557892d1b5c110824fddc"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\02\\41fbe75f\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "bf23b417e1bf04bc652aea77a3089ae8bf8c146e549b039533127aa6874aac2c"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/extended_grade.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\extended_grade.process.json",
+      "bytes": 930,
+      "sha256": "5ff0c46e851b3e93336ebc10cec7713e7d0d03780c6bc336390d57064cd0b356"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\03\\result.json",
+      "bytes": 475,
+      "sha256": "7ccf46f6c7da40625b14ff0bca006de4702715f57e84a2d0ae14968c35c3a3e7"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\03\\7a00fbb1\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "f2c0ded6b4395927b1d9c7b367e72a6c037cd52c337d3d5a3f806375011a2675"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/dynamic_bsfc.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\dynamic_bsfc.process.json",
+      "bytes": 927,
+      "sha256": "2294ffafa867eb11746f605a80e3980387a731b2f135289433a4625123316bc3"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\04\\result.json",
+      "bytes": 471,
+      "sha256": "ec0df22958ef91597406bbaf711bf7e346abcbb3c67ecb21423d8d11b2f5328e"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\04\\8f632d9d\\launch-counts.json",
+      "bytes": 646,
+      "sha256": "a43524974f6761b4034f14d15260d48e77292a2472a1bc64ce32b0c30582a51a"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/dynamic_rate.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\dynamic_rate.process.json",
+      "bytes": 927,
+      "sha256": "6bc0a24c487640ea39d94d62374ff611d13513d968b2fc5adc38cc9672058279"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\05\\result.json",
+      "bytes": 471,
+      "sha256": "d74fcce1cbb181b60b0fe64afb2ed7d3925e3c4b16ee8fbead3e816ec3c1d9e4"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\05\\43c117b4\\launch-counts.json",
+      "bytes": 646,
+      "sha256": "99948d9d8a67bd4ca3e3fed15797d87b1323a6887d841190a772d02fb1481247"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/mapped_history.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\mapped_history.process.json",
+      "bytes": 931,
+      "sha256": "9148b7f66319bf8156743011b5d5b4e1c97944669aac1fc323dd5ff0d835396c"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\06\\result.json",
+      "bytes": 475,
+      "sha256": "586a10c7fcb3aefe5ffc4fe7831ce928eaa055f3110560199bde43ad159f48cc"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\06\\c76adede\\launch-counts.json",
+      "bytes": 192,
+      "sha256": "9a9919e3b7cb4729433ff4a01f1d4fefda1bd25f2b6e80f39cadb1c7f8efd8cb"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/files_recovery.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\files_recovery.process.json",
+      "bytes": 931,
+      "sha256": "5298380181bafba5dc78382544893578ccfbf29b688a05636552ac1e92dc94b3"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\07\\result.json",
+      "bytes": 475,
+      "sha256": "c461593cc9bdac0376bcc57305062e0634044baf73c49e3f0df7fb773c45e803"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/33e228dd/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\07\\33e228dd\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "ea0fc342ef14f518d5ce348d9368e90ffbdd8f4cd01e7ba179a627a9e6e8353b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/lost_ack.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\lost_ack.process.json",
+      "bytes": 919,
+      "sha256": "ef3a7b1856d4af77f0cb016d15f3939069435b28aaa11353032186379d52817e"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\08\\result.json",
+      "bytes": 463,
+      "sha256": "1aefb2a7545410c515b87ccb2bd8d3ece114de38b9c1d95e34aefd77e4e1c8bd"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/25d42a20/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\08\\25d42a20\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "02394e699088364d4104656c6c05f4336348dc5a6b03b748f62ea07d5ec9b9e8"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/corrupt_recovery.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\corrupt_recovery.process.json",
+      "bytes": 935,
+      "sha256": "9515aeeecce51c7d89da785f1ec9bf00a609e743b33e77cf6bcf5fe19fd68e87"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\09\\result.json",
+      "bytes": 479,
+      "sha256": "e4a32b411bf06e4c3d624d73cd97da1c23798109c0e96e2c4a71f2cb68e5e7b7"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\09\\238825d5\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "245b39d2cc2d041366b52d15fd5ce3837fecfc3ab460684024d7a7151e462d22"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/reset_cache.process.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\reset_cache.process.json",
+      "bytes": 924,
+      "sha256": "e7cac30ca90ce53f07154f3a46d0358fa0718c72521b8594aa83e7e3bb76d808"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/result.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\10\\result.json",
+      "bytes": 469,
+      "sha256": "b4f606cc6d649a94ff31e8503ea9d848a5f1ecd43175461291c4f3561e19171b"
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/e7390dd3/launch-counts.json",
+      "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-remaining-001\\10\\e7390dd3\\launch-counts.json",
+      "bytes": 407,
+      "sha256": "301cb63f242bea93a52dd61586935384de5f09c6f0198396262e8bb3f2b8e2ec"
+    }
+  ],
+  "scientificStatus": "unvalidated",
+  "scope": "Exactly remaining ten HTTP tests; mapped_history is negative-only; no legacy_flat repeat/UI/CFD/WSL/browser",
+  "createdAtUtc": "2026-11-03T10:12:44.574Z"
+}

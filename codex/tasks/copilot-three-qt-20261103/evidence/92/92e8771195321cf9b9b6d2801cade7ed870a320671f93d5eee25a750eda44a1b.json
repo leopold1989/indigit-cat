@@ -1,0 +1,166 @@
+{
+  "schema": "task15-scoped-normalization-ready-1",
+  "status": "METADATA_READY_SOURCE_ADAPTATION_REQUIRED_NOT_APPLIED",
+  "recordedAt": "2026-11-03T10:30:03.864Z",
+  "decision": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\NORMALIZATION_DECISION.json",
+    "bytes": 5718,
+    "sha256": "3886726e5bbec3865be74da95f8d9cca96860ac6dcc613f6cf0b1c402c4b2ef6"
+  },
+  "proposedAdaptation": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\RUNNER_ADAPTATION_REQUIRED.json",
+    "bytes": 3753,
+    "sha256": "cbad3b5c2b894a467c1b3d1dd12b47a9d5af5ef9741deb5ee790d272dfe56e9f"
+  },
+  "proposalRecipe": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\native-build-binding.scoped.proposal.json",
+    "bytes": 25112,
+    "sha256": "f8b233eb18cb32810488d7e3401cd9da0c304a51329ba67b5c372569971d4bf5"
+  },
+  "sourceFreeze": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\FROZEN_REVIEW22_INPUTS_UNCHANGED.json",
+    "bytes": 1729,
+    "sha256": "22c0afe28c43a8e55dccbfc22ef08398407293879d96061ea803508bfc621791"
+  },
+  "criteria": [
+    {
+      "scenario": "Preserve exact historical171 and independently bind full current207",
+      "invocation": "mcp__node_repl__js: fs.readFile + SHA256 against original packet; exact native_inventory enumeration using existing roots/exclusions/suffixes",
+      "binaryObservable": {
+        "historicalPacketSha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+        "packetMatchesTwoHistoricalReceipts": true,
+        "savedProducerNames": 171,
+        "uniqueSavedProducerNames": 171,
+        "currentMatchingProducerNames": 171,
+        "producerMissing": 0,
+        "producerChanged": 0,
+        "globalCurrentNames": 207,
+        "currentOnlyNames": 36
+      },
+      "artifacts": [
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/SOURCE_SET_READBACK.json",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/QUALIFIED_PRODUCER_171.original.json",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/CURRENT_NATIVE_INVENTORY_207.json",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/CURRENT_ONLY_36_CLASSIFICATION.json"
+      ]
+    },
+    {
+      "scenario": "Bound actual historical five-target build scope and current compilation database without expanding historical claims",
+      "invocation": "mcp__node_repl__js: compare captured configure/build argv, link/object log entries, preserved binary manifest and current file SHA256",
+      "binaryObservable": {
+        "exactTargets": [
+          "vehicle_native_recording_format_tests",
+          "vehicle_workbench_session_tests",
+          "vehicle_workbench_worker",
+          "vehicle_cli",
+          "vehicle_dynamic_production_tests"
+        ],
+        "actualBinaryHashesMatched": 5,
+        "capturedCompilationObjects": 30,
+        "objectsMappedToCurrentDatabase": 30,
+        "currentConfiguredEntries": 79,
+        "historicalCompileDatabaseHashClaim": false
+      },
+      "artifacts": [
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/PRODUCER_BUILD_SCOPE.json",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/CURRENT_compile_commands.json",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/CURRENT_CMakeCache.txt"
+      ]
+    },
+    {
+      "scenario": "Report a Task15-only Runner adaptation before changing review22 inputs",
+      "invocation": "mcp__node_repl__js: inspect frozen require_native_sources callers and write metadata-only delta proposal",
+      "binaryObservable": {
+        "proposedSourceFile": "tools/three_qa.py",
+        "proposedNewValidator": 1,
+        "affectedTask15CallSites": 2,
+        "sourceFilesChanged": 0,
+        "allThreeFrozenHashesPreserved": true,
+        "rootPythonApplied": false
+      },
+      "artifacts": [
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/RUNNER_ADAPTATION_REQUIRED.json",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/FROZEN_REVIEW22_INPUTS_UNCHANGED.json"
+      ]
+    }
+  ],
+  "artifactBindings": [
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_CMakeCache.txt",
+      "bytes": 19299,
+      "sha256": "8d765a5839bc1e054f072eefbe74794c86405d9dff988323ba909a61f2a2f7d7"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_compile_commands.json",
+      "bytes": 64385,
+      "sha256": "fc3c5de975ada7439e5b418176b67401b5bb05bb98d68b86bf658bfc7cd3f9f7"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_NATIVE_INVENTORY_207.json",
+      "bytes": 21249,
+      "sha256": "80e0a222196babca68344848a0b788fe8dd155f979dc6dd6c5b9ebcf1751338a"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\CURRENT_ONLY_36_CLASSIFICATION.json",
+      "bytes": 11863,
+      "sha256": "338224964b8a9d15675d73e72fe94cdceeb6e5f071aa1485c7efc9fcba1e1bfa"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\FROZEN_REVIEW22_INPUTS_UNCHANGED.json",
+      "bytes": 1729,
+      "sha256": "22c0afe28c43a8e55dccbfc22ef08398407293879d96061ea803508bfc621791"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\native-build-binding.scoped.proposal.json",
+      "bytes": 25112,
+      "sha256": "f8b233eb18cb32810488d7e3401cd9da0c304a51329ba67b5c372569971d4bf5"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\NORMALIZATION_DECISION.json",
+      "bytes": 5718,
+      "sha256": "3886726e5bbec3865be74da95f8d9cca96860ac6dcc613f6cf0b1c402c4b2ef6"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\PARENT_ACCEPTED_HTTP_REUSE.json",
+      "bytes": 1594,
+      "sha256": "46033de95934599b115be79a561703106ff1877063f673309594916d5e9a0f33"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\PRODUCER_BUILD_SCOPE.json",
+      "bytes": 38857,
+      "sha256": "eccb44f07d29c5ac1d53574b3b5f086bdb104ab691b9386d26a9bc67b3fbe4d4"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\QUALIFIED_PRODUCER_171.original.json",
+      "bytes": 28518,
+      "sha256": "85f7ab5b6917585c89bfc220351b025dcabe7242e0f714911cc8d9eaa2dd23e1"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\RUNNER_ADAPTATION_REQUIRED.json",
+      "bytes": 3753,
+      "sha256": "cbad3b5c2b894a467c1b3d1dd12b47a9d5af5ef9741deb5ee790d272dfe56e9f"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\SOURCE_SET_READBACK.json",
+      "bytes": 48032,
+      "sha256": "41f7226586cd018ba1bc2c318ad365f77c55c521c4f579d32c38f0398f386def"
+    }
+  ],
+  "holds": {
+    "review22": "pending parent review findings",
+    "runnerAdaptation": "must be registered by parent before implementation",
+    "pythonOwnershipTransfer": "held; no apply authorized",
+    "freshParentGrant": "required before any native/browser/probe"
+  },
+  "httpProofReuse": {
+    "parentAcceptedTenPassClean": true,
+    "boundReference": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution-preparation/scoped-normalization/PARENT_ACCEPTED_HTTP_REUSE.json",
+    "rerunHere": false
+  },
+  "newNativeBrowserProbeLaunches": 0,
+  "verificationFailureOrRetryThisTurn": 0,
+  "full157Rows376Domains": "unchanged; actual UI acceptance still unrun",
+  "executionReady": false,
+  "fullTask15Accepted": false,
+  "scientificStatus": "unvalidated"
+}

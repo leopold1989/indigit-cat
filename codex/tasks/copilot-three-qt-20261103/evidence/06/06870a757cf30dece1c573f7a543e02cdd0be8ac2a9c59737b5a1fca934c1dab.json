@@ -1,0 +1,610 @@
+{
+  "manualQa": {
+    "surfaceEvidence": [
+      {
+        "scenarioId": "PREP-CONCRETE-PROPOSALS",
+        "criterionRef": "Task15 lane A; parent-reviewed complete concrete proposals before runtime",
+        "surface": "Pure CLI/JSON guard",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "receipt",
+          "guards",
+          "grant",
+          "lease"
+        ]
+      },
+      {
+        "scenarioId": "PREP-QUALIFIED-METADATA",
+        "criterionRef": "Unchanged qualified producer/input/DLL/native-unit proof bindings",
+        "surface": "CLI file metadata and historical artifact readback",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "pure",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-legacy_grade",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-extended_flat",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-extended_grade",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-dynamic_bsfc",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-dynamic_rate",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-mapped_history",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-files_recovery",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-lost_ack",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-corrupt_recovery",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "PREP-reset_cache",
+        "criterionRef": "Task15 lane A exact count/canonical argv; runtime not in this verdict",
+        "surface": "CLI source AST/static packet data",
+        "exactInvocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/verify_packet_pure.py",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "counts",
+          "packet",
+          "receipt"
+        ]
+      }
+    ],
+    "adversarialCases": [
+      {
+        "scenarioId": "missing_packet_sha",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "'packetSha256'",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "packet_sha_mismatch",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "parent grant does not bind exact current packet bytes",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "old_label",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "old or unspecified parent grant refused",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "old_checkpoint",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wrong grant scope/checkpoint",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "unit_mismatch",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "native proof binding differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "worker_mismatch",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wrong qualified worker",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "wireproof_mismatch",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "WorkerTest proof parent binding differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "extra_case",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "memory_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "memory/solver caps differ",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "actual_available_lease",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "current core lease not held by unconsumed owner",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "native_count",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "service_count",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "admission_count",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "outer_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "argv_changed",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "argv_hash",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "case_order",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "legacy_flat_added",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "exact remaining ten commands required; no extra case/argv",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "batch_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "solver_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "memory/solver caps differ",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "admission_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "memory/solver caps differ",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "cleanup_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "cancel_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "serial_changed",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "retry_enabled",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wall/cleanup/serial/retry envelope differs",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "second_attempt",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "one attempt/stop-first-failure required",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "stop_policy",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "one attempt/stop-first-failure required",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "profile_cap",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "profile case ceiling changed",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "output_changed",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wrong fresh output root",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "grant_consumed",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "grant unavailable/consumed",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "lease_consumed",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "current core lease not held by unconsumed owner",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "extended_deadline",
+        "criterionRef": "HF1.concrete-grant",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "old issuance/extended deadline refused",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      },
+      {
+        "scenarioId": "proposal_path_is_not_actual_grant",
+        "criterionRef": "HF1.no-authority",
+        "adversarialClass": "Prospective packet/grant/lease scope and authorization mutation",
+        "expectedBehavior": "reject",
+        "verdict": "PASS",
+        "observed": "wrong concrete new grant",
+        "artifactRefs": [
+          "guards",
+          "receipt"
+        ]
+      }
+    ],
+    "artifactRefs": [
+      {
+        "id": "packet",
+        "kind": "command_packet",
+        "description": "Exact remaining ten-case argv/count/hash packet",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/http-command-packet.json"
+      },
+      {
+        "id": "grant",
+        "kind": "prospective_grant",
+        "description": "Complete 16-field concrete grant proposal, not issued authority",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/GRANT_PROPOSAL.json"
+      },
+      {
+        "id": "lease",
+        "kind": "prospective_lease",
+        "description": "Complete 8-field concrete core lease proposal, actual lease untouched",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/CORE_LEASE_PROPOSAL.json"
+      },
+      {
+        "id": "pure",
+        "kind": "pure_preflight",
+        "description": "262 qualified metadata checks and 8 historical receipt checks",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_PREFLIGHT_PROOF.json"
+      },
+      {
+        "id": "counts",
+        "kind": "source_static_counts",
+        "description": "Ten exact per-case counts; no runtime verdict",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/STATIC_COUNTS_PROOF.json"
+      },
+      {
+        "id": "guards",
+        "kind": "guard_scenarios",
+        "description": "Positive concrete proposals and 33 actual rejected negative inputs",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PROPOSAL_PURE_PROOF.json"
+      },
+      {
+        "id": "receipt",
+        "kind": "command_transcript",
+        "description": "Exact pure CLI invocation stdout/exit0",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PURE_COMMAND_RECEIPTS.json"
+      },
+      {
+        "id": "delta",
+        "kind": "minimal_harness_delta",
+        "description": "Proven wrapper lineage and bounded changes",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/HARNESS_REPAIR_DELTA.json"
+      },
+      {
+        "id": "root",
+        "kind": "source_boundary",
+        "description": "Exact root-registration product source seam, runtime unverified",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/ROOT_REGISTRATION_BOUNDARY.json"
+      },
+      {
+        "id": "model",
+        "kind": "public_turn_context",
+        "description": "Own public Sol/high model evidence only",
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/PUBLIC_MODEL_ROUTE.json"
+      }
+    ]
+  }
+}

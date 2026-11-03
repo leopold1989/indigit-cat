@@ -1,0 +1,110 @@
+{
+  "schema": "native-signed-zero-http-final-runtime-verdict-1",
+  "status": "CONFIRMED",
+  "outcome": "ONE_LEGACY_FLAT_HTTP_PASS_CLEAN",
+  "reviewedAtUtc": "2026-11-03T08:52:17Z",
+  "checkpoint": "native-signed-zero-http-harness-repair-20261103T083408Z",
+  "grantLabel": "15-native-signed-zero-http-repair-001",
+  "packetSha256": "7018815f25e3c5fd53be872190c4e3992766d1abb6148d2f2fbc1635395a9ab4",
+  "oneCase": {
+    "case": "legacy_flat",
+    "testsRun": 1,
+    "passed": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "result": "PASS",
+    "unittest": "test_legacy_flat ... ok; Ran 1 test in 4.705s; OK",
+    "readyProgression": "The unchanged HTTP test completed submission, native Ready observation, export, completed retrieval, artifact download, byte checks and cleanup. The native initial accepted sample records status ready."
+  },
+  "signedZeroParity": {
+    "status": "PASS",
+    "originalP": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/run_ee3a6d376adf4601b979f7c6fa9befed/recording-v2/run_ee3a6d376adf4601b979f7c6fa9befed/1/1.P",
+    "originalNB": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/run_ee3a6d376adf4601b979f7c6fa9befed/recording-v2/run_ee3a6d376adf4601b979f7c6fa9befed/1/1.NB",
+    "originalS": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/run_ee3a6d376adf4601b979f7c6fa9befed/recording-v2/run_ee3a6d376adf4601b979f7c6fa9befed/1/1.S",
+    "proof": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/signed-zero-original-proof.json",
+    "brake_x_N": {
+      "csvToken": "-0",
+      "nativeNBToken": -0.0,
+      "nativeType": "float",
+      "signMatch": true
+    },
+    "aero_x_N": {
+      "csvToken": "-0",
+      "nativeNBToken": -0.0,
+      "nativeType": "float",
+      "signMatch": true
+    },
+    "consumerAccepted": true
+  },
+  "exportDownload": {
+    "status": "PASS",
+    "httpAssertions": "All recorded HTTP, export, idempotency, artifact paging, service-close and nonterminal-job assertions passed.",
+    "receipt": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_receipt.download",
+    "csvBytes": 10518,
+    "csvSha256": "15e02d29194d0634f643b33e46b2ba17a50b6c127df56fbad884c5f5636b581a",
+    "downloadedCsvSha256MatchesReceipt": true,
+    "manifestSha256": "c6823451a7122b03b5bac7eb8772503fad116cdc860b30c420e79eb99ac4c3c9",
+    "downloadedManifestSha256MatchesReceipt": true,
+    "journalSha256": "fa9382ee0313917d996933337401819b0206b25e697698f8d84a3279588b560a",
+    "rows": 31,
+    "completeness": "complete"
+  },
+  "processAndResourceBoundary": {
+    "status": "PASS",
+    "outerExecutorInvocations": 1,
+    "commands": 1,
+    "nativeWorkers": 1,
+    "services": 1,
+    "cliSolvers": 0,
+    "automaticRetry": false,
+    "retryPerformed": false,
+    "unexpectedDescendants": 0,
+    "outerJobActiveAfterCleanup": 0,
+    "peakJobMemoryBytes": 89559040,
+    "jobMemoryLimitBytes": 2147483648,
+    "nativeExitCode": 0,
+    "nativeStateComplete": true,
+    "nativeActiveAfterCleanup": 0,
+    "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+    "registeredHandlesClosed": 8,
+    "registeredHandleCount": 8,
+    "workerAndConhostExitConfirmed": true
+  },
+  "serviceAndStoreCleanup": {
+    "status": "PASS",
+    "serviceExitCode": 0,
+    "rootExitConfirmed": true,
+    "portClosed": true,
+    "tokenRemoved": true,
+    "databaseRenameAfterExit": true,
+    "storeOwnerJoined": true,
+    "activeRun": null,
+    "modelCalls": 0
+  },
+  "authority": {
+    "grantConsumed": true,
+    "grantConsumedAtUtc": "2026-11-03T08:51:28.415Z",
+    "coreLeaseStatus": "available",
+    "coreLeaseOwner": null,
+    "coreLeaseReleasedAtUtc": "2026-11-03T08:51:28.415Z"
+  },
+  "actualLoadedDlls": {
+    "status": "OBSERVED",
+    "workerIdentityMatches": true,
+    "workerModuleSha256Matches": true,
+    "prelaunchGate": false
+  },
+  "scopeLimits": {
+    "otherEightCasesPromoted": false,
+    "uiPromoted": false,
+    "fullTask15Promoted": false,
+    "scientificStatus": "unvalidated"
+  },
+  "reviewerBoundary": {
+    "runtimeRerun": false,
+    "sourceReview": false,
+    "broaderReview": false
+  },
+  "blockers": []
+}

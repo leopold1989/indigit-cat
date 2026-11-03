@@ -1,0 +1,594 @@
+{
+  "schema": "copilot-document-handoff-1",
+  "createdAt": "2026-11-03T16:01:51.017Z",
+  "displayTimezone": "Asia/Shanghai",
+  "purpose": "Documentation handoff only; engineering remains paused until explicit user start in Copilot",
+  "plan": "three-qt-complete-physics-platform-20261031",
+  "approvedPlan": {
+    "path": "approved-plan.snapshot.md",
+    "sha256": "2803bdf12e816cc175adef41f41030ddd963a5cb6abffcb3dcf90ef87b776b20",
+    "source": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/exec-20261031T075655Z/approved-plan.md"
+  },
+  "root": ".",
+  "branch": "handoff/copilot-three-qt-20261104",
+  "headVerified": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "globalGoalStatus": "paused",
+  "checkpointStatus": "paused",
+  "sourceCompletePackage": true,
+  "gitIgnoredEvidence": true,
+  "confirmedOriginalTaskIds": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+  ],
+  "remainingImplementationIds": [
+    "8",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36"
+  ],
+  "finalGates": [
+    {
+      "id": "F1",
+      "title": "计划与功能矩阵合规审计",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F2",
+      "title": "代码、物理与数据完整性复核",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F3",
+      "title": "真实使用与交付验收",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F4",
+      "title": "理想状态与科学声明边界审计",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    }
+  ],
+  "taskRows": [
+    {
+      "id": "1",
+      "title": "冻结执行基线、工具与未提交差异",
+      "status": "carried_completed",
+      "originalDependencies": "无",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "2",
+      "title": "逐项冻结Qt到Three的能力与验收矩阵",
+      "status": "carried_completed",
+      "originalDependencies": "1",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "3",
+      "title": "冻结原创车身工程化和机构检查规格",
+      "status": "carried_completed",
+      "originalDependencies": "1",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "4",
+      "title": "提取共享原生会话命令和不可变解释快照",
+      "status": "carried_completed",
+      "originalDependencies": "2",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "5",
+      "title": "冻结接口、记录和分工作负载资源契约",
+      "status": "carried_completed",
+      "originalDependencies": "2",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "6",
+      "title": "建立真实候选绑定的任务QA入口",
+      "status": "carried_completed",
+      "originalDependencies": "1, 2, 3, 4, 5",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "7",
+      "title": "实现同源曲面母版与封闭工程车身",
+      "status": "carried_completed",
+      "originalDependencies": "3, 6",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "8",
+      "title": "实现同源发动机和整车机构装配",
+      "status": "closed_unmet",
+      "originalDependencies": "3, 6",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "9",
+      "title": "实现C++原生会话协议worker",
+      "status": "completed",
+      "originalDependencies": "4, 5, 6",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "10",
+      "title": "实现持久实验日志、封存与失败前缀",
+      "status": "carried_completed",
+      "originalDependencies": "5, 6",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "11",
+      "title": "接通同一应用服务和同源HTTP入口",
+      "status": "carried_completed",
+      "originalDependencies": "9, 10",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "12",
+      "title": "补齐按模型分流的数值校验和解释索引",
+      "status": "carried_completed",
+      "originalDependencies": "4, 5, 6",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "13",
+      "title": "Three客户端切换到持久原生会话",
+      "status": "carried_completed",
+      "originalDependencies": "11, 12",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "14",
+      "title": "迁移完整参数、场景和环境控制",
+      "status": "closed_unmet",
+      "originalDependencies": "2, 13",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "15",
+      "title": "迁移运行控制、仪表和物理解释视图",
+      "status": "closed_unmet",
+      "originalDependencies": "12, 13",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "16",
+      "title": "迁移同源车身与全部3D观察工具",
+      "status": "closed_unmet",
+      "originalDependencies": "7, 8, 13",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "17",
+      "title": "迁移完整发动机教学工作台",
+      "status": "closed_unmet",
+      "originalDependencies": "8, 16",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "18",
+      "title": "迁移双车实验、报告和原始记录导出",
+      "status": "closed_unmet",
+      "originalDependencies": "10, 13, 14, 15, 16",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "19",
+      "title": "交付工程表面导出和网格准入门",
+      "status": "closed_unmet",
+      "originalDependencies": "7, 8, 12",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "20",
+      "title": "补齐受控CFD运行代码和可审查配置包",
+      "status": "closed_unmet",
+      "originalDependencies": "5, 6",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "21",
+      "title": "冻结CFD数值方法、参照和准入profile提案",
+      "status": "closed_unmet",
+      "originalDependencies": "3, 12, 19",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "22",
+      "title": "迁移风洞、压力和均值流可视化",
+      "status": "closed_unmet",
+      "originalDependencies": "13, 16",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "23",
+      "title": "接入持久数据池、旧记录迁移和恢复",
+      "status": "closed_unmet",
+      "originalDependencies": "10, 13, 18",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "24",
+      "title": "建立浏览器性能测量和可访问性验收",
+      "status": "closed_unmet",
+      "originalDependencies": "14, 15, 16, 17, 18, 22, 23",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "25",
+      "title": "落实受控runtime配置并证明原生限额",
+      "status": "closed_unmet",
+      "originalDependencies": "20",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "26",
+      "title": "运行标准外流和同车三层网格求解",
+      "status": "closed_unmet",
+      "originalDependencies": "19, 21, 25",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "27",
+      "title": "补齐六分量气动机械消费者",
+      "status": "closed_unmet",
+      "originalDependencies": "4, 12, 19",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "28",
+      "title": "接通同几何AeroMap、原场与完整回放",
+      "status": "closed_unmet",
+      "originalDependencies": "13, 22, 26, 27",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "29",
+      "title": "接入DeepSeek有限验证与证据工作流",
+      "status": "closed_unmet",
+      "originalDependencies": "12, 18, 19, 23, 28",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "30",
+      "title": "交付通用HTTP与MCP模型接口",
+      "status": "closed_unmet",
+      "originalDependencies": "11, 18, 23, 28, 29",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "31",
+      "title": "完成逐行Qt功能对照和回归闭环",
+      "status": "closed_unmet",
+      "originalDependencies": "14, 15, 16, 17, 18, 22, 23, 28, 30",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "32",
+      "title": "汇总数值、实测和科学阻塞证据",
+      "status": "closed_unmet",
+      "originalDependencies": "12, 24, 26, 27, 28, 29, 31",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "33",
+      "title": "交付可复现构建、启动和CI",
+      "status": "closed_unmet",
+      "originalDependencies": "9, 11, 13, 23, 30",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "34",
+      "title": "完成真实浏览器端到端和故障验收",
+      "status": "closed_unmet",
+      "originalDependencies": "24, 31, 33",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "35",
+      "title": "交付功能地图、未完成清单和操作文档",
+      "status": "closed_unmet",
+      "originalDependencies": "31, 32, 33, 34",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "36",
+      "title": "冻结集成候选并准备最终验证包",
+      "status": "closed_unmet",
+      "originalDependencies": "31, 32, 33, 34, 35",
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F1",
+      "title": "计划与功能矩阵合规审计",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F2",
+      "title": "代码、物理与数据完整性复核",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F3",
+      "title": "真实使用与交付验收",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    },
+    {
+      "id": "F4",
+      "title": "理想状态与科学声明边界审计",
+      "status": "pending",
+      "originalDependencies": null,
+      "requiresCurrentCandidateProof": true
+    }
+  ],
+  "additionalDiscoveredDependencies": {
+    "14": [
+      "16",
+      "17"
+    ]
+  },
+  "dependencyCaution": "Use all dependencies in approved-plan.snapshot.md, including Task26 ->25 and Task31 ->14; old core gap text lists only a subset.",
+  "paths": {
+    "core": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/core-20261102T065702Z",
+    "checkpoint": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/current-candidate-task15-acceptance-20261103T091437Z",
+    "evidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z",
+    "checker": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-renderer",
+    "nativeReference": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-reference"
+  },
+  "keySourceHashesReadThisTurn": [
+    {
+      "path": "tools/three_qa.py",
+      "bytes": 77085,
+      "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831"
+    },
+    {
+      "path": "tools/three_qa_native_ui.py",
+      "bytes": 47014,
+      "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c"
+    },
+    {
+      "path": "workbench/tests/native-ui-integration.browser.test.mjs",
+      "bytes": 156437,
+      "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd"
+    },
+    {
+      "path": "workbench/src/renderer.ts",
+      "bytes": 41671,
+      "sha256": "2e99b269b8fa5220684f450ea4480532feb899a8bc9144b023526927d713fcf6"
+    },
+    {
+      "path": "src/workbench_worker.cpp",
+      "bytes": 42235,
+      "sha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466"
+    },
+    {
+      "path": "tests/workbench_worker_test.py",
+      "bytes": 58000,
+      "sha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de"
+    },
+    {
+      "path": "setRange",
+      "bytes": 584,
+      "sha256": "c4d2c2429584c230e6032389ca55cfcc5bbd428e1effeabef8554de0da053cf8"
+    },
+    {
+      "path": "x.trim()",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "{console.error(e.message)",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "progressSnapshot": {
+    "updatedAt": "2026-11-03T12:05:04.610Z",
+    "globalGoal": "paused",
+    "wholeGoalComplete": false,
+    "confirmedOriginalTasks": 12,
+    "totalOriginalTasks": 36,
+    "finalGates": 4,
+    "originalTask15": "UNMET_full_scope",
+    "latestScopedOutcome": "11 actual HTTP cases independently confirmed; 90 UI pure/component checks passed; exact three UI QA files source-approved and applied; runtime acceptance unrun",
+    "localPolicyCommit": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+    "grice": {
+      "allModels": true,
+      "astraExempt": true,
+      "routingUnchanged": true
+    },
+    "native": {
+      "commandsPassed": 8,
+      "formats": 12,
+      "manifests": 12,
+      "replay": 12,
+      "modelFamilies": 3,
+      "ACKs": 6,
+      "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    "http": {
+      "casesPassed": 11,
+      "priorCase": "legacy_flat",
+      "newCases": 10,
+      "newActualHTTPResponses": 372,
+      "newNativeProcesses": 11,
+      "newServiceStarts": 15,
+      "independentVerdict": "CONFIRMED",
+      "rawArtifactHashesVerified": 427,
+      "sourcePinsVerified": 211,
+      "scope": "Software/native service transport/export/recovery only; mapped historical case negative-only"
+    },
+    "ui": "SOURCE_APPROVE/CLEAR; exact3 applied; 90 pure/component checks passed; actual157 rows/376 obligations/cadence/download/visual NOT_RUN",
+    "science": "unvalidated; frozen gates retained",
+    "cleanup": "HTTP owned resources cleaned; UI owner reports no live owned execution/resources; both remaining agents closed; historical CFD guest still UNKNOWN",
+    "sourceFixCommit": "not yet packaged; existing v2 baseline dirty, no blanket staging",
+    "nextCheckpoint": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/plans/three-qt-complete-physics-platform-20261031-current-candidate-task15-acceptance-20261103T091437Z.md",
+    "latestEvidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/runtime-gate/FINAL_RUNTIME_VERDICT.json",
+    "activeCheckpoint": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/current-candidate-task15-acceptance-20261103T091437Z",
+    "pauseSnapshot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/pause-2026-11-03T12-05-04-610Z/PAUSED_STATE.json",
+    "resumeRequiresExplicitUserInstruction": true
+  },
+  "firstHappy": {
+    "packet": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/EXECUTION_PACKET.first-happy.json",
+    "packetSha256": "9dd29eb3818809384b2c31c4eeb68b0abb22f38d5c8aac072fa8fc5f70c7db53",
+    "runtimeAuthorized": false,
+    "contextExecutionAllowed": false,
+    "deadlineUtc": "2026-11-03T13:14:37.158Z",
+    "deadlineDisplay": "2026-11-03 21:14:37 +08:00",
+    "grantsReusable": false,
+    "counts": {
+      "case": "happy",
+      "initialLifecycleApplications": 1,
+      "corpus": [
+        "extended-ice",
+        "extended-ev",
+        "legacy-ice",
+        "legacy-ev",
+        "dynamic-bsfc",
+        "dynamic-rate"
+      ],
+      "corpusApplications": 6,
+      "applicationWorkers": 7,
+      "nativeAdmissionWorkers": {
+        "successful": 7,
+        "rejectedNativeUnits": 2,
+        "total": 9
+      },
+      "nativeWorkerTotal": 16,
+      "services": 1,
+      "proxies": 1,
+      "chromiumRoots": 1,
+      "frontendTypeScriptCompiles": 1,
+      "nodeTestRootInvocations": 1,
+      "nativeAuditCommands": 1,
+      "inventoryHelperInvocations": 11,
+      "zeroJobSqliteHelperInvocations": 1,
+      "ownedWaitAndCleanupHelperInvocations": 2,
+      "initialNativeCommandPosts": 9,
+      "corpusCommandPosts": 624,
+      "totalNativeCommandPosts": 633,
+      "exportIntents": 3,
+      "actualDownloadEventsExpected": 9,
+      "solverWallS": 540,
+      "admissionWallS": 10,
+      "outerCaseS": 600,
+      "jobMemoryBytes": 2147483648
+    },
+    "bounds": {
+      "outerCaseS": 600,
+      "cleanupS": 30,
+      "cancelGraceS": 5,
+      "maxJobMemoryBytes": 2147483648,
+      "solverWallS": 540,
+      "admissionWallS": 10,
+      "batchWallS": 1800,
+      "stopFirstUnexpectedFailure": true,
+      "automaticRetry": false
+    },
+    "ownership": {
+      "supervisor": "Parent must use the already proven OwnedJob/process-identity wrapper: suspend root, attach2GiB Job, then resume; never a naked unowned shell launch",
+      "evidenceRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution",
+      "uiBuildRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/current-candidate-task15-acceptance-20261103T091437Z/ui",
+      "freshPaths": "Runner creates happy/task-15-<uuid>, browser-<uuid>, b-<uuid>, service store/session tokens and owned Chromium profile; preexisting outputs are never reused",
+      "parentOwnedAliases": {
+        "R:": "\\??\\D:\\数字汽车\\tools",
+        "V:": "\\??\\D:\\数字汽车"
+      },
+      "aliasMutationAllowed": false,
+      "cleanup": "Existing service/proxy stdin shutdown; owned Chromium close + process-generation audit; profile removed only after owned exits; preserve journals/stdout/stderr/store and all failure evidence"
+    }
+  },
+  "evidenceReferences": {
+    "pause": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/pause-2026-11-03T12-05-04-610Z/PAUSED_STATE.json",
+    "uiHandoff": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PAUSE_HANDOFF.json",
+    "sourceApplication": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/APPLICATION_RECEIPT.json",
+    "sourceReview": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/adversarial-verify.json",
+    "pureProof": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/COMBINED_PURE_READY.json",
+    "httpRun": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/FINAL_RUNTIME_HANDOFF.json",
+    "httpReview": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/runtime-gate/FINAL_RUNTIME_VERDICT.json",
+    "httpCleanup": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/LEASE_YIELD_READY.json",
+    "fullSourceInventory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/current-full-source-inventory.after-apply.json",
+    "gitPackaging": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/COMMIT_BOUNDARY.json"
+  },
+  "knownLimits": {
+    "science": "unvalidated",
+    "cfdGuest": "UNKNOWN",
+    "thirdModel": "disabled/reserved",
+    "unavailableEnvironmentPermissions": [
+      "new WSL/CFD runtime",
+      "administrator test repeat",
+      "new dependency installation"
+    ],
+    "ownedUiRuntimeLaunchesAtPause": 0
+  },
+  "nextAction": "After explicit Copilot start: create session HANDOFF and check current identity/resources; prepare fresh bounded Task15 happy package and ownership; do not run old proposal.",
+  "quotaGuide": "QUOTA-HANDOFF.md",
+  "returnTemplate": "RETURN-HANDOFF.template.md",
+  "delivery": {
+    "schema": "github-source-handoff-1",
+    "preparedAt": "2026-11-03T16:20:03.067Z",
+    "repository": "https://github.com/leopold1989/indigit-cat",
+    "branch": "handoff/copilot-three-qt-20261104",
+    "baseCommit": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+    "rootPolicy": "Current checkout; historical absolute paths resolve via bundle-manifest.json",
+    "manifest": "bundle-manifest.json",
+    "index": "EVIDENCE-INDEX.md",
+    "sourceFileCount": 108,
+    "task8Overlay": "candidates/task8/candidate.json",
+    "runtimeExecutionResumed": false,
+    "sourceSnapshotCompleteForTask": true,
+    "allHistoricalEvidenceIncluded": false,
+    "binariesAndSdksIncluded": false,
+    "publicationState": "Git branch/ref is the publication record; no self-referential commit ID embedded"
+  },
+  "sourcePackageInterpretation": "Task source snapshot, not a turnkey machine/runtime image; all original evidence is NOT included",
+  "historicalRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "historicalBranch": "feat/three-workbench-20261030"
+}

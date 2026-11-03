@@ -1,0 +1,73 @@
+{
+  "schema": "task15-ui-execution-ready-1",
+  "status": "CONCRETE_READY_FOR_SEPARATE_PARENT_HAPPY_RUNTIME_GRANT",
+  "recordedAt": "2026-11-03T11:45:38.679Z",
+  "request": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\FINAL_APPLICATION_AND_EXECUTION_REQUEST.json",
+    "bytes": 8240,
+    "sha256": "fc56ef4aa9735a6b8f5a4b08b80759cb3317321016694eb4e8752b7ae3203f51"
+  },
+  "context": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\execution-context.json",
+    "bytes": 225088,
+    "sha256": "662f8416dd0ab530c9d6ab6714a4c0329eb94984ea1dd1413a4a2695f622db94"
+  },
+  "packet": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\EXECUTION_PACKET.first-happy.json",
+    "bytes": 13057,
+    "sha256": "9dd29eb3818809384b2c31c4eeb68b0abb22f38d5c8aac072fa8fc5f70c7db53"
+  },
+  "sourceGate": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\source-gate.json",
+    "bytes": 1897,
+    "sha256": "004d9354b0d6931b606419cc73c84cb6b17c0808370f02ede9ef29786e1430f8"
+  },
+  "applicationReceipt": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\APPLICATION_RECEIPT.json",
+    "bytes": 8319,
+    "sha256": "322bd76713620900b1fc8029f20d46437ac1d296c65202bfbab8db8d037731a4"
+  },
+  "coreProposal": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\CORE_LEASE_PROPOSAL.json",
+    "bytes": 1266,
+    "sha256": "e3721670c6bd9c0e8a8f820f5f09c650ce72945835db4008b0b3d98c27cbdc7b"
+  },
+  "grantProposal": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\COMPLETE_GRANT_PROPOSAL.json",
+    "bytes": 61944,
+    "sha256": "7027348059792086765256fa0d84ae2b74dfe1466d49765976c643b62c1f94e4"
+  },
+  "sourceApproved": true,
+  "combinedPureActualPass": 90,
+  "actualPostApplyInventory": true,
+  "qualifiedProducer171Current207Separated": true,
+  "actualRtkExeSha256": "4f7ad08aa8d43ccb7d3a11106b41284fd4b0e69466ab03920ae7a3359267ed1e",
+  "case": "happy",
+  "counts": {
+    "nativeWorkers": 16,
+    "applicationWorkers": 7,
+    "admissionWorkers": 9,
+    "services": 1,
+    "proxies": 1,
+    "chromiumRoots": 1,
+    "frontendTypeScriptCompiles": 1
+  },
+  "bounds": {
+    "outerCaseS": 600,
+    "cleanupS": 30,
+    "cancelGraceS": 5,
+    "maxJobMemoryBytes": 2147483648,
+    "solverWallS": 540,
+    "admissionWallS": 10,
+    "batchWallS": 1800,
+    "stopFirstUnexpectedFailure": true,
+    "automaticRetry": false
+  },
+  "genuineBlockingUnknowns": [
+    "Fresh parent runtime grant/core lease not yet issued"
+  ],
+  "runtimeAuthorized": false,
+  "runtimeLaunches": 0,
+  "failureCaseSeparatelyHeld": true,
+  "scientificStatus": "unvalidated"
+}

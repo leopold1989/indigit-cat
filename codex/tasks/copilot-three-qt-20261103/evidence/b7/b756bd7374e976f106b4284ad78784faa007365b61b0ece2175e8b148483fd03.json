@@ -1,0 +1,76 @@
+{
+  "schema": "one-http-harness-repair-yield-1",
+  "status": "LEASE_YIELD_READY",
+  "outcome": "ONE_LEGACY_FLAT_PASS_CLEANUP_CONFIRMED",
+  "recordedUtc": "2026-11-03T08:46:17.899Z",
+  "grantLabel": "15-native-signed-zero-http-repair-001",
+  "checkpoint": "native-signed-zero-http-harness-repair-20261103T083408Z",
+  "packetSha256": "7018815f25e3c5fd53be872190c4e3992766d1abb6148d2f2fbc1635395a9ab4",
+  "outerExecutorInvocations": 1,
+  "outerExecutorExitCode": 0,
+  "commandsRun": 1,
+  "testsRun": 1,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "counts": {
+    "cliSolvers": 0,
+    "expectedNative": 1,
+    "observedNativeJournalRoots": [
+      "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native"
+    ],
+    "observedServiceProcesses": 1,
+    "scope": "actual runtime journal roots; parent Job receipts independently retain OS identities"
+  },
+  "outputRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one",
+  "rawArtifacts": {
+    "outerProcess": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/legacy_flat.process.json",
+    "unittest": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/unittest.txt",
+    "result": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/result.json",
+    "counts": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/launch-counts.json",
+    "serviceClosures": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/service-closures.ndjson",
+    "storeCleanup": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/service-cleanup.json",
+    "nativeCleanup": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native/app-server.process.json",
+    "nativeStdin": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native/stdin.ndjson",
+    "nativeStdout": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native/stdout.ndjson",
+    "signedZeroProof": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/signed-zero-original-proof.json",
+    "actualLoadedDlls": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/actual-loaded-dlls.json"
+  },
+  "cleanupConfirmed": true,
+  "cleanup": {
+    "outerJob": true,
+    "servicePortTokenDbHandle": true,
+    "storeOwnerJoined": true,
+    "nativeAndConhost": true,
+    "nativeActiveAfterCleanup": 0,
+    "registeredHandlesClosed": 8,
+    "registeredHandleCount": 8,
+    "controlledIdentities": [
+      {
+        "creationFileTime": 134381691287632290,
+        "executable": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+        "executableHash": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+        "exitConfirmed": true,
+        "pid": 10480
+      },
+      {
+        "creationFileTime": 134381691288012020,
+        "executable": "C:\\Windows\\System32\\conhost.exe",
+        "executableHash": "c86146188b78e484f32cc29e2331689659943b47689a85570342044f499938ac",
+        "exitConfirmed": true,
+        "pid": 36104
+      }
+    ]
+  },
+  "automaticRetry": false,
+  "retryPerformed": false,
+  "sourceEdited": false,
+  "guardChanged": false,
+  "rootLeaseEdited": false,
+  "grantEdited": false,
+  "parentMustConsumeAndRelease": true,
+  "furtherAuditPerformed": false,
+  "scientificStatus": "unvalidated",
+  "fullTask15UiScience": "UNMET"
+}

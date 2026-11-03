@@ -1,0 +1,305 @@
+{
+  "scope": "Exactly one real legacy_flat execution, not additional cases. Prior closed checkpoints/failures immutable. FullTask15/UI/science remain unmet/unvalidated.",
+  "surfaceEvidence": [
+    {
+      "scenarioId": "legacy_flat",
+      "criterionRef": "HF2.exact-one-real-case",
+      "surface": "real HTTP/native/service under inherited Windows OwnedJob",
+      "exactInvocation": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+      ],
+      "verdict": "PASS",
+      "artifactRefs": [
+        "RUN",
+        "RESULT",
+        "UNITTEST"
+      ]
+    },
+    {
+      "scenarioId": "legacy_flat-ready",
+      "criterionRef": "HF2.Ready",
+      "surface": "real loopback HTTP response journal",
+      "exactInvocation": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+      ],
+      "verdict": "PASS",
+      "artifactRefs": [
+        "READY-HTTP",
+        "VERIFIED"
+      ]
+    },
+    {
+      "scenarioId": "legacy_flat-original-zero",
+      "criterionRef": "HF2.unchanged-consumer-P/S",
+      "surface": "actual native P/S originals and existing Python decoder/guard",
+      "exactInvocation": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+      ],
+      "verdict": "PASS",
+      "artifactRefs": [
+        "P",
+        "S",
+        "VERIFIED"
+      ]
+    },
+    {
+      "scenarioId": "legacy_flat-export-download",
+      "criterionRef": "HF2.export/retry/paging/hash",
+      "surface": "actual HTTP200 export/replay/pages and downloaded bytes",
+      "exactInvocation": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+      ],
+      "verdict": "PASS",
+      "artifactRefs": [
+        "VERIFIED",
+        "DOWNLOAD-csv",
+        "DOWNLOAD-manifest",
+        "DOWNLOAD-receipt"
+      ]
+    },
+    {
+      "scenarioId": "legacy_flat-all-owned-cleanup",
+      "criterionRef": "HF2.cleanup",
+      "surface": "actual service/native/conhost/outer Job cleanup receipts",
+      "exactInvocation": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+      ],
+      "verdict": "PASS",
+      "artifactRefs": [
+        "PORT-TOKEN-DB",
+        "NATIVE-CLEANUP",
+        "OUTER-CLEANUP",
+        "YIELD"
+      ]
+    },
+    {
+      "scenarioId": "legacy_flat-loaded-dlls",
+      "criterionRef": "HF2.observed-DLLs",
+      "surface": "same live owned worker OpenProcess/EnumProcessModules observation",
+      "exactInvocation": [
+        "C:/Users/94720/AppData/Roaming/npm/rtk.cmd",
+        "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/parent-grant-15-native-signed-zero-http-repair-001.json"
+      ],
+      "verdict": "PASS",
+      "artifactRefs": [
+        "DLLS",
+        "VERIFIED"
+      ]
+    }
+  ],
+  "adversarialCases": [
+    {
+      "scenarioId": "floating-signed-zero",
+      "criterionRef": "HF2.P/S",
+      "adversarialClass": "negative-zero sign lost by integer JSON literal",
+      "expectedBehavior": "Original P emits floating -0.0 for brake/aero; original S retains -0 and unchanged consumer accepts",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "P",
+        "S",
+        "VERIFIED"
+      ]
+    },
+    {
+      "scenarioId": "stale-step-export",
+      "criterionRef": "HF2.existing-stale-assertion",
+      "adversarialClass": "stale expected accepted step",
+      "expectedBehavior": "HTTP409 StaleGeneration",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "CONFLICT-0",
+        "VERIFIED"
+      ]
+    },
+    {
+      "scenarioId": "idempotency-conflict",
+      "criterionRef": "HF2.existing-idempotency-assertion",
+      "adversarialClass": "same idempotency key with changed intent",
+      "expectedBehavior": "HTTP409 IdempotencyConflict; identical replay remains byte-identical",
+      "verdict": "PASS",
+      "artifactRefs": [
+        "CONFLICT-1",
+        "VERIFIED"
+      ]
+    }
+  ],
+  "artifactRefs": [
+    {
+      "id": "RUN",
+      "kind": "cli-transcript",
+      "description": "Exact actual outer invocation and exit0",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/EXECUTION_COMMAND_RECEIPT.json",
+      "bytes": 982,
+      "sha256": "fc52d4e55285cc83610c175e5216a0acc9581331c97f74ad78acea20fb447edc"
+    },
+    {
+      "id": "YIELD",
+      "kind": "json",
+      "description": "Actual one-case result and raw owned cleanup paths, published before audit",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/LEASE_YIELD_READY.json",
+      "bytes": 4675,
+      "sha256": "b756bd7374e976f106b4284ad78784faa007365b61b0ece2175e8b148483fd03"
+    },
+    {
+      "id": "RESULT",
+      "kind": "json",
+      "description": "Actual one unittest result; no failures/errors/skips",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/result.json",
+      "bytes": 467,
+      "sha256": "3dc86dc19fd718c89c4e07e7281e54f1effe2de65223593c67a9f39c6b785056"
+    },
+    {
+      "id": "UNITTEST",
+      "kind": "cli-transcript",
+      "description": "Existing real legacy_flat unittest output",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/unittest.txt",
+      "bytes": 216,
+      "sha256": "1725dd8d46cf0d78eb96abfe62968cbffc73040a7e50024a32d42c289a1162d4"
+    },
+    {
+      "id": "VERIFIED",
+      "kind": "json",
+      "description": "Direct original P/S, Ready, paging, native/download hash verification",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/ACTUAL_HTTP_EVIDENCE.json",
+      "bytes": 5902,
+      "sha256": "17603cae78e6f31cc6db9ab9a98edda952ae6ce2adb64185ca7eaa434a5b8e40"
+    },
+    {
+      "id": "READY-HTTP",
+      "kind": "http-response-journal",
+      "description": "Actual HTTP200 ready response with headers/body",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-002.response.json",
+      "bytes": 3669,
+      "sha256": "56c7066948ca2125f93e4fe79b80c9af1316fd1f1274f4040b1f8f655429cf0b"
+    },
+    {
+      "id": "P",
+      "kind": "native-original",
+      "description": "Original native JSON payload floating -0.0",
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\run_ee3a6d376adf4601b979f7c6fa9befed\\1\\1.P",
+      "bytes": 7678,
+      "sha256": "44f0ca6e7a401fc548324a4c97324bf950eaa71534f2648e962ffeeddb12ecd3"
+    },
+    {
+      "id": "S",
+      "kind": "native-original",
+      "description": "Original native CSV supplement retains -0",
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\recording-v2\\run_ee3a6d376adf4601b979f7c6fa9befed\\1\\1.S",
+      "bytes": 9567,
+      "sha256": "7460ebda484c478f1cd9428b254802f63bb43239ede0f10063c8e964331f4255"
+    },
+    {
+      "id": "PORT-TOKEN-DB",
+      "kind": "jsonl",
+      "description": "Actual service close/root exit/port/token/DB-handle receipts",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/service-closures.ndjson",
+      "bytes": 639,
+      "sha256": "9aaccaa79142823ed70395c4b47e3f513ab5fa539faf3223fd6d0c6ec9dc1029"
+    },
+    {
+      "id": "NATIVE-CLEANUP",
+      "kind": "json",
+      "description": "Actual native/conhost exit, active0, eight handles closed",
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\proof\\http-repair-one\\01\\5a1ef9ad\\store\\run_ee3a6d376adf4601b979f7c6fa9befed\\native/app-server.process.json",
+      "bytes": 1728,
+      "sha256": "40d5e6af7c32929edf2c5248a963764023c03036f7ddc7e40b1e99f552b96ec7"
+    },
+    {
+      "id": "OUTER-CLEANUP",
+      "kind": "json",
+      "description": "Actual outer Job active0/no unexpected descendants",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/legacy_flat.process.json",
+      "bytes": 939,
+      "sha256": "9bf6c245470f137a1156e7bee586d7a87f21f9270f94fc767babb040e513f991"
+    },
+    {
+      "id": "DLLS",
+      "kind": "json",
+      "description": "Actual same-live-worker loaded module observations,17 modules",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/actual-loaded-dlls.json",
+      "bytes": 4090,
+      "sha256": "50017788ac2936e47b3a07333ec2f2c9c1a40eb44f1dd8039f87608646cb6c08"
+    },
+    {
+      "id": "DOWNLOAD-csv",
+      "kind": "download-bytes",
+      "description": "Actual paged HTTP download, hash/length and original-byte equality verified",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_csv.download",
+      "bytes": 10518,
+      "sha256": "15e02d29194d0634f643b33e46b2ba17a50b6c127df56fbad884c5f5636b581a"
+    },
+    {
+      "id": "DOWNLOAD-manifest",
+      "kind": "download-bytes",
+      "description": "Actual paged HTTP download, hash/length and original-byte equality verified",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_manifest.download",
+      "bytes": 1221,
+      "sha256": "c6823451a7122b03b5bac7eb8772503fad116cdc860b30c420e79eb99ac4c3c9"
+    },
+    {
+      "id": "DOWNLOAD-receipt",
+      "kind": "download-bytes",
+      "description": "Actual paged HTTP download, hash/length and original-byte equality verified",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/export_fdd4c1ba8ae54aaca6ac027b0b244043_receipt.download",
+      "bytes": 1472,
+      "sha256": "67018d4c00d442fc25eb407d341a947bccc2fa5b00dfd95a31cdf5e1cc1312a0"
+    },
+    {
+      "id": "CONFLICT-0",
+      "kind": "http-response-journal",
+      "description": "Actual HTTP409 StaleGeneration",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-012.response.json",
+      "bytes": 562,
+      "sha256": "6e327316ed272913845ca6a91fe21f2de2749672876470510a6dc1873faa77f9"
+    },
+    {
+      "id": "CONFLICT-1",
+      "kind": "http-response-journal",
+      "description": "Actual HTTP409 IdempotencyConflict",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-013.response.json",
+      "bytes": 548,
+      "sha256": "f2e791177967617a0a277969b18f822a371dafb56b37af34853672b28b625370"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "scenario": "offline Python syntax",
+      "invocation": "compile(bytes, path, exec)",
+      "binaryObservable": "compile returned code object without execution",
+      "path": ".omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\candidate\\tools\\three_qa.py",
+      "sha256": "2e80d31301f5e617560d748f791a1cc3dd2392e885c3b862f6449480fcb894e2",
+      "bytes": 69843,
+      "passed": true
+    },
+    {
+      "scenario": "offline Python syntax",
+      "invocation": "compile(bytes, path, exec)",
+      "binaryObservable": "compile returned code object without execution",
+      "path": ".omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\candidate\\tools\\three_qa_native_ui.py",
+      "sha256": "23435be084485956fefed44b39fa6a31e8f56330bdf66bb96bcb3545335a19bc",
+      "bytes": 39016,
+      "passed": true
+    }
+  ],
+  "nativeBrowserServiceHttpBuildLaunches": 0
+}

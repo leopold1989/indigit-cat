@@ -1,0 +1,48 @@
+{
+  "status": "STOP_REPEATED_CONSECUTIVE_INVOCATION_SIGNATURE",
+  "signature": "'root' is not recognized as an internal or external command,",
+  "output": "'root' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n",
+  "exitCode": 1,
+  "attempts": [
+    {
+      "toolChunk": "efe475",
+      "exactInvocation": "rtk rg -n \"register|root|solverWall|validationSolverWall|profile.*20|maximum|native.*slot\" tools/workbench_service/configurations.py tools/workbench_service/application.py tools/workbench_service/__main__.py tools/mcp_lab/job_owner.py tools/three_qa.py"
+    },
+    {
+      "toolChunk": "f6e666",
+      "exactInvocation": "rtk powershell.exe -NoProfile -EncodedCommand JABQAHIAbwBnAHIAZQBzAHMAUAByAGUAZgBlAHIAZQBuAGMAZQA9ACcAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQAnAAoAcgB0AGsAIAByAGcAIAAtAG4AIAAnAHIAZQBnAGkAcwB0AGUAcgB8AHIAbwBvAHQAfABzAG8AbAB2AGUAcgBXAGEAbABsAHwAdgBhAGwAaQBkAGEAdABpAG8AbgBTAG8AbAB2AGUAcgBXAGEAbABsAHwAcAByAG8AZgBpAGwAZQBDAGEAcwBlAHMAfABjAGEAcwBlAEwAaQBtAGkAdAAnACAAdABvAG8AbABzAC8AdwBvAHIAawBiAGUAbgBjAGgAXwBzAGUAcgB2AGkAYwBlAC8AYwBvAG4AZgBpAGcAdQByAGEAdABpAG8AbgBzAC4AcAB5ACAAdABvAG8AbABzAC8AdwBvAHIAawBiAGUAbgBjAGgAXwBzAGUAcgB2AGkAYwBlAC8AYQBwAHAAbABpAGMAYQB0AGkAbwBuAC4AcAB5ACAAdABvAG8AbABzAC8AdwBvAHIAawBiAGUAbgBjAGgAXwBzAGUAcgB2AGkAYwBlAC8AXwBfAG0AYQBpAG4AXwBfAC4AcAB5ACAAdABvAG8AbABzAC8AbQBjAHAAXwBsAGEAYgAvAG4AYQB0AGkAdgBlAF8AcgBwAGMALgBwAHkAIAB0AG8AbwBsAHMALwBtAGMAcABfAGwAYQBiAC8AbgBhAHQAaQB2AGUAXwBwAHIAbwBjAGUAcwBzAC4AcAB5ACAAdABvAG8AbABzAC8AdABoAHIAZQBlAF8AcQBhAC4AcAB5AAoA",
+      "decodedPowerShell": "$ProgressPreference='SilentlyContinue'\nrtk rg -n 'register|root|solverWall|validationSolverWall|profileCases|caseLimit' tools/workbench_service/configurations.py tools/workbench_service/application.py tools/workbench_service/__main__.py tools/mcp_lab/native_rpc.py tools/mcp_lab/native_process.py tools/three_qa.py\n"
+    }
+  ],
+  "otherPreparationErrors": [
+    {
+      "toolChunk": "cb4f4b",
+      "reason": "Unsupported rtk read line-range arguments; read binary not found"
+    },
+    {
+      "toolChunk": "499b99",
+      "reason": "Python -c lost quotes; SyntaxError"
+    },
+    {
+      "toolChunk": "ab9479",
+      "reason": "Python -c lost quotes; SyntaxError"
+    },
+    {
+      "toolChunk": "4f3659",
+      "exactInvocation": "rtk omo-agent-toolkit ulw-loop status --json",
+      "reason": "Binary omo-agent-toolkit not found on PATH"
+    },
+    {
+      "toolChunk": "aa7c77",
+      "reason": "Encoded reporting command exceeded command-line length; no report files were written by that command; reporting moved to apply_patch"
+    }
+  ],
+  "runtimeCounts": {
+    "native": 0,
+    "service": 0,
+    "httpRequests": 0,
+    "browser": 0
+  },
+  "productRootRegistrationFinding": "UNVERIFIED; shell failure is not evidence of a product defect",
+  "automaticRetry": false
+}

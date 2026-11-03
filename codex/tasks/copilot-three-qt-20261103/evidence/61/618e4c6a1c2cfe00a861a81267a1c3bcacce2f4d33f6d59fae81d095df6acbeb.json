@@ -1,0 +1,134 @@
+{
+  "status": "SOURCE_IMPLEMENTATION_READY_TO_START",
+  "phase": "READ_PLAN_ONLY_WAITING_FOR_PARENT_WRITER_RELEASE",
+  "recordedUtc": "2026-11-02T23:47:09.767502+00:00",
+  "root": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench",
+  "threadId": "01a19e6b-380c-7cb1-af1c-8fa47bf2735a",
+  "publicModel": "gpt-6.1-sol",
+  "publicEffort": "high",
+  "publicTurnContext": {
+    "path": "C:\\Users\\94720\\.codex\\sessions\\2026\\11\\03\\rollout-2026-11-03T06-39-49-01a19e6b-380c-7cb1-af1c-8fa47bf2735a.jsonl",
+    "line": 546,
+    "sha256": "a32a63f3e4a63d62c263f5c0ad9b683c262705ac1cfd32aab2616d11af4e8787"
+  },
+  "originalDeadlineUtc": "2026-11-03T02:39:31.191Z",
+  "rootWriterReleaseObserved": false,
+  "implementationMayStartNow": false,
+  "parentReportedFreeze": {
+    "workload": "actual Task15 A",
+    "rootPins": 1738,
+    "independentlyClaimedCleanupOrRelease": false
+  },
+  "bothContradictionsHaveAdoptedDirection": true,
+  "authorityDesign": "ReaderAuthority remains native; original bounded owned private invocation consumed once in live RunContext",
+  "lifetimeDesign": "exact N/W payload drain, explicit live C sealer, then pre-existing read-only O observes original retained handle exit",
+  "sourcePlan": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\source-implementation-readiness\\implementation-seams.md",
+    "sha256": "ab6ca12553b39bf993a7a08a7d6891e9f5b3ccb996baffbdb0ca9352ca832577"
+  },
+  "ownershipRequest": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\source-implementation-readiness\\ownership-request.json",
+    "additionalQtPaths": [
+      "src/cfd_job_client.cpp",
+      "src/cfd_job_client.hpp",
+      "tests/cfd_job_client_tests.cpp"
+    ],
+    "granted": false,
+    "initialCMakeEditNeeded": false
+  },
+  "mustImplementAfterRelease": [
+    "original observer bind/deadline and admitted source/channel/handle provenance",
+    "current configured stage/manager/HELLO-ready path with actual capability gates",
+    "same-journal all-actor/cumulative resource accounting and original cancel deadline",
+    "native private seal authority inspection with bounded capture/join",
+    "exact payload cleanup plus live sealer retained rights and cancellation handoff",
+    "full inventory, manifest/package/receipt temp no-replace/flush, charged tail and preserved claim",
+    "actual readonly observer closure/public completion and explicit authoritative recovery boundary",
+    "full strict continue C0-C4, real parent final usage, new registration, idempotency and crash cuts",
+    "four explicit wording deltas, source/dependency/apply-rollback package and independent review"
+  ],
+  "proposedTests": {
+    "nativeProofClaimed": false,
+    "allStatus": "NOT_RUN",
+    "adoptedDesignIds": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "S01",
+      "S02",
+      "S03",
+      "S04",
+      "S05",
+      "S06",
+      "S07",
+      "S08",
+      "S09",
+      "S10",
+      "S11",
+      "R01",
+      "R02",
+      "R03"
+    ],
+    "newScopedPythonOwners": [
+      "tools/cfd/tests/test_task20_authority_seal.py",
+      "tools/cfd/tests/test_task20_observer.py",
+      "tools/cfd/tests/test_task20_continue.py"
+    ],
+    "existingQtOwner": "tests/cfd_job_client_tests.cpp",
+    "qtValidationGrantAssumed": false
+  },
+  "laterServiceCaller": {
+    "requiredForWholePlatform": true,
+    "ownershipRequestedNow": false,
+    "preExistingActor": "tools/workbench_service/application.py Application",
+    "boundary": "same live observer/final-closure/continue interfaces; no replacement writer/helper-as-observer",
+    "exactConditionalPaths": [
+      "tools/workbench_service/application.py",
+      "tools/workbench_service/http_api.py",
+      "tools/workbench_service/contracts.py",
+      "tests/workbench_service/test_http_api.py",
+      "tests/workbench_service/test_contracts.py",
+      "tests/workbench_service/test_runtime_controls.py"
+    ],
+    "publicSchemaConditionalOnly": "workbench/contracts/workbench-api-v1.schema.json, only after an exact incompatible pointer is demonstrated"
+  },
+  "sourceReady": false,
+  "runtimeReady": false,
+  "fullTask20Done": false,
+  "fullTask25Done": false,
+  "hardeningOnlyCompletionAllowed": false,
+  "scientificValidation": "unvalidated",
+  "independentReview": "NOT_RUN; parent-owned permitted reviewer remains required",
+  "remainingActualGates": [
+    "current production/G2 admitted dependency/source/environment closure",
+    "registry/UID/root/FD/namespace/type/growth/FSIZE and all-phase native resource proof",
+    "clock allowance, original deadline, lease detection+stop+proof within 5s",
+    "Windows caller original-handle/accounting/descendant/read-only scope and publication/full flush/crash proof",
+    "Task25 maintainer and new exact environment grant; historic native residuals remain UNKNOWN"
+  ],
+  "actionsThisPhase": {
+    "productTestDocWrites": 0,
+    "productOrTestImports": 0,
+    "testsRun": 0,
+    "builds": 0,
+    "nativeProbesOrCalls": 0,
+    "wsl": 0,
+    "solver": 0,
+    "admin": 0,
+    "environmentApply": 0,
+    "network": 0,
+    "modelCalls": 0,
+    "nestedAgents": 0,
+    "gitCalls": 0
+  },
+  "writeScope": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\source-implementation-readiness",
+  "readInspectionNotes": [
+    "Wrong include/vehicle/cfd_job_client.hpp lookup refused; actual src/cfd_job_client.hpp read and requested",
+    "Combined display truncation recovered by complete UTF-8 numbered decision ranges and compact full evidence JSON",
+    "43 selected captured inputs unchanged; this is not an audit of all 1738 frozen pins or an A cleanup claim"
+  ]
+}

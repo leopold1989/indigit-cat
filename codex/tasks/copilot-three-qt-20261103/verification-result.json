@@ -1,0 +1,61 @@
+{
+  "schema": "handoff-package-verification-1",
+  "historicalPathResolve": "PASS",
+  "cleanExport": {
+    "status": "PASS",
+    "method": "git archive staged tree; extract without ignored local files; execute fixed Python validator from extracted checkout",
+    "tree": "b114f079d08b4470239dbcaee26785470ba4edc3",
+    "argv": [
+      "rtk",
+      "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+      "-I",
+      "-B",
+      "codex/tasks/copilot-three-qt-20261103/verify_handoff.py"
+    ],
+    "result": {
+      "counts": {
+        "files": 2094,
+        "checked": 2094,
+        "passed": 2094,
+        "errors": 0
+      },
+      "errors": []
+    },
+    "exitCode": 0,
+    "checkedAt": "2026-11-03T16:27:03.969Z",
+    "archiveSha256": "783d0ffd87118fcca5d32ad8381307a78cffdfc7b13c18f8f0d75a8eb1a12d73"
+  },
+  "runtimeTestsRerun": false,
+  "scientificStatus": "unvalidated",
+  "goalStatus": "paused",
+  "workspacePreliminary": {
+    "files": 2030,
+    "checked": 2030,
+    "passed": 2030,
+    "errors": 0
+  },
+  "helperFixtures": {
+    "passed": 34,
+    "totalExecuted": 34,
+    "notExecuted": [
+      "actual symlink creation denied WinError1314"
+    ],
+    "junctionRejection": "PASS"
+  },
+  "reviewDisposition": {
+    "initialFindings": [
+      "database copies",
+      "stale local-only wording",
+      "missing final verification",
+      "machine-bound QA paths"
+    ],
+    "resolved": [
+      "two database copies removed; original files retained",
+      "portable README/current state plus historical banners",
+      "clean exported source/evidence2094 PASS",
+      "machine-bound environment limits documented"
+    ],
+    "reviewFollowup": "Read during intermediate packaging; remaining reported stale VERIFICATION wording was not present on final direct read",
+    "productApproval": false
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "before": {
+    "observation": "retained native CSV brake_x_N/aero_x_N=-0 versus actual native JSON motion brakeForceN/aeroForceN=0; HTTP200 unknown with RecordingFailed exact-native-legacy-value",
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/DIRECT_FAILURE_INSPECTION.json",
+    "runtimeRetried": false
+  },
+  "after": {
+    "status": "SOURCE_PREPARED_NATIVE_NOT_RUN",
+    "generalWire": "exact(-0.0) and Json::number(-0.0) produce floating token -0.0; +0 remains token0",
+    "preserved": "Original canonical_optional -0 normalization assertion retained; finite formatting path, NaN/Inf guard, parse/raw lexemes, integer formatting and uint64 parser unchanged",
+    "regressionPreparation": [
+      "exact and Json.number signbit checks for both zeros",
+      "compact scalar and object parse signbit checks",
+      "raw -0/-0.0/-0e0 sign and lexeme preservation",
+      "finite extrema/subnormal/nextafter roundtrips and NaN/+Inf/-Inf rejection",
+      "canonical bytes/hash equality with decoded signs retained and raw hash/byte-count distinction",
+      "uint64 rejects -0.0 in addition to existing strict lexemes",
+      "Accepted DFCO accessoryPowerW.lo0 and enginePowerW.hi0 plus mechanicalMap.controlAxis[0]0: decoded negative sign retained; canonical positive zero; canonical bytes/hash equal; raw SHA distinct, byte counts retained and nonzero companion unchanged"
+    ],
+    "pythonLiteralSemantics": {
+      "status": "PASS_LITERAL_DECODER_ONLY",
+      "invocation": "rtk C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe -X utf8 -B -s .omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/semantic_probe.py",
+      "observable": "-0 -> int0 sign+1; -0.0 -> float0 sign-1",
+      "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/consumer-literal-proof.json"
+    },
+    "actualCppToPythonUnit": {
+      "status": "PENDING_PARENT_GRANT_NOT_RUN",
+      "invocation": [
+        "C:\\Users\\94720\\AppData\\Roaming\\npm\\rtk.CMD",
+        "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-s",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/semantic_probe.py",
+        "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/strict-json.ctest.log"
+      ],
+      "expectedObservable": "exit0 with real raw artifacts and cleanup receipts; never infer PASS from registration",
+      "expectedFutureArtifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/python-native-unit-consumer.receipt.json"
+    },
+    "actualNativePSConsumer": "PENDING separate single newly granted legacy_flat HTTP case; no actual fixed native bytes produced",
+    "configEncoding": "Exactly three existing OUTPUT arms normalize every scalar double, both Range endpoints and each vector<double> element when value==0; input branches, decoded signs, raw bytes/SHA and nonzero values are untouched",
+    "focusedConfigCases": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/CONFIG_ZERO_CASES.v3.json"
+  },
+  "canonicalizationRisk": {
+    "v2Gap": "RESOLVED_IN_SOURCE_NOT_YET_NATIVE_VERIFIED",
+    "policy": "Every encoded double in the three existing double output arms maps both zero signs to positive0; nonzero expressions pass through unchanged",
+    "wirePolicy": "General exact/Json.number still emits floating -0.0 for negativezero",
+    "remaining": "Native verification/independent review pending; no claim of executed config/HTTP proof"
+  },
+  "schema": "native-signed-zero-semantic-contract-3",
+  "revision": 3
+}

@@ -1,0 +1,171 @@
+{
+  "status": "PASS_PURE_STATIC_NOT_RUNTIME",
+  "rows": [
+    {
+      "scenario": "legacy_grade",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 1,
+      "cliSolvers": 0,
+      "argvSha256": "a5e166684b92c5e54a750cc094f8f663dfe1a5e1359c7e358b50e6ab64f7ce19",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:282",
+        "completed():216 launch once; 217..235 one configuration POST only for index>=5; 236 ready submits once",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "extended_flat",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 1,
+      "cliSolvers": 0,
+      "argvSha256": "27106b699ffd55a6003cdd9772ca6c220c7097664d3a5724e0edd55944a88f9f",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:286",
+        "completed():216 launch once; 217..235 one configuration POST only for index>=5; 236 ready submits once",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "extended_grade",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 1,
+      "cliSolvers": 0,
+      "argvSha256": "497913352e7f4d75a0e0a93bbaea647a602ff2e9185771019e822c660c212a66",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:290",
+        "completed():216 launch once; 217..235 one configuration POST only for index>=5; 236 ready submits once",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "dynamic_bsfc",
+      "nativeTotal": 2,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 1,
+      "services": 1,
+      "cliSolvers": 0,
+      "argvSha256": "2fcd1e03473ab8a401958a5157e35e21d107628dc3354eabb8176a184551a9de",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:294",
+        "completed():216 launch once; 217..235 one configuration POST only for index>=5; 236 ready submits once",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "dynamic_rate",
+      "nativeTotal": 2,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 1,
+      "services": 1,
+      "cliSolvers": 0,
+      "argvSha256": "2ac931531d704587e3c8666c19440ea17390c5594e19b3826424c57e8c1b0e04",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:298",
+        "completed():216 launch once; 217..235 one configuration POST only for index>=5; 236 ready submits once",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "mapped_history",
+      "nativeTotal": 0,
+      "simulationNative": 0,
+      "configurationAdmissionNative": 0,
+      "services": 2,
+      "cliSolvers": 0,
+      "argvSha256": "b11cf5d06c24909d349e18b609ab215480f42768cda1f7f0e71fad539364a7ce",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:302",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "files_recovery",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 2,
+      "cliSolvers": 0,
+      "argvSha256": "efb6ec1db7be331bb8417a1373e7f116ee799267afa94ef7bd698a5f2765ca42",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:368",
+        "interrupted_export():338 launch once; 351 start once; 355 reconciliation never resends native",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "lost_ack",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 2,
+      "cliSolvers": 0,
+      "argvSha256": "bb391c08288aae2f39b1f1d2923d9f3958aed4c49e2b0a4627520504e8325caf",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:376",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "corrupt_recovery",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 2,
+      "cliSolvers": 0,
+      "argvSha256": "be3262433135c8505d2477895ea1262db517142ffc1fd38c505086b35abe749e",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:372",
+        "interrupted_export():338 launch once; 351 start once; 355 reconciliation never resends native",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    },
+    {
+      "scenario": "reset_cache",
+      "nativeTotal": 1,
+      "simulationNative": 1,
+      "configurationAdmissionNative": 0,
+      "services": 2,
+      "cliSolvers": 0,
+      "argvSha256": "7eec7a170eb97a0d9eb8f23951b7a9a621c204da1c3a5d1dd2111e72fd962493",
+      "sourceRefs": [
+        "tests/workbench_service/test_native_export_http.py:404",
+        "test_http_api.py:62..89 Process creates one service; 180..185 start appends exactly one",
+        "configurations.py:110..115 one admission Worker; solver min(10, template cap)",
+        "application.py:502..512 _launch creates one recording-v2 Worker; no CLI invocation"
+      ]
+    }
+  ],
+  "totals": {
+    "native": 11,
+    "simulationNative": 9,
+    "admissionNativeSubset": 2,
+    "services": 15,
+    "cli": 0
+  },
+  "profileMeaning": "Ten serial case invocations; each run retains caseCount/maxCasesPerBatch=1; verification ceiling remains20.",
+  "mappedHistory": "Seeded negative-only; zero native, two real services; never positive native/map/CFD proof."
+}

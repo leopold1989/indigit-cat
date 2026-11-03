@@ -1,0 +1,226 @@
+TAP version 13
+# Subtest: actual per-row/domain content contract accepts a fully bound pure fixture
+ok 1 - actual per-row/domain content contract accepts a fully bound pure fixture
+  ---
+  duration_ms: 113.5965
+  type: 'test'
+  ...
+# Subtest: blanket fixture:true artifact cannot prove all533 slots
+ok 2 - blanket fixture:true artifact cannot prove all533 slots
+  ---
+  duration_ms: 19.3366
+  type: 'test'
+  ...
+# Subtest: reusing a valid happy row artifact for another row is rejected
+ok 3 - reusing a valid happy row artifact for another row is rejected
+  ---
+  duration_ms: 42.2202
+  type: 'test'
+  ...
+# Subtest: swapped observed row identity is rejected even with refreshed artifact hash
+ok 4 - swapped observed row identity is rejected even with refreshed artifact hash
+  ---
+  duration_ms: 41.4947
+  type: 'test'
+  ...
+# Subtest: ledger scenario cannot differ from the actual artifact scenario
+ok 5 - ledger scenario cannot differ from the actual artifact scenario
+  ---
+  duration_ms: 39.538
+  type: 'test'
+  ...
+# Subtest: ledger boundary cannot differ from the actual row observation
+ok 6 - ledger boundary cannot differ from the actual row observation
+  ---
+  duration_ms: 41.3634
+  type: 'test'
+  ...
+# Subtest: required assertion cannot be borrowed from another boundary
+ok 7 - required assertion cannot be borrowed from another boundary
+  ---
+  duration_ms: 38.8662
+  type: 'test'
+  ...
+# Subtest: missing assertion for one model scenario is rejected
+ok 8 - missing assertion for one model scenario is rejected
+  ---
+  duration_ms: 42.2079
+  type: 'test'
+  ...
+# Subtest: same count domain key substitution is rejected
+ok 9 - same count domain key substitution is rejected
+  ---
+  duration_ms: 40.6704
+  type: 'test'
+  ...
+# Subtest: model availability must contain the measured unavailable cell
+ok 10 - model availability must contain the measured unavailable cell
+  ---
+  duration_ms: 47.1445
+  type: 'test'
+  ...
+# Subtest: shared rejection artifact must contain its exact row observation
+ok 11 - shared rejection artifact must contain its exact row observation
+  ---
+  duration_ms: 41.4913
+  type: 'test'
+  ...
+# Subtest: shared rejection names must measure the captured values
+ok 12 - shared rejection names must measure the captured values
+  ---
+  duration_ms: 46.8151
+  type: 'test'
+  ...
+# Subtest: new object copies of one byte-identical observation do not consume the cap
+ok 13 - new object copies of one byte-identical observation do not consume the cap
+  ---
+  duration_ms: 14.7024
+  type: 'test'
+  ...
+# Subtest: same-step changed channel content is retained
+ok 14 - same-step changed channel content is retained
+  ---
+  duration_ms: 0.1489
+  type: 'test'
+  ...
+# Subtest: stale A after changed B is retained rather than globally deduplicated
+ok 15 - stale A after changed B is retained rather than globally deduplicated
+  ---
+  duration_ms: 0.141
+  type: 'test'
+  ...
+# Subtest: negative-zero channel change is not hidden
+ok 16 - negative-zero channel change is not hidden
+  ---
+  duration_ms: 0.1076
+  type: 'test'
+  ...
+# Subtest: negative/stale delivery evidence changes are retained at the same step
+ok 17 - negative/stale delivery evidence changes are retained at the same step
+  ---
+  duration_ms: 0.1339
+  type: 'test'
+  ...
+# Subtest: 2048 distinct observation limit remains enforced
+ok 18 - 2048 distinct observation limit remains enforced
+  ---
+  duration_ms: 6.5713
+  type: 'test'
+  ...
+# Subtest: 8MiB charge includes retained identity bytes and cannot overflow
+ok 19 - 8MiB charge includes retained identity bytes and cannot overflow
+  ---
+  duration_ms: 9.145
+  type: 'test'
+  ...
+# Subtest: source gate accepts only the current exact source hash set
+ok 20 - source gate accepts only the current exact source hash set
+  ---
+  duration_ms: 0.9947
+  type: 'test'
+  ...
+# Subtest: old r2 source approval cannot approve current r3 hashes
+ok 21 - old r2 source approval cannot approve current r3 hashes
+  ---
+  duration_ms: 0.2402
+  type: 'test'
+  ...
+# Subtest: one changed accepted source hash is rejected
+ok 22 - one changed accepted source hash is rejected
+  ---
+  duration_ms: 0.0972
+  type: 'test'
+  ...
+# Subtest: missing source hash is rejected
+ok 23 - missing source hash is rejected
+  ---
+  duration_ms: 0.0916
+  type: 'test'
+  ...
+# Subtest: shipping clock uses current validated context when TASK15 vars are absent
+ok 24 - shipping clock uses current validated context when TASK15 vars are absent
+  ---
+  duration_ms: 0.1375
+  type: 'test'
+  ...
+# Subtest: shipping clock rejects contradictory old TASK15 values
+ok 25 - shipping clock rejects contradictory old TASK15 values
+  ---
+  duration_ms: 0.0888
+  type: 'test'
+  ...
+# Subtest: Task14 clock behavior remains on the original environment branch
+ok 26 - Task14 clock behavior remains on the original environment branch
+  ---
+  duration_ms: 0.065
+  type: 'test'
+  ...
+# Subtest: registered executable bytes and path are required at use
+ok 27 - registered executable bytes and path are required at use
+  ---
+  duration_ms: 0.0932
+  type: 'test'
+  ...
+# Subtest: a different executable path is rejected
+ok 28 - a different executable path is rejected
+  ---
+  duration_ms: 0.0752
+  type: 'test'
+  ...
+# Subtest: changed launcher bytes are rejected
+ok 29 - changed launcher bytes are rejected
+  ---
+  duration_ms: 0.0791
+  type: 'test'
+  ...
+# Subtest: an RTK shim is rejected as actual binary qualification
+ok 30 - an RTK shim is rejected as actual binary qualification
+  ---
+  duration_ms: 0.0719
+  type: 'test'
+  ...
+# Subtest: three export intents require exactly nine typed saved-file events
+ok 31 - three export intents require exactly nine typed saved-file events
+  ---
+  duration_ms: 0.2204
+  type: 'test'
+  ...
+# Subtest: three total browser events cannot certify three complete exports
+ok 32 - three total browser events cannot certify three complete exports
+  ---
+  duration_ms: 0.1653
+  type: 'test'
+  ...
+# Subtest: missing CSV type cannot be hidden by duplicated manifest
+ok 33 - missing CSV type cannot be hidden by duplicated manifest
+  ---
+  duration_ms: 0.2242
+  type: 'test'
+  ...
+# Subtest: a canceled Browser download cannot certify saved bytes
+ok 34 - a canceled Browser download cannot certify saved bytes
+  ---
+  duration_ms: 0.1928
+  type: 'test'
+  ...
+# Subtest: wrong saved SHA cannot certify native-file equality
+ok 35 - wrong saved SHA cannot certify native-file equality
+  ---
+  duration_ms: 0.1997
+  type: 'test'
+  ...
+# Subtest: missing registry resource yields the typed shipping error
+ok 36 - missing registry resource yields the typed shipping error
+  ---
+  duration_ms: 0.2224
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 747.7771

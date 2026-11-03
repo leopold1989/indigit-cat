@@ -1,0 +1,119 @@
+{
+  "schema": "user-pause-1",
+  "status": "paused",
+  "recordedAt": "2026-11-03T12:05:04.610Z",
+  "userInstruction": "暂停当前工作，记录任务状态。稍后我会启动",
+  "globalGoalStatus": "paused",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "checkpoint": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/checkpoints/current-candidate-task15-acceptance-20261103T091437Z",
+  "evidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z",
+  "originalPlanSha256": "2803bdf12e816cc175adef41f41030ddd963a5cb6abffcb3dcf90ef87b776b20",
+  "wholeGoalComplete": false,
+  "confirmedOriginalTasks": 12,
+  "totalOriginalTasks": 36,
+  "finalGatesRemaining": 4,
+  "completed": {
+    "nativeCommandsPassed": 8,
+    "httpCasesPassed": 11,
+    "httpRuntimeVerdict": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/runtime-gate/FINAL_RUNTIME_VERDICT.json",
+    "httpNewCases": 10,
+    "httpNewResponses": 372,
+    "uiCombinedPureChecksPassed": 90,
+    "uiSourceVerdict": "SOURCE_APPROVE / CLEAR",
+    "uiReview": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/revision-03/review/adversarial-verify.json",
+    "uiAppliedSourceReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/APPLICATION_RECEIPT.json",
+    "appliedSources": [
+      {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\three_qa.py",
+        "sha256": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+        "bytes": 77085,
+        "confirmedBy": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/APPLICATION_RECEIPT.json",
+        "confirmedAt": "2026-11-03T11:36:07.644Z"
+      },
+      {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\tools\\three_qa_native_ui.py",
+        "sha256": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+        "bytes": 47014,
+        "confirmedBy": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/APPLICATION_RECEIPT.json",
+        "confirmedAt": "2026-11-03T11:36:07.644Z"
+      },
+      {
+        "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\workbench\\tests\\native-ui-integration.browser.test.mjs",
+        "sha256": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd",
+        "bytes": 156437,
+        "confirmedBy": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/APPLICATION_RECEIPT.json",
+        "confirmedAt": "2026-11-03T11:36:07.644Z"
+      }
+    ]
+  },
+  "unfinished": {
+    "task15": "Full actual browser/native acceptance NOT_RUN; source proof is not runtime proof",
+    "task8": "CLOSED_UNMET; assembly contacts/material controls unfinished",
+    "task20": "CLOSED_UNMET; native actor/CPU/continuation gaps; Qt uncompiled",
+    "science": "unvalidated; frozen scientific gates retained"
+  },
+  "runtime": {
+    "leaseOwner": null,
+    "leaseStatusAtPause": "available",
+    "uiOwnedLiveResources": {
+      "handles": [],
+      "sessionIds": [],
+      "processIdentities": [],
+      "resources": [],
+      "lastOwnedCommandState": "All owned command calls completed; no browser/native/server/HTTP/build execution started by this lane",
+      "processInventoryProbeAtPause": false
+    },
+    "uiLaunches": {
+      "native": 0,
+      "browser": 0,
+      "server": 0,
+      "http": 0,
+      "build": 0,
+      "cfd": 0
+    },
+    "httpCleanupReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/LEASE_YIELD_READY.json",
+    "historicalCfdGuestResidual": "UNKNOWN; no WSL/target grant",
+    "sharedAliases": {
+      "R:": "D:/数字汽车/tools",
+      "V:": "D:/数字汽车"
+    },
+    "doNotRemoveBorrowedAliases": true
+  },
+  "agents": {
+    "closed": [
+      "01a1a0b3-386a-7c50-934e-0ced688e341f",
+      "01a1a0db-96b9-71a1-a555-0f096b08b8c8"
+    ],
+    "active": [],
+    "handoff": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PAUSE_HANDOFF.json",
+    "reviewerFinalNote": "Reviewer did not apply source; root-authorized owner applied exact three files as recorded in APPLICATION_RECEIPT."
+  },
+  "preparedButUnrun": {
+    "context": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/execution-context.json",
+    "packet": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/EXECUTION_PACKET.first-happy.json",
+    "packetSha256": "9dd29eb3818809384b2c31c4eeb68b0abb22f38d5c8aac072fa8fc5f70c7db53",
+    "grantProposal": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/COMPLETE_GRANT_PROPOSAL.json",
+    "leaseProposal": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/CORE_LEASE_PROPOSAL.json",
+    "executionReady": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/UI_EXECUTION_READY.json",
+    "proposalsAreNotGrants": true
+  },
+  "deadline": {
+    "original": "2026-11-03T13:14:37.158Z",
+    "automaticallyReset": false,
+    "resumePolicy": "After explicit user resume, reassess checkpoint clock and current identities; no stale grant reuse or automatic clock extension"
+  },
+  "git": {
+    "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+    "branch": "feat/three-workbench-20261030",
+    "sourceChanges": "Preserved uncommitted; no blanket staging, commit, merge or push during pause",
+    "packaging": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/git/COMMIT_BOUNDARY.json"
+  },
+  "resumeOnlyOnExplicitUserRequest": true,
+  "nextStepsAfterResume": [
+    "Remain paused until explicit user resume; do not auto-start commands or continue from the old deadline",
+    "On resume, parent confirms current lease/grant/deadline state and issues a fresh first-happy grant/core lease for the exact packet; proposals are not grants",
+    "Only after that separate authorization, execute the single happy case with16 native workers (7 application+9 admission), one service/proxy/Chromium and600s/2GiB bounds; stop on first failure and retain owned cleanup evidence",
+    "Review actual happy result/cleanup, then obtain a separate bounded failure-case grant; no automatic retry",
+    "Actual native/browser157 rows+376 obligations,611 cadence, native journals,9 downloads, genuine zoom and visual acceptance remain unrun in this lane"
+  ]
+}

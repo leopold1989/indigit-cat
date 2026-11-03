@@ -1,0 +1,37 @@
+40: def checked_cleanup(receipt: Record, artifacts: dict[str, Record], root: Path) -> Record:
+41:     """Resolve real proof references, rejecting a self-certified Boolean receipt."""
+42:     closed(receipt, 'jobId runId generation nonce nativeProofRef windowsOwnerRef processReceiptsRefs threadReceiptsRefs resourceRefs inventoryRef reason')
+43:     refs = [receipt['nativeProofRef'], receipt['windowsOwnerRef'], receipt['inventoryRef']]
+44:     for key in ('processReceiptsRefs', 'threadReceiptsRefs', 'resourceRefs'):
+45:         if not isinstance(receipt[key], list) or not receipt[key]:
+46:             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Full cleanup lacks real process/thread/resource originals')
+47:         refs += receipt[key]
+48:     documents = {}
+49:     for reference in refs:
+50:         if reference not in artifacts:
+51:             raise ContractError('IdentityMismatch', '', 'Cleanup proof reference missing')
+52:         art = artifacts[reference]
+53:         raw = read_bytes(root, art['path'])
+54:         if len(raw) != art['bytes'] or digest(raw) != art['sha256']:
+55:             raise ContractError('HashMismatch', '', 'Cleanup proof bytes changed')
+56:         documents[reference] = strict_json(raw)
+57:     native = documents[receipt['nativeProofRef']]
+58:     windows = documents[receipt['windowsOwnerRef']]
+59:     if (artifacts[receipt['windowsOwnerRef']]['role'] != 'windows_writer_proof'
+60:             or any(windows.get(k) != receipt[k] for k in ('jobId', 'runId', 'generation', 'nonce'))
+61:             or windows.get('writersStopped') is not True or windows.get('openWritableHandles') != 0
+62:             or windows.get('exclusiveWriterScope') is not True or windows.get('aliasFree') is not True
+63:             or windows.get('root') != str(root.parent)
+64:             or not all(windows.get(k) for k in ('rootFileId', 'volumeId', 'executableSha256'))
+65:             or type(windows.get('pid')) is not int or windows['pid'] <= 0
+66:             or type(windows.get('creationTime_100ns')) is not int or windows['creationTime_100ns'] <= 0
+67:             or not any(all(documents[r].get(k) == windows[k] for k in ('pid', 'creationTime_100ns'))
+68:                        for r in receipt['processReceiptsRefs'])):
+69:         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Windows cleanup lacks bound writer/root/handle and original process-exit proof')
+70:     if (native.get('controlledEmpty') is not True or native.get('originalBirthAlive') is not False
+71:             or native.get('signalsSent', 0) < 0 or not native.get('unitReadback')
+72:             or any(documents[r].get('exitConfirmed') is not True for r in receipt['processReceiptsRefs'])
+73:             or any(documents[r].get('joined') is not True for r in receipt['threadReceiptsRefs'])
+74:             or any(documents[r].get('complete') is not True for r in receipt['resourceRefs'])):
+75:         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cleanup originals do not prove stopped writers and final resource accounting')
+76:     return documents

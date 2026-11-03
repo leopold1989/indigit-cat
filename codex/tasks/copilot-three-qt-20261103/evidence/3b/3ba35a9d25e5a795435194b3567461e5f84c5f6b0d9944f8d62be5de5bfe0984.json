@@ -1,0 +1,89 @@
+{
+  "status": "ONE_AUTHORIZED_HARNESS_REPAIR_PREPARED",
+  "history": "PREPARATION_STOP.json and *-v1 files retained; known RTK Windows quoting failure is preparation-only, not product/runtime failure",
+  "basis": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z",
+  "scope": "Only assigned evidence directory",
+  "wrappers": [
+    {
+      "file": "scope_preflight.py",
+      "before": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/scope_preflight.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\scope_preflight.py",
+        "bytes": 8191,
+        "sha256": "9e7c48fb315de953237f3060f3c5b2e07491ea6513e09a0d0d725a2fbfd34179"
+      },
+      "after": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/scope_preflight.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\scope_preflight.py",
+        "bytes": 9081,
+        "sha256": "8d36ae7f88a55247cba3aaccd688b818a3cc2ee7fd19f8977dffbe6ba19347c0"
+      }
+    },
+    {
+      "file": "run_selected.py",
+      "before": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/run_selected.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\run_selected.py",
+        "bytes": 6512,
+        "sha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49"
+      },
+      "after": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/run_selected.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\run_selected.py",
+        "bytes": 5293,
+        "sha256": "4ea76397d778755a45d9b2be83e160b0c5c321416e058308fedc677103d472fa"
+      }
+    },
+    {
+      "file": "execute_http_packet.py",
+      "before": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/execute_http_packet.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\execute_http_packet.py",
+        "bytes": 7630,
+        "sha256": "db65839cf013ee0e062c34e5822a7d42ffa7e77e91527cb531a0f2bfaec5baa9"
+      },
+      "after": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/execute_http_packet.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\execute_http_packet.py",
+        "bytes": 7735,
+        "sha256": "f49a04c1e7a0960147558c794ae6dbf526724399ad5ad8b185d98c4d7ddea758"
+      }
+    },
+    {
+      "file": "validate_proposals.py",
+      "before": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-http-harness-repair-20261103T083408Z/validate_proposals.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-http-harness-repair-20261103T083408Z\\validate_proposals.py",
+        "bytes": 7986,
+        "sha256": "94fe39fac7a3de64a9b6e3b466c4ad422efc0573b0c3427ae6ef50eb4ca0665e"
+      },
+      "after": {
+        "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/validate_proposals.py",
+        "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\http\\validate_proposals.py",
+        "bytes": 9848,
+        "sha256": "30022f0cddb0165f105813495e32f6dc896b46194ca36ce2067c1259e6daab54"
+      }
+    }
+  ],
+  "changes": [
+    "Existing guard: exactly ten remaining cases; fixed counts/argv hashes, new label/checkpoint/output/deadline; original qualification gate retained.",
+    "Selected wrapper: same one-method loader and observation-only DLL capture; replace legacy_flat-only signed-zero supplement with exact existing launch receipt counts for selected case. Historical signed-zero proof is retained, not rerun.",
+    "Executor: unchanged OwnedJob suspended/attach/resume/2GiB/cleanup path; new deadline and batch1800 ceiling.",
+    "Existing prospective validator: complete top-level dictionary schema retained; 33 real pure guard rejection cases.",
+    "Single pure preparation script: frozen-file and receipt checks plus static case count data, no runtime imports."
+  ],
+  "pureLOC": {
+    "scope": 95,
+    "selected": 84,
+    "executor": 116,
+    "proposalValidator": 142,
+    "packetPreflight": 119
+  },
+  "selfReview": {
+    "responsibilities": "scope boundary; selected unchanged test; owned serial batch; proposal validation; source metadata/count proof",
+    "boundary": "Existing JSON guard conventions preserved; no new product boundary/schema or dependencies",
+    "newNetworkCode": false,
+    "newGenericFramework": false,
+    "tests": "Existing pure guard executed on concrete positive proposals and 33 mutated negatives; product test unchanged"
+  }
+}

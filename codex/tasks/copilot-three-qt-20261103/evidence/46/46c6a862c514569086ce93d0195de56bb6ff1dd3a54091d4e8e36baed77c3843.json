@@ -1,0 +1,130 @@
+{
+  "schema": "native-signed-zero-http-harness-repair-review-1",
+  "status": "SOURCE_APPROVE",
+  "codeQualityStatus": "CLEAR",
+  "recommendation": "APPROVE",
+  "reviewedAtUtc": "2026-11-03T08:43:16Z",
+  "publicTurnContext": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "privateAnalysisUsed": false
+  },
+  "scope": {
+    "reviewType": "ONE_METADATA_CONSTANT_DELTA_RECHECK",
+    "newCheckpoint": "native-signed-zero-http-harness-repair-20261103T083408Z",
+    "newLabel": "15-native-signed-zero-http-repair-001",
+    "productSourceChanged": false,
+    "nativeRebuildPerformed": false,
+    "broaderSourceAuditPerformed": false
+  },
+  "packet": {
+    "sha256": "7018815f25e3c5fd53be872190c4e3992766d1abb6148d2f2fbc1635395a9ab4",
+    "matchesHARNESS_REPAIR_READY": true,
+    "case": "legacy_flat",
+    "commands": 1,
+    "nativeWorkers": 1,
+    "services": 1,
+    "configurationAdmissions": 0,
+    "cliSolvers": 0,
+    "jobMemoryBytes": 2147483648,
+    "solverWallS": 30,
+    "validationWallS": 10,
+    "outerWallS": 120,
+    "cleanupReserveS": 30,
+    "serial": true,
+    "automaticRetry": false,
+    "deadlineUtc": "2026-11-03T09:04:08.463Z"
+  },
+  "wrapperDelta": {
+    "status": "PASS_ALLOWED_LITERALS_ONLY",
+    "run_selected.py": {
+      "beforeSha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49",
+      "afterSha256": "0116ff43efff2ea266e8c72e746180a28520003b3db3240d81b8d306eadecf49",
+      "byteIdentical": true
+    },
+    "execute_http_packet.py": {
+      "beforeSha256": "895fcd080c970a01cdd5acfc15c42345af3bee24d5d4bfd6cfdca81078392ec1",
+      "afterSha256": "db65839cf013ee0e062c34e5822a7d42ffa7e77e91527cb531a0f2bfaec5baa9",
+      "changed": "DEADLINE only, to 2026-11-03T09:04:08.463+00:00"
+    },
+    "scope_preflight.py": {
+      "beforeSha256": "30763629171a4436df989063edb0017f821f66249d65c637820dfd860e96a36b",
+      "afterSha256": "9e7c48fb315de953237f3060f3c5b2e07491ea6513e09a0d0d725a2fbfd34179",
+      "changed": [
+        "LABEL",
+        "CHECKPOINT",
+        "OUTPUT",
+        "DEADLINE"
+      ]
+    },
+    "packetDelta": [
+      "checkpoint",
+      "expectedGrantLabel",
+      "expectedGrantPath",
+      "RECORDING_EVIDENCE_DIR",
+      "proposedOutputRoot",
+      "checkpointDeadlineUtc",
+      "grantNotBeforeUtc",
+      "run_selected.py path",
+      "three wrapper binding paths/hashes",
+      "executorSha256"
+    ],
+    "validationOrLifecycleLogicChanged": false
+  },
+  "grantProposal": {
+    "status": "PASS",
+    "sha256": "31aaf2bc0abd4c07070d8adeaf8e49929c771d430ce856579b077be197b93fcf",
+    "label": "15-native-signed-zero-http-repair-001",
+    "leaseId": "15-native-signed-zero-http-repair-001",
+    "status": "granted",
+    "consumed": false,
+    "checkpoint": "native-signed-zero-http-harness-repair-20261103T083408Z",
+    "scope": "native signed-zero legacy_flat HTTP one-case",
+    "packetSha256Matches": true,
+    "requiredTopLevelFieldsPresent": 16,
+    "missingRequiredFields": [],
+    "requestTemplateContainerPresent": false,
+    "placeholderFieldsPresent": false,
+    "issedAtMustBeMaterializedFromProposal": "Parent must use actual issuance time; proposal timestamp is not new authority.",
+    "deadlineMatchesPacketAndGuard": true
+  },
+  "coreLeaseProposal": {
+    "status": "PASS",
+    "sha256": "cbf3a6332098d0098f24f39d7a8f466ab22a9dde6831c54d05e0fa511aa971e5",
+    "owner": "15-native-signed-zero-http-repair-001",
+    "held": true,
+    "consumed": false,
+    "checkpointMatches": true,
+    "packetSha256Matches": true,
+    "requiredFieldsPresent": ["owner", "status", "consumed", "checkpoint", "packetSha256"]
+  },
+  "qualificationReuse": {
+    "status": "PASS_FROM_PRIOR_APPROVED_QUALIFICATION",
+    "workerSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+    "httpTestSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+    "workerZeroPolicyProofSha256": "0f25203013588088a224d18cb0110dc1b66f60c2f1ee172cd5b82c9ee44eab60",
+    "sourceIndependentReviewSha256": "2999b0daa347cf749ce839b5fdd64bfda0781d3fa02a2daaea81760bddb3c81b",
+    "nativeAll8ProofsReused": true,
+    "qualificationBindingsIdentical": true
+  },
+  "pureValidation": {
+    "status": "PASS",
+    "proposalProofSha256": "7680a8c8f5b5a7210b7772053010c119a3cb8a6416e4b0021949e832fb88bc92",
+    "negativeCases": 11,
+    "positiveCases": 1,
+    "guardWeakening": false
+  },
+  "authorityState": {
+    "actualGrantAbsent": true,
+    "coreLeaseAvailable": true,
+    "runtimeExecuted": false,
+    "secondFollowupAllowed": false
+  },
+  "findingsBySeverity": {
+    "CRITICAL": [],
+    "HIGH": [],
+    "MEDIUM": [],
+    "LOW": []
+  },
+  "blockers": []
+}

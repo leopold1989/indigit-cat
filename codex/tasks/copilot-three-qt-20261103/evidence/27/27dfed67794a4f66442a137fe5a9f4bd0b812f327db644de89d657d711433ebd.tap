@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: domain inventory rejects a substituted domain despite the same 533 count
+ok 1 - domain inventory rejects a substituted domain despite the same 533 count
+  ---
+  duration_ms: 7.2119
+  type: 'test'
+  ...
+# Subtest: domain inventory rejects duplicate/missing slots despite the same count
+ok 2 - domain inventory rejects duplicate/missing slots despite the same count
+  ---
+  duration_ms: 1.7516
+  type: 'test'
+  ...
+# Subtest: domain cannot borrow another row passing assertion
+ok 3 - domain cannot borrow another row passing assertion
+  ---
+  duration_ms: 4.9288
+  type: 'test'
+  ...
+# Subtest: domain evidence with an empty artifact is rejected
+ok 4 - domain evidence with an empty artifact is rejected
+  ---
+  duration_ms: 3.3573
+  type: 'test'
+  ...
+# Subtest: domain evidence with an actual failed assertion is rejected
+ok 5 - domain evidence with an actual failed assertion is rejected
+  ---
+  duration_ms: 1.8361
+  type: 'test'
+  ...
+# Subtest: full original domain inventory is accepted by the pure ledger validator
+ok 6 - full original domain inventory is accepted by the pure ledger validator
+  ---
+  duration_ms: 3.9998
+  type: 'test'
+  ...
+# Subtest: original response rejects a raw preview even when parsed JSON matches
+ok 7 - original response rejects a raw preview even when parsed JSON matches
+  ---
+  duration_ms: 0.4504
+  type: 'test'
+  ...
+# Subtest: original response rejects a response without matching original
+ok 8 - original response rejects a response without matching original
+  ---
+  duration_ms: 0.1676
+  type: 'test'
+  ...
+# Subtest: original response rejects tampered original bytes or zero-sign projection
+ok 9 - original response rejects tampered original bytes or zero-sign projection
+  ---
+  duration_ms: 0.3656
+  type: 'test'
+  ...
+# Subtest: original response rejects declared hash/length drift
+ok 10 - original response rejects declared hash/length drift
+  ---
+  duration_ms: 0.2541
+  type: 'test'
+  ...
+# Subtest: original response rejects a request identity substitution
+ok 11 - original response rejects a request identity substitution
+  ---
+  duration_ms: 0.2527
+  type: 'test'
+  ...
+# Subtest: original response accepts exact complete bytes metadata and parsed content
+ok 12 - original response accepts exact complete bytes metadata and parsed content
+  ---
+  duration_ms: 0.1061
+  type: 'test'
+  ...
+# Subtest: undeclared negative delivery cannot pass as original data
+ok 13 - undeclared negative delivery cannot pass as original data
+  ---
+  duration_ms: 0.2133
+  type: 'test'
+  ...
+# Subtest: DPR-only emulation is rejected as genuine zoom
+ok 14 - DPR-only emulation is rejected as genuine zoom
+  ---
+  duration_ms: 0.174
+  type: 'test'
+  ...
+# Subtest: pinch scaling is rejected as genuine zoom
+ok 15 - pinch scaling is rejected as genuine zoom
+  ---
+  duration_ms: 0.1192
+  type: 'test'
+  ...
+# Subtest: height-changing viewport substitution is rejected
+ok 16 - height-changing viewport substitution is rejected
+  ---
+  duration_ms: 0.1386
+  type: 'test'
+  ...
+# Subtest: physical-preserving genuine zoom metrics are accepted
+ok 17 - physical-preserving genuine zoom metrics are accepted
+  ---
+  duration_ms: 0.1247
+  type: 'test'
+  ...
+# Subtest: history retains only 120/600 actual observations within the exact scope
+ok 18 - history retains only 120/600 actual observations within the exact scope
+  ---
+  duration_ms: 1.8686
+  type: 'test'
+  ...
+# Subtest: Card accepts same-time speed change while SpeedPlot retains its previous timestamp
+ok 19 - Card accepts same-time speed change while SpeedPlot retains its previous timestamp
+  ---
+  duration_ms: 0.1592
+  type: 'test'
+  ...
+# Subtest: history rewind discards the old window without inventing journal samples
+ok 20 - history rewind discards the old window without inventing journal samples
+  ---
+  duration_ms: 1.0906
+  type: 'test'
+  ...
+# Subtest: selection rejects an expired clock even with current source approval
+ok 21 - selection rejects an expired clock even with current source approval
+  ---
+  duration_ms: 0.3626
+  type: 'test'
+  ...
+# Subtest: selection rejects an old worker even with a new phase
+ok 22 - selection rejects an old worker even with a new phase
+  ---
+  duration_ms: 0.1986
+  type: 'test'
+  ...
+# Subtest: selection rejects expanded queue/memory resources
+ok 23 - selection rejects expanded queue/memory resources
+  ---
+  duration_ms: 0.4227
+  type: 'test'
+  ...
+# Subtest: selection rejects a different registered worker path
+ok 24 - selection rejects a different registered worker path
+  ---
+  duration_ms: 0.3144
+  type: 'test'
+  ...
+# Subtest: registered source-only fixture selection is accepted without launching anything
+ok 25 - registered source-only fixture selection is accepted without launching anything
+  ---
+  duration_ms: 0.1232
+  type: 'test'
+  ...
+# Subtest: proxy instrumentation refuses an unknown response boundary
+ok 26 - proxy instrumentation refuses an unknown response boundary
+  ---
+  duration_ms: 0.4908
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.1543

@@ -1,0 +1,220 @@
+{
+  "historicalInputs": 2829,
+  "uniqueEvidenceFiles": 1895,
+  "totalBytes": 35783811,
+  "redactedFiles": 19,
+  "httpRawManifestItems": 427,
+  "httpRawManifestMismatches": [],
+  "scope": "Portable historical evidence; not a current-machine execution receipt",
+  "exclusions": [
+    "SDKs, binaries, build caches, node_modules, venvs, runtime databases/tokens",
+    "Task20 repeated large resource stress payloads; summaries, designs, source readiness and failures retained",
+    "Full unrelated old .omo history"
+  ],
+  "redactions": [
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-001.request.json",
+      "originalSha256": "4cab216201ca4c862f25707f89582f7d1077463bb1fa6cc57b989db84267371f",
+      "copySha256": "66aec8b062cc2dbd3a4daa8c0eb663860e2d868b5c299031255c1a79486fd899",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/66/66aec8b062cc2dbd3a4daa8c0eb663860e2d868b5c299031255c1a79486fd899.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-002.request.json",
+      "originalSha256": "3e582ae73bccc1e94dfef1bd073a5566e1e55876301fca195b2ff83ff9af7504",
+      "copySha256": "3825fa5a7bb6e1986e0164b0dc92672f17f983d70a9df22f3c0f7b1deda82aa4",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/38/3825fa5a7bb6e1986e0164b0dc92672f17f983d70a9df22f3c0f7b1deda82aa4.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-003.request.json",
+      "originalSha256": "9987e8b59b90c5fe03ed93ffc37c58803ff81fafe253c4e08ef5ecae03eb3eca",
+      "copySha256": "24607222b1de523072663c6adfee9dd95650a70a08ae7cc9fde8f1cf7ad0283b",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/24/24607222b1de523072663c6adfee9dd95650a70a08ae7cc9fde8f1cf7ad0283b.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-004.request.json",
+      "originalSha256": "4b7f35b3b17670b2fb0ad5e637ba0c7f9207626d4c5615e534071200ada07483",
+      "copySha256": "f219a7ba05fce42cf76c7f0fb662ef738d973ba31d875b424195898eb0b3c292",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/f2/f219a7ba05fce42cf76c7f0fb662ef738d973ba31d875b424195898eb0b3c292.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-005.request.json",
+      "originalSha256": "baf7f099922295589cf2d9482c2cd2eb18fe8c662e1eff325e97836da2223b76",
+      "copySha256": "5c5b81ee252c9250df30f70fde5c9bc5ce6cbc1ae3c47f7eb78f4fe2c2fc4c51",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/5c/5c5b81ee252c9250df30f70fde5c9bc5ce6cbc1ae3c47f7eb78f4fe2c2fc4c51.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-006.request.json",
+      "originalSha256": "455045f8a638f6607a99b3fa01e6977071c2c0b4d38780c12bc7ec9ea472a451",
+      "copySha256": "caf78feb16bf823e5711c5528aa9035c3340cb3cb678819ad0138eb1a998f712",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/ca/caf78feb16bf823e5711c5528aa9035c3340cb3cb678819ad0138eb1a998f712.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-007.request.json",
+      "originalSha256": "96681ad33822142ba2e57d703b3268cefb2bb613963e103b7718b2d5572d4b00",
+      "copySha256": "bc306e6632f15162cbdf44c7882eca01e2f73b571357519d08dbbb95461a5df0",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/bc/bc306e6632f15162cbdf44c7882eca01e2f73b571357519d08dbbb95461a5df0.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-008.request.json",
+      "originalSha256": "19efae9c1df175065549bce30ea7a4f254d4f0fa8857503ed8166924fbafef6f",
+      "copySha256": "5e5a3b56a2373e543eb295cabba6c455319629961ef466de0cc4d51da32bf0c5",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/5e/5e5a3b56a2373e543eb295cabba6c455319629961ef466de0cc4d51da32bf0c5.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-009.request.json",
+      "originalSha256": "6927d530eabd179ea1c7176c70bfdad0f09c0754def9f330f75c8317ead92bdf",
+      "copySha256": "47e9a45e6c5fc989ef64b1d45ce65263ed56590f087663791cc518a9af140eb8",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/47/47e9a45e6c5fc989ef64b1d45ce65263ed56590f087663791cc518a9af140eb8.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-010.request.json",
+      "originalSha256": "5fda70e0e0b5af550f151dc26574acd23b76ea0420d70043f6e866fab7918fa5",
+      "copySha256": "182de2c65a686b86b1ad59929f554f4913c90b8bba00106cc3f4b7baac84aee8",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/18/182de2c65a686b86b1ad59929f554f4913c90b8bba00106cc3f4b7baac84aee8.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-011.request.json",
+      "originalSha256": "031232af291f7b52d0c49e799e07d154acb0e98094c69511e06294b141961e9e",
+      "copySha256": "83e7038d5474a13dd85df3667237281c7b1558d2fa2be7583515057f61d91c7b",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/83/83e7038d5474a13dd85df3667237281c7b1558d2fa2be7583515057f61d91c7b.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-012.request.json",
+      "originalSha256": "3db61995a5203e710b87abdc98902ee45c8333056e33219fa327da4e9ba66a93",
+      "copySha256": "ff1e83d212acfbfaa979554eee104eac72f4fb0ab9aa124c4c2d27d6409f5c08",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/ff/ff1e83d212acfbfaa979554eee104eac72f4fb0ab9aa124c4c2d27d6409f5c08.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-013.request.json",
+      "originalSha256": "b845558e4d3a6c1eefe691b105649b8408c2dc2610abd46ea4ae31eb9cc1891f",
+      "copySha256": "fe9907896055e63ef91d2f7abb58f88cd9553d95868b2ebcdb157e6c64709933",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/fe/fe9907896055e63ef91d2f7abb58f88cd9553d95868b2ebcdb157e6c64709933.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-014.request.json",
+      "originalSha256": "74a01c0f625da6caf2a2e4e6acf5fe0621b3987a4453938909a4817722bf4b9a",
+      "copySha256": "436842bb42d96414d143bbf5b754d859ac8e1cbe2477a1bcd73d271f07e9f716",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/43/436842bb42d96414d143bbf5b754d859ac8e1cbe2477a1bcd73d271f07e9f716.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-015.request.json",
+      "originalSha256": "e17495d2a8dabb7581ad360b732dbf77d9ba1e6668be6649dde3cd2e58e5bd1b",
+      "copySha256": "0f3017539971757bc49311e2b8a2d2026affe59bfa821759648eeba3d54c80e4",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/0f/0f3017539971757bc49311e2b8a2d2026affe59bfa821759648eeba3d54c80e4.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-016.request.json",
+      "originalSha256": "1a906c1b56f175ae264647911fe2c2310e34998f6917625b8b1ba27c3884d746",
+      "copySha256": "4f9df6aacee4461571e094c865ce7a9dba7d822c73bb79f327b58f9dc5a0c44d",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/4f/4f9df6aacee4461571e094c865ce7a9dba7d822c73bb79f327b58f9dc5a0c44d.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-017.request.json",
+      "originalSha256": "d1ee85fb6d2a398582a2f36623de5367ee06c7c3d2e552d8d98503a5036b695a",
+      "copySha256": "0c9cd69fb4585aa1a1ac93117542e7f4c3cd96294a4c093e4cd464306bacb90e",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/0c/0c9cd69fb4585aa1a1ac93117542e7f4c3cd96294a4c093e4cd464306bacb90e.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-018.request.json",
+      "originalSha256": "955c3ee2fe19dcd31bb44aa495c575017dc2bac652efd42733a1d1ef9acc2a23",
+      "copySha256": "4ef1ddf0a121d584891a96a6698f9d7e6dbcd47a7a3bb4ba85f8d1310c387a4c",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/4e/4ef1ddf0a121d584891a96a6698f9d7e6dbcd47a7a3bb4ba85f8d1310c387a4c.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    },
+    {
+      "sourceLocator": ".omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/http-019.request.json",
+      "originalSha256": "8776bd955322f849f550aab82bdb07ddc5753f8d3f4e5bdefc7e784a2f309734",
+      "copySha256": "22687cb6c1461487457fe26162616efe5f9ce9171bd7b570f2d69ad575d906df",
+      "copyPath": "codex/tasks/copilot-three-qt-20261103/evidence/22/22687cb6c1461487457fe26162616efe5f9ce9171bd7b570f2d69ad575d906df.json",
+      "fields": [
+        "bearer"
+      ],
+      "note": "Only credential bytes replaced; original retained locally. Sanitized copy is not byte-identical to historical request."
+    }
+  ],
+  "databaseExclusions": [
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/fb/fbe425e5faf0e36571d4c5e99c667efd308ecf24502ae290b900707dc12c0d89.sqlite3",
+      "sourceLocator": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/run_ee3a6d376adf4601b979f7c6fa9befed/recording-v2/recording-v2.sqlite3",
+      "bytes": 765952,
+      "reason": "Runtime database excluded; original remains local"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/evidence/08/08643503815d1dbd3a93b1613720fa750143d3dc0ed4aab6d2cb517c8a7bf247.sqlite3",
+      "sourceLocator": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-repair-one/01/5a1ef9ad/store/workbench-records-v1.sqlite3",
+      "bytes": 360448,
+      "reason": "Runtime database excluded; original remains local"
+    }
+  ]
+}

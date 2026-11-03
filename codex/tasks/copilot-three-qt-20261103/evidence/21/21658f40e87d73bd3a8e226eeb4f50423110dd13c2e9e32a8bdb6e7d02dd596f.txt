@@ -1,0 +1,20 @@
+116: def read_runtime_policy(value: Record, binding: Record, package_root: Path) -> ReaderAuthority:
+117:     """The public native boundary has no caller-selectable registry path."""
+118:     bindings = [a for a in value['inputArtifacts'] if a['role'] == 'service_runtime_binding']
+119:     approvals = [a for a in value['inputArtifacts'] if a['id'] == binding['approvalRef'] and a['role'] == 'environment_authorization']
+120:     if len(bindings) != 1 or len(approvals) != 1:
+121:         raise ContractError('RuntimeBlocked', '/runtime/authority', 'One binding and its exact authorization artifact required')
+122:     for art in value['inputArtifacts'] + value['outputArtifacts']:
+123:         actual = read_artifact(package_root, art['path'])
+124:         if actual.bytes != art['bytes'] or actual.sha256 != art['sha256']:
+125:             raise ContractError('HashMismatch', '/runtime/authority', 'Authority input changed')
+126:     try:
+127:         proof=match_entry(protected_bytes(REGISTRY), value, (bindings[0], approvals[0]))
+128:         from tools.cfd.task20_configuration import load_configuration
+129:         config=load_configuration(value,package_root)
+130:         if binding['storage']['root']!=config.parent+'/payload.fs' or binding['storage']['backingFile']!=config.parent+'/payload.img':
+131:             raise ContractError('RuntimeBlocked','/runtime/storage','Only the registered root-private nested persistent image mapping is current')
+132:         from tools.cfd.contracts import encoded
+133:         return ReaderAuthority(encoded(proof), _READER_ORIGIN)
+134:     except OSError as exc:
+135:         raise ContractError('RuntimeBlocked', '/runtime/authority', 'Protected maintainer registry unavailable: ' + str(exc)) from exc

@@ -1,0 +1,25 @@
+{
+  "status": "EXACT_PATH_REQUEST_FOR_PARENT_DISPOSITION_AFTER_A_CLEANUP",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "currentWriterReleaseObserved": false,
+  "additionalOwnershipGranted": false,
+  "requiredAdditionalQtPaths": [
+    {"path": "src/cfd_job_client.cpp", "purpose": "Existing Operation: original caller/handle bind, readonly final closure and bounded original deadline"},
+    {"path": "src/cfd_job_client.hpp", "purpose": "Private live observer/session and parent closure retained across requests for explicit continue"},
+    {"path": "tests/cfd_job_client_tests.cpp", "purpose": "Existing local process/QtCore test target: actual original-handle and observer protocol/lifetime regressions"}
+  ],
+  "buildRegistrationChangeNeededInitially": false,
+  "existingTarget": "vehicle_cfd_job_client_tests",
+  "existingCTest": "cfd.qt_client",
+  "qtBuildOrRunPermissionAssumed": false,
+  "currentExcludedPaths": ["CMakeLists.txt", "src/desktop.cpp", "tests/cfd_qt_job_test.cmake", "tools/three_qa.py", "tests/test_three_qa.py", "tools/workbench_service/records.py", "workbench/src/main.ts"],
+  "serviceOwnershipRequestedNow": false,
+  "laterHttpMcpCallerIntegrationGap": {
+    "preExistingOwner": "tools/workbench_service/application.py Application actor",
+    "reuseBoundary": "Live readonly ObserverContext/ClosureObservation and checked_final_closure; same configured runtime/continue transaction",
+    "conditionalFuturePaths": ["tools/workbench_service/application.py", "tools/workbench_service/http_api.py", "tools/workbench_service/contracts.py", "tests/workbench_service/test_http_api.py", "tests/workbench_service/test_contracts.py", "tests/workbench_service/test_runtime_controls.py"],
+    "publicSchemaConditionalOnly": "workbench/contracts/workbench-api-v1.schema.json, only after an exact incompatible pointer is demonstrated",
+    "fullPlatformComplete": false
+  },
+  "preconditions": ["Explicit parent ROOT writer release after actual Task15 A cleanup", "Explicit three-path Qt ownership assignment", "Fresh current route and source/dirty-owner readback", "Original 2026-11-03T02:39:31.191Z deadline", "No actual WSL/environment/solver/admin/old-grant replay"]
+}

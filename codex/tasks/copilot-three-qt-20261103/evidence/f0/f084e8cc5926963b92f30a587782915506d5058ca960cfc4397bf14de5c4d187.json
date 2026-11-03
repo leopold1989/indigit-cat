@@ -1,0 +1,293 @@
+{
+  "schema": "task15-http-runtime-gate-verdict-1",
+  "recommendation": "CONFIRMED",
+  "scope": "Exactly the ten completed real HTTP cases for packet 15-http-remaining-001",
+  "originalIntent": "Confirm or reject only the ten completed real HTTP case evidence and their cleanup; do not approve the broader Task 15, UI, science, or project goal.",
+  "desiredOutcome": "A single runtime verdict backed by the actual HTTP, native, service, database, recovery, and cleanup artifacts.",
+  "userOutcomeReview": "CONFIRMED. All ten actual case results and the required cleanup conditions are present in the raw artifacts and reconcile with the indexed handoff. This verdict is limited to this HTTP batch and does not promote scientific validity.",
+  "reviewedAtUtc": "2026-11-03T10:41:27Z",
+  "reviewMode": "Read-only evidence audit; no runtime, tests, native processes, HTTP server, browser, build, WSL, admin, install, Git mutation, or agents were started.",
+  "reviewerContext": {
+    "model": "deepseek/deepseek-v4-flash",
+    "effort": "high",
+    "context": "fresh final-gate context",
+    "privateAnalysisUsed": false,
+    "fallbackUsed": false
+  },
+  "packet": {
+    "label": "15-http-remaining-001",
+    "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+    "packetSha256": "e04d37fbcb563cb8328ccb4a7a738e5de7459a1e4c36beb68e2759ad76162bcf",
+    "runtimeOutputRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001"
+  },
+  "caseResults": [
+    {
+      "scenario": "legacy_grade",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 1,
+      "exitCode": 0,
+      "jobState": "completed",
+      "outcome": "Complete legacy-grade export; native P/NB/S/ACK chain, CSV, manifest, and paged downloads verify; stale generation and idempotency conflicts are typed.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/01/d26827d8"
+    },
+    {
+      "scenario": "extended_flat",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 1,
+      "exitCode": 0,
+      "jobState": "completed",
+      "outcome": "Complete extended-flat export; native P/NB/S/ACK chain, CSV, manifest, and paged downloads verify; stale generation and idempotency conflicts are typed.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/02/41fbe75f"
+    },
+    {
+      "scenario": "extended_grade",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 1,
+      "exitCode": 0,
+      "jobState": "completed",
+      "outcome": "Complete extended-grade export; native P/NB/S/ACK chain, CSV, manifest, and paged downloads verify; stale generation and idempotency conflicts are typed.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/03/7a00fbb1"
+    },
+    {
+      "scenario": "dynamic_bsfc",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 2,
+      "admissionNative": 1,
+      "simulationNative": 1,
+      "services": 1,
+      "exitCode": 0,
+      "jobState": "completed",
+      "outcome": "BSFC job and export are Completed (150 committed/confirmed steps); paused-prefix, stale generation, and idempotency refusals are typed; native and download hashes bind.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/04/8f632d9d"
+    },
+    {
+      "scenario": "dynamic_rate",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 2,
+      "admissionNative": 1,
+      "simulationNative": 1,
+      "services": 1,
+      "exitCode": 0,
+      "jobState": "completed",
+      "outcome": "Direct-rate job and export are Completed (150 committed/confirmed steps); paused-prefix, stale generation, and idempotency refusals are typed; native and download hashes bind.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/05/43c117b4"
+    },
+    {
+      "scenario": "mapped_history",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 0,
+      "services": 2,
+      "exitCode": 0,
+      "jobState": "seeded-historical",
+      "outcome": "Negative-only historical mapped case: cached export retrieval is followed by three 422 UnsupportedCombination refusals at /domain/mappedAero with zero native launches and no positive mapped claim.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/06/c76adede"
+    },
+    {
+      "scenario": "files_recovery",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 2,
+      "exitCode": 0,
+      "jobState": "unknown",
+      "outcome": "Injected after-files failure returns 503; restart reconcile reports one conclusive partial export with nativeLaunched=false; stored and downloaded artifacts bind; no retry or state promotion.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/07/33e228dd"
+    },
+    {
+      "scenario": "lost_ack",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 2,
+      "exitCode": 0,
+      "jobState": "unknown",
+      "outcome": "Injected ACK loss leaves committed=0, confirmed=null, pending bytes retained, no NACK, no export, and zero native relaunch; reconcile stays unresolved and export returns typed 507 RecordingFailed.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/08/25d42a20"
+    },
+    {
+      "scenario": "corrupt_recovery",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 2,
+      "exitCode": 0,
+      "jobState": "unknown",
+      "outcome": "Injected after-files failure plus explicit tamper remains unknown; restart reconcile does not publish an export, retry returns typed 409 InvalidTransition, and no state or receipt is promoted.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/09/238825d5"
+    },
+    {
+      "scenario": "reset_cache",
+      "passed": true,
+      "testsRun": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "native": 1,
+      "services": 2,
+      "exitCode": 0,
+      "jobState": "unknown",
+      "outcome": "Generation 2 reset is ready; the generation 1 partial export receipt remains byte-identical across three responses and service restart; an old-generation request is refused 409 without relaunch.",
+      "evidenceDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/10/e7390dd3"
+    }
+  ],
+  "aggregate": {
+    "completedCases": 10,
+    "testsRun": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "httpResponses": 372,
+    "nativeOsRootIdentities": 11,
+    "simulationNative": 9,
+    "admissionNative": 2,
+    "services": 15,
+    "cliSolvers": 0,
+    "outerJobs": 10,
+    "extraRunsOrRetries": 0
+  },
+  "sourceBindings": {
+    "worker": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+      "bytes": 19988913,
+      "expectedSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+      "actualSha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    "httpTest": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tests/workbench_service/test_native_export_http.py",
+      "bytes": 28437,
+      "expectedSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0",
+      "actualSha256": "8da9fa6a5826fd376177a90c96b1f8f6c70ed0bd3f61110ca4ce05d9f39e31e0"
+    }
+  },
+  "artifactIntegrity": {
+    "rawArtifacts": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/RAW_ARTIFACTS_SHA256.json",
+      "count": 427,
+      "hashAndSizeMismatches": 0
+    },
+    "sourceAndInputPins": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/FINAL_SOURCE_PINS_UNCHANGED.json",
+      "count": 211,
+      "hashMismatches": 0
+    },
+    "independentAudit": {
+      "helper": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/runtime-gate/audit.js",
+      "checks": 1658,
+      "passed": 1658,
+      "failed": 0
+    }
+  },
+  "caseProof": {
+    "exportHashes": "CSV, manifest, receipt, and every paged download match the API receipt for legacy_grade, extended_flat, extended_grade, dynamic_bsfc, dynamic_rate, and files_recovery; reset_cache retains the same verified generation-1 store receipt without a download request.",
+    "nativeOriginals": "Public and private batch rows agree on B/P/ACK/confirmed; P equals NB.samplesJson; NB and supplement payload hashes equal sha256(P); supplement bytes equal the recording pages; NACK.recordingSha256 equals sha256(S); public ACKs form the stored journal chain and match the native store ACK ledger.",
+    "dynamicFuels": "dynamic_bsfc and dynamic_rate both have job state completed, committed=confirmed=150, complete exports, and completed manifests.",
+    "mappedHistory": "mapped_history is negative-only: zero native roots and three typed 422 UnsupportedCombination responses at /domain/mappedAero.",
+    "recovery": "files_recovery remains job=unknown with a partial ready receipt and no relaunch; lost_ack remains committed=0/confirmed=null with pending bytes, no NACK, no export, and typed 507; corrupt_recovery leaves the export intent unknown with no export and typed 409; reset_cache keeps generation 1 unknown/historical and creates generation 2 ready, with the old-generation request refused 409."
+  },
+  "cleanup": {
+    "outerJobs": {
+      "count": 10,
+      "allAssignedBeforeResume": true,
+      "allExitCodeZero": true,
+      "allUnexpectedDescendantsZero": true,
+      "allActiveAfterCleanupZero": true,
+      "serial": true,
+      "automaticRetry": false
+    },
+    "native": {
+      "count": 11,
+      "allJobRootsRegistered": true,
+      "allRootExitsConfirmed": true,
+      "allHandlesClosed": 8,
+      "allActiveAfterCleanupZero": true,
+      "allConhostIdentitiesExited": true,
+      "workerHashBoundToEveryRoot": true
+    },
+    "services": {
+      "count": 15,
+      "allExitCodeZero": true,
+      "allPortsClosed": true,
+      "allTokensRemoved": true,
+      "allDatabasesRenamedAfterExit": true,
+      "allStoreOwnersJoinedWithNoActiveRun": true,
+      "allDatabaseIntegrityChecksPassed": true,
+      "allDatabaseWALSizesZero": true
+    },
+    "closureIndex": "FINAL_CLOSURE_INDEX.json agrees with the direct raw scan: 11 native roots and 15 services, with all closure flags true."
+  },
+  "authority": {
+    "grantConsumed": true,
+    "grantOutcome": "consumed",
+    "coreLeaseStatus": "available",
+    "coreOwner": null,
+    "rootAuthorityConsumedAndReleased": true
+  },
+  "reviewBasis": {
+    "sourceGate": {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/review-attempt02/adversarial-verify.json",
+      "status": "SOURCE_APPROVE",
+      "recommendation": "APPROVE",
+      "codeQualityStatus": "CLEAR",
+      "reusedWithoutProductCodeReaudit": true
+    },
+    "previousNativeQualificationReused": true,
+    "newRuntimeExecutedByThisGate": false,
+    "removeAiSlopsAndProgrammingPerspective": "The evidence bundle contains no product diff or new product tests to evaluate; no excessive, deletion-only, tautological, implementation-mirroring, or unnecessary production-extraction change was introduced by this gate. The runtime audit helper is evidence-only."
+  },
+  "blockingFindings": [],
+  "evidenceGaps": [],
+  "limitations": [
+    "This verdict covers only the ten requested HTTP cases and their cleanup.",
+    "Scientific status remains unvalidated.",
+    "The two DeepSeek gates are same-family and are not independent cross-family gates.",
+    "mapped_history provides no positive native mapped or CFD authorization."
+  ],
+  "checkedArtifactPaths": [
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/FINAL_RUNTIME_HANDOFF.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/LEASE_YIELD_READY.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/ACTUAL_HTTP_EVIDENCE.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/ACTUAL_ADVERSARIAL_EVIDENCE.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/manualQa-runtime.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/RAW_ARTIFACTS_SHA256.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/FINAL_SOURCE_PINS_UNCHANGED.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/http/FINAL_CLOSURE_INDEX.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001/batch.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/proof/http-remaining-001"
+  ]
+}

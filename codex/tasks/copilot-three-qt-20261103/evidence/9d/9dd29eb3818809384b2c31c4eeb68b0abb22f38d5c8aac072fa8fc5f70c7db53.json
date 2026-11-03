@@ -1,0 +1,236 @@
+{
+  "schema": "task15-one-case-ui-execution-packet-1",
+  "status": "REVIEWABLE_PARENT_GRANT_REQUIRED_NOT_EXECUTED",
+  "label": "15-ui-r3-first-happy-001",
+  "leaseId": "15-ui-r3-first-happy-001",
+  "checkpoint": "current-candidate-task15-acceptance-20261103T091437Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "branch": "feat/three-workbench-20261030",
+  "case": "happy",
+  "task": 15,
+  "deadlineUtc": "2026-11-03T13:14:37.158Z",
+  "firstClock": "2026-11-03T09:14:37.158Z",
+  "context": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\execution-context.json",
+    "bytes": 225088,
+    "sha256": "662f8416dd0ab530c9d6ab6714a4c0329eb94984ea1dd1413a4a2695f622db94"
+  },
+  "applicationReceipt": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\APPLICATION_RECEIPT.json",
+    "bytes": 8319,
+    "sha256": "322bd76713620900b1fc8029f20d46437ac1d296c65202bfbab8db8d037731a4"
+  },
+  "sourceGate": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\source-gate.json",
+    "bytes": 1897,
+    "sha256": "004d9354b0d6931b606419cc73c84cb6b17c0808370f02ede9ef29786e1430f8"
+  },
+  "review": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\APPROVED_REVIEW22.snapshot.json",
+    "bytes": 8962,
+    "sha256": "a5dd7234f13d6f8abd2f2646555fe873b39113853a1e985bc79ffe6f1bb3ed0b"
+  },
+  "combinedPureProof": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\revision-03\\COMBINED_PURE_READY.json",
+    "bytes": 10029,
+    "sha256": "cebfbe55c816314c369fb8a68dfc2d1f0509fee62143b0e78a3d7a0624169381"
+  },
+  "appliedSourceHashes": {
+    "tools/three_qa.py": "6ba6bf7620a11d927d84a3f719769fc2a18a95f57940cf0e1e228f649636e831",
+    "tools/three_qa_native_ui.py": "3a9ad575ce26774e790ffcadc6952552d67adc2907cc32a69b1a18bc3742c28c",
+    "workbench/tests/native-ui-integration.browser.test.mjs": "7d00dc7a1eb270b24f2db8524adec3629841666519871fc81f6096ddd2364dbd"
+  },
+  "actualPostApplyInventory": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\current-full-source-inventory.after-apply.json",
+    "bytes": 210774,
+    "sha256": "9333a9b55f78f0d049d333fc913b67e849b9f263e6607d76371dbb41b5ece03c"
+  },
+  "scopedNativeReceipt": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\native-build-binding.scoped.proposal.json",
+    "bytes": 25112,
+    "sha256": "f8b233eb18cb32810488d7e3401cd9da0c304a51329ba67b5c372569971d4bf5"
+  },
+  "current207": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\current-native-inventory207.after-apply.json",
+    "bytes": 21458,
+    "sha256": "fb5d62fae4fe2fee1954f10fd8e6e9ad33bf0321738a25e1d5bc226ef1be83fc"
+  },
+  "qualifiedNativeReadback": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\QUALIFIED_NATIVE_BINDINGS_READBACK.json",
+    "bytes": 84510,
+    "sha256": "418707806f0ccd54e7cae68fff6a7bb19b45a55e12199483c9d7f5bd3e80de1a"
+  },
+  "qualifiedWorker": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\build\\native-signed-zero-20261103\\vehicle_workbench_worker.exe",
+    "bytes": 19988913,
+    "sha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+  },
+  "tools": {
+    "python": {
+      "path": "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "bytes": 103704,
+      "sha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae"
+    },
+    "node": {
+      "path": "C:\\Program Files\\nodejs\\node.exe",
+      "bytes": 93381448,
+      "sha256": "5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5"
+    },
+    "git": {
+      "path": "C:\\Program Files\\Git\\cmd\\git.exe",
+      "bytes": 45616,
+      "sha256": "6c4dbb77d05ca5c482ce3782255f56bb904445809f1df3b655e2505eac7fa0b2"
+    },
+    "browser": {
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "bytes": 4525720,
+      "sha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65"
+    },
+    "rtk": {
+      "path": "C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe\\rtk.exe",
+      "bytes": 17945600,
+      "sha256": "4f7ad08aa8d43ccb7d3a11106b41284fd4b0e69466ab03920ae7a3359267ed1e"
+    },
+    "powershell": {
+      "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "bytes": 495616,
+      "sha256": "60c9b29843624dd8af6b6a7b26147753be6aeef65098b9a503cc50850afe410f"
+    }
+  },
+  "profile": {
+    "id": "interactive-1",
+    "registry": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\final-execution\\cadence-registry.json",
+      "bytes": 3425,
+      "sha256": "7c46780f1a953a243cdfe25af49e3e41ae84bc4fa7fb0df85f21fa4c27a85e5d"
+    },
+    "solverWallS": 540,
+    "admissionWallS": 10,
+    "durationMaxS": 600,
+    "solverConcurrency": 1,
+    "queueLimit": 2,
+    "maxCasesPerBatch": 1,
+    "jobMemoryBytes": 2147483648,
+    "packageBytes": 2147483648,
+    "batchWallS": 1800,
+    "cancelGraceS": 5
+  },
+  "assets": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\asset-launch.json",
+    "bytes": 699,
+    "sha256": "bc37de44fc9d5995a20eb96fcd45fa445f0ffbeaaa7eccad3fa376533827fcd1"
+  },
+  "observer": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\workbench\\tests\\native-observer-capture.mjs",
+    "bytes": 17534,
+    "sha256": "95a275913d77012352d0617d9eda0869be3a0302d4c79498cdb1f3261af42801"
+  },
+  "invocation": [
+    "C:\\Users\\94720\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe\\rtk.exe",
+    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "-NoProfile",
+    "-File",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/tools/three-qa.ps1",
+    "-Task",
+    "15",
+    "-Case",
+    "happy",
+    "-Context",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/final-execution/execution-context.json"
+  ],
+  "cwd": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "counts": {
+    "case": "happy",
+    "initialLifecycleApplications": 1,
+    "corpus": [
+      "extended-ice",
+      "extended-ev",
+      "legacy-ice",
+      "legacy-ev",
+      "dynamic-bsfc",
+      "dynamic-rate"
+    ],
+    "corpusApplications": 6,
+    "applicationWorkers": 7,
+    "nativeAdmissionWorkers": {
+      "successful": 7,
+      "rejectedNativeUnits": 2,
+      "total": 9
+    },
+    "nativeWorkerTotal": 16,
+    "services": 1,
+    "proxies": 1,
+    "chromiumRoots": 1,
+    "frontendTypeScriptCompiles": 1,
+    "nodeTestRootInvocations": 1,
+    "nativeAuditCommands": 1,
+    "inventoryHelperInvocations": 11,
+    "zeroJobSqliteHelperInvocations": 1,
+    "ownedWaitAndCleanupHelperInvocations": 2,
+    "initialNativeCommandPosts": 9,
+    "corpusCommandPosts": 624,
+    "totalNativeCommandPosts": 633,
+    "exportIntents": 3,
+    "actualDownloadEventsExpected": 9,
+    "solverWallS": 540,
+    "admissionWallS": 10,
+    "outerCaseS": 600,
+    "jobMemoryBytes": 2147483648
+  },
+  "countBasis": {
+    "applications": "one initial lifecycle + six exact model/fuel specimens",
+    "admissions": "one initial + six corpus successful admissions + two native unit-rejection attempts",
+    "noNewLaunchesFromCorrections": "Changes only validate artifacts, deduplicate reads, bind clocks/source/tool identities and clarify download metrics; no additional run/admission/service/browser launch site"
+  },
+  "bounds": {
+    "outerCaseS": 600,
+    "cleanupS": 30,
+    "cancelGraceS": 5,
+    "maxJobMemoryBytes": 2147483648,
+    "solverWallS": 540,
+    "admissionWallS": 10,
+    "batchWallS": 1800,
+    "stopFirstUnexpectedFailure": true,
+    "automaticRetry": false
+  },
+  "ownership": {
+    "supervisor": "Parent must use the already proven OwnedJob/process-identity wrapper: suspend root, attach2GiB Job, then resume; never a naked unowned shell launch",
+    "evidenceRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution",
+    "uiBuildRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/current-candidate-task15-acceptance-20261103T091437Z/ui",
+    "freshPaths": "Runner creates happy/task-15-<uuid>, browser-<uuid>, b-<uuid>, service store/session tokens and owned Chromium profile; preexisting outputs are never reused",
+    "parentOwnedAliases": {
+      "R:": "\\??\\D:\\数字汽车\\tools",
+      "V:": "\\??\\D:\\数字汽车"
+    },
+    "aliasMutationAllowed": false,
+    "cleanup": "Existing service/proxy stdin shutdown; owned Chromium close + process-generation audit; profile removed only after owned exits; preserve journals/stdout/stderr/store and all failure evidence"
+  },
+  "expectedObservables": [
+    "run/pause/step/resume/reset/cancel and native P/B/ACK/S/public/private audit",
+    "all157 original rows +376 overlapping rejection obligations =533 content-bound slots",
+    ">=611 actual accepted distinct observations per side and120/600 histories",
+    "three export intents x CSV/manifest/receipt =nine actual Browser events and saved/API/native-byte equality",
+    "1366x900/1920x1080 light/dark100/200 genuine zoom, keyboard/focus/CJK/HUD/native force point/formula captures"
+  ],
+  "expectedReceipts": [
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/receipt.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/browser-<uuid>/result.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/browser-<uuid>/native.audit.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/browser-<uuid>/domain-coverage.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/browser-<uuid>/shipping-summary.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/browser-<uuid>/download-metric.json",
+    "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/execution/happy/task-15-<uuid>/browser-<uuid>/cleanup.json"
+  ],
+  "forbidden": [
+    "old A/B/H15 grant reuse",
+    "HTTP ten-case rerun",
+    "C++/Qt/VTK/CFD rebuild or runtime",
+    "WSL/admin/install/other agents",
+    "unowned process cleanup/drive rebind",
+    "push/merge"
+  ],
+  "failureCasePolicy": "NOT authorized by this packet. Prepare/issue a separate failure case grant after happy proof/cleanup outcome; all original criteria remain required.",
+  "runtimeAuthorized": false,
+  "scientificStatus": "unvalidated"
+}

@@ -1,0 +1,3195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vehicle:workbench-api-v1",
+  "title": "Workbench API v1 closed messages",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/capabilities"
+    },
+    {
+      "$ref": "#/$defs/schema"
+    },
+    {
+      "$ref": "#/$defs/run"
+    },
+    {
+      "$ref": "#/$defs/cfdRun"
+    },
+    {
+      "$ref": "#/$defs/command"
+    },
+    {
+      "$ref": "#/$defs/continue"
+    },
+    {
+      "$ref": "#/$defs/status"
+    },
+    {
+      "$ref": "#/$defs/batch"
+    },
+    {
+      "$ref": "#/$defs/ack"
+    },
+    {
+      "$ref": "#/$defs/resetAck"
+    },
+    {
+      "$ref": "#/$defs/artifact"
+    },
+    {
+      "$ref": "#/$defs/validate"
+    },
+    {
+      "$ref": "#/$defs/replay"
+    },
+    {
+      "$ref": "#/$defs/assessment"
+    },
+    {
+      "$ref": "#/$defs/legacyRecord"
+    },
+    {
+      "$ref": "#/$defs/error"
+    },
+    {
+      "$ref": "#/$defs/configuration"
+    }
+  ],
+  "$defs": {
+    "ArtifactRef": {
+      "type": "object",
+      "properties": {
+        "artifactId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "artifactId",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "enum": [
+            "legacy",
+            "extended",
+            "dynamic"
+          ]
+        },
+        "modelVersion": {
+          "enum": [
+            "assumed-1d-v0.1",
+            "assumed-1d-grade-v0.1",
+            "assumed-fixed-split-slip-thermal-v0.8",
+            "assumed-fixed-split-grade-slip-thermal-v0.5",
+            "assumed-fixed-split-slip-thermal-aeromap-v0.5",
+            "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.5",
+            "exploratory-rwd-fixed-coupled-slip-direct-rate-v0.1"
+          ]
+        },
+        "integrator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "configId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "configSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "geometrySha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "backendVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "binarySha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "model",
+        "modelVersion",
+        "integrator",
+        "configId",
+        "configSha256",
+        "geometrySha256",
+        "backendVersion",
+        "binarySha256"
+      ],
+      "additionalProperties": false
+    },
+    "Quantity": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1e+308,
+              "maximum": 1e+308
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "enum": [
+            "1",
+            "s",
+            "m",
+            "m/s",
+            "m/s^2",
+            "kg",
+            "N",
+            "N*m",
+            "rad",
+            "rad/s",
+            "W",
+            "J",
+            "K",
+            "kg/m^3",
+            "m^2",
+            "m^3",
+            "kg/s",
+            "Pa",
+            "V",
+            "A",
+            "C"
+          ]
+        },
+        "frame": {
+          "enum": [
+            "world",
+            "body",
+            "road",
+            "shaft",
+            "unresolved",
+            "not_applicable"
+          ]
+        },
+        "point": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "unavailableReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "frame",
+        "point",
+        "meaning",
+        "unavailableReason"
+      ],
+      "additionalProperties": false
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "provenance": {
+          "enum": [
+            "official_spec",
+            "measured",
+            "calibrated",
+            "estimated",
+            "assumed"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sourceId",
+        "provenance",
+        "reference",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Resources": {
+      "type": "object",
+      "properties": {
+        "solverConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "queueLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "maxCasesPerBatch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "batchWallS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7200
+        },
+        "solverWallS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1800
+        },
+        "jobMemoryBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 34359738368
+        },
+        "packageBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 53687091200
+        },
+        "cancelGraceS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "required": [
+        "solverConcurrency",
+        "queueLimit",
+        "maxCasesPerBatch",
+        "batchWallS",
+        "solverWallS",
+        "jobMemoryBytes",
+        "packageBytes",
+        "cancelGraceS"
+      ],
+      "additionalProperties": false
+    },
+    "CfdResources": {
+      "type": "object",
+      "properties": {
+        "solverConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "queueLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "maxCasesPerBatch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "batchWallS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7200
+        },
+        "solverWallS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1800
+        },
+        "jobMemoryBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 34359738368
+        },
+        "packageBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 53687091200
+        },
+        "cancelGraceS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "cpuWorkers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "solverCalls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "modelCalls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        },
+        "logBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        }
+      },
+      "required": [
+        "solverConcurrency",
+        "queueLimit",
+        "maxCasesPerBatch",
+        "batchWallS",
+        "solverWallS",
+        "jobMemoryBytes",
+        "packageBytes",
+        "cancelGraceS",
+        "cpuWorkers",
+        "solverCalls",
+        "modelCalls",
+        "logBytes"
+      ],
+      "additionalProperties": false
+    },
+    "Timing": {
+      "type": "object",
+      "properties": {
+        "durationS": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 600
+            },
+            "unit": {
+              "const": "s"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "stepS": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 0.01
+            },
+            "unit": {
+              "const": "s"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "durationS",
+        "stepS"
+      ],
+      "additionalProperties": false
+    },
+    "Domain": {
+      "type": "object",
+      "properties": {
+        "powertrain": {
+          "enum": [
+            "electric",
+            "combustion"
+          ]
+        },
+        "paired": {
+          "type": "boolean"
+        },
+        "roadGrade": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": -0.3,
+              "maximum": 0.3
+            },
+            "unit": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "steerAngleRad": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": -1.5,
+              "maximum": 1.5
+            },
+            "unit": {
+              "const": "rad"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "crossWindMps": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 40
+            },
+            "unit": {
+              "const": "m/s"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        },
+        "mappedAero": {
+          "type": "boolean"
+        },
+        "applicableIdentity": {
+          "enum": [
+            "assumed-demo-only",
+            "des004-synthetic-only",
+            "generic-rwd-epa-honda-l15b7-tier2-rate-v1"
+          ]
+        }
+      },
+      "required": [
+        "powertrain",
+        "paired",
+        "roadGrade",
+        "steerAngleRad",
+        "crossWindMps",
+        "mappedAero",
+        "applicableIdentity"
+      ],
+      "additionalProperties": false
+    },
+    "Side": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "quantities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Quantity"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "id",
+        "quantities"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "InvalidJson",
+            "DuplicateKey",
+            "NonFinite",
+            "MissingField",
+            "UnknownField",
+            "InvalidType",
+            "VersionUnsupported",
+            "UnknownModel",
+            "ResourceExceeded",
+            "ProfileUnapproved",
+            "IdempotencyConflict",
+            "UnsupportedCombination",
+            "MissingValue",
+            "StaleSequence",
+            "StaleGeneration",
+            "StaleStep",
+            "InvalidTransition",
+            "RecordingFailed",
+            "ExecutionFailed",
+            "UnsafePath",
+            "HashMismatch"
+          ]
+        },
+        "pointer": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "retryable": {
+          "const": false
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "code",
+        "pointer",
+        "reason",
+        "retryable",
+        "evidenceRefs"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "capabilities"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "capabilities",
+              "schema",
+              "run",
+              "command",
+              "status",
+              "artifact",
+              "validate",
+              "replay",
+              "assessment"
+            ]
+          },
+          "minItems": 9,
+          "maxItems": 9
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "interactive-1",
+              "verification-1",
+              "cfd-offline-budget-1"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "nativeModels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "thirdModel": {
+          "const": "disabled"
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapabilityEntry"
+          },
+          "minItems": 1,
+          "maxItems": 4096
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "operations",
+        "profiles",
+        "nativeModels",
+        "thirdModel",
+        "scientificStatus",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "schema"
+        },
+        "schemaId": {
+          "const": "workbench-api-v1"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "schemaId",
+        "sha256",
+        "artifact"
+      ],
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "run"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "profile": {
+          "enum": [
+            "interactive-1",
+            "verification-1"
+          ]
+        },
+        "resources": {
+          "$ref": "#/$defs/Resources"
+        },
+        "caseCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "timing": {
+          "$ref": "#/$defs/Timing"
+        },
+        "domain": {
+          "$ref": "#/$defs/Domain"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "units": {
+          "const": "SI"
+        },
+        "coordinates": {
+          "const": "RH_X_FORWARD_Y_LEFT_Z_UP"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "requestId",
+        "idempotencyKey",
+        "profile",
+        "resources",
+        "caseCount",
+        "identity",
+        "timing",
+        "domain",
+        "seed",
+        "sources",
+        "units",
+        "coordinates"
+      ],
+      "additionalProperties": false
+    },
+    "cfdRun": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "cfdRun"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "profile": {
+          "const": "cfd-offline-budget-1"
+        },
+        "qualityProfileId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "qualityProfileSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "job": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "resources": {
+          "$ref": "#/$defs/CfdResources"
+        },
+        "caseCount": {
+          "const": 1
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "requestId",
+        "idempotencyKey",
+        "profile",
+        "qualityProfileId",
+        "qualityProfileSha256",
+        "job",
+        "resources",
+        "caseCount"
+      ],
+      "additionalProperties": false
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "command"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "command": {
+          "enum": [
+            "start",
+            "pause",
+            "resume",
+            "singleStep",
+            "advance",
+            "reset",
+            "cancel"
+          ]
+        },
+        "commandSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expectedGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expectedAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "idempotencyKey",
+        "command",
+        "commandSequence",
+        "expectedGeneration",
+        "expectedAcceptedStep"
+      ],
+      "additionalProperties": false
+    },
+    "resetAck": {
+      "type": "object",
+      "properties": {
+        "apiVersion": { "const": "workbench-api-v1" },
+        "kind": { "const": "resetAck" },
+        "runId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$", "minLength": 1, "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "pattern": "^[!-~]{1,128}$", "maxLength": 128 },
+        "commandSequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "parentGeneration": { "type": "integer", "minimum": 0, "maximum": 2147483646 },
+        "parentAcceptedStep": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "parentJournalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+        "generation": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "acceptedStep": { "const": 0 },
+        "committedStep": { "const": 0 },
+        "journalSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64 },
+        "durable": { "const": true },
+        "nativeAcknowledged": { "const": true }
+      },
+      "required": ["apiVersion", "kind", "runId", "idempotencyKey", "commandSequence", "parentGeneration", "parentAcceptedStep", "parentJournalSha256", "generation", "acceptedStep", "committedStep", "journalSha256", "durable", "nativeAcknowledged"],
+      "additionalProperties": false
+    },
+    "continue": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "continue"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "parentGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "parentJournalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "parentRecordingStatus": {
+          "enum": [
+            "partial",
+            "unknown",
+            "failed"
+          ]
+        },
+        "cleanupConfirmed": {
+          "const": true
+        },
+        "explicit": {
+          "const": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "idempotencyKey",
+        "parentGeneration",
+        "generation",
+        "parentJournalSha256",
+        "parentRecordingStatus",
+        "cleanupConfirmed",
+        "explicit"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "status"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "committedStep": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastCommandSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "running",
+            "paused",
+            "completed",
+            "failed",
+            "cancelled",
+            "unknown"
+          ]
+        },
+        "recordingStatus": {
+          "enum": [
+            "pending",
+            "recording",
+            "partial",
+            "sealed",
+            "failed",
+            "unknown"
+          ]
+        },
+        "engineeringValidation": {
+          "enum": [
+            "pending",
+            "passed",
+            "failed",
+            "unavailable"
+          ]
+        },
+        "scientificStatus": {
+          "enum": [
+            "unvalidated",
+            "blocked",
+            "validated"
+          ]
+        },
+        "scientificEvidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Side"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "units": {
+          "const": "SI"
+        },
+        "coordinates": {
+          "const": "RH_X_FORWARD_Y_LEFT_Z_UP"
+        },
+        "durable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "acceptedStep",
+        "committedStep",
+        "lastCommandSequence",
+        "status",
+        "recordingStatus",
+        "engineeringValidation",
+        "scientificStatus",
+        "scientificEvidence",
+        "seal",
+        "identity",
+        "sides",
+        "units",
+        "coordinates",
+        "durable"
+      ],
+      "additionalProperties": false
+    },
+    "batch": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "batch"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "firstAcceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "elapsedMs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "flushReason": {
+          "enum": [
+            "capacity",
+            "deadline",
+            "pause",
+            "singleStep",
+            "completion",
+            "cancel",
+            "failure"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "durable": {
+          "const": false
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "batchId",
+        "firstAcceptedStep",
+        "acceptedStep",
+        "sampleCount",
+        "elapsedMs",
+        "flushReason",
+        "payload",
+        "durable"
+      ],
+      "additionalProperties": false
+    },
+    "ack": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "ack"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "committedStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "batchSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "journalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "durable": {
+          "const": true
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "batchId",
+        "committedStep",
+        "batchSha256",
+        "journalSha256",
+        "durable"
+      ],
+      "additionalProperties": false
+    },
+    "artifact": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "artifact"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "artifactId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 53687091200
+        },
+        "relativeName": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(?:[.][A-Za-z0-9_-]+)*$",
+          "maxLength": 128
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "completeness": {
+          "enum": [
+            "partial",
+            "complete",
+            "unknown"
+          ]
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "units": {
+          "const": "SI"
+        },
+        "coordinates": {
+          "const": "RH_X_FORWARD_Y_LEFT_Z_UP"
+        },
+        "provenance": {
+          "enum": [
+            "official_spec",
+            "measured",
+            "calibrated",
+            "estimated",
+            "assumed"
+          ]
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "generation",
+        "artifactId",
+        "sha256",
+        "bytes",
+        "relativeName",
+        "mediaType",
+        "completeness",
+        "identity",
+        "units",
+        "coordinates",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "validate": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "validate"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "methodId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "methodSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "scope": {
+          "enum": [
+            "integrity",
+            "numerical"
+          ]
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "failed",
+            "unvalidated",
+            "pending_method"
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "artifact",
+        "methodId",
+        "methodSha256",
+        "idempotencyKey",
+        "scope",
+        "result",
+        "evidenceRefs",
+        "scientificStatus"
+      ],
+      "additionalProperties": false
+    },
+    "replay": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "replay"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "mode": {
+          "enum": [
+            "recorded-state",
+            "native-recompute"
+          ]
+        },
+        "inputSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "methodSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "failed",
+            "not_run"
+          ]
+        },
+        "maxNormalizedDifference": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1e+308
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "artifact",
+        "identity",
+        "idempotencyKey",
+        "mode",
+        "inputSha256",
+        "methodSha256",
+        "result",
+        "maxNormalizedDifference",
+        "evidenceRefs",
+        "scientificStatus"
+      ],
+      "additionalProperties": false
+    },
+    "assessment": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "assessment"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "inputBundleSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "model": {
+          "const": "deepseek/deepseek-v4-flash"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "effort": {
+          "const": "high"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "claim": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "disposition": {
+                "enum": [
+                  "agree",
+                  "disagree",
+                  "insufficient_evidence"
+                ]
+              },
+              "evidenceRefs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "minItems": 1,
+                "maxItems": 128
+              }
+            },
+            "required": [
+              "claim",
+              "disposition",
+              "evidenceRefs"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        },
+        "thirdModel": {
+          "const": "disabled"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "runId",
+        "inputBundleSha256",
+        "model",
+        "idempotencyKey",
+        "effort",
+        "findings",
+        "scientificStatus",
+        "thirdModel"
+      ],
+      "additionalProperties": false
+    },
+    "legacyRecord": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "legacyRecord"
+        },
+        "format": {
+          "const": "three-workbench-envelope-1"
+        },
+        "recordSchema": {
+          "const": "three-workbench-record-1"
+        },
+        "model": {
+          "const": "generic-awd-1.0.0"
+        },
+        "solver": {
+          "const": "rk4-fixed-1.0.0"
+        },
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "durationS": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "readOnly": {
+          "const": true
+        },
+        "scientificStatus": {
+          "const": "unvalidated"
+        },
+        "units": {
+          "const": "SI"
+        },
+        "coordinates": {
+          "const": "RH_X_FORWARD_Y_LEFT_Z_UP"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "format",
+        "recordSchema",
+        "model",
+        "solver",
+        "artifact",
+        "durationS",
+        "readOnly",
+        "scientificStatus",
+        "units",
+        "coordinates"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "error"
+        },
+        "error": {
+          "$ref": "#/$defs/Error"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "CapabilityEntry": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "capabilities",
+            "schema",
+            "run",
+            "command",
+            "status",
+            "artifact",
+            "validate",
+            "replay",
+            "assessment"
+          ]
+        },
+        "model": {
+          "enum": [
+            "legacy",
+            "extended",
+            "dynamic"
+          ]
+        },
+        "domain": {
+          "$ref": "#/$defs/Domain"
+        },
+        "supported": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "const": "UnsupportedCombination"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "model",
+        "domain",
+        "supported",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "supported": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "const": "UnsupportedCombination"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ConfigurationParameters": {
+      "type": "object",
+      "properties": {
+        "durationS": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 600
+                },
+                "unit": {
+                  "const": "s"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stepS": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0.001,
+                  "maximum": 0.01
+                },
+                "unit": {
+                  "const": "s"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "massKg": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 300,
+                  "maximum": 5000
+                },
+                "unit": {
+                  "const": "kg"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "throttle": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "1"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brake": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "1"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initialSpeedMps": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "unit": {
+                  "const": "m/s"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "windMps": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": -30,
+                  "maximum": 30
+                },
+                "unit": {
+                  "const": "m/s"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roadGrade": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": -0.3,
+                  "maximum": 0.3
+                },
+                "unit": {
+                  "const": "1"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dragAreaM2": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "unit": {
+                  "const": "m^2"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "steerAngleRad": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": -0.7853981633974483,
+                  "maximum": 0.7853981633974483
+                },
+                "unit": {
+                  "const": "rad"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "crossWindMps": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": -40,
+                  "maximum": 40
+                },
+                "unit": {
+                  "const": "m/s"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payloadKg": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
+                },
+                "unit": {
+                  "const": "kg"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ambientTemperatureK": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 243.15,
+                  "maximum": 318.15
+                },
+                "unit": {
+                  "const": "K"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roadTemperatureK": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 243.15,
+                  "maximum": 318.15
+                },
+                "unit": {
+                  "const": "K"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "altitudeM": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 4000
+                },
+                "unit": {
+                  "const": "m"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tirePressurePa": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 150000,
+                  "maximum": 350000
+                },
+                "unit": {
+                  "const": "Pa"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accessoryPowerW": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 8000
+                },
+                "unit": {
+                  "const": "W"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initialEngineTemperatureK": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 253.15,
+                  "maximum": 413.15
+                },
+                "unit": {
+                  "const": "K"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initialTireTemperatureK": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 253.15,
+                  "maximum": 393.15
+                },
+                "unit": {
+                  "const": "K"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "road": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "enum": [
+                    "dry",
+                    "wet",
+                    "snow",
+                    "ice"
+                  ]
+                },
+                "unit": {
+                  "const": "1"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selection": {
+                  "enum": [
+                    "default",
+                    "explicit"
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "sourceId",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "durationS",
+        "stepS",
+        "massKg",
+        "throttle",
+        "brake",
+        "initialSpeedMps",
+        "windMps",
+        "roadGrade",
+        "dragAreaM2",
+        "steerAngleRad",
+        "crossWindMps",
+        "payloadKg",
+        "ambientTemperatureK",
+        "roadTemperatureK",
+        "altitudeM",
+        "tirePressurePa",
+        "accessoryPowerW",
+        "initialEngineTemperatureK",
+        "initialTireTemperatureK",
+        "road"
+      ],
+      "additionalProperties": false
+    },
+    "configuration": {
+      "type": "object",
+      "properties": {
+        "apiVersion": {
+          "const": "workbench-api-v1"
+        },
+        "kind": {
+          "const": "configuration"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[!-~]{1,128}$",
+          "maxLength": 128
+        },
+        "templateId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "model": {
+          "enum": [
+            "legacy",
+            "extended",
+            "dynamic"
+          ]
+        },
+        "powertrain": {
+          "enum": [
+            "electric",
+            "combustion"
+          ]
+        },
+        "scenario": {
+          "enum": [
+            "custom",
+            "acceleration",
+            "coast",
+            "brake",
+            "turn",
+            "crosswind"
+          ]
+        },
+        "parameters": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConfigurationParameters"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "paired": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "dragAreaAM2": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 3
+                    },
+                    "unit": {
+                      "const": "m^2"
+                    },
+                    "sourceId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "selection": {
+                      "enum": [
+                        "default",
+                        "explicit"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "unit",
+                    "sourceId",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                "dragAreaBM2": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 3
+                    },
+                    "unit": {
+                      "const": "m^2"
+                    },
+                    "sourceId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "selection": {
+                      "enum": [
+                        "default",
+                        "explicit"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "unit",
+                    "sourceId",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "dragAreaAM2",
+                "dragAreaBM2"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dynamicConfigBase64": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 24,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "pattern": "^[A-Za-z0-9+/=]+$"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mappedAero": {
+          "const": false
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "units": {
+          "const": "SI"
+        },
+        "coordinates": {
+          "const": "RH_X_FORWARD_Y_LEFT_Z_UP"
+        }
+      },
+      "required": [
+        "apiVersion",
+        "kind",
+        "requestId",
+        "idempotencyKey",
+        "templateId",
+        "model",
+        "powertrain",
+        "scenario",
+        "parameters",
+        "paired",
+        "dynamicConfigBase64",
+        "mappedAero",
+        "sources",
+        "units",
+        "coordinates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "x-resourceProfiles": {
+    "interactive-1": {
+      "solverConcurrency": 1,
+      "queueLimit": 128,
+      "maxCasesPerBatch": 1,
+      "batchWallS": 1800,
+      "solverWallS": 900,
+      "jobMemoryBytes": 2147483648,
+      "packageBytes": 2147483648,
+      "cancelGraceS": 5
+    },
+    "verification-1": {
+      "solverConcurrency": 1,
+      "queueLimit": 128,
+      "maxCasesPerBatch": 20,
+      "batchWallS": 1800,
+      "solverWallS": 120,
+      "jobMemoryBytes": 2147483648,
+      "packageBytes": 2147483648,
+      "cancelGraceS": 5
+    },
+    "cfd-offline-budget-1": {
+      "solverConcurrency": 1,
+      "queueLimit": 1,
+      "maxCasesPerBatch": 1,
+      "batchWallS": 7200,
+      "solverWallS": 1800,
+      "jobMemoryBytes": 34359738368,
+      "packageBytes": 53687091200,
+      "cancelGraceS": 5,
+      "cpuWorkers": 6,
+      "solverCalls": 1,
+      "modelCalls": 0,
+      "logBytes": 67108864
+    }
+  },
+  "x-protocol": {
+    "maxUnacknowledgedSamples": 128,
+    "maxBatchWallMs": 20,
+    "ackOrdering": [
+      "nativeAccepted",
+      "journalTransactionCommitted",
+      "externalAck"
+    ],
+    "nextBatchRequiresAck": true,
+    "flushBarriers": [
+      "pause",
+      "singleStep",
+      "completion"
+    ],
+    "recovery": "explicit-new-generation-only",
+    "automaticRecovery": false,
+    "httpIdempotencyScope": [
+      "caller",
+      "runId-if-present",
+      "operation",
+      "idempotencyKey"
+    ],
+    "nativeSequence": "strictly-increasing-even-across-reset",
+    "configurationResolution": "approved-configId-only; no client paths or argv"
+  },
+  "x-nativeContracts": [
+    {
+      "model": "legacy",
+      "modelVersion": "assumed-1d-v0.1",
+      "integrator": "implicit-midpoint",
+      "grade": false,
+      "mapped": false
+    },
+    {
+      "model": "legacy",
+      "modelVersion": "assumed-1d-grade-v0.1",
+      "integrator": "implicit-midpoint",
+      "grade": true,
+      "mapped": false
+    },
+    {
+      "model": "extended",
+      "modelVersion": "assumed-fixed-split-slip-thermal-v0.8",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": false,
+      "mapped": false
+    },
+    {
+      "model": "extended",
+      "modelVersion": "assumed-fixed-split-grade-slip-thermal-v0.5",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": true,
+      "mapped": false
+    },
+    {
+      "model": "extended",
+      "modelVersion": "assumed-fixed-split-slip-thermal-aeromap-v0.5",
+      "integrator": "Dormand_Prince_5_4_error_control_stiffness_microsteps_zero_events;lateral_RK4_endpoint_hold_split;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": false,
+      "mapped": true
+    },
+    {
+      "model": "dynamic",
+      "modelVersion": "exploratory-rwd-fixed-coupled-slip-fuel-dp54-v0.5",
+      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1",
+      "grade": false,
+      "mapped": false
+    },
+    {
+      "model": "dynamic",
+      "modelVersion": "exploratory-rwd-fixed-coupled-slip-direct-rate-v0.1",
+      "integrator": "shared_DP54_dynamic_fuel_compact_bound_public_grid_lateral_RK4_endpoint_split_v1;load=contact_root_v1;contact=strict_positive_v1;ay=force_endpoint_v1;terminal=representable_v1;fuel=direct_rate_bilinear_v1",
+      "grade": false,
+      "mapped": false
+    }
+  ],
+  "x-configurationFields": {
+    "durationS": {
+      "option": "--duration",
+      "unit": "s",
+      "minimum": 0.001,
+      "maximum": 600,
+      "default": 60,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "stepS": {
+      "option": "--step-s",
+      "unit": "s",
+      "minimum": 0.001,
+      "maximum": 0.01,
+      "default": 0.001,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "massKg": {
+      "option": "--mass-kg",
+      "unit": "kg",
+      "minimum": 300,
+      "maximum": 5000,
+      "default": 1600,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "throttle": {
+      "option": "--throttle",
+      "unit": "1",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.65,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "brake": {
+      "option": "--brake",
+      "unit": "1",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "initialSpeedMps": {
+      "option": "--initial-speed",
+      "unit": "m/s",
+      "minimum": 0,
+      "maximum": 60,
+      "default": 0,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "windMps": {
+      "option": "--wind",
+      "unit": "m/s",
+      "minimum": -30,
+      "maximum": 30,
+      "default": 0,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "roadGrade": {
+      "option": "--road-grade",
+      "unit": "1",
+      "minimum": -0.3,
+      "maximum": 0.3,
+      "default": 0,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "dragAreaM2": {
+      "option": "--drag-area-m2",
+      "unit": "m^2",
+      "minimum": 0,
+      "maximum": 3,
+      "default": 0.65,
+      "extendedOnly": false,
+      "reason": null,
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "steerAngleRad": {
+      "option": "--steer-rad",
+      "unit": "rad",
+      "minimum": -0.7853981633974483,
+      "maximum": 0.7853981633974483,
+      "default": 0,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "crossWindMps": {
+      "option": "--crosswind",
+      "unit": "m/s",
+      "minimum": -40,
+      "maximum": 40,
+      "default": 0,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "payloadKg": {
+      "option": "--payload",
+      "unit": "kg",
+      "minimum": 0,
+      "maximum": 800,
+      "default": 0,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "ambientTemperatureK": {
+      "option": "--ambient-k",
+      "unit": "K",
+      "minimum": 243.15,
+      "maximum": 318.15,
+      "default": 293.15,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "roadTemperatureK": {
+      "option": "--road-temperature-k",
+      "unit": "K",
+      "minimum": 243.15,
+      "maximum": 318.15,
+      "default": 293.15,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "altitudeM": {
+      "option": "--altitude",
+      "unit": "m",
+      "minimum": 0,
+      "maximum": 4000,
+      "default": 0,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "tirePressurePa": {
+      "option": "--tire-pressure-pa",
+      "unit": "Pa",
+      "minimum": 150000,
+      "maximum": 350000,
+      "default": 240000,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "accessoryPowerW": {
+      "option": "--accessory",
+      "unit": "W",
+      "minimum": 0,
+      "maximum": 8000,
+      "default": 1000,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "initialEngineTemperatureK": {
+      "option": "--initial-engine-temperature-k",
+      "unit": "K",
+      "minimum": 253.15,
+      "maximum": 413.15,
+      "default": 313.15,
+      "extendedOnly": true,
+      "reason": "Requires extended combustion; electric has no engine thermal state",
+      "powertrains": [
+        "combustion"
+      ]
+    },
+    "initialTireTemperatureK": {
+      "option": "--initial-tire-temperature-k",
+      "unit": "K",
+      "minimum": 253.15,
+      "maximum": 393.15,
+      "default": 293.15,
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    },
+    "road": {
+      "option": "--road",
+      "unit": "1",
+      "default": "dry",
+      "extendedOnly": true,
+      "reason": "Requires extended model",
+      "powertrains": [
+        "combustion",
+        "electric"
+      ]
+    }
+  },
+  "x-configurationPolicy": {
+    "maxRegisteredConfigurations": 32,
+    "maxValidationAttemptsPerStore": 64,
+    "maxDynamicBytes": 65536,
+    "validationOwnsSingleNativeSlot": true,
+    "validationSolverWallSMaximum": 10,
+    "mappedAero": "unavailable: no approved full mapped CFD consumer; scientific gate unchanged",
+    "dynamicDemoEditors": "unavailable: complete native typed import required",
+    "dragAreaDomainSource": "tools/mcp_lab/schema_build.py PARAMETERS.dragAreaM2 server admission envelope"
+  }
+}

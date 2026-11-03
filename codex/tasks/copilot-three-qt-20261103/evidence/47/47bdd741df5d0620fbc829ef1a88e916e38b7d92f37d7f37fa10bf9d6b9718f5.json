@@ -1,0 +1,113 @@
+{
+  "status": "PASS_SNAPSHOT_WIRE_PREPARATION_ARTIFACT_INTEGRITY_ONLY",
+  "recordedUtc": "2026-11-03T07:38:01.461Z",
+  "approach": "MODEL_AWARE_SNAPSHOT_WIRE_ONLY",
+  "packetSha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+  "twoNewDirtyBaselineSourceHashesMatch": true,
+  "threeOriginalSourceHashesRestored": true,
+  "globalDraftsAndPacketsPreserved": true,
+  "sourcePatchSha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9",
+  "executorPureLines": 205,
+  "executorSize": "warning band200-250; same existing per-command runner and expressly scoped temp/test-proof gates; no new module/framework",
+  "artifacts": [
+    {
+      "path": "SOURCE_READY.json",
+      "sha256": "42ef91ba55cb1653b74ca3b377136a09291a9e378eca0a9d32c849bc5ff1f9ef",
+      "bytes": 24579
+    },
+    {
+      "path": "SOURCE_REVIEW.json",
+      "sha256": "3fa0b6f3a300bf52a673744e506956938ff13e81b5c0041697a7341898d0a12e",
+      "bytes": 4198
+    },
+    {
+      "path": "SEMANTIC_CONTRACT.json",
+      "sha256": "db5cf5f86b1d5a4aa62eae3a253df85e76d90906d91d129dd5271814eeb22dbf",
+      "bytes": 3467
+    },
+    {
+      "path": "RESTORE_3_ORIGINAL_FILES.json",
+      "sha256": "7a4a539bc7648f1e2f2bc94a23c6916d1ce89d129e9a937b552b761cba1b9d3c",
+      "bytes": 1982
+    },
+    {
+      "path": "PREPARATION_COMMAND_RECEIPTS.json",
+      "sha256": "f370d8d6d32c1062ba9406368d59abe4384d616052c39dffde2926276210f35c",
+      "bytes": 4101
+    },
+    {
+      "path": "preflight-result.json",
+      "sha256": "2cb56ee4fc215e89fd91e19fa388f6e2aa5526ed00bd8d1bc06c5c78e252204c",
+      "bytes": 1902
+    },
+    {
+      "path": "source.patch",
+      "sha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9",
+      "bytes": 18116
+    },
+    {
+      "path": "native-build-unit.packet.json",
+      "sha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+      "bytes": 46910
+    },
+    {
+      "path": "native-build-unit.packet.schema.json",
+      "sha256": "8c65b79f820388ca7eff9c2360d04f5b988d86019179c097aa67f66e3a71ae6a",
+      "bytes": 49549
+    },
+    {
+      "path": "execute_packet.py",
+      "sha256": "1b02a071835b8b7114a463def3bed213e40832a1f15d433061c74d213300f1b7",
+      "bytes": 14832
+    },
+    {
+      "path": "preflight.py",
+      "sha256": "e40a679e1da455a2c541fbb1df6c078c6fc837142630fb9f7ba416c0f602af20",
+      "bytes": 6841
+    },
+    {
+      "path": "TEMP_ISOLATION_PREPARATION.json",
+      "sha256": "a6608864bca5b73811bbeff20446021afc4fce1a00ad8dc5a0f84a6b5ae0a459",
+      "bytes": 3414
+    },
+    {
+      "path": "QA_PREP_NOTICE.json",
+      "sha256": "3ae928c8cc90a1946fd5b19e4d0f9e98a0b10c23bdd48bf9237a90aa98c2f436",
+      "bytes": 1544
+    },
+    {
+      "path": "EXECUTION_HANDOFF.md",
+      "sha256": "2a41f3616d656536409b06ee5750d0798070bfbaa5f60466df4149a3bade87b8",
+      "bytes": 3738
+    },
+    {
+      "path": "PUBLIC_MODEL_ROUTE.json",
+      "sha256": "c6d75fe81d961f01d86fd82483f98edb24d127459b01d175d0bfcee2c1a7ebf0",
+      "bytes": 302
+    },
+    {
+      "path": "SNAPSHOT_PREFLIGHT_FAILURE_01.json",
+      "sha256": "66d8052c8d32e93c6c433d5900b0d0fd99f078f12bb27667b3c496efa2f630f6",
+      "bytes": 1252
+    },
+    {
+      "path": "DIRECT_FAILURE_INSPECTION.json",
+      "sha256": "b3ffac9148ed0c8cb3b3e63865de2c3880e6dd488e2c6e3a7080e2fb93c9fad8",
+      "bytes": 1745
+    },
+    {
+      "path": "global-format-rejected-v4/SOURCE_READY.json",
+      "sha256": "b78aa1f68072389a82232e8624fc27125d0f686ff5a881ca8c36463ce05d7e48",
+      "bytes": 29401
+    },
+    {
+      "path": "global-format-rejected-v4/native-build-unit.packet.json",
+      "sha256": "9fb3c464926cdbe144b43b3ed80018e1de765c59a1362e465ef4f0f8b72dc906",
+      "bytes": 45700
+    }
+  ],
+  "nativeExecuted": false,
+  "actualNativePSParity": "PENDING",
+  "actualLegacyHTTP": "RETAINED_RED",
+  "expectedFutureNativeArtifacts": "PENDING; not claimed as captured evidence"
+}

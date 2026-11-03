@@ -1,0 +1,53 @@
+{
+  "status": "PREPARATION_SELF_REVIEW_ONLY",
+  "oldExecutor": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/execute_packet.py",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\execute_packet.py",
+    "bytes": 14832,
+    "sha256": "1b02a071835b8b7114a463def3bed213e40832a1f15d433061c74d213300f1b7"
+  },
+  "newExecutor": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-execution/execute_packet.py",
+    "canonicalPath": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\native-signed-zero-repair-20261103T063030Z\\native-execution\\execute_packet.py",
+    "bytes": 15510,
+    "sha256": "deb19757efc4b0332690b71c37ccfde21b8c20a9845dfcc5162570a918a44d54"
+  },
+  "OwnedJobLaunchWaitCleanupBlockByteIdentical": true,
+  "OwnedJobBlockSha256": "1c69138c09b47e5fd6f6009f0e219455a8e058918b9984b768ce4a9040a17c59",
+  "ownedTmpArchiveIdentityCleanupBlockByteIdentical": true,
+  "tmpBlockSha256": "ace48c2bd2b710fc7cb61cbdf892ce611fa78eb993af5abe768b6e960b7ebc2a",
+  "codeSizes": [
+    {
+      "file": "execute_packet.py",
+      "pureLOC": 212,
+      "sha256": "deb19757efc4b0332690b71c37ccfde21b8c20a9845dfcc5162570a918a44d54"
+    },
+    {
+      "file": "preflight.py",
+      "pureLOC": 139,
+      "sha256": "c56aebbc6f3a20ba2fcc6720207c9951a7d1aeb6ee2c800dfd52f255ad7d28de"
+    },
+    {
+      "file": "native_scope.py",
+      "pureLOC": 65,
+      "sha256": "4638126e4780c33ccb75a1ebd646a626cbec66af6cb91335d3b7cdc773aa97bc"
+    },
+    {
+      "file": "verify_native_scope.py",
+      "pureLOC": 60,
+      "sha256": "677a26fa6ae54513defc4bcc763e87479e3dec9aa60c49e41082ede13ff2a149"
+    }
+  ],
+  "responsibilities": [
+    "execute_packet: inherited single-attempt owned lifecycle",
+    "native_scope: exact packet/grant/current-lease boundary",
+    "preflight: read-only current source/tool/schema/API/path check",
+    "verify_native_scope: synthetic authorization mutations"
+  ],
+  "boundary": "No generic framework/dependency. Parse concrete metadata at guard, real current lease read before mkdir/native/runtime. Independent accepted source-review receipt bound by future parent grant.",
+  "escapeHatches": "No new Any/cast/ignore/broad exception. One inherited audit RuntimeError corrected to ScopeRefused; original check preserved.",
+  "sizeNote": "Executor is212 pure LOC, inherited lifecycle kept cohesive. If further lines are needed, extract receipt validation before growing this file.",
+  "verification": "23 pure guard checks including22 negative cases; schema/171 inputs/API/path/AST actual checks; no native runtime.",
+  "projectSourceEdits": false,
+  "nativeExecuted": false
+}

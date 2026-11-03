@@ -1,0 +1,1857 @@
+[
+  {
+    "path": "CMakeLists.txt",
+    "artifact": "native.raw.patch",
+    "artifactLine": 5,
+    "header": "@@ -381,10 +381,19 @@ if(BUILD_TESTING)",
+    "added": [
+      "    # Candidate only; run manually with a NEW directory under the authorized evidence attempt.",
+      "    add_executable(vehicle_native_recording_format_tests tests/native_recording_format_tests.cpp)",
+      "    target_link_libraries(vehicle_native_recording_format_tests PRIVATE vehicle_application vehicle_json)",
+      "    target_compile_definitions(vehicle_native_recording_format_tests PRIVATE",
+      "        VEHICLE_SOURCE_ROOT=\"${CMAKE_CURRENT_SOURCE_DIR}\"",
+      "        VEHICLE_PLANAR_MAP=\"${CMAKE_CURRENT_SOURCE_DIR}/adapters/aero/examples/assumed-planar.aeromap\")",
+      "    if(MSVC)",
+      "        target_compile_options(vehicle_native_recording_format_tests PRIVATE /utf-8)",
+      "    endif()"
+    ],
+    "removed": []
+  },
+  {
+    "path": "include/vehicle/csv_writer.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 29,
+    "header": "@@ -10,14 +10,22 @@",
+    "added": [
+      "    CsvWriter(const std::filesystem::path& path, const Config& config)",
+      "        : stream_(file_), grade_(config.roadGrade != 0) {",
+      "        file_.imbue(std::locale::classic());",
+      "        file_.exceptions(std::ios::failbit | std::ios::badbit);",
+      "        file_.open(path, std::ios::out | std::ios::trunc);",
+      "        header(config);",
+      "    }",
+      "    CsvWriter(std::ostream& stream, const Config& config)",
+      "        : stream_(stream), grade_(config.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }",
+      "    CsvWriter(CsvWriter&&) = delete;",
+      "  private:",
+      "    void header(const Config& config) {"
+    ],
+    "removed": [
+      "    CsvWriter(const std::filesystem::path& path, const Config& config) : grade_(config.roadGrade != 0) {",
+      "        stream_.imbue(std::locale::classic());",
+      "        stream_.exceptions(std::ios::failbit | std::ios::badbit);",
+      "        stream_.open(path, std::ios::out | std::ios::trunc);"
+    ]
+  },
+  {
+    "path": "include/vehicle/csv_writer.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 56,
+    "header": "@@ -40,10 +48,11 @@ class CsvWriter {",
+    "added": [
+      "  public:"
+    ],
+    "removed": []
+  },
+  {
+    "path": "include/vehicle/csv_writer.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 68,
+    "header": "@@ -53,13 +62,14 @@ class CsvWriter {",
+    "added": [
+      "        if (file_.is_open()) file_.close();",
+      "    std::ofstream file_;",
+      "    std::ostream& stream_;"
+    ],
+    "removed": [
+      "        stream_.close();",
+      "    std::ofstream stream_;"
+    ]
+  },
+  {
+    "path": "include/vehicle/dynamic_recording.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 89,
+    "header": "@@ -82,10 +82,15 @@ class DynamicInteractiveSession {",
+    "added": [
+      "// Recording-only adapters over actual accepted typed snapshots; never run a solver.",
+      "std::string dynamicRecordingHeader(const DynamicFrozenIdentity&, const ExtendedSnapshot&);",
+      "std::string dynamicRecordingColumns();",
+      "std::string dynamicRecordingRow(const ExtendedSnapshot&);",
+      "std::string dynamicRecordingManifest(const DynamicFrozenIdentity&, const ExtendedSnapshot&);"
+    ],
+    "removed": []
+  },
+  {
+    "path": "include/vehicle/extended_csv.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 109,
+    "header": "@@ -11,14 +11,21 @@",
+    "added": [
+      "        : stream_(file_), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {",
+      "        file_.imbue(std::locale::classic());",
+      "        file_.exceptions(std::ios::failbit | std::ios::badbit);",
+      "        file_.open(path, std::ios::out | std::ios::trunc);",
+      "        header(config);",
+      "    }",
+      "    ExtendedCsvWriter(std::ostream& stream, const ExtendedConfig& config)",
+      "        : stream_(stream), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }",
+      "    ExtendedCsvWriter(ExtendedCsvWriter&&) = delete;",
+      "  private:",
+      "    void header(const ExtendedConfig& config) {"
+    ],
+    "removed": [
+      "        : ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {",
+      "        stream_.imbue(std::locale::classic());",
+      "        stream_.exceptions(std::ios::failbit | std::ios::badbit);",
+      "        stream_.open(path, std::ios::out | std::ios::trunc);"
+    ]
+  },
+  {
+    "path": "include/vehicle/extended_csv.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 135,
+    "header": "@@ -117,10 +124,11 @@ class ExtendedCsvWriter {",
+    "added": [
+      "  public:"
+    ],
+    "removed": []
+  },
+  {
+    "path": "include/vehicle/extended_csv.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 147,
+    "header": "@@ -167,15 +175,16 @@ class ExtendedCsvWriter {",
+    "added": [
+      "        if (file_.is_open()) file_.close();",
+      "    std::ofstream file_;",
+      "    std::ostream& stream_;"
+    ],
+    "removed": [
+      "        stream_.close();",
+      "    std::ofstream stream_;"
+    ]
+  },
+  {
+    "path": "include/vehicle/manifest.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 170,
+    "header": "@@ -108,10 +108,11 @@ std::string sha256File(const std::filesystem::path& path);",
+    "added": [
+      "std::string renderManifest(const Manifest& manifest);"
+    ],
+    "removed": []
+  },
+  {
+    "path": "include/vehicle/workbench_session.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 186,
+    "header": "@@ -1,9 +1,10 @@",
+    "added": [
+      "#include <array>"
+    ],
+    "removed": []
+  },
+  {
+    "path": "include/vehicle/workbench_session.hpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 197,
+    "header": "@@ -60,18 +61,32 @@ struct WorkbenchQuantity {",
+    "added": [
+      "// Native reduced-model references, not mesh-derived physical geometry.",
+      "struct WorkbenchForceProjection {",
+      "    std::string name;",
+      "    std::array<double, 3> pointM, vectorN;",
+      "};",
+      "struct WorkbenchSpatial {",
+      "    std::array<double, 3> positionM;",
+      "    std::array<double, 4> quaternionWxyz;",
+      "    std::vector<WorkbenchForceProjection> forces;",
+      "};",
+      "    WorkbenchSpatial spatial;",
+      "    // Actual dynamic accepted result before a manual control pause. Never a",
+      "    // relabelled public snapshot; bounded by the same retained journal window.",
+      "    std::optional<ExtendedSnapshot> acceptedRecording;"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/dynamic_recording.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 234,
+    "header": "@@ -411,10 +411,59 @@ Table table(const fs::path& p) {",
+    "added": [
+      "std::string dynamicRecordingHeader(const DynamicFrozenIdentity& id, const ExtendedSnapshot& initial) {",
+      "    require(sha256(id.canonical) == id.canonicalSha256, \"frozen canonical bytes changed\");",
+      "    std::ostringstream out;",
+      "    out << \"# descriptor=\" << io::compact(descriptor(id, initial, DynamicEntryPoint::Desktop))",
+      "        << \"\\n# configuration=\" << id.canonical.substr(0, id.canonical.size() - 1) << '\\n';",
+      "    std::vector<std::string> names;",
+      "    for (const auto& c : columns()) names.push_back(c.name);",
+      "    csvRow(out, names);",
+      "    return out.str();",
+      "}",
+      "std::string dynamicRecordingColumns() {",
+      "    std::vector<J> result;",
+      "    for (const auto& c : columns()) {",
+      "        const char* type = nullptr;",
+      "        switch (c.type) {",
+      "        case CellType::Continuous: type = \"number\"; break;",
+      "        case CellType::Exact: type = \"text\"; break;",
+      "        case CellType::UInt: type = \"uint\"; break;",
+      "        case CellType::Bool: type = \"bool\"; break;",
+      "        case CellType::Time: type = \"time\"; break;",
+      "        }",
+      "        const bool optional = c.name == \"input_efficiency\" || c.name == \"reported_efficiency\" ||",
+      "            c.name == \"minimum_internal_step_s\" || c.name == \"chemical_energy_J\" ||",
+      "            c.name == \"exhaust_energy_J\" || c.name == \"engine_thermal_energy_J\";",
+      "        J item;",
+      "        item.object[\"name\"] = J::string(c.name);",
+      "        item.object[\"type\"] = J::string(type);",
+      "        item.object[\"optional\"] = J::flag(optional);",
+      "        result.push_back(std::move(item));",
+      "    }",
+      "    return io::compact(J::list(std::move(result)));",
+      "}",
+      "std::string dynamicRecordingRow(const ExtendedSnapshot& snapshot) {",
+      "    const auto& a = available(snapshot);",
+      "    std::ostringstream out;",
+      "    // Preserve the actual accepted native status. Qt's pre-pause Running label",
+      "    // does not exist in a WorkbenchSession manual-step record; never infer it.",
+      "    csvRow(out, cells(snapshot, *a.endpoint.operatingPoint.source));",
+      "    return out.str();",
+      "}",
+      "std::string dynamicRecordingManifest(const DynamicFrozenIdentity& id, const ExtendedSnapshot& snapshot) {",
+      "    auto result = manifestBase(id, *available(snapshot).configuration, DynamicEntryPoint::Desktop);",
+      "    result.object[\"csv_file\"] = J::string(\"\");",
+      "    result.object[\"csv_bytes\"] = J::integer(0);",
+      "    result.object[\"csv_sha256\"] = J::string(\"\");",
+      "    result.object[\"csv_rows\"] = J::integer(available(snapshot).generation + 1);",
+      "    return io::compact(result);",
+      "}",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/manifest.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 298,
+    "header": "@@ -605,11 +605,11 @@ void attachCsv(Manifest& manifest, const std::filesystem::path& csv) {",
+    "added": [
+      "std::string renderManifest(const Manifest& m) {"
+    ],
+    "removed": [
+      "void writeManifest(const Manifest& m, const std::filesystem::path& path) {"
+    ]
+  },
+  {
+    "path": "src/manifest.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 311,
+    "header": "@@ -675,15 +675,18 @@ void writeManifest(const Manifest& m, const std::filesystem::path& path) {",
+    "added": [
+      "    return out.str();",
+      "}",
+      "void writeManifest(const Manifest& m, const std::filesystem::path& path) {",
+      "    const auto text = renderManifest(m);"
+    ],
+    "removed": [
+      "        const auto text = out.str();"
+    ]
+  },
+  {
+    "path": "src/workbench_session.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 335,
+    "header": "@@ -46,10 +46,31 @@ void supported(const RunRequest& r, bool paired) {",
+    "added": [
+      "// Native projection of accepted coordinates. No rendering or force application.",
+      "void spatial(WorkbenchSideSnapshot& out) {",
+      "    const auto& s = out.motion;",
+      "    const bool planar = out.extended && s.roadGrade == 0;",
+      "    const double yaw = planar ? out.extended->headingRad : 0;",
+      "    const double pitch = s.roadAngleRad;",
+      "    const double cy = std::cos(yaw / 2), sy = std::sin(yaw / 2);",
+      "    const double cp = std::cos(pitch / 2), sp = std::sin(pitch / 2);",
+      "    auto& p = out.spatial;",
+      "    p.positionM = {planar ? out.extended->worldXPositionM : s.worldXPositionM,",
+      "                   planar ? out.extended->lateralPositionM : 0, s.worldZPositionM};",
+      "    p.quaternionWxyz = {cy * cp, sy * sp, -cy * sp, sy * cp};",
+      "    const std::array<double, 3> tangent{std::cos(pitch) * std::cos(yaw),",
+      "                                        std::cos(pitch) * std::sin(yaw), std::sin(pitch)};",
+      "    const auto longitudinal = [&](const char* name, double value) {",
+      "        p.forces.push_back({name, p.positionM, {value * tangent[0], value * tangent[1], value * tangent[2]}});",
+      "    };",
+      "    p.forces.push_back({\"gravityWorldZForceN\", p.positionM, {0, 0, s.gravityForceN}});",
+      "    longitudinal(\"gravityAlongRoadForceN\", s.gravityAlongRoadForceN);",
+      "    longitudinal(\"aeroLongitudinalForceN\", s.aeroForceN);",
+      "}"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_session.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 367,
+    "header": "@@ -70,10 +91,11 @@ void explain(WorkbenchSideSnapshot& out) {",
+    "added": [
+      "    scalar(\"shaftSpeedRpm\", s.shaftSpeedRadS * 60 / (2 * std::acos(-1.)), \"rpm\", \"unit conversion of accepted native shaft speed; not idle floor\");"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_session.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 379,
+    "header": "@@ -164,15 +186,18 @@ void sample(const std::vector<Backend>& solvers, WorkbenchSnapshot& f) {",
+    "added": [
+      "                if (f.model == WorkbenchModel::Dynamic)",
+      "                    side.acceptedRecording = s;",
+      "        spatial(side);"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_session.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 398,
+    "header": "@@ -319,10 +344,14 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,",
+    "added": [
+      "                    if (f->model == WorkbenchModel::Dynamic)",
+      "                        solver.start();",
+      "                    solver.step();",
+      "                    break;"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_session.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 413,
+    "header": "@@ -333,10 +362,20 @@ void WorkbenchSession::command(std::uint64_t seq, WorkbenchCommand command,",
+    "added": [
+      "        if (command == WorkbenchCommand::SingleStep && f->model == WorkbenchModel::Dynamic) {",
+      "            // Both capture and control pause remain inside the cloned public",
+      "            // transaction. A rejected step publishes neither this result nor",
+      "            // a fuel/heat/journal change, matching the existing failure path.",
+      "            const auto accepted = f->sides.front().extended;",
+      "            for (auto& candidate : candidates)",
+      "                std::visit([](auto& solver) { solver.pause(); }, candidate);",
+      "            sample(candidates, *f);",
+      "            f->sides.front().acceptedRecording = accepted;",
+      "        }"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 438,
+    "header": "@@ -1,10 +1,13 @@",
+    "added": [
+      "#include \"workbench_recording.hpp\"",
+      "#include <cmath>",
+      "#include <numbers>"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 452,
+    "header": "@@ -23,11 +26,11 @@ using namespace vehicle;",
+    "added": [
+      "constexpr const char* legacyProtocol = \"workbench-worker-v1\";"
+    ],
+    "removed": [
+      "constexpr const char* protocol = \"workbench-worker-v1\";"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 465,
+    "header": "@@ -139,13 +142,19 @@ bool identifier(std::string_view id) {",
+    "added": [
+      "J sampleNumber(double value, WorkbenchModel snapshotModel) {",
+      "    auto out = J::number(value);",
+      "    if (snapshotModel != WorkbenchModel::Dynamic && value == 0 && std::signbit(value))",
+      "        out.text = \"-0.0\";",
+      "    return out;",
+      "}",
+      "J motion(const Snapshot& s, WorkbenchModel snapshotModel) {",
+      "#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)"
+    ],
+    "removed": [
+      "J motion(const Snapshot& s) {",
+      "#define NUMBER(F) out.object[#F] = J::number(s.F)"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 487,
+    "header": "@@ -170,13 +179,13 @@ J motion(const Snapshot& s) {",
+    "added": [
+      "J extended(const ExtendedSnapshot& s, Powertrain power, WorkbenchModel snapshotModel) {",
+      "#define NUMBER(F) out.object[#F] = sampleNumber(s.F, snapshotModel)"
+    ],
+    "removed": [
+      "J extended(const ExtendedSnapshot& s, Powertrain power) {",
+      "#define NUMBER(F) out.object[#F] = J::number(s.F)"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 503,
+    "header": "@@ -202,15 +211,15 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {",
+    "added": [
+      "    out.object[\"gear\"] = s.gearIndexApplicable ? sampleNumber(s.gear, snapshotModel) : null();",
+      "    out.object[\"shiftPhase\"] = s.gearIndexApplicable ? sampleNumber(static_cast<int>(s.shiftPhase), snapshotModel) : null();",
+      "#define THERMAL(F) out.object[#F] = thermal ? sampleNumber(s.F, snapshotModel) : null()"
+    ],
+    "removed": [
+      "    out.object[\"gear\"] = s.gearIndexApplicable ? J::number(s.gear) : null();",
+      "    out.object[\"shiftPhase\"] = s.gearIndexApplicable ? J::number(static_cast<int>(s.shiftPhase)) : null();",
+      "#define THERMAL(F) out.object[#F] = thermal ? J::number(s.F) : null()"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 522,
+    "header": "@@ -218,11 +227,11 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {",
+    "added": [
+      "#define AXLE(F) axle.object[#F] = sampleNumber(a.F, snapshotModel)"
+    ],
+    "removed": [
+      "#define AXLE(F) axle.object[#F] = J::number(a.F)"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 535,
+    "header": "@@ -240,14 +249,15 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {",
+    "added": [
+      "    out.object[\"slipPowerW\"] = sampleNumber(s.axles[0].slipPowerW + s.axles[1].slipPowerW, snapshotModel);",
+      "#define FUEL(F) fuel.object[#F] = sampleNumber((*f)->F, snapshotModel)"
+    ],
+    "removed": [
+      "#define FUEL(F) fuel.object[#F] = J::number((*f)->F)"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 552,
+    "header": "@@ -256,30 +266,55 @@ J extended(const ExtendedSnapshot& s, Powertrain power) {",
+    "added": [
+      "        fuel.object[\"shaftPowerW\"] = sampleNumber((*f)->endpoint.mechanical.shaftPowerW, snapshotModel);",
+      "        fuel.object[\"rearPowerW\"] = sampleNumber((*f)->endpoint.mechanical.rearPowerW, snapshotModel);",
+      "            fuel.object[\"fuelRateKgS\"] = sampleNumber(rate->fuelRateKgS, snapshotModel);",
+      "template <std::size_t N>",
+      "J numbers(const std::array<double, N>& input) {",
+      "    std::vector<J> values;",
+      "    for (double value : input)",
+      "        values.push_back(J::number(value));",
+      "    return J::list(std::move(values));",
+      "}",
+      "template <std::size_t N>",
+      "J numbers(const std::array<double, N>& input, WorkbenchModel snapshotModel) {",
+      "    std::vector<J> values;",
+      "    for (double value : input)",
+      "        values.push_back(sampleNumber(value, snapshotModel));",
+      "    return J::list(std::move(values));",
+      "}",
+      "J spatial(const WorkbenchSpatial& input, WorkbenchModel snapshotModel) {",
+      "    std::vector<J> forces;",
+      "    for (const auto& force : input.forces)",
+      "        forces.push_back(object({{\"name\", J::string(force.name)}, {\"pointM\", numbers(force.pointM, snapshotModel)}, {\"vectorN\", numbers(force.vectorN, snapshotModel)}}));",
+      "    return object({{\"positionM\", numbers(input.positionM, snapshotModel)}, {\"quaternionWxyz\", numbers(input.quaternionWxyz, snapshotModel)}, {\"forces\", J::list(std::move(forces))}});",
+      "}",
+      "            quantities.push_back(object({{\"name\", J::string(q.name)}, {\"value\", q.value ? sampleNumber(*q.value, s.model) : null()}, {\"unit\", J::string(q.unit)}, {\"frame\", J::string(q.frame)}, {\"point\", q.point ? J::string(*q.point) : null()}, {\"pointUnavailableReason\", J::string(q.pointUnavailableReason)}, {\"meaning\", J::string(q.meaning)}, {\"unavailableReason\", J::string(q.unavailableReason)}}));",
+      "                                {\"motion\", motion(side.motion, s.model)},",
+      "                                {\"display\", object({{\"speedKmh\", sampleNumber(side.motion.speedMps * 3.6, s.model)},",
+      "                                                    {\"shaftSpeedRpm\", sampleNumber(side.motion.shaftSpeedRadS * 60 / (2 * std::numbers::pi_v<double>), s.model)}})},",
+      "                                {\"spatial\", spatial(side.spatial, s.model)},",
+      "                                {\"extended\", side.extended ? extended(*side.extended, side.powertrain, s.model) : null()},"
+    ],
+    "removed": [
+      "            fuel.object[\"fuelRateKgS\"] = J::number(rate->fuelRateKgS);",
+      "            quantities.push_back(object({{\"name\", J::string(q.name)}, {\"value\", q.value ? J::number(*q.value) : null()}, {\"unit\", J::string(q.unit)}, {\"frame\", J::string(q.frame)}, {\"point\", q.point ? J::string(*q.point) : null()}, {\"pointUnavailableReason\", J::string(q.pointUnavailableReason)}, {\"meaning\", J::string(q.meaning)}, {\"unavailableReason\", J::string(q.unavailableReason)}}));",
+      "                                {\"motion\", motion(side.motion)},",
+      "                                {\"extended\", side.extended ? extended(*side.extended, side.powertrain) : null()},"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 612,
+    "header": "@@ -294,11 +329,18 @@ J configuration(const WorkbenchRequest& request) {",
+    "added": [
+      "        const auto& base = run.extendedModel ? run.extended.base : run.config;",
+      "        // frozenOptions omits flat grade for manifest compatibility; readback is explicit.",
+      "        options.object[\"--road-grade\"] = J::string(j::exact(base.roadGrade));",
+      "        const auto parameters = object({{\"totalMassKg\", J::number(base.massKg + (run.extendedModel ? run.extended.payloadKg : 0))},",
+      "                                        {\"evTorqueLimitNm\", base.powertrain == Powertrain::Electric ? J::number(260) : null()},",
+      "                                        {\"evPowerLimitW\", base.powertrain == Powertrain::Electric ? J::number(90000) : null()},",
+      "                                        {\"iceTorqueTableMaxNm\", base.powertrain == Powertrain::Combustion ? J::number(run.extendedModel ? 390 : 220) : null()}});",
+      "        sides.push_back(object({{\"id\", J::string(id)}, {\"options\", std::move(options)}, {\"parameters\", parameters}}));"
+    ],
+    "removed": [
+      "        sides.push_back(object({{\"id\", J::string(id)}, {\"options\", std::move(options)}}));"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 632,
+    "header": "@@ -307,13 +349,25 @@ J configuration(const WorkbenchRequest& request) {",
+    "added": [
+      "    // Teaching descriptor mirrors Qt temperatureColor/thermalLegendImage.",
+      "    // It is static presentation metadata, never a physical temperature sample.",
+      "    const auto legend = object({{\"source\", J::string(\"src/vehicle_scene.cpp:temperatureColor/thermalLegendImage; teaching only, not calibrated or safety thresholds\")},",
+      "                                {\"tireRangeK\", numbers(std::array<double, 2>{293.15, 373.15})},",
+      "                                {\"engineRangeK\", numbers(std::array<double, 2>{313.15, 393.15})},",
+      "                                {\"rgb\", J::list({numbers(std::array<double, 3>{.20, .65, .94}), numbers(std::array<double, 3>{.21, .79, .66}),",
+      "                                                 numbers(std::array<double, 3>{.98, .72, .25}), numbers(std::array<double, 3>{.96, .34, .27})})}});",
+      "    return object({{\"sides\", J::list(std::move(sides))}, {\"dynamic\", null()}, {\"explanation\", object({{\"displayUnits\", object({{\"speedKmh\", J::string(\"km/h\")}, {\"shaftSpeedRpm\", J::string(\"rpm\")}})}, {\"thermalLegend\", legend}, {\"spatialReference\", J::string(\"world SI; accepted lumped CG path coordinates; yaw and geometric road grade only; spatial.forces are projections of the SAME single load; unknown contacts omitted; mesh is not a CG/mass/inertia authority\")}})}});",
+      "    const char* protocol;",
+      "    bool wantsRecording;",
+      "    std::optional<WorkbenchRequest> recordingRequest;",
+      "    std::vector<AuditEvent> recordingEvents;",
+      "    std::string recordingBytes, recordingHash, ackRecordingHash;"
+    ],
+    "removed": [
+      "    return object({{\"sides\", J::list(std::move(sides))}, {\"dynamic\", null()}});"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 659,
+    "header": "@@ -322,11 +376,28 @@ class Worker {",
+    "added": [
+      "        if (wantsRecording && f->model != WorkbenchModel::Dynamic && command != WorkbenchCommand::Advance &&",
+      "            command != WorkbenchCommand::Cancel && command != WorkbenchCommand::Reset && recordingEvents.size() >= 60002)",
+      "            fail(\"ResourceExceeded\", \"existing Qt audit event capacity exhausted\");",
+      "        if (wantsRecording && session.snapshot()->model != WorkbenchModel::Dynamic) {",
+      "            const char* name = nullptr;",
+      "            switch (command) {",
+      "            case WorkbenchCommand::Start: case WorkbenchCommand::Resume: name = \"Start\"; break;",
+      "            case WorkbenchCommand::Pause: name = \"Pause\"; break;",
+      "            case WorkbenchCommand::SingleStep: name = \"Step\"; break;",
+      "            case WorkbenchCommand::Reset: recordingEvents.clear(); name = \"Reset\"; break;",
+      "            case WorkbenchCommand::Advance: case WorkbenchCommand::Cancel: break;",
+      "            }",
+      "            if (name) {",
+      "                const auto actual = session.snapshot();",
+      "                recordingEvents.push_back({actual->sides.front().motion.timeS, actual->acceptedStep, name});",
+      "            }",
+      "        }"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 688,
+    "header": "@@ -416,50 +487,133 @@ class Worker {",
+    "added": [
+      "    J recordingPage(const J& input, std::uint64_t seq) {",
+      "        if (!wantsRecording || !pendingBatch || !recordingRequest)",
+      "            fail(\"InvalidTransition\", \"recording requires an opt-in unacknowledged typed prefix\");",
+      "        if (input.at(\"batchSequence\").uint64() != pendingBatch || input.at(\"payloadSha256\").str() != pendingHash)",
+      "            fail(\"IdentityMismatch\", \"recording scope does not match original P/B\");",
+      "        const auto offset = input.at(\"offset\").uint64(), limit = input.at(\"limit\").uint64();",
+      "        if (limit != 65536) fail(\"ResourceExceeded\", \"v2 recording pages require exactly 65536 bytes\");",
+      "        if (recordingBytes.empty()) {",
+      "            recordingBytes = j::compact(recording::supplement(*recordingRequest, session.journal(pendingFirst, 128), id, pendingBatch, pendingHash, recordingEvents));",
+      "            if (recordingBytes.size() > replayLimit) fail(\"ResourceExceeded\", \"recording supplement exceeds existing 16 MiB retention bound\");",
+      "            recordingHash = sha256(recordingBytes);",
+      "            while (!cache.empty() && cacheBytes + recordingBytes.size() > replayLimit) {",
+      "                cacheBytes -= cache.front().request.size() + cache.front().response.size();",
+      "                cache.pop_front();",
+      "            }",
+      "        }",
+      "        if (offset >= recordingBytes.size() || offset % 65536 != 0) fail(\"ResourceExceeded\", \"recording page offset must address a nonempty aligned page\");",
+      "        const auto end = std::min<std::uint64_t>(recordingBytes.size(), offset + limit);",
+      "        constexpr char digits[] = \"0123456789abcdef\";",
+      "        std::string hex;",
+      "        hex.reserve(2 * (end - offset));",
+      "        for (auto i = offset; i < end; ++i) {",
+      "            const auto c = static_cast<unsigned char>(recordingBytes[i]);",
+      "            hex += digits[c >> 4]; hex += digits[c & 15];",
+      "        }",
+      "        auto out = envelope(seq, \"recording\");",
+      "        out.object[\"format\"] = J::string(\"qt-csv-supplement-2\");",
+      "        out.object[\"batchSequence\"] = J::integer(pendingBatch);",
+      "        out.object[\"payloadSha256\"] = J::string(pendingHash);",
+      "        out.object[\"supplementSha256\"] = J::string(recordingHash);",
+      "        out.object[\"offset\"] = J::integer(offset);",
+      "        out.object[\"nextOffset\"] = end == recordingBytes.size() ? null() : J::integer(end);",
+      "        out.object[\"totalBytes\"] = J::integer(recordingBytes.size());",
+      "        out.object[\"dataHex\"] = J::string(std::move(hex));",
+      "        return out;",
+      "    }",
+      "",
+      "    J manifestPage(const J& input, std::uint64_t seq) {",
+      "        if (!wantsRecording || !recordingRequest || pendingBatch || !lastAck ||",
+      "            ackGeneration != session.snapshot()->generation || ackStep != session.snapshot()->acceptedStep)",
+      "            fail(\"AckRequired\", \"manifest requires the same fully ACKed native boundary\");",
+      "        const auto bytes = recording::finalize(*recordingRequest, *session.snapshot(), id, lastAck, ackHash, input, recordingEvents);",
+      "        if (bytes.size() > replayLimit) fail(\"ResourceExceeded\", \"manifest exceeds existing retention bound\");",
+      "        const auto offset = input.at(\"offset\").uint64(), limit = input.at(\"limit\").uint64();",
+      "        if (limit != 65536 || offset >= bytes.size() || offset % 65536 != 0) fail(\"ResourceExceeded\", \"invalid manifest page\");",
+      "        const auto end = std::min<std::uint64_t>(bytes.size(), offset + limit);",
+      "        constexpr char digits[] = \"0123456789abcdef\";",
+      "        std::string hex;",
+      "        for (auto i = offset; i < end; ++i) {",
+      "            const auto c = static_cast<unsigned char>(bytes[i]);",
+      "            hex += digits[c >> 4]; hex += digits[c & 15];",
+      "        }",
+      "        auto out = envelope(seq, \"manifest\");",
+      "        out.object[\"format\"] = J::string(\"qt-csv-manifest-1\");",
+      "        out.object[\"sideId\"] = input.at(\"sideId\");",
+      "        out.object[\"csvSha256\"] = input.at(\"csvSha256\");",
+      "        out.object[\"csvBytes\"] = input.at(\"csvBytes\");",
+      "        out.object[\"offset\"] = J::integer(offset);",
+      "        out.object[\"nextOffset\"] = end == bytes.size() ? null() : J::integer(end);",
+      "        out.object[\"totalBytes\"] = J::integer(bytes.size());",
+      "        out.object[\"manifestSha256\"] = J::string(sha256(bytes));",
+      "        out.object[\"dataHex\"] = J::string(std::move(hex));",
+      "        return out;",
+      "    }",
+      "",
+      "                {\"units\", \"model\", \"parameters\", \"configId\", \"paired\", \"maxSamples\", \"batchSequence\", \"payloadSha256\", \"durable\", \"offset\", \"limit\", \"recordingSha256\", \"sideId\", \"csvFile\", \"csvBytes\", \"csvSha256\"});",
+      "                if (op != \"ack\" && !(wantsRecording && op == \"recording\" && key != \"durable\"))",
+      "            } else if (key == \"offset\" || key == \"limit\") {",
+      "                if (!wantsRecording || (op != \"recording\" && op != \"manifest\")) fail(\"UnknownField\", \"recording page field on another operation\");",
+      "            } else if (key == \"recordingSha256\") {",
+      "                if (!wantsRecording || op != \"ack\") fail(\"UnknownField\", \"recording ACK field on another operation\");",
+      "            } else if (key == \"sideId\" || key == \"csvFile\" || key == \"csvBytes\" || key == \"csvSha256\") {",
+      "                if (!wantsRecording || op != \"manifest\") fail(\"UnknownField\", \"manifest-only field on another operation\");",
+      "        if (op == \"recording\") return recordingPage(input, seq);",
+      "        if (op == \"manifest\") return manifestPage(input, seq);",
+      "        if (wantsRecording && pendingBatch && op != \"ack\") fail(\"AckRequired\", \"record and ACK original prefix before another operation\");",
+      "            const auto suppliedRecording = wantsRecording ? input.at(\"recordingSha256\").str() : \"\";",
+      "            if (wantsRecording && suppliedRecording != (pendingBatch ? recordingHash : ackRecordingHash))",
+      "                fail(\"AckMismatch\", \"recording supplement hash differs\");",
+      "            if (wantsRecording && pendingBatch && recordingBytes.empty()) fail(\"AckRequired\", \"recording supplement has not been captured\");",
+      "                if (wantsRecording) out.object[\"recordingSha256\"] = J::string(ackRecordingHash);",
+      "            ackRecordingHash = recordingHash;",
+      "            recordingBytes.clear();",
+      "            recordingHash.clear();",
+      "                if (wantsRecording) out.object[\"recordingSha256\"] = J::string(ackRecordingHash);"
+    ],
+    "removed": [
+      "                {\"units\", \"model\", \"parameters\", \"configId\", \"paired\", \"maxSamples\", \"batchSequence\", \"payloadSha256\", \"durable\"});",
+      "                if (op != \"ack\")"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 824,
+    "header": "@@ -477,10 +631,11 @@ class Worker {",
+    "added": [
+      "            if (wantsRecording) recordingRequest = r;"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 836,
+    "header": "@@ -494,10 +649,14 @@ class Worker {",
+    "added": [
+      "            if (wantsRecording) {",
+      "                recordingEvents.clear();",
+      "                if (session.snapshot()->model != WorkbenchModel::Dynamic) recordingEvents.push_back({0, 0, \"Reset\"});",
+      "            }"
+    ],
+    "removed": []
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 851,
+    "header": "@@ -545,18 +704,23 @@ class Worker {",
+    "added": [
+      "    Worker(std::string sessionId, std::map<std::string, ConfigFile> allowed, bool recordingV2)",
+      "        : protocol(recordingV2 ? \"workbench-worker-v2\" : legacyProtocol), wantsRecording(recordingV2), id(std::move(sessionId)), configs(std::move(allowed)) {}",
+      "        if (wantsRecording) {",
+      "            out.object[\"recordingFormat\"] = J::string(\"qt-csv-supplement-2\");",
+      "            out.object[\"recordingPageBytes\"] = J::integer(65536);",
+      "            out.object[\"frameLimitBytes\"] = J::integer(1048576);",
+      "        }"
+    ],
+    "removed": [
+      "    Worker(std::string sessionId, std::map<std::string, ConfigFile> allowed)",
+      "        : id(std::move(sessionId)), configs(std::move(allowed)) {}"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 877,
+    "header": "@@ -572,16 +736,16 @@ class Worker {",
+    "added": [
+      "        if (response.size() > (wantsRecording ? 1048574 : outputLimit))",
+      "        while (cache.size() > 128 || cacheBytes + recordingBytes.size() > replayLimit) {"
+    ],
+    "removed": [
+      "        if (response.size() > outputLimit)",
+      "        while (cache.size() > 128 || cacheBytes > replayLimit) {"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 896,
+    "header": "@@ -627,17 +791,18 @@ int main(int argc, char** argv) {",
+    "added": [
+      "        const bool recordingV2 = argc > 3 && std::string_view(argv[3]) == \"--recording-v2\";",
+      "        for (int i = recordingV2 ? 4 : 3; i < argc; i += 4) {",
+      "        worker = std::make_unique<Worker>(argv[2], std::move(configs), recordingV2);"
+    ],
+    "removed": [
+      "        for (int i = 3; i < argc; i += 4) {",
+      "        worker = std::make_unique<Worker>(argv[2], std::move(configs));"
+    ]
+  },
+  {
+    "path": "src/workbench_worker.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 917,
+    "header": "@@ -645,11 +810,11 @@ int main(int argc, char** argv) {",
+    "added": [
+      "        const auto out = worker ? worker->error(errorCode, e.what()) : object({{\"protocol\", J::string(legacyProtocol)}, {\"kind\", J::string(\"error\")}, {\"code\", J::string(errorCode)}, {\"durable\", J::flag(false)}, {\"status\", J::string(\"failed\")}});"
+    ],
+    "removed": [
+      "        const auto out = worker ? worker->error(errorCode, e.what()) : object({{\"protocol\", J::string(protocol)}, {\"kind\", J::string(\"error\")}, {\"code\", J::string(errorCode)}, {\"durable\", J::flag(false)}, {\"status\", J::string(\"failed\")}});"
+    ]
+  },
+  {
+    "path": "tests/workbench_session_tests.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 934,
+    "header": "@@ -242,10 +242,23 @@ void parity() {",
+    "added": [
+      "                const auto& spatial = side.spatial;",
+      "                check(spatial.positionM[0] == (extended && side.motion.roadGrade == 0 ? side.extended->worldXPositionM : side.motion.worldXPositionM) &&",
+      "                          spatial.positionM[2] == side.motion.worldZPositionM,",
+      "                      \"spatial reference differs from native CG path\");",
+      "                double quaternionNorm = 0;",
+      "                for (double v : spatial.quaternionWxyz)",
+      "                    quaternionNorm += v * v;",
+      "                check(std::abs(quaternionNorm - 1) < 1e-12, \"native body-to-world orientation is not unit\");",
+      "                check(spatial.forces.size() == 3, \"only resolved CG-reference projections may be published\");",
+      "                const auto& gravity = spatial.forces[0];",
+      "                check(gravity.name == \"gravityWorldZForceN\" && gravity.pointM == spatial.positionM &&",
+      "                          gravity.vectorN == std::array<double, 3>{0, 0, side.motion.gravityForceN},",
+      "                      \"gravity projection lost its actual native point/load\");"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_session_tests.cpp",
+    "artifact": "native.raw.patch",
+    "artifactLine": 958,
+    "header": "@@ -356,10 +369,17 @@ void lifecycleAndValidation() {",
+    "added": [
+      "        if (model == 2) {",
+      "            const auto& side = first->sides.front();",
+      "            check(side.acceptedRecording.has_value() && side.acceptedRecording->motion.status == RunStatus::Running,",
+      "                  \"manual accepted result was not captured before actual control pause\");",
+      "            check(values(*side.extended) == values(*side.acceptedRecording), \"recording capture changed physics/fuel/heat\");",
+      "            check(&fuelState(*side.extended) == &fuelState(*side.acceptedRecording), \"capture recomputed fuel state\");",
+      "        }"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 980,
+    "header": "@@ -11,10 +11,11 @@ Only standard-library real subprocess tests; no fixtures stand in for native run",
+    "added": [
+      "import math"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 992,
+    "header": "@@ -28,15 +29,19 @@ Json = None | bool | int | float | str | list[\"Json\"] | dict[str, \"Json\"]",
+    "added": [
+      "    def __init__(self, directory: Path, configs: tuple[Path, ...] = (), *, recording: bool = False) -> None:",
+      "        self.protocol = 'workbench-worker-v2' if recording else PROTOCOL",
+      "        self.recordings = {}",
+      "        if recording:",
+      "            self.argv.append('--recording-v2')"
+    ],
+    "removed": [
+      "    def __init__(self, directory: Path, configs: tuple[Path, ...] = ()) -> None:"
+    ]
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 1013,
+    "header": "@@ -66,18 +71,19 @@ class Peer:",
+    "added": [
+      "        self.last_raw = raw",
+      "        return dict(protocol=self.protocol, sessionId=self.session_id, seq=self.seq, op=op,"
+    ],
+    "removed": [
+      "        return dict(protocol=PROTOCOL, sessionId=self.session_id, seq=self.seq, op=op,"
+    ]
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 1034,
+    "header": "@@ -99,16 +105,37 @@ class Peer:",
+    "added": [
+      "        extra = {}",
+      "        if self.protocol == 'workbench-worker-v2':",
+      "            (self.directory / f\"batch-{batch['batchSequence']}.NB\").write_bytes(self.last_raw)",
+      "            chunks, offset = [], 0",
+      "            while True:",
+      "                page = self.call('recording', batchSequence=batch['batchSequence'], payloadSha256=batch['payloadSha256'], offset=offset, limit=65536)",
+      "                chunk = bytes.fromhex(page['dataHex'])",
+      "                if page['offset'] != offset or not 0 < len(chunk) <= 65536:",
+      "                    raise AssertionError('invalid native recording page')",
+      "                chunks.append(chunk)",
+      "                offset += len(chunk)",
+      "                if page['nextOffset'] is None:",
+      "                    break",
+      "                if page['nextOffset'] != offset or offset > 16777216:",
+      "                    raise AssertionError('native recording page bound/progress')",
+      "            raw = b''.join(chunks)",
+      "            if len(raw) != page['totalBytes'] or hashlib.sha256(raw).hexdigest() != page['supplementSha256']:",
+      "                raise AssertionError('native supplement original hash/length')",
+      "            (self.directory / f\"batch-{batch['batchSequence']}.S\").write_bytes(raw)",
+      "            self.recordings[batch['batchSequence']] = json.loads(raw)",
+      "            extra['recordingSha256'] = page['supplementSha256']",
+      "                         payloadSha256=batch[\"payloadSha256\"], durable=True, **extra)"
+    ],
+    "removed": [
+      "                         payloadSha256=batch[\"payloadSha256\"], durable=True)"
+    ]
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 1073,
+    "header": "@@ -126,10 +153,143 @@ class Peer:",
+    "added": [
+      "    def test_recording_v2_when_snapshot_zero_sign_matches_native_csv(self) -> None:",
+      "        config = json.loads((ROOT / 'tests/data/dynamic-d1.json').read_bytes())",
+      "        for field in ('positionM', 'frontAngleRad', 'rearAngleRad', 'headingRad', 'worldXM', 'worldYM'):",
+      "            self.assertEqual(config['initial'][field], 0)",
+      "            config['initial'][field] = -0.0",
+      "        dynamic = self.directory / 'signed-zero-dynamic.json'",
+      "        dynamic.write_text(json.dumps(config, allow_nan=False), encoding='utf-8')",
+      "        motion_fields = dict(time_s='timeS', position_x_m='positionM', position_m='positionM',",
+      "            speed_x_m_s='speedMps', speed_m_s='speedMps', acceleration_x_m_s2='accelerationMps2',",
+      "            acceleration_m_s2='accelerationMps2', drive_x_N='driveForceN', brake_x_N='brakeForceN',",
+      "            aero_x_N='aeroForceN', rolling_x_N='rollingForceN', normal_z_N='normalForceN',",
+      "            gravity_z_N='gravityForceN', shaft_rad_s='shaftSpeedRadS', shaft_Nm='shaftTorqueNm',",
+      "            wheel_angle_rad='wheelAngleRad', mechanical_W='mechanicalPowerW', kinetic_J='kineticEnergyJ',",
+      "            body_kinetic_J='kineticEnergyJ', work_J='workJ', dissipated_J='dissipatedEnergyJ',",
+      "            energy_residual_J='energyResidualJ')",
+      "        extended_fields = dict(relative_air_m_s='relativeAirSpeedMps', density_kg_m3='airDensityKgM3',",
+      "            wheel_source_W='sourcePowerW', source_work_J='sourceWorkJ', aero_work_J='aeroWorkJ',",
+      "            heading_rad='headingRad', world_x_m='worldXPositionM', world_y_m='lateralPositionM',",
+      "            mechanical_residual_J='mechanicalEnergyResidualJ', engine_heat_J='engineHeatInputJ')",
+      "        axle_fields = dict(wheel_rad_s='wheelSpeedRadS', wheel_angle_rad='wheelAngleRad',",
+      "            force_x_N='longitudinalForceN', normal_z_N='normalForceN', slip_ratio='slipRatio',",
+      "            slip_velocity_m_s='slipVelocityMps', slip_W='slipPowerW', tire_K='tireTemperatureK',",
+      "            drive_Nm='driveTorqueNm', brake_Nm='brakeTorqueNm')",
+      "        fuel_fields = dict(initial_fuel_kg='initialFuelKg', remaining_fuel_kg='remainingFuelKg',",
+      "            consumed_fuel_kg='consumedFuelKg', shaft_W='shaftPowerW', rear_port_W='rearPowerW',",
+      "            shaft_work_J='shaftWorkJ', engine_work_J='engineWorkJ', accessory_J='accessoryEnergyJ',",
+      "            transmission_loss_J='transmissionLossJ', fuel_rate_kg_s='fuelRateKgS')",
+      "        processes, comparisons = [], []",
+      "        for family in ('legacy', 'extended', 'dynamic'):",
+      "            directory = self.directory / family",
+      "            with Peer(directory, (dynamic,) if family == 'dynamic' else (), recording=True) as peer:",
+      "                self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')",
+      "                if family == 'dynamic':",
+      "                    batch = peer.call('prepare', model=family, units='SI', configId='config-0')",
+      "                else:",
+      "                    parameters = dict(durationS=.002, stepS=.001, powertrain='combustion')",
+      "                    pair = dict(paired=dict(dragAreaAM2=.4, dragAreaBM2=.9)) if family == 'legacy' else {}",
+      "                    batch = peer.call('prepare', model=family, units='SI', parameters=parameters, **pair)",
+      "                for boundary in range(2):",
+      "                    if boundary:",
+      "                        batch = peer.call('step')",
+      "                    samples = self.check_batch(batch)",
+      "                    ack = peer.ack(batch)",
+      "                    self.assertEqual(ack['kind'], 'ack')",
+      "                    self.assertEqual(ack['pendingSamples'], 0)",
+      "                    supplement = peer.recordings[batch['batchSequence']]",
+      "                    self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())",
+      "                    self.assertEqual(len(supplement['sides']), 2 if family == 'legacy' else 1)",
+      "                    for side_index, recorded in enumerate(supplement['sides']):",
+      "                        rows = list(csv.DictReader([recorded['header'].splitlines()[-1], *recorded['rows']]))",
+      "                        self.assertEqual(len(rows), len(samples))",
+      "                        for row, frame in zip(rows, samples, strict=True):",
+      "                            side = frame['sides'][side_index]",
+      "                            self.assertEqual(frame['model'], family)",
+      "                            self.assertEqual(recorded['id'], side['id'])",
+      "                            fields = [(column, side['motion'][field]) for column, field in motion_fields.items() if column in row]",
+      "                            if side['extended'] is not None:",
+      "                                extra = side['extended']",
+      "                                fields.extend((column, extra[field]) for column, field in extended_fields.items() if column in row)",
+      "                                for axle, prefix in zip(extra['axles'], ('front', 'rear'), strict=True):",
+      "                                    fields.extend((prefix + '_' + column, axle[field]) for column, field in axle_fields.items())",
+      "                                if family == 'dynamic':",
+      "                                    fields.extend((column, extra['fuel'][field]) for column, field in fuel_fields.items())",
+      "                                    self.assertEqual(extra['gearIndexApplicable'], False)",
+      "                                    self.assertIsNone(extra['engineTemperatureK'])",
+      "                            for column, value in fields:",
+      "                                expected = float(row[column])",
+      "                                self.assertTrue(math.isfinite(value))",
+      "                                self.assertEqual(value, expected, family + ':' + column)",
+      "                                if expected == 0:",
+      "                                    self.assertEqual(math.copysign(1, value), math.copysign(1, expected), family + ':' + column)",
+      "                                comparisons.append(dict(family=family, step=frame['acceptedStep'], side=side['id'],",
+      "                                    column=column, csvToken=row[column], native=value,",
+      "                                    csvSign=math.copysign(1, expected), nativeSign=math.copysign(1, value)))",
+      "                            motion, spatial = side['motion'], side['spatial']",
+      "                            quantities = {q['name']: q['value'] for q in side['quantities']}",
+      "                            aero = motion['aeroForceN']",
+      "                            self.assertEqual(quantities['aeroLongitudinalForceN'], aero)",
+      "                            self.assertEqual(math.copysign(1, quantities['aeroLongitudinalForceN']), math.copysign(1, aero))",
+      "                            self.assertEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)",
+      "                            self.assertEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * math.pi))",
+      "                            self.assertEqual(spatial['quaternionWxyz'][2], 0)",
+      "                            self.assertEqual(math.copysign(1, spatial['quaternionWxyz'][2]), 1 if family == 'dynamic' else -1)",
+      "                            if boundary == 0:",
+      "                                self.assertEqual(motion['timeS'], 0)",
+      "                                self.assertEqual(math.copysign(1, motion['timeS']), 1)",
+      "                                if family == 'dynamic':",
+      "                                    self.assertEqual(row['position_m'], '0')",
+      "                                    self.assertEqual(row['front_wheel_angle_rad'], '0')",
+      "                                    for value in (motion['positionM'], side['extended']['headingRad'], *spatial['positionM']):",
+      "                                        self.assertEqual(value, 0)",
+      "                                        self.assertEqual(math.copysign(1, value), 1)",
+      "                                else:",
+      "                                    self.assertEqual(row['aero_x_N'], '-0')",
+      "                                    self.assertEqual(aero, 0)",
+      "                                    self.assertEqual(type(aero).__name__, 'float')",
+      "                                    self.assertEqual(math.copysign(1, aero), -1)",
+      "                                    self.assertEqual(side['display']['speedKmh'], 0)",
+      "                                    self.assertEqual(math.copysign(1, side['display']['speedKmh']), 1)",
+      "                peer.call('close')",
+      "                self.assertEqual(peer.child.wait(timeout=5), 0)",
+      "            process = json.loads((directory / 'process.json').read_bytes())",
+      "            self.assertEqual(process['rootExitConfirmed'], True)",
+      "            self.assertEqual(process['readerStopped'], True)",
+      "            self.assertEqual(process['exitCode'], 0)",
+      "            processes.append(process)",
+      "        self.assertEqual(len(processes), 3)",
+      "        (self.directory / 'snapshot-zero-sign.json').write_text(json.dumps(dict(",
+      "            nativeWorkers=3, services=0, cliSolvers=0, batchesAcknowledged=6,",
+      "            families=['legacy-paired', 'extended', 'dynamic'], processes=processes, comparisons=comparisons), indent=2), encoding='utf-8')",
+      "",
+      "    def test_recording_v2_when_true_dynamic_accepted_status_precedes_control_pause(self) -> None:",
+      "        config = ROOT / 'tests/data/dynamic-d1.json'",
+      "        with Peer(self.directory / 'recording-v2', (config,), recording=True) as peer:",
+      "            self.assertEqual(peer.hello['recordingFormat'], 'qt-csv-supplement-2')",
+      "            initial = peer.call('prepare', model='dynamic', units='SI', configId='config-0')",
+      "            peer.ack(initial)",
+      "            batch = peer.call('step')",
+      "            p = json.loads(batch['samplesJson'])[-1]",
+      "            self.assertEqual(p['status'], 'paused')",
+      "            ack = peer.ack(batch)",
+      "            supplement = peer.recordings[batch['batchSequence']]",
+      "            side = supplement['sides'][0]",
+      "            self.assertEqual(side['acceptedStatuses'], ['running'])",
+      "            self.assertIn(',running,', side['rows'][0])",
+      "            self.assertEqual(supplement['payloadSha256'], hashlib.sha256(batch['samplesJson'].encode()).hexdigest())",
+      "            self.assertEqual(ack['status'], 'paused')",
+      "            while batch['status'] != 'completed':",
+      "                batch = peer.call('step')",
+      "                peer.ack(batch)",
+      "            peer.call('close')",
+      "            self.assertEqual(peer.child.wait(timeout=5), 0)",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 1217,
+    "header": "@@ -147,10 +307,47 @@ class WorkerTest(unittest.TestCase):",
+    "added": [
+      "    def test_native_spatial_and_numeric_ports_when_samples_are_committed(self) -> None:",
+      "        # Given actual native models, not a browser/geometry-derived substitute.",
+      "        for model in ('legacy', 'extended', 'dynamic'):",
+      "            with self.subTest(model=model), Peer(self.directory / ('spatial-' + model),",
+      "                    (ROOT / 'tests/data/dynamic-d1.json',) if model == 'dynamic' else ()) as peer:",
+      "                batch = (peer.call('prepare', model='dynamic', units='SI', configId='config-0')",
+      "                         if model == 'dynamic' else peer.prepare(model, initialSpeedMps=7, roadGrade=.1))",
+      "                configuration = batch['configuration']",
+      "                peer.ack(batch)",
+      "                batch = peer.call('step')",
+      "                frames = self.check_batch(batch)",
+      "                self.assertEqual(batch['acceptedStep'], 1)",
+      "                self.assertEqual(batch['status'], 'paused')",
+      "                side = frames[-1]['sides'][0]",
+      "                motion, spatial = side['motion'], side['spatial']",
+      "                # Then the published point/load are actual reduction references.",
+      "                self.assertEqual(spatial['forces'][0]['pointM'], spatial['positionM'])",
+      "                self.assertEqual(spatial['forces'][0]['vectorN'], [0, 0, motion['gravityForceN']])",
+      "                self.assertEqual({f['name'] for f in spatial['forces']},",
+      "                    {'gravityWorldZForceN', 'gravityAlongRoadForceN', 'aeroLongitudinalForceN'})",
+      "                self.assertAlmostEqual(sum(v * v for v in spatial['quaternionWxyz']), 1, places=12)",
+      "                self.assertEqual(configuration['explanation']['displayUnits'], {'speedKmh': 'km/h', 'shaftSpeedRpm': 'rpm'})",
+      "                self.assertNotIn('speedKmh', motion)",
+      "                self.assertNotIn('shaftSpeedRpm', motion)",
+      "                self.assertAlmostEqual(side['display']['speedKmh'], motion['speedMps'] * 3.6)",
+      "                self.assertAlmostEqual(side['display']['shaftSpeedRpm'], motion['shaftSpeedRadS'] * 60 / (2 * 3.141592653589793))",
+      "                self.assertEqual(spatial['positionM'][2], motion['worldZPositionM'])",
+      "                if model != 'legacy':",
+      "                    extended = side['extended']",
+      "                    self.assertEqual(extended['slipPowerW'], sum(a['slipPowerW'] for a in extended['axles']))",
+      "                    if model == 'dynamic':",
+      "                        self.assertNotEqual(extended['fuel']['shaftPowerW'], extended['fuel']['rearPowerW'])",
+      "                        self.assertGreater(extended['fuel']['shaftPowerW'], 0)",
+      "                peer.ack(batch)",
+      "                peer.call('close')",
+      "                self.assertEqual(peer.child.wait(timeout=5), 0)",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_worker_test.py",
+    "artifact": "native.raw.patch",
+    "artifactLine": 1265,
+    "header": "@@ -372,11 +569,12 @@ class WorkerTest(unittest.TestCase):",
+    "added": [
+      "                           fuel_rate_kg_s=\"fuelRateKgS\", shaft_W=\"shaftPowerW\", rear_port_W=\"rearPowerW\",",
+      "                           shaft_work_J=\"shaftWorkJ\", engine_work_J=\"engineWorkJ\","
+    ],
+    "removed": [
+      "                           fuel_rate_kg_s=\"fuelRateKgS\", shaft_work_J=\"shaftWorkJ\", engine_work_J=\"engineWorkJ\","
+    ]
+  },
+  {
+    "path": "tests/workbench_service/native_client_qa_fixture.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 5,
+    "header": "@@ -7,19 +7,23 @@ Run through the fixed Python with PYTHONNOUSERSITE=1 and WORKBENCH_RUNTIME_SITE.",
+    "added": [
+      "from contextlib import closing, ExitStack, contextmanager",
+      "from dataclasses import replace",
+      "import threading",
+      "from collections.abc import Iterator",
+      "from typing import Final, TYPE_CHECKING",
+      "from unittest.mock import patch"
+    ],
+    "removed": [
+      "from contextlib import closing",
+      "from typing import Final"
+    ]
+  },
+  {
+    "path": "tests/workbench_service/native_client_qa_fixture.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 31,
+    "header": "@@ -33,57 +37,233 @@ from tools.mcp_lab.process_identity import process_identity",
+    "added": [
+      "if TYPE_CHECKING:",
+      "    from concurrent.futures import Future",
+      "    from types import TracebackType",
+      "    from tools.workbench_service.application import Application, Call, Operation, Worker",
+      "    from tools.workbench_service.contracts import Document",
+      "    from tools.workbench_service.http_api import Handler",
+      "    from tools.workbench_service.records import Records",
+      "    from tools.three_qa_native_ui import Task15Timing, TimingContext",
+      "",
+      "",
+      "@contextmanager",
+      "def task15_service_timing(output: Path) -> Iterator[Task15Timing]:",
+      "    \"\"\"Wrap the real service methods; restore them and flush only after it exits.\"\"\"",
+      "    from tools.workbench_service import application as app, http_api",
+      "    from tools.workbench_service.records import Records",
+      "    from tools.three_qa_native_ui import Task15Timing, TimingContext",
+      "    trace, local = Task15Timing(), threading.local()",
+      "    pending: dict[int, tuple[float, TimingContext]] = {}",
+      "    pending_lock = threading.Lock()",
+      "    original_call, original_dispatch = app.Call, app.Application._dispatch",
+      "    original_invoke, original_http = app.Application.invoke, http_api.Handler._handle",
+      "    original_enter, original_native, original_message = app.Worker.__enter__, app.Worker.call, app.Worker.message",
+      "    original_exit = app.Worker.__exit__",
+      "    original_persist, original_confirm = Records.persist, Records.confirm_ack",
+      "",
+      "    def context() -> TimingContext:",
+      "        return replace(getattr(local, 'context', None) or TimingContext())",
+      "",
+      "    def worker_context(worker: Worker, operation: str = '') -> TimingContext:",
+      "        value = context()",
+      "        value.runId = worker.directory.parent.name",
+      "        if not value.requestId:",
+      "            value.requestId, value.owner = 'native-' + str(worker.sequence), 'native-background'",
+      "        value.generation, value.nativeSequence = worker.generation, worker.sequence",
+      "        value.deadlineS, value.operation = worker.run_deadline, operation",
+      "        value.frozenWallS = worker.resources['solverWallS']",
+      "        return value",
+      "",
+      "    def http(handler: Handler) -> None:",
+      "        previous = getattr(local, 'context', None)",
+      "        local.context = TimingContext(requestId=(handler.headers.get('X-Task15-Request-Id') or trace.request_id())[:80],",
+      "            owner=(handler.headers.get('X-Task15-Owner') or '')[:80], operation=handler.command,",
+      "            correlationId=(handler.headers.get('X-Task15-Correlation-Id') or handler.command + ' ' + handler.path)[:512])",
+      "        try:",
+      "            with trace.span('http.arrival-to-response', local.context):",
+      "                return original_http(handler)",
+      "        finally:",
+      "            local.context = previous",
+      "",
+      "    def invoke(owner: Application, operation: Operation, run_id: str = '', raw: bytes = b'') -> JsonObject:",
+      "        previous, value = getattr(local, 'context', None), context()",
+      "        value.requestId = value.requestId or trace.request_id()",
+      "        value.runId, value.operation = run_id, operation",
+      "        if operation == 'command':",
+      "            try:",
+      "                document = json.loads(raw)",
+      "            except (ValueError, UnicodeError):",
+      "                document = None  # The actual service still parses/rejects the original raw bytes.",
+      "            if isinstance(document, dict):",
+      "                key = document.get('idempotencyKey')",
+      "                if isinstance(key, str):",
+      "                    value.correlationId = key[:512]",
+      "                for field, target in [('expectedGeneration', 'generation'), ('commandSequence', 'commandSequence')]:",
+      "                    if type(document.get(field)) is int:",
+      "                        setattr(value, target, document[field])",
+      "        local.context = value",
+      "        try:",
+      "            with trace.span('actor.invoke', value):",
+      "                return original_invoke(owner, operation, run_id, raw)",
+      "        finally:",
+      "            local.context = previous",
+      "",
+      "    def call(operation: Operation, run_id: str, raw: bytes, future: Future[JsonObject]) -> Call:",
+      "        value = original_call(operation, run_id, raw, future)",
+      "        with pending_lock:",
+      "            if len(pending) < 129:  # Real actor queue128 plus its one blocked producer.",
+      "                pending[id(future)] = (trace.clock(), context())",
+      "            else:",
+      "                trace.record('actor.correlation-overflow', trace.clock(), context(), 'error')",
+      "        return value",
+      "",
+      "    def dispatch(owner: Application, value: Call) -> JsonObject:",
+      "        with pending_lock:",
+      "            queued, metadata = pending.pop(id(value.future), (trace.clock(), TimingContext(operation=value.operation, runId=value.run_id)))",
+      "        trace.record('actor.queue', queued, metadata)",
+      "        previous = getattr(local, 'context', None)",
+      "        local.context = metadata",
+      "        try:",
+      "            with trace.span('actor.dispatch', metadata):",
+      "                return original_dispatch(owner, value)",
+      "        finally:",
+      "            local.context = previous",
+      "",
+      "    def enter(worker: Worker) -> Worker:",
+      "        with trace.span('worker.launch', worker_context(worker, 'launch')):",
+      "            return original_enter(worker)",
+      "",
+      "    def native(worker: Worker, operation: str, fields: JsonObject | None = None) -> JsonObject:",
+      "        metadata = worker_context(worker, operation)",
+      "        with trace.span('native.call', metadata):",
+      "            try:",
+      "                return original_native(worker, operation, fields)",
+      "            finally:",
+      "                metadata.generation, metadata.nativeSequence = worker.generation, worker.sequence",
+      "",
+      "    def message(worker: Worker) -> JsonObject:",
+      "        metadata = worker_context(worker)",
+      "        with trace.span('native.message', metadata):",
+      "            response = original_message(worker)",
+      "            metadata.kind = str(response.get('kind', ''))[:80]",
+      "            metadata.generation = response.get('generation', worker.generation)",
+      "            metadata.nativeSequence = response.get('seq', worker.sequence)",
+      "            payload = response.get('samplesJson')",
+      "            metadata.bytes = len(payload.encode('utf-8')) if isinstance(payload, str) else 0",
+      "            return response",
+      "",
+      "    def persist(records: Records, batch_raw: bytes, payload: bytes) -> Document:",
+      "        metadata = context()",
+      "        metadata.runId, metadata.generation = records.scope",
+      "        metadata.bytes = len(payload)",
+      "        with trace.span('store.P-B-persist', metadata):",
+      "            return original_persist(records, batch_raw, payload)",
+      "",
+      "    def confirm(records: Records, ack_raw: bytes) -> None:",
+      "        metadata = context()",
+      "        metadata.runId, metadata.generation = records.scope",
+      "        with trace.span('store.ACK-confirm', metadata):",
+      "            return original_confirm(records, ack_raw)",
+      "",
+      "    def exit_worker(worker: Worker, kind: type[BaseException] | None,",
+      "                    error: BaseException | None, traceback: TracebackType | None) -> None:",
+      "        with trace.span('worker.cleanup', worker_context(worker, 'close')):",
+      "            return original_exit(worker, kind, error, traceback)",
+      "",
+      "    body_completed = False",
+      "    try:",
+      "        with ExitStack() as patches:",
+      "            for owner, name, wrapper in [(http_api.Handler, '_handle', http), (app.Application, 'invoke', invoke),",
+      "                    (app, 'Call', call), (app.Application, '_dispatch', dispatch), (app.Worker, '__enter__', enter),",
+      "                    (app.Worker, 'call', native), (app.Worker, 'message', message), (app.Worker, '__exit__', exit_worker),",
+      "                    (Records, 'persist', persist), (Records, 'confirm_ack', confirm)]:",
+      "                patches.enter_context(patch.object(owner, name, wrapper))",
+      "            yield trace",
+      "        body_completed = True",
+      "    finally:",
+      "        primary = None if body_completed else sys.exception()",
+      "        try:",
+      "            trace.flush(output)",
+      "        except OSError as flush_error:",
+      "            if primary is None:",
+      "                raise",
+      "            # Keep the primary traceback; the diagnostic write remains visibly incomplete.",
+      "            primary.add_note('Task15 timing trace incomplete; flush failed: ' +",
+      "                (type(flush_error).__name__ + ': ' + str(flush_error))[:512])",
+      "",
+      "        return dict(observed, creationFileTime=str(observed['creationFileTime']),",
+      "                    imageProcessExitConfirmed=win32event.WaitForSingleObject(handle, 0) == win32event.WAIT_OBJECT_0)",
+      "def inventory(root: int, expected_birth: str | None = None) -> list[JsonObject]:",
+      "    \"\"\"Bind snapshot ancestry to retained parent generations, auditing foreign edges.\"\"\"",
+      "    from tools.three_qa import QaError",
+      "    with ExitStack() as handles:",
+      "        root_handle = handles.enter_context(closing(win32api.OpenProcess(0x100000 | 0x1000, False, root)))",
+      "        anchor = process_identity(root, int(root_handle), allow_unknown_image=True)",
+      "        if expected_birth is not None and str(anchor['creationFileTime']) != expected_birth:",
+      "            raise QaError('inventory root process generation changed; foreign PID not admitted')",
+      "        snapshot = api.CreateToolhelp32Snapshot(2, 0)",
+      "        if snapshot == ctypes.c_void_p(-1).value:",
+      "            raise ctypes.WinError(ctypes.get_last_error())",
+      "        parents: dict[int, int] = {}",
+      "            entry = Entry()",
+      "            entry.size = ctypes.sizeof(entry)",
+      "            available = api.Process32FirstW(snapshot, ctypes.byref(entry))",
+      "            while available:",
+      "                parents[entry.pid] = entry.parent",
+      "                available = api.Process32NextW(snapshot, ctypes.byref(entry))",
+      "        finally:",
+      "            api.CloseHandle(snapshot)",
+      "        observed = {root: dict(anchor, creationFileTime=str(anchor['creationFileTime']),",
+      "                               parentPid=parents.get(root), ownership='root')}",
+      "        parent_handles = {root: root_handle}",
+      "        pending = dict(parents)",
+      "        pending.pop(root, None)",
+      "        while children := {pid: parent for pid, parent in pending.items() if parent in observed}:",
+      "            for pid, parent in children.items():",
+      "                del pending[pid]",
+      "                try:",
+      "                    handle = handles.enter_context(closing(win32api.OpenProcess(0x100000 | 0x1000, False, pid)))",
+      "                    actual = process_identity(pid, int(handle), allow_unknown_image=True)",
+      "                except (win32api.error, OSError) as error:",
+      "                    observed[pid] = {'pid': pid, 'parentPid': parent, 'creationFileTime': None,",
+      "                        'executableHash': None, 'ownership': 'unknown',",
+      "                        'state': 'absent_before_handle_open' if getattr(error, 'winerror', None) == 87 else 'observation_unknown',",
+      "                        'reason': str(error)}",
+      "                    continue",
+      "                owner = observed[parent]",
+      "                ownership = owner['ownership']",
+      "                if ownership in ('root', 'verified_descendant'):",
+      "                    ownership = 'external_preexisting'",
+      "                    if int(actual['creationFileTime']) >= int(owner['creationFileTime']):",
+      "                        ownership = ('verified_descendant' if win32event.WaitForSingleObject(parent_handles[parent], 0)",
+      "                                     == win32event.WAIT_TIMEOUT else 'unknown')",
+      "                parent_handles[pid] = handle",
+      "                observed[pid] = dict(actual, creationFileTime=str(actual['creationFileTime']),",
+      "                    parentPid=parent, parentCreationFileTime=owner['creationFileTime'], ownership=ownership)",
+      "        return list(observed.values())"
+    ],
+    "removed": [
+      "        return dict(observed, creationFileTime=str(observed['creationFileTime']))",
+      "def inventory(root: int) -> list[JsonObject]:",
+      "    \"\"\"Enumerate only descendants of our live root; never persist foreign identities.\"\"\"",
+      "    snapshot = api.CreateToolhelp32Snapshot(2, 0)",
+      "    if snapshot == ctypes.c_void_p(-1).value:",
+      "        raise ctypes.WinError(ctypes.get_last_error())",
+      "    parents: dict[int, int] = {}",
+      "    try:",
+      "        entry = Entry()",
+      "        entry.size = ctypes.sizeof(entry)",
+      "        available = api.Process32FirstW(snapshot, ctypes.byref(entry))",
+      "        while available:",
+      "            parents[entry.pid] = entry.parent",
+      "            available = api.Process32NextW(snapshot, ctypes.byref(entry))",
+      "    finally:",
+      "        api.CloseHandle(snapshot)",
+      "    owned = {root}",
+      "    while more := {pid for pid, parent in parents.items() if parent in owned} - owned:",
+      "        owned.update(more)",
+      "    result = []",
+      "    for pid in sorted(owned):",
+      "            result.append(dict(observe(pid), parentPid=parents.get(pid)))",
+      "        except win32api.error as error:",
+      "            if error.winerror != 87 or pid == root:",
+      "                raise",
+      "            result.append({'pid': pid, 'parentPid': parents.get(pid), 'state': 'absent_before_handle_open',",
+      "                           'creationFileTime': None, 'executableHash': None,",
+      "                           'reason': 'OS snapshot child exited before OpenProcess; never targeted for termination'})",
+      "    return result"
+    ]
+  },
+  {
+    "path": "tests/workbench_service/native_client_qa_fixture.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 294,
+    "header": "@@ -148,16 +328,27 @@ def audit(directory: Path, exported: Path) -> JsonObject:",
+    "added": [
+      "        case ['--serve-timed', output, *arguments]:",
+      "            from tools.workbench_service.__main__ import main as serve",
+      "            original = sys.argv",
+      "            try:",
+      "                sys.argv = [original[0], *arguments]",
+      "                with task15_service_timing(Path(output)):",
+      "                    serve()",
+      "            finally:",
+      "                sys.argv = original",
+      "        case ['--inventory', pid, birth]:",
+      "            print(json.dumps(inventory(int(pid), birth)))"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_service/test_http_api.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 326,
+    "header": "@@ -110,11 +110,64 @@ class Process:",
+    "added": [
+      "class ExportRouteTests(unittest.TestCase):",
+      "    \"\"\"Real HTTP routing/body/auth gates and actor methods; no socket/native launch.\"\"\"",
+      "    def test_export_routes_when_body_and_method_are_rejected_before_native(self) -> None:",
+      "        from tests.workbench_service.recording_v2.fixtures import actor_fixture",
+      "        from tests.workbench_service.recording_v2.test_bridge import BridgeTests",
+      "        from tools.workbench_service.http_api import Rejected",
+      "        from tools.workbench_service.contracts import ContractError",
+      "        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'http-route-gates'",
+      "        directory.mkdir()",
+      "        app, capture = actor_fixture(directory)",
+      "        route = '/api/v1/runs/' + capture.run + '/exports'",
+      "        with self.assertRaises(Rejected) as method:",
+      "            BridgeTests.route(self, app, 'PUT', route)",
+      "        self.assertEqual(method.exception.status, 405)",
+      "        with self.assertRaises(Rejected) as body:",
+      "            BridgeTests.route(self, app, 'POST', route, b'x' * 1048577)",
+      "        self.assertEqual(body.exception.status, 413)",
+      "        context = BridgeTests.route(self, app, 'GET', route)",
+      "        request = BridgeTests.intent(self, context)",
+      "        with self.assertRaises(ContractError):",
+      "            BridgeTests.route(self, app, 'POST', route, encoded(dict(request, complete=True)))",
+      "        self.assertEqual(app.worker.calls, [])",
+      "        (directory / 'http-route-observations.json').write_bytes(encoded({'method':405,'body':413,",
+      "            'callerAuthorityRefused':True,'nativeCalls':0,'scope':'in-process real Handler/actor; no listening socket'}))",
+      "",
+      "",
+      "    def test_happy_export_when_real_native_ready_prefix_and_bytes_are_downloaded(self) -> None:",
+      "        \"\"\"Parent native lease only: real HTTP, worker, durable stores and CSV bytes.\"\"\"",
+      "        import base64",
+      "        job = self.submit('native-csv-export')",
+      "        self.wait(job['runId'], {'ready'})",
+      "        route = '/api/v1/runs/' + job['runId'] + '/exports'",
+      "        context = self.request('GET', route)",
+      "        value = {key:context[key] for key in ('runId','generation','expectedAcceptedStep','expectedCommandSequence','expectedJournalSha256')}",
+      "        value.update(apiVersion='workbench-export-v1',kind='nativeExport',sideId='A',idempotencyKey='download-native-csv')",
+      "        receipt = self.request('POST', route, value)",
+      "        self.check(receipt['completeness'], 'partial', 'Ready is an explicit native prefix')",
+      "        self.check(self.request('POST', route, value), receipt, 'HTTP export retry has one immutable outcome')",
+      "        for reference in receipt['artifacts']:",
+      "            parts, offset = [], 0",
+      "            while True:",
+      "                page = self.request('GET', '/api/v1/runs/' + job['runId'] + '/artifacts/' + reference['artifactId'] + '?offset=' + str(offset) + '&limit=65536')",
+      "                self.check(page['exportId'], receipt['exportId'], 'immutable native export page identity')",
+      "                raw = base64.b64decode(page['data'], validate=True)",
+      "                parts.append(raw)",
+      "                offset += len(raw)",
+      "                if page['nextOffset'] is None:",
+      "                    break",
+      "                self.check(page['nextOffset'], offset, 'bounded native byte page progress')",
+      "            raw = b''.join(parts)",
+      "            self.check(digest(raw), reference['sha256'], 'real native CSV/manifest/provenance download hash')",
+      "            (self.directory / (reference['artifactId'] + '.download')).write_bytes(raw)",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_service/test_records.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 395,
+    "header": "@@ -40,10 +40,121 @@ def request() -> bytes:",
+    "added": [
+      "class MappedExportAdmissionTests(unittest.TestCase):",
+      "    \"\"\"Actual actor/HTTP methods and durable records; no native/map approval.\"\"\"",
+      "    def test_mapped_context_create_and_finalize_when_map_admission_is_unavailable(self) -> None:",
+      "        from tests.workbench_service.recording_v2.fixtures import actor_fixture",
+      "        from tests.workbench_service.recording_v2.test_bridge import BridgeTests",
+      "        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'mapped-admission-unavailable'",
+      "        directory.mkdir()",
+      "        app, capture = actor_fixture(directory, 4)",
+      "        route = '/api/v1/runs/' + capture.run + '/exports'",
+      "        context = BridgeTests.route(self, app, 'GET', route)",
+      "        value = BridgeTests.intent(self, context)",
+      "        outcomes = {}",
+      "        for operation in ['create', 'finalize']:",
+      "            try:",
+      "                result = (BridgeTests.route(self, app, 'POST', route, encoded(value)) if operation == 'create' else",
+      "                          app.exports.finalize_before_close(app._job(capture.run)))",
+      "                outcomes[operation] = {'refused':False, 'result':result}",
+      "            except ContractError as error:",
+      "                outcomes[operation] = {'refused':True, 'code':error.code, 'pointer':error.pointer, 'reason':error.reason}",
+      "        with app.store.connect() as db:",
+      "            original = tuple(db.execute('SELECT raw,payload,ack FROM batches WHERE run=?', (capture.run,)).fetchone())",
+      "            intents = db.execute('SELECT count(*) FROM recording_export_intents').fetchone()[0]",
+      "        observation = {'scope':'real actor/Handler/SQLite; software-only mapped producer specimen, never approved',",
+      "            'broadModel':context['identity']['model'], 'recordedVersion':json.loads(capture.supplement)['sides'][0]['manifest']['model_version'],",
+      "            'context':context, 'outcomes':outcomes,'nativePipeCalls':app.worker.calls,'intentRows':intents,",
+      "            'originalsUnchanged':original == (capture.public_batch,capture.payload,capture.public_ack)}",
+      "        (directory / 'mapped-counterexample.json').write_bytes(encoded(observation))",
+      "        self.assertEqual(context['identity']['model'], 'extended')",
+      "        self.assertFalse(context['eligible'])",
+      "        self.assertIn('mapped', context['reason'].lower())",
+      "        for operation in outcomes.values():",
+      "            self.assertTrue(operation['refused'])",
+      "            self.assertEqual(operation['code'], 'UnsupportedCombination')",
+      "        self.assertEqual(app.worker.calls, [])",
+      "        self.assertEqual(intents, 0)",
+      "        self.assertTrue(observation['originalsUnchanged'])",
+      "",
+      "    def test_nonmapped_extended_when_actual_recorded_domain_is_available(self) -> None:",
+      "        from tests.workbench_service.recording_v2.fixtures import actor_fixture",
+      "        from tests.workbench_service.recording_v2.test_bridge import BridgeTests",
+      "        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'nonmapped-extended-admission'",
+      "        directory.mkdir()",
+      "        app, capture = actor_fixture(directory, 2)",
+      "        route = '/api/v1/runs/' + capture.run + '/exports'",
+      "        context = BridgeTests.route(self, app, 'GET', route)",
+      "        self.assertEqual(context['identity']['model'], 'extended')",
+      "        self.assertTrue(context['eligible'])",
+      "        value = BridgeTests.intent(self, context)",
+      "        result = BridgeTests.route(self, app, 'POST', route, encoded(value))",
+      "        self.assertEqual(result['kind'], 'nativeExportReceipt')",
+      "        self.assertEqual(result['completeness'], 'complete')",
+      "        (directory / 'nonmapped-positive.json').write_bytes(encoded({'scope':'software-only native pipe; real actor/Handler/files',",
+      "            'context':context,'receipt':result,'recordedVersion':json.loads(capture.supplement)['sides'][0]['manifest']['model_version']}))",
+      "",
+      "    def test_mapped_caller_approval_flag_cannot_grant_admission(self) -> None:",
+      "        from tests.workbench_service.recording_v2.fixtures import actor_fixture",
+      "        from tests.workbench_service.recording_v2.test_bridge import BridgeTests",
+      "        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'mapped-caller-flags'",
+      "        directory.mkdir()",
+      "        app, capture = actor_fixture(directory, 4)",
+      "        route = '/api/v1/runs/' + capture.run + '/exports'",
+      "        context = BridgeTests.route(self, app, 'GET', route)",
+      "        value = BridgeTests.intent(self, context)",
+      "        with self.assertRaises(ContractError) as denied:",
+      "            BridgeTests.route(self, app, 'POST', route, encoded(dict(value, mappedApproved=True)))",
+      "        self.assertEqual(denied.exception.code, 'InvalidType')",
+      "        self.assertEqual(app.worker.calls, [])",
+      "        (directory / 'caller-flag-refusal.json').write_bytes(encoded({'code':denied.exception.code,",
+      "            'nativeCalls':0,'fixtureApprovalGranted':False}))",
+      "",
+      "",
+      "class NativeExportByteTests(unittest.TestCase):",
+      "    def test_recovery_when_native_ack_is_durable_before_public_confirmation(self) -> None:",
+      "        from tests.workbench_service.recording_v2.fixtures import actor_fixture",
+      "        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'native-ack-confirmation-window'",
+      "        directory.mkdir()",
+      "        app, capture = actor_fixture(directory)",
+      "        # Software fault checkpoint: exact originals/positive native ACK exist,",
+      "        # while public confirmation metadata represents its pre-commit state.",
+      "        with app.store.connect(transaction=True) as db:",
+      "            db.execute('UPDATE runs SET confirmed=NULL,pending=? WHERE run=?', (parse(capture.public_batch).canonical, capture.run))",
+      "            db.execute('UPDATE batches SET confirmed=0 WHERE run=?', (capture.run,))",
+      "        app.active, app.worker = None, None",
+      "        recovered = app.invoke('exportRecover', capture.run, b'{}')",
+      "        with app.store.connect() as db:",
+      "            state = app.store.run(db, (capture.run,1))",
+      "            self.assertEqual(state['confirmed'], 1)",
+      "            self.assertIsNone(state['pending'])",
+      "            original = db.execute('SELECT raw,payload,ack FROM batches WHERE run=?', (capture.run,)).fetchone()",
+      "        self.assertEqual(tuple(original), (capture.public_batch,capture.payload,capture.public_ack))",
+      "        self.assertEqual(recovered['reconciledBatches'], 1)",
+      "        self.assertFalse(recovered['nativeLaunched'])",
+      "        (directory / 'conclusive-ack-reconciliation.json').write_bytes(encoded({'recovered':recovered,",
+      "            'originalsUnchanged':True,'publicConfirmationReconciled':True,'scope':'software fault checkpoint, real SQLite'}))",
+      "",
+      "    def test_export_when_public_original_differs_despite_unchanged_canonical_hash(self) -> None:",
+      "        from tests.workbench_service.recording_v2.fixtures import actor_fixture",
+      "        directory = Path(os.environ['RECORDING_EVIDENCE_DIR']) / 'public-original-mismatch'",
+      "        directory.mkdir()",
+      "        app, capture = actor_fixture(directory)",
+      "        ledger = app.exports.ledger(capture.run)",
+      "        records = Records(app.store, capture.run, 1)",
+      "        records.verify_native_export(ledger)",
+      "        with app.store.connect(transaction=True) as db:",
+      "            db.execute('UPDATE batches SET raw=? WHERE run=?', (capture.public_batch + b' ', capture.run))",
+      "        with self.assertRaisesRegex(ContractError, 'Public/private original'):",
+      "            records.verify_native_export(ledger)",
+      "        (directory / 'original-byte-refusal.json').write_bytes(encoded({'rehashedCanonicalStillInsufficient':True,",
+      "            'originalRawMismatchRefused':True,'softwareProducerSpecimen':True}))",
+      "",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "tests/workbench_service/test_records.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 517,
+    "header": "@@ -129,10 +240,26 @@ class RecordsTests(unittest.TestCase):",
+    "added": [
+      "    def test_optional_native_spatial_schema_rejects_before_persistence(self) -> None:",
+      "        # Given a complete immutable store and a native artifact with malformed numeric coordinates.",
+      "        store, records = initialized(self.directory)",
+      "        raw, payload = batch(0, 0)",
+      "        samples = json.loads(payload)",
+      "        samples[0]['sides'][0]['spatial'] = {'positionM': [1, 2], 'quaternionWxyz': [1, 0, 0, 0], 'forces': []}",
+      "        payload = encoded(samples)",
+      "        wire = json.loads(raw)",
+      "        wire['payload']['sha256'] = digest(payload)",
+      "        # When the optional spatial extension contradicts its published finite-tuple contract.",
+      "        with self.assertRaises(ContractError):",
+      "            records.persist(encoded(wire), payload)",
+      "        # Then no batch or ACK may replace the prior durable boundary.",
+      "        with store.connect() as db:",
+      "            self.assertEqual(db.execute('SELECT count(*) FROM batches').fetchone()[0], 0)",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 548,
+    "header": "@@ -12,10 +12,11 @@ from enum import StrEnum",
+    "added": [
+      "import sqlite3"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 560,
+    "header": "@@ -31,10 +32,14 @@ from tools.mcp_lab.native_rpc import NativeRpc",
+    "added": [
+      "from .recording_v2.bridge import RecordingBridge",
+      "from .recording_v2.bridge import PublicExports",
+      "from .recording_v2.ledger import Capture as NativeCapture, Ledger as RecordingLedger",
+      "from .recording_v2.wire import Scope as RecordingScope, Rejected as RecordingRejected, integer as recording_integer"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 575,
+    "header": "@@ -45,11 +50,11 @@ CREATE TABLE IF NOT EXISTS application_requests(",
+    "added": [
+      "    'configure', 'configuration', 'capabilities', 'template', 'export', 'exportRead', 'exportRecover', 'exportContext']"
+    ],
+    "removed": [
+      "    'configure', 'configuration', 'capabilities', 'template']"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 588,
+    "header": "@@ -167,11 +172,11 @@ class Registry:",
+    "added": [
+      "@dataclass(slots=True)  # noqa: MUTABLE_OK — Exception traceback/context must remain mutable."
+    ],
+    "removed": [
+      "@dataclass(slots=True)  # Exception traceback/context must remain mutable."
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 601,
+    "header": "@@ -182,11 +187,11 @@ class Worker(NativeRpc):",
+    "added": [
+      "    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None, *, recording_v2: bool = False):"
+    ],
+    "removed": [
+      "    def __init__(self, registry: Registry, directory: Path, resources: Record, approved: Approved | None = None):"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 614,
+    "header": "@@ -194,11 +199,14 @@ class Worker(NativeRpc):",
+    "added": [
+      "        self.protocol = 'workbench-worker-v2' if recording_v2 else PROTOCOL",
+      "        if recording_v2:",
+      "            argv.append('--recording-v2')"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 629,
+    "header": "@@ -258,11 +266,12 @@ class Worker(NativeRpc):",
+    "added": [
+      "                self.last_raw = bytes(line) + b'\\n'  # Exact producer frame; preserve CR and LF.",
+      "                response = native_json(self.last_raw)"
+    ],
+    "removed": [
+      "                response = native_json(bytes(line))"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 643,
+    "header": "@@ -278,11 +287,11 @@ class Worker(NativeRpc):",
+    "added": [
+      "        if response.get('protocol') != self.protocol or response.get('sessionId') != self.session_id:"
+    ],
+    "removed": [
+      "        if response.get('protocol') != PROTOCOL or response.get('sessionId') != self.session_id:"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 656,
+    "header": "@@ -310,11 +319,11 @@ class Worker(NativeRpc):",
+    "added": [
+      "        message = {'protocol': self.protocol, 'sessionId': self.session_id, 'seq': self.sequence,"
+    ],
+    "removed": [
+      "        message = {'protocol': PROTOCOL, 'sessionId': self.session_id, 'seq': self.sequence,"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 669,
+    "header": "@@ -353,10 +362,12 @@ class Application:",
+    "added": [
+      "            self.exports = PublicExports(self)",
+      "            self.export_recovery = self.exports.recover()"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 682,
+    "header": "@@ -438,10 +449,20 @@ class Application:",
+    "added": [
+      "    def _capture_native_recording(self, job: Record, pending: NativeCapture):",
+      "        \"\"\"Private v2 gateway after Registry/consumed-config admission; not an HTTP input.\"\"\"",
+      "        bridge = RecordingBridge(RecordingLedger(self.worker.directory.parent / 'recording-v2', budget_root=self.worker.directory.parent, public_store=self.store.path))",
+      "        bridge.ledger.initialize(job['runId'], pending.scope.generation, self._input(job['runId']))",
+      "        try:",
+      "            captured = bridge.before_ack(self.worker, pending)",
+      "        except RecordingRejected as error:",
+      "            raise ContractError('RecordingFailed', '/nativeRecording', error.field) from error",
+      "        return bridge, captured",
+      ""
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 703,
+    "header": "@@ -450,17 +471,26 @@ class Application:",
+    "added": [
+      "        batch_raw = encoded(batch)  # The producer serializes public B exactly once.",
+      "        ack = records.persist(batch_raw, payload)",
+      "        bridge, captured = self._capture_native_recording(job, NativeCapture(",
+      "            job['runId'], RecordingScope(worker.session_id, recording_integer(worker.generation),",
+      "                recording_integer(response['batchSequence']), recording_integer(response['lastAcceptedStep']), digest(payload)),",
+      "            batch_raw, payload, b'', ack.canonical, worker.last_raw))",
+      "            'payloadSha256': digest(payload), 'durable': True, 'recordingSha256': digest(captured.supplement)})",
+      "        try:",
+      "            bridge.after_ack(captured, worker)",
+      "        except RecordingRejected as error:",
+      "            raise ContractError('RecordingFailed', '/nativeRecordingAck', error.field) from error"
+    ],
+    "removed": [
+      "        ack = records.persist(encoded(batch), payload)",
+      "            'payloadSha256': digest(payload), 'durable': True})"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 732,
+    "header": "@@ -475,18 +505,23 @@ class Application:",
+    "added": [
+      "        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved, recording_v2=True)",
+      "        if (hello.get('recordingFormat') != 'qt-csv-supplement-2'",
+      "                or type(hello.get('recordingPageBytes')) is not int or hello['recordingPageBytes'] != 65536",
+      "                or type(hello.get('frameLimitBytes')) is not int or hello['frameLimitBytes'] != 1048576):",
+      "            raise ContractError('VersionUnsupported', '/nativeRecording', 'Explicit v2 recording handshake required; no fallback')",
+      "        job['nativeRecordingFormat'] = 'qt-csv-supplement-2'"
+    ],
+    "removed": [
+      "        self.worker = Worker(self.registry, self.directory / self.active / 'native', data['resources'], approved)"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 757,
+    "header": "@@ -509,10 +544,12 @@ class Application:",
+    "added": [
+      "        if state == 'completed':",
+      "            self.exports.finalize_before_close(job)"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 770,
+    "header": "@@ -664,10 +701,12 @@ class Application:",
+    "added": [
+      "        if artifact_id.startswith('export_'):",
+      "            return self.exports.storage.page(run_id, artifact_id, offset, limit)"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 783,
+    "header": "@@ -713,10 +752,27 @@ class Application:",
+    "added": [
+      "            case 'export':",
+      "                try:",
+      "                    return self.exports.request(call.run_id, call.raw)",
+      "                except RecordingRejected as error:",
+      "                    raise ContractError('InvalidType', '/export', error.field) from error",
+      "            case 'exportRead':",
+      "                value = strict_json(call.raw)",
+      "                if set(value) != {'exportId'} or not isinstance(value['exportId'], str):",
+      "                    raise ContractError('InvalidType', '/exportId', 'Opaque export identity required')",
+      "                return self.exports.storage.read(call.run_id, value['exportId'])",
+      "            case 'exportContext':",
+      "                return self.exports.context(call.run_id)",
+      "            case 'exportRecover':",
+      "                if self.active is not None or call.raw not in (b'', b'{}', b'{}\\n'):",
+      "                    raise ContractError('InvalidTransition', '', 'Reconciliation requires idle ownership and no caller authority flags')",
+      "                self._job(call.run_id)",
+      "                return self.exports.recover(call.run_id)"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 811,
+    "header": "@@ -747,11 +803,13 @@ class Application:",
+    "added": [
+      "                except (ContractError, LabError, OSError, sqlite3.Error) as error:",
+      "                    if isinstance(error, sqlite3.Error):",
+      "                        error = ContractError('RecordingFailed', '/nativeRecording', str(error))"
+    ],
+    "removed": [
+      "                except (ContractError, LabError, OSError) as error:"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/application.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 826,
+    "header": "@@ -763,11 +821,13 @@ class Application:",
+    "added": [
+      "            except (ContractError, LabError, OSError, sqlite3.Error) as error:",
+      "                if isinstance(error, sqlite3.Error):",
+      "                    error = ContractError('RecordingFailed', '/nativeRecording', str(error))"
+    ],
+    "removed": [
+      "            except (ContractError, LabError, OSError) as error:"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/http_api.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 845,
+    "header": "@@ -124,10 +124,22 @@ class Handler(BaseHTTPRequestHandler):",
+    "added": [
+      "        export = re.fullmatch(r'/api/v1/runs/([A-Za-z0-9_-]{1,128})/exports(?:/([0-9a-f]{32}|reconcile))?', url.path)",
+      "        if export is not None and not url.query:",
+      "            run, export_id = export.groups()",
+      "            if self.command == 'GET' and export_id is None:",
+      "                return app.invoke('exportContext', run)",
+      "            if self.command == 'POST' and export_id is None:",
+      "                return app.invoke('export', run, self._body())",
+      "            if self.command == 'GET' and export_id is not None and export_id != 'reconcile':",
+      "                return app.invoke('exportRead', run, encoded({'exportId': export_id}))",
+      "            if self.command == 'POST' and export_id == 'reconcile':",
+      "                return app.invoke('exportRecover', run, self._body())",
+      "            self._reject(405, 'UnsupportedCombination', '', 'Export method unavailable')"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/records.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 872,
+    "header": "@@ -5,13 +5,16 @@ from decimal import Decimal, ROUND_CEILING",
+    "added": [
+      "from typing import Final, TYPE_CHECKING",
+      "if TYPE_CHECKING:",
+      "    from .recording_v2.ledger import Ledger",
+      "",
+      "from .contracts import ContractError, Document, Json, Kind, Record, SCHEMA, _shape, digest, encoded, parse, strict_json"
+    ],
+    "removed": [
+      "from typing import Final",
+      "from .contracts import ContractError, Document, Json, Kind, Record, digest, encoded, parse, strict_json"
+    ]
+  },
+  {
+    "path": "tools/workbench_service/records.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 891,
+    "header": "@@ -56,10 +59,15 @@ def samples(payload: bytes, batch: Record, request: Record) -> None:",
+    "added": [
+      "        for index, side in enumerate(value.get('sides', [])):",
+      "            if isinstance(side, dict) and 'spatial' in side:",
+      "                _shape(side['spatial'], SCHEMA['$defs']['NativeSpatial'], f'/payload/sides/{index}/spatial')",
+      "            if isinstance(side, dict) and 'display' in side:",
+      "                _shape(side['display'], SCHEMA['$defs']['NativeDisplayReadings'], f'/payload/sides/{index}/display')"
+    ],
+    "removed": []
+  },
+  {
+    "path": "tools/workbench_service/records.py",
+    "artifact": "python-api.raw.patch",
+    "artifactLine": 907,
+    "header": "@@ -76,10 +84,14 @@ def expected_last(request: Record) -> int:",
+    "added": [
+      "    def verify_native_export(self, ledger: Ledger) -> None:",
+      "        \"\"\"Check both original stores without normalizing their bytes.\"\"\"",
+      "        ledger.verify_public(self.store, self.scope)",
+      ""
+    ],
+    "removed": []
+  }
+]

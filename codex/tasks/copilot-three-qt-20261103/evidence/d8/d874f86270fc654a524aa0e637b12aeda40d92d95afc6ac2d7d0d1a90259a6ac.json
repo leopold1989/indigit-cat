@@ -1,0 +1,105 @@
+{
+  "schema": "native-snapshot-signed-zero-source-only-ready-1",
+  "status": "SOURCE_ONLY_READY",
+  "recordedUtc": "2026-11-03T07:44:22.700Z",
+  "root": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "branch": "feat/three-workbench-20261030",
+  "head": "0b3cab9964d7afb35cd43d32b2f2fa466ce40136",
+  "publicModelRoute": {
+    "observedAt": "2026-11-03T06:39:22.205Z",
+    "source": "C:/Users/94720/.codex/sessions/2026/11/03/rollout-2026-11-03T14-31-59-01a1a01b-829b-7992-8bdd-cbd47da156cd.jsonl",
+    "line": 8,
+    "at": "2026-11-03T06:32:01.515Z",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "privateAnalysisRead": false,
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/PUBLIC_MODEL_ROUTE.json",
+    "artifactSha256": "c6d75fe81d961f01d86fd82483f98edb24d127459b01d175d0bfcee2c1a7ebf0"
+  },
+  "codeComplete": true,
+  "codeFrozen": true,
+  "knownRemainingCodeGap": null,
+  "ownedEditFiles": [
+    {
+      "path": "src/workbench_worker.cpp",
+      "beforeSha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "beforeBytes": 41317,
+      "afterSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+      "afterBytes": 42235,
+      "baseline": "preserved current dirty v2 source, not HEAD",
+      "currentSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466"
+    },
+    {
+      "path": "tests/workbench_worker_test.py",
+      "beforeSha256": "c8de04f80cdf17047fb9378a28cef6a2d54fdcb4128b0b248cf5c5f84bcfa205",
+      "beforeBytes": 48977,
+      "afterSha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de",
+      "afterBytes": 58000,
+      "baseline": "preserved current dirty v2 source, not HEAD",
+      "currentSha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de"
+    }
+  ],
+  "exactDelta": {
+    "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/source.patch",
+    "sha256": "cee6bfde91e051af7dc904978eaa7b4edf41da1e30217c99ec2bff01bc6034e9",
+    "bytes": 18116,
+    "baseline": "Current dirty v2 preimages, not HEAD",
+    "beforeDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/snapshot-wire-before",
+    "afterDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/snapshot-wire-after"
+  },
+  "restoredGlobalFiles": [
+    {
+      "path": "adapters/dynamic/strict_json.cpp",
+      "restoredSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4",
+      "bytes": 11637,
+      "currentSha256": "31e87f6ba143b88360e60b82b3d1aff2deb7262bd685e6ce9d02b59245c3dbc4"
+    },
+    {
+      "path": "adapters/dynamic/dynamic_config.cpp",
+      "restoredSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730",
+      "bytes": 15308,
+      "currentSha256": "554742fa125ffbd6cf3f5fdfabc5ca44b5d3bbc9f3b3eb300e85c1ee08424730"
+    },
+    {
+      "path": "tests/dynamic_production_tests.cpp",
+      "restoredSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91",
+      "bytes": 36066,
+      "currentSha256": "29dfa031883f53efabdf6e078b681412d49771f651582823ad7a8a4dbf69cd91"
+    }
+  ],
+  "restorationEvidence": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/RESTORE_3_ORIGINAL_FILES.json",
+  "exactSelectedWorkerTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+  "proposedNativeAppCount": 3,
+  "plannedFamilies": [
+    "legacy-paired",
+    "extended",
+    "dynamic"
+  ],
+  "plannedACKs": 6,
+  "sourcePolicy": "One internal trusted WorkbenchModel policy across all sample numeric builder paths. Existing J::number validates first; Legacy/Extended negativezero wire uses floating -0.0; Dynamic retains canonical0 matching unchanged CSV. Global serializer/configuration/CSV code unchanged.",
+  "nativeTestPASS": "PENDING_REAL_RUN_NOT_CLAIMED",
+  "knownExecutionPreparationFailure": "One pure AST indentation failure preserved in SNAPSHOT_PREFLIGHT_FAILURE_01.json; corrected pure preflight passed; no native run.",
+  "currentPartialPacket": {
+    "status": "PRESERVED_HANDOFF_ONLY_PARENT_QA_OWNER_TO_FINISH_IN_SEPARATE_DIRECTORY",
+    "packet": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-build-unit.packet.json",
+    "packetSha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+    "executor": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/execute_packet.py",
+    "executorSha256": "1b02a071835b8b7114a463def3bed213e40832a1f15d433061c74d213300f1b7",
+    "schema": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/native-build-unit.packet.schema.json",
+    "preflight": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight.py",
+    "preflightResult": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/preflight-result.json",
+    "handoff": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/EXECUTION_HANDOFF.md",
+    "qaNotice": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/QA_PREP_NOTICE.json",
+    "tempIsolation": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/TEMP_ISOLATION_PREPARATION.json",
+    "previousSourceReady": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/SOURCE_READY.json",
+    "packageApprovedForExecution": false
+  },
+  "reviewStatus": "New two-file code pending independent Flash review; review19 global approach BLOCK remains preserved",
+  "reviewFailureCount": 1,
+  "rejectedGlobalDraftsPreserved": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/global-format-rejected-v4",
+  "nativeRuntimeExecuted": false,
+  "packetFurtherEditingStopped": true,
+  "deadlineUtc": "2026-11-03T08:25:09.144Z",
+  "originalTask15": "CLOSED_UNMET; actual legacy HTTP remains RED pending one new granted proof",
+  "assignment": "Source-only handoff complete; parent QA owner takes packet assembly in separate directory"
+}

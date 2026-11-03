@@ -1,0 +1,49 @@
+{
+  "scenario": "resolve_corrupt",
+  "invocation": [
+    "C:\\Users\\94720\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\codex\\tasks\\copilot-three-qt-20261103\\verify_handoff.py",
+    "--root",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee\\resolve_corrupt",
+    "--manifest",
+    "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\fixtures-p5kyktee\\resolve_corrupt\\bundle-manifest.json",
+    "--resolve",
+    "old/evidence/original.bin"
+  ],
+  "cwd": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier",
+  "exitCode": 1,
+  "stdout": "{\"counts\":{\"files\":1,\"checked\":1,\"passed\":0,\"errors\":1},\"errors\":[{\"code\":\"sha256_mismatch\",\"index\":0}],\"resolved\":{\"path\":\"data.bin\",\"bytes\":3,\"sha256\":\"a52d159f262b2c6ddb724a61840befc36eb30c88877a4030b65cbe86298449c9\",\"hashMode\":\"raw\",\"verified\":false}}\n",
+  "stderr": "",
+  "artifact": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\copilot-publish-20261104\\verifier\\resolve_corrupt.json",
+  "binaryObservable": {
+    "expectedExitCode": 1,
+    "expectedErrorCodes": [
+      "sha256_mismatch"
+    ],
+    "readOnly": true,
+    "allAssertionsPassed": true
+  },
+  "result": {
+    "counts": {
+      "files": 1,
+      "checked": 1,
+      "passed": 0,
+      "errors": 1
+    },
+    "errors": [
+      {
+        "code": "sha256_mismatch",
+        "index": 0
+      }
+    ],
+    "resolved": {
+      "path": "data.bin",
+      "bytes": 3,
+      "sha256": "a52d159f262b2c6ddb724a61840befc36eb30c88877a4030b65cbe86298449c9",
+      "hashMode": "raw",
+      "verified": false
+    }
+  }
+}

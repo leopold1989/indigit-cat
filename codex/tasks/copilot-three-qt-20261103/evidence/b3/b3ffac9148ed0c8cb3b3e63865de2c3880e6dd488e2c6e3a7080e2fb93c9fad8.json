@@ -1,0 +1,41 @@
+{
+  "schema": "retained-native-zero-direct-inspection-1",
+  "invocation": "mcp__node_repl__js: fs.readFile of retained 1.S, 1.NB and http-002.response.json; JSON.parse; row column indexing; Object.is(value,-0)",
+  "executedNative": false,
+  "files": [
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369\\store\\run_2b4d8177db4f405c9471d2ce6f156eee\\recording-v2\\run_2b4d8177db4f405c9471d2ce6f156eee\\1\\1.S",
+      "sha256": "7088d7841f407dc9a3e4c4b96454e6a3afbdf58c0d972e57711ecbf3db80fd92",
+      "bytes": 9567
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369\\store\\run_2b4d8177db4f405c9471d2ce6f156eee\\recording-v2\\run_2b4d8177db4f405c9471d2ce6f156eee\\1\\1.NB",
+      "sha256": "cea3a457eb7a8460f74e0fc30cd615b05b19785708013e1576f263d34632eea8",
+      "bytes": 10423
+    },
+    {
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-export-fixture-corrected-20261103/proof/h/01/44e65369/http-002.response.json",
+      "sha256": "8c16127adc90d7a8c2bdd45ba76ba0fa510a3b35bf2727f1c13625d6e8e57ddd",
+      "bytes": 3218
+    }
+  ],
+  "retainedObservation": {
+    "status": 200,
+    "state": "unknown",
+    "error": "RecordingFailed at /nativeRecording: exact-native-legacy-value",
+    "side": "A",
+    "csv": {
+      "brake_x_N": "-0",
+      "aero_x_N": "-0"
+    },
+    "json": {
+      "brakeForceN": 0,
+      "aeroForceN": 0
+    },
+    "jsonNegativeZero": {
+      "brakeForceN": false,
+      "aeroForceN": false
+    },
+    "mismatchObserved": true
+  }
+}

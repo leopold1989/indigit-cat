@@ -1,0 +1,99 @@
+{
+  "status": "RAW_CLEANUP_VERIFIED_YIELD_READY",
+  "recordedUtc": "2026-11-03T08:05:23.389Z",
+  "leaseYieldReceipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/LEASE_YIELD_READY.json",
+  "rawOutput": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001",
+  "outerExitCode": 0,
+  "commands": [
+    {
+      "label": "configure",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "build",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "dynamic-strict_json",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "dynamic-canonical_optional",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "dynamic-uint64_exact",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "recording-format",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "session",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    },
+    {
+      "label": "worker-signed-zero-v2",
+      "exitCode": 0,
+      "cleanupConfirmed": true,
+      "ownedJobActiveAfterCleanup": 0,
+      "unexpectedActiveDescendants": 0
+    }
+  ],
+  "temp": {
+    "receipt": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-root.receipt.json",
+    "readback": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/new-grant-attempt-001/temp-root.readback.json",
+    "cleanupConfirmed": true,
+    "readbackMatches": true,
+    "rootAbsentAtReadback": true
+  },
+  "nativeProcesses": [
+    {
+      "pid": 23412,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "readerStopped": true,
+      "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    {
+      "pid": 36716,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "readerStopped": true,
+      "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    },
+    {
+      "pid": 16020,
+      "exitCode": 0,
+      "rootExitConfirmed": true,
+      "readerStopped": true,
+      "binarySha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a"
+    }
+  ],
+  "analysisPerformed": false,
+  "httpServiceBrowserRun": false,
+  "retry": false,
+  "rootLeaseEdited": false
+}

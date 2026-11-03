@@ -1,0 +1,512 @@
+--- before/docs/design/DES-056-task8-domain-addendum.md
++++ coherent-construction/docs/design/DES-056-task8-domain-addendum.md
+@@ -113,3 +113,19 @@
+ Every original 676 connection input and 144 finite join input is retained or assigned a source reconstruction owner in the new evidence ledger; all 24 groups and four mode memberships have a construction/control matrix. Counts are input reconciliation, not newly emitted/native measurements. The complete source rationale and source-only numeric/format/hash evidence are in `.omo/evidence/three-qt-full/engine-bay-construction-20261103T011010Z/` under ROOT. No scientific or hydraulic/electrical/manufacturing performance is inferred.
+ 
+ Containment diagnostics now state `source patch inside target material`, preserving FAIL and the exact parity/intersection predicates. The full acceptance material phase retains independently valid complete FAIL modes with sticky overall failure. Invalid, ambiguous, exhausted or incomplete prerequisites still block dependent work. Production fail-fast and all numeric gates remain unchanged. The full acceptance driver performs one shared-deadline four-mode collection and then uses its internally obtained evidence for continuous packaging; it rejects the old standalone --material-inventory path. A separately reviewed, hash-bound parent lease is required before the single later full affected native batch; no old grant transfers. All original registered cases, trajectory/continuous/hood gates, actual Qt standard Save/metadata/Cancel/Close/viewport, downstream identity rebinding and independent full review remain unmet for this source.
++
++## Saved-candidate completion checkpoint 20261103T030435Z
++
++The previous checkpoint remains CLOSED_UNMET, including the late test edit and stale 02:33 checks. This new, separately dispatched checkpoint reuses its exact saved 19-file baseline. The fixed dispatch/deadline are 2026-11-03T03:04:35.002Z and 07:04:35.002Z. At most three failed implementation verifications are allowed; a repeated consecutive failure signature stops work. Local source/helper work is authorized; targeted compilation and material controls require a new parent shared-resource lease. The later full acceptance still requires independent Flash/high source review and a separate grant. No standalone inventory is available.
++
++The radial volute neck now starts at the mean X of outer section vertices 62 and 63, and ends at the retained +.130 m port face. This finite shoulder can engage only terminal sectors 62/63: all earlier represented triangle vertices lie below its start plane. The axial throat retains its .044/.025 m outer/inner radii and connects the complete 64-sector inner casting. The maximum scroll inner radius is .074-.031=.043 m. Neither membership uses vertices found inside a contact region. Finite permissions enclose the authored shoulder or throat intersection plus the existing wall skin; all remote material remains checked. Four-mode tests retain all 66 scroll/neck solids per housing, check interior microvolumes in both members of each axial/radial engagement, and remove/restore direct radial joints. These are actual emitted-geometry controls, not name-membership assertions.
++
++The collector connection descends outboard of the rear casing at X=.6615,Y=-.55 before traversing Z=.48+headLift and approaching the radial exhaust port at X=1.40,Y=-.33. This avoids re-entering the collector/runner ports or the independent charge corridor. The downpipe crosses at Y=-.22, leaving 1.5 mm between its full clamp envelope and the retained -.184 m rib envelope, then descends at Y=-.46. The raw inlet uses a direct upper X passage to X=1.20 and a separate outer Y=-.66 axial approach. Endpoint axes, sections, mode offsets and the retained downstream attachment are unchanged in meaning. Source-only capsule arithmetic includes every active route and end clamp: the current minimum route/route lower bound is approximately 8.64 mm in mode 0 and 21 mm in modes 1–3. This is a route separation bound, not a full material or hood acceptance certificate.
++
++The oil filter remains at X=1.27 between mount corridors; moving its centre to Y=.23 gives 3 mm separation from the .184 m rib/boss envelope. Its real annular mounting neck bridges to the rib/boss and enters the filter. The canister no longer has an asserted direct rib/boss union. The harness terminal boot spans Z[.856,.883], entering the existing coil by 4 mm while retaining the wire terminal at .865 and the prior top envelope. Only the boot contacts the coil; only the vertical wire terminal contacts the cover, and the horizontal terminal wire contacts the cap. No transitive pipe/host or wire/boot permission is introduced.
++
++Tests enumerate current four-mode connection/cell membership, actual host/neck, terminal/neck and terminal-clamp/neck units, every changed support joint, and the named complete circuit units covering the 24 diagnosis groups. Local removal controls must expose real intersections, with the correct finite joint restoring PASS. Unexpected independent material-control results are retained together and force nonzero exit before any nominal acceptance phase. Wrong/oversized/detached source joints, malformed/open/missing/duplicate cells, remote crossings, common-host nontransitivity, contained-patch diagnostics and all original controls remain. The existing predicate implementation, tolerances, mechanism, exterior and continuous gates are unchanged. Local control results must be bound to current source and test hashes; no result is inherited from the previous checkpoint. Until those controls execute under the requested lease, this remains an implemented candidate awaiting local proof, not SOURCE_READY or completed Task 8.
++
++The first separately granted local feedback built successfully, then reached the 60-second control bound while checking mode3 sockets. Its two already recorded unexpected results are symmetric fan-support/radiator intersections outside the finite .030 m terminal. The 639 partial files, source, binary and process receipts are retained; this is failed implementation verification 1, with normalized signature `timeout60/mode3socket+fan-support-intersections`. Owned Job active0 and held root exits were recorded before yielding the lease. No full inventory, full acceptance or Qt ran.
++
++The accepted second source hypothesis replaces each oblique fan support with three real pipe segments and clamps. The original fan and radiator endpoints and .008 m radius stay fixed. Two intermediate points at X=1.815 make the final approach normal to the radiator X face; the finite .030 m joint rule is unchanged. Tests now check each complete host with all its necks once, including neck/neck ordinary pairs. Each socket still supplies an actual emitted intersecting host member, FAIL with its unique direct joint removed, and PASS when restored. Bounds only select candidate members; the unchanged material predicate proves engagement. This retains the full host/cell check and individual removal result while eliminating repeated full-host checks. Current partial results do not prove this new candidate; its build/control execution needs a fresh hash-bound parent grant, under the same 60-second limit.
+--- before/src/studio_assembly.cpp
++++ coherent-construction/src/studio_assembly.cpp
+@@ -357,12 +357,17 @@
+     }
+     const auto collectorOut = socket("collector-outlet", "case/exhaust-collector", {.735, -.38, .83 + h}, {-1, 0, 0}, .031);
+     const auto exhaustPort = socket("exhaust-volute-entry", "turbo-exhaust/port", {1.33, -.33, .62 + h}, {1, 0, 0}, .031);
+-    out.routes.push_back({"collector-neck", "collector-outlet", "exhaust-volute-entry", .031, {collectorOut, {.6615, -.38, .83 + h}, {.6615, -.51, .83 + h}, {1.46, -.51, .83 + h}, {1.46, -.33, .83 + h}, {1.46, -.33, .62 + h}, exhaustPort}});
++    // Descend beside the rear casting before crossing below/outboard of the
++    // turbo. The former upper approach re-entered the collector and runner
++    // sockets. This corridor also leaves the independent charge circuit clear.
++    out.routes.push_back({"collector-neck", "collector-outlet", "exhaust-volute-entry", .031, {collectorOut, {.6615, -.38, .83 + h}, {.6615, -.55, .83 + h}, {.6615, -.55, .48 + h}, {1.40, -.55, .48 + h}, {1.40, -.33, .48 + h}, {1.40, -.33, .62 + h}, exhaustPort}});
+     const auto exhaustExit = socket("axial-exhaust-exit", "turbo-outlet", {1.20, -.26, .62 + h}, {0, 1, 0}, .031, false, true, .020);
+-    out.routes.push_back({"downpipe", "axial-exhaust-exit", "", .031, {exhaustExit, {1.20, -.20, .62 + h}, {.68, -.20, .62 + h}, {.68, -.45, .62 + h}, {.68, -.45, .34 + h}, {.47, -.27, .34 + h}}});
++    // The complete clamp radius (.031+.0035) clears the retained negative-Y
++    // rib envelope at -.184 by 1.5 mm along the transverse passage.
++    out.routes.push_back({"downpipe", "axial-exhaust-exit", "", .031, {exhaustExit, {1.20, -.22, .62 + h}, {.68, -.22, .62 + h}, {.68, -.46, .62 + h}, {.68, -.46, .34 + h}, {.47, -.27, .34 + h}}});
+     const auto air = socket("airbox-outlet", "airbox", {1.57, -.48, .76}, {-1, 0, 0}, .036, true);
+     const auto inlet = socket("raw-axial-inlet", "turbo-inlet", {1.20, -.56, .62}, {0, -1, 0}, .036, true);
+-    out.routes.push_back({"intake-hose", "airbox-outlet", "raw-axial-inlet", .036, {air, {1.278, -.48, .76}, {1.278, -.66, .76}, {1.278, -.66, .62}, {1.20, -.66, .62}, inlet}, true});
++    out.routes.push_back({"intake-hose", "airbox-outlet", "raw-axial-inlet", .036, {air, {1.20, -.48, .76}, {1.20, -.66, .76}, {1.20, -.66, .62}, inlet}, true});
+     const auto hotOut = socket("compressor-discharge", "turbo-compressor/port", {1.33, -.44, .62}, {1, 0, 0}, .030, true);
+     const auto hotIn = socket("intercooler-hot", "intercooler", {2.04, -.50, .34}, {0, -1, 0}, .030, true);
+     out.routes.push_back({"charge-hot", "compressor-discharge", "intercooler-hot", .030, {hotOut, {1.44, -.44, .62}, {1.44, -.60, .62}, {1.80, -.60, .62}, {1.80, -.60, .34}, {2.04, -.60, .34}, hotIn}, true});
+--- before/src/studio_display.cpp
++++ coherent-construction/src/studio_display.cpp
+@@ -329,7 +329,6 @@
+     }
+     void turboScroll(Vec center, Color c) {
+         const auto name = materialPart;
+-        std::vector<std::vector<Vec>> cells(64);
+         material(c);
+         const auto ring = [&](int i, int j) {
+             const double t = i / 64., a = 2 * pi * t, b = 2 * pi * (j % 12) / 12;
+@@ -347,7 +346,6 @@
+                     const Vec n = radial * std::cos(b) + axis * std::sin(b);
+                     normal(n);
+                     vertex(ring(k, j));
+-                    cells[i].push_back(ring(k, j));
+                 }
+             glEnd();
+             for (int end : {i, i + 1}) {
+@@ -366,20 +364,27 @@
+             }
+         }
+         part(name + "/port");
+-        cylinder(center + Vec{.066, 0, 0}, center + Vec{.130, 0, 0}, .031, c, 24);
+-        const auto castSeam = [&](const std::string& member, Vec p, Vec half) {
+-            for (std::size_t i = 0; i < cells.size(); ++i)
+-                if (std::any_of(cells[i].begin(), cells[i].end(), [&](Vec v) { return std::abs(v.x - p.x) <= half.x && std::abs(v.y - p.y) <= half.y && std::abs(v.z - p.z) <= half.z; }))
+-                    contact(member, name + "/scroll-" + std::to_string(i), p, half);
+-        };
+-        // Full source seam envelope: maximum scroll radius .074+.031, radial
+-        // neck start .066 and section .031, plus one existing .004 wall skin.
+-        castSeam(materialPart, center + Vec{.0855, 0, 0}, {.0235, .035, .035});
++        // Seat the radial neck in the outer end of the casting. Its shoulder
++        // lies between rings 62 and 63: earlier sectors cannot reach this X
++        // plane, while sectors 62 and 63 have a positive occupied engagement.
++        const double shoulder = ((ring(62, 0) + ring(63, 0)) * .5 - center).x;
++        cylinder(center + Vec{shoulder, 0, 0}, center + Vec{.130, 0, 0}, .031, c, 24);
++        const double endRadius = .074 + .031;
++        for (int sector : {62, 63})
++            contact(materialPart, name + "/scroll-" + std::to_string(sector),
++                    center + Vec{(shoulder + endRadius) / 2, 0, 0},
++                    {(endRadius - shoulder) / 2 + caseWallM, .031 + caseWallM, .031 + caseWallM});
+         const bool compressor = name == "turbo-compressor";
+         const Vec axis{0, compressor ? -1. : 1., 0};
+         part(name + "/axial-throat");
+         tube(center - axis * .008, center + axis * .050, .044, .025, c);
+-        castSeam(materialPart, center, {.048, .035, .048});
++        // Every inner scroll section intersects this annular throat: the
++        // largest inner radius is .074-.031=.043, below its .044 outer wall.
++        // Membership follows the complete constructed ring, never vertices
++        // found in a permission box. Remote scroll material stays checked.
++        for (int sector = 0; sector < 64; ++sector)
++            contact(materialPart, name + "/scroll-" + std::to_string(sector),
++                    center, {.044 + caseWallM, .031 + caseWallM, .044 + caseWallM});
+         part(name + "/bearing");
+         tube(center - axis * .008, center + axis * .008, .029, .021, steel);
+         contact(materialPart, name + "/axial-throat", center, {.033, .012, .033});
+@@ -739,15 +744,12 @@
+         accessoryBelt();
+         assemblyRole = "fixed-fitting";
+         part("oil-filter");
+-        cylinder({1.27, .21, .48}, {1.27, .21, .58}, .043, graphite);
+-        // Finite source footprint: canister/rib bounding intersection plus one
+-        // existing casing-wall skin, not the whole filter/boss relationship.
+-        contact(materialPart, key("block-rib", 1.27, 1), {1.27, .1755, .54}, {.013, .0125, .044});
+-        if (!cut)
+-            contact(materialPart, key("block-boss", 1.27, 1), {1.27, .1755, .5565}, {.047, .0125, .0275});
++        // The canister clears the .184 rib/boss envelope by 3 mm. Only its
++        // real mounting neck bridges that gap; the canister has no case waiver.
++        cylinder({1.27, .23, .48}, {1.27, .23, .58}, .043, graphite);
+         part("oil-filter-mount-neck");
+-        tube({1.27, .17, .55}, {1.27, .21, .55}, .016, .010, aluminium);
+-        contact(materialPart, "oil-filter", {1.27, .19, .55}, {.020, .024, .020});
++        tube({1.27, .17, .55}, {1.27, .23, .55}, .016, .010, aluminium);
++        contact(materialPart, "oil-filter", {1.27, .2085, .55}, {.020, .0255, .020});
+         contact(materialPart, key("block-rib", 1.27, 1), {1.27, .177, .55}, {.013, .011, .020});
+         if (!cut)
+             contact(materialPart, key("block-boss", 1.27, 1), {1.27, .177, .55}, {.020, .011, .020});
+@@ -822,13 +824,15 @@
+             contact(materialPart, key("cover-rail", .115), {x, .115, .875}, {.014, .016, .007});
+             contact(materialPart, harness + "/segment-1", {x, .115, .879}, {.014, .016, .007});
+             part(harness + "/clamp-1"); // Closed terminal boot, not a permission-only socket.
+-            box({x, .015, .874}, {.012, .030, .009}, rubber);
+-            const Vec bootCenter{x, .015, .874}, bootHalf{.016, .034, .013};
+-            for (const auto& host : {std::string("case/cover"), key("cover-cap", x), key("ignition-coil", x)}) {
++            // The boot enters the coil by 4 mm, then surrounds the unchanged
++            // .865 wire terminal and cover cap. Its top stays at .883.
++            box({x, .015, .8695}, {.012, .030, .0135}, rubber);
++            const Vec bootCenter{x, .015, .8695}, bootHalf{.016, .034, .0175};
++            for (const auto& host : {std::string("case/cover"), key("cover-cap", x), key("ignition-coil", x)})
+                 contact(materialPart, host, bootCenter, bootHalf);
+-                contact(harness + "/segment-1", host, bootCenter, bootHalf);
++            for (const auto& host : {std::string("case/cover"), key("cover-cap", x)})
+                 contact(harness + "/segment-2", host, bootCenter, bootHalf);
+-            }
++            contact(harness + "/segment-1", key("cover-cap", x), bootCenter, bootHalf);
+             contact(materialPart, harness + "/segment-1", bootCenter, bootHalf);
+             contact(materialPart, harness + "/segment-2", bootCenter, bootHalf);
+         }
+@@ -852,10 +856,12 @@
+             supportJoint(bracket + "/clamp-2", "intercooler", f, e, .008);
+             const auto fanSupport = key("fan-support", s);
+             const Vec fanEnd{1.84, s * .410, .58}, radiatorEnd{1.86, s * .54, .58};
++            const Vec fanBend{1.815, s * .410, .58}, radiatorBend{1.815, s * .54, .58};
+             part(fanSupport);
+-            cylinder(fanEnd, radiatorEnd, .008, aluminium, 16);
+-            supportJoint(materialPart, key("fan", s * .25) + "/ring", fanEnd, radiatorEnd, .008);
+-            supportJoint(materialPart, "radiator", radiatorEnd, fanEnd, .008);
++            pipe({fanEnd, fanBend, radiatorBend, radiatorEnd}, .008, aluminium);
++            supportJoint(fanSupport + "/segment-0", key("fan", s * .25) + "/ring", fanEnd, fanBend, .008);
++            supportJoint(fanSupport + "/segment-2", "radiator", radiatorEnd, radiatorBend, .008);
++            supportJoint(fanSupport + "/clamp-2", "radiator", radiatorEnd, radiatorBend, .008);
+         }
+         for (double z : {.74, .78}) {
+             part(key("airbox-support", z));
+--- before/tests/studio_assembly_tests.cpp
++++ coherent-construction/tests/studio_assembly_tests.cpp
+@@ -19,6 +19,42 @@
+ }
+ double norm(Vec v) {
+     return std::sqrt(dot(v, v));
++}
++std::vector<StudioMaterialSolid> selectedSourceMaterials(const DisplayPacket& packet, const std::set<std::string>& parts, bool preserveConstruction = false) {
++    std::map<std::size_t, StudioMaterialSolid> grouped;
++    for (const auto& batch : packet) {
++        if (!parts.contains(batch.materialPart) || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
++            continue;
++        auto& solid = grouped[batch.materialSolid];
++        solid.part = batch.materialPart;
++        solid.id = batch.materialSolid;
++        if (preserveConstruction) {
++            solid.constructionInstance = batch.constructionInstance;
++            solid.constructionCell = batch.constructionCell;
++        }
++        const auto indices = studioDisplayIndices(batch);
++        for (std::size_t i = 0; i < indices.size(); i += 3)
++            solid.triangles.push_back({displayPoint(batch.matrix, batch.vertices[indices[i]].position), displayPoint(batch.matrix, batch.vertices[indices[i + 1]].position), displayPoint(batch.matrix, batch.vertices[indices[i + 2]].position)});
++    }
++    std::vector<StudioMaterialSolid> solids;
++    for (auto& [id, solid] : grouped)
++        solids.push_back(std::move(solid));
++    return solids;
++}
++AssemblyCaseConstruction selectedSourceConstruction(const std::vector<StudioMaterialSolid>& solids, EngineMode mode) {
++    AssemblyCaseConstruction selected;
++    std::set<std::pair<std::string, std::string>> cells;
++    for (const auto& solid : solids)
++        if (!solid.constructionInstance.empty())
++            cells.emplace(solid.constructionInstance, solid.constructionCell);
++    const auto& recipe = assemblyCaseConstruction(mode);
++    for (const auto& cell : recipe.cells)
++        if (cells.contains({cell.instance, cell.cell}))
++            selected.cells.push_back(cell);
++    for (const auto& join : recipe.joins)
++        if (cells.contains({join.firstInstance, join.firstCell}) && cells.contains({join.secondInstance, join.secondCell}))
++            selected.joins.push_back(join);
++    return selected;
+ }
+ std::ofstream output(const std::filesystem::path& path) {
+     std::ofstream out(path);
+@@ -56,13 +92,14 @@
+                 solid.triangles.push_back({p[f[0]], p[f[1]], p[f[2]]});
+             return solid;
+         };
++        std::vector<std::string> materialControlFailures;
+         const auto recordMaterial = [&](const char* name, const StudioMaterialAudit& r, GeometryStatus expected) {
+             auto log = output(root / (std::string(expected == GeometryStatus::Pass ? "happy/" : "failure/") + name + ".json"));
+             log
+                 << "{\"status\":" << std::quoted(geometryStatusName(r.status)) << ",\"detail\":" << std::quoted(r.detail)
+                 << ",\"firstPart\":" << std::quoted(r.firstPart) << ",\"secondPart\":" << std::quoted(r.secondPart)
+                 << ",\"pairs\":" << r.pairs << ",\"triangleTests\":" << r.triangleTests << ",\"containmentTests\":" << r.containmentTests
+-                << ",\"canonicalGuardUsed\":false";
++                << ",\"canonicalGuardUsed\":false,\"expected\":" << std::quoted(geometryStatusName(expected));
+             for (const auto& [key, triangle] : std::array<std::pair<const char*, std::array<Vec, 3>>, 2>{{{"firstWitness", r.firstWitness}, {"secondWitness", r.secondWitness}}}) {
+                 log << ",\"" << key << "\":[";
+                 for (int i = 0; i < 3; ++i) {
+@@ -73,7 +110,8 @@
+                 log << ']';
+             }
+             log << '}';
+-            require(r.status == expected, (std::string("direct fixed-material check: ") + name).c_str());
++            if (r.status != expected)
++                materialControlFailures.push_back(std::string(name) + ": " + geometryStatusName(r.status) + ": " + r.detail);
+         };
+         // These cases exercise the changed shared geometry path. They cannot
+         // pass by reaching only the unrelated canonical packet/tamper guard.
+@@ -499,6 +537,127 @@
+                         << ",\"center\":[" << joint.center.x << ',' << joint.center.y << ',' << joint.center.z << "],\"half\":[" << joint.half.x << ',' << joint.half.y << ',' << joint.half.z << "]}";
+             }
+             catalog << "],\"sourceCellJoins\":" << assemblyCaseConstruction(sourceRequest.mode).joins.size() << ",\"nominalMaterialPass\":false}";
++            catalog.flush();
++            // Each new socket is tested as its actual emitted host/neck unit.
++            // Casing-cell joins retain their exact recipe; no whole host role
++            // or shared third component can authorize a route/route crossing.
++            const auto source = engineBayConstruction(sourceRequest.mode);
++            const auto directJoint = [&](const std::string& firstPart, const std::string& secondPart) {
++                std::vector<StudioMaterialContact> direct;
++                std::copy_if(connections.begin(), connections.end(), std::back_inserter(direct), [&](const auto& joint) {
++                    return (joint.firstPart == firstPart && joint.secondPart == secondPart) || (joint.firstPart == secondPart && joint.secondPart == firstPart);
++                });
++                require(!direct.empty(), "constructed socket lost its direct joint");
++                return direct;
++            };
++            std::map<std::string, std::set<std::string>> hostUnits;
++            auto hostCatalog = output(root / ("host-control-catalog-mode-" + std::to_string(mode) + ".jsonl"));
++            for (const auto& port : source.sockets)
++                if ((!port.bayOnly || mode == 0) && port.attached) {
++                    hostUnits[port.host].insert(port.host);
++                    hostUnits[port.host].insert(port.id + "/neck");
++                }
++            int hostIndex = 0;
++            for (const auto& [host, names] : hostUnits) {
++                const auto solids = selectedSourceMaterials(sourcePacket, names, true);
++                const auto recipe = selectedSourceConstruction(solids, sourceRequest.mode);
++                std::vector<StudioMaterialContact> joints;
++                std::copy_if(connections.begin(), connections.end(), std::back_inserter(joints), [&](const auto& joint) { return names.contains(joint.firstPart) && names.contains(joint.secondPart); });
++                const std::string label = "source-mode-" + std::to_string(mode) + "-complete-host-" + std::to_string(hostIndex++);
++                const auto result = auditStudioFixedMaterial(solids, joints, recipe);
++                recordMaterial(label.c_str(), result, GeometryStatus::Pass);
++                hostCatalog << "{\"kind\":\"complete-host\",\"host\":" << std::quoted(host) << ",\"scenario\":" << std::quoted(label)
++                            << ",\"solids\":" << solids.size() << ",\"sourceCells\":" << recipe.cells.size() << ",\"directJoints\":" << joints.size()
++                            << ",\"status\":" << std::quoted(geometryStatusName(result.status)) << "}\n";
++            }
++            const auto bounds = [](const StudioMaterialSolid& solid) {
++                Vec low = solid.triangles.front().front(), high = low;
++                for (const auto& triangle : solid.triangles)
++                    for (auto p : triangle) {
++                        low = {std::min(low.x, p.x), std::min(low.y, p.y), std::min(low.z, p.z)};
++                        high = {std::max(high.x, p.x), std::max(high.y, p.y), std::max(high.z, p.z)};
++                    }
++                return std::pair{low, high};
++            };
++            for (const auto& port : source.sockets) {
++                if ((port.bayOnly && mode != 0) || !port.attached)
++                    continue;
++                const auto solids = selectedSourceMaterials(sourcePacket, {port.id + "/neck", port.host});
++                const auto direct = directJoint(port.id + "/neck", port.host);
++                require(direct.size() == 1, "socket host engagement must have one direct finite joint");
++                const std::string label = "source-mode-" + std::to_string(mode) + "-socket-" + std::to_string(&port - source.sockets.data());
++                const auto neck = std::find_if(solids.begin(), solids.end(), [&](const auto& solid) { return solid.part == port.id + "/neck"; });
++                require(neck != solids.end(), "actual socket neck is missing");
++                const auto [low, high] = bounds(*neck);
++                bool engaged = false;
++                for (const auto& host : solids) {
++                    if (host.part != port.host)
++                        continue;
++                    const auto [hostLow, hostHigh] = bounds(host);
++                    if (high.x < hostLow.x || hostHigh.x < low.x || high.y < hostLow.y || hostHigh.y < low.y || high.z < hostLow.z || hostHigh.z < low.z)
++                        continue;
++                    const auto removed = auditStudioFixedMaterial({*neck, host}, {});
++                    if (removed.status == GeometryStatus::Pass)
++                        continue;
++                    if (removed.status != GeometryStatus::Fail || (removed.detail != "unapproved fixed material boundary intersection" && removed.detail != "source patch inside target material")) {
++                        materialControlFailures.push_back(label + ": unresolved actual engagement: " + removed.detail);
++                        break;
++                    }
++                    recordMaterial((label + "-host-joint-removed").c_str(), removed, GeometryStatus::Fail);
++                    const auto restored = auditStudioFixedMaterial({*neck, host}, direct);
++                    recordMaterial((label + "-host-joint").c_str(), restored, GeometryStatus::Pass);
++                    const auto batch = std::find_if(sourcePacket.begin(), sourcePacket.end(), [&](const auto& b) { return b.materialSolid == host.id; });
++                    require(batch != sourcePacket.end(), "engagement member lost its emitted source identity");
++                    hostCatalog << "{\"kind\":\"individual-engagement\",\"port\":" << std::quoted(port.id) << ",\"host\":" << std::quoted(port.host)
++                                << ",\"neckSolid\":" << neck->id << ",\"hostSolid\":" << host.id << ",\"sourceInstance\":" << std::quoted(batch->constructionInstance)
++                                << ",\"sourceCell\":" << std::quoted(batch->constructionCell) << ",\"removed\":" << std::quoted(geometryStatusName(removed.status))
++                                << ",\"restored\":" << std::quoted(geometryStatusName(restored.status)) << "}\n";
++                    engaged = true;
++                    break;
++                }
++                if (!engaged)
++                    materialControlFailures.push_back(label + ": no demonstrated host material engagement");
++            }
++            hostCatalog.flush();
++            for (std::size_t routeIndex = 0; routeIndex < source.routes.size(); ++routeIndex) {
++                const auto& route = source.routes[routeIndex];
++                if (route.bayOnly && mode != 0)
++                    continue;
++                for (int end = 0; end < 2; ++end) {
++                    const std::string& socket = end == 0 ? route.firstSocket : route.lastSocket;
++                    if (socket.empty())
++                        continue;
++                    const int segment = end == 0 ? 0 : static_cast<int>(route.points.size()) - 2;
++                    const std::string terminal = route.id + "/segment-" + std::to_string(segment), neck = socket + "/neck";
++                    const auto solids = selectedSourceMaterials(sourcePacket, {terminal, neck});
++                    require(solids.size() == 2, "route terminal or actual neck is absent");
++                    const auto direct = directJoint(terminal, neck);
++                    const std::string label = "source-mode-" + std::to_string(mode) + "-route-" + std::to_string(routeIndex) + "-end-" + std::to_string(end);
++                    recordMaterial((label + "-joint").c_str(), auditStudioFixedMaterial(solids, direct), GeometryStatus::Pass);
++                    recordMaterial((label + "-joint-removed").c_str(), auditStudioFixedMaterial(solids, {}), GeometryStatus::Fail);
++                    if (end == 1) {
++                        const std::string clamp = route.id + "/clamp-" + std::to_string(segment);
++                        const auto clampSolids = selectedSourceMaterials(sourcePacket, {clamp, neck});
++                        require(clampSolids.size() == 2, "terminal clamp is absent");
++                        recordMaterial((label + "-clamp").c_str(), auditStudioFixedMaterial(clampSolids, directJoint(clamp, neck)), GeometryStatus::Pass);
++                        recordMaterial((label + "-clamp-joint-removed").c_str(), auditStudioFixedMaterial(clampSolids, {}), GeometryStatus::Fail);
++                    }
++                }
++            }
++            for (std::size_t jointIndex = 0; jointIndex < connections.size(); ++jointIndex) {
++                const auto& joint = connections[jointIndex];
++                const bool changedSupport = joint.firstPart.starts_with("ignition-harness/") || joint.firstPart.starts_with("airbox-support/") ||
++                                            joint.firstPart.starts_with("cooling-frame/") || joint.firstPart.starts_with("intercooler-frame/") ||
++                                            joint.firstPart.starts_with("fan-support/") || joint.firstPart == "reservoir-support" || joint.firstPart == "oil-filter-mount-neck";
++                if (!changedSupport)
++                    continue;
++                const auto solids = selectedSourceMaterials(sourcePacket, {joint.firstPart, joint.secondPart}, true);
++                const auto recipe = selectedSourceConstruction(solids, sourceRequest.mode);
++                const auto direct = directJoint(joint.firstPart, joint.secondPart);
++                const std::string label = "source-mode-" + std::to_string(mode) + "-support-" + std::to_string(jointIndex);
++                recordMaterial((label + "-joint").c_str(), auditStudioFixedMaterial(solids, direct, recipe), GeometryStatus::Pass);
++                recordMaterial((label + "-joint-removed").c_str(), auditStudioFixedMaterial(solids, {}, recipe), GeometryStatus::Fail);
++            }
+         }
+         for (double x : {.83, 1.50})
+             for (double side : {-1., 1.}) {
+@@ -533,22 +692,47 @@
+         axisNeck->matrix[5] = 0;
+         recordMaterial("wrong-neck-axis-rejected", auditStudioEngineFixedMaterial(EngineMode::Assembled, wrongAxis), GeometryStatus::Fail);
+         const auto selectedMaterials = [&](const std::set<std::string>& parts) {
+-            std::map<std::size_t, StudioMaterialSolid> grouped;
+-            for (const auto& batch : canonicalPacket) {
+-                if (!parts.contains(batch.materialPart) || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+-                    continue;
+-                auto& s = grouped[batch.materialSolid];
+-                s.part = batch.materialPart;
+-                s.id = batch.materialSolid;
+-                const auto ids = studioDisplayIndices(batch);
+-                for (std::size_t i = 0; i < ids.size(); i += 3)
+-                    s.triangles.push_back({displayPoint(batch.matrix, batch.vertices[ids[i]].position), displayPoint(batch.matrix, batch.vertices[ids[i + 1]].position), displayPoint(batch.matrix, batch.vertices[ids[i + 2]].position)});
+-            }
+-            std::vector<StudioMaterialSolid> solids;
+-            for (auto& [id, solid] : grouped)
+-                solids.push_back(std::move(solid));
+-            return solids;
++            return selectedSourceMaterials(canonicalPacket, parts);
+         };
++        auto constructionUnits = output(root / "construction-control-units.jsonl");
++        const auto constructionUnit = [&](const char* label, std::initializer_list<std::string_view> prefixes) {
++            std::set<std::string> names;
++            for (const auto& batch : canonicalPacket)
++                if (std::any_of(prefixes.begin(), prefixes.end(), [&](const auto& prefix) { return batch.materialPart.starts_with(prefix); }))
++                    names.insert(batch.materialPart);
++            require(!names.empty(), "construction-control unit has no actual source members");
++            const auto solids = selectedSourceMaterials(canonicalPacket, names, true);
++            const auto recipe = selectedSourceConstruction(solids, EngineMode::Assembled);
++            std::vector<StudioMaterialContact> direct;
++            std::copy_if(currentContacts.begin(), currentContacts.end(), std::back_inserter(direct), [&](const auto& joint) { return names.contains(joint.firstPart) && names.contains(joint.secondPart); });
++            const auto result = auditStudioFixedMaterial(solids, direct, recipe);
++            recordMaterial(label, result, GeometryStatus::Pass);
++            constructionUnits << "{\"scenario\":" << std::quoted(label) << ",\"status\":" << std::quoted(geometryStatusName(result.status))
++                              << ",\"solids\":" << solids.size() << ",\"directJoints\":" << direct.size() << ",\"parts\":[";
++            bool comma = false;
++            for (const auto& name : names) {
++                if (comma)
++                    constructionUnits << ',';
++                constructionUnits << std::quoted(name);
++                comma = true;
++            }
++            constructionUnits << "]}\n";
++        };
++        constructionUnit("G01-coolant-clears-retained-flange", {"coolant-lower/", "case/sump-flange"});
++        constructionUnit("G02-complete-supported-harness", {"ignition-harness/", "fuel-rail/", "case/cover", "cover-rail/", "cover-cap/", "ignition-coil/"});
++        constructionUnit("G03-coolant-clears-complete-intake", {"coolant-upper/", "intake/", "case/intake-plenum"});
++        constructionUnit("G05-distinct-plenum-circuits", {"charge-cold/", "intake/"});
++        constructionUnit("G06-G10-complete-exhaust-cast-corridors", {"exhaust/", "collector-neck/", "downpipe/", "turbo-exhaust/", "turbo-compressor/"});
++        constructionUnit("G11-raw-inlet-clears-compressor-casting", {"intake-hose/", "turbo-compressor/"});
++        constructionUnit("G14-downpipe-clears-retained-mounts", {"downpipe/", "engine-mount/"});
++        constructionUnit("G15-filter-clears-retained-mounts", {"oil-filter", "engine-mount/"});
++        constructionUnit("G16-reservoir-return-clears-filter", {"reservoir-hose/", "oil-filter"});
++        constructionUnit("G17-reservoir-return-clears-mounts", {"reservoir-hose/", "engine-mount/"});
++        constructionUnit("G18-complete-cooling-and-supports", {"radiator", "intercooler", "fan/", "fan-support/", "cooling-frame/", "airbox", "reservoir", "strut-tower/"});
++        constructionUnit("G19-cold-charge-clears-radiator", {"charge-cold/", "radiator"});
++        constructionUnit("G20-raw-route-leaves-airbox", {"intake-hose/", "airbox"});
++        constructionUnit("G21-hot-charge-clears-airbox", {"charge-hot/", "airbox"});
++        constructionUnit("G23-complete-distinct-raw-and-charge", {"intake-hose/", "charge-hot/"});
+         const std::string pinMount = "engine-mount/0.830000/-1.000000";
+         const auto pinMaterials = selectedMaterials({pinMount + "/segment-1", pinMount + "/pin"});
+         std::vector<StudioMaterialContact> pinJoint;
+@@ -572,6 +756,73 @@
+         recordMaterial("actual-complete-cast-neck-unit", auditStudioFixedMaterial(castMaterials, castJoints), GeometryStatus::Pass);
+         std::erase_if(castJoints, [](const auto& joint) { return (joint.firstPart == "turbo-exhaust/port" && joint.secondPart == "turbo-exhaust/scroll-63") || (joint.secondPart == "turbo-exhaust/port" && joint.firstPart == "turbo-exhaust/scroll-63"); });
+         recordMaterial("actual-cast-neck-missing-direct-joint", auditStudioFixedMaterial(castMaterials, castJoints), GeometryStatus::Fail);
++        // Given each complete source casting in each teaching layout, removing
++        // a direct neck joint must expose the actual intersection. Independent
++        // interior probes establish occupied throat engagement in every sector.
++        for (int mode = 0; mode < 4; ++mode) {
++            StudioDisplayRequest request = canonicalRequest;
++            request.mode = static_cast<EngineMode>(mode);
++            request.object = mode == 0 ? DisplayObject::Body : DisplayObject::Engine;
++            const auto packet = makeStudioDisplayComponent(mode == 0 ? DisplayComponent::EngineBay : DisplayComponent::EngineStatic, request);
++            const auto joints = studioEngineContacts(request.mode);
++            for (const std::string name : {"turbo-exhaust", "turbo-compressor"}) {
++                const Vec center{1.20, name == "turbo-exhaust" ? -.33 : -.44, .62 + engineLayout(request.mode).headLiftM};
++                const std::string label = "cast-mode-" + std::to_string(mode) + "-" + name;
++                std::set<std::string> names{name + "/port", name + "/axial-throat"};
++                for (int sector = 0; sector < 64; ++sector)
++                    names.insert(name + "/scroll-" + std::to_string(sector));
++                const auto solids = selectedSourceMaterials(packet, names);
++                std::vector<StudioMaterialContact> local;
++                std::copy_if(joints.begin(), joints.end(), std::back_inserter(local), [&](const auto& joint) { return names.contains(joint.firstPart) && names.contains(joint.secondPart); });
++                require(solids.size() == 66, "complete cast construction lost a source member");
++                recordMaterial((label + "-complete").c_str(), auditStudioFixedMaterial(solids, local), GeometryStatus::Pass);
++                const auto throat = selectedSourceMaterials(packet, {name + "/axial-throat"});
++                require(throat.size() == 1, "actual axial throat missing");
++                auto engagement = output(root / ("happy/" + label + "-engagement.csv"));
++                engagement << "sector,probeX,probeY,probeZ,insideScroll,insideThroat\n";
++                for (int sector = 0; sector < 64; ++sector) {
++                    const auto scroll = selectedSourceMaterials(packet, {name + "/scroll-" + std::to_string(sector)});
++                    require(scroll.size() == 1, "actual scroll sector missing");
++                    const double angle = 2 * pi * (sector + .5) / 64;
++                    const Vec point = center + Vec{.0435 * std::cos(angle), .001, .0435 * std::sin(angle)};
++                    const auto probe = materialBox("cast-engagement-probe", point, {1e-6, 1e-6, 1e-6});
++                    const auto inScroll = auditStudioFixedMaterial({probe, scroll.front()}, {});
++                    const auto inThroat = auditStudioFixedMaterial({probe, throat.front()}, {});
++                    const bool occupiedScroll = inScroll.status == GeometryStatus::Fail && inScroll.detail == "source patch inside target material";
++                    const bool occupiedThroat = inThroat.status == GeometryStatus::Fail && inThroat.detail == "source patch inside target material";
++                    engagement << sector << ',' << point.x << ',' << point.y << ',' << point.z << ',' << occupiedScroll << ',' << occupiedThroat << '\n';
++                    if (!occupiedScroll || !occupiedThroat)
++                        materialControlFailures.push_back(label + ": missing occupied engagement in sector " + std::to_string(sector));
++                }
++                auto radialEngagement = output(root / ("happy/" + label + "-radial-engagement.csv"));
++                radialEngagement << "sector,member,probeX,probeY,probeZ,inside\n";
++                for (int sector : {62, 63}) {
++                    const std::string scroll = name + "/scroll-" + std::to_string(sector);
++                    const auto pair = selectedSourceMaterials(packet, {name + "/port", scroll});
++                    std::vector<StudioMaterialContact> direct;
++                    std::copy_if(local.begin(), local.end(), std::back_inserter(direct), [&](const auto& joint) { return joint.firstPart == name + "/port" && joint.secondPart == scroll; });
++                    require(pair.size() == 2 && direct.size() == 1, "radial shoulder connection membership differs from source construction");
++                    const std::string jointLabel = label + "-radial-" + std::to_string(sector);
++                    recordMaterial((jointLabel + "-removed").c_str(), auditStudioFixedMaterial(pair, {}), GeometryStatus::Fail);
++                    recordMaterial((jointLabel + "-restored").c_str(), auditStudioFixedMaterial(pair, direct), GeometryStatus::Pass);
++                    const auto sectionInterior = [&](int ring) {
++                        const double t = ring / 64., angle = 2 * pi * t;
++                        const double radius = .052 + .022 * t + .98 * (.022 + .009 * t);
++                        return center + Vec{radius * std::cos(angle), 0, radius * std::sin(angle)};
++                    };
++                    const double fraction = sector == 62 ? .9 : .5;
++                    const Vec point = sectionInterior(sector) * (1 - fraction) + sectionInterior(sector + 1) * fraction;
++                    const auto probe = materialBox("radial-shoulder-interior", point, {1e-6, 1e-6, 1e-6});
++                    for (const auto& member : pair) {
++                        const auto occupied = auditStudioFixedMaterial({probe, member}, {});
++                        if (occupied.status != GeometryStatus::Fail || occupied.detail != "source patch inside target material")
++                            materialControlFailures.push_back(jointLabel + ": missing positive-volume engagement in " + member.part);
++                        radialEngagement << sector << ',' << std::quoted(member.part) << ',' << point.x << ',' << point.y << ',' << point.z << ','
++                                         << (occupied.status == GeometryStatus::Fail && occupied.detail == "source patch inside target material") << '\n';
++                    }
++                }
++            }
++        }
+         auto remoteRoute = neckMaterials;
+         remoteRoute.push_back(materialBox("remote-route-intrusion", {1.73, .142, .748}, {.010, .010, .010}));
+         recordMaterial("actual-route-remote-intrusion", auditStudioFixedMaterial(remoteRoute, coolantJoint), GeometryStatus::Fail);
+@@ -638,7 +889,15 @@
+                 recordMaterial(side < 0 ? "actual-minus-land-volume-interior" : "actual-plus-land-volume-interior", inLand, GeometryStatus::Fail);
+                 require(inLand.status == GeometryStatus::Fail && inLand.containmentTests > 0, "bell engagement point is outside its actual land");
+             }
+-        output(root / "material-controls-receipt.json") << "{\"passed\":true,\"twoIndependentPairs\":true,\"reverseContainmentOwnership\":true,\"capAndInvalidFailClosed\":true,\"nominalInventoryExecuted\":false,\"fullTask8\":false}";
++        if (!materialControlFailures.empty()) {
++            auto failures = output(root / "material-control-failures.txt");
++            for (const auto& failure : materialControlFailures)
++                failures << failure << '\n';
++        }
++        output(root / "material-controls-receipt.json") << "{\"passed\":" << (materialControlFailures.empty() ? "true" : "false")
++                                                        << ",\"unexpectedResults\":" << materialControlFailures.size()
++                                                        << ",\"twoIndependentPairs\":true,\"reverseContainmentOwnership\":true,\"capAndInvalidFailClosed\":true,\"nominalInventoryExecuted\":false,\"fullTask8\":false}";
++        require(materialControlFailures.empty(), "construction controls failed; independent fixture results retained");
+         if (argc == 3)
+             return 0;
+         const auto acceptancePhase = auditStudioEnginePackagingPhase();

@@ -1,0 +1,30 @@
+{
+  "status": "NEW_PRODUCER_BYTES_PENDING",
+  "to": "QA prep / parent handoff; no QA prep files edited",
+  "producerApproach": "snapshot wire only; original global/config/CSV formatting restored",
+  "sourceFiles": [
+    {
+      "path": "src/workbench_worker.cpp",
+      "beforeSha256": "f6932429f2e0c855aaa8f7952f12bf56e8391c99716eb476ceef20fd32789847",
+      "beforeBytes": 41317,
+      "afterSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+      "afterBytes": 42235,
+      "baseline": "preserved current dirty v2 source, not HEAD"
+    },
+    {
+      "path": "tests/workbench_worker_test.py",
+      "beforeSha256": "c8de04f80cdf17047fb9378a28cef6a2d54fdcb4128b0b248cf5c5f84bcfa205",
+      "beforeBytes": 48977,
+      "afterSha256": "bf6de889d641ff366326114086eedf9533dcf284ca373f9286ba874aa2f922de",
+      "afterBytes": 58000,
+      "baseline": "preserved current dirty v2 source, not HEAD"
+    }
+  ],
+  "packetSha256": "693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f",
+  "qualification": "PENDING_NEW_PARENT_GRANT; do not use old binaries or any rejected global v3/v4 packet",
+  "directWorkerTest": "tests.workbench_worker_test.WorkerTest.test_recording_v2_when_snapshot_zero_sign_matches_native_csv",
+  "plannedNativeWorkers": 3,
+  "HTTP": "Exactly one newly registered legacy_flat proof after fresh binary qualification and separate fresh lease; unchanged recording guard; no old9-case batch or remaining Task15/UI work reopened",
+  "oldActualFailure": "RED",
+  "notifiedInCommentary": true
+}

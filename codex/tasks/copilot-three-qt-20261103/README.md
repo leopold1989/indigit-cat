@@ -1,0 +1,95 @@
+# Copilot 接手入口：Three.js / Qt 未完成工程
+
+本目录随 GitHub 分支 **handoff/copilot-three-qt-20261104** 交付，仓库为 [leopold1989/indigit-cat](https://github.com/leopold1989/indigit-cat)。用户已授权本次整理、提交和推送；main 不在本次写入范围。原 Codex 工程目标保持暂停，Copilot 被用户启动后接任唯一执行协调者。
+
+这是可继续开发的 **WIP 交接候选**，不是完成或发布验收。源码基底为 0b3cab9964d7afb35cd43d32b2f2fa466ce40136；分支保存108个当前任务源码文件的差异、12个独立Task8候选文件及必要证据。历史HTTP通过和源码复核不等于完整UI或科学验收。
+
+## 1. 拉取后先做什么
+
+新目录接手：
+
+~~~powershell
+rtk git clone --branch handoff/copilot-three-qt-20261104 --single-branch https://github.com/leopold1989/indigit-cat.git indigit-cat-copilot
+rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_handoff.py
+~~~
+
+校验工具仅需Python 3.12及以上标准库；使用接手机器已核实的解释器，项目构建仍按 [ENVIRONMENT](../../../docs/ENVIRONMENT.md) 固定工具链。命令输出应为JSON，errors=0、files=checked=passed；否则停止修改并定位缺失/损坏文件。工具只读，不恢复作业、不执行旧命令。
+
+在已存在的clone中先保护本地改动，再fetch/switch该远端分支；不要在脏main上覆盖checkout。将当前checkout记为 ROOT，不沿用文档原件中的 C:/Users/...、D:/... 或 V:/ 路径。
+
+先依序读取：
+
+1. [AGENTS](../../../AGENTS.md) §1.1/§1.2、[项目契约](../../../.github/copilot-instructions.md)、[MODEL_ROUTING](../../../docs/MODEL_ROUTING.md)。
+2. [当前状态快照](task-state.snapshot.json)、[任务和边界详述](TASKS.md)、[原始批准计划](approved-plan.snapshot.md)。
+3. [仓内证据索引](EVIDENCE-INDEX.md) 和 [额度/中断交还指引](QUOTA-HANDOFF.md)。
+4. 当前任务需要的设计、源码及证据。不要先从头重跑已通过且仍适用的检查。
+
+## 2. 当前断点
+
+- 原始36项实施任务确认完成12项：1–7、9–13；24项尚未整体验收：8、14–36。F1–F4全部待完成。
+- 原生负零/记录修复已有8条真实构建/验证命令通过；11个真实HTTP场景通过独立运行复核。
+- UI验收适配器3文件已经应用，90项纯逻辑/组件检查通过，源码复核 SOURCE_APPROVE / CLEAR。
+- Task15的真实浏览器完整happy/failure、157行/376项义务、611步采样、9个下载事件、真实缩放和视觉验收仍未跑。
+- Task8装配、Task20受控运行有保留候选与明确失败，科学状态仍unvalidated。第三模型disabled/reserved。
+
+优先任务：**为Task15建立新机器/当前候选的有限执行上下文，然后一次happy、清理和复核、另一次failure。** 旧执行提案仅作输入参考，不能直接启动。
+
+## 3. 本分支带了什么
+
+| 内容 | 位置 | 使用方式 |
+|---|---|---|
+| 当前原生/API/UI/CFD代码与测试 | 正常项目路径 | 108个改动文件按依赖分WIP提交；生产字节未因包装而改写 |
+| Task8未合并装配候选 | [candidates/task8](candidates/task8/README.md) | 12文件overlay，基底5cf21cf；在独占目录继续，不覆盖主候选 |
+| 原始批准计划 | [approved-plan.snapshot.md](approved-plan.snapshot.md) | SHA256 2803bdf12e816cc175adef41f41030ddd963a5cb6abffcb3dcf90ef87b776b20 |
+| 状态、成功/失败原件、代码审核、清理回执 | evidence/ 与 [索引](EVIDENCE-INDEX.md) | 以内容哈希去重，manifest将历史路径映射到本分支文件 |
+| 源码分组与排除说明 | [source-groups.json](source-groups.json) | 不把被排除的3个误重定向碎片当作缺失源码 |
+| 完整性验证与来源映射 | verify_handoff.py、bundle-manifest.json | raw证据逐字节；源码hashMode=lf仅统一CRLF/LF供跨机比较 |
+| 额度耗尽/异常交还 | [指引](QUOTA-HANDOFF.md)、[模板](RETURN-HANDOFF.template.md) | 每个有限批次持续保存，不等额度耗尽才整理 |
+
+必要证据随分支保存，无需原机器的 .omo 目录即可读取。原件中的绝对路径保留为历史来源，不伪改成新机器的运行回执。例如从证据里发现一个旧路径，使用：
+
+~~~powershell
+rtk python codex/tasks/copilot-three-qt-20261103/verify_handoff.py --resolve ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PAUSE_HANDOFF.json"
+~~~
+
+返回的resolved.path是当前仓库内文件。也可直接点击EVIDENCE-INDEX。查不到的历史引用按“未随包交付”处理，不能伪称读过。
+
+19份历史HTTP请求只在发布副本中替换Bearer认证值；[evidence-selection.json](evidence-selection.json)记录原哈希、脱敏后哈希和原因。427份后10项HTTP原始产物已逐项对照历史manifest匹配，软件证据与科学状态仍分开。完整运行数据库、SDK/编译产物、缓存、密钥、Task20大量资源压力填充数据未随包上传；现有失败和来源说明保留。
+
+## 4. 新机器准备与权限
+
+拉取后可以直接接手代码、诊断和任务推进；**不意味着自带Qt/MinGW/Chrome或允许直接复用本机运行授权。**
+
+当前QA包含本机固定Python、Qt DLL和omowright缓存路径假设。先按ENVIRONMENT、实际CLI和任务源检查接手机器可用工具；不将agent私有缓存当作工程依赖。缺失时记录具体环境差异，优先做不依赖该环境的源码工作。必要新增依赖按项目规则登记固定来源/版本/许可并取得适用权限。
+
+新机器必须重新构建/绑定适用native worker、工具与DLL、当前源码inventory、独占输出目录和资源清理路径。旧proposal的executionAllowed=false与parentGrant=null是事实；不能改字段冒充新授权。使用用户启动授权，在既定范围内由接任协调者登记新的有界检查点和运行租约；保留旧截止时间、失败次数和重复签名停止规则，不将新会话用于无限重试。
+
+Task15首个happy提案的上限：600s外层、540s solver、10s admission、2GiB、清理30s、cancel grace 5s；16个native workers（7 application+9 admission）、1服务/1代理/1浏览器根。保持OwnedJob与进程身份监管，先判断是否已有可用外层执行入口；旧HTTP脚本不能直接当UI启动器。原Task15参数不是CFD授权。
+
+Task25与26仍需实际环境权限/运行时和科学前置证明。G3单次管理员测试已用完；不自动执行WSL、CFD、安装、管理员操作，不自动恢复unknown作业。旧机器的R:/V:映射不要远程触碰，新机器根据自己的环境登记路径。
+
+模型继续按MODEL_ROUTING：GPT-6.1 Sol high做设计/实现，DeepSeek V4 Flash high做复核/证据，定位/给定命令Flash low；Astra high仅生产难题。GLM/DeepSeek Pro禁用；两道DeepSeek同族如实标记。若Copilot当前账号不支持所需路由，记录实际错误并按交还指引处理，不自动切换。
+
+## 5. Copilot 启动提示词
+
+~~~text
+你现在接手 handoff/copilot-three-qt-20261104 分支的未完成工程。
+先读取 codex/tasks/copilot-three-qt-20261103/README.md、TASKS.md、
+task-state.snapshot.json、QUOTA-HANDOFF.md和最新AGENTS/MODEL_ROUTING。
+运行只读verify_handoff.py确认源码/证据完整；从EVIDENCE-INDEX读本分支内原件。
+原Codex会话保持暂停，由你作为唯一协调者，先创建本次sessions/.../HANDOFF.md。
+
+沿用原始36项+F1–F4计划与冻结科学门槛，不把WIP提交当验收通过。
+优先完成Task15当前候选的真实UI happy/failure，先核实新机器工具和源码，
+建立新上下文/有限租约；保留11个HTTP和90项纯检查的真实适用范围。
+随后按TASKS.md依赖推进Task8/16/17/14/18和其余任务。
+Task8 overlay在独占目录修复，Task20/25/26未获授权的环境/科学工作保持阻塞。
+不运行历史命令，不复用旧grant，不放宽门槛，不自动恢复unknown。
+遵守最新模型路由、DeepSeek范围/复查/停止提示词和格赖斯原则（Astra沟通段可豁免）。
+
+每个有限批次落盘代码/命令/证据/清理结果；额度或上下文不足时按QUOTA-HANDOFF
+停止派发并完成交还，让下一任无需聊天历史即可接续。
+只在任务允许范围提交/推送工作分支，不合并main、不force-push。
+~~~
+
+用户本次明确授权的是整理并发布此交接分支；Copilot未来的执行/Git动作以其启动任务及现行仓库规则的实际授权为准，不能继承已消耗的环境授权。

@@ -1,0 +1,77 @@
+{
+  "schema": "http-repro-producer-update-2",
+  "status": "PREPARATION_ALIGNED_RUNTIME_NOTEXECUTED",
+  "recordedUtc": "2026-11-03T07:22:30.580Z",
+  "approvedApproach": {
+    "status": "AWAIT_NEW_PRODUCER_PROOF",
+    "fixBoundary": "existing src/workbench_worker.cpp snapshot JSON model boundary",
+    "sharedFiles": "Caller reports strict_json.cpp/dynamic_config.cpp/dynamic_production_tests.cpp restored. Fresh producer qualification must preserve their original contracts.",
+    "wireProof": {
+      "method": "selected real WorkerTest P/S zero-policy test",
+      "families": [
+        "legacy",
+        "extended",
+        "dynamic"
+      ],
+      "policy": {
+        "legacy": "P/S preserve signed zero",
+        "extended": "P/S preserve signed zero",
+        "dynamic": "P/S retain canonical zero"
+      },
+      "nativeApplicationsProposed": 3,
+      "nativeApplicationsObserved": "UNKNOWN",
+      "selector": "UNKNOWN",
+      "receipt": "UNKNOWN",
+      "workerSha256": "UNKNOWN"
+    },
+    "retainedRegressions": [
+      "strict_json",
+      "canonical_optional",
+      "uint64_exact",
+      "native12 CSV/manifest/replay",
+      "workbench.session"
+    ],
+    "notRequiredWireProof": [
+      "SIGNED_ZERO_JSON CTest marker",
+      "python-native-unit-consumer step",
+      "global exact(-0) change"
+    ],
+    "historicalCsvConfigRetrofit": false,
+    "proofBindingContract": {
+      "packetField": "qualifiedWorkerZeroPolicyProof",
+      "grantField": "workerZeroPolicyProof",
+      "requiredKind": "selected-real-WorkerTest-P/S-zero-policy",
+      "requiredFamilies": [
+        "legacy",
+        "extended",
+        "dynamic"
+      ],
+      "requiredNativeApplications": 3,
+      "requiredWorkerSha256": "must equal actual fresh qualifiedWorker.sha256",
+      "requiredBindingFields": [
+        "path",
+        "canonicalPath",
+        "bytes",
+        "sha256"
+      ],
+      "note": "Parent independently verifies actual selected WorkerTest original P/S and native identities/count/cleanup receipts. Packaging metadata and pure fixtures alone never qualify a producer."
+    },
+    "scope": "Producer proof only; no three-worker execution command is added to this one-case HTTP packet. A separate future parent grant is required for producer work."
+  },
+  "currentWorkerSha256": "UNKNOWN",
+  "currentWorkerProof": "UNKNOWN",
+  "httpCase": "legacy_flat",
+  "httpNativeApplications": 1,
+  "httpServices": 1,
+  "httpConfigurationAdmission": 0,
+  "httpCli": 0,
+  "deadlineUtc": "2026-11-03T08:25:09.144Z",
+  "projectSourceEdits": false,
+  "runtimeInvocations": 0,
+  "previousMetadataDirectory": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/producer-update-002.previous",
+  "pureChecks": {
+    "checks": 44,
+    "negativeCases": 43,
+    "artifact": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z/http-reproduction/guard-negative-purechecks.json"
+  }
+}
