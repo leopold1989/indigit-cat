@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import json
 import tempfile
 import unittest
@@ -73,14 +74,18 @@ class Task15LaunchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             context = self.context(Path(directory))
             marker = launch.claim_launch(context)
-            code = launch.supervise(context, [sys.executable, '-c', 'import sys; print("ok"); sys.exit(7)'], marker)['returnCode']
+            child = 'import os, sys; print(os.environ[sys.argv[1]]); sys.exit(7)'
+            started = datetime.now(timezone.utc)
+            code = launch.supervise(context, [sys.executable, '-c', child, qa.TASK15_SUPERVISOR_DEADLINE_ENV], marker)['returnCode']
             receipt = json.loads(Path(str(marker.with_suffix('')) + '.receipt.json').read_bytes())
             self.assertEqual((code, receipt['launches'], receipt['exitCode'], receipt['verdict']), (5, 1, 7, 'CHILD_FAILED'))
             self.assertEqual(receipt['returnCode'], 5)
             self.assertEqual((receipt['lease'], receipt['grant']), ('a' * 64, 'b' * 64))
             self.assertTrue(receipt['cleanupConfirmed'])
             self.assertEqual(receipt['ownedJobActiveAfterCleanup'], 0)
-            self.assertEqual(Path(receipt['stdout']['path']).read_bytes().strip(), b'ok')
+            deadline = datetime.fromisoformat(Path(receipt['stdout']['path']).read_bytes().strip().decode())
+            self.assertLessEqual(deadline, datetime.now(timezone.utc) + timedelta(seconds=receipt['timeoutSeconds']))
+            self.assertGreaterEqual(deadline, started + timedelta(seconds=receipt['timeoutSeconds']))
 
 
     def test_attach_failure_kills_child_and_records_no_launch(self) -> None:
@@ -145,7 +150,7 @@ class Task15LaunchTests(unittest.TestCase):
                 mock.patch.object(launch.qa, 'require_task15_live_window'), \
                 mock.patch.object(launch.qa, 'require_task15_interpreter'), \
                 mock.patch.object(launch.qa, 'require_task15_tool'), \
-                mock.patch.object(launch.qa, '_task15_document', return_value=({'outerLaunchSeconds': 600}, 'x')), \
+                mock.patch.object(launch.qa, '_task15_document', return_value=({'outerLaunchSeconds': 1500}, 'x')), \
                 tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'ctx.json'
             context.update(checkoutRoot=str(launch.ROOT), checkpoint={'grant': {}})
@@ -161,12 +166,12 @@ class Task15LaunchTests(unittest.TestCase):
                        'tools': {'python': {'path': 'p'}, 'powershell': {}}, 'checkpoint': {'grant': {}}}
             path = Path(directory) / 'ctx.json'
             path.write_text(json.dumps(context), encoding='utf-8')
-            now = launch.qa._task15_instant(context['deadline']) - timedelta(seconds=1529)
+            now = launch.qa._task15_instant(context['deadline']) - timedelta(seconds=3929)
             with mock.patch.object(launch.qa, 'reject_inactive_task15_context'), \
                     mock.patch.object(launch.qa, 'require_task15_live_window'), \
                     mock.patch.object(launch.qa, 'require_task15_interpreter'), \
                     mock.patch.object(launch.qa, 'require_task15_tool'), \
-                    mock.patch.object(launch.qa, '_task15_document', return_value=({'outerLaunchSeconds': 1500}, 'x')):
+                    mock.patch.object(launch.qa, '_task15_document', return_value=({'outerLaunchSeconds': 3900}, 'x')):
                 with self.assertRaisesRegex(qa.QaError, 'outer launch bound and cleanup'):
                     launch.load_admission(path, launch.ROOT, now=now)
             self.assertFalse((Path(directory) / 'task15-outer-launches').exists())

@@ -1,3 +1,27 @@
 # 最新 Copilot 交还记录
 
 [20261103T164634Z-d75b466f](sessions/20261103T164634Z-d75b466f/HANDOFF.md)
+
+2026-11-04：Task15 运行时间预算[修订草案](../../../docs/requirements/prd-revision-drafts/EXEC-REV-001-task15-happy-runtime-budget.md)的 R1、R2 已于同日由用户授权实施（3600 s 用例 / 3570 s Node 内测 / 3900 s supervisor / 1800 s worker），见下文末节。
+
+对上述交接记录末节的更正：首个 run 的原始状态为 `cancelled`、记录为 `partial`，不是正常完成；HTTP 200 和超时不足以排除其他故障。原始失败和科学 `unvalidated` 状态不变。
+
+## 2026-11-04：Task15 离线存储扫描候选
+
+- 已确认 `Worker` 读写路径多次调用 `tools/mcp_lab/native_process.py` 的全目录计费；历史 step 129/279 按帧大小及源码推算至少分别扫描 17/24 次，另有 recording 扫描。次数是结构下界，不是实测调用次数，也不能证明它是完整超时的唯一原因。按任务卡第 4 节的例外，本会话作为唯一写者修改直接相关的共享扫描器和测试，未改采样、限额或断言。
+- 候选以 `os.scandir` 遍历，每项仍做实时 `os.stat`，目录另做实时 `os.lstat`；保留目录符号链接不递归、文件链接计费、三次重命名重扫。缺失根或不可访问目录现在明确失败，而不是可能返回少计值；类型不一致也触发重扫。此行为收紧须随源码一起复核。
+- 对已结束的第二 run 目录交错各扫描 15 次，两种实现均为 **116,180,697 字节**；最初隔离测量旧/候选中位数为 **25.113/17.030 ms**，使用真实平台依赖两次测量分别为 **22.319/15.219 ms** 和 **24.063/16.703 ms**。这不是实时完整链路或 Task15 性能验收，也不保证满足 600 s。离线原件与逐次数据位于本会话 `files/task15-offline-performance-20261104.json`、`files/task15-scan-candidate-benchmark-20261104.json`、`files/task15-scan-benchmark-real-20261104.json` 和 `files/task15-scan-benchmark-real-final-20261104.json`；其他 checkout 未取得原件时不得声称独立核验。
+- 原系统 Python 缺少 `pywintypes`，首次未桩测试无法导入。其后仅在本会话独立 venv 中，从 ENVIRONMENT 已核实的项目锁文件抽取 7 个原有固定包并以 `--require-hashes` 安装，`pip check` 通过；未修改项目依赖或主 checkout。使用 Python 3.12.6、pywin32 312 和 jsonschema 4.26.0，扫描器与 `Worker` 容量边界测试先为 15/15，新增实际目录重命名测试后为 **16/16**；实际小文件增长参与容量检查，单元测试中的 2 GiB 大小与 pipe 输入采用桩。真实 Windows junction 与硬链接夹具的旧/新结果均计 6 字节，普通符号链接场景仍为受控桩。当时源码、扫描器测试和容量测试 SHA-256 分别为 `1410b988c825683c0281a9fee66016016afeae0316cd8328c0e9588a2518c033`、`7037dded772fcfe1d59c4e4d9790c74663501503424547e9ec614ba7663b427a`、`7f5151a78bdaff4f27dbf331399b9bb0ebb4f9f266e1f3c92e7c3bda69db0e69`；此前扫描计时绑定的是新增该测试之前的测试文件，扫描器源码本身未变。日志为本会话 `files/task15-scan-budget-unittests-20261104.log`、`files/task15-scan-budget-unittests-rename-20261104.log` 和 `files/task15-real-junction-20261104.log`。
+- 继续覆盖共享扫描器的报告发布调用者：新增扫描根为普通文件时的异常、报告容量恰好允许、超出 1 字节拒绝、缺失根及目录权限错误的测试；报告事实使用夹具，发布、计费与校验走实际代码。连同扫描器和 `Worker` 定向测试共 **21/21** 通过，日志为本会话 `files/task15-scan-report-capacity-final-20261104.log`。当前源码、扫描器测试、`Worker` 测试和报告测试的 SHA-256 分别为 `1410b988c825683c0281a9fee66016016afeae0316cd8328c0e9588a2518c033`、`de79d1f6c5b3615f3b3f907ebfa51e8dc5ba422452dfd97568eff0fe30212ed6`、`7f5151a78bdaff4f27dbf331399b9bb0ebb4f9f266e1f3c92e7c3bda69db0e69`、`afd1dccae50a89faccf4da25b95c53d5de00c9de9509a4aa1831702bb2f52639`。
+- 报告边界另用实际 Windows 稀疏文件核验：目录实际逻辑大小 2,147,482,529 字节，加报告预留 1,119 字节恰好达到 2 GiB 时发布并核验原件；再多 1 字节则在发布前拒绝。两个夹具的物理文件占用均为 65,536 字节，事后清理；报告事实仍为夹具。脚本与日志在本会话 `files/task15-report-sparse-capacity.py`、`files/task15-report-sparse-capacity-20261104.log`。其他 `run_managed` 调用路径的完整进程生命周期仍 **NOT-RUN**。
+- 补充使用真实 Windows 稀疏文件：实际文件长度恰为 2 GiB 时允许、超过 1 字节时拒绝；已有 2 GiB 时拒绝新输入、从 2 GiB−1 写入 1 字节后确认文件末字节。pipe 输入仍为桩，文件扩展后物理占用 0 字节、写入后 65,536 字节，临时文件已清理。首次使用 Python `truncate` 时物理占用 58,523,648 字节，超过预设 1 MiB 夹具上限而中止并清理；后改用 Windows `SetEndOfFile`，两次结果分别见本会话 `files/task15-sparse-capacity-real-20261104.log` 和 `files/task15-sparse-capacity-verified-20261104.log`。
+- 实际空 Windows Job 验证保留了 kill-on-close 和 2 GiB 内存限制、单 Job 活动进程上限 2，计数为 0；未启动或归属任何进程。首次创建传 `None` 名称被 pywin32 拒绝，随后以随机名称及项目现有 ACL 成功；日志为本会话 `files/task15-empty-job-limits-real-20261104.log` 和 `files/task15-empty-job-limits-named-20261104.log`。完整 worker Job 生命周期、服务与浏览器集成仍 **NOT-RUN**。
+- 后续只读回放历史响应：逐项核对原始响应长度和 SHA-256，以 `NativeClient.read` 重建 280 个已确认样本（step 0–279）；使用当前工作区遥测代码、模拟 GUI 历史和模拟 DOM，校验两侧图表 `data-points` 与真实样本投影一致。step 49/129/279 分别创建 100/260/560 个 SVG 圆点、665/825/1125 个总元素；各预热后 7 次纯 JS 构造中位数为 0.811/1.076/1.685 ms。该夹具不运行 Chromium、布局/绘制、服务或 worker，也不计真实 GUI 事件；不能据此否定浏览器开销、推断完整链路根因或声称 Task15 达标，未改 UI。脚本与日志在本会话 `files/task15-telemetry-offline.mjs`、`files/task15-telemetry-offline-20261104.log`。
+- 本批次复核输入包含实际 diff、状态和三个未跟踪文件的完整副本，位于本会话 `files/task15-review-final-20261104.*` 与同名前缀的 `-report-test.py`、`-worker-test.py`、`-budget-draft.md`；后续文件变化须重新生成，不得将该材料当成已完成复核。
+- 原 happy 仍为 **FAIL**、failure 为 **NOT-RUN**，候选仍为**未经独立复核**：按原 profile/high 派发 `simulation-reviewer` 返回 `Model 'deepseek-v4-flash' is not available`，未自动切换。未启动新的 worker、浏览器或验收，旧 lease 已消费。草案末尾的“只写文档”描述草案编写时点；R1、R2 仍分别待审，任何新 happy 仍须另行授权、重新绑定并生成新 grant/lease。
+
+## 2026-11-04：Task15 时间预算放宽实施
+
+- 按用户要求“我不希望再出现用例时间限制导致超时任务失败”，实施 EXEC-REV-001 R1/R2：Python/JS 冻结运行时 `outerCaseSeconds=3600`、`solverWallSeconds=1800`；Node 内测 3570 s；`OUTER_CAP_S=3900`，启动前剩余 ≥3930 s，lease 消费前剩余 ≥3630 s（取检查点与 supervisor 实际截止中较早者）。`interactive-1` profile 的 `solverWallS` 上界 900→1800，对所有 interactive 请求生效。Task14 仍为 600 s；存储 2 GiB、batch 1800 s、仿真时长 ≤600 s 及全部断言不变。
+- 历史 grant 申请未改写；测试按“原提案 + 两键修订”比对。Node `task15-tool-binding` 20/20；Python unittest 与 stash 基线对比无新增失败（剩余失败均为基线已有环境问题）。
+- 时间放宽不保证通过。新 happy 仍未运行，须用户另行授权后重新生成 source gate、context、packet、grant 和 lease，单次、不自动重试。路由规定的 DeepSeek 复核模型不可用；改用 `simulation-reviewer`（gpt-6.1-sol/high）静态复核，发现 1 项 P2（lease 未受 supervisor 实际剩余时间约束）并已修正补测。实现与复核模型家族独立性无法确证，按规定仍标**未经独立复核**；科学状态 `unvalidated`。

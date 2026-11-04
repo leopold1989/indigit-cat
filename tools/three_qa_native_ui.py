@@ -620,7 +620,8 @@ def execute(runner: Runner, task: int, case: str) -> None:
         runner.report['task15LeaseConsumed'] = qa.identity(marker)
         runner.environment['TASK15_LEASE_MARKER'] = str(marker)
     raw = runner.command([runner.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
-        '--test', '--test-reporter=tap', 'workbench/tests/native-ui-integration.browser.test.mjs'], timeout=600)
+        '--test', '--test-reporter=tap', 'workbench/tests/native-ui-integration.browser.test.mjs'],
+        timeout=qa.TASK15_FROZEN_RUNTIME['outerCaseSeconds'] if task == 15 else 600)
     runner.report['tests'].append(qa.node_acceptance(raw.decode('utf-8'), counts))
     runner.check('exact delivered main scenario', [r['name'] for r in qa.tap_tests(raw.decode('utf-8'))],
         [f'task{task} {case} actual default native main'])

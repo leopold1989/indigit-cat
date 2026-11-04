@@ -15,7 +15,7 @@ import json
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
 
 from tools import three_qa as qa  # noqa: E402
 
-OUTER_CAP_S = 1500
+OUTER_CAP_S = 3900
 OWNED_MARKERS = ('three_qa.py', 'task15_launch.py', 'native-ui-integration.browser.test.mjs',
                  'vehicle_workbench_worker', 'tools.three_qa_native_ui', 'workbench/server.mjs',
                  'workbench\\server.mjs', 'native_client_qa_fixture', 'omowright')
@@ -131,6 +131,8 @@ def supervise(context: dict, argv: list[str], marker: Path, job: qa.OwnedJob | N
             record['timeoutSeconds'] = timeout
             if timeout < qa.TASK15_FROZEN_RUNTIME['outerCaseSeconds']:
                 raise qa.QaError('Task15 deadline leaves less than the outer case budget')
+            environment[qa.TASK15_SUPERVISOR_DEADLINE_ENV] = (
+                datetime.now(timezone.utc) + timedelta(seconds=timeout)).isoformat()
             if job is None:
                 job = stack.enter_context(qa.OwnedJob())
             out = stack.enter_context(open(str(stem) + '.stdout', 'xb'))

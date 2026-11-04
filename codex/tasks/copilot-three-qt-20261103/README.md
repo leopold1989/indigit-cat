@@ -68,7 +68,7 @@ rtk python codex/tasks/copilot-three-qt-20261103/verify_handoff.py --resolve ".o
 
 新机器必须重新构建/绑定适用native worker、工具与DLL、当前源码inventory、独占输出目录和资源清理路径。旧proposal的executionAllowed=false与parentGrant=null是事实；不能改字段冒充新授权。使用用户启动授权，在既定范围内由接任协调者登记新的有界检查点和运行租约；保留旧截止时间、失败次数和重复签名停止规则，不将新会话用于无限重试。
 
-Task15首个happy提案的上限：600s外层、540s solver、10s admission、2GiB、清理30s、cancel grace 5s；16个native workers（7 application+9 admission）、1服务/1代理/1浏览器根。保持OwnedJob与进程身份监管，先判断是否已有可用外层执行入口；旧HTTP脚本不能直接当UI启动器。原Task15参数不是CFD授权。
+Task15首个happy提案的上限：600s外层、540s solver、10s admission、2GiB、清理30s、cancel grace 5s（2026-11-04经用户授权改为3600s用例/3900s supervisor/1800s solver，见EXEC-REV-001）；16个native workers（7 application+9 admission）、1服务/1代理/1浏览器根。保持OwnedJob与进程身份监管，先判断是否已有可用外层执行入口；旧HTTP脚本不能直接当UI启动器。原Task15参数不是CFD授权。
 
 Task25与26仍需实际环境权限/运行时和科学前置证明。G3单次管理员测试已用完；不自动执行WSL、CFD、安装、管理员操作，不自动恢复unknown作业。旧机器的R:/V:映射不要远程触碰，新机器根据自己的环境登记路径。
 

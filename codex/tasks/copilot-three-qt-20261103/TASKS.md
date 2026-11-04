@@ -24,7 +24,7 @@
 | case | 仅 Task15 happy，一次；不得顺带运行 failure |
 | 进程计数 | 16 native workers = 7 application + 9 admission；1 service、1 proxy、1 Chromium root |
 | 前端 | 1次TypeScript编译；不是C++/Qt/CFD重建许可 |
-| 预算 | outer case 600s；solver 540s；admission 10s；内存2GiB；清理30s；cancel grace 5s；batch上限1800s |
+| 预算 | outer case 3600s（Node内测3570s，外层supervisor 3900s）；solver 1800s；admission 10s；内存2GiB；清理30s；cancel grace 5s；batch上限1800s。2026-11-04由用户授权自600s/540s放宽，见[EXEC-REV-001](../../../docs/requirements/prd-revision-drafts/EXEC-REV-001-task15-happy-runtime-budget.md) |
 | 退出规则 | 首个非预期失败停止，无自动重试；原max3及重复失败签名停止历史保留 |
 | 监管 | 已验证的 OwnedJob/进程身份包装：挂起创建、入Job、再恢复；不能裸启动无归属shell |
 | 证据 | receipt、原始native journal、observer原件、domain-coverage、shipping-summary、download-metric、截图和cleanup |

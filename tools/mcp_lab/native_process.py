@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from ctypes import wintypes
 from pathlib import Path
-from stat import S_ISREG
+from stat import S_ISDIR, S_ISLNK, S_ISREG
 
 import pywintypes
 import win32api
@@ -78,10 +78,20 @@ def observe(job, identities: dict) -> None:
 
 def _scan_bytes(root: Path) -> int:
     total = 0
-    for path in root.rglob("*"):
-        st = path.stat()
-        if S_ISREG(st.st_mode):
-            total += st.st_size
+    pending = [os.fspath(root)]
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for entry in entries:
+                st = os.stat(entry.path)
+                if S_ISREG(st.st_mode):
+                    total += st.st_size
+                elif S_ISDIR(st.st_mode):
+                    # Directory symlinks are skipped; inconsistent live types retry the scan.
+                    link_mode = os.lstat(entry.path).st_mode
+                    if S_ISDIR(link_mode):
+                        pending.append(entry.path)
+                    elif not S_ISLNK(link_mode):
+                        raise FileNotFoundError('storage entry changed type during scan', entry.path)
     return total
 
 
@@ -91,7 +101,8 @@ def stored_bytes(root: Path) -> int:
             return _scan_bytes(root)
         except FileNotFoundError:
             continue
-    raise LabError('resource_exhausted', 'storage accounting scan did not settle across transient renames')
+    raise LabError('resource_exhausted',
+                   'storage accounting scan did not settle: path missing or entry changed during scan')
 
 
 def run_managed(argv: list[str], directory: Path, label: str, on_created: Callable[[JsonObject], None],

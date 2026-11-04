@@ -131,7 +131,7 @@ class ContractsTests(unittest.TestCase):
 
     def test_interactive_budgets_when_each_limit_exceeded(self):
         for key, value in [('solverConcurrency', 2), ('queueLimit', 129), ('maxCasesPerBatch', 2),
-                ('batchWallS', 1801), ('solverWallS', 901), ('jobMemoryBytes', 2147483649),
+                ('batchWallS', 1801), ('solverWallS', 1801), ('jobMemoryBytes', 2147483649),
                 ('packageBytes', 2147483649), ('cancelGraceS', 6)]:
             with self.subTest(resource=key):
                 request = copy.deepcopy(RUN)

@@ -139,7 +139,7 @@ test('grant that is not issued, reusable, retried or off-budget is refused', asy
   for (const grant of [{decision: 'HOLD'}, {case: 'failure'}, {task: 14}, {runtimeAuthorized: false}, {oldGrantsReusable: true},
     {automaticRetry: true}, {deadline: '2026-11-04T05:00:00.000Z'}, {owner: ''}, {schema: 'copilot-runtime-grant-request-1'},
     {runtime: {...TASK15_FROZEN_RUNTIME, jobMemoryBytes: 4294967296}}, {runtime: {...TASK15_FROZEN_RUNTIME, maxCases: 2}},
-    {runtime: {...TASK15_FROZEN_RUNTIME, outerCaseSeconds: 601}}, {runtime: {...TASK15_FROZEN_RUNTIME, stopFirstUnexpectedFailure: 1}},
+    {runtime: {...TASK15_FROZEN_RUNTIME, outerCaseSeconds: 3601}}, {runtime: {...TASK15_FROZEN_RUNTIME, stopFirstUnexpectedFailure: 1}},
     {runtime: Object.fromEntries(Object.entries(TASK15_FROZEN_RUNTIME).slice(1))}]) {
     const context = await checkpointFixture(t, {grant});
     assert.throws(() => requireTask15LiveWindow(context, now), /grant is not an issued happy grant/, JSON.stringify(grant));
@@ -217,25 +217,25 @@ test('Node admits once only for the consumed lease marker of this run', async t 
   assert.throws(() => claimTask15NodeAdmission(context, marker, run), /already used/);
 });
 
-test('frozen JS runtime budget equals the handoff request proposal', async t => {
+test('frozen JS runtime budget equals the handoff request proposal revised by EXEC-REV-001', async t => {
   const root = process.env.TASK14_15_ROOT ?? fileURLToPath(new URL('../../', import.meta.url));
   const {readFile} = await import('node:fs/promises');
   const request = JSON.parse(await readFile(path.join(root, 'codex', 'tasks', 'copilot-three-qt-20261103', 'runtime-prerequisites-20261104', 'task15.grant-request.json'), 'utf8'));
-  assert.deepEqual({...TASK15_FROZEN_RUNTIME}, request.runtimeProposal);
+  assert.deepEqual({...TASK15_FROZEN_RUNTIME}, {...request.runtimeProposal, outerCaseSeconds: 3600, solverWallSeconds: 1800});
   assert.equal(TASK15_GRANT_REQUEST_ID, request.requestId);
 });
 
 test('shipping selection refuses expired checkpoints and accepts a live complete fixture', async t => {
   const cfg = {mode: 'current-shipping', phase: task15Phase(firstClock),
-    applicationMax: 7, admissionMax: 9, solverWallS: 540, sourceApproval: 'SOURCE_APPROVE',
-    outerCaseS: 600, jobMemoryBytes: 2147483648, cadenceObservations: 611,
+    applicationMax: 7, admissionMax: 9, solverWallS: 1800, sourceApproval: 'SOURCE_APPROVE',
+    outerCaseS: 3600, jobMemoryBytes: 2147483648, cadenceObservations: 611,
     cadenceIntervalMs: 250, corpusApplications: 6};
   const context = await checkpointFixture(t, {context: {task14_15: {reuseReferenceRelease: false, shipping: cfg}}});
   const root = process.env.TASK14_15_ROOT ?? fileURLToPath(new URL('../../', import.meta.url));
   const registry = {binary: path.join(root, '.omo', 'build', 'native-signed-zero-20261103', 'vehicle_workbench_worker.exe'),
     binarySha256: CURRENT_WORKER_SHA, entries: [{run: {profile: 'interactive-1', identity: {binarySha256: CURRENT_WORKER_SHA},
       resources: {solverConcurrency: 1, queueLimit: 2, maxCasesPerBatch: 1, batchWallS: 1800,
-        solverWallS: 540, jobMemoryBytes: 2147483648, packageBytes: 2147483648, cancelGraceS: 5},
+        solverWallS: 1800, jobMemoryBytes: 2147483648, packageBytes: 2147483648, cancelGraceS: 5},
       timing: {durationS: {value: 600}}}}]};
   const clock = t.mock.method(Date, 'now', () => Date.parse(deadline));
   assert.throws(() => validateShippingSelection(context, CURRENT_WORKER_SHA, registry), /checkpoint/);

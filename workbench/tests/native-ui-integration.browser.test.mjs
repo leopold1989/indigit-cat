@@ -116,7 +116,7 @@ export function task15EntryInvocation(raw){
   if(!Array.isArray(argv)||argv.length===0||argv.some(value=>typeof value!=='string'||!value))throw new ShippingInputError('Task15 original Python argv invalid');
   return 'Python process argv: '+JSON.stringify(argv);
 }
-export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:600,solverWallSeconds:540,admissionWallSeconds:10,jobMemoryBytes:2147483648,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
+export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:3600,solverWallSeconds:1800,admissionWallSeconds:10,jobMemoryBytes:2147483648,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
 const task15HistoricalClocks=new Set(['2026-11-02T08:21:37.711Z','2026-11-03T09:14:37.158Z']);
 const task15ClockPattern=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 export const TASK15_GRANT_REQUEST_ID='task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735';
@@ -186,8 +186,8 @@ export function validateShippingSelection(context,workerHash,registry,invocation
   assert.equal(cfg?.mode,'current-shipping');assert.equal(cfg.phase,task15Phase(context.firstClock));
   assert.equal(workerHash,CURRENT_WORKER_SHA);assert.equal(context.task14_15.reuseReferenceRelease,false);
   assert.equal(cfg.applicationMax,7);assert.equal(cfg.admissionMax,9);
-  assert.equal(cfg.solverWallS,540);assert.equal(cfg.sourceApproval,'SOURCE_APPROVE');
-  assert.equal(cfg.outerCaseS,600);assert.equal(cfg.jobMemoryBytes,2147483648);assert.equal(cfg.cadenceObservations,611);
+  assert.equal(cfg.solverWallS,1800);assert.equal(cfg.sourceApproval,'SOURCE_APPROVE');
+  assert.equal(cfg.outerCaseS,3600);assert.equal(cfg.jobMemoryBytes,2147483648);assert.equal(cfg.cadenceObservations,611);
   assert.equal(cfg.cadenceIntervalMs,250);assert.equal(cfg.corpusApplications,6);
   assert.equal(registry.binarySha256,workerHash);assert.equal(path.resolve(registry.binary).toLowerCase(),path.resolve(root,'.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe').toLowerCase());
   assert.ok(Array.isArray(registry.entries)&&registry.entries.length>0);
@@ -372,7 +372,7 @@ export function installShippingTransport(){
   window.fetch=async function(){await ready;return window.nativeQaDeferredFetch.apply(this,arguments);};
 }
 
-if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeout:600000},async()=>{
+if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeout:task===15?3570000:600000},async()=>{
   let registeredRegistry=null,task15Matrices=null;
   if(shipping){
     requireTask15LiveWindow(currentContext);claimTask15NodeAdmission(currentContext);
@@ -1235,7 +1235,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       check(matrixScenarios.length,8,'exact viewport/theme/genuine zoom matrix');check(shippingDownloads.length,3,'Paused and two dynamic Completed export intents');
       const downloadMetric=verifyDownloadMetric(shippingDownloads,downloadStarts,downloadProgress);await json(out+'/download-metric.json',downloadMetric);
       await json(out+'/shipping-summary.json',{mode:'current-shipping',phase:shippingConfig.phase,incomplete:false,applications,admissions,cadenceDistinct,downloadFiles:shippingDownloads.reduce((n,e)=>n+e.files.length,0),
-        downloadMetric,rawResponses:rawProof,domainSummary,matrixScenarios,visualReview:'pending independent review of fresh captures',profile:shippingConfig.registry,limits:{solverWallS:540,outerCaseS:600,jobMemoryBytes:2147483648},scientificStatus:'unvalidated'});
+        downloadMetric,rawResponses:rawProof,domainSummary,matrixScenarios,visualReview:'pending independent review of fresh captures',profile:shippingConfig.registry,limits:{solverWallS:shippingConfig.solverWallS,outerCaseS:shippingConfig.outerCaseS,jobMemoryBytes:2147483648},scientificStatus:'unvalidated'});
     }
     const catalog=await page.evaluate(()=>({formulas:document.querySelectorAll('[data-formula]').length,text:document.querySelector('#native-physics').textContent,pointStatus:document.querySelector('#native-point-status').textContent,
       nativeGeometry:document.body.dataset.nativeGeometry}));
