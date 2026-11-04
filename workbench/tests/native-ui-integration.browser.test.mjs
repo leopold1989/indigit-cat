@@ -295,6 +295,11 @@ export function verifyGenuineZoom(base,actual,ratio){
   assert.ok(Math.abs(actual.width*actual.dpr-base.width*base.dpr)<3,'physical viewport must remain fixed');
   assert.ok(Math.abs(actual.height*actual.dpr-base.height*base.dpr)<3,'physical viewport height must remain fixed');
 }
+export function browserZoomAcceleratorEvents(accelerator){
+  const keys={'Control+0':{key:'0',code:'Digit0',windowsVirtualKeyCode:48},'Control+=':{key:'=',code:'Equal',windowsVirtualKeyCode:187}};
+  const key=keys[accelerator];assert.ok(key,'registered browser zoom accelerator');
+  return ['rawKeyDown','keyUp'].map(type=>({type,modifiers:2,...key,nativeVirtualKeyCode:key.windowsVirtualKeyCode}));
+}
 export function recordShippingObservation(state,entry,channels){
   const identity=JSON.stringify({entry,channels},(_key,value)=>Object.is(value,-0)?'\u0000negative-zero':value);
   if(identity===state.lastIdentity)return false;
@@ -725,21 +730,22 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       if(!shipping){await capture(label);return;}
       const sid=await page.resolveSessionId();await page.cdp.send('Emulation.clearDeviceMetricsOverride',{},sid);
       const {windowId}=await page.cdp.send('Browser.getWindowForTarget',{},sid);
+      const accelerator=async name=>{for(const event of browserZoomAcceleratorEvents(name))await page.cdp.send('Input.dispatchKeyEvent',event,sid);};
       for(const [width,height]of [[1366,900],[1920,1080]]){
-        await page.locator('body').press('Control+0');const frame=await metrics();
+        await accelerator('Control+0');const frame=await metrics();
         await page.cdp.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'normal',width:width+frame.outerWidth-frame.width,height:height+frame.outerHeight-frame.height}});
         for(const theme of ['light','dark'])for(const zoom of [1,2]){
           await page.cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme},{name:'prefers-reduced-motion',value:'reduce'}]},sid);
-          await page.locator('body').press('Control+0');await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const base=await metrics();
+          await accelerator('Control+0');await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const base=await metrics();check(base.dpr,1,'Ctrl+0 restores 100% browser zoom '+width+'/'+theme,'visual');
           check([Math.round(base.width*base.dpr),Math.round(base.height*base.dpr)],[width,height],'actual viewport at 100% '+width+'/'+height,'visual');
-          if(zoom===2)for(let i=0;i<5;i++)await page.locator('body').press('Control+=');
+          if(zoom===2)for(let i=0;i<5;i++)await accelerator('Control+=');
           await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const actual=await metrics();verifyGenuineZoom(base,actual,zoom);
           matrixScenarios.push({label,width,height,theme,zoom,base,actual});
           for(const position of ['scene','physics','telemetry','end']){await page.evaluate(position=>position==='end'?scrollTo(0,document.documentElement.scrollHeight):document.querySelector(position==='scene'?'#scene':position==='physics'?'#native-physics':'#native-telemetry').scrollIntoView({block:'start'}),position);
-            await capture(label+'-'+width+'-'+theme+'-zoom'+zoom+'-'+position);const image=images.at(-1);check([image.width,image.height],[width,height],'actual physical viewport PNG '+image.name,'visual');image.zoom={requested:zoom,base,actual,mechanism:'Browser window bounds + actual Ctrl+0/Ctrl+= accelerators; no DPR/page-scale substitute'};}
+            await capture(label+'-'+width+'-'+theme+'-zoom'+zoom+'-'+position);const image=images.at(-1);check([image.width,image.height],[width,height],'actual physical viewport PNG '+image.name,'visual');image.zoom={requested:zoom,base,actual,mechanism:'Browser window bounds + Chrome browser zoom accelerators Ctrl+0/Ctrl+= as raw Windows key events (VK 48/187) via CDP Input.dispatchKeyEvent; no DPR/page-scale substitute'};}
         }
       }
-      await page.locator('body').press('Control+0');await page.cdp.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'normal',width:1366,height:900}});
+      await accelerator('Control+0');await page.cdp.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'normal',width:1366,height:900}});
     };
     const downloadExport=async(label,sideId='A')=>{
       const current=await page.evaluate(()=>({runId:document.body.dataset.runId,generation:Number(document.body.dataset.generation),step:Number(document.body.dataset.committedStep)}));

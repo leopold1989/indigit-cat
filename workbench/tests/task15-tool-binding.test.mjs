@@ -10,7 +10,7 @@ process.env.TASK15_ADAPTER_SOURCE_UNIT = '1';
 const entryArgv = ['C:\\Python\\python.exe', '-X', 'utf8', '-B', 'tools\\three_qa.py', '--task', '15', '--case', 'happy'];
 process.env.THREE_QA_ENTRY_ARGV = JSON.stringify(entryArgv);
 const {resolvePythonExecutable, resolveRegisteredTool, sourceCardGitArgv, task15EntryInvocation, parseTask15Context,
-  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow} = await import('./native-ui-integration.browser.test.mjs');
+  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow, browserZoomAcceleratorEvents} = await import('./native-ui-integration.browser.test.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const firstClock = '2026-11-04T02:00:00.000Z', deadline = '2026-11-04T06:00:00.000Z';
 
@@ -263,4 +263,12 @@ test('chart rows bind to actual GUI history panels of the accepted run, generati
     assert.deepEqual(expectedChartRow(165, 'run_1', 2, extended, lost), {available: 'true', text: null, reason: 'accepted side has no actual GUI history panel'});
   // A side absent from the accepted sample must stay unavailable even if a panel claims it.
   assert.deepEqual(expectedChartRow(161, 'run_1', 2, undefined, panels('B')), {available: 'false', text: null, reason: null});
+});
+
+test('browser zoom accelerators are raw Windows Ctrl key events that Chrome handles as browser zoom', () => {
+  assert.deepEqual(browserZoomAcceleratorEvents('Control+='), [
+    {type: 'rawKeyDown', modifiers: 2, key: '=', code: 'Equal', windowsVirtualKeyCode: 187, nativeVirtualKeyCode: 187},
+    {type: 'keyUp', modifiers: 2, key: '=', code: 'Equal', windowsVirtualKeyCode: 187, nativeVirtualKeyCode: 187}]);
+  assert.deepEqual(browserZoomAcceleratorEvents('Control+0').map(e => [e.type, e.windowsVirtualKeyCode, e.modifiers]), [['rawKeyDown', 48, 2], ['keyUp', 48, 2]]);
+  assert.throws(() => browserZoomAcceleratorEvents('Control+-'), /registered browser zoom accelerator/);
 });

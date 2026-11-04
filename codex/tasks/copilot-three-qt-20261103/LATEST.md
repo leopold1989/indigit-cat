@@ -66,3 +66,7 @@
 
 - 按 EXEC-REV-009 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T121344Z`，HEAD `7175413d`，复核记录 R12），只运行 1 次、未重试；lease 已消费。harness Job 上限 32 GiB 生效，未再堆耗尽，extended-ice 终态导出完成（已观测 heapUsed 最大约 212 MiB）。结果 **FAIL**（exit 5），非时限超时、非存储上限。
 - 失败位置：首次执行到的图表行断言 `QTP-0161 … native-only graph contract`。harness 要求文本含 `native` 与 `600`，但产品 GUI 观察历史文本为 `SpeedPlot n / 600 …`，QTP-0770 为 `Card n / 120 …`，规则不可满足，属 harness 期望错误。修订见 [EXEC-REV-010](../../../docs/requirements/prd-revision-drafts/EXEC-REV-010-task15-chart-row-contract.md)：期望改由已接受样本的侧集合与实际渲染的 GUI 历史面板计数确定：存在侧必须 available 且文本与面板计数完全相等（legacy 温度 0），缺失侧必须 unavailable 并声明不从 journal 补造；产品不改。科学状态 `unvalidated`，**未经独立复核**。
+## 2026-11-04：Task15 happy 第十一次运行（图表行修订后）
+
+- 按 EXEC-REV-010 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T125430Z`，HEAD `cdb1e40f`，复核记录 R13），只运行 1 次、未重试；lease 已消费。图表行断言通过。结果 **FAIL**（exit 5），约 28 min，非时限、非存储、非内存。
+- 失败位置：缩放矩阵 1366×900 light 200% 场景，`genuine zoom must change devicePixelRatio`。harness 用 omowright `press('Control+=')` 未触发 Chrome 浏览器缩放（DPR 仍为 1）；隔离实验证实同一 Chrome 对原始 Windows 按键事件（Ctrl + VK 187 / VK 48）执行真实缩放（DPR 1→2→1、页面缩放 1）。修订见 [EXEC-REV-011](../../../docs/requirements/prd-revision-drafts/EXEC-REV-011-task15-browser-zoom-accelerator-delivery.md)：仅改按键投递，并断言 Ctrl+0 后 DPR 恢复 1；缩放判据不变，产品不改。科学状态 `unvalidated`，**未经独立复核**。
