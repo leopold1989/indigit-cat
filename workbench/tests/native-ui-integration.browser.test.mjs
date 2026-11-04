@@ -6,7 +6,7 @@ import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {readFile,writeFile,mkdir,cp,rm,readdir,mkdtemp,access,lstat,realpath} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,cp,rm,readdir,mkdtemp,access,lstat,realpath,open} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
@@ -37,7 +37,7 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
-const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024,SHIPPING_EXPORT_BATCH=64,DIAGNOSTIC_PROBE_MS=10000;
+const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024,SHIPPING_EXPORT_BATCH=64,DIAGNOSTIC_PROBE_MS=10000,EXPORT_STAGE_CDP_MS=1800000,STALL_SAMPLE_MS=60000,STALL_SAMPLE_MAX=40,CHROME_LOG_TAIL_BYTES=4*1024*1024;
 // EXEC-REV-007: bounded recovery of browser-level GET transport faults through the product's own read-only refresh.
 const TRANSPORT_RECOVERY_MAX=3;
 async function until(read,predicate,label,ms=UNTIL_DEFAULT_MS){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
@@ -502,7 +502,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     proxy=await launch('proxy',[process.execPath,build+'/server.mjs'],{...assetLaunch,PORT:'0',WORKBENCH_PYTHON:python,WORKBENCH_CONTROL_STDIN:'1',WORKBENCH_SERVICE_SESSION:service.ready.sessionFile,WORKBENCH_PROXY_SESSION:build+'/proxy-session.json'});
     const {loadOmowright}=await import(pathToFileURL(loader));const {omowright}=await loadOmowright();
     profile=build+'/profile';await mkdir(profile);browser=await omowright.connectPipe({browserPath:shipping?registeredTool('browser'):'C:/Program Files/Google/Chrome/Application/chrome.exe',
-      browserArgs:['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--user-data-dir='+profile],storageRoot:build,commandTimeoutMs:CDP_COMMAND_MS});
+      browserArgs:['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--enable-logging','--v=0','--user-data-dir='+profile],storageRoot:build,commandTimeoutMs:CDP_COMMAND_MS});
     await register(browser.browserProcess.pid,'browser');page=await browser.newTab('about:blank');
     await page.cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:`window.nativeQaTimingEnabled=${timingEnabled};window.nativeQaDeferredObserverEnabled=${deferredMode};window.nativeQaStageTiming={records:[],dropped:0};
       window.nativeQaRecordTiming=(stage,start,metadata)=>{if(!window.nativeQaTimingEnabled)return;const buffer=window.nativeQaStageTiming;
@@ -551,12 +551,17 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       images.push({name,path:file,sha256:sha(raw),bytes:raw.length,width:raw.readUInt32BE(16),height:raw.readUInt32BE(20),viewport});check(viewport.overflow,false,name+' primary content reflows','visual');check(viewport.sidebarOverflow,false,name+' configuration diagnostics stay inside sidebar','visual');};
     // omowright's pipe reader re-concatenates and rescans its whole buffer per chunk, so one huge
     // returnByValue response costs O(n^2) in Node. Large results are serialized once in the page and pulled in bounded slices.
+    // EXEC-REV-008: export stages and their transfer slices get their own per-command CDP bound; the global bound and
+    // every other command keep CDP_COMMAND_MS. Run 8 stalled >600 s inside one export command with low heap.
+    const stageEvaluate=async(fn,arg)=>{const sid=await page.resolveSessionId();
+      const {result,exceptionDetails}=await page.cdp.send('Runtime.evaluate',{expression:'(function(){var __name=(t)=>t;return ('+fn.toString()+')('+JSON.stringify(arg??null)+');})()',returnByValue:true,awaitPromise:true,userGesture:false},sid,{timeoutMs:EXPORT_STAGE_CDP_MS});
+      if(exceptionDetails)throw Error('B export stage evaluation failed: '+(exceptionDetails.exception?.description??exceptionDetails.text));return result.value;};
     const pullTransfer=async(label,length)=>{if(!Number.isSafeInteger(length)||length<0)throw Error('B chunked CDP transfer length invalid: '+label);const parts=[];let received=0;
-      try{while(received<length){const part=await page.evaluate(({offset,max})=>{const text=window.nativeQaTransfer;if(typeof text!=='string')throw Error('B chunked CDP transfer missing');
+      try{while(received<length){const part=await stageEvaluate(({offset,max})=>{const text=window.nativeQaTransfer;if(typeof text!=='string')throw Error('B chunked CDP transfer missing');
           let end=Math.min(text.length,offset+max);if(end<text.length){const code=text.charCodeAt(end-1);if(code>=0xd800&&code<=0xdbff)--end;}return text.slice(offset,end);},{offset:received,max:CDP_TRANSFER_CHARS});
         if(typeof part!=='string'||part.length===0)throw Error('B chunked CDP transfer stalled: '+label);parts.push(part);received+=part.length;}}
       catch(error){await Promise.race([page.evaluate(()=>{delete window.nativeQaTransfer;}),new Promise(r=>setTimeout(r,10000))]).catch(()=>{});throw error;}
-      await page.evaluate(()=>{delete window.nativeQaTransfer;});
+      await stageEvaluate(()=>{delete window.nativeQaTransfer;});
       if(received!==length)throw Error('B chunked CDP transfer length mismatch: '+label);return JSON.parse(parts.join(''));};
     const traffic=()=>deferredMode?page.evaluate(()=>{window.nativeQaDeferred.traffic.assertComplete();return window.nativeQaDeferred.traffic.preview();}):page.evaluate(()=>nativeQaTraffic);
     const fullTraffic=()=>deferredMode?page.evaluate(()=>{const store=window.nativeQaDeferred.traffic;store.assertComplete();const stats=store.stats();if(stats.drained!==stats.queuedResponses||stats.pumped!==stats.queuedResponses||stats.activePumps!==0||stats.pendingPumps!==0)throw Error('Observer traffic remains undrained or pumping');window.nativeQaTransfer=JSON.stringify(nativeQaTraffic);return window.nativeQaTransfer.length;}).then(length=>pullTransfer('full-traffic',length)):traffic();
@@ -589,8 +594,13 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     const heapSample=async()=>{const sample=await bounded(page.resolveSessionId().then(sid=>page.cdp.send('Runtime.getHeapUsage',{},sid)),'heap');return sample.error?{error:sample.error}:{usedBytes:sample.value.usedSize,totalBytes:sample.value.totalSize};};
     // Browser-level CDP still answers while a renderer is blocked or crashed, which separates a hang from a lost target.
     const browserDiagnostics=async()=>{const targets=await bounded(browser.cdp.send('Target.getTargets'),'targets'),processes=await bounded(browser.cdp.send('SystemInfo.getProcessInfo'),'processes');
-      const pages=targets.value?.targetInfos?.filter(t=>t.type==='page').map(t=>({url:t.url,attached:t.attached}))??null,renderers=processes.value?.processInfo?.filter(p=>p.type==='renderer').map(p=>({id:p.id,cpuTime:p.cpuTime}))??null;
-      return {summary:{pageTargets:pages?.length??targets.error,renderers:renderers?.length??processes.error},pages,renderers,targetsError:targets.error??null,processesError:processes.error??null};};
+      const pages=targets.value?.targetInfos?.filter(t=>t.type==='page').map(t=>({url:t.url,attached:t.attached}))??null,renderers=processes.value?.processInfo?.filter(p=>p.type==='renderer').map(p=>({id:p.id,cpuTime:p.cpuTime}))??null,
+        all=processes.value?.processInfo?.map(p=>({type:p.type,id:p.id,cpuTime:p.cpuTime}))??null;
+      return {summary:{pageTargets:pages?.length??targets.error,renderers:renderers?.length??processes.error,gpu:all?.filter(p=>String(p.type).toLowerCase()==='gpu').length??processes.error},pages,renderers,processes:all,targetsError:targets.error??null,processesError:processes.error??null};};
+    // Browser-level samples while one export command is pending distinguish slow progress from a blocked page; they never touch the page.
+    const stallWatch=(stage,runId)=>{let samples=0,stopped=false;const timer=setInterval(()=>{if(stopped||samples>=STALL_SAMPLE_MAX)return;++samples;
+        browserDiagnostics().then(browserState=>{if(!stopped)exportDiagnostics.push({stage:'stall-sample',of:stage,runId,at:new Date().toISOString(),browser:browserState});}).catch(()=>{});},STALL_SAMPLE_MS);
+      return ()=>{stopped=true;clearInterval(timer);};};
     flushDeferred=async(independentReadback,runId)=>{
       if(!deferredMode)return;
       if(deferredExportFailed)throw Error('B capture already failed; no capture retry');
@@ -599,7 +609,8 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       // EXEC-REV-006: each export stage is a separate CDP command and each part is serialized, pulled and released
       // separately, so no single renderer task builds the whole export string (run 6 hung after the independent read).
       const exportStage=async(stage,fn,arg)=>{exportDiagnostics.push({stage,runId:runId??'shutdown',at:new Date().toISOString(),heap:await heapSample()});
-        const length=await timed('observer.deferred-export-'+stage,runId??'shutdown',()=>page.evaluate(fn,arg));return length===null?null:pullTransfer('deferred-export-'+stage,length);};
+        const stop=stallWatch(stage,runId??'shutdown');try{
+        const length=await timed('observer.deferred-export-'+stage,runId??'shutdown',()=>stageEvaluate(fn,arg));return length===null?null:await pullTransfer('deferred-export-'+stage,length);}finally{stop();}};
       try{
         await exportStage('independent-read',async({independentReadback,runId})=>{
           const module=window.nativeQaDeferredModule;window.nativeQaExportStage='independent-read';const ex=window.nativeQaExport={terminal:null,independentError:null,trafficError:null};
@@ -627,7 +638,8 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
         await writeJson(out+'/export-diagnostics.json',exportDiagnostics);}catch(error){deferredExportFailed=true;
         // Bounded probe only labels the failure; it never retries the export.
         const stage=await Promise.race([page.evaluate(()=>window.nativeQaExportStage??'not-started').catch(e=>'probe-failed:'+e.message),new Promise(r=>setTimeout(()=>r('probe-timeout'),10000))]);
-        const browserState=await browserDiagnostics();exportDiagnostics.push({stage:'failure',at:new Date().toISOString(),probe:stage,error:error.message,browser:browserState});
+        const browserState=await browserDiagnostics(),gpuInfo=await bounded(browser.cdp.send('SystemInfo.getInfo'),'gpu-info');
+        exportDiagnostics.push({stage:'failure',at:new Date().toISOString(),probe:stage,error:error.message,browser:browserState,gpu:gpuInfo.error?{error:gpuInfo.error}:{featureStatus:gpuInfo.value?.gpu?.featureStatus??null,driverBugWorkarounds:gpuInfo.value?.gpu?.driverBugWorkarounds?.length??null,devices:gpuInfo.value?.gpu?.devices??null}});
         await writeJson(out+'/export-diagnostics.json',exportDiagnostics).catch(()=>{});
         error.message=`deferred export failed at stage ${stage}: ${error.message}; browser ${JSON.stringify(browserState.summary)}`;throw error;}
       if(!deferredReports.has(dump.realmId)&&deferredReports.size===2){deferredExportFailed=true;throw Error('B document count exceeded');}
@@ -1370,6 +1382,12 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       try{sync('owned-cleanup-audit',[python,'-X','utf8','-B','-m','tools.three_qa_native_ui','--cleanup',out+'/owned-processes.json',out+'/owned-cleanup.json']);
         ownedCleanupConfirmed=JSON.parse(await readFile(out+'/owned-cleanup.json','utf8')).confirmed===true;}catch(error){failure??=error;cleanup.push({label:'owned-audit',error:error.message});}}
     else ownedCleanupConfirmed=true;
+    // Staged before profile removal so a later escaping error still leaves the tail; removed again on a final PASS.
+    const chromeLogErrors=[];let chromeLogStaged=false;
+    if(profile){let handle=null;try{handle=await open(profile+'/chrome_debug.log','r');const size=(await handle.stat()).size;const length=Math.min(size,CHROME_LOG_TAIL_BYTES);
+        const tail=Buffer.alloc(length);const {bytesRead}=await handle.read(tail,0,length,size-length);await writeFile(out+'/chrome-debug-tail.log',tail.subarray(0,bytesRead));chromeLogStaged=true;}
+      catch(error){chromeLogErrors.push({stage:'tail',error:error.message});}
+      finally{if(handle)await handle.close().catch(error=>chromeLogErrors.push({stage:'close',error:error.message}));}}
     if(profile&&browserClosed&&ownedCleanupConfirmed){try{const target=path.resolve(profile);assert.equal(target,path.join(path.resolve(build),'profile'));
       for(const directory of [build,target]){const info=await lstat(directory);assert.ok(info.isDirectory()&&!info.isSymbolicLink(),'profile owner must be a plain directory');assert.equal((await realpath(directory)).toLowerCase(),path.resolve(directory).toLowerCase(),'profile owner cannot traverse a reparse path');}
       await rm(target,{recursive:true});profileRemoved=true;}catch(error){failure??=error;cleanup.push({label:'profile',error:error.message});}}
@@ -1387,6 +1405,8 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       await writeJson(out+'/deferred-observer-summary.json',{variant:diagnosticVariant,module:deferredModule,moduleSha256:process.env.TASK15_DEFERRED_OBSERVER_SHA256,limits:{...deferredHelper.LIMITS,maxDocuments:2,maxExplicitTerminalDrains:12,maxDeferredSampleChecks:16,maxFailureSnapshotBytes:2*1024*1024,maxFailurePngBytes:16*1024*1024},viewCount,viewChargeBytes,terminalDrains:deferredDrainCalls,documents:[...deferredReports],files:deferredFiles.stats(),sampleChecks:deferredSampleChecks.stats(),unexported,errors:deferredCaptureErrors,incomplete});}
     if(timingEnabled){recordTiming('cleanup',cleanupStarted,'owned shutdown',failure?'error':'ok');
       await json(out+'/timing-browser.json',{terminalConfirmed:timingTerminalConfirmed,segmentLimit:8,segmentsDropped:timingSegmentsDropped,segments:[...browserTimings.values()]});await json(out+'/timing-node.json',{clock:'performance.now (Node process only)',limit:8192,dropped:timingDropped,terminalConfirmed:timingTerminalConfirmed,records:timingRecords});}
+    if(!failure&&chromeLogStaged){try{await rm(out+'/chrome-debug-tail.log');}catch(error){chromeLogErrors.push({stage:'remove-on-pass',error:error.message});}}
+    if(failure&&chromeLogErrors.length){try{await writeJson(out+'/chrome-debug-log-errors.json',chromeLogErrors);}catch(error){console.error('chrome-debug-log-errors write failed: '+error.message);}}
     await json(out+'/result.json',{task,case:selected,status:failure?'FAIL':'PASS',diagnosticVariant,totalAssertions:checks.length,behaviorAssertions:checks.filter(c=>c.kind==='behavior').length,screenshotChecks:images.length,runIds:[...new Set(views.map(v=>v.view.job.runId))],store:build+'/store',out,build,
       fullTask14:false,fullTask15:task===15&&rowProofs.size===157&&!failure&&(!shipping? !deferredMode:shippingRawVerified&&domainSummary?.totalSlots===533&&cadenceDistinct>=611&&shippingDownloads.length===3&&matrixScenarios.length===8),scientificStatus:'unvalidated'});await json(path.resolve(evidence,'browser-latest.json'),{out,build,status:failure?'FAIL':'PASS'});
   }

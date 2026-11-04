@@ -54,3 +54,8 @@
 
 - 按 EXEC-REV-006 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T095720Z`，HEAD `abf1ac09`，复核记录 R9），只运行 1 次、未重试；lease 已消费。分阶段导出未再出现问题；结果 **FAIL**（exit 5），非用例超时、非存储上限。
 - 失败位置：extended-ice cadence 第 118 步。服务已提交 step 120，但随后的 run GET 在浏览器网络层 `TypeError: Failed to fetch`，产品失败关闭为“结果未知”，并把该错误再抛出为未处理 rejection。根因未证实。修订见 [EXEC-REV-007](../../../docs/requirements/prd-revision-drafts/EXEC-REV-007-task15-transport-fault-recovery.md)：产品不再把已显示的传输失败再抛出；harness 对 cadence 读取故障通过产品“只读刷新”有界恢复（≤3，POST 故障仍失败）。科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-04：Task15 happy 第八次运行（传输恢复修订后）
+
+- 按 EXEC-REV-007 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T102340Z`，HEAD `8f35629f`，复核记录 R10），只运行 1 次、未重试；lease 已消费。cadence 完成，未出现传输故障；结果 **FAIL**（exit 5），非存储上限、非堆耗尽。
+- 失败位置：extended-ice 终态导出的第 2 个 capture 阶段页面停顿 ≥620 s（CDP `callFunctionOn` 300 s + `releaseObject` 300 s，随后探针仍无响应）；堆约 318 MB，主机内存充足。根因未证实。修订见 [EXEC-REV-008](../../../docs/requirements/prd-revision-drafts/EXEC-REV-008-task15-export-stage-cdp-and-stall-forensics.md)：导出阶段单命令独立时限 1800 s（全局 300 s 不变），停顿期间浏览器级进程采样，失败时记录 GPU 信息与 Chrome 日志尾部。科学状态 `unvalidated`，**未经独立复核**。
