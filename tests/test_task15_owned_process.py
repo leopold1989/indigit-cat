@@ -179,6 +179,25 @@ class OwnedProcessCleanupTests(unittest.TestCase):
             self.assertEqual(ctypes.c_uint32.from_buffer(limits, 16).value & 0x2200, 0x2200)
             self.assertEqual(ctypes.c_uint64.from_buffer(limits, 120).value, 2147483648)
 
+    def test_task15_harness_job_bound_is_registered_and_read_back(self) -> None:
+        self.runner = qa.Runner(self.context, 15, 'happy')
+        self.script.write_text('print("synthetic-task15-harness-job")\n', encoding='utf-8')
+        bound = qa.TASK15_FROZEN_RUNTIME['harnessJobMemoryBytes']
+        self.assertEqual(bound, 34359738368)
+        job_type = qa.OwnedJob
+        with patch.object(qa, 'OwnedJob', wraps=job_type) as factory:
+            self.assertEqual(self.runner.command([str(self.script)], timeout=10, job_memory_bytes=bound).strip(),
+                             b'synthetic-task15-harness-job')
+            factory.assert_called_once_with(bound)
+        self.assertEqual(self.runner.report['commands'][-1]['jobMemoryBytes'], bound)
+        with job_type(bound) as job:
+            limits = ctypes.create_string_buffer(144)
+            self.assertTrue(job.api.QueryInformationJobObject(job.handle, 9, limits, len(limits), None))
+            self.assertEqual(ctypes.c_uint32.from_buffer(limits, 16).value & 0x2200, 0x2200)
+            self.assertEqual(ctypes.c_uint64.from_buffer(limits, 120).value, bound)
+        with self.assertRaisesRegex(qa.QaError, 'registered Task15 harness bound'):
+            qa.OwnedJob(bound + 1)
+
     def test_missing_memory_or_kill_on_close_flag_is_rejected(self) -> None:
         real_library = ctypes.WinDLL
         for missing in (0x0200, 0x2000):

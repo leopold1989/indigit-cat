@@ -5,11 +5,11 @@ import {isDeepStrictEqual} from 'node:util';
 import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
 import {readFile,writeFile,mkdir,cp,rm,readdir,mkdtemp,access,lstat,realpath,open} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {tmpdir} from 'node:os';
+import {tmpdir,freemem,totalmem} from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -37,7 +37,7 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
-const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024,SHIPPING_EXPORT_BATCH=64,DIAGNOSTIC_PROBE_MS=10000,EXPORT_STAGE_CDP_MS=1800000,STALL_SAMPLE_MS=60000,STALL_SAMPLE_MAX=40,CHROME_LOG_TAIL_BYTES=4*1024*1024;
+const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024,SHIPPING_EXPORT_BATCH=64,DIAGNOSTIC_PROBE_MS=10000,EXPORT_STAGE_CDP_MS=1800000,STALL_SAMPLE_MS=60000,STALL_SAMPLE_MAX=40,CHROME_LOG_TAIL_BYTES=4*1024*1024,MEMORY_SAMPLE_MS=10000;
 // EXEC-REV-007: bounded recovery of browser-level GET transport faults through the product's own read-only refresh.
 const TRANSPORT_RECOVERY_MAX=3;
 async function until(read,predicate,label,ms=UNTIL_DEFAULT_MS){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
@@ -121,7 +121,7 @@ export function task15EntryInvocation(raw){
   if(!Array.isArray(argv)||argv.length===0||argv.some(value=>typeof value!=='string'||!value))throw new ShippingInputError('Task15 original Python argv invalid');
   return 'Python process argv: '+JSON.stringify(argv);
 }
-export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:10800,solverWallSeconds:3600,admissionWallSeconds:10,jobMemoryBytes:2147483648,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
+export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:10800,solverWallSeconds:3600,admissionWallSeconds:10,jobMemoryBytes:2147483648,harnessJobMemoryBytes:34359738368,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
 const task15HistoricalClocks=new Set(['2026-11-02T08:21:37.711Z','2026-11-03T09:14:37.158Z']);
 const task15ClockPattern=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 export const TASK15_GRANT_REQUEST_ID='task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735';
@@ -447,6 +447,9 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     'tools/three_qa_native_ui.py','tests/workbench_service/native_client_qa_fixture.py','tools/mcp_lab/process_identity.py','tools/mcp_lab/native_process.py','tools/mcp_lab/native_rpc.py',...(await readdir(root+'/tools/workbench_service')).filter(n=>n.endsWith('.py')).map(n=>'tools/workbench_service/'+n),...(deferredMode?[deferredModule]:[])];
   if(shipping)inputFiles.push(...Object.keys(currentContext.candidate.sources),shippingConfig.registry.path,shippingConfig.assets.path,shippingConfig.sourceGate.path);
   const inputs=()=>Promise.all([...new Set(inputFiles)].map(async name=>({path:name,sha256:sha(await readFile(path.isAbsolute(name)?name:path.join(root,name)))})));
+  // EXEC-REV-009: synchronous appends survive a V8 abort, so the last lines bound when and where memory grew.
+  const memorySample=tag=>{try{const m=process.memoryUsage();appendFileSync(out+'/memory-samples.ndjson',JSON.stringify({at:new Date().toISOString(),tag,rss:m.rss,heapUsed:m.heapUsed,heapTotal:m.heapTotal,external:m.external,arrayBuffers:m.arrayBuffers,freemem:freemem(),totalmem:totalmem()})+'\n');}catch{}};
+  memorySample('start');const memoryTimer=setInterval(()=>memorySample('interval'),MEMORY_SAMPLE_MS);memoryTimer.unref();
   const before=await inputs();if(shipping)requireTask15MatrixSnapshot(task15Matrices,before);await json(out+'/inputs-before.json',before);
   let browser,page,profile,service,proxy,failure,browserClosed=false,profileRemoved=false,ownedCleanupConfirmed=false,nativeSources=[];const cleanup=[];
   try{
@@ -608,9 +611,9 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       let dump;
       // EXEC-REV-006: each export stage is a separate CDP command and each part is serialized, pulled and released
       // separately, so no single renderer task builds the whole export string (run 6 hung after the independent read).
-      const exportStage=async(stage,fn,arg)=>{exportDiagnostics.push({stage,runId:runId??'shutdown',at:new Date().toISOString(),heap:await heapSample()});
+      const exportStage=async(stage,fn,arg)=>{memorySample('export-'+stage);exportDiagnostics.push({stage,runId:runId??'shutdown',at:new Date().toISOString(),heap:await heapSample()});
         const stop=stallWatch(stage,runId??'shutdown');try{
-        const length=await timed('observer.deferred-export-'+stage,runId??'shutdown',()=>stageEvaluate(fn,arg));return length===null?null:await pullTransfer('deferred-export-'+stage,length);}finally{stop();}};
+        const length=await timed('observer.deferred-export-'+stage,runId??'shutdown',()=>stageEvaluate(fn,arg));return length===null?null:await pullTransfer('deferred-export-'+stage,length);}finally{stop();memorySample('export-'+stage+'-end');}};
       try{
         await exportStage('independent-read',async({independentReadback,runId})=>{
           const module=window.nativeQaDeferredModule;window.nativeQaExportStage='independent-read';const ex=window.nativeQaExport={terminal:null,independentError:null,trafficError:null};
@@ -1314,7 +1317,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       check(matrixScenarios.length,8,'exact viewport/theme/genuine zoom matrix');check(shippingDownloads.length,3,'Paused and two dynamic Completed export intents');
       const downloadMetric=verifyDownloadMetric(shippingDownloads,downloadStarts,downloadProgress);await json(out+'/download-metric.json',downloadMetric);
       await json(out+'/shipping-summary.json',{mode:'current-shipping',phase:shippingConfig.phase,incomplete:false,applications,admissions,cadenceDistinct,transportRecoveries:transportRecoveries.length,downloadFiles:shippingDownloads.reduce((n,e)=>n+e.files.length,0),
-        downloadMetric,rawResponses:rawProof,domainSummary,matrixScenarios,visualReview:'pending independent review of fresh captures',profile:shippingConfig.registry,limits:{solverWallS:shippingConfig.solverWallS,outerCaseS:shippingConfig.outerCaseS,jobMemoryBytes:2147483648},scientificStatus:'unvalidated'});
+        downloadMetric,rawResponses:rawProof,domainSummary,matrixScenarios,visualReview:'pending independent review of fresh captures',profile:shippingConfig.registry,limits:{solverWallS:shippingConfig.solverWallS,outerCaseS:shippingConfig.outerCaseS,jobMemoryBytes:2147483648,harnessJobMemoryBytes:TASK15_FROZEN_RUNTIME.harnessJobMemoryBytes},scientificStatus:'unvalidated'});
     }
     const catalog=await page.evaluate(()=>({formulas:document.querySelectorAll('[data-formula]').length,text:document.querySelector('#native-physics').textContent,pointStatus:document.querySelector('#native-point-status').textContent,
       nativeGeometry:document.body.dataset.nativeGeometry}));
@@ -1359,6 +1362,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     }else{await json(out+'/error.json',{message:error.message,stack:error.stack});if(page){await writeFile(out+'/failure.snapshot.txt',omowrightSafe(await page.snapshot()));await json(out+'/traffic-at-failure.json',await page.evaluate(()=>window.nativeQaTraffic??[]));await writeFile(out+'/failure.png',await page.screenshot({type:'png'}));}}
   }
   finally{
+    clearInterval(memoryTimer);memorySample('cleanup');
     const cleanupStarted=performance.now();
     let timingTerminalConfirmed=!service;
     if((timingEnabled||shipping)&&service){try{const receipt=await timed('cleanup.service','shutdown-before-timing-flush',()=>service.close());cleanup.push(receipt);

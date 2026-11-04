@@ -23,6 +23,7 @@ from tools.mcp_lab.json_types import JsonObject
 if TYPE_CHECKING:
     from tools.three_qa import Runner, TestObservation
 
+TASK15_NODE_HEAP_MIB = 16384
 
 @dataclass(slots=True)
 class TimingContext:
@@ -619,9 +620,14 @@ def execute(runner: Runner, task: int, case: str) -> None:
         marker = qa.consume_task15_lease(runner.context, runner.directory)
         runner.report['task15LeaseConsumed'] = qa.identity(marker)
         runner.environment['TASK15_LEASE_MARKER'] = str(marker)
-    raw = runner.command([runner.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
+    # EXEC-REV-009: run 9 aborted with a V8 OOM in the harness after the terminal independent read. Task15 gets
+    # heap headroom on the 64 GiB reference machine and a Node diagnostic report on any fatal error (inherited by the test child).
+    node_flags = [f'--max-old-space-size={TASK15_NODE_HEAP_MIB}', '--report-on-fatalerror', '--report-compact',
+        f'--report-directory={runner.directory}'] if task == 15 else []
+    raw = runner.command([runner.context['tools']['node']['path'], *node_flags, '--import', './workbench/tests/browser-driver.mjs',
         '--test', '--test-reporter=tap', 'workbench/tests/native-ui-integration.browser.test.mjs'],
-        timeout=qa.TASK15_FROZEN_RUNTIME['outerCaseSeconds'] if task == 15 else 600)
+        timeout=qa.TASK15_FROZEN_RUNTIME['outerCaseSeconds'] if task == 15 else 600,
+        job_memory_bytes=qa.TASK15_FROZEN_RUNTIME['harnessJobMemoryBytes'] if task == 15 else None)
     runner.report['tests'].append(qa.node_acceptance(raw.decode('utf-8'), counts))
     runner.check('exact delivered main scenario', [r['name'] for r in qa.tap_tests(raw.decode('utf-8'))],
         [f'task{task} {case} actual default native main'])

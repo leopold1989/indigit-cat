@@ -626,8 +626,8 @@ def require_studio(native) -> None:
 class OwnedJob:
     """Windows x64 Job Object; assign suspended root before any child can spawn."""
     def __init__(self, memory_bytes: int | None = None) -> None:
-        if memory_bytes is not None and memory_bytes != 2147483648:
-            raise QaError('Current shipping Job memory must retain the original2GiB bound')
+        if memory_bytes is not None and memory_bytes not in (2147483648, TASK15_HARNESS_JOB_MEMORY_BYTES):
+            raise QaError('Current shipping Job memory must be the original2GiB bound or the registered Task15 harness bound')
         from ctypes import wintypes
         if ctypes.sizeof(ctypes.c_void_p) != 8:
             raise QaError('owned process adapter requires the pinned Windows x64 host')
@@ -727,10 +727,14 @@ TASK15_MAX_WINDOW_S = 4 * 3600
 # Former checkpoints stay unusable even if a host clock is wrong.
 TASK15_HISTORICAL_CLOCKS = frozenset({'2026-11-02T08:21:37.711Z', '2026-11-03T09:14:37.158Z'})
 TASK15_GRANT_REQUEST_ID = 'task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735'
+# EXEC-REV-009: the Node harness tree (Node, Chromium, Qt client, service) shares one Job; 2 GiB commit is too
+# small for it. Other Task15 commands and each native worker keep the original 2 GiB bound.
+TASK15_HARNESS_JOB_MEMORY_BYTES = 34359738368
 TASK15_FROZEN_RUNTIME = {
     'nativeWorkers': 16, 'applicationWorkers': 7, 'admissionWorkers': 9, 'services': 1, 'proxies': 1,
     'chromiumRoots': 1, 'frontendCompiles': 1, 'outerCaseSeconds': 10800, 'solverWallSeconds': 3600,
-    'admissionWallSeconds': 10, 'jobMemoryBytes': 2147483648, 'cleanupReserveSeconds': 30,
+    'admissionWallSeconds': 10, 'jobMemoryBytes': 2147483648, 'harnessJobMemoryBytes': TASK15_HARNESS_JOB_MEMORY_BYTES,
+    'cleanupReserveSeconds': 30,
     'cancelGraceSeconds': 5, 'maxCases': 1, 'stopFirstUnexpectedFailure': True,
     'followupFailureCaseRequiresSeparatePacket': True}
 _TASK15_CLOCK = re.compile(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z', re.ASCII)
@@ -992,7 +996,8 @@ class Runner:
         if not passed:
             raise QaError('assertion failed: ' + name)
 
-    def command(self, argv: list[str], timeout: int = 120, expected_exit: int = 0) -> bytes:
+    def command(self, argv: list[str], timeout: int = 120, expected_exit: int = 0,
+                job_memory_bytes: int | None = None) -> bytes:
         """Run one fixed executable, retain raw streams, reject process failure."""
         executable = identity(Path(argv[0]))
         require_file(executable)
@@ -1019,7 +1024,10 @@ class Runner:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
             with stem.with_suffix('.stdout').open('xb') as out, stem.with_suffix('.stderr').open('xb') as err:
-                with OwnedJob(2147483648 if self.report['task'] == 15 else None) as job:
+                if job_memory_bytes is None and self.report['task'] == 15:
+                    job_memory_bytes = 2147483648
+                record['jobMemoryBytes'] = job_memory_bytes
+                with OwnedJob(job_memory_bytes) as job:
                     child = subprocess.Popen(invocation, cwd=self.root, env=self.environment, stdout=out, stderr=err,
                                              creationflags=subprocess.CREATE_NO_WINDOW | 0x4)
                     cleanup_confirmed = False

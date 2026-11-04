@@ -209,8 +209,10 @@ class Task15TimeWindowTests(unittest.TestCase):
     def test_frozen_budget_and_request_id_equal_the_handoff_request(self) -> None:
         request = json.loads((qa.ROOT / 'codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104'
                               / 'task15.grant-request.json').read_bytes())
-        # EXEC-REV-001 then EXEC-REV-004 (user-authorized 2026-11-04) revise only these two keys of the historical request.
-        revised = dict(request['runtimeProposal'], outerCaseSeconds=10800, solverWallSeconds=3600)
+        # EXEC-REV-001 then EXEC-REV-004 (user-authorized 2026-11-04) revise these two keys of the historical request;
+        # EXEC-REV-009 adds the separate harness Job bound.
+        revised = dict(request['runtimeProposal'], outerCaseSeconds=10800, solverWallSeconds=3600,
+                       harnessJobMemoryBytes=34359738368)
         self.assertEqual(json.dumps(qa.TASK15_FROZEN_RUNTIME, sort_keys=True), json.dumps(revised, sort_keys=True))
         self.assertEqual(qa.TASK15_GRANT_REQUEST_ID, request['requestId'])
 

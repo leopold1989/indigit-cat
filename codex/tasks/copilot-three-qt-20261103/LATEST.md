@@ -59,3 +59,6 @@
 
 - 按 EXEC-REV-007 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T102340Z`，HEAD `8f35629f`，复核记录 R10），只运行 1 次、未重试；lease 已消费。cadence 完成，未出现传输故障；结果 **FAIL**（exit 5），非存储上限、非堆耗尽。
 - 失败位置：extended-ice 终态导出的第 2 个 capture 阶段页面停顿 ≥620 s（CDP `callFunctionOn` 300 s + `releaseObject` 300 s，随后探针仍无响应）；堆约 318 MB，主机内存充足。根因未证实。修订见 [EXEC-REV-008](../../../docs/requirements/prd-revision-drafts/EXEC-REV-008-task15-export-stage-cdp-and-stall-forensics.md)：导出阶段单命令独立时限 1800 s（全局 300 s 不变），停顿期间浏览器级进程采样，失败时记录 GPU 信息与 Chrome 日志尾部。科学状态 `unvalidated`，**未经独立复核**。
+## 2026-11-04：Task15 happy 第九次运行（导出阶段修订后）
+
+- 按 EXEC-REV-008 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T112731Z`，HEAD `94c1a626`，复核记录 R11），只运行 1 次、未重试；lease 已消费。cadence 与终态独立读取完成后，harness 于 19:55:38（UTC+8）以 V8 `NewSpace::EnsureCurrentCapacity Allocation failed - JavaScript heap out of memory` 异常终止，结果 **FAIL**（exit 5）。非时限超时、非磁盘存储上限；当时 harness 整棵进程树（Node、Chromium、Qt、service、worker）共用 2 GiB Job 提交量上限，推断为最可能原因，崩溃进程与根因未证实。修订见 [EXEC-REV-009](../../../docs/requirements/prd-revision-drafts/EXEC-REV-009-task15-node-heap-and-fatal-report.md)：harness 命令 Job 上限 2 GiB→32 GiB（新冻结键 `harnessJobMemoryBytes`，其他命令与 native worker 仍 2 GiB）、Node 堆上限 16 GiB、致命错误报告、10 s 内存采样。科学状态 `unvalidated`，**未经独立复核**。

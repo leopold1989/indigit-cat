@@ -221,7 +221,7 @@ test('frozen JS runtime budget equals the handoff request proposal revised by EX
   const root = process.env.TASK14_15_ROOT ?? fileURLToPath(new URL('../../', import.meta.url));
   const {readFile} = await import('node:fs/promises');
   const request = JSON.parse(await readFile(path.join(root, 'codex', 'tasks', 'copilot-three-qt-20261103', 'runtime-prerequisites-20261104', 'task15.grant-request.json'), 'utf8'));
-  assert.deepEqual({...TASK15_FROZEN_RUNTIME}, {...request.runtimeProposal, outerCaseSeconds: 10800, solverWallSeconds: 3600});
+  assert.deepEqual({...TASK15_FROZEN_RUNTIME}, {...request.runtimeProposal, outerCaseSeconds: 10800, solverWallSeconds: 3600, harnessJobMemoryBytes: 34359738368});
   assert.equal(TASK15_GRANT_REQUEST_ID, request.requestId);
 });
 
