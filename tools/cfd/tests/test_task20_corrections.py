@@ -95,12 +95,24 @@ class CorrectionTests(unittest.TestCase):
     def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
         self._manager_exchange(4096)
 
+    def test_manager_rejects_mismatched_tail_acknowledgements(self):
+        for mode in ('wrong-owner', 'wrong-count', 'alias-count', 'wrong-hash',
+                     'missing-hash', 'wrong-action', 'cancel'):
+            with self.subTest(mode=mode):
+                self._manager_exchange(4096, ack_mode=mode)
+
+    def test_manager_never_finishes_without_the_original_native_owner(self):
+        self._manager_exchange(4096, ack_mode='missing-native-owner')
+
+    def test_manager_never_finishes_when_payload_persistence_fails(self):
+        self._manager_exchange(4096, ack_mode='persist-failure')
+
     def test_manager_cannot_emit_transport_outside_its_shared_grant(self):
         with self.assertRaises(contracts.ContractError) as caught:
             self._manager_exchange(1)
         self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
 
-    def _manager_exchange(self, manager_bytes):
+    def _manager_exchange(self, manager_bytes, ack_mode=None):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -109,16 +121,50 @@ class CorrectionTests(unittest.TestCase):
                     'cgroupInode': 1234, 'unitName': 'fixture.service'}
         hello = {'event': 'HELLO', **owner.frame(), **{k: observed[k] for k in ('pid', 'startTicks', 'uid', 'gid', 'unitInvocationId')}}
         native = FdChannel(11, 13, Deadline(end, 0))
-        native.pending = b''.join(contracts.encoded(frame) for frame in (
-            hello, {'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1},
-            {'event': 'finished', **owner.frame(), 'contractExit': 0}))
+        native_owner = {'event': 'owner', **owner.frame(), **{k: observed[k] for k in (
+            'pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId')}}
+        frames = [hello]
+        if ack_mode != 'missing-native-owner':
+            frames.append(native_owner)
+        stage = {'event': 'stage_started', 'name': 'blockMesh', 'pid': 43, 'startTicks': 124,
+                 'pgid': 43, 'argv': ['/fixture/blockMesh', '-case', '/job/case']}
+        frames.append(stage)
+        frames.extend([{'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1},
+                       {'event': 'finished', **owner.frame(), 'contractExit': 0}])
+        native.pending = b''.join(contracts.encoded(frame) for frame in frames)
         sent = []
         native.send = sent.append
         grant = {'manager_bytes': manager_bytes, 'native_bytes': 4096, 'log_bytes': manager_bytes + 4096}
-        requests = iter([{'action': 'deadline_sample_request', **owner.frame(), 'sampleNonce': 'sample', 'logGrant': grant},
-                         {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end},
-                         {'action': 'root_binding', **owner.frame(), 'rootBindingSha256': 'a' * 64}])
-        bootstrap = SimpleNamespace(receive=lambda: next(requests), send=sent.append, pending=b'')
+        request_frames = [{'action': 'deadline_sample_request', **owner.frame(), 'sampleNonce': 'sample', 'logGrant': grant},
+                          {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end},
+                          {'action': 'root_binding', **owner.frame(), 'rootBindingSha256': 'a' * 64},
+                          {'action': 'lease', **owner.frame()}]
+        if ack_mode == 'cancel':
+            request_frames.extend([{'action': 'cancel_deadline', **owner.frame(), 'guestDeadline_s': end - 1},
+                                   {'action': 'cancel', **owner.frame()}])
+        requests = iter(request_frames)
+        def receive():
+            frame = next(requests, None)
+            if frame is not None:
+                return frame
+            tail = [event for event in sent if event.get('event') == 'manager_log_precharge'][-1]
+            terminal = next(event for event in sent if event.get('event') == 'manager_finished')
+            frame = {'action': 'manager_finish_ack', **owner.frame(), 'payloadExitBytes': tail['bytes'],
+                     'payloadExitSha256': terminal['payloadExitSha256']}
+            if ack_mode == 'wrong-owner':
+                frame['generation'] = False
+            elif ack_mode == 'wrong-count':
+                frame['payloadExitBytes'] += 1
+            elif ack_mode == 'alias-count':
+                frame['payloadExitBytes'] = float(frame['payloadExitBytes'])
+            elif ack_mode == 'wrong-hash':
+                frame['payloadExitSha256'] = '0' * 64
+            elif ack_mode == 'missing-hash':
+                del frame['payloadExitSha256']
+            elif ack_mode == 'wrong-action':
+                frame['action'] = 'unregistered'
+            return frame
+        bootstrap = SimpleNamespace(receive=receive, send=sent.append, pending=b'', deadline=Deadline(end, 0))
         child = SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 11), stderr=SimpleNamespace(fileno=lambda: 12),
                                 stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13), returncode=None)
         child.poll = lambda: child.returncode
@@ -135,20 +181,56 @@ class CorrectionTests(unittest.TestCase):
         value = {**owner.frame(), 'budget': dict(job.MAXIMA, log_bytes=manager_bytes + 4096)}
         binding = {'nonce': owner.nonce, 'lease_s': 1, 'stopSealReserve_s': 0,
                    'linuxSourceRoot': '/frozen', 'linuxJobPath': '/frozen/job.json', 'storage': {}}
+        persisted_payload = []
+        def persist_payload(_config, body, _deadline):
+            if ack_mode == 'persist-failure':
+                raise OSError('injected protected payload write failure')
+            persisted_payload.append(contracts.encoded(body))
+            sent.append({'event': 'fixture_payload_persisted'})
         with patch.object(execution, 'load_configuration', return_value=config), patch.object(linux_job, 'installed_adapter'), \
                 patch.object(execution, 'verify_loaded_closure', return_value={'kernelBoundaryFixture': True}), \
                 patch.object(execution, 'clock_identity', return_value={'bootId': 'fixture-boot', 'timeNamespaceInode': 4321}), \
                 patch('tools.cfd.task20_manager.seal_origin_bytes', return_value=b'kernel-boundary-fixture'), \
                 patch('tools.cfd.task20_manager.persist_seal_origin', return_value=23), \
-                patch('tools.cfd.task20_manager.persist_payload_exit', return_value=None), \
+                patch('tools.cfd.task20_manager.persist_payload_exit', side_effect=persist_payload), \
                 patch.object(linux_job, 'process_identity', return_value=SimpleNamespace(pid=77, start_ticks=88,
                     boot_id='fixture-boot', uid=0, cgroup_path='/fixture/manager')), \
                 patch.object(execution, 'aggregate_scope', return_value={}), patch.object(execution, 'stop_original', return_value={}), patch.object(execution, 'FdChannel', side_effect=[bootstrap, native]), \
                 patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'unit_identity', return_value=observed), \
                 patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}), \
                 patch.object(execution.select, 'select', side_effect=ready):
-            self.assertEqual(execution.enter_configured_manager(value, binding, self.root), 0)
+            if ack_mode is None:
+                self.assertEqual(execution.enter_configured_manager(value, binding, self.root), 0)
+            elif ack_mode == 'persist-failure':
+                with self.assertRaises(OSError):
+                    execution.enter_configured_manager(value, binding, self.root)
+            else:
+                with self.assertRaises(contracts.ContractError) as caught:
+                    execution.enter_configured_manager(value, binding, self.root)
+                self.assertEqual(caught.exception.code, 'Cancelled' if ack_mode == 'cancel'
+                                 else 'MissingField' if ack_mode == 'missing-hash'
+                                 else 'OwnershipOrRecoveryUnknown')
+                if ack_mode == 'cancel':
+                    self.assertLessEqual(bootstrap.deadline.end, end - 1)
+        if ack_mode in ('missing-native-owner', 'persist-failure'):
+            self.assertFalse(any(f.get('event') == 'manager_finished' for f in sent))
+            return
         self.assertTrue(any(f.get('action') == 'solver_deadline_ack' for f in sent))
+        events = [frame for frame in sent if 'event' in frame]
+        finished = next(i for i, frame in enumerate(events) if frame['event'] == 'finished')
+        tail, persisted, terminal = events[finished + 1:]
+        self.assertEqual(tail['event'], 'manager_log_precharge')
+        self.assertEqual(persisted['event'], 'fixture_payload_persisted')
+        self.assertEqual(terminal, {'event': 'manager_finished', **owner.frame(),
+                                    'nativeUnitWaitExit': 0, 'managerContractExit': 0,
+                                    'payloadExitBytes': len(persisted_payload[0]),
+                                    'payloadExitSha256': contracts.digest(persisted_payload[0])})
+        self.assertEqual(tail['bytes'], len(persisted_payload[0]))
+        payload = contracts.strict_json(persisted_payload[0])
+        self.assertEqual(payload['nativeOwner'], native_owner)
+        self.assertEqual(payload['nativeActors'], [{**stage, **{key: observed[key]
+            for key in ('bootId', 'uid', 'cgroupPath', 'unitInvocationId')}}])
+        self.assertIn(stage, sent)
 
     def test_manager_transport_and_native_reservations_share_one_journal(self):
         writer = job.LogicalWriter(self.root / 'spool', 100000, 1000, self.run, 0, str(uuid.uuid4()))

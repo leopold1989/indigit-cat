@@ -87,7 +87,8 @@ def match_entry(raw: bytes, value: Record, artifacts: tuple[Record, Record]) -> 
         if not isinstance(entry['configId'], str) or not entry['configId'] or entry['configId'] in config_ids:
             raise ContractError('IdentityMismatch', '/entries', 'Registry configuration identities must be unique')
         config_ids.add(entry['configId'])
-        if any(entry[k] != value[k] for k in ('jobId', 'runId', 'generation')):
+        if any(type(entry[k]) is not type(value[k]) or entry[k] != value[k]
+               for k in ('jobId', 'runId', 'generation')):
             continue
         if entry['bindingSha256'] != binding_art['sha256'] or entry['approvalSha256'] != approval_art['sha256']:
             continue

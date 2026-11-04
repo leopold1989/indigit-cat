@@ -31,6 +31,7 @@ from tools.cfd.contracts import (ArtifactBytes, ContractError, Json, Record, QUA
                                  digest, encoded, locked_read, parse_document,
                                  read_artifact, read_bytes, safe_relative, strict_json)
 from tools.cfd import linux_job
+from tools.cfd.task20_protocol import MAX_SAFE_INTEGER
 
 
 STATES: Final = ('pending', 'preparing', 'meshing', 'checking', 'solving', 'postprocessing',
@@ -144,6 +145,8 @@ class LogicalWriter:
                  nonce: str, *, create: bool = True, service_handles: dict[str, BinaryIO] | None = None):
         if type(limit) is not int or type(reserve) is not int or not 0 <= reserve < limit:
             raise ServiceFailure(2, 'Invalid finite logical byte partition/reserve')
+        if type(generation) is not int or not 0 <= generation <= MAX_SAFE_INTEGER:
+            raise ServiceFailure(2, 'Invalid bounded integer writer generation')
         self.root = root.absolute()
         self.limit = limit
         self.reserve = reserve
@@ -306,16 +309,19 @@ class LogicalWriter:
             if head is None:raise ServiceFailure(8,'Missing journal bootstrap')
             journal_bytes=len(head);last_seq=0
             header = strict_json(head)
-            if (header['runId'], header['generation'], header['writerNonce'], header['limit_bytes'],
-                    header['diagnosticReserve_bytes']) != (self.run_id, self.generation, self.nonce, self.limit, self.reserve):
+            if (any(type(header[k]) is not int for k in ('seq', 'generation', 'limit_bytes', 'diagnosticReserve_bytes'))
+                    or header['seq'] != 0
+                    or (header['runId'], header['generation'], header['writerNonce'], header['limit_bytes'],
+                        header['diagnosticReserve_bytes']) != (self.run_id, self.generation, self.nonce, self.limit, self.reserve)):
                 raise ServiceFailure(8, 'Journal identity/budget changed')
             previous = digest(head)
             pending: dict[str, Record] = {}
             for seq, line in enumerate(rows, 1):
                 journal_bytes+=len(line);last_seq=seq
                 row = strict_json(line)
-                if (row['seq'], row['previousRecordHash'], row['runId'], row['generation'], row['writerNonce']) != (
-                        seq, previous, self.run_id, self.generation, self.nonce):
+                if (type(row['seq']) is not int or type(row['generation']) is not int
+                        or (row['seq'], row['previousRecordHash'], row['runId'], row['generation'], row['writerNonce']) != (
+                            seq, previous, self.run_id, self.generation, self.nonce)):
                     raise ServiceFailure(8, 'Broken journal hash/sequence/identity')
                 match row['outcome']:
                     case 'reserved':
@@ -815,7 +821,8 @@ def verify_external_seal(manifest_path: Path, receipt_path: Path) -> Record:
     if receipt['manifestPath'] != manifest_path.name:
         raise ServiceFailure(8, 'External receipt targets a different manifest')
     with locked_read(manifest_path) as raw_manifest:
-        if len(raw_manifest) != receipt['manifestBytes'] or digest(raw_manifest) != receipt['manifestSha256']:
+        if (type(receipt['manifestBytes']) is not int or len(raw_manifest) != receipt['manifestBytes']
+                or digest(raw_manifest) != receipt['manifestSha256']):
             raise ServiceFailure(8, 'Manifest exact-byte seal hash mismatch')
         value = parse_document(raw_manifest, manifest_path.parent)
     from tools.cfd.task20_transactions import verify_inventory
@@ -825,7 +832,8 @@ def verify_external_seal(manifest_path: Path, receipt_path: Path) -> Record:
     if receipt_path.parent == manifest_path.parent:
         inventory.append({'path': receipt_path.name, 'bytes': len(raw_receipt), 'sha256': digest(raw_receipt)})
     verify_inventory(manifest_path.parent, inventory)
-    if value['schema'] != 'cfd-job-2' or (receipt['runId'],receipt['generation']) != (value['runId'],value['generation']):
+    if (value['schema'] != 'cfd-job-2' or type(receipt['generation']) is not int
+            or (receipt['runId'],receipt['generation']) != (value['runId'],value['generation'])):
         raise ServiceFailure(8, 'External receipt run/generation mismatch')
     controls = [a for a in value['outputArtifacts'] if a['role']=='job_control']
     if len(controls)!=1:

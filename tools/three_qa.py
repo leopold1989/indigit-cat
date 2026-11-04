@@ -19,6 +19,7 @@ import ctypes
 from datetime import datetime, timezone
 import functools
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -31,9 +32,17 @@ import unittest
 from typing import Final, TypedDict
 import uuid
 import zlib
-from tools.mcp_lab.json_types import JsonObject
 
 ROOT: Final = Path(__file__).resolve().parents[1]
+if __package__ in (None, ''):
+    sys.path.insert(0, str(ROOT))
+    tools_spec = importlib.util.find_spec('tools')
+    if (tools_spec is None or not tools_spec.submodule_search_locations
+            or Path(tools_spec.submodule_search_locations[0]).resolve() != (ROOT / 'tools').resolve()):
+        raise RuntimeError('Repository tools package is shadowed; remove the conflicting import path')
+
+from tools.mcp_lab.json_types import JsonObject
+
 PYTHON: Final = Path('C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe')
 NODE: Final = Path('C:/Program Files/nodejs/node.exe')
 EXCLUDED: Final = {'.git', '.omo', 'node_modules', 'dist', '__pycache__', '.venv', 'qt', 'llvm',
@@ -172,6 +181,25 @@ def require_file(binding: FileBinding) -> None:
     path = Path(binding['path'])
     if not path.is_absolute() or not path.is_file() or identity(path) != binding or binding['bytes'] <= 0:
         raise QaError('missing, empty or stale file: ' + str(path))
+
+
+def require_task15_tool(binding: FileBinding, name: str) -> Path:
+    if (not isinstance(binding, dict) or set(binding) != {'path', 'sha256', 'bytes'}
+            or type(binding['path']) is not str or type(binding['bytes']) is not int or binding['bytes'] <= 0
+            or type(binding['sha256']) is not str or re.fullmatch('[a-f0-9]{64}', binding['sha256']) is None):
+        raise QaError('Task15 registered ' + name + ' binding is invalid')
+    path = Path(binding['path'])
+    if not path.is_absolute() or path.suffix.lower() != '.exe':
+        raise QaError('Task15 registered ' + name + ' must be an absolute executable')
+    require_file(binding)
+    return path.resolve()
+
+
+def require_task15_interpreter(binding: FileBinding, running: Path) -> Path:
+    expected = require_task15_tool(binding, 'Python')
+    if not running.is_absolute() or running.resolve() != expected:
+        raise QaError('Task15 running interpreter differs from the registered Python')
+    return expected
 
 
 def require_bindings(value) -> None:
@@ -631,9 +659,10 @@ class OwnedJob:
             if not self.api.QueryInformationJobObject(self.handle, 9, observed, len(observed), None):
                 self.api.CloseHandle(self.handle)
                 raise ctypes.WinError(ctypes.get_last_error())
-            if ctypes.c_uint64.from_buffer(observed, 120).value != memory_bytes:
+            flags = ctypes.c_uint32.from_buffer(observed, 16).value
+            if (flags & 0x2200) != 0x2200 or ctypes.c_uint64.from_buffer(observed, 120).value != memory_bytes:
                 self.api.CloseHandle(self.handle)
-                raise QaError('Owned Job memory readback differs')
+                raise QaError('Owned Job limit flags or memory readback differ')
 
     def __enter__(self):
         return self
@@ -693,6 +722,188 @@ def validate_source_gate(context: JsonObject, gate: JsonObject) -> dict[str, str
     return accepted
 
 
+TASK15_PHASE_PREFIX = 'current-candidate-task15-acceptance-'
+TASK15_MAX_WINDOW_S = 4 * 3600
+# Former checkpoints stay unusable even if a host clock is wrong.
+TASK15_HISTORICAL_CLOCKS = frozenset({'2026-11-02T08:21:37.711Z', '2026-11-03T09:14:37.158Z'})
+TASK15_GRANT_REQUEST_ID = 'task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735'
+TASK15_FROZEN_RUNTIME = {
+    'nativeWorkers': 16, 'applicationWorkers': 7, 'admissionWorkers': 9, 'services': 1, 'proxies': 1,
+    'chromiumRoots': 1, 'frontendCompiles': 1, 'outerCaseSeconds': 600, 'solverWallSeconds': 540,
+    'admissionWallSeconds': 10, 'jobMemoryBytes': 2147483648, 'cleanupReserveSeconds': 30,
+    'cancelGraceSeconds': 5, 'maxCases': 1, 'stopFirstUnexpectedFailure': True,
+    'followupFailureCaseRequiresSeparatePacket': True}
+_TASK15_CLOCK = re.compile(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z', re.ASCII)
+
+
+def task15_phase(first_clock: str) -> str:
+    """Derive the shipping phase name from the registered checkpoint start."""
+    if not isinstance(first_clock, str) or _TASK15_CLOCK.fullmatch(first_clock) is None:
+        raise QaError('Current phase clock required; no old grant/clock reuse')
+    return TASK15_PHASE_PREFIX + re.sub(r'[-:]|\.\d{3}', '', first_clock)
+
+
+# Phases are second-resolution, so any millisecond variant of a former clock is also refused.
+TASK15_HISTORICAL_PHASES = frozenset(task15_phase(clock) for clock in TASK15_HISTORICAL_CLOCKS)
+
+
+def _task15_instant(clock: str) -> datetime:
+    try:
+        instant = datetime.fromisoformat(clock.replace('Z', '+00:00'))
+    except ValueError as error:
+        raise QaError('Current phase clock required; invalid calendar instant') from error
+    return instant
+
+
+def task15_packet_sha256(context: JsonObject) -> str:
+    """Hash the run packet: the whole context except the grant/lease references that point back to it."""
+    packet = {key: value for key, value in context.items() if key not in ('checkpoint', 'authorization')}
+    canonical = json.dumps(packet, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
+def _task15_document(binding: object, label: str) -> tuple[JsonObject, str]:
+    if (not isinstance(binding, dict) or not isinstance(binding.get('path'), str)
+            or not Path(binding['path']).is_absolute()):
+        raise QaError('Task15 checkpoint ' + label + ' binding required')
+    try:
+        raw = Path(binding['path']).read_bytes()
+    except OSError as error:
+        raise QaError('Task15 checkpoint ' + label + ' unreadable: ' + str(error)) from error
+    digest = hashlib.sha256(raw).hexdigest()
+    if len(raw) != binding.get('bytes') or digest != binding.get('sha256'):
+        raise QaError('Task15 checkpoint ' + label + ' bytes changed')
+    try:
+        document = json.loads(raw.decode('utf-8-sig'))
+    except ValueError as error:
+        raise QaError('Task15 checkpoint ' + label + ' is not UTF-8 JSON') from error
+    if not isinstance(document, dict):
+        raise QaError('Task15 checkpoint ' + label + ' must be an object')
+    return document, digest
+
+
+def require_task15_live_window(context: JsonObject, now: datetime | None = None,
+                               argv: list[str] | None = None, cwd: Path | None = None) -> None:
+    """Accept only a registered, bounded, live checkpoint backed by an issued grant and acquired lease."""
+    checkpoint = context.get('checkpoint')
+    first_clock, deadline = context.get('firstClock'), context.get('deadline')
+    phase = task15_phase(first_clock)
+    if (not isinstance(checkpoint, dict) or checkpoint.get('schema') != 'task15-checkpoint-1'
+            or checkpoint.get('firstClock') != first_clock or checkpoint.get('deadline') != deadline
+            or not isinstance(deadline, str) or _TASK15_CLOCK.fullmatch(deadline) is None
+            or first_clock in TASK15_HISTORICAL_CLOCKS or phase in TASK15_HISTORICAL_PHASES
+            or checkpoint.get('phase') != phase):
+        raise QaError('Current phase clock required; no old grant/clock reuse')
+    start, end = _task15_instant(first_clock), _task15_instant(deadline)
+    if not 0 < (end - start).total_seconds() <= TASK15_MAX_WINDOW_S:
+        raise QaError('Current phase clock required; checkpoint window is inverted or unbounded')
+    current = datetime.now(timezone.utc) if now is None else now
+    if not start <= current < end:
+        raise QaError('Task15 checkpoint is not live; a fresh reviewed checkpoint and grant are required')
+    grant, grant_sha = _task15_document(checkpoint.get('grant'), 'grant')
+    lease, lease_sha = _task15_document(checkpoint.get('lease'), 'lease')
+    authorization = context.get('authorization')
+    if (not isinstance(authorization, dict) or authorization.get('parentGrant') != grant_sha
+            or authorization.get('parentLease') != lease_sha):
+        raise QaError('Task15 checkpoint grant/lease differ from context authorization')
+    owner = grant.get('owner')
+    if (grant.get('schema') != 'copilot-runtime-grant-1' or grant.get('decision') != 'issued'
+            or grant.get('task') != 15 or grant.get('case') != 'happy'
+            or grant.get('runtimeAuthorized') is not True or grant.get('oldGrantsReusable') is not False
+            or grant.get('automaticRetry') is not False
+            or grant.get('firstClock') != first_clock or grant.get('deadline') != deadline
+            or not isinstance(owner, str) or not owner
+            or json.dumps(grant.get('runtime'), sort_keys=True) != json.dumps(TASK15_FROZEN_RUNTIME, sort_keys=True)):
+        raise QaError('Task15 checkpoint grant is not an issued happy grant with the frozen budget')
+    actual_argv = list(sys.orig_argv) if argv is None else argv
+    actual_cwd = (Path.cwd() if cwd is None else cwd).resolve()
+    output_root, granted_cwd, packet = context.get('evidenceRoot'), grant.get('cwd'), grant.get('packet')
+    if (grant.get('requestId') != TASK15_GRANT_REQUEST_ID or grant.get('argv') != actual_argv
+            or not isinstance(granted_cwd, str) or not Path(granted_cwd).is_absolute()
+            or Path(granted_cwd).resolve() != actual_cwd
+            or not isinstance(output_root, str) or not isinstance(grant.get('outputRoot'), str)
+            or not Path(grant['outputRoot']).is_absolute()
+            or Path(grant['outputRoot']).resolve() != Path(output_root).resolve()
+            or not isinstance(packet, dict) or packet.get('sha256') != task15_packet_sha256(context)):
+        raise QaError('Task15 checkpoint grant does not name this request, argv, cwd, output root and packet')
+    lease_grant = lease.get('grant')
+    if (lease.get('schema') != 'copilot-runtime-lease-1' or lease.get('status') != 'ACQUIRED'
+            or lease.get('owner') != owner or lease.get('consumed') is not False
+            or lease.get('runtimeAuthorized') is not True
+            or lease.get('firstClock') != first_clock or lease.get('deadlineUtc') != deadline
+            or not isinstance(lease_grant, dict) or lease_grant.get('sha256') != grant_sha
+            or lease_grant.get('bytes') != checkpoint['grant']['bytes']):
+        raise QaError('Task15 checkpoint lease is not an acquired, unconsumed lease of this grant')
+
+
+def task15_lease_marker(context: JsonObject) -> Path:
+    return Path(context['evidenceRoot']) / 'task15-consumed-leases' / (context['checkpoint']['lease']['sha256'] + '.json')
+
+
+def consume_task15_lease(context: JsonObject, run_directory: Path, now: datetime | None = None) -> Path:
+    """Consume the lease immediately before the Node launch; the outer case and cleanup must fit the deadline.
+
+    The marker is a local, executor-writable record: deleting it re-enables the lease, so it is not a
+    tamper-proof ledger; the outer supervisor owns that guarantee."""
+    current = datetime.now(timezone.utc) if now is None else now
+    budget = TASK15_FROZEN_RUNTIME['outerCaseSeconds'] + TASK15_FROZEN_RUNTIME['cleanupReserveSeconds']
+    if (current - _task15_instant(context['firstClock'])).total_seconds() < 0 or \
+            (_task15_instant(context['deadline']) - current).total_seconds() < budget:
+        raise QaError('Task15 checkpoint cannot fit the outer case and cleanup before its deadline')
+    lease = context['checkpoint']['lease']['sha256']
+    marker = task15_lease_marker(context)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with marker.open('x', encoding='utf-8') as handle:
+            json.dump({'lease': lease, 'grant': context['checkpoint']['grant']['sha256'],
+                       'runDirectory': str(Path(run_directory).resolve()), 'consumedUtc': current.isoformat()}, handle)
+    except FileExistsError as error:
+        raise QaError('Task15 lease already consumed; a new grant and lease are required') from error
+    return marker
+
+
+def require_task15_consumption(context: JsonObject, consumed: FileBinding, run_directory: Path) -> FileBinding:
+    """Postflight: both the Python consumption and the single Node admission must name this run."""
+    marker = task15_lease_marker(context)
+    if Path(consumed['path']).resolve() != marker.resolve():
+        raise QaError('Task15 consumed-lease marker is not the marker of this checkpoint')
+    require_file(consumed)
+    lease = context['checkpoint']['lease']['sha256']
+    admission = marker.with_name(lease + '.node.json')
+    try:
+        records = [json.loads(marker.read_bytes()), json.loads(admission.read_bytes())]
+    except (OSError, ValueError) as error:
+        raise QaError('Task15 Node admission marker missing or unreadable') from error
+    run = str(Path(run_directory).resolve())
+    if any(not isinstance(record, dict) or record.get('lease') != lease
+           or not isinstance(record.get('runDirectory'), str)
+           or str(Path(record['runDirectory']).resolve()) != run for record in records):
+        raise QaError('Task15 lease markers do not name this lease and run')
+    return identity(admission)
+
+
+def reject_inactive_task15_context(context: JsonObject) -> None:
+    """Reject explicit non-authorization; the outer supervisor must still verify the grant."""
+    authorization = context.get('authorization')
+    if (context.get('executionAllowed') is not True or not isinstance(authorization, dict)
+            or authorization.get('runtimeAuthorized') is not True
+            or authorization.get('consumed') is not False
+            or authorization.get('stopFirstFailure') is not True
+            or authorization.get('automaticRetry') is not False
+            or authorization.get('oldGrantsReusable') is not False
+            or not authorization.get('parentGrant') or not authorization.get('parentLease')):
+        raise QaError('Task15 runtime authorization is absent, inactive, consumed or incomplete')
+
+
+def require_task15_matrix_inputs(root: Path) -> dict[str, dict]:
+    """Reject missing or inconsistent matrices without claiming their provenance."""
+    from tools import task15_scope
+    try:
+        return task15_scope.screen_original_inputs(root)
+    except (task15_scope.ScopeError, OSError) as error:
+        raise QaError('Task15 matrix inputs unavailable or inconsistent: ' + str(error)) from error
+
+
 def current_shipping(root: Path, context: JsonObject) -> JsonObject:
     """Parse the registered current Task15 branch before allocating any child process."""
     match context.get('task14_15'):
@@ -705,16 +916,16 @@ def current_shipping(root: Path, context: JsonObject) -> JsonObject:
         case _:
             raise QaError('Task15 context section required')
     if (settings.get('mode') != 'current-shipping' or section.get('reuseReferenceRelease') is not False
-            or settings.get('phase') != 'current-candidate-task15-acceptance-20261103T091437Z'
             or settings.get('sourceApproval') != 'SOURCE_APPROVE'
             or settings.get('applicationMax') != 7 or settings.get('admissionMax') != 9
             or settings.get('solverWallS') != 540 or settings.get('outerCaseS') != 600
             or settings.get('jobMemoryBytes') != 2147483648 or settings.get('cadenceObservations') != 611
             or settings.get('cadenceIntervalMs') != 250 or settings.get('corpusApplications') != 6):
         raise QaError('Unregistered shipping mode/source gate or application/admission budget')
-    if (context.get('firstClock') != '2026-11-03T09:14:37.158Z'
-            or context.get('deadline') != '2026-11-03T13:14:37.158Z'):
-        raise QaError('Current phase clock required; no old grant/clock reuse')
+    require_task15_live_window(context)
+    if settings.get('phase') != task15_phase(context['firstClock']):
+        raise QaError('Unregistered shipping mode/source gate or application/admission budget')
+    require_task15_matrix_inputs(root)
     for name in ('registry', 'assets', 'sourceGate', 'observer'):
         require_file(settings[name])
     accepted = validate_source_gate(context, json.loads(Path(settings['sourceGate']['path']).read_bytes()))
@@ -793,15 +1004,17 @@ class Runner:
                       'VEHICLE_CLI_BINARY', 'VEHICLE_WORKER_EVIDENCE', 'WB_HTTP_EVIDENCE',
                       'WORKBENCH_RUNTIME_SITE', 'THREE_STUDIO_NATIVE', 'THREE_STUDIO_QT',
                       'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM', 'THREE_QA_CONTEXT', 'THREE_QA_CASE',
-                      'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH', 'CFD_TEST_EVIDENCE',
+                      'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH', 'THREE_QA_ENTRY_ARGV', 'CFD_TEST_EVIDENCE',
                       'TASK14_15_ROOT', 'TASK14_15_BUILD', 'TASK14_15_EVIDENCE', 'TASK14_15_NATIVE_BINDING', 'THREE_QA_TASK'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
             with stem.with_suffix('.stdout').open('xb') as out, stem.with_suffix('.stderr').open('xb') as err:
                 with OwnedJob(2147483648 if self.report['task'] == 15 else None) as job:
-                    with subprocess.Popen(invocation, cwd=self.root, env=self.environment, stdout=out, stderr=err,
-                                          creationflags=subprocess.CREATE_NO_WINDOW | 0x4) as child:
+                    child = subprocess.Popen(invocation, cwd=self.root, env=self.environment, stdout=out, stderr=err,
+                                             creationflags=subprocess.CREATE_NO_WINDOW | 0x4)
+                    cleanup_confirmed = False
+                    try:
                         record['pid'] = child.pid
                         record['creationFileTime'] = process_creation(int(child._handle))
                         record['rootExecutable'] = self.context['tools']['rtk']
@@ -819,7 +1032,28 @@ class Runner:
                         if record['unexpectedActiveDescendants']:
                             job.stop()
                         record['ownedJobActiveAfterCleanup'] = job.active()
-                        record['ownedHandleExited'] = child.returncode is not None and job.active() == 0
+                        record['ownedHandleExited'] = child.returncode is not None and record['ownedJobActiveAfterCleanup'] == 0
+                        if not record['ownedHandleExited']:
+                            raise QaError('owned process or Job cleanup is unconfirmed')
+                        cleanup_confirmed = True
+                    finally:
+                        if not cleanup_confirmed:
+                            failure = sys.exception()
+                            if failure is not None:
+                                record['failureBeforeCleanup'] = f'{type(failure).__name__}: {failure}'
+                            try:
+                                job.stop()
+                            except (QaError, OSError) as error:
+                                record['jobCleanupError'] = str(error)
+                                raise
+                            finally:
+                                try:
+                                    if child.poll() is None:
+                                        child.kill()
+                                    child.wait(timeout=5)
+                                except (OSError, subprocess.SubprocessError) as error:
+                                    record['rootCleanupError'] = str(error)
+                                    raise
         finally:
             record['endedUtc'] = datetime.now(timezone.utc).isoformat()
             record['stdout'] = identity(stem.with_suffix('.stdout'))
@@ -831,27 +1065,39 @@ class Runner:
 
     def preflight(self, phase: str = '') -> None:
         c = self.context
+        if self.report['task'] == 15:
+            reject_inactive_task15_context(c)
         require_file(self.report['context'])
         self.check('context schema', c['schema'], 'three-qa-context-1')
         self.check('actual script root', str(self.root), str(ROOT))
         self.check('actual cwd', str(Path.cwd().resolve()), str(self.root))
-        self.check('actual fixed interpreter', str(Path(sys.executable).resolve()), str(PYTHON.resolve()))
+        if self.report['task'] == 15:
+            python = require_task15_interpreter(c['tools']['python'], Path(sys.executable))
+            node = require_task15_tool(c['tools']['node'], 'Node')
+            self.check('actual registered interpreter', str(Path(sys.executable).resolve()), str(python))
+            self.check('registered Node path', str(Path(c['tools']['node']['path']).resolve()), str(node))
+        else:
+            self.check('actual fixed interpreter', str(Path(sys.executable).resolve()), str(PYTHON.resolve()))
         require_bindings(c)
         recipe = json.loads(Path(c['native']['receipt']['path']).read_text(encoding='utf-8'))
         if self.report['task'] == 15:
             current_shipping(self.root, c)
+            if phase and 'task15LeaseConsumed' in self.report:
+                self.report['task15NodeAdmission'] = require_task15_consumption(
+                    c, self.report['task15LeaseConsumed'], self.directory)
         if self.report['task'] in (14, 15) and c.get('task14_15', {}).get('reuseReferenceRelease') is True:
             require_task14_release(self.root, c['native']['receipt'])
             self.report['nativeBuildOrigin'] = 'authorized reference Release; not a current ROOT native build'
         else:
-            self.check(phase + 'native origin is primary', Path(recipe['sourceRoot']).resolve(), self.root)
+            self.check(phase + 'native origin is primary', Path(recipe['sourceRoot']).resolve() == self.root)
             if self.report['task'] == 15:
                 require_task15_native_sources(self.root, recipe)
             else:
                 require_native_sources(self.root, recipe['sources'])
         require_bindings(recipe)
-        self.check('fixed Python path', Path(c['tools']['python']['path']).resolve() == PYTHON.resolve())
-        self.check('fixed Node path', Path(c['tools']['node']['path']).resolve() == NODE.resolve())
+        if self.report['task'] != 15:
+            self.check('fixed Python path', Path(c['tools']['python']['path']).resolve() == PYTHON.resolve())
+            self.check('fixed Node path', Path(c['tools']['node']['path']).resolve() == NODE.resolve())
         head = self.command([c['tools']['git']['path'], 'rev-parse', 'HEAD']).decode('utf-8').strip()
         branch = self.command([c['tools']['git']['path'], 'branch', '--show-current']).decode('utf-8').strip()
         self.check(phase + 'HEAD', head, c['head'])
@@ -875,7 +1121,7 @@ class Runner:
             self.report['nativeBuildOrigin'] = 'authorized reference Release; not a current ROOT native build'
             self.report.setdefault('binaries', []).append(recipe['binaries'][name])
             return worker
-        self.check('native origin is primary', Path(recipe['sourceRoot']).resolve(), self.root)
+        self.check('native origin is primary', Path(recipe['sourceRoot']).resolve() == self.root)
         if self.report['task'] == 15:
             require_task15_native_sources(self.root, recipe)
         else:
@@ -1271,6 +1517,5 @@ def main() -> int:
 
 if __name__ == '__main__':
     sys.modules.setdefault('tools.three_qa', sys.modules[__name__])
-    sys.path.insert(0, str(ROOT))
     sys.stdout.reconfigure(encoding='utf-8')
     raise SystemExit(main())

@@ -21,7 +21,9 @@ def inspect_journal(root: Path, owner: Owner, deadline: Deadline, limit: int, re
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original journal exceeds frozen partition')
         header_raw = stream.readline(1048577)
         header = closed(strict_json(header_raw), 'seq previousRecordHash runId generation writerNonce limit_bytes diagnosticReserve_bytes backend')
-        if (not header_raw.endswith(b'\n') or header['seq'] != 0 or header['previousRecordHash'] != '0' * 64
+        if (not header_raw.endswith(b'\n')
+                or any(type(header[k]) is not int for k in ('seq', 'generation', 'limit_bytes', 'diagnosticReserve_bytes'))
+                or header['seq'] != 0 or header['previousRecordHash'] != '0' * 64
                 or (header['runId'], header['generation'], header['writerNonce'], header['limit_bytes'],
                     header['diagnosticReserve_bytes'], header['backend']) !=
                 (owner.run_id, owner.generation, owner.nonce, limit, reserve, 'software_logical_byte_ledger')):
@@ -34,8 +36,9 @@ def inspect_journal(root: Path, owner: Owner, deadline: Deadline, limit: int, re
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Truncated or oversized original journal row')
             row = closed(strict_json(raw), 'seq previousRecordHash runId generation writerNonce opId kind rootId targetFileId precharge_bytes journalPrecharge_bytes logicalBefore_bytes logicalAfter_bytes outcome reason')
             sequence += 1
-            if (row['seq'], row['previousRecordHash'], row['runId'], row['generation'], row['writerNonce']) != (
-                    sequence, previous, owner.run_id, owner.generation, owner.nonce):
+            if (type(row['seq']) is not int or type(row['generation']) is not int
+                    or (row['seq'], row['previousRecordHash'], row['runId'], row['generation'], row['writerNonce']) != (
+                        sequence, previous, owner.run_id, owner.generation, owner.nonce)):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original journal continuity/owner mismatch')
             for key in ('precharge_bytes', 'journalPrecharge_bytes', 'logicalBefore_bytes'):
                 if type(row[key]) is not int or row[key] < 0:

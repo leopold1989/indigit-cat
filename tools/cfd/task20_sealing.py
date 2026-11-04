@@ -57,12 +57,53 @@ def _prefix(context: RunContext) -> Record:
         'role': 'journal', 'bytes': length, 'sha256': hasher.hexdigest(), '_cutoffSeq': sequence, '_cutoffHash': chain_hash}
 
 
+def _require_native_originals(context: RunContext, originals: Record) -> None:
+    payload = originals.get('protectedPayload')
+    identity = originals.get('protectedPayloadIdentity')
+    if not isinstance(payload, dict):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Protected native payload original is missing')
+    raw = encoded(payload)
+    if (encoded(identity) != encoded({'bytes': len(raw), 'sha256': digest(raw)})
+            or encoded(identity) != encoded(context.native_payload_identity)):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Protected payload bytes differ from original manager completion')
+    context.owner.require(payload)
+    if (type(payload.get('nativeUnitWaitExit')) is not int or payload['nativeUnitWaitExit'] != 0
+            or payload.get('managerExitPending') is not True or payload.get('runFinal') is not False
+            or not isinstance(context.native_owner, dict)
+            or encoded(payload.get('nativeOwner')) != encoded(context.native_owner)):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Protected payload native owner or completion differs')
+    identity_keys = ('uid', 'sessionId', 'pid', 'startTicks', 'pgid', 'bootId',
+                     'cgroupPath', 'cgroupInode', 'unitName', 'unitInvocationId')
+    enrichment_keys = ('bootId', 'uid', 'cgroupPath', 'unitInvocationId')
+    if any(key not in context.native_owner for key in identity_keys):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Original native owner identity is incomplete')
+    enrichment = {key: context.native_owner[key] for key in enrichment_keys}
+    expected_actors = [{**actor, **enrichment} for actor in context.native_actors.values()]
+    if (not isinstance(payload.get('nativeActors'), list)
+            or encoded(payload['nativeActors']) != encoded(expected_actors)
+            or not isinstance(payload.get('manager'), dict)):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Protected native actor inventory differs from host observations')
+    exits = originals.get('actorExits')
+    if (not isinstance(exits, list) or len(exits) != len(expected_actors) + 2
+            or any(not isinstance(row, dict) or row.get('originalBirthAlive') is not False for row in exits)):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Original native actor exits are incomplete or still alive')
+    initial = exits[0].get('original')
+    if (not isinstance(initial, dict) or not context.owner.matches(initial)
+            or any(key not in initial for key in identity_keys)
+            or encoded({key: initial[key] for key in identity_keys})
+               != encoded({key: context.native_owner[key] for key in identity_keys})
+            or any(encoded(row.get('original')) != encoded(expected)
+                   for row, expected in zip(exits[1:], [*expected_actors, payload['manager']]))):
+        raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Native exit originals differ from observed actors')
+
+
 def seal_run(context: RunContext, exports: dict[str, Record], native_finished: Record, budget) -> tuple[int, Record]:
     context.check()
     originals = context.native_originals
     if originals is None or originals['missing']:
         raise ContractError('OwnershipOrRecoveryUnknown', '/cleanup', 'Original native actor/namespace evidence incomplete: ' +
             ', '.join(originals['missing'] if originals else ['owned inspection originals']))
+    _require_native_originals(context, originals)
     native_usage = final_native_usage(originals, context.deadline)
     context.open_receipt_temp()
     snapshot = context.drain_payload()

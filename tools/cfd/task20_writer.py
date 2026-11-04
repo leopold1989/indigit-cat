@@ -126,6 +126,7 @@ def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict
     from ctypes import wintypes
     import msvcrt
     from tools.cfd.contracts import ContractError, digest, strict_json
+    from tools.cfd.task20_protocol import Owner
     if os.name != 'nt' or parent_root.parent != root:
         raise ContractError('RuntimeBlocked', '', 'Original fixed owned Windows claim reconciliation required')
     target = parent_root / 'service-control/active.claim'
@@ -152,7 +153,8 @@ def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict
     with os.fdopen(fd, 'r+b', buffering=0) as stream:
         info, raw = os.fstat(stream.fileno()), stream.read(65537)
         old = strict_json(raw)
-        if (any(old.get(k) != expected[k] for k in ('jobId', 'runId', 'generation', 'nonce', 'pid'))
+        Owner(expected['jobId'], expected['runId'], expected['generation'], expected['nonce']).require(old)
+        if (type(expected['pid']) is not int or type(old.get('pid')) is not int or old['pid'] != expected['pid']
                 or info.st_nlink != 1
                 or [info.st_dev, info.st_ino] != history['fileIds']['service-control/active.claim']
                 or (len(raw), digest(raw)) != (history['paths']['service-control/active.claim']['bytes'],

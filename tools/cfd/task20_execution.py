@@ -8,7 +8,7 @@ import subprocess
 import time
 import uuid
 
-from tools.cfd.contracts import ContractError, Record, closed, encoded
+from tools.cfd.contracts import ContractError, Record, closed, digest, encoded
 from tools.cfd.task20_configuration import load_configuration, unit_argv, verify_dependencies, verify_loaded_closure
 from tools.cfd.task20_manager import handover_root, unit_identity
 from tools.cfd.task20_protocol import Deadline, FdChannel, Owner, ReadyGate
@@ -197,10 +197,13 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         owner.require(event)
                         if native_owner is not None:
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original native owner frame replay')
-                        if any(event[k] != actual[k] for k in ('pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId')):
+                        if any(type(event[k]) is not type(actual[k]) or event[k] != actual[k] for k in
+                               ('pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId')):
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native owner differs from actual manager/kernel observation')
                         native_owner = event
                     if event.get('event') == 'stage_started':
+                        if native_owner is None:
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native stage preceded original owner')
                         native_actors.append({**event, 'bootId': actual['bootId'],
                             'uid': actual['uid'], 'cgroupPath': actual['cgroupPath'],
                             'unitInvocationId': actual['unitInvocationId']})
@@ -209,10 +212,13 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         if event['guestDeadline_s'] > slot['guestDeadline_s']:
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native solver deadline exceeds original manager budget')
                         native.send({'action': 'solver_deadline_ack', **owner.frame(), 'guestDeadline_s': event['guestDeadline_s']})
-                    send_host(event)
                     if event.get('event') == 'finished':
+                        if native_owner is None or type(event.get('contractExit')) is not int:
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native finish lacks original owner or integer exit')
                         exit_code = event['contractExit']
                         finished_record = event
+                    send_host(event)
+                    if event.get('event') == 'finished':
                         break
             child.stdin.close()
             child.wait(timeout=deadline.remaining(time.monotonic()))
@@ -235,12 +241,38 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         'nativePayloadTasks': 'controller + lease reader + single serial stage',
                         'allNativeTransportAndUnitActors': False,
                         'missing': ['actual final CPU scope for native activation/inspection transport clients']}
-                count = len(encoded(body))
+                raw = encoded(body)
+                count, payload_hash = len(raw), digest(raw)
                 manager_logs += count
                 if manager_logs > grant['manager_bytes']:
                     raise ContractError('LogBudgetExceeded', '', 'Final native payload original exceeds original grant')
                 send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': count})
                 persist_payload_exit(config, body, deadline)
+                if finished_record is not None:
+                    send_host({'event': 'manager_finished', **owner.frame(),
+                               'nativeUnitWaitExit': child.returncode, 'managerContractExit': exit_code,
+                               'payloadExitBytes': count, 'payloadExitSha256': payload_hash})
+                    while True:
+                        frame = channel.receive()
+                        owner.require(frame)
+                        action = frame.get('action')
+                        if action == 'lease':
+                            closed(frame, 'action jobId runId generation nonce')
+                        elif action == 'manager_finish_ack':
+                            closed(frame, 'action jobId runId generation nonce payloadExitBytes payloadExitSha256')
+                            if (type(frame['payloadExitBytes']) is not int or frame['payloadExitBytes'] != count
+                                    or frame['payloadExitSha256'] != payload_hash):
+                                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Manager finish acknowledgement differs from payload precharge')
+                            break
+                        elif action == 'cancel_deadline':
+                            closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                            proposed = Deadline(frame['guestDeadline_s'], 0)
+                            channel.deadline = Deadline(min(channel.deadline.end, proposed.end), 0)
+                        elif action == 'cancel':
+                            closed(frame, 'action jobId runId generation nonce')
+                            raise ContractError('Cancelled', '', 'Cancellation observed before manager finish acknowledgement')
+                        else:
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected manager finish acknowledgement action')
             return exit_code if child.returncode == 0 else 8
         finally:
             if child.poll() is None and actual is not None:

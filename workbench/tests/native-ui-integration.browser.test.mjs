@@ -5,7 +5,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {readFile,writeFile,mkdir,cp,rm,readdir,mkdtemp,access,lstat,realpath} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -27,17 +27,56 @@ if(!sourceUnit&&!shipping&&(!['A','B'].includes(diagnosticVariant)||(deferredMod
 const deferredModule=process.env.TASK15_DEFERRED_OBSERVER_MODULE;
 if(!sourceUnit&&deferredMode&&(!deferredModule||!process.env.TASK15_DEFERRED_OBSERVER_SHA256))throw Error('Shipping/deferred capture requires its exact bound observer module');
 if(!sourceUnit&&(task===14||task===15))for(const name of ['VEHICLE_WORKER_BINARY','TASK14_15_NATIVE_BINDING','TASK14_15_BUILD','TASK14_15_EVIDENCE']){if(!process.env[name])throw Error('Task'+task+' requires explicit current '+name+'; historical/default candidate fallback prohibited');}
-const currentContext=shipping?JSON.parse(await readFile(process.env.THREE_QA_CONTEXT,'utf8')):null;
+const currentContext=shipping?parseTask15Context(await readFile(process.env.THREE_QA_CONTEXT,'utf8')):null;
 const shippingConfig=shipping?currentContext.task14_15.shipping:null;
-const python='C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';
+const legacyPython='C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe';
 const loader='C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/browser/scripts/omowright.mjs';
 const task15DomainScope='.omo/evidence/three-qt-full/core-20261102T065702Z/task-15/original-row-scope.json';
+const task15InventoryScope='.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 async function until(read,predicate,label,ms=20000){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
 async function portClosed(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});socket.on('connect',()=>{socket.destroy();resolve(false);});socket.on('error',()=>resolve(true));});}
 
 export class ShippingInputError extends Error {constructor(message){super(message);this.name='ShippingInputError';}}
+export function captureTask15Matrices(domainBytes,inventoryBytes){
+  if(!Buffer.isBuffer(domainBytes)||!Buffer.isBuffer(inventoryBytes))throw new ShippingInputError('Task15 matrix bytes required');
+  const scopeBytes=Buffer.from(domainBytes),assignedBytes=Buffer.from(inventoryBytes);let scope,inventory;
+  try{scope=JSON.parse(scopeBytes.toString('utf8'));inventory=JSON.parse(assignedBytes.toString('utf8'));}
+  catch(error){if(error instanceof SyntaxError)throw new ShippingInputError('Task15 matrix JSON invalid');throw error;}
+  for(const document of [scope,inventory]){
+    if(!document||typeof document!=='object'||Array.isArray(document))throw new ShippingInputError('Task15 matrix object required');
+    if(document.status==='derived_review_only'||document.acceptanceAuthority===false||document.runtimeEvidence===false)throw new ShippingInputError('Review-only matrix cannot replace an original');
+  }
+  if(!Array.isArray(scope.rows)||scope.rows.length!==157||!Array.isArray(inventory.rows15)||inventory.rows15.length!==157)throw new ShippingInputError('Task15 requires both complete 157-row matrices');
+  const domains=new Map();let rejectionCount=0;
+  for(const row of scope.rows){
+    if(!row||typeof row!=='object'||typeof row.id!=='string'||!/^QTP-\d{4}$/.test(row.id)||domains.has(row.id)||
+      typeof row.feature!=='string'||!row.feature||typeof row.domain!=='string'||!row.domain||
+      !row.source||typeof row.source!=='object'||Array.isArray(row.source))throw new ShippingInputError('Task15 domain row identity invalid');
+    for(const field of ['models','rejectionDomains']){
+      const values=row[field];if(!Array.isArray(values)||values.length===0||values.some(value=>typeof value!=='string'||!value)||new Set(values).size!==values.length)throw new ShippingInputError('Task15 domain row '+field+' invalid');
+    }
+    domains.set(row.id,row);rejectionCount+=row.rejectionDomains.length;
+  }
+  if(rejectionCount!==376)throw new ShippingInputError('Task15 requires 376 rejection-domain obligations');
+  const seen=new Set(),rows=inventory.rows15.map(row=>{
+    const domain=row&&domains.get(row.id);
+    if(!domain||seen.has(row.id)||!isDeepStrictEqual(row.feature,domain.feature)||!isDeepStrictEqual(row.domain,domain.domain)||!isDeepStrictEqual(row.source,domain.source))throw new ShippingInputError('Task15 inventory/domain row mismatch');
+    seen.add(row.id);return {...row,models:domain.models,rejectionDomains:domain.rejectionDomains};
+  });
+  return {scopeBytes,inventoryBytes:assignedBytes,scope,inventory,rows,inputs:[
+    {path:task15DomainScope,bytes:scopeBytes.length,sha256:sha(scopeBytes)},
+    {path:task15InventoryScope,bytes:assignedBytes.length,sha256:sha(assignedBytes)}]};
+}
+export function requireTask15MatrixSnapshot(snapshot,inputs,requireBytes=false){
+  if(!Array.isArray(inputs))throw new ShippingInputError('Task15 matrix input bindings required');
+  for(const expected of snapshot.inputs){
+    const matches=inputs.filter(row=>row?.path===expected.path);
+    if(matches.length!==1||matches[0].sha256!==expected.sha256||
+      ((requireBytes||matches[0].bytes!==undefined)&&matches[0].bytes!==expected.bytes))throw new ShippingInputError('Task15 matrix input bytes changed: '+expected.path);
+  }
+}
 export function validateSourceGate(context,gate){
   const names=['tools/three_qa.py','tools/three_qa_native_ui.py','workbench/tests/native-ui-integration.browser.test.mjs'];
   const accepted=gate?.acceptedSources,expected=context.candidate?.sources;
@@ -56,10 +95,95 @@ export function verifyToolBinding(binding,actualPath,bytes){
   if(!binding||!path.isAbsolute(binding.path)||!binding.path.toLowerCase().endsWith('.exe')||path.resolve(binding.path).toLowerCase()!==path.resolve(actualPath).toLowerCase()||bytes.length!==binding.bytes||sha(bytes)!==binding.sha256)throw new ShippingInputError('Registered executable path/hash mismatch');
   return binding.path;
 }
+export function resolveRegisteredTool(context,name){
+  const binding=context?.tools?.[name];
+  if(!binding||typeof binding.path!=='string')throw new ShippingInputError('Registered executable missing: '+name);
+  if(!path.isAbsolute(binding.path)||!binding.path.toLowerCase().endsWith('.exe'))throw new ShippingInputError('Registered executable path/hash mismatch');
+  return verifyToolBinding(binding,binding.path,readFileSync(binding.path));
+}
+export function resolvePythonExecutable(shipping,context){
+  return shipping?resolveRegisteredTool(context,'python'):legacyPython;
+}
+export function sourceCardGitArgv(shipping,context,...args){
+  return [shipping?resolveRegisteredTool(context,'git'):'git',...args];
+}
+export function parseTask15Context(text){
+  return JSON.parse(text.startsWith('\uFEFF')?text.slice(1):text);
+}
+export function task15EntryInvocation(raw){
+  if(typeof raw!=='string')throw new ShippingInputError('Task15 original Python argv required');
+  let argv;try{argv=JSON.parse(raw);}catch(error){if(error instanceof SyntaxError)throw new ShippingInputError('Task15 original Python argv invalid');throw error;}
+  if(!Array.isArray(argv)||argv.length===0||argv.some(value=>typeof value!=='string'||!value))throw new ShippingInputError('Task15 original Python argv invalid');
+  return 'Python process argv: '+JSON.stringify(argv);
+}
+export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:600,solverWallSeconds:540,admissionWallSeconds:10,jobMemoryBytes:2147483648,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
+const task15HistoricalClocks=new Set(['2026-11-02T08:21:37.711Z','2026-11-03T09:14:37.158Z']);
+const task15ClockPattern=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+export const TASK15_GRANT_REQUEST_ID='task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735';
+const canonicalJson=value=>JSON.stringify(value,(key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(name=>[name,item[name]])):item);
+export function task15Phase(firstClock){
+  if(typeof firstClock!=='string'||!task15ClockPattern.test(firstClock))throw new ShippingInputError('Current phase clock required; no old grant/clock reuse');
+  return 'current-candidate-task15-acceptance-'+firstClock.replace(/[-:]|\.\d{3}/g,'');
+}
+const task15HistoricalPhases=new Set([...task15HistoricalClocks].map(task15Phase));
+function task15Instant(clock){
+  const instant=Date.parse(clock);
+  if(!Number.isFinite(instant)||new Date(instant).toISOString()!==clock)throw new ShippingInputError('Current phase clock required; invalid calendar instant');
+  return instant;
+}
+export function task15PacketSha256(context){
+  const packet=Object.fromEntries(Object.entries(context).filter(([key])=>key!=='checkpoint'&&key!=='authorization'));
+  return sha(Buffer.from(canonicalJson(packet),'utf8'));
+}
+function task15Document(binding,label){
+  if(!binding||typeof binding.path!=='string'||!path.isAbsolute(binding.path))throw new ShippingInputError('Task15 checkpoint '+label+' binding required');
+  let raw;
+  try{raw=readFileSync(binding.path);}catch(error){throw new ShippingInputError('Task15 checkpoint '+label+' unreadable: '+error.message);}
+  const digest=sha(raw);
+  if(raw.length!==binding.bytes||digest!==binding.sha256)throw new ShippingInputError('Task15 checkpoint '+label+' bytes changed');
+  let document;
+  try{const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:false}).decode(raw);document=JSON.parse(text);}
+  catch{throw new ShippingInputError('Task15 checkpoint '+label+' is not UTF-8 JSON');}
+  if(!document||typeof document!=='object'||Array.isArray(document))throw new ShippingInputError('Task15 checkpoint '+label+' must be an object');
+  return {document,digest};
+}
+export function requireTask15LiveWindow(context,now=Date.now(),invocation=task15Invocation()){
+  const checkpoint=context?.checkpoint,firstClock=context?.firstClock,deadline=context?.deadline,phase=task15Phase(firstClock);
+  if(!checkpoint||checkpoint.schema!=='task15-checkpoint-1'||checkpoint.firstClock!==firstClock||checkpoint.deadline!==deadline||typeof deadline!=='string'||!task15ClockPattern.test(deadline)||task15HistoricalClocks.has(firstClock)||task15HistoricalPhases.has(phase)||checkpoint.phase!==phase)throw new ShippingInputError('Current phase clock required; no old grant/clock reuse');
+  const start=task15Instant(firstClock),end=task15Instant(deadline);
+  if(!(end>start&&end-start<=4*3600*1000))throw new ShippingInputError('Current phase clock required; checkpoint window is inverted or unbounded');
+  if(!Number.isFinite(now)||now<start||now>=end)throw new ShippingInputError('Task15 checkpoint is not live; a fresh reviewed checkpoint and grant are required');
+  const {document:grant,digest:grantSha}=task15Document(checkpoint.grant,'grant'),{document:lease,digest:leaseSha}=task15Document(checkpoint.lease,'lease');
+  if(context.authorization?.parentGrant!==grantSha||context.authorization?.parentLease!==leaseSha)throw new ShippingInputError('Task15 checkpoint grant/lease differ from context authorization');
+  const owner=grant.owner;
+  if(grant.schema!=='copilot-runtime-grant-1'||grant.decision!=='issued'||grant.task!==15||grant.case!=='happy'||grant.runtimeAuthorized!==true||grant.oldGrantsReusable!==false||grant.automaticRetry!==false||grant.firstClock!==firstClock||grant.deadline!==deadline||typeof owner!=='string'||!owner||canonicalJson(grant.runtime)!==canonicalJson(TASK15_FROZEN_RUNTIME))throw new ShippingInputError('Task15 checkpoint grant is not an issued happy grant with the frozen budget');
+  const samePath=(left,right)=>typeof left==='string'&&typeof right==='string'&&path.isAbsolute(left)&&path.resolve(left).toLowerCase()===path.resolve(right).toLowerCase();
+  if(grant.requestId!==TASK15_GRANT_REQUEST_ID||!Array.isArray(invocation?.argv)||canonicalJson(grant.argv)!==canonicalJson(invocation.argv)||!samePath(grant.cwd,invocation.cwd)||!samePath(grant.outputRoot,context.evidenceRoot)||grant.packet?.sha256!==task15PacketSha256(context))throw new ShippingInputError('Task15 checkpoint grant does not name this request, argv, cwd, output root and packet');
+  if(lease.schema!=='copilot-runtime-lease-1'||lease.status!=='ACQUIRED'||lease.owner!==owner||lease.consumed!==false||lease.runtimeAuthorized!==true||lease.firstClock!==firstClock||lease.deadlineUtc!==deadline||lease.grant?.sha256!==grantSha||lease.grant?.bytes!==checkpoint.grant.bytes)throw new ShippingInputError('Task15 checkpoint lease is not an acquired, unconsumed lease of this grant');
+}
+// Python consumes the lease just before launching Node; Node admits once per consumed lease.
+export function claimTask15NodeAdmission(context,marker=process.env.TASK15_LEASE_MARKER,runDirectory=process.env.TASK14_15_EVIDENCE){
+  const lease=context?.checkpoint?.lease?.sha256,grant=context?.checkpoint?.grant?.sha256;
+  const expected=typeof context?.evidenceRoot==='string'&&typeof lease==='string'?path.join(context.evidenceRoot,'task15-consumed-leases',lease+'.json'):null;
+  const same=(left,right)=>typeof left==='string'&&typeof right==='string'&&path.isAbsolute(left)&&path.resolve(left).toLowerCase()===path.resolve(right).toLowerCase();
+  if(!expected||!same(marker,expected))throw new ShippingInputError('Task15 Node admission requires the consumed-lease marker of this checkpoint');
+  let record;
+  try{record=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(marker)));}catch{throw new ShippingInputError('Task15 Node admission requires the consumed-lease marker of this checkpoint');}
+  if(record?.lease!==lease||record?.grant!==grant||!same(record?.runDirectory,runDirectory??''))throw new ShippingInputError('Task15 consumed-lease marker does not name this lease and run');
+  try{writeFileSync(path.join(path.dirname(marker),lease+'.node.json'),JSON.stringify({lease,runDirectory:record.runDirectory,admittedUtc:new Date().toISOString()}),{flag:'wx'});}
+  catch(error){if(error?.code==='EEXIST')throw new ShippingInputError('Task15 Node admission already used for this lease');throw error;}
+}
+// The Node child runs from the Python entry's cwd; THREE_QA_ENTRY_ARGV carries that entry's original argv.
+function task15Invocation(){
+  let argv;
+  try{argv=JSON.parse(process.env.THREE_QA_ENTRY_ARGV??'null');}catch{argv=null;}
+  return {argv,cwd:process.cwd()};
+}
 export const CURRENT_WORKER_SHA='98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a';
-export function validateShippingSelection(context,workerHash,registry){
+export function validateShippingSelection(context,workerHash,registry,invocation=task15Invocation()){
+  requireTask15LiveWindow(context,Date.now(),invocation);
   const cfg=context.task14_15?.shipping;
-  assert.equal(cfg?.mode,'current-shipping');assert.equal(cfg.phase,'current-candidate-task15-acceptance-20261103T091437Z');
+  assert.equal(cfg?.mode,'current-shipping');assert.equal(cfg.phase,task15Phase(context.firstClock));
   assert.equal(workerHash,CURRENT_WORKER_SHA);assert.equal(context.task14_15.reuseReferenceRelease,false);
   assert.equal(cfg.applicationMax,7);assert.equal(cfg.admissionMax,9);
   assert.equal(cfg.solverWallS,540);assert.equal(cfg.sourceApproval,'SOURCE_APPROVE');
@@ -78,7 +202,6 @@ export function validateShippingSelection(context,workerHash,registry){
     assert.ok(r.batchWallS<=1800&&r.batchWallS>=r.solverWallS);assert.equal(r.solverWallS,cfg.solverWallS);
     assert.ok(r.jobMemoryBytes>0&&r.jobMemoryBytes<=2147483648);assert.ok(r.packageBytes>0&&r.packageBytes<=2147483648);assert.ok(r.cancelGraceS>=1&&r.cancelGraceS<=5);
   }
-  assert.equal(context.firstClock,'2026-11-03T09:14:37.158Z');assert.equal(context.deadline,'2026-11-03T13:14:37.158Z');
   return cfg;
 }
 export function verifyDomainLedger(rows,ledger,assertions,artifacts){
@@ -250,18 +373,26 @@ export function installShippingTransport(){
 }
 
 if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeout:600000},async()=>{
-  let registeredRegistry=null;
+  let registeredRegistry=null,task15Matrices=null;
   if(shipping){
+    requireTask15LiveWindow(currentContext);claimTask15NodeAdmission(currentContext);
     for(const ref of [shippingConfig.registry,shippingConfig.assets,shippingConfig.sourceGate,shippingConfig.observer]){const bytes=await readFile(ref.path);assert.equal(bytes.length,ref.bytes);assert.equal(sha(bytes),ref.sha256);}
     const accepted=validateSourceGate(currentContext,JSON.parse(await readFile(shippingConfig.sourceGate.path,'utf8')));
     for(const [name,expected]of Object.entries(accepted))assert.equal(sha(await readFile(path.join(root,name))),expected,'source-gate actual candidate '+name);
     registeredRegistry=JSON.parse(await readFile(shippingConfig.registry.path,'utf8'));validateShippingSelection(currentContext,sha(await readFile(process.env.VEHICLE_WORKER_BINARY)),registeredRegistry);
+    task15Matrices=captureTask15Matrices(await readFile(path.join(root,task15DomainScope)),await readFile(path.join(root,task15InventoryScope)));
+    let matrixBindings;try{matrixBindings=JSON.parse(process.env.TASK15_MATRIX_BINDINGS??'');}
+    catch(error){if(error instanceof SyntaxError)throw new ShippingInputError('Task15 preflight matrix bindings required');throw error;}
+    if(!Array.isArray(matrixBindings)||matrixBindings.length!==2)throw new ShippingInputError('Task15 preflight matrix bindings required');
+    requireTask15MatrixSnapshot(task15Matrices,matrixBindings,true);
   }
+  const python=resolvePythonExecutable(shipping,currentContext);
   const id=randomUUID().slice(0,8),out=path.resolve(evidence,'browser-'+id),build=path.resolve(buildRoot,'b-'+id);
   await mkdir(out,{recursive:true});await mkdir(build,{recursive:true});
   const checks=[],images=[],actions=[],commands=[],resources=[],owned=[],views=[],nativePids=new Set(),rowProofs=new Map();
   const shippingDownloads=[],domainEvidence=new Map(),originalRecords=[],shippingTraffic=new Map(),matrixScenarios=[];let applications=0,admissions=0,cadenceDistinct=0,shippingRawVerified=false,domainSummary=null,shippingFaults=[];
-  const invocation='rtk powershell.exe -NoProfile -File tools/three-qa.ps1 -Task '+task+' -Case '+selected+' -Context '+(process.env.THREE_QA_CONTEXT??'<bound context>');
+  const invocation=shipping?task15EntryInvocation(process.env.THREE_QA_ENTRY_ARGV):
+    'rtk powershell.exe -NoProfile -File tools/three-qa.ps1 -Task '+task+' -Case '+selected+' -Context '+(process.env.THREE_QA_CONTEXT??'<bound context>');
   const rawProxy=path.join(out,'raw-proxy');if(shipping)await mkdir(rawProxy);
   let deferredHelper=null;
   if(deferredMode){assert.equal(sha(await readFile(deferredModule)),process.env.TASK15_DEFERRED_OBSERVER_SHA256,'B observer bytes verified before import');deferredHelper=await import(pathToFileURL(deferredModule));}
@@ -281,7 +412,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
   const env={...process.env,PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1',PYTHONIOENCODING:'utf-8',
     WORKBENCH_RUNTIME_SITE:process.env.WORKBENCH_RUNTIME_SITE??'D:/数字汽车/experiments/mcp-lab-runtime/.venv/Lib/site-packages',
     VEHICLE_WORKER_BINARY:process.env.VEHICLE_WORKER_BINARY??root+'/.omo/build/final-F3/native/vehicle_workbench_worker.exe'};
-  const registeredTool=name=>{const binding=currentContext.tools[name];if(!binding)throw new ShippingInputError('Registered executable missing: '+name);return verifyToolBinding(binding,binding.path,readFileSync(binding.path));};
+  const registeredTool=name=>resolveRegisteredTool(currentContext,name);
   function sync(label,argv){const launcher=shipping?registeredTool('rtk'):'rtk',started=performance.now(),r=spawnSync(launcher,argv,{cwd:root,env,windowsHide:true,encoding:'utf8',timeout:45000,maxBuffer:16*1024*1024});
     recordTiming('testIO.sync',started,label,r.status===0?'ok':'error');
     commands.push({label,invocation:[launcher,...argv],cwd:root,exitCode:r.status,stdout:r.stdout,stderr:r.stderr,error:r.error?.message});assert.equal(r.status,0,label+': '+r.stderr+r.stdout);return r.stdout;}
@@ -305,11 +436,11 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     'workbench/src/renderer.ts','workbench/src/geometry-loader.ts','workbench/src/scene-tools.ts','workbench/src/model.ts','workbench/src/records.ts',
     'workbench/src/ui/config-panel.ts','workbench/src/ui/scenario-panel.ts','workbench/src/ui/telemetry.ts','workbench/src/ui/presentation-history.ts','workbench/src/ui/native-export.ts','workbench/src/ui/physics-panel.ts',
     'workbench/server.mjs','workbench/geometry-assets.mjs','workbench/native-display-assets.mjs','workbench/src/ui/native-scene-panel.ts','workbench/src/native-display.ts','workbench/src/display-loader.ts','workbench/index.html','workbench/style.css','workbench/contracts/physics-catalog-v1.json','workbench/contracts/workbench-api-v1.schema.json',
-    'workbench/package-lock.json','workbench/tests/native-ui-integration.browser.test.mjs',...(task===15?[task15DomainScope]:[]),
+    'workbench/package-lock.json','workbench/tests/native-ui-integration.browser.test.mjs',...(task===15?[task15DomainScope,task15InventoryScope]:[]),
     'tools/three_qa_native_ui.py','tests/workbench_service/native_client_qa_fixture.py','tools/mcp_lab/process_identity.py','tools/mcp_lab/native_process.py','tools/mcp_lab/native_rpc.py',...(await readdir(root+'/tools/workbench_service')).filter(n=>n.endsWith('.py')).map(n=>'tools/workbench_service/'+n),...(deferredMode?[deferredModule]:[])];
   if(shipping)inputFiles.push(...Object.keys(currentContext.candidate.sources),shippingConfig.registry.path,shippingConfig.assets.path,shippingConfig.sourceGate.path);
   const inputs=()=>Promise.all([...new Set(inputFiles)].map(async name=>({path:name,sha256:sha(await readFile(path.isAbsolute(name)?name:path.join(root,name)))})));
-  const before=await inputs();await json(out+'/inputs-before.json',before);
+  const before=await inputs();if(shipping)requireTask15MatrixSnapshot(task15Matrices,before);await json(out+'/inputs-before.json',before);
   let browser,page,profile,service,proxy,failure,browserClosed=false,profileRemoved=false,ownedCleanupConfirmed=false,nativeSources=[];const cleanup=[];
   try{
     const binding=JSON.parse(await readFile(process.env.TASK14_15_NATIVE_BINDING??root+'/.omo/evidence/three-qt-full/exec-20261031T075655Z/final/F3/native-build-binding.json','utf8'));
@@ -331,8 +462,8 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     if(binding.compilerProgram)check(sha(await readFile(binding.compilerProgram.path)),binding.compilerProgram.sha256,'actual native compiler bytes','binding');
     if(typeof binding.build==='string'){check(sha(await readFile(binding.build+'/CMakeCache.txt')),binding.cmakeCacheSha256,'actual native CMake cache','binding');
       check(sha(await readFile(binding.build+'/compile_commands.json')),binding.compileCommandsSha256,'actual native compile commands','binding');}
-    await json(out+'/source-lease-bound-card.json',{task:'14-15-ui-integration',root,head:sync('head',['git','rev-parse','HEAD']).trim(),
-      branch:sync('branch',['git','branch','--show-current']).trim(),...sourceLeaseClock({task,shipping,context:currentContext,env:process.env}),clockReset:false,inputs:before,nativeBinding:out+'/native-binding.json'});
+    await json(out+'/source-lease-bound-card.json',{task:'14-15-ui-integration',root,head:sync('head',sourceCardGitArgv(shipping,currentContext,'rev-parse','HEAD')).trim(),
+      branch:sync('branch',sourceCardGitArgv(shipping,currentContext,'branch','--show-current')).trim(),...sourceLeaseClock({task,shipping,context:currentContext,env:process.env}),clockReset:false,inputs:before,nativeBinding:out+'/native-binding.json'});
     sync('compile-main',[process.execPath,root+'/workbench/node_modules/typescript/bin/tsc','-p',root+'/workbench/tsconfig.json','--outDir',build+'/dist']);
     if(deferredMode){const bytes=await readFile(deferredModule);check(sha(bytes),process.env.TASK15_DEFERRED_OBSERVER_SHA256,'B observer module matches its separately registered source binding','binding');
       await cp(deferredModule,build+'/dist/native-qa-observer.js');await json(out+'/deferred-observer-module.json',{source:deferredModule,sha256:sha(bytes),copy:build+'/dist/native-qa-observer.js'});}
@@ -871,9 +1002,8 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     }
 
     if(task===15){
-      const inventoryPath=root+'/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json';
-      const frozenDomainBytes=await readFile(root+'/'+task15DomainScope),frozenDomains=JSON.parse(frozenDomainBytes.toString('utf8')).rows;
-      const originalRows=JSON.parse(await readFile(inventoryPath,'utf8')).rows15.map(row=>{
+      const frozenDomainBytes=task15Matrices.scopeBytes,frozenDomains=task15Matrices.scope.rows;
+      const originalRows=task15Matrices.inventory.rows15.map(row=>{
         const domain=frozenDomains.find(r=>r.id===row.id);
         assert.ok(domain&&Array.isArray(domain.models),'original assigned model domain exists '+row.id);
         check({id:row.id,feature:row.feature,domain:row.domain},{id:domain.id,feature:domain.feature,domain:domain.domain},row.id+': original inventory and assigned model-domain identity match');
@@ -1115,8 +1245,8 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       check(observed?.status,200,'actual main fetched admitted asset '+file.name);check(observed?.sha256,file.sha256,'actual main asset bytes '+file.name);check(observed?.bytes,file.bytes,'actual main asset byte count '+file.name);}
     const observedCatalog=assets.findLast(row=>row.pathname==='/contracts/physics-catalog-v1.json');check(observedCatalog?.sha256,sha(await readFile(root+'/workbench/contracts/physics-catalog-v1.json')),'actual main catalog bytes match accepted source');
     await json(out+'/asset-http.json',assets);
-    const inventoryFile=root+'/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json';
-    const inventoryBytes=await readFile(inventoryFile),inventory=JSON.parse(inventoryBytes.toString('utf8'));
+    const inventoryFile=root+'/'+task15InventoryScope;
+    const inventoryBytes=task===15?task15Matrices.inventoryBytes:await readFile(inventoryFile),inventory=task===15?task15Matrices.inventory:JSON.parse(inventoryBytes.toString('utf8'));
     const observedRows=await page.evaluate(()=>Array.from(document.querySelectorAll('#native-physics [data-qt-row]')).map(row=>({id:row.dataset.qtRow,
       cells:Array.from(row.querySelectorAll('td')).slice(2).map(cell=>({available:cell.dataset.available,text:cell.textContent,
         outputs:Array.from(cell.querySelectorAll('output')).map(output=>({...output.dataset}))}))})));
@@ -1127,7 +1257,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       const names=checks.filter(c=>c.name.startsWith(row.id+':')).map(c=>c.name);
       if(task===15&&proof){const file=out+'/'+row.id+'.proof.json',bytes=await readFile(file);
         return {id:row.id,feature:row.feature,source:row.source,scenario:'Task15 '+selected+' actual shipping UI / native model and fuel corpus',
-          invocation:'rtk powershell.exe -NoProfile -File tools/three-qa.ps1 -Task 15 -Case '+selected+' -Context <current execution-context.json>',
+          invocation,
           binaryObservable:{modelScenarios:proof.scenarios.map(s=>({label:s.label,runId:s.runId,generation:s.generation,acceptedStep:s.acceptedStep,applicable:s.modelApplicable})),rowArtifact:file},
           artifact:{path:file,sha256:sha(bytes),bytes:bytes.length},assertionNames:names,passed:proof.scenarios.length===(shipping?6:4)&&names.length>0&&names.every(name=>checks.some(c=>c.name===name&&c.passed===true))};}
       const observation=observedRows.find(o=>o.id===row.id);

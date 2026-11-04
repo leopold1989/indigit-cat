@@ -109,11 +109,13 @@ def native_payload_originals(value: Record, binding: Record, root: Path, origina
     journal_path = Path(load_configuration(value, root).parent) / 'native-payload-exit.json'
     missing = []
     if journal_path.exists():
-        payload = strict_json(protected_bytes(journal_path))
+        raw = protected_bytes(journal_path)
+        payload = strict_json(raw)
+        payload_identity = {'bytes': len(raw), 'sha256': digest(raw)}
         subjects += payload['nativeActors']
         subjects.append(payload['manager'])
     else:
-        payload = None
+        payload, payload_identity = None, None
         missing.append('root manager protected final actor inventory')
     exits = []
     for subject in subjects:
@@ -135,6 +137,7 @@ def native_payload_originals(value: Record, binding: Record, root: Path, origina
     return {'event': 'seal_native_originals', **{k: request[k] for k in
         ('jobId', 'runId', 'generation', 'nonce', 'operationId', 'sequence', 'challenge')},
         'nativeCleanup': cleanup, 'actorExits': exits, 'protectedPayload': payload,
+        'protectedPayloadIdentity': payload_identity,
         'finalCounterTarget': {'group': str(group), 'inode': info.st_ino, **clock_identity()},
         'prefixCounters': before, 'nativeInspectorPending': reader_identity(),
         'fdNamespaceClosure': fd_proof, 'missing': missing, 'runFinal': False}

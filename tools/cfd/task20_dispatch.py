@@ -4,10 +4,11 @@ from __future__ import annotations
 import base64
 import os
 from pathlib import Path
+import re
 import time
 import uuid
 
-from tools.cfd.contracts import ContractError, Record, digest, encoded, safe_relative, strict_json
+from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, safe_relative, strict_json
 from tools.cfd.task20_authority import REQUIRED_ROLES
 from tools.cfd.task20_caller import CallerLink
 from tools.cfd.task20_context import RunContext
@@ -113,6 +114,8 @@ def run_started(context: RunContext) -> tuple[int, Record]:
     context.native_clock['guestDeadline_s'] = dg.end
     channel.send({'action': 'deadline_grant', **context.owner.frame(), 'sampleNonce': sample_nonce, 'guestDeadline_s': dg.end})
     exports, event_count, native_finished, root_saved = {}, 0, None, False
+    native_owner_confirmed, manager_finished, tail_precharge = False, False, None
+    payload_identity = unit_wait_exit = None
     next_lease = 0.0
     def pulse() -> None:
         nonlocal next_lease
@@ -126,11 +129,17 @@ def run_started(context: RunContext) -> tuple[int, Record]:
             raise ContractError('Cancelled', '', 'Original cancellation propagated without restarting its grace')
         if root_saved and now >= next_lease:
             context.caller.check_job()
-            channel.send({'action': 'lease', **context.owner.frame()})
+            if native_finished is None:
+                try:
+                    channel.send({'action': 'lease', **context.owner.frame()})
+                except OSError as exc:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original manager control closed before finish') from exc
             next_lease = now + min(.5, binding['lease_s'] / 2)
-    while native_finished is None:
+    while not manager_finished:
         event = channel.receive(pulse=pulse)
         name = event.get('event')
+        if native_finished is not None and name not in ('manager_log_precharge', 'manager_finished'):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected native or manager event after native finish')
         if name == 'ownership_ready':
             context.owner.require(event)
             if context.native_owner is not None:
@@ -145,16 +154,31 @@ def run_started(context: RunContext) -> tuple[int, Record]:
             root_saved = True
         elif name == 'owner':
             context.owner.require(event)
-            if not root_saved or context.native_owner is None or any(event[k] != context.native_owner[k] for k in
-                    ('pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId')):
+            if (native_owner_confirmed or not root_saved or context.native_owner is None
+                    or any(type(event[k]) is not type(context.native_owner[k]) or event[k] != context.native_owner[k]
+                           for k in ('pid', 'startTicks', 'uid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitInvocationId'))):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual native owner differs from manager HELLO binding')
             context.native_owner = event
+            native_owner_confirmed = True
         elif name == 'solver_slot_reserved':
             budget.reserve_solver()
             context.solver_slots = budget.solver_calls
         elif name in ('manager_log_precharge', 'log_precharge'):
+            if name == 'manager_log_precharge':
+                context.owner.require(event)
+                if native_finished is not None:
+                    if tail_precharge is not None or type(event['bytes']) is not int or event['bytes'] <= 0:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Invalid or repeated manager payload precharge')
+                    tail_precharge = event['bytes']
             context.logs.charge('manager' if name == 'manager_log_precharge' else 'native', event['bytes'])
         elif name == 'stage_started':
+            stage_order = ('blockMesh', 'checkMesh', 'simpleFoam')
+            index = len(context.native_actors)
+            if (not native_owner_confirmed or index >= len(stage_order)
+                    or event.get('name') != stage_order[index]
+                    or any(type(event.get(k)) is not int or event[k] <= 0 for k in ('pid', 'startTicks', 'pgid'))
+                    or (event['name'] == 'simpleFoam' and budget.solver_calls != 1)):
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native stage identity, order or solver reservation differs')
             identity = str(event['pid']) + ':' + str(event['startTicks'])
             if identity in context.native_actors:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native stage birth replay')
@@ -179,18 +203,43 @@ def run_started(context: RunContext) -> tuple[int, Record]:
                 raise ContractError('HashMismatch', '', 'Actual complete native export bytes differ')
             exports[path] = {'path': path, 'bytes': event['bytes'], 'sha256': event['sha256']}
         elif name == 'finished':
-            if event['solverCalls'] != budget.solver_calls or event['log_bytes'] != context.logs.charged['native']:
+            if (not root_saved or not native_owner_confirmed
+                    or any(type(event.get(k)) is not int for k in ('contractExit', 'solverCalls', 'log_bytes'))
+                    or event['solverCalls'] != budget.solver_calls or event['log_bytes'] != context.logs.charged['native']
+                    or (event['contractExit'] == 0 and (type(event.get('nativeStageCount')) is not int
+                        or event['nativeStageCount'] != 3 or len(context.native_actors) != 3))):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native final count differs from original shared journal')
             native_finished = event
             context.native_finished = True
+        elif name == 'manager_finished':
+            closed(event, 'event jobId runId generation nonce nativeUnitWaitExit managerContractExit payloadExitBytes payloadExitSha256')
+            context.owner.require(event)
+            if (native_finished is None or tail_precharge is None
+                    or any(type(event[k]) is not int for k in ('nativeUnitWaitExit', 'managerContractExit', 'payloadExitBytes'))
+                    or (native_finished['contractExit'] == 0 and event['nativeUnitWaitExit'] != 0)
+                    or event['managerContractExit'] != native_finished['contractExit']
+                    or event['payloadExitBytes'] != tail_precharge
+                    or not isinstance(event['payloadExitSha256'], str)
+                    or re.fullmatch('[0-9a-f]{64}', event['payloadExitSha256']) is None):
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Manager finish differs from original native finish or payload precharge')
+            payload_identity = {'bytes': tail_precharge, 'sha256': event['payloadExitSha256']}
+            unit_wait_exit = event['nativeUnitWaitExit']
+            try:
+                channel.send({'action': 'manager_finish_ack', **context.owner.frame(),
+                              'payloadExitBytes': tail_precharge, 'payloadExitSha256': event['payloadExitSha256']})
+            except OSError as exc:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original manager control closed before finish acknowledgement') from exc
+            manager_finished = True
         event_count += 1
         if name != 'artifact_chunk':
             writer.write('control/native-event-' + str(event_count) + '.json', encoded(event))
     channel.finish()
+    context.native_payload_identity = payload_identity
     record({'event': 'block_native_return', **budget.history(), 'nativeExit': native_finished['contractExit'],
-            'runFinal': False, 'coordinatorExitPending': True})
+            'nativeUnitWaitExit': unit_wait_exit, 'runFinal': False, 'coordinatorExitPending': True})
     writer.write('control/native-export-inventory.json', encoded({'artifacts': list(exports.values()),
-        'originalOwner': context.native_owner, 'nativeFinished': native_finished}))
+        'originalOwner': context.native_owner, 'nativeFinished': native_finished,
+        'nativeUnitWaitExit': unit_wait_exit}))
     if native_finished['contractExit'] != 0:
         raise ContractError('StageFailure', '', 'Original native failure retained; no full seal')
     context.inspect_seal_authority()

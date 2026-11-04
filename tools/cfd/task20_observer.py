@@ -277,6 +277,8 @@ class ObserverContext:
     def bind(self, request_id: int) -> None:
         from tools.cfd.contracts import encoded
         from tools.cfd.task20_io import bounded_write
+        if type(request_id) is not int or request_id <= 0:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Positive integer caller request identity required')
         self.deadline.remaining(time.monotonic())
         self.request_id = request_id
         frame = {'action': 'observer_bind', 'jobId': self.value['jobId'], 'runId': self.value['runId'],
@@ -343,9 +345,11 @@ class ObserverContext:
     def _parent_reply(self, frame: Record) -> None:
         from tools.cfd.contracts import closed, encoded
         from tools.cfd.task20_io import bounded_write
+        from tools.cfd.task20_protocol import Owner
         closed(frame, 'event jobId runId generation nonce requestId parentRunId parentManifestSha256 challenge')
-        if (any(frame[k] != self.value[k] for k in ('jobId', 'runId', 'generation'))
-                or frame['nonce'] != self.binding['nonce'] or frame['requestId'] != self.request_id):
+        Owner(self.value['jobId'], self.value['runId'], self.value['generation'], self.binding['nonce']).require(frame)
+        if (type(self.request_id) is not int or type(frame['requestId']) is not int
+                or frame['requestId'] != self.request_id):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Parent observation request belongs to another operation')
         old = self.parent
         available = isinstance(old, ObserverContext) and old._completed and not old._closed
@@ -399,8 +403,10 @@ def checked_final_closure(candidate: Record, observer: ObserverContext) -> Recor
     receipt = closed(strict_json(receipt_raw), 'runId generation completeness manifestPath manifestBytes manifestSha256 inputInventoryHash policySnapshotHash verified reason')
     raw = read_bytes(root / 'sealed', 'manifest.json')
     if (digest(raw) != candidate['manifestSha256'] or digest(receipt_raw) != candidate['receiptSha256']
-            or receipt['manifestSha256'] != digest(raw) or receipt['manifestBytes'] != len(raw)
+            or receipt['manifestSha256'] != digest(raw) or type(receipt['manifestBytes']) is not int
+            or receipt['manifestBytes'] != len(raw)
             or receipt['completeness'] != 'full' or receipt['verified'] is not False
+            or type(receipt['generation']) is not int
             or (receipt['runId'], receipt['generation']) != (owner.run_id, owner.generation)):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Full immutable payload commitment missing or changed')
     manifest = parse_document(raw, root / 'sealed')

@@ -11,7 +11,7 @@ import uuid
 
 from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, parse_document, read_bytes, safe_relative, strict_json
 from tools.cfd.task20_accounting import Writer
-from tools.cfd.task20_protocol import Deadline
+from tools.cfd.task20_protocol import Deadline, MAX_SAFE_INTEGER, Owner
 
 
 def checked_payload_cleanup(receipt: Record, artifacts: dict[str, Record], root: Path,
@@ -39,10 +39,11 @@ def checked_payload_cleanup(receipt: Record, artifacts: dict[str, Record], root:
         originals[reference] = strict_json(raw)
     windows = closed(originals[receipt['windowsOwnerRef']],
         'jobId runId generation nonce phase root rootFileId volumeId executableSha256 pid creationTime_100ns expectedProcessRefs expectedThreadRefs payloadWritableHandles retainedHandles exclusiveWriterScope aliasFree ledgerSeq ledgerHash')
+    context.owner.require(windows)
     actual = context.windows_payload_receipt(receipt['processReceiptsRefs'], receipt['threadReceiptsRefs'])
     # The writer progresses after the Windows cutoff; its original cutoff is
     # checked against a real frozen prefix rather than relabelled run-final.
-    if (any(windows[k] != actual[k] for k in windows if k not in ('ledgerSeq', 'ledgerHash'))
+    if (any(encoded(windows[k]) != encoded(actual[k]) for k in windows if k not in ('ledgerSeq', 'ledgerHash'))
             or type(windows['ledgerSeq']) is not int or windows['ledgerSeq'] > context.writer.seq
             or windows['phase'] != 'live_sealer' or windows['payloadWritableHandles'] != 0):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Live sealer identity/retained rights differ from actual context')
@@ -57,28 +58,32 @@ def checked_payload_cleanup(receipt: Record, artifacts: dict[str, Record], root:
         record = originals[reference]
         context.owner.require(record)
         identity = (record.get('pid'), record.get('creationTime_100ns'))
-        if identity not in observed or record.get('exitConfirmed') is not True or identity in recorded:
+        if (any(type(record.get(key)) is not int for key in ('pid', 'creationTime_100ns'))
+                or identity not in observed or record.get('exitConfirmed') is not True or identity in recorded):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Process exit original does not match held-handle wait')
         recorded.add(identity)
         source = next(item for item in process_facts if (item['pid'], item['creationTime_100ns']) == identity)
-        if record.get('kernel') != source:
+        if encoded(record.get('kernel')) != encoded(source):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Process counters differ from actual final kernel observation')
-    threads = context.threads + [t for channel in context.exchanges for t in channel.threads]
+    threads = context.drained_threads()
     if len(threads) != len(receipt['threadReceiptsRefs']):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Thread originals omit registered auxiliary actors')
-    if {(originals[r].get('nativeId'), originals[r].get('joined')) for r in receipt['threadReceiptsRefs']} != {
-            (t.native_id, not t.is_alive()) for t in threads}:
-        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Thread joins differ from original live objects')
+    for reference, thread in zip(receipt['threadReceiptsRefs'], threads):
+        record = closed(originals[reference], 'name nativeId joined')
+        if (type(record['nativeId']) is not int or record['nativeId'] != thread.native_id
+                or record['name'] != thread.name or record['joined'] is not True):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Thread joins differ from original live objects')
     native = originals[receipt['nativeProofRef']]
     if (native.get('controlledEmpty') is not True or native.get('originalBirthAlive') is not False
-            or native.get('nativeActors') != context.native_actors or not native.get('fdNamespaceClosureRef')):
+            or encoded(native.get('nativeActors')) != encoded(context.native_actors) or not native.get('fdNamespaceClosureRef')):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Complete original native actor/FD/namespace proof is missing')
     if not receipt['resourceRefs']:
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Payload resource cutoff originals are missing')
     for reference in receipt['resourceRefs']:
         resource = originals[reference]
         if (resource.get('phase') != 'payload_final' or resource.get('coordinatorExitPending') is not True
-                or resource.get('pending_bytes') != 0 or resource.get('payloadComplete') is not True
+                or type(resource.get('pending_bytes')) is not int or resource['pending_bytes'] != 0
+                or resource.get('payloadComplete') is not True
                 or resource.get('runFinal') is not False):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Payload prefix is incomplete or falsely declared whole-run final')
     return originals
@@ -111,6 +116,7 @@ def verify_inventory(root: Path, inventory: list[Record]) -> None:
 def checked_cleanup(receipt: Record, artifacts: dict[str, Record], root: Path) -> Record:
     """Resolve real proof references, rejecting a self-certified Boolean receipt."""
     closed(receipt, 'jobId runId generation nonce nativeProofRef windowsOwnerRef processReceiptsRefs threadReceiptsRefs resourceRefs inventoryRef reason')
+    owner = Owner(receipt['jobId'], receipt['runId'], receipt['generation'], receipt['nonce'])
     refs = [receipt['nativeProofRef'], receipt['windowsOwnerRef'], receipt['inventoryRef']]
     for key in ('processReceiptsRefs', 'threadReceiptsRefs', 'resourceRefs'):
         if not isinstance(receipt[key], list) or not receipt[key]:
@@ -127,15 +133,17 @@ def checked_cleanup(receipt: Record, artifacts: dict[str, Record], root: Path) -
         documents[reference] = strict_json(raw)
     native = documents[receipt['nativeProofRef']]
     windows = documents[receipt['windowsOwnerRef']]
+    owner.require(windows)
     if (artifacts[receipt['windowsOwnerRef']]['role'] != 'windows_writer_proof'
-            or any(windows.get(k) != receipt[k] for k in ('jobId', 'runId', 'generation', 'nonce'))
-            or windows.get('writersStopped') is not True or windows.get('openWritableHandles') != 0
+            or windows.get('writersStopped') is not True or type(windows.get('openWritableHandles')) is not int
+            or windows['openWritableHandles'] != 0
             or windows.get('exclusiveWriterScope') is not True or windows.get('aliasFree') is not True
             or windows.get('root') != str(root.parent)
             or not all(windows.get(k) for k in ('rootFileId', 'volumeId', 'executableSha256'))
             or type(windows.get('pid')) is not int or windows['pid'] <= 0
             or type(windows.get('creationTime_100ns')) is not int or windows['creationTime_100ns'] <= 0
-            or not any(all(documents[r].get(k) == windows[k] for k in ('pid', 'creationTime_100ns'))
+            or not any(all(type(documents[r].get(k)) is int and documents[r][k] == windows[k]
+                           for k in ('pid', 'creationTime_100ns'))
                        for r in receipt['processReceiptsRefs'])):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Windows cleanup lacks bound writer/root/handle and original process-exit proof')
     if (native.get('controlledEmpty') is not True or native.get('originalBirthAlive') is not False
@@ -156,7 +164,9 @@ def prepare_continue(parent: Record, child: Record, facts: Record) -> Record:
     if (not isinstance(usage, dict) or any(type(usage.get(key)) not in allowed
             or not math.isfinite(usage[key]) or usage[key] < 0 for key, allowed in metric_types.items())):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Continuation requires every actual final usage metric; no omitted or guessed counters')
-    if (facts['cleanupConfirmed'] is not True or facts['pending_bytes'] != 0
+    if (facts['cleanupConfirmed'] is not True or type(facts['pending_bytes']) is not int or facts['pending_bytes'] != 0
+            or any(type(item['generation']) is not int or not 0 <= item['generation'] <= MAX_SAFE_INTEGER
+                   for item in (parent, child))
             or child['parentRunId'] != parent['runId'] or child['runId'] == parent['runId']
             or child['generation'] != parent['generation'] + 1
             or any(child[k] != parent[k] for k in ('jobId', 'studyId'))):
@@ -178,7 +188,7 @@ def publish_prepared(writer: Writer, operation: Record, publication: tuple[Path,
     target, rename, synchronize = publication
     if target.exists():
         existing=strict_json(read_bytes(target,'continue-intent.json'))
-        if existing==operation:return
+        if encoded(existing)==encoded(operation):return
         raise ContractError('OwnershipOrRecoveryUnknown','','Another child publication already exists')
     if writer.poisoned or writer.root.parent != target.parent:
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Conflicting/uncertain prepared publication')

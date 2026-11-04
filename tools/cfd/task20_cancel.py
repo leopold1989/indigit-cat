@@ -105,7 +105,7 @@ class CancelEndpoint:
                         self._read('request')
                     elif self.state == 'request':
                         request = closed(strict_json(raw), 'action jobId runId generation nonce')
-                        valid = request['action'] == 'cancel' and all(request[k] == v for k, v in self.owner.frame().items())
+                        valid = request['action'] == 'cancel' and self.owner.matches(request)
                         if valid:
                             self.cancel()
                         self._write(encoded({'accepted': valid, **{k: v for k, v in self.owner.frame().items() if k != 'nonce'},

@@ -170,3 +170,15 @@ The parent authority/seal disposition of 2026-11-02T23:36:50.874Z adopts the fol
 4. S3 resource originals are final only for their enumerated stopped actors and cutoff. Whole-run checking adds the same-writer live tail and O's actual closure originals. Frozen prefixes are never rewritten; bounds, zero guesses and a live process snapshot never replace required actual counters.
 
 Implemented source seams include configured dispatch, fixed private inspection, worker-free main-loop cancellation, explicit prepared-child continuation, sole-sealer publication and the existing Qt Operation observer. The Qt source is uncompiled and unrun in this lease. SOURCE_READY remains **false**: the current producer explicitly lacks final native activation/inspection transport accounting coverage, so `final_native_usage` refuses before full publication. Exact all-native exit/resource/FD coverage, production deployment and service observer identity/source closure, continuation preparation/reconciliation integration and target flush capabilities still require review and completion. The reusable Python observer is not yet an integrated HTTP/MCP service caller; that disjoint service ownership belongs to the later task. No CMake change is requested.
+
+### 后续所有权身份软件增量
+
+私有 owner、登记与 seal 响应、日志、显式 continue、外部 receipt 和 observer 的相关身份比较保留 JSON 类型：布尔值或浮点数不能替代整数 generation、日志序号、预算分区或进程身份；continue 的零 pending 和既有 child intent 亦须类型匹配。S3 软件检查还拒绝声明未 join 或仍存活的线程，以及类型不一致的进程和资源原件。该增量只收紧数据匹配；模拟数据或线程状态不能代替实际内核身份、join、清理及资源原件，也不授予 runtime 权限或改变上述未完成状态。
+
+S3 的后续源码补充：caller 与 context 共用原线程登记列表；对登记的实际 Python 线程先拒绝未启动、仍存活或重复对象，再在原截止时间内逐个执行非阻塞 `join`。封存期间固定原对象和线程身份，并按顺序对照原始线程回执；新增、替换、重排或身份变化均拒绝，不能把可能复用的 native ID 当作唯一对象集合。取消帧复用 owner 的精确类型比较，数值别名得到否定 ACK。局部 Python 线程和本地命名管道测试不证明已部署运行中的完整线程、内核句柄、native actor/FD、最终资源或发布持久性；上述原生运行、独立复核和 Task25 前置仍未完成。
+
+父运行观察回包、observer 原身份及封存 native originals 的 operation 字段按类型精确匹配；封存采样必须保持原整数时间 namespace 身份。这里仍只是拒绝别名的软件边界，不证明真实 observer 或 native transport 已部署。
+
+管理器传输结束区分 native `finished` 与管理器尾部完成：在原有 grant 内先消费最后一条 payload 原件预记账，管理器实际等待 native 子进程并持久化原件后发送 `manager_finished`，主机匹配 owner、原生退出值和预记账字节数，记录管理器声明的原件 SHA-256（此时只校验格式，实际摘要比对在封存前由 protected reader 完成），再发送绑定同一字节数和摘要的 `manager_finish_ack`。管理器在原截止时间内接收 ACK、已排队的 lease 或取消；主机仍须等待原始进程句柄和全部管道线程退出，并拒绝剩余帧。native HELLO 和 owner 身份的数值字段也须与实际观测保持精确类型。
+
+封存前，protected reader 报告其同一受保护句柄读取原件的实际字节数和摘要；主机与已结束的管理器传输记录及解析后的规范原件交叉比较，并逐项对照实际收到的 `stage_started`、管理器保存的有序 actor 集、原始 supervisor/manager 身份和 inspector 的退出观察。主机要求原生 owner 先出现，stage 按 `blockMesh`、`checkMesh`、`simpleFoam` 顺序登记，solver 启动前已预留其单一 slot，成功完成时实际登记数与 native 报告的三个 stage 一致。缺项、重排、类型别名或不同原件均拒绝。关联数据与摘要不是授权，也不证明原生端点部署或全部 native actor/FD/资源已经覆盖；当前缺失 transport 范围仍由 `final_native_usage` 拒绝，`SOURCE_READY=false` 和 Task25 前置均不变。

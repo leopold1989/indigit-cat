@@ -8,9 +8,12 @@ import select
 import time
 import re
 import uuid
-from typing import Callable
+from typing import Callable, Final
 
 from tools.cfd.contracts import ContractError, Record, closed, encoded, strict_json
+
+
+MAX_SAFE_INTEGER: Final = 9007199254740991
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,11 +23,18 @@ class Owner:
     generation: int
     nonce: str
 
+    def __post_init__(self) -> None:
+        if type(self.generation) is not int or not 0 <= self.generation <= MAX_SAFE_INTEGER:
+            raise ContractError('InvalidType', '/generation', 'Bounded integer owner generation required')
+
     def frame(self) -> Record:
         return {'jobId': self.job_id, 'runId': self.run_id, 'generation': self.generation, 'nonce': self.nonce}
 
+    def matches(self, frame: Record) -> bool:
+        return all(type(frame.get(k)) is type(v) and frame.get(k) == v for k, v in self.frame().items())
+
     def require(self, frame: Record) -> None:
-        if any(frame.get(k) != v for k, v in self.frame().items()):
+        if not self.matches(frame):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Stale or cross-run private control frame')
 
 
@@ -119,7 +129,8 @@ class ReadyGate:
         self.owner.require(frame)
         if (self.hello or frame['event'] != 'HELLO' or observed['DynamicUser'] != 'yes'
                 or observed['uid'] in (0, 1000) or observed['uid'] != observed['gid']
-                or any(frame[k] != observed[k] for k in ('pid', 'startTicks', 'uid', 'gid', 'unitInvocationId'))):
+                or any(type(frame[k]) is not type(observed[k]) or frame[k] != observed[k]
+                       for k in ('pid', 'startTicks', 'uid', 'gid', 'unitInvocationId'))):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'HELLO differs from actual fresh manager/kernel identity')
         self.hello = True
         self.credential = (observed['uid'], observed['gid'])
@@ -164,7 +175,7 @@ def seal_request(owner: Owner, bindings: Record, operation_id: str, sequence: in
         valid = all(str(uuid.UUID(v)) == v for v in (operation_id, challenge))
     except (ValueError, TypeError, AttributeError) as exc:
         raise ContractError('InvalidType', '', 'Canonical operation/challenge UUID required') from exc
-    if not valid or type(sequence) is not int or not 0 < sequence <= 9007199254740991:
+    if not valid or type(sequence) is not int or not 0 < sequence <= MAX_SAFE_INTEGER:
         raise ContractError('InvalidType', '', 'Canonical operation and positive bounded sequence required')
     return {'action': 'seal_authority_check', **owner.frame(), 'operationId': operation_id,
             'sequence': sequence, 'challenge': challenge, **bindings}
@@ -189,7 +200,8 @@ def check_seal_reply(request: Record, reply: Record, original_clock: Record) -> 
             or any(identity[k] != original_clock[k] for k in ('bootId', 'timeNamespaceInode'))):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Reader boot/time namespace differs from original session')
     proof = closed(reply['authority'], 'configId registrySha256 entryIndex jobId runId generation bindingSha256 approvalSha256 evidence')
-    if (any(proof[k] != request[k] for k in ('jobId', 'runId', 'generation', 'bindingSha256', 'approvalSha256'))
+    if (any(type(proof[k]) is not type(request[k]) or proof[k] != request[k]
+            for k in ('jobId', 'runId', 'generation', 'bindingSha256', 'approvalSha256'))
             or not isinstance(proof['configId'], str) or not proof['configId']
             or type(proof['entryIndex']) is not int or proof['entryIndex'] < 0
             or not isinstance(proof['registrySha256'], str)

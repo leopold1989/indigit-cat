@@ -76,10 +76,13 @@ class RunContext:
             raise
         self.logs = SharedLogs(writer, self.value['budget']['log_bytes'])
         self.exchanges: list[OwnedExchange] = []
-        self.threads = list(caller._read_threads)
+        self.threads = caller._read_threads
+        self._drained_threads: tuple[threading.Thread, ...] | None = None
+        self._drained_thread_identities: tuple[tuple[str, int, int], ...] | None = None
         self.native_owner: Record | None = None
         self.native_clock: Record | None = None
         self.native_actors: dict[str, Record] = {}
+        self.native_payload_identity: Record | None = None
         self.root_binding_hash: str | None = None
         self.sequence = 0
         self.state = SealState.UNCHECKED
@@ -107,6 +110,8 @@ class RunContext:
         if self._closed or self.pid != os.getpid() or native_owner() != self.self_owner:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original coordinator context/process was replaced or closed')
         self.deadline.remaining(time.monotonic())
+        if self.state in (SealState.SEAL_ONLY, SealState.CONSUMED):
+            self.drained_threads()
         endpoint = getattr(self, 'cancel_endpoint', None)
         if endpoint is not None:
             endpoint.poll()
@@ -165,10 +170,26 @@ class RunContext:
         self._cancel.set()
         self.state = SealState.INVALID
 
+    def _registered_threads(self) -> list[threading.Thread]:
+        return self.threads + [thread for channel in self.exchanges for thread in channel.threads]
+
+    def drained_threads(self) -> list[threading.Thread]:
+        threads = self._registered_threads()
+        if (self.state not in (SealState.SEAL_ONLY, SealState.CONSUMED)
+                or self._drained_threads is None or self._drained_thread_identities is None
+                or len(threads) != len(self._drained_threads)
+                or len(threads) != len(self._drained_thread_identities)
+                or any(thread is not original for thread, original in zip(threads, self._drained_threads))
+                or any(thread.is_alive() or type(thread.ident) is not int or type(thread.native_id) is not int
+                       or (thread.name, thread.ident, thread.native_id) != identity
+                       for thread, identity in zip(threads, self._drained_thread_identities))):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original joined thread set changed after S3 drain')
+        return threads
+
     def register_thread(self, thread: threading.Thread) -> None:
         if self.state in (SealState.SEAL_ONLY, SealState.CONSUMED, SealState.INVALID):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'No new auxiliary actor after payload drain')
-        if not isinstance(thread, threading.Thread) or thread in self.threads:
+        if not isinstance(thread, threading.Thread) or any(thread is original for original in self._registered_threads()):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original actual thread registration required once')
         self.threads.append(thread)
 
@@ -254,16 +275,20 @@ class RunContext:
             channel.send({'action': 'deadline_sample_request', **self.owner.frame(), 'sampleNonce': sample_nonce})
             sample = channel.receive()
             self.owner.require(sample)
-            if sample.get('event') != 'deadline_sample' or sample.get('sampleNonce') != sample_nonce or any(
-                    sample.get(k) != self.native_clock[k] for k in ('bootId', 'timeNamespaceInode')):
+            if (sample.get('event') != 'deadline_sample' or sample.get('sampleNonce') != sample_nonce
+                    or type(self.native_clock.get('timeNamespaceInode')) is not int
+                    or any(type(sample.get(k)) is not type(self.native_clock[k])
+                           or sample.get(k) != self.native_clock[k] for k in ('bootId', 'timeNamespaceInode'))):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original seal inspector clock/nonce changed')
             end = guest_deadline(sample, self.deadline, (h0, time.monotonic(), self.configuration.clock_error_s)).end
             end = min(end, self.native_clock['guestDeadline_s'])
             channel.send({'action': 'deadline_grant', **self.owner.frame(), 'sampleNonce': sample_nonce, 'guestDeadline_s': end})
             channel.send(request)
             originals = channel.receive(pulse=self.check)
-            if originals.get('event') != 'seal_native_originals' or any(originals.get(k) != request[k] for k in
-                    ('jobId', 'runId', 'generation', 'nonce', 'operationId', 'sequence', 'challenge')):
+            self.owner.require(originals)
+            if (originals.get('event') != 'seal_native_originals' or any(
+                    type(originals.get(k)) is not type(request[k]) or originals.get(k) != request[k]
+                    for k in ('operationId', 'sequence', 'challenge'))):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native originals are not from this owned operation')
             reply_data = channel.receive(pulse=self.check)
             if reply_data.get('event') == 'error':
@@ -293,13 +318,31 @@ class RunContext:
             if channel.observation is None:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'A registered child has no actual final wait')
             processes.append(channel.observation.read())
-        threads = self.threads + [t for channel in self.exchanges for t in channel.threads]
-        if any(t.is_alive() or t.ident is None for t in threads):
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Registered auxiliary thread has not really started/joined')
+        threads = self._registered_threads()
+        if (len({id(thread) for thread in threads}) != len(threads)
+                or any(not isinstance(thread, threading.Thread) or thread.is_alive()
+                       or type(thread.ident) is not int or thread.ident <= 0
+                       or type(thread.native_id) is not int or thread.native_id <= 0 for thread in threads)):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Registered auxiliary threads must be unique, started and stopped')
+        for thread in threads:
+            self.deadline.remaining(time.monotonic())
+            try:
+                threading.Thread.join(thread, timeout=0)
+            except RuntimeError as exc:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Registered auxiliary thread could not be joined') from exc
+            if thread.is_alive():
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Registered auxiliary thread is still running after join')
         if self.caller.check_job()['activeProcesses'] != [os.getpid()]:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Windows job retains an unregistered payload/helper process')
         if digest(encoded(self.root_bindings())) != self.root_binding_hash:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding changed before S3')
+        self.check()
+        current_threads = self._registered_threads()
+        if (len(current_threads) != len(threads)
+                or any(current is not original for current, original in zip(current_threads, threads))):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Registered auxiliary thread set changed during S3 drain')
+        self._drained_threads = tuple(threads)
+        self._drained_thread_identities = tuple((thread.name, thread.ident, thread.native_id) for thread in threads)
         self.state = SealState.SEAL_ONLY
         return {'processes': processes, 'threads': [{'name': t.name, 'nativeId': t.native_id, 'joined': True} for t in threads],
                 'coordinator': self.self_owner, 'phase': 'live_sealer', 'nativeActors': self.native_actors}

@@ -63,6 +63,15 @@ class ProtocolTests(unittest.TestCase):
                 with self.assertRaises(contracts.ContractError):gate.accept_hello(hello, self.observed)
                 self.assertFalse(gate.ready)
 
+    def test_hello_numeric_aliases_do_not_match_observed_kernel_identity(self):
+        for key in ('pid', 'startTicks', 'uid', 'gid'):
+            with self.subTest(key=key):
+                hello = dict(self.hello, **{key: float(self.observed[key])})
+                gate = ReadyGate(self.owner, Deadline(200, 10))
+                with self.assertRaises(contracts.ContractError):
+                    gate.accept_hello(hello, self.observed)
+                self.assertFalse(gate.hello)
+
     def test_no_write_permission_before_ready_and_no_ready_replay(self):
         with self.assertRaises(contracts.ContractError):self.gate.reserve_solver(125, 30, lambda _: self.fail('slot persisted before ready'))
         self.gate.accept_hello(self.hello, self.observed)

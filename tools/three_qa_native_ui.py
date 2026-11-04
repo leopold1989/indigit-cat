@@ -335,7 +335,18 @@ def verify_domain_artifacts(scope: JsonObject, bundle: JsonObject) -> None:
                 raise QaError('Named assertion belongs to another observed row boundary')
 
 
-def acceptance(directory: Path, task: int, case: str) -> list[TestObservation]:
+def require_task15_matrix_card(card: JsonObject, root: Path) -> None:
+    """Require both historical input paths in the source card, not provenance."""
+    from tools import task15_scope, three_qa as qa
+    if Path(card['root']).resolve() != root.resolve() or not isinstance(card.get('inputs'), list):
+        raise qa.QaError('Task15 matrix source card has a foreign root or missing inputs')
+    for relative in (task15_scope.ORIGINAL_SCOPE, task15_scope.ORIGINAL_INVENTORY):
+        records = [row for row in card['inputs'] if isinstance(row, dict) and row.get('path') == relative.as_posix()]
+        if len(records) != 1 or records[0].get('sha256') != qa.identity(root / relative)['sha256']:
+            raise qa.QaError('Task15 matrix source card lacks exact input: ' + relative.as_posix())
+
+
+def acceptance(directory: Path, task: int, case: str, first_clock: str | None = None) -> list[TestObservation]:
     """Require the delivered real scenario, current artifacts, cleanup and journal proof."""
     from tools import three_qa as qa
     result = json.loads((directory / 'result.json').read_bytes())
@@ -344,6 +355,8 @@ def acceptance(directory: Path, task: int, case: str) -> list[TestObservation]:
     images = json.loads((directory / 'images.json').read_bytes())
     journal = json.loads((directory / 'native.audit.json').read_bytes())
     card = json.loads((directory / 'source-lease-bound-card.json').read_bytes())
+    if task == 15:
+        require_task15_matrix_card(card, qa.ROOT)
     if (result['task'] != task or result['case'] != case or result['status'] != 'PASS' or not checks
             or result['behaviorAssertions'] != sum(c.get('kind', 'behavior') == 'behavior' for c in checks) or any(c['passed'] is not True for c in checks)
             or cleanup['confirmed'] is not True or cleanup['profileRemoved'] is not True
@@ -399,7 +412,7 @@ def acceptance(directory: Path, task: int, case: str) -> list[TestObservation]:
         verify_domain_artifacts(scope, {'slots': slots, 'checks': checks, 'documents': documents})
         shipping = json.loads((directory / 'shipping-summary.json').read_bytes())
         if (shipping.get('mode') != 'current-shipping' or shipping.get('incomplete') is not False
-                or shipping.get('phase') != 'current-candidate-task15-acceptance-20261103T091437Z'
+                or shipping.get('phase') != qa.task15_phase(first_clock)
                 or shipping.get('cadenceDistinct', 0) < 611 or shipping.get('downloadFiles') != 9
                 or {key: shipping.get('downloadMetric', {}).get(key) for key in ('exportIntents', 'fileTypesPerExport', 'browserDownloadEvents', 'savedFiles')} != {'exportIntents': 3, 'fileTypesPerExport': 3, 'browserDownloadEvents': 9, 'savedFiles': 9}
                 or (shipping.get('applications'), shipping.get('admissions')) != (7, 9)
@@ -570,13 +583,17 @@ def execute(runner: Runner, task: int, case: str) -> None:
     diagnostic = runner.context.get('task14_15', {})
     if task == 15:
         settings = qa.current_shipping(runner.root, runner.context)
+        matrices = qa.require_task15_matrix_inputs(runner.root)
         module = settings['observer']
         qa.require_file(module)
         if Path(module['path']).resolve() != (runner.root / 'workbench/tests/native-observer-capture.mjs').resolve():
             raise qa.QaError('Current registered observer helper required')
         runner.environment.update(TASK15_RUN_MODE='current-shipping', TASK15_ADAPTER_SOURCE_UNIT='0',
             THREE_QA_CONTEXT=runner.report['context']['path'], TASK15_TIMING='0',
+            THREE_QA_ENTRY_ARGV=json.dumps(sys.orig_argv, ensure_ascii=False),
+            TASK15_MATRIX_BINDINGS=json.dumps(list(matrices.values()), ensure_ascii=False),
             TASK15_DEFERRED_OBSERVER_MODULE=module['path'], TASK15_DEFERRED_OBSERVER_SHA256=module['sha256'])
+        runner.report['task15MatrixInputs'] = matrices
         variant = 'current-shipping'
     else:
         variant = diagnostic.get('diagnosticVariant', 'A')
@@ -598,6 +615,10 @@ def execute(runner: Runner, task: int, case: str) -> None:
         TASK14_DEADLINE=runner.context.get('deadline', ''),
         TASK15_OPENED_AT=runner.context['firstClock'] if task == 15 else runner.context.get('firstClock', '2026-11-02T08:21:37.711Z'),
         TASK15_DEADLINE=runner.context['deadline'] if task == 15 else runner.context.get('deadline', '2026-11-02T12:21:37.711Z'))
+    if task == 15:
+        marker = qa.consume_task15_lease(runner.context, runner.directory)
+        runner.report['task15LeaseConsumed'] = qa.identity(marker)
+        runner.environment['TASK15_LEASE_MARKER'] = str(marker)
     raw = runner.command([runner.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
         '--test', '--test-reporter=tap', 'workbench/tests/native-ui-integration.browser.test.mjs'], timeout=600)
     runner.report['tests'].append(qa.node_acceptance(raw.decode('utf-8'), counts))
@@ -609,7 +630,7 @@ def execute(runner: Runner, task: int, case: str) -> None:
     runner.extra_artifact_roots.append(qa.owned_path(owner, Path(result['build'])))
     runner.command([runner.context['tools']['python']['path'], '-X', 'utf8', '-B', '-m', 'tools.three_qa_native_ui',
         '--audit-shipping' if task == 15 else '--audit', result['store'], str(directory / 'views.json'), str(directory / 'native.audit.json')])
-    runner.report['tests'].extend(acceptance(directory, task, case))
+    runner.report['tests'].extend(acceptance(directory, task, case, runner.context.get('firstClock')))
     images = json.loads((directory / 'images.json').read_bytes())
     screenshot = {'path': str(qa.owned_path(directory, Path(images[0]['path']))),
         'sha256': images[0]['sha256'], 'bytes': images[0]['bytes']}

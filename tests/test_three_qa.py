@@ -397,25 +397,70 @@ class NativeClientAdapterTests(unittest.TestCase):
 
 class NativeUiAdapterTests(unittest.TestCase):
     def setUp(self) -> None:
-        # Reuse the wire/artifact boundary fixture; this is not product UI proof.
+        # All rows, artifacts and measurements below are synthetic software fixtures.
         NativeClientAdapterTests.setUp(self)
-        from tools import three_qa_native_ui as ui
+        from tools import task15_scope, three_qa_native_ui as ui
         self.ui = ui
         self.source = self.directory / 'main.ts'
         self.source.write_text('owned current source', encoding='utf-8')
-        qa.write_json(self.directory / 'result.json', dict(self.result, task=15))
-        qa.write_json(self.directory / 'native.audit.json', {'runIds': ['run_real'], 'assertions': [{'passed': True}]})
-        qa.write_json(self.directory / 'source-lease-bound-card.json', {'root': str(self.directory), 'inputs': [
-            {'path': 'main.ts', 'sha256': qa.identity(self.source)['sha256']}]})
+        fixture_path = Path(__file__).resolve().parents[1] / task15_scope.FIXTURE
+        fixture = json.loads(fixture_path.read_bytes())
+        scope, checks = fixture['scope'], fixture['checks']
+        self.matrix_paths = (task15_scope.ORIGINAL_SCOPE, task15_scope.ORIGINAL_INVENTORY)
+        scope_path, original = (self.directory / path for path in self.matrix_paths)
+        for target in (scope_path, original):
+            target.parent.mkdir(parents=True, exist_ok=True)
+        qa.write_json(scope_path, scope)
+        qa.write_json(original, {'rows14': [{'id': 'QTP-TEST14'}], 'rows15': scope['rows']})
+        card = {'root': str(self.directory), 'inputs': [{'path': 'main.ts', 'sha256': qa.identity(self.source)['sha256']}]}
+        card['inputs'].extend({'path': relative.as_posix(), 'sha256': qa.identity(self.directory / relative)['sha256']}
+                              for relative in self.matrix_paths)
+        qa.write_json(self.directory / 'source-lease-bound-card.json', card)
+        qa.write_json(self.directory / 'result.json', dict(self.result, task=15, fullTask15=True,
+                      behaviorAssertions=len(checks)))
+        qa.write_json(self.directory / 'native.audit.json', {'runIds': ['run_real'], 'assertions': [{'passed': True}],
+                      'task15': True, 'incomplete': False, 'artifacts': []})
         qa.write_json(self.directory / 'catalog-state.json', {'formulas': 1})
-        original = self.directory / '.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json'
-        original.parent.mkdir(parents=True)
-        qa.write_json(original, {'rows14': [{'id': 'QTP-TEST14'}], 'rows15': [{'id': 'QTP-TEST15'}]})
-        qa.write_json(self.directory / 'assertions.json', [{'name': 'QTP-TEST15: observed behavior', 'passed': True}])
+        qa.write_json(self.directory / 'assertions.json', checks)
+        artifacts = self.directory / 'synthetic-row-artifacts'
+        artifacts.mkdir()
+        bindings = {}
+        for index, (old_path, document) in enumerate(fixture['docs'].items()):
+            target = artifacts / f'{index}.json'
+            qa.write_json(target, document)
+            bindings[old_path] = qa.identity(target)
+        slots = copy.deepcopy(fixture['slots'])
+        for slot in slots:
+            slot['artifact'] = bindings[slot['artifact']['path']]
+        qa.write_json(self.directory / 'domain-coverage.json',
+                      {'rows': 157, 'rejectionDomains': 376, 'totalSlots': 533, 'slots': slots})
+        happy = {slot['id']: slot for slot in slots if slot['domain'] == 'happy'}
         self.coverage = {'task': 15, 'case': 'happy', 'inventory': {'path': str(original), 'sha256': qa.identity(original)['sha256']},
-            'criteria': [{'id': 'QTP-TEST15', 'passed': True, 'assertionNames': ['QTP-TEST15: observed behavior'],
-                          'artifact': qa.identity(self.directory / 'assertions.json')}]}
+            'criteria': [{'id': row['id'], 'passed': True, 'assertionNames': happy[row['id']]['assertionNames'],
+                          'artifact': happy[row['id']]['artifact']} for row in scope['rows']]}
         qa.write_json(self.directory / 'coverage.json', self.coverage)
+        matrix = []
+        for width, height in ((1366, 900), (1920, 1080)):
+            for theme in ('light', 'dark'):
+                for zoom in (1, 2):
+                    matrix.append({'width': width, 'height': height, 'theme': theme, 'zoom': zoom,
+                        'base': {'dpr': 1, 'width': width, 'height': height},
+                        'actual': {'dpr': zoom, 'width': width / zoom, 'height': height / zoom, 'scale': 1}})
+        qa.write_json(self.directory / 'shipping-summary.json', {'mode': 'current-shipping', 'incomplete': False,
+                      'phase': 'current-candidate-task15-acceptance-20261104T020000Z', 'cadenceDistinct': 611,
+                      'downloadFiles': 9, 'downloadMetric': {'exportIntents': 3, 'fileTypesPerExport': 3,
+                      'browserDownloadEvents': 9, 'savedFiles': 9}, 'applications': 7, 'admissions': 9,
+                      'matrixScenarios': matrix})
+        raw_proxy = self.directory / 'raw-proxy'
+        raw_proxy.mkdir()
+        response = raw_proxy / 'synthetic.response.bin'
+        response.write_bytes(b'{"synthetic":true}')
+        response_identity = qa.identity(response)
+        qa.write_json(self.directory / 'original-response-verification.json', {'verified': 1, 'faults': [],
+                      'index': [{'id': 'synthetic', 'sha256': response_identity['sha256'], 'bytes': response_identity['bytes']}],
+                      'records': [{'shippingId': 'synthetic', 'bodyDeferred': False, 'response': {'synthetic': True},
+                                   'responseBodySha256': response_identity['sha256'], 'responseBodyBytes': response_identity['bytes']}]})
+        self.first_clock = '2026-11-04T02:00:00.000Z'
         patched_root = patch.object(qa, 'ROOT', self.directory)
         patched_root.start()
         self.addCleanup(patched_root.stop)
@@ -462,18 +507,39 @@ class NativeUiAdapterTests(unittest.TestCase):
     def test_actual_artifacts_admit_only_the_exact_task_and_case(self) -> None:
         # Given independently retained behavior, image, source and journal fixtures.
         # When the task/case match, Then admit them; another case cannot reuse proof.
-        self.assertEqual(len(self.ui.acceptance(self.directory, 15, 'happy')), 2)
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 14, 'happy')
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'failure')
+        self.assertEqual(len(self.ui.acceptance(self.directory, 15, 'happy', self.first_clock)), 2)
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 14, 'happy', self.first_clock)
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'failure', self.first_clock)
+        # A different, absent or historical opening clock cannot reuse the retained phase.
+        for clock in ('2026-11-04T03:00:00.000Z', None, '2026-11-03T09:14:37.158Z'):
+            with self.subTest(clock=clock):
+                self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy', clock)
 
     def test_missing_catalog_or_full_coverage_refuses_partial_completion(self) -> None:
         # Given a successful local scenario; When full coverage or catalog is absent.
         # Then reject instead of promoting a scoped run into full Task14/15 completion.
         (self.directory / 'coverage.json').unlink()
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy', self.first_clock)
         qa.write_json(self.directory / 'coverage.json', self.coverage)
         qa.write_json(self.directory / 'catalog-state.json', {'formulas': 0})
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy', self.first_clock)
+
+    def test_matrix_card_rejects_missing_or_changed_original_input(self) -> None:
+        card_path = self.directory / 'source-lease-bound-card.json'
+        card = json.loads(card_path.read_bytes())
+        for relative in self.matrix_paths:
+            with self.subTest(path=relative):
+                missing = dict(card, inputs=[row for row in card['inputs'] if row['path'] != relative.as_posix()])
+                qa.write_json(card_path, missing)
+                with self.assertRaisesRegex(qa.QaError, 'matrix source card'):
+                    self.ui.acceptance(self.directory, 15, 'happy', self.first_clock)
+                qa.write_json(card_path, card)
+                target = self.directory / relative
+                original = target.read_bytes()
+                target.write_bytes(b'changed matrix')
+                with self.assertRaisesRegex(qa.QaError, 'matrix source card'):
+                    self.ui.acceptance(self.directory, 15, 'happy', self.first_clock)
+                target.write_bytes(original)
 
     def test_browser_image_path_normalization_preserves_exact_byte_validation(self) -> None:
         # Given browser paths using URL-style separators on Windows.
@@ -482,20 +548,20 @@ class NativeUiAdapterTests(unittest.TestCase):
         for image in images:
             image['path'] = Path(image['path']).as_posix()
         qa.write_json(images_file, images)
-        self.assertEqual(len(self.ui.acceptance(self.directory, 15, 'happy')), 2)
+        self.assertEqual(len(self.ui.acceptance(self.directory, 15, 'happy', self.first_clock)), 2)
         # When bytes change, the normalized path must still reject stale proof.
         Path(images[0]['path']).write_bytes(b'changed PNG bytes')
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy', self.first_clock)
 
     def test_stale_source_or_unconfirmed_journal_refuses_retagged_evidence(self) -> None:
         # Given current captured source and a declared passing result.
         # When bytes drift or the journal audit fails, Then no retagged PASS is admitted.
         original = self.source.read_bytes()
         self.source.write_bytes(b'changed source')
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy', self.first_clock)
         self.source.write_bytes(original)
         qa.write_json(self.directory / 'native.audit.json', {'runIds': ['run_real'], 'assertions': [{'passed': False}]})
-        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy')
+        self.assertRaises(qa.QaError, self.ui.acceptance, self.directory, 15, 'happy', self.first_clock)
 
 
 class DeliveredDispatchTests(unittest.TestCase):

@@ -240,12 +240,14 @@ class CallerLink:
         finally:
             self.bind_raw = original_bind
         closed(reply, 'action jobId runId generation nonce requestId parentRunId parentManifestSha256 challenge available finalUsage coordinatorExit observerIdentity reason')
-        if (reply['action'] != 'parent_observation' or any(reply[k] != request[k] for k in
-                ('jobId', 'runId', 'generation', 'nonce', 'requestId', 'parentRunId', 'parentManifestSha256', 'challenge'))):
+        self.owner.require(reply)
+        if (reply['action'] != 'parent_observation' or any(
+                type(reply[k]) is not type(request[k]) or reply[k] != request[k]
+                for k in ('requestId', 'parentRunId', 'parentManifestSha256', 'challenge'))):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Live parent observation reply was replaced/replayed')
         if reply['available'] is not True:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original live parent closure unavailable: ' + reply['reason'])
-        if reply['observerIdentity'] != self.check():
+        if encoded(reply['observerIdentity']) != encoded(self.check()):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Parent closure comes from another observer lifetime')
         return reply
 
