@@ -85,3 +85,8 @@
 
 - phase `current-candidate-task15-acceptance-20261104T163118Z`，HEAD `c09c8b57`，R16；单次运行、未重试。浏览器子测试首次 **PASS**（11655 项检查、201 张截图，613 个 cadence distinct，9 个真实下载事件，157/376/533 覆盖账本），原始响应严格核验通过；整次外层仍 **FAIL**（returnCode 5），不能报告 happy 验收通过。
 - Python 校验器拒绝证据 identity：Node 的 `…browser-dir/QTP-0019.proof.json` 与 Windows 原生路径字符串不同，实际文件长度/哈希相同。修订见 [EXEC-REV-014](../../../docs/requirements/prd-revision-drafts/EXEC-REV-014-task15-native-artifact-paths.md)：统一证据 binding 的生产路径为原生绝对路径，保留完整严格核验；历史 FAIL 不改写。failure 与视觉证据复核未完成；科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-05：Task15 happy 第十五次运行（证据原生路径修订后）
+
+- phase `current-candidate-task15-acceptance-20261104T170636Z`，HEAD `681c35fa`，R17；单次运行、未重试。浏览器子层 **PASS**（11646 项检查、201 张截图），Python 文件 identity 路径核验通过；整次外层仍 **FAIL**（returnCode 5），不能报告 happy 验收通过。
+- 失败为浏览器响应数值语义差异：2981 条响应中 1294 条在 FILETIME 字段与 Python 任意精度整数不同，所有 raw SHA256/字节数正确，其余字段无差异。修订见 [EXEC-REV-015](../../../docs/requirements/prd-revision-drafts/EXEC-REV-015-task15-browser-json-number-semantics.md)：仅对两侧浏览器解析值作有限 binary64 精确比较，不加容差，不改原始身份或监管；历史 FAIL 保留。failure 与视觉证据复核未完成；科学状态 `unvalidated`，**未经独立复核**。

@@ -10,6 +10,7 @@ from __future__ import annotations
 from contextlib import closing, ExitStack, contextmanager
 from dataclasses import dataclass, asdict
 import json
+import math
 from pathlib import Path
 import sqlite3
 import sys
@@ -24,6 +25,25 @@ if TYPE_CHECKING:
     from tools.three_qa import Runner, TestObservation
 
 TASK15_NODE_HEAP_MIB = 16384
+
+
+def browser_json_numbers(value):
+    """Project JSON numbers to the binary64 representation actually decoded by the browser."""
+    from tools import three_qa as qa
+
+    if type(value) in (int, float):
+        try:
+            number = float(value)
+        except OverflowError as error:
+            raise qa.QaError('Observer JSON number exceeds finite binary64') from error
+        if not math.isfinite(number):
+            raise qa.QaError('Observer JSON number exceeds finite binary64')
+        return number
+    if isinstance(value, dict):
+        return {key: browser_json_numbers(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [browser_json_numbers(item) for item in value]
+    return value
 
 @dataclass(slots=True)
 class TimingContext:
@@ -444,7 +464,7 @@ def acceptance(directory: Path, task: int, case: str, first_clock: str | None = 
             qa.require_file({key: delivered[key] for key in ('path', 'bytes', 'sha256')})
             if (record.get('previewOnly') or record.get('bodyDeferred') is not False
                     or record['responseBodySha256'] != delivered['sha256'] or record['responseBodyBytes'] != delivered['bytes']
-                    or record['response'] != json.loads(Path(delivered['path']).read_bytes())):
+                    or browser_json_numbers(record['response']) != browser_json_numbers(json.loads(Path(delivered['path']).read_bytes()))):
                 raise qa.QaError('Preview, missing or substituted original response')
         for artifact in journal['artifacts']:
             qa.owned_path(directory, Path(artifact['path']))
