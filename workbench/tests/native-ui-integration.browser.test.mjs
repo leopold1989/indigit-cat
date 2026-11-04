@@ -38,6 +38,8 @@ const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
 const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024,SHIPPING_EXPORT_BATCH=64,DIAGNOSTIC_PROBE_MS=10000;
+// EXEC-REV-007: bounded recovery of browser-level GET transport faults through the product's own read-only refresh.
+const TRANSPORT_RECOVERY_MAX=3;
 async function until(read,predicate,label,ms=UNTIL_DEFAULT_MS){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
 async function portClosed(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});socket.on('connect',()=>{socket.destroy();resolve(false);});socket.on('error',()=>resolve(true));});}
 
@@ -341,11 +343,13 @@ function shippingOriginal(req,status,body,payload){
 }
 export function installShippingTransport(){
   const raw=window.nativeQaOriginalFetch,realm=crypto.randomUUID().replaceAll('-','');let serial=0;
-  window.nativeQaShippingFaults=[];window.nativeQaShippingRequests=[];window.nativeQaShippingEvidence=[];
+  window.nativeQaShippingFaults=[];window.nativeQaShippingRequests=[];window.nativeQaShippingEvidence=[];window.nativeQaTransportFaults=[];window.nativeQaTransportFaultOverflow=false;
   window.nativeQaShippingFetch=async(input,init)=>{
     const route=String(input),headers=new Headers(init?.headers),id='b'+realm+'_'+(++serial);headers.set('X-Task15-Shipping-Id',id);
     if(window.nativeQaShippingRequests.length>=4096)throw Error('Shipping request metadata bound');window.nativeQaShippingRequests.push({id,route,method:init?.method??'GET',body:init?.body?JSON.parse(init.body):null});
-    const response=await raw(input,{...init,headers});
+    let response;try{response=await raw(input,{...init,headers});}catch(error){
+      if(error instanceof TypeError){if(window.nativeQaTransportFaults.length<64)window.nativeQaTransportFaults.push({id,route,method:init?.method??'GET',name:error.name,message:error.message,atMs:performance.now()});else window.nativeQaTransportFaultOverflow=true;}
+      throw error;}
     if(window.nativeQaHoldRead&&(init?.method??'GET')==='GET'&&route.split('/').at(-2)==='runs'){
       window.nativeQaHoldRead=false;window.nativeQaReadHeld=true;await new Promise(resolve=>{window.nativeQaReleaseRead=resolve;});window.nativeQaShippingEvidence.push({id,kind:'held-read-delivered'});}
     if(window.nativeQaHoldStep&&route.endsWith('/command')&&init?.body&&JSON.parse(init.body).command==='singleStep'){
@@ -393,7 +397,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
   const id=randomUUID().slice(0,8),out=path.resolve(evidence,'browser-'+id),build=path.resolve(buildRoot,'b-'+id);
   await mkdir(out,{recursive:true});await mkdir(build,{recursive:true});
   const checks=[],images=[],actions=[],commands=[],resources=[],owned=[],views=[],nativePids=new Set(),rowProofs=new Map();
-  const shippingDownloads=[],domainEvidence=new Map(),originalRecords=[],shippingTraffic=new Map(),matrixScenarios=[];let applications=0,admissions=0,cadenceDistinct=0,shippingRawVerified=false,domainSummary=null,shippingFaults=[];
+  const shippingDownloads=[],domainEvidence=new Map(),originalRecords=[],shippingTraffic=new Map(),matrixScenarios=[];let transportRecoveries=[];let applications=0,admissions=0,cadenceDistinct=0,shippingRawVerified=false,domainSummary=null,shippingFaults=[];
   const invocation=shipping?task15EntryInvocation(process.env.THREE_QA_ENTRY_ARGV):
     'rtk powershell.exe -NoProfile -File tools/three-qa.ps1 -Task '+task+' -Case '+selected+' -Context '+(process.env.THREE_QA_CONTEXT??'<bound context>');
   const rawProxy=path.join(out,'raw-proxy');if(shipping)await mkdir(rawProxy);
@@ -760,7 +764,22 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       for(let i=0;i<611;i++){
         const before=await page.evaluate(()=>{window.nativeQaShippingLedger.scan();const e=document.querySelector('[data-command=singleStep]'),v=window.nativeQaGetAcceptedView();return {disabled:e.disabled,runId:v.job.runId,generation:v.job.status.generation,step:v.job.status.acceptedStep};});assert.equal(before.disabled,false);
         const due=began+i*shippingConfig.cadenceIntervalMs;if(performance.now()<due)await delay(due-performance.now());
-        await page.locator('[data-command=singleStep]').click();await until(()=>page.evaluate(()=>({busy:document.querySelector('#native-run-controls section').getAttribute('aria-busy'),step:Number(document.body.dataset.committedStep)})),s=>s.busy==='false'&&s.step===before.step+1,'actual serial GUI step '+i);
+        const faultsBefore=await page.evaluate(()=>window.nativeQaTransportFaults.length);
+        const controlState=()=>page.evaluate(()=>({busy:document.querySelector('#native-run-controls section').getAttribute('aria-busy'),step:Number(document.body.dataset.committedStep),
+          faults:window.nativeQaTransportFaults.length,overflow:window.nativeQaTransportFaultOverflow,status:document.querySelector('#native-run-controls section output').textContent}));
+        await page.locator('[data-command=singleStep]').click();
+        let settled=await until(controlState,s=>s.busy==='false'&&(s.step===before.step+1||s.faults>faultsBefore),'actual serial GUI step '+i);
+        let seen=faultsBefore;
+        while(settled.step!==before.step+1){
+          check(settled.overflow,false,'transport fault record bound');
+          const faults=await page.evaluate(([from,to])=>window.nativeQaTransportFaults.slice(from,to),[seen,settled.faults]);seen=settled.faults;
+          check(faults.every(f=>f.method==='GET'),true,'only read transport faults are recoverable (a failed POST is never retried)');
+          check(settled.status.includes('结果未知'),true,'product exposes unknown outcome after transport fault');
+          check(transportRecoveries.length<TRANSPORT_RECOVERY_MAX,true,'bounded transport recovery count');
+          transportRecoveries.push({index:i,beforeStep:before.step,faults,status:settled.status,atMs:performance.now()});actions.push({action:'transport-fault-readonly-refresh',index:i,faults:faults.map(f=>f.id),atMs:performance.now()});
+          await page.locator('#native-run-controls [data-action=refresh]').click();
+          settled=await until(controlState,s=>s.busy==='false'&&((s.step===before.step+1&&!s.status.includes('结果未知'))||s.faults>seen),'read-only refresh after transport fault '+i);
+        }
         await page.evaluate(()=>window.nativeQaShippingLedger.scan());actions.push({action:'actual-cadence-step',index:i,atMs:performance.now(),...before});
         if(i===130)await checkGuiHistory('cadence131');
       }
@@ -1033,7 +1052,9 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       await act('select','#native-generation','1');check(await page.evaluate(()=>document.querySelector('#native-telemetry output').dataset.generation),'1','old generation remains selectable and read only');
       await act('select','#native-generation','3');
       check((await traffic()).filter(row=>row.method==='POST'&&row.route==='/api/v1/runs').length,1,'the entire lifecycle including resets creates exactly one native job');
-       await json(out+'/traffic-before-reload.json',await fullTraffic());await page.goto(proxy.ready.url);await until(state,s=>s.connection==='connected'&&s.lifecycle==='cancelled','reload restores cancelled native run');
+       await json(out+'/traffic-before-reload.json',await fullTraffic());
+        if(shipping)check(await page.evaluate(()=>({faults:window.nativeQaTransportFaults,overflow:window.nativeQaTransportFaultOverflow})),{faults:[],overflow:false},'no transport fault before reload (recovery is limited to cadence reads)');
+        await page.goto(proxy.ready.url);await until(state,s=>s.connection==='connected'&&s.lifecycle==='cancelled','reload restores cancelled native run');
        if(deferredMode&&!shipping)await page.evaluate(async()=>{const module=await import('/dist/native-qa-observer.js');window.nativeQaDeferredModule=module;
          window.nativeQaDeferred=module.installDeferred(window,{rawFetch:window.nativeQaOriginalFetch,records:window.nativeQaTraffic,assets:window.nativeQaAssets,recordTiming:window.nativeQaRecordTiming});});
       check((await state()).posts,0,'reload/reconnect never POSTs');check((await state()).runId,cancelled.job.runId,'reload preserves native run ID');
@@ -1267,14 +1288,20 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       }));
       const faults=[];for(const fault of shippingFaults){const raw=Buffer.from(fault.data,'base64');assert.ok(['negative-reset-ack','negative-dynamic-identity'].includes(fault.kind));
         const file=rawProxy+'/'+fault.id+'.delivered-negative.bin';await writeFile(file,raw);faults.push({id:fault.id,kind:fault.kind,path:file,raw:raw.toString('utf8'),sha256:sha(raw),bytes:raw.length});}
-      const records=[...shippingTraffic.values(),...originalRecords],rawProof=verifyOriginalResponses(records,index,faults);shippingRawVerified=true;
+      const transportFaults=await page.evaluate(()=>({faults:window.nativeQaTransportFaults,overflow:window.nativeQaTransportFaultOverflow}));
+      check(transportFaults.overflow,false,'transport fault record bound');
+      check(transportFaults.faults.map(f=>f.id),transportRecoveries.flatMap(r=>r.faults.map(f=>f.id)),'every transport fault was a recovered cadence read');
+      await json(out+'/transport-recoveries.json',{max:TRANSPORT_RECOVERY_MAX,incomplete:false,recoveries:transportRecoveries});
+      const undelivered=new Set(transportFaults.faults.map(f=>f.id)),records=[...shippingTraffic.values(),...originalRecords];
+      check(records.some(r=>undelivered.has(r.shippingId)),false,'transport-faulted request has no delivered record');
+      const deliveredIndex=index.filter(entry=>!undelivered.has(entry.id)),rawProof={...verifyOriginalResponses(records,deliveredIndex,faults),transportFaultedProxyEntries:index.length-deliveredIndex.length};shippingRawVerified=true;
       await json(out+'/original-response-verification.json',{...rawProof,index:index.map(({raw,requestRaw,...entry})=>entry),faults:faults.map(({raw,...entry})=>entry),records});
       check(applications,7,'exact registered shipping application count');check(admissions,9,'exact registered shipping admission attempt count');
       check(records.filter(r=>r.method==='POST'&&r.route==='/api/v1/runs').length,7,'original HTTP application count');
       check(records.filter(r=>r.method==='POST'&&r.route==='/api/v1/configurations').length,9,'original HTTP native admission count');
       check(matrixScenarios.length,8,'exact viewport/theme/genuine zoom matrix');check(shippingDownloads.length,3,'Paused and two dynamic Completed export intents');
       const downloadMetric=verifyDownloadMetric(shippingDownloads,downloadStarts,downloadProgress);await json(out+'/download-metric.json',downloadMetric);
-      await json(out+'/shipping-summary.json',{mode:'current-shipping',phase:shippingConfig.phase,incomplete:false,applications,admissions,cadenceDistinct,downloadFiles:shippingDownloads.reduce((n,e)=>n+e.files.length,0),
+      await json(out+'/shipping-summary.json',{mode:'current-shipping',phase:shippingConfig.phase,incomplete:false,applications,admissions,cadenceDistinct,transportRecoveries:transportRecoveries.length,downloadFiles:shippingDownloads.reduce((n,e)=>n+e.files.length,0),
         downloadMetric,rawResponses:rawProof,domainSummary,matrixScenarios,visualReview:'pending independent review of fresh captures',profile:shippingConfig.registry,limits:{solverWallS:shippingConfig.solverWallS,outerCaseS:shippingConfig.outerCaseS,jobMemoryBytes:2147483648},scientificStatus:'unvalidated'});
     }
     const catalog=await page.evaluate(()=>({formulas:document.querySelectorAll('[data-formula]').length,text:document.querySelector('#native-physics').textContent,pointStatus:document.querySelector('#native-point-status').textContent,
@@ -1309,6 +1336,9 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       scopedBehaviorAssertions:checks.filter(c=>c.kind==='behavior'&&c.passed).length,fullTaskClosed:task===15&&criteria.every(c=>c.passed)&&(!shipping||domainSummary?.totalSlots===533)});
     if(task===14&&process.env.TASK14_DISPOSE_MODULE){const disposeScenario=await import(pathToFileURL(process.env.TASK14_DISPOSE_MODULE));await disposeScenario.run({page,state,check,json,out});}
   }catch(error){failure=error;
+    if(shipping){try{const pageFaults=page?await Promise.race([page.evaluate(()=>({faults:window.nativeQaTransportFaults??null,overflow:window.nativeQaTransportFaultOverflow??null})),delay(DIAGNOSTIC_PROBE_MS).then(()=>null)]).catch(()=>null):null;
+        await writeJson(out+'/transport-recoveries.json',{max:TRANSPORT_RECOVERY_MAX,incomplete:true,failure:error.message,recoveryAttempts:transportRecoveries,pageFaults});}
+      catch(writeError){cleanup.push({label:'transport-recoveries-on-failure',error:writeError.message});}}
     if(deferredMode){deferredFailure={error:{message:error.message,stack:error.stack},snapshot:null,png:null,trafficEnd:null};
       if(page){try{deferredFailure.trafficEnd=await page.evaluate(()=>window.nativeQaTraffic?.length??0);
         const snapshot=omowrightSafe(await page.snapshot());if(Buffer.byteLength(snapshot)>2*1024*1024)throw Error('B failure snapshot byte cap exceeded');deferredFailure.snapshot=snapshot;

@@ -4,6 +4,9 @@ export class NativeError extends Error {
   readonly code: string;
   constructor(code: string, message: string) { super(message); this.code = code; this.name = 'NativeError'; }
 }
+const transportFailures=new WeakSet<object>();
+/** True only for a rejection raised by the fetch transport itself (e.g. a network refusal); the rejection identity is unchanged. */
+export function isTransportFailure(error:unknown):boolean{return typeof error==='object'&&error!==null&&transportFailures.has(error);}
 export class MissingRunError extends NativeError {
   readonly runId: string;
   constructor(runId: string, reason: string) { super('MissingValue', reason); this.runId = runId; this.name = 'MissingRunError'; }
@@ -331,7 +334,8 @@ export class NativeClient {
     const response = await this.measured('request.fetch',scope,()=>transport(this.base + route, {method: body === undefined ? 'GET' : 'POST',
       headers: {'Content-Type': 'application/json', ...(this.token ? {Authorization: 'Bearer ' + this.token} : {}),
         ...(scope?{'X-Task15-Request-Id':scope.requestId,'X-Task15-Owner':scope.owner,'X-Task15-Correlation-Id':scope.correlationId}:{})},
-      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs), cache: 'no-store'}));
+      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs), cache: 'no-store'})
+      .catch((error:unknown)=>{if(error instanceof TypeError)transportFailures.add(error);throw error;}));
     const value: unknown = await this.measured('response.parse',scope,()=>response.json());
     if (!response.ok) { const e = object(object(value).error); throw new NativeError(text(e.code), text(e.reason)); }
     return value;

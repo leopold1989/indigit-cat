@@ -1,4 +1,4 @@
-import {assertCommandOutcome, confirmsReset, NativeError, sameIdentity} from '../native-client.ts';
+import {assertCommandOutcome, confirmsReset, isTransportFailure, NativeError, sameIdentity} from '../native-client.ts';
 import type {Lifecycle, NativeClient, NativeCommand, NativeRun, NativeTiming} from '../native-client.ts';
 import {element} from './telemetry.ts';
 
@@ -42,10 +42,10 @@ export class NativeRunControls {
     this.root=element('section');this.root.setAttribute('aria-label','原生运行控制');
     const actions=element('div','','actions');
     for(const action of ACTIONS){const button=element('button',action.label);button.type='button';button.dataset.command=action.command;
-      button.addEventListener('click',()=>{void this.execute(action.command).catch(error=>{if(!(error instanceof NativeError))throw error;});});
+      button.addEventListener('click',()=>{void this.execute(action.command).catch(error=>{if(!(error instanceof NativeError)&&!isTransportFailure(error))throw error;});});
       this.buttons.set(action.command,button);actions.append(button);}
     this.refreshButton=element('button','只读刷新');this.refreshButton.type='button';this.refreshButton.dataset.action='refresh';
-    this.refreshButton.addEventListener('click',()=>{void this.refresh().catch(error=>{if(!(error instanceof NativeError))throw error;});});
+    this.refreshButton.addEventListener('click',()=>{void this.refresh().catch(error=>{if(!(error instanceof NativeError)&&!isTransportFailure(error))throw error;});});
     actions.append(this.refreshButton);this.status=element('output');this.status.setAttribute('role','status');this.status.setAttribute('aria-live','polite');
     this.reason=element('p','','tiny');this.root.append(actions,this.status,this.reason);host.replaceChildren(this.root);this.paint();
   }

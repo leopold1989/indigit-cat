@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {API, NativeClient, NativeError, NativeTiming, digest, parseJob} from '../src/native-client.ts';
+import {API, NativeClient, NativeError, NativeTiming, digest, isTransportFailure, parseJob} from '../src/native-client.ts';
 import type {Identity, NativeJob, NativeSample, NativeRun, ResetAck, CommandReceipt, NativeCommand} from '../src/native-client.ts';
 import {SessionStore} from '../src/session-store.ts';
 
@@ -68,7 +68,7 @@ test('timing records errors without changing rejection identity or retrying',asy
   const timing=new NativeTiming(),failure=new TypeError('controlled transport failure');let calls=0;
   const client=new NativeClient('',async()=>{++calls;throw failure;},timing);
   await assert.rejects(()=>client.read('run_test'),e=>e===failure);
-  assert.equal(calls,1);
+  assert.equal(calls,1);assert.equal(isTransportFailure(failure),true);assert.equal(isTransportFailure(new TypeError('not from transport')),false);
   assert.ok(timing.snapshot().records.some(r=>r.stage==='request.fetch'&&r.outcome==='error'));
   for(const fault of ['old-key','pending']){
     const f=await fixture(fault,timing);await assert.rejects(()=>f.client.command(f.previous.job,'reset'),NativeError);
