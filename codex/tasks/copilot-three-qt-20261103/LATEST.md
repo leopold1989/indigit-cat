@@ -44,3 +44,8 @@
 
 - 按 EXEC-REV-004 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T073234Z`，HEAD `aadc746c`），只运行 1 次、未重试；lease 已消费，清理确认。结果 **FAIL**，非用例超时。
 - 失败位置同第 4 次：终态 `flushDeferred(true)` 单次 `page.evaluate` 超过 CDP 300 s。实测 omowright pipe 读取单条大消息为 O(n²)（256 MB 单次 179.9 s，分块 9.4 s）。修订见 [EXEC-REV-005](../../../docs/requirements/prd-revision-drafts/EXEC-REV-005-task15-chunked-cdp-transfer.md)：大结果页内序列化后 4 Mi 字符分块读取，并在失败信息中标注阶段。不排除其他页内因素。科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-04：Task15 happy 第六次运行（分块传输修订后）
+
+- 按 EXEC-REV-005 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T084217Z`，HEAD `8473b3ca`，复核记录 R8），只运行 1 次、未重试；lease 已消费。结果 **FAIL**（exit 5），非用例超时。
+- 失败位置：终态导出在独立读取完成后，页面连 10 s 阶段探针亦无响应（`probe-timeout`）；推断渲染进程堆压力导致阻塞或崩溃，未证实。渲染进程堆上限 3586 MiB 无法调高。修订见 [EXEC-REV-006](../../../docs/requirements/prd-revision-drafts/EXEC-REV-006-task15-staged-export-and-diagnostics.md)：导出拆分为逐阶段、逐部分的 CDP 命令并释放页内引用，增加堆与目标/进程有界诊断。科学状态 `unvalidated`，**未经独立复核**。

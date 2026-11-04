@@ -37,7 +37,7 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
-const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024;
+const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024,SHIPPING_EXPORT_BATCH=64,DIAGNOSTIC_PROBE_MS=10000;
 async function until(read,predicate,label,ms=UNTIL_DEFAULT_MS){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
 async function portClosed(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});socket.on('connect',()=>{socket.destroy();resolve(false);});socket.on('error',()=>resolve(true));});}
 
@@ -400,7 +400,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
   let deferredHelper=null;
   if(deferredMode){assert.equal(sha(await readFile(deferredModule)),process.env.TASK15_DEFERRED_OBSERVER_SHA256,'B observer bytes verified before import');deferredHelper=await import(pathToFileURL(deferredModule));}
   const deferredFiles=deferredHelper?new deferredHelper.DeferredFiles():null;
-  let nativeLive=false,viewCount=0,viewChargeBytes=0,deferredExportFailed=false,deferredDrainCalls=0,deferredFailure=null,flushDeferred,fullTrafficForB;
+  let nativeLive=false,viewCount=0,viewChargeBytes=0,deferredExportFailed=false,deferredDrainCalls=0,exportDiagnostics=[],deferredFailure=null,flushDeferred,fullTrafficForB;
   const deferredHandles=new Map(),deferredReports=new Map(),deferredCaptureErrors=[];
   const deferredSampleChecks=deferredHelper?new deferredHelper.DeferredSampleChecks():null;
   const json=async(file,value)=>{if(deferredMode&&nativeLive&&path.resolve(file).startsWith(path.resolve(out)+path.sep))deferredFiles.enqueue(file,value);else await writeJson(file,value);};
@@ -581,31 +581,55 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       views.push({label,view});await timed('testIO.readView-json-write',label,()=>json(out+'/'+label+'.view.json',view));
       if(timingEnabled&&['completed','cancelled','failed','unknown'].includes(view.job.state))retainBrowserTiming(await timed('observer.timing-transfer-after-terminal',label,
         ()=>page.evaluate(()=>({client:window.nativeQaTiming?.snapshot(),harness:window.nativeQaStageTiming}))));return view;};
+    const bounded=(promise,label)=>Promise.race([promise.then(value=>({value}),error=>({error:error.message})),new Promise(r=>setTimeout(()=>r({error:label+' probe-timeout'}),DIAGNOSTIC_PROBE_MS))]);
+    const heapSample=async()=>{const sample=await bounded(page.resolveSessionId().then(sid=>page.cdp.send('Runtime.getHeapUsage',{},sid)),'heap');return sample.error?{error:sample.error}:{usedBytes:sample.value.usedSize,totalBytes:sample.value.totalSize};};
+    // Browser-level CDP still answers while a renderer is blocked or crashed, which separates a hang from a lost target.
+    const browserDiagnostics=async()=>{const targets=await bounded(browser.cdp.send('Target.getTargets'),'targets'),processes=await bounded(browser.cdp.send('SystemInfo.getProcessInfo'),'processes');
+      const pages=targets.value?.targetInfos?.filter(t=>t.type==='page').map(t=>({url:t.url,attached:t.attached}))??null,renderers=processes.value?.processInfo?.filter(p=>p.type==='renderer').map(p=>({id:p.id,cpuTime:p.cpuTime}))??null;
+      return {summary:{pageTargets:pages?.length??targets.error,renderers:renderers?.length??processes.error},pages,renderers,targetsError:targets.error??null,processesError:processes.error??null};};
     flushDeferred=async(independentReadback,runId)=>{
       if(!deferredMode)return;
       if(deferredExportFailed)throw Error('B capture already failed; no capture retry');
       if(++deferredDrainCalls>12){deferredExportFailed=true;throw Error('B finite terminal drain count exceeded');}
       let dump;
-      try{dump=await timed('observer.deferred-export-cdp',runId??'shutdown',()=>page.evaluate(async({independentReadback,runId})=>{
-        const state=window.nativeQaDeferred,module=window.nativeQaDeferredModule;let terminal=null,independentError=null,trafficError=null;
-        window.nativeQaExportStage='independent-read';if(independentReadback){try{
-          const {NativeClient}=await import('/dist/native-client.js');
-          if(!window.nativeQaObserver){const client=new NativeClient('',fetch,window.nativeQaTiming,'test-observer');await client.connect();window.nativeQaObserver={client,runs:new Map()};}
-          const observer=window.nativeQaObserver,current=await observer.client.read(runId,observer.runs.get(runId)??null);observer.runs.set(runId,current);
-          terminal=module.cloneAccounted(module.projectView(current),module.LIMITS.viewPerChargeBytes).value;
-        }catch(error){independentError={name:error.name,message:error.message};}}
-        window.nativeQaExportStage='traffic-flush';try{await state.traffic.flush({terminalConfirmed:true});}catch(error){trafficError={name:error.name,message:error.message};}
-        window.nativeQaExportStage='serialize';
-        const shippingEntries=window.nativeQaShippingFetch?window.nativeQaTraffic.slice(window.nativeQaShippingExportCursor??0):[];if(window.nativeQaShippingFetch)window.nativeQaShippingExportCursor=window.nativeQaTraffic.length;
-        window.nativeQaTransfer=JSON.stringify({shippingEntries,captures:state.views.entries(),terminal,independentError,trafficError,realmId:state.realmId,views:state.views.stats(),traffic:state.traffic.stats(),timing:{client:window.nativeQaTiming?.snapshot(),harness:window.nativeQaStageTiming}});window.nativeQaExportStage='transfer';return window.nativeQaTransfer.length;
-      },{independentReadback,runId}).then(length=>pullTransfer('deferred-export',length)));}catch(error){deferredExportFailed=true;
+      // EXEC-REV-006: each export stage is a separate CDP command and each part is serialized, pulled and released
+      // separately, so no single renderer task builds the whole export string (run 6 hung after the independent read).
+      const exportStage=async(stage,fn,arg)=>{exportDiagnostics.push({stage,runId:runId??'shutdown',at:new Date().toISOString(),heap:await heapSample()});
+        const length=await timed('observer.deferred-export-'+stage,runId??'shutdown',()=>page.evaluate(fn,arg));return length===null?null:pullTransfer('deferred-export-'+stage,length);};
+      try{
+        await exportStage('independent-read',async({independentReadback,runId})=>{
+          const module=window.nativeQaDeferredModule;window.nativeQaExportStage='independent-read';const ex=window.nativeQaExport={terminal:null,independentError:null,trafficError:null};
+          if(independentReadback){try{
+            const {NativeClient}=await import('/dist/native-client.js');
+            if(!window.nativeQaObserver){const client=new NativeClient('',fetch,window.nativeQaTiming,'test-observer');await client.connect();window.nativeQaObserver={client,runs:new Map()};}
+            const observer=window.nativeQaObserver,current=await observer.client.read(runId,observer.runs.get(runId)??null);observer.runs.set(runId,current);
+            ex.terminal=module.cloneAccounted(module.projectView(current),module.LIMITS.viewPerChargeBytes).value;
+          }catch(error){ex.independentError={name:error.name,message:error.message};}}
+          return null;},{independentReadback,runId});
+        await exportStage('traffic-flush',async()=>{window.nativeQaExportStage='traffic-flush';try{await window.nativeQaDeferred.traffic.flush({terminalConfirmed:true});}catch(error){window.nativeQaExport.trafficError={name:error.name,message:error.message};}return null;});
+        const meta=await exportStage('serialize-meta',()=>{const state=window.nativeQaDeferred,ex=window.nativeQaExport;window.nativeQaExportStage='serialize-meta';
+          ex.shipping=window.nativeQaShippingFetch?window.nativeQaTraffic.slice(window.nativeQaShippingExportCursor??0):[];if(window.nativeQaShippingFetch)window.nativeQaShippingExportCursor=window.nativeQaTraffic.length;
+          ex.captures=state.views.entries();
+          window.nativeQaTransfer=JSON.stringify({captureCount:ex.captures.length,shippingCount:ex.shipping.length,hasTerminal:ex.terminal!==null,independentError:ex.independentError,trafficError:ex.trafficError,realmId:state.realmId,views:state.views.stats(),traffic:state.traffic.stats(),timing:{client:window.nativeQaTiming?.snapshot(),harness:window.nativeQaStageTiming}});
+          window.nativeQaExportStage='transfer-meta';return window.nativeQaTransfer.length;});
+        const terminal=meta.hasTerminal?await exportStage('terminal',()=>{const ex=window.nativeQaExport;window.nativeQaExportStage='serialize-terminal';window.nativeQaTransfer=JSON.stringify(ex.terminal);ex.terminal=null;window.nativeQaExportStage='transfer-terminal';return window.nativeQaTransfer.length;}):null;
+        const captures=[];for(let index=0;index<meta.captureCount;++index)captures.push(await exportStage('capture',index=>{const ex=window.nativeQaExport;window.nativeQaExportStage='serialize-capture-'+index;
+          window.nativeQaTransfer=JSON.stringify(ex.captures[index]);ex.captures[index]=null;window.nativeQaExportStage='transfer-capture-'+index;return window.nativeQaTransfer.length;},index));
+        const shippingEntries=[];for(let offset=0;offset<meta.shippingCount;offset+=SHIPPING_EXPORT_BATCH)shippingEntries.push(...await exportStage('shipping',({offset,count})=>{const ex=window.nativeQaExport;window.nativeQaExportStage='serialize-shipping-'+offset;
+          window.nativeQaTransfer=JSON.stringify(ex.shipping.slice(offset,offset+count));window.nativeQaExportStage='transfer-shipping-'+offset;return window.nativeQaTransfer.length;},{offset,count:SHIPPING_EXPORT_BATCH}));
+        await exportStage('release',()=>{delete window.nativeQaExport;window.nativeQaExportStage='exported';return null;});
+        if(captures.length!==meta.captureCount||shippingEntries.length!==meta.shippingCount)throw Error('B staged export part count mismatch');
+        dump={shippingEntries,captures,terminal,independentError:meta.independentError,trafficError:meta.trafficError,realmId:meta.realmId,views:meta.views,traffic:meta.traffic,timing:meta.timing};
+        await writeJson(out+'/export-diagnostics.json',exportDiagnostics);}catch(error){deferredExportFailed=true;
         // Bounded probe only labels the failure; it never retries the export.
         const stage=await Promise.race([page.evaluate(()=>window.nativeQaExportStage??'not-started').catch(e=>'probe-failed:'+e.message),new Promise(r=>setTimeout(()=>r('probe-timeout'),10000))]);
-        error.message=`deferred export failed at stage ${stage}: ${error.message}`;throw error;}
+        const browserState=await browserDiagnostics();exportDiagnostics.push({stage:'failure',at:new Date().toISOString(),probe:stage,error:error.message,browser:browserState});
+        await writeJson(out+'/export-diagnostics.json',exportDiagnostics).catch(()=>{});
+        error.message=`deferred export failed at stage ${stage}: ${error.message}; browser ${JSON.stringify(browserState.summary)}`;throw error;}
       if(!deferredReports.has(dump.realmId)&&deferredReports.size===2){deferredExportFailed=true;throw Error('B document count exceeded');}
       deferredReports.set(dump.realmId,{views:dump.views,traffic:dump.traffic,independentError:dump.independentError,trafficError:dump.trafficError});
-      if(shipping)for(const record of dump.shippingEntries){assert.ok(record.shippingId);assert.equal(shippingTraffic.has(record.shippingId),false);shippingTraffic.set(record.shippingId,record);}
-      retainBrowserTiming(dump.timing);
+      try{if(shipping)for(const record of dump.shippingEntries){assert.ok(record.shippingId);assert.equal(shippingTraffic.has(record.shippingId),false);shippingTraffic.set(record.shippingId,record);}
+        retainBrowserTiming(dump.timing);}catch(error){deferredExportFailed=true;throw error;}
       try{
         for(const captured of dump.captures){const handle=deferredHandles.get(captured.id);assert.ok(handle,'B observed reference exists before export');
           assert.equal(handle.label,captured.label,'B original observation label');
