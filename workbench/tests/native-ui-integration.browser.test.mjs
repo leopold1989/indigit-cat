@@ -37,7 +37,7 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
-const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000;
+const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000,CDP_TRANSFER_CHARS=4*1024*1024;
 async function until(read,predicate,label,ms=UNTIL_DEFAULT_MS){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
 async function portClosed(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});socket.on('connect',()=>{socket.destroy();resolve(false);});socket.on('error',()=>resolve(true));});}
 
@@ -545,8 +545,17 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     const capture=async name=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));const raw=await page.screenshot({type:'png'});assert.equal(raw.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
       const file=out+'/'+name+'.png';await writeFile(file,raw);const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth,sidebarOverflow:document.querySelector('.sidebar').scrollWidth>document.querySelector('.sidebar').clientWidth}));
       images.push({name,path:file,sha256:sha(raw),bytes:raw.length,width:raw.readUInt32BE(16),height:raw.readUInt32BE(20),viewport});check(viewport.overflow,false,name+' primary content reflows','visual');check(viewport.sidebarOverflow,false,name+' configuration diagnostics stay inside sidebar','visual');};
+    // omowright's pipe reader re-concatenates and rescans its whole buffer per chunk, so one huge
+    // returnByValue response costs O(n^2) in Node. Large results are serialized once in the page and pulled in bounded slices.
+    const pullTransfer=async(label,length)=>{if(!Number.isSafeInteger(length)||length<0)throw Error('B chunked CDP transfer length invalid: '+label);const parts=[];let received=0;
+      try{while(received<length){const part=await page.evaluate(({offset,max})=>{const text=window.nativeQaTransfer;if(typeof text!=='string')throw Error('B chunked CDP transfer missing');
+          let end=Math.min(text.length,offset+max);if(end<text.length){const code=text.charCodeAt(end-1);if(code>=0xd800&&code<=0xdbff)--end;}return text.slice(offset,end);},{offset:received,max:CDP_TRANSFER_CHARS});
+        if(typeof part!=='string'||part.length===0)throw Error('B chunked CDP transfer stalled: '+label);parts.push(part);received+=part.length;}}
+      catch(error){await Promise.race([page.evaluate(()=>{delete window.nativeQaTransfer;}),new Promise(r=>setTimeout(r,10000))]).catch(()=>{});throw error;}
+      await page.evaluate(()=>{delete window.nativeQaTransfer;});
+      if(received!==length)throw Error('B chunked CDP transfer length mismatch: '+label);return JSON.parse(parts.join(''));};
     const traffic=()=>deferredMode?page.evaluate(()=>{window.nativeQaDeferred.traffic.assertComplete();return window.nativeQaDeferred.traffic.preview();}):page.evaluate(()=>nativeQaTraffic);
-    const fullTraffic=()=>deferredMode?page.evaluate(()=>{const store=window.nativeQaDeferred.traffic;store.assertComplete();const stats=store.stats();if(stats.drained!==stats.queuedResponses||stats.pumped!==stats.queuedResponses||stats.activePumps!==0||stats.pendingPumps!==0)throw Error('Observer traffic remains undrained or pumping');return nativeQaTraffic;}):traffic();
+    const fullTraffic=()=>deferredMode?page.evaluate(()=>{const store=window.nativeQaDeferred.traffic;store.assertComplete();const stats=store.stats();if(stats.drained!==stats.queuedResponses||stats.pumped!==stats.queuedResponses||stats.activePumps!==0||stats.pendingPumps!==0)throw Error('Observer traffic remains undrained or pumping');window.nativeQaTransfer=JSON.stringify(nativeQaTraffic);return window.nativeQaTransfer.length;}).then(length=>pullTransfer('full-traffic',length)):traffic();
     fullTrafficForB=fullTraffic;
     const admit=async label=>{if(shipping)check(++admissions<=shippingConfig.admissionMax,true,'registered admission attempt budget');const count=(await traffic()).filter(t=>t.method==='POST'&&t.route==='/api/v1/configurations').length;await act('click','[data-action=admit]');
       await until(state,s=>s.configState==='accepted'||!!s.error,label+' admission settles');const s=await state();check(s.error,'',label+' no admission error');
@@ -579,16 +588,20 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       let dump;
       try{dump=await timed('observer.deferred-export-cdp',runId??'shutdown',()=>page.evaluate(async({independentReadback,runId})=>{
         const state=window.nativeQaDeferred,module=window.nativeQaDeferredModule;let terminal=null,independentError=null,trafficError=null;
-        if(independentReadback){try{
+        window.nativeQaExportStage='independent-read';if(independentReadback){try{
           const {NativeClient}=await import('/dist/native-client.js');
           if(!window.nativeQaObserver){const client=new NativeClient('',fetch,window.nativeQaTiming,'test-observer');await client.connect();window.nativeQaObserver={client,runs:new Map()};}
           const observer=window.nativeQaObserver,current=await observer.client.read(runId,observer.runs.get(runId)??null);observer.runs.set(runId,current);
           terminal=module.cloneAccounted(module.projectView(current),module.LIMITS.viewPerChargeBytes).value;
         }catch(error){independentError={name:error.name,message:error.message};}}
-        try{await state.traffic.flush({terminalConfirmed:true});}catch(error){trafficError={name:error.name,message:error.message};}
+        window.nativeQaExportStage='traffic-flush';try{await state.traffic.flush({terminalConfirmed:true});}catch(error){trafficError={name:error.name,message:error.message};}
+        window.nativeQaExportStage='serialize';
         const shippingEntries=window.nativeQaShippingFetch?window.nativeQaTraffic.slice(window.nativeQaShippingExportCursor??0):[];if(window.nativeQaShippingFetch)window.nativeQaShippingExportCursor=window.nativeQaTraffic.length;
-        return {shippingEntries,captures:state.views.entries(),terminal,independentError,trafficError,realmId:state.realmId,views:state.views.stats(),traffic:state.traffic.stats(),timing:{client:window.nativeQaTiming?.snapshot(),harness:window.nativeQaStageTiming}};
-      },{independentReadback,runId}));}catch(error){deferredExportFailed=true;throw error;}
+        window.nativeQaTransfer=JSON.stringify({shippingEntries,captures:state.views.entries(),terminal,independentError,trafficError,realmId:state.realmId,views:state.views.stats(),traffic:state.traffic.stats(),timing:{client:window.nativeQaTiming?.snapshot(),harness:window.nativeQaStageTiming}});window.nativeQaExportStage='transfer';return window.nativeQaTransfer.length;
+      },{independentReadback,runId}).then(length=>pullTransfer('deferred-export',length)));}catch(error){deferredExportFailed=true;
+        // Bounded probe only labels the failure; it never retries the export.
+        const stage=await Promise.race([page.evaluate(()=>window.nativeQaExportStage??'not-started').catch(e=>'probe-failed:'+e.message),new Promise(r=>setTimeout(()=>r('probe-timeout'),10000))]);
+        error.message=`deferred export failed at stage ${stage}: ${error.message}`;throw error;}
       if(!deferredReports.has(dump.realmId)&&deferredReports.size===2){deferredExportFailed=true;throw Error('B document count exceeded');}
       deferredReports.set(dump.realmId,{views:dump.views,traffic:dump.traffic,independentError:dump.independentError,trafficError:dump.trafficError});
       if(shipping)for(const record of dump.shippingEntries){assert.ok(record.shippingId);assert.equal(shippingTraffic.has(record.shippingId),false);shippingTraffic.set(record.shippingId,record);}
