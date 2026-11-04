@@ -307,7 +307,7 @@
         "solverWallS": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 1800
+          "maximum": 3600
         },
         "jobMemoryBytes": {
           "type": "integer",
@@ -3300,8 +3300,8 @@
       "solverConcurrency": 1,
       "queueLimit": 128,
       "maxCasesPerBatch": 1,
-      "batchWallS": 1800,
-      "solverWallS": 1800,
+      "batchWallS": 3600,
+      "solverWallS": 3600,
       "jobMemoryBytes": 2147483648,
       "packageBytes": 2147483648,
       "cancelGraceS": 5

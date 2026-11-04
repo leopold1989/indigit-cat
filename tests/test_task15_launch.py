@@ -166,12 +166,12 @@ class Task15LaunchTests(unittest.TestCase):
                        'tools': {'python': {'path': 'p'}, 'powershell': {}}, 'checkpoint': {'grant': {}}}
             path = Path(directory) / 'ctx.json'
             path.write_text(json.dumps(context), encoding='utf-8')
-            now = launch.qa._task15_instant(context['deadline']) - timedelta(seconds=3929)
+            now = launch.qa._task15_instant(context['deadline']) - timedelta(seconds=11129)
             with mock.patch.object(launch.qa, 'reject_inactive_task15_context'), \
                     mock.patch.object(launch.qa, 'require_task15_live_window'), \
                     mock.patch.object(launch.qa, 'require_task15_interpreter'), \
                     mock.patch.object(launch.qa, 'require_task15_tool'), \
-                    mock.patch.object(launch.qa, '_task15_document', return_value=({'outerLaunchSeconds': 3900}, 'x')):
+                    mock.patch.object(launch.qa, '_task15_document', return_value=({'outerLaunchSeconds': 11100}, 'x')):
                 with self.assertRaisesRegex(qa.QaError, 'outer launch bound and cleanup'):
                     launch.load_admission(path, launch.ROOT, now=now)
             self.assertFalse((Path(directory) / 'task15-outer-launches').exists())

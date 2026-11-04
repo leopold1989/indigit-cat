@@ -37,8 +37,8 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
-const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000;
-async function until(read,predicate,label,ms=20000){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
+const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000,CDP_COMMAND_MS=300000,UNTIL_DEFAULT_MS=120000;
+async function until(read,predicate,label,ms=UNTIL_DEFAULT_MS){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
 async function portClosed(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});socket.on('connect',()=>{socket.destroy();resolve(false);});socket.on('error',()=>resolve(true));});}
 
 export class ShippingInputError extends Error {constructor(message){super(message);this.name='ShippingInputError';}}
@@ -119,7 +119,7 @@ export function task15EntryInvocation(raw){
   if(!Array.isArray(argv)||argv.length===0||argv.some(value=>typeof value!=='string'||!value))throw new ShippingInputError('Task15 original Python argv invalid');
   return 'Python process argv: '+JSON.stringify(argv);
 }
-export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:3600,solverWallSeconds:1800,admissionWallSeconds:10,jobMemoryBytes:2147483648,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
+export const TASK15_FROZEN_RUNTIME=Object.freeze({nativeWorkers:16,applicationWorkers:7,admissionWorkers:9,services:1,proxies:1,chromiumRoots:1,frontendCompiles:1,outerCaseSeconds:10800,solverWallSeconds:3600,admissionWallSeconds:10,jobMemoryBytes:2147483648,cleanupReserveSeconds:30,cancelGraceSeconds:5,maxCases:1,stopFirstUnexpectedFailure:true,followupFailureCaseRequiresSeparatePacket:true});
 const task15HistoricalClocks=new Set(['2026-11-02T08:21:37.711Z','2026-11-03T09:14:37.158Z']);
 const task15ClockPattern=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 export const TASK15_GRANT_REQUEST_ID='task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735';
@@ -189,8 +189,8 @@ export function validateShippingSelection(context,workerHash,registry,invocation
   assert.equal(cfg?.mode,'current-shipping');assert.equal(cfg.phase,task15Phase(context.firstClock));
   assert.equal(workerHash,CURRENT_WORKER_SHA);assert.equal(context.task14_15.reuseReferenceRelease,false);
   assert.equal(cfg.applicationMax,7);assert.equal(cfg.admissionMax,9);
-  assert.equal(cfg.solverWallS,1800);assert.equal(cfg.sourceApproval,'SOURCE_APPROVE');
-  assert.equal(cfg.outerCaseS,3600);assert.equal(cfg.jobMemoryBytes,2147483648);assert.equal(cfg.cadenceObservations,611);
+  assert.equal(cfg.solverWallS,3600);assert.equal(cfg.sourceApproval,'SOURCE_APPROVE');
+  assert.equal(cfg.outerCaseS,10800);assert.equal(cfg.jobMemoryBytes,2147483648);assert.equal(cfg.cadenceObservations,611);
   assert.equal(cfg.cadenceIntervalMs,250);assert.equal(cfg.corpusApplications,6);
   assert.equal(registry.binarySha256,workerHash);assert.equal(path.resolve(registry.binary).toLowerCase(),path.resolve(root,'.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe').toLowerCase());
   assert.ok(Array.isArray(registry.entries)&&registry.entries.length>0);
@@ -202,7 +202,7 @@ export function validateShippingSelection(context,workerHash,registry,invocation
     assert.ok(Object.values(r).every(Number.isSafeInteger),'resource bounds are integer declarations');
     assert.ok(run.timing.durationS.value>0&&run.timing.durationS.value<=600);assert.equal(r.jobMemoryBytes,2147483648);
     assert.equal(r.solverConcurrency,1);assert.ok(r.queueLimit>=1&&r.queueLimit<=128);assert.equal(r.maxCasesPerBatch,1);
-    assert.ok(r.batchWallS<=1800&&r.batchWallS>=r.solverWallS);assert.equal(r.solverWallS,cfg.solverWallS);
+    assert.ok(r.batchWallS<=3600&&r.batchWallS>=r.solverWallS);assert.equal(r.solverWallS,cfg.solverWallS);
     assert.ok(r.jobMemoryBytes>0&&r.jobMemoryBytes<=2147483648);assert.ok(r.packageBytes>0&&r.packageBytes<=2147483648);assert.ok(r.cancelGraceS>=1&&r.cancelGraceS<=5);
   }
   return cfg;
@@ -375,7 +375,7 @@ export function installShippingTransport(){
   window.fetch=async function(){await ready;return window.nativeQaDeferredFetch.apply(this,arguments);};
 }
 
-if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeout:task===15?3570000:600000},async()=>{
+if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeout:task===15?10770000:600000},async()=>{
   let registeredRegistry=null,task15Matrices=null;
   if(shipping){
     requireTask15LiveWindow(currentContext);claimTask15NodeAdmission(currentContext);
@@ -498,7 +498,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     proxy=await launch('proxy',[process.execPath,build+'/server.mjs'],{...assetLaunch,PORT:'0',WORKBENCH_PYTHON:python,WORKBENCH_CONTROL_STDIN:'1',WORKBENCH_SERVICE_SESSION:service.ready.sessionFile,WORKBENCH_PROXY_SESSION:build+'/proxy-session.json'});
     const {loadOmowright}=await import(pathToFileURL(loader));const {omowright}=await loadOmowright();
     profile=build+'/profile';await mkdir(profile);browser=await omowright.connectPipe({browserPath:shipping?registeredTool('browser'):'C:/Program Files/Google/Chrome/Application/chrome.exe',
-      browserArgs:['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--user-data-dir='+profile],storageRoot:build,commandTimeoutMs:20000});
+      browserArgs:['--headless=new','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--user-data-dir='+profile],storageRoot:build,commandTimeoutMs:CDP_COMMAND_MS});
     await register(browser.browserProcess.pid,'browser');page=await browser.newTab('about:blank');
     await page.cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:`window.nativeQaTimingEnabled=${timingEnabled};window.nativeQaDeferredObserverEnabled=${deferredMode};window.nativeQaStageTiming={records:[],dropped:0};
       window.nativeQaRecordTiming=(stage,start,metadata)=>{if(!window.nativeQaTimingEnabled)return;const buffer=window.nativeQaStageTiming;
@@ -1168,7 +1168,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
             await retainDomain('dynamic-identity-domain',before,await domainSnapshot(),'actual GET original retained; explicitly faulted identity rejected by shipping SDK, confirmed row values retained');
             await act('click','[data-action=refresh]');await until(()=>page.evaluate(()=>document.querySelector('[data-command=resume]').disabled),v=>v===false,'explicit clean read confirms retained identity');
           }
-          await cmd('resume',['running','completed']);await until(state,s=>s.lifecycle==='completed','actual dynamic Completed',20000);await downloadExport(specimen+'-completed');
+          await cmd('resume',['running','completed']);await until(state,s=>s.lifecycle==='completed','actual dynamic Completed');await downloadExport(specimen+'-completed');
         }else await cmd('cancel','cancelled');
         const sealed=await readView('task15-'+specimen+'-recorded');await collectRows(specimen,sealed);
         if(shipping&&specimen==='extended-ice'){

@@ -35,3 +35,7 @@
 
 - 按 EXEC-REV-002 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T060054Z`，HEAD `8927f0be`），只运行 1 次、未重试：约 1396 s，`timedOut=false`，退出 5 `CHILD_FAILED`，清理确认；lease 已消费。结果 **FAIL**，非用例超时。observer 文件计费 17,390,076 字节，证实 EXEC-REV-002 必要。
 - 失败位置：首次导出 context 请求触发客户端固定 15 s 超时（`UnknownOutcome · TimeoutError`）；离线实测服务端导出核验 >26 s。修订见 [EXEC-REV-003](../../../docs/requirements/prd-revision-drafts/EXEC-REV-003-task15-export-request-timeout.md)：导出链路时限（服务 300 s / 代理 305 s / 客户端 310 s）、测试等待 330/900 s、解码有限性检查等价加速。科学状态 `unvalidated`，**未经独立复核**。
+## 2026-11-04：Task15 happy 第四次运行（导出链路修订后）
+
+- 按 EXEC-REV-003 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T064541Z`，HEAD `146ebeba`），只运行 1 次、未重试：约 1563 s，`timedOut=false`，退出 5 `CHILD_FAILED`，清理确认；lease 已消费。结果 **FAIL**，非用例超时。导出 context/create/分页读取成功，证实 EXEC-REV-003 有效。
+- 失败位置：extended-ice cadence 后的终态 `flushDeferred(true)` 单次 `page.evaluate` 超过测试 CDP 命令上限 20 s（`CDP command timeout: Runtime.callFunctionOn`，视图计费约 228 MB）。extended-ice 单样本约 1500 s，6 个样本剩 5 个。修订见 [EXEC-REV-004](../../../docs/requirements/prd-revision-drafts/EXEC-REV-004-task15-cdp-and-case-budget.md)：CDP 单命令 300 s、用例 10800 s / Node 10770 s / supervisor 11100 s、solver 及 interactive batch 3600 s。科学状态 `unvalidated`，**未经独立复核**。

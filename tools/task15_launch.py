@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
 
 from tools import three_qa as qa  # noqa: E402
 
-OUTER_CAP_S = 3900
+OUTER_CAP_S = 11100
 OWNED_MARKERS = ('three_qa.py', 'task15_launch.py', 'native-ui-integration.browser.test.mjs',
                  'vehicle_workbench_worker', 'tools.three_qa_native_ui', 'workbench/server.mjs',
                  'workbench\\server.mjs', 'native_client_qa_fixture', 'omowright')

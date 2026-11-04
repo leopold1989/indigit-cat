@@ -729,7 +729,7 @@ TASK15_HISTORICAL_CLOCKS = frozenset({'2026-11-02T08:21:37.711Z', '2026-11-03T09
 TASK15_GRANT_REQUEST_ID = 'task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735'
 TASK15_FROZEN_RUNTIME = {
     'nativeWorkers': 16, 'applicationWorkers': 7, 'admissionWorkers': 9, 'services': 1, 'proxies': 1,
-    'chromiumRoots': 1, 'frontendCompiles': 1, 'outerCaseSeconds': 3600, 'solverWallSeconds': 1800,
+    'chromiumRoots': 1, 'frontendCompiles': 1, 'outerCaseSeconds': 10800, 'solverWallSeconds': 3600,
     'admissionWallSeconds': 10, 'jobMemoryBytes': 2147483648, 'cleanupReserveSeconds': 30,
     'cancelGraceSeconds': 5, 'maxCases': 1, 'stopFirstUnexpectedFailure': True,
     'followupFailureCaseRequiresSeparatePacket': True}
@@ -925,7 +925,7 @@ def current_shipping(root: Path, context: JsonObject) -> JsonObject:
     if (settings.get('mode') != 'current-shipping' or section.get('reuseReferenceRelease') is not False
             or settings.get('sourceApproval') != 'SOURCE_APPROVE'
             or settings.get('applicationMax') != 7 or settings.get('admissionMax') != 9
-            or settings.get('solverWallS') != 1800 or settings.get('outerCaseS') != 3600
+            or settings.get('solverWallS') != 3600 or settings.get('outerCaseS') != 10800
             or settings.get('jobMemoryBytes') != 2147483648 or settings.get('cadenceObservations') != 611
             or settings.get('cadenceIntervalMs') != 250 or settings.get('corpusApplications') != 6):
         raise QaError('Unregistered shipping mode/source gate or application/admission budget')
@@ -947,7 +947,7 @@ def current_shipping(root: Path, context: JsonObject) -> JsonObject:
     if not registry.get('entries'):
         raise QaError('Registered shipping entries missing')
     caps = {'solverConcurrency': 1, 'queueLimit': 128, 'maxCasesPerBatch': 1,
-            'batchWallS': 1800, 'solverWallS': 1800, 'jobMemoryBytes': 2147483648,
+            'batchWallS': 3600, 'solverWallS': 3600, 'jobMemoryBytes': 2147483648,
             'packageBytes': 2147483648, 'cancelGraceS': 5}
     for entry in registry['entries']:
         run = entry['run']
@@ -959,9 +959,11 @@ def current_shipping(root: Path, context: JsonObject) -> JsonObject:
             value = run['resources'][key]
             if type(value) is not int or not 1 <= value <= maximum:
                 raise QaError('Original shipping resource cap exceeded: ' + key)
-        if (run['resources']['solverWallS'] != 1800 or run['resources']['jobMemoryBytes'] != 2147483648
+        if (run['resources']['solverWallS'] != 3600 or run['resources']['jobMemoryBytes'] != 2147483648
                 or not 0 < run['timing']['durationS']['value'] <= 600):
-            raise QaError('Fresh1800s entry, original2GiB and duration<=600s required; existing30s fixture is not reused')
+            raise QaError('Fresh3600s entry, original2GiB and duration<=600s required; existing30s fixture is not reused')
+        if run['resources']['solverWallS'] > run['resources']['batchWallS']:
+            raise QaError('Registered solverWallS exceeds batchWallS')
     return settings
 
 

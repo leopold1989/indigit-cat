@@ -44,3 +44,6 @@
 - 未削弱任何完整性核验；`origin()` 的 `mkdir` 与重复 `originals()` 未改动。
 - 三次导出的等待上限合计可达约 3690 s，名义上超过 3570 s Node 内测预算；正常情况下实际耗时远低于上限，但完整阶段计时缺失，**是否在 3600 s 用例预算内完成待下一次运行验证**。
 - 新 happy 须重新签发 grant/lease，单次、不自动重试。科学状态 `unvalidated`；未经独立复核。
+## 5. 第 4 次运行结果
+
+导出链路成功（context/create/分页读取通过）。后续在 extended-ice 终态读取处因测试 CDP 命令 20 s 上限失败，非导出问题；见 [EXEC-REV-004](EXEC-REV-004-task15-cdp-and-case-budget.md)。

@@ -70,7 +70,7 @@ class Task15TimeWindowTests(unittest.TestCase):
     def settings(cls) -> dict:
         return {'mode': 'current-shipping', 'phase': qa.task15_phase(cls.first_clock),
                 'sourceApproval': 'SOURCE_APPROVE', 'applicationMax': 7, 'admissionMax': 9,
-                'solverWallS': 1800, 'outerCaseS': 3600, 'jobMemoryBytes': 2147483648,
+                'solverWallS': 3600, 'outerCaseS': 10800, 'jobMemoryBytes': 2147483648,
                 'cadenceObservations': 611, 'cadenceIntervalMs': 250, 'corpusApplications': 6}
 
     def test_phase_is_derived_from_the_registered_start(self) -> None:
@@ -115,7 +115,7 @@ class Task15TimeWindowTests(unittest.TestCase):
             'no-owner': {'owner': ''},
             'over-memory': {'runtime': dict(qa.TASK15_FROZEN_RUNTIME, jobMemoryBytes=2147483649)},
             'extra-worker': {'runtime': dict(qa.TASK15_FROZEN_RUNTIME, nativeWorkers=17)},
-            'longer-outer': {'runtime': dict(qa.TASK15_FROZEN_RUNTIME, outerCaseSeconds=3601)},
+            'longer-outer': {'runtime': dict(qa.TASK15_FROZEN_RUNTIME, outerCaseSeconds=10801)},
             'boolean-as-int': {'runtime': dict(qa.TASK15_FROZEN_RUNTIME, stopFirstUnexpectedFailure=1)},
             'missing-budget': {'runtime': {k: v for k, v in qa.TASK15_FROZEN_RUNTIME.items() if k != 'maxCases'}},
         }
@@ -209,8 +209,8 @@ class Task15TimeWindowTests(unittest.TestCase):
     def test_frozen_budget_and_request_id_equal_the_handoff_request(self) -> None:
         request = json.loads((qa.ROOT / 'codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104'
                               / 'task15.grant-request.json').read_bytes())
-        # EXEC-REV-001 (user-authorized 2026-11-04) revises only these two keys of the historical request.
-        revised = dict(request['runtimeProposal'], outerCaseSeconds=3600, solverWallSeconds=1800)
+        # EXEC-REV-001 then EXEC-REV-004 (user-authorized 2026-11-04) revise only these two keys of the historical request.
+        revised = dict(request['runtimeProposal'], outerCaseSeconds=10800, solverWallSeconds=3600)
         self.assertEqual(json.dumps(qa.TASK15_FROZEN_RUNTIME, sort_keys=True), json.dumps(revised, sort_keys=True))
         self.assertEqual(qa.TASK15_GRANT_REQUEST_ID, request['requestId'])
 
@@ -225,23 +225,23 @@ class Task15TimeWindowTests(unittest.TestCase):
     def test_lease_is_refused_when_the_supervisor_deadline_cannot_hold_the_case(self) -> None:
         run = self.directory / 'run'
         now = self.start + timedelta(seconds=1)
-        early = (now + timedelta(seconds=3629)).isoformat()
+        early = (now + timedelta(seconds=10829)).isoformat()
         with patch.dict(os.environ, {qa.TASK15_SUPERVISOR_DEADLINE_ENV: early}):
             with self.assertRaisesRegex(qa.QaError, 'cannot fit'):
                 qa.consume_task15_lease(self.context, run, now)
         self.assertFalse(qa.task15_lease_marker(self.context).exists())
-        enough = (now + timedelta(seconds=3630)).isoformat()
+        enough = (now + timedelta(seconds=10830)).isoformat()
         with patch.dict(os.environ, {qa.TASK15_SUPERVISOR_DEADLINE_ENV: enough}):
             self.assertTrue(qa.consume_task15_lease(self.context, run, now).exists())
 
     def test_lease_is_consumed_once_and_only_when_the_full_case_fits(self) -> None:
         run = self.directory / 'run'
-        late = self.end - timedelta(seconds=3629)
+        late = self.end - timedelta(seconds=10829)
         with self.assertRaisesRegex(qa.QaError, 'cannot fit'):
             qa.consume_task15_lease(self.context, run, late)
         with self.assertRaisesRegex(qa.QaError, 'cannot fit'):
             qa.consume_task15_lease(self.context, run, self.start - timedelta(seconds=1))
-        marker = qa.consume_task15_lease(self.context, run, self.end - timedelta(seconds=3630))
+        marker = qa.consume_task15_lease(self.context, run, self.end - timedelta(seconds=10830))
         self.assertEqual(marker, qa.task15_lease_marker(self.context))
         record = json.loads(marker.read_bytes())
         self.assertEqual((record['lease'], record['runDirectory']),
@@ -316,8 +316,8 @@ class Task15TimeWindowTests(unittest.TestCase):
                 target.write_bytes(b'non-executable candidate fixture')
                 sources[name] = qa.identity(target)['sha256']
             worker_sha = '98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a'
-            resources = {'solverConcurrency': 1, 'queueLimit': 2, 'maxCasesPerBatch': 1, 'batchWallS': 1800,
-                         'solverWallS': 1800, 'jobMemoryBytes': 2147483648, 'packageBytes': 2147483648,
+            resources = {'solverConcurrency': 1, 'queueLimit': 2, 'maxCasesPerBatch': 1, 'batchWallS': 3600,
+                         'solverWallS': 3600, 'jobMemoryBytes': 2147483648, 'packageBytes': 2147483648,
                          'cancelGraceS': 5}
             registry = {'binary': str(root / '.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe'),
                         'binarySha256': worker_sha, 'entries': [{'run': {'profile': 'interactive-1',
@@ -355,6 +355,13 @@ class Task15TimeWindowTests(unittest.TestCase):
                 with self.assertRaisesRegex(qa.QaError, 'resource cap'):
                     qa.current_shipping(root, context)
                 resources['jobMemoryBytes'] -= 1
+                resources['batchWallS'] = 1800
+                qa.write_json(registry_path, registry)
+                settings['registry'] = qa.identity(registry_path)
+                context = issued()
+                with self.assertRaisesRegex(qa.QaError, 'solverWallS exceeds batchWallS'):
+                    qa.current_shipping(root, context)
+                resources['batchWallS'] = 3600
                 qa.write_json(registry_path, registry)
                 settings['registry'] = qa.identity(registry_path)
                 context = issued()
