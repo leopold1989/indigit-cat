@@ -1,0 +1,30 @@
+{
+  "schema": "copilot-runtime-lease-request-1",
+  "createdAt": "2026-11-04T01:19:55.616Z",
+  "leaseRequestId": "task15-lease-c0430c09-36c9-4a20-b29c-f4214af79b06",
+  "grantRequest": {
+    "path": "task15.grant-request.json",
+    "bytes": 4212,
+    "sha256": "6ac1bf55f3e8ae9cf73b75a5bf3acb44f397e37a8533de94e64c6212814d7388"
+  },
+  "status": "NOT_ACQUIRED",
+  "owner": null,
+  "requestedOwner": "Copilot",
+  "executionRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "issuedAt": null,
+  "firstClock": null,
+  "deadlineUtc": null,
+  "consumed": false,
+  "runtimeAuthorized": false,
+  "newActiveLeaseWritten": false,
+  "heldBecause": [
+    "T15-STALE-CLOCK",
+    "T15-BROWSER-IDENTITY-CHANGED",
+    "T15-FRESH-OWNER-AND-SOURCE-GATE"
+  ],
+  "exclusiveResources": [
+    "Task15 native/service/browser process group",
+    "fresh evidence/build/profile outputs"
+  ],
+  "acquisitionRule": "Only after matching reviewed packet, source/tool identity and applicable user execution/environment authorization; keep historical deadlines/failures; no automatic resume of UNKNOWN"
+}

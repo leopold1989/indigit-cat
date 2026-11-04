@@ -28,3 +28,9 @@
 更多路径：运行 verify_handoff.py --resolve "<历史绝对路径或.omo相对路径>"，返回已校验的随包文件。
 19份旧请求中的Bearer认证值已脱敏。见evidence-selection.json；它们是注明转换的副本，不能冒称与历史请求字节完全一致。
 源码哈希、纯检查和历史运行通过仅适用于对应候选。本包校验通过不代表当前新机器的物理、浏览器或CFD验收。
+
+## 同机运行前置原件补充
+
+- [全量两矩阵及Task15两切片身份](runtime-prerequisites-20261104/matrix-identities.json)
+- [当前Windows工具链登记](runtime-prerequisites-20261104/toolchain.windows.json)
+- [新grant/lease申请与阻塞说明](runtime-prerequisites-20261104/README.md)

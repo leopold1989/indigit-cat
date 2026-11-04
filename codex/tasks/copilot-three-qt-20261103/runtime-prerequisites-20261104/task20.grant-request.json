@@ -1,0 +1,95 @@
+{
+  "schema": "copilot-runtime-grant-request-1",
+  "createdAt": "2026-11-04T01:19:55.616Z",
+  "notExecutorInput": true,
+  "decision": "not_issued",
+  "runtimeAuthorized": false,
+  "environmentAuthorized": false,
+  "executionRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "requestedExecutor": "Copilot on the user-confirmed current Windows machine",
+  "branch": "handoff/copilot-three-qt-20261104",
+  "sourceHeadAtCapture": "f759e494a4aff9856c9a0411c3ecc03137216fba",
+  "toolchain": {
+    "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/toolchain.windows.json",
+    "bytes": 10574,
+    "sha256": "17c14dee04de59fe74ff6cac220d4780033f1c8e057876466b2d2fd9bc2c14f6"
+  },
+  "matrices": [
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/parity-row-ledger.json",
+      "sha256": "59cab1bffc36c535f7b8e25ee56001b645396be2a324b83e58186c056946e7c6",
+      "bytes": 876388
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/domain-evidence-matrix.json",
+      "sha256": "c097d1bd9ebaac35bc51ea37ec1bc3ab60be59bea02c1b81ee8821d00b065bff",
+      "bytes": 33784
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/tasks14-15-source-scope.json",
+      "sha256": "58f0780bedc81b6dbfe0d6f99626617373ecebfa6c8d7bc3db312195d9b58462",
+      "bytes": 962971
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/task15-original-row-scope.json",
+      "sha256": "727e131271326012edcf06e254674455a31e62cc7afeb1964f84c40bdbc62a24",
+      "bytes": 380184
+    }
+  ],
+  "oldGrantsReusable": false,
+  "automaticRetry": false,
+  "scientificStatus": "unvalidated",
+  "thirdModel": "disabled/reserved",
+  "requestId": "task20-windows-3653490e-92f1-4f7c-b925-1911b90dc8de",
+  "task": 20,
+  "status": "HOLD_SOURCE_CONTRACTS_AND_GUEST_AUTHORITY",
+  "runtimeProposal": null,
+  "hostPreparationBoundary": {
+    "entry": "python -B -m tools.cfd.task20_preparation prepare --request <registered absolute request> --output <fresh owned directory>",
+    "wallSeconds": 120,
+    "solverWallSeconds": 0,
+    "solverCalls": 0,
+    "modelCalls": 0,
+    "cpuWorkers": 1,
+    "memoryBytes": 268435456,
+    "maxLogBytes": 67108864,
+    "maxOutputBytes": 53687091200,
+    "cancelGraceSeconds": 5,
+    "concurrency": 1,
+    "cases": 1,
+    "currentlyGranted": false
+  },
+  "blockingConditions": [
+    {
+      "id": "T20-AUTHORITY-HANDOFF",
+      "required": "Prove protected-reader origin; decoded authority is insufficient"
+    },
+    {
+      "id": "T20-SEAL-COORDINATOR-LIFETIME",
+      "required": "Resolve exited-Windows-PID cleanup condition versus live coordinator/writer S3/S6 contract"
+    },
+    {
+      "id": "T20-SOURCE-NOT-READY",
+      "evidence": "task20-source-handoff.original.json",
+      "sourceReady": false,
+      "allNativeTransportAndUnitActors": false
+    },
+    {
+      "id": "T20-REAL-ENVIRONMENT",
+      "required": "Fresh explicit target/environment authorization; Task25 protected registry and actual guest/kernel/manager/OpenFOAM/case/profile identities, limits and cleanup proof; existing guest residual remains UNKNOWN"
+    },
+    {
+      "id": "T20-QT-LEASE",
+      "required": "If doing Qt software checks: bind final CMake/source/tool bytes and separately grant finite configure/build/QCoreApplication test; old packet PREPARED_NOT_GRANTED_NOT_RUN is not authorization"
+    }
+  ],
+  "prohibitedWithoutFurtherApplicableAuthority": [
+    "WSL/guest probing or filesystem access",
+    "root/systemd",
+    "mount/loop/registry mutation",
+    "CFD solver or mesh process",
+    "install/network/admin",
+    "reuse of consumed G3 administrator permission"
+  ],
+  "scienceGate": "Host preparation and simulated-kernel QA cannot satisfy fullTask20/fullTask25/actualRuntimeProof"
+}

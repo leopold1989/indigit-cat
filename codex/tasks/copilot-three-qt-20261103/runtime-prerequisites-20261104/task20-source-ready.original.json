@@ -1,0 +1,374 @@
+{
+  "status": "UNRESOLVED_CONTRACT_SOURCE_NOT_READY",
+  "recordedUtc": "2026-11-03T04:12:02.921858+00:00",
+  "sourceReady": false,
+  "fullTask20Done": false,
+  "runtimeReady": false,
+  "environmentApplyReady": false,
+  "sourceManifest": {
+    "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\controlled-runtime-completion-20261102T223931Z\\resume-after-B\\source-package-v2\\manifest.json",
+    "bytes": 13197,
+    "sha256": "00f79c25216e661eea4e535359a1c1bab2c3929f81f0b4ee0ad3ac265975e7f9"
+  },
+  "sourceHashes": [
+    {
+      "path": "tools/cfd/job.py",
+      "beforeSha256": "92f92629dc301697ba76bc76aa32be68c747cdf70e4c91b3e7b416329059b050",
+      "afterSha256": "31f88c60e8b63afc7d147d405df45c9680508068c53586ce548a06655d472f26",
+      "beforeBytes": 75023,
+      "afterBytes": 77930,
+      "beforeProvenance": "before\\tools\\cfd\\job.py"
+    },
+    {
+      "path": "tools/cfd/linux_job.py",
+      "beforeSha256": "059d478e36be35f82b66689ff9d564d72e32d4a2a34b69861c5a32a0fd897244",
+      "afterSha256": "a88eec30324bbbba612f0ac7ff428dda20f0c2c2abe04bca76e8754b93d8b845",
+      "beforeBytes": 73882,
+      "afterBytes": 77209,
+      "beforeProvenance": "before\\tools\\cfd\\linux_job.py"
+    },
+    {
+      "path": "tools/three_qa_cfd.py",
+      "beforeSha256": "3b4ed280189112b4138a62d5206b519b4df89939bca853a968dce174d7465d74",
+      "afterSha256": "5811a98dfe019c16d503f2c096a39f183459e9aa71c262152431914e9cff1eec",
+      "beforeBytes": 12130,
+      "afterBytes": 12714,
+      "beforeProvenance": "before\\tools\\three_qa_cfd.py"
+    },
+    {
+      "path": "tools/cfd/task20_caller.py",
+      "beforeSha256": null,
+      "afterSha256": "420e4a7f5e34ce8c1e96bfec2fbab265f0effa5e4ef46e592e615cf5ac2e1445",
+      "beforeBytes": null,
+      "afterBytes": 15775,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_cancel.py",
+      "beforeSha256": null,
+      "afterSha256": "d35822e8fb5eecac092fd91ae664ccff2ec22726eb49677f6f752105f7990a7a",
+      "beforeBytes": null,
+      "afterBytes": 6828,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_channel.py",
+      "beforeSha256": null,
+      "afterSha256": "6684756505bddaa08ad61492b49fe09ebdae5ccb20d450a2855248f6c4c0c723",
+      "beforeBytes": null,
+      "afterBytes": 6143,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_configuration.py",
+      "beforeSha256": "825e4f0b6158bae803b6c26681ed6b4f589d64750397bd3ec7e3bee8e0d3e6af",
+      "afterSha256": "d101c688f661a46c3cc82e7b28688f7c884bf0a0ac20d0f1bcb5a83c130fdf5e",
+      "beforeBytes": 13812,
+      "afterBytes": 16021,
+      "beforeProvenance": "before\\tools\\cfd\\task20_configuration.py"
+    },
+    {
+      "path": "tools/cfd/task20_context.py",
+      "beforeSha256": null,
+      "afterSha256": "24468f2fe1813af6d78c5e1885bb3d1ef9ae1b45e74c5f61b93692a10504d2b0",
+      "beforeBytes": null,
+      "afterBytes": 23105,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_continue.py",
+      "beforeSha256": null,
+      "afterSha256": "1876bb974bd0a00a244d27727c2b4a0c7928f45f458efeeab3f4dc17d6468fb5",
+      "beforeBytes": null,
+      "afterBytes": 7264,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_dispatch.py",
+      "beforeSha256": null,
+      "afterSha256": "794e020ed65c96ed45f2b8c0dbe0d2e7ff63a2c2a656fc8626ea803c4e387cc7",
+      "beforeBytes": null,
+      "afterBytes": 13089,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_execution.py",
+      "beforeSha256": "f2c5eff4d46fe6a85ff448bc50e802317132f785eb4b78e99c20ad10aa8dc08c",
+      "afterSha256": "9f0b18fb3d42fc28e80672ebec2b80715aba2c4f2abccaed86594475197f9c5a",
+      "beforeBytes": 11077,
+      "afterBytes": 16598,
+      "beforeProvenance": "before\\tools\\cfd\\task20_execution.py"
+    },
+    {
+      "path": "tools/cfd/task20_io.py",
+      "beforeSha256": "d9c7ceb0b0bb6a5291276a608b078db092aa07792b262fc121fcb2d778f98f32",
+      "afterSha256": "0fa3d023ed5ca3859c4429c778b4a2d45411e722c152979afb099b6c675f2081",
+      "beforeBytes": 3701,
+      "afterBytes": 3870,
+      "beforeProvenance": "before\\tools\\cfd\\task20_io.py"
+    },
+    {
+      "path": "tools/cfd/task20_lease.py",
+      "beforeSha256": "9d483bd955e1e2a72cdd38ef377fad172c66e31d24dc3f828bb575ed005caf0b",
+      "afterSha256": "8a69ee3f888e75f2df130f5f829d5a2172b639b412dd882edfc3178591c7a873",
+      "beforeBytes": 3969,
+      "afterBytes": 4489,
+      "beforeProvenance": "before\\tools\\cfd\\task20_lease.py"
+    },
+    {
+      "path": "tools/cfd/task20_ledger.py",
+      "beforeSha256": null,
+      "afterSha256": "fed2c28d4d0a6115da6dc47e1a05ea28efbe35d0196fd5c3a4bdedd9f763f943",
+      "beforeBytes": null,
+      "afterBytes": 10132,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_manager.py",
+      "beforeSha256": "08f35d03192e5d4ab0fd086e3878a56e0a9c849c9c80f0c4a38c4a14c295a3d5",
+      "afterSha256": "259df988d02491b9f05934d9cbef24c72ceeb7b8f3cd44bb1ecb2393606b3a2d",
+      "beforeBytes": 15112,
+      "afterBytes": 21158,
+      "beforeProvenance": "before\\tools\\cfd\\task20_manager.py"
+    },
+    {
+      "path": "tools/cfd/task20_native_seal.py",
+      "beforeSha256": null,
+      "afterSha256": "090c336fdb50fa2aedcef29a67c22a00e598bfff0647f12f6b028e94655e7f19",
+      "beforeBytes": null,
+      "afterBytes": 14141,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_native_view.py",
+      "beforeSha256": null,
+      "afterSha256": "9fd5a54b06caa39c1ded0aa7054bfa8add37445e4d15a74e324f264fb3b172f2",
+      "beforeBytes": null,
+      "afterBytes": 4385,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_observer.py",
+      "beforeSha256": null,
+      "afterSha256": "161939281b3d075b09fd8a36ec41ef04ab80f2fadf86bf2809ea680fabc04a46",
+      "beforeBytes": null,
+      "afterBytes": 26366,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_observer_job.py",
+      "beforeSha256": null,
+      "afterSha256": "36878c0ec5b6103b760f851e0d3e76b537e625150dff6d0eb0f226a14def834f",
+      "beforeBytes": null,
+      "afterBytes": 4712,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_protocol.py",
+      "beforeSha256": "f0f882fe2aa987440b0d4194d5fdd610029e21d4c77fa81bee47ad2698251797",
+      "afterSha256": "8d3554aca4ea81635d9f4e0c012209b43e0d9dac0f0d2b18bfabfc62cf13d51f",
+      "beforeBytes": 7425,
+      "afterBytes": 11988,
+      "beforeProvenance": "before\\tools\\cfd\\task20_protocol.py"
+    },
+    {
+      "path": "tools/cfd/task20_sealing.py",
+      "beforeSha256": null,
+      "afterSha256": "64c59716efa550adbc447eb084c33c56b613b75c8afe9384436fca9359def6ec",
+      "beforeBytes": null,
+      "afterBytes": 10856,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/task20_transactions.py",
+      "beforeSha256": "0ff9a031365ae7178207c9f11394a4a96d5afd6088e7d01655406a1d186e3e98",
+      "afterSha256": "251b31796a9dc2ec305598c2f6ad474fbb58875d96c14277c92e6f89c3e20a48",
+      "beforeBytes": 14852,
+      "afterBytes": 23674,
+      "beforeProvenance": "before\\tools\\cfd\\task20_transactions.py"
+    },
+    {
+      "path": "tools/cfd/task20_writer.py",
+      "beforeSha256": "b641bea8b5aafed2d6ef5459da9a3826ab9ae026dd7b970a3105581b0d394e0e",
+      "afterSha256": "ee1cd157b4d82db439c39245d18e4301231c8d1d0e0c4d3dbfde14b45272e2cc",
+      "beforeBytes": 3348,
+      "afterBytes": 13205,
+      "beforeProvenance": "before\\tools\\cfd\\task20_writer.py"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_authority_seal.py",
+      "beforeSha256": null,
+      "afterSha256": "7d5b1c740d820c38e1d107811d696b89a38fc15e0c1fc49bbd92c40289bc4e69",
+      "beforeBytes": null,
+      "afterBytes": 10789,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_cancel.py",
+      "beforeSha256": null,
+      "afterSha256": "f91a67ab21e288e05792b07bae01813c44bf9278b114e66dc5ba33502dc6cb11",
+      "beforeBytes": null,
+      "afterBytes": 3282,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_completion.py",
+      "beforeSha256": null,
+      "afterSha256": "d3c7ac83537b8269af207a3b690300d4f71d4e6952cf81f4b84810e24fd3f7be",
+      "beforeBytes": null,
+      "afterBytes": 7352,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_continue.py",
+      "beforeSha256": null,
+      "afterSha256": "b51208faf127555581b800d144b641679467da78c898fda8c88722a818f685ee",
+      "beforeBytes": null,
+      "afterBytes": 3010,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_corrections.py",
+      "beforeSha256": "5058c0fb1d5f5d5503025b377cfacf77a8cc527d4c8120eb855f90436b9a3121",
+      "afterSha256": "fbadf93ac0a883d4b776c3ef4a544a20d0d50db9bd96278b5e0e72e2c57934bb",
+      "beforeBytes": 10453,
+      "afterBytes": 11496,
+      "beforeProvenance": "implementation-20261102T234820Z\\before\\tools\\cfd\\tests\\test_task20_corrections.py"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_final_accounting.py",
+      "beforeSha256": null,
+      "afterSha256": "0ba98fdd1784e5f52ff150deed22c88416ab02b8c0f356780f05d680cb9d9b16",
+      "beforeBytes": null,
+      "afterBytes": 4254,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_maintenance.py",
+      "beforeSha256": "dbbb7a80b37b9fb33d23500dcd42e2474ad83ce80d72d5eaf0451ecd70e3a0f2",
+      "afterSha256": "a1b289434f52849d0903db2b4baa36fa6cdb760cc754238f0fff1142dae4c956",
+      "beforeBytes": 24215,
+      "afterBytes": 25001,
+      "beforeProvenance": "before\\tools\\cfd\\tests\\test_task20_maintenance.py"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_observer.py",
+      "beforeSha256": null,
+      "afterSha256": "b2f15a3236829bec63fffd7459d7729f2bc67d6b83f9f477a549dc96517acbc0",
+      "beforeBytes": null,
+      "afterBytes": 6098,
+      "beforeProvenance": "new owned task20 helper/test"
+    },
+    {
+      "path": "tools/cfd/tests/test_task20_transactions.py",
+      "beforeSha256": "92886e09f5fee3e375b17dd14fe39b5cea9bbc77cf9a49b6a43ac86390ea83de",
+      "afterSha256": "ef965c3cb851ff2eebe47acd0d9272bbf7390b5a504febccec4dd5783416b8f3",
+      "beforeBytes": 9848,
+      "afterBytes": 13647,
+      "beforeProvenance": "implementation-20261102T234820Z\\before\\tools\\cfd\\tests\\test_task20_transactions.py"
+    },
+    {
+      "path": "tools/cfd/tests/test_linux_output_binding.py",
+      "beforeSha256": "35b6c38052cc497edc8e9ea5fe544c530ab96c93f37667693bd407516338b10c",
+      "afterSha256": "17019cbe849e8a652110810790d1159c604f42e09198d7e9cb4691a840b2c0ca",
+      "beforeBytes": 25942,
+      "afterBytes": 26441,
+      "beforeProvenance": "before\\tools\\cfd\\tests\\test_linux_output_binding.py"
+    },
+    {
+      "path": "src/cfd_job_client.cpp",
+      "beforeSha256": "ada3bfb53f1060efb8a09a2a576384d386bfb8a33a08021a60de46e2cfe6826d",
+      "afterSha256": "c36cb58be367da86cd30852e8ff8b5b8f18f4d2c30dcdef61b2a2d9f18cebb6b",
+      "beforeBytes": 12676,
+      "afterBytes": 57610,
+      "beforeProvenance": "resume-after-B\\before\\src\\cfd_job_client.cpp"
+    },
+    {
+      "path": "src/cfd_job_client.hpp",
+      "beforeSha256": "37cf10a469f30fcdb8898161a2e142d08a3ed41ab354a0ca7dbcee4de17cf761",
+      "afterSha256": "86b9daba38c1546af8f6edcff51d44f62ec5e315a79a5fb19153ff27a1b8d19d",
+      "beforeBytes": 3482,
+      "afterBytes": 3682,
+      "beforeProvenance": "resume-after-B\\before\\src\\cfd_job_client.hpp"
+    },
+    {
+      "path": "tests/cfd_job_client_tests.cpp",
+      "beforeSha256": "9e20af79e36a5cfc7b2b72aad3f2d238f011ba3556510f46d8d7e64dc1255cdb",
+      "afterSha256": "3493ae43600803c40230a99ec900e22dbdbbb5f868683edf341a30b1d7d11579",
+      "beforeBytes": 29471,
+      "afterBytes": 29987,
+      "beforeProvenance": "resume-after-B\\before\\tests\\cfd_job_client_tests.cpp"
+    },
+    {
+      "path": "docs/design/cfd-runtime-binding-proposal.md",
+      "beforeSha256": "24cc13f30a0807a6f19fb36f3f69b468af625923270b1412555d53114c2c758c",
+      "afterSha256": "7d0570d055ca5f8bedd5a51d1a6c741e9b326eee9d1586e897f295461751d5bf",
+      "beforeBytes": 38358,
+      "afterBytes": 42803,
+      "beforeProvenance": "before\\docs\\design\\cfd-runtime-binding-proposal.md"
+    },
+    {
+      "path": "docs/design/cfd-persistent-storage-proposal.md",
+      "beforeSha256": "1d6072096e334b1ccd32e3acf45ccec8d0da929a8a6e34504d652af0c1f2884c",
+      "afterSha256": "3b891a9e6605a8669586c7aea06cead67ff62a75fd634dd8efc1b6c6c5cc8458",
+      "beforeBytes": 58615,
+      "afterBytes": 62789,
+      "beforeProvenance": "before\\docs\\design\\cfd-persistent-storage-proposal.md"
+    }
+  ],
+  "blockingContracts": [
+    {
+      "id": "T20-NATIVE-ALL-ACTOR-FINAL-ACCOUNTING",
+      "class": "unresolved_source_contract",
+      "producer": "task20_execution.enter_configured_manager -> protected native-payload-exit.json",
+      "currentObservable": "scopeCoverage.allNativeTransportAndUnitActors is explicitly False; missing final activation/inspection transport-client CPU scope",
+      "consumer": "task20_native_view.final_native_usage -> task20_sealing.seal_run -> original observer final closure",
+      "required": "Admitted all-phase launcher/transport membership and actual final disjoint counters for every created native actor, including actors outside payload cgroup; positive growth must also cover all C_linux external originals/logs/metadata and retained image. No zero guesses, final-size substitute, or infrastructure exemption.",
+      "consequence": "Production cannot reach a full seal or live parent final-usage continuation. This is source incomplete, not merely an unrun proof."
+    },
+    {
+      "id": "T20-EXACT-N-W-CLEANUP-SEAL",
+      "class": "source_integration_incomplete",
+      "currentObservable": "checked_payload_cleanup resolves held Windows helper waits; native actors are a separate protected inventory, not yet the complete exact N/W process-receipt union with all final resources. FD namespace reference/cutoff crosschecking and full original-handle final consumer need complete integrated falsification.",
+      "required": "Bind every N/W actor/auxiliary thread and FD/namespace scope to actual originals, validate payload-prefix and same-writer tail cutoffs, then prove S3-S6-O scenario without fake context or coordinator self-exit.",
+      "consequence": "No full Task20 or SOURCE_READY claim from helper successes."
+    },
+    {
+      "id": "T20-CONTINUE-PREPARATION-RECOVERY",
+      "class": "source_integration_incomplete",
+      "currentObservable": "Concrete prepared-child + original live parent O path exists; selecting a parent alone still refuses with prepared-child-needed. Complete production child preparation/re-registration/idempotent recovery is not integrated or demonstrated.",
+      "required": "Full C0-C4 through actual prepared-child interface with all parent metrics, exact immutable inputs/case/policy, durable same-op publication, no crash reexecution and authoritative release/reconciliation. Cold JSON cannot recreate O."
+    },
+    {
+      "id": "T20-QT-OBSERVER-VALIDATION",
+      "class": "required_validation_not_run",
+      "paths": [
+        "src/cfd_job_client.cpp",
+        "src/cfd_job_client.hpp",
+        "tests/cfd_job_client_tests.cpp"
+      ],
+      "currentObservable": "Source changed; no compilation, native binary or Qt test invocation in this grant.",
+      "required": "Parent-authorized native compile and actual cfd.qt_client test, then full original observer/transport/limits scenarios. No CMake hunk requested; existing target and kernel32 primitives used."
+    },
+    {
+      "id": "G2-PRODUCTION-AND-LOADED-CLOSURE",
+      "class": "current_provenance",
+      "required": "Current exact production case/configuration; complete fixed Python/ELF/NSS/data and loaded dependency closure; immutable admitted deployment and original private endpoint/parent module provenance. Existing hash checks do not establish protected ownership."
+    },
+    {
+      "id": "Task25-ACTUAL-CAPABILITIES",
+      "class": "future_native_proof_and_authorization",
+      "required": "Fresh DynamicUser/kernel birth/InvocationID/root FD; actual P/N/f/d/block/feature/C_linux/growth/type/FD limits; aggregate CPU/memory/swap/OOM/allocated/output/logs; original clocks/lease-stop; recursive closure and retained raw; exact owned unmount/loop detach; Windows no-replace/full directory/device flush and authorized crash checkpoints; named maintainer and new exact hash/argv-bound grant."
+    },
+    {
+      "id": "LATER-HTTP-MCP-OBSERVER",
+      "class": "later_disjoint_owner_integration",
+      "required": "Pre-existing service caller must own the same actual observer boundary. Python ObserverContext is reusable source, not an integrated HTTP/MCP implementation; Qt-only source is not full Three.js platform completion."
+    },
+    {
+      "id": "INDEPENDENT-REVIEW-AND-SCIENCE",
+      "class": "future_gate",
+      "required": "Fresh parent-owned independent review; full original 20 criteria. Task25 and all scientific thresholds/status unchanged. Third model remains disabled."
+    }
+  ]
+}

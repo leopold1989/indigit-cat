@@ -4,6 +4,10 @@
 
 这是可继续开发的 **WIP 交接候选**，不是完成或发布验收。源码基底为 0b3cab9964d7afb35cd43d32b2f2fa466ce40136；分支保存108个当前任务源码文件的差异、12个独立Task8候选文件及必要证据。历史HTTP通过和源码复核不等于完整UI或科学验收。
 
+## 当前Windows运行前置补充（2026-11-04）
+
+两份全量矩阵原件、Task15两份运行切片、当前工具身份及新的grant/lease申请见[runtime-prerequisites-20261104](runtime-prerequisites-20261104/README.md)。Chrome已改变；Task15旧时间门与Task20未决契约/环境权限仍阻止真实运行。申请状态为HOLD，不是已签发许可。
+
 ## 1. 拉取后先做什么
 
 新目录接手：

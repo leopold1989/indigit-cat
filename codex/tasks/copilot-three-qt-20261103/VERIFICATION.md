@@ -13,3 +13,7 @@
 原始计划SHA为2803bdf12e816cc175adef41f41030ddd963a5cb6abffcb3dcf90ef87b776b20。manifest及本报告不自我哈希，由Git提交保证内容身份。干净检出核对见verification-result.json。
 
 初审数据库、旧措辞、缺少终验及本机路径问题已分别通过排除/历史标记/干净导出验证/环境说明处理。复核过程中读取的是中间文档；最终直接读回VERIFICATION无sourceCompletePackage=false、gitPublished=false或未提交声明。该处状态核对不授予任何产品/科学通过。
+
+## 2026-11-04 同机运行前置补充
+
+新增两份全量矩阵原件、Task15两份运行切片、身份登记与新grant/lease申请。补充后2108/2108文件完整性校验通过；四份复制与本机原件逐字节相同，777行/12域及157行/376义务核对通过。171项原生源码与5个二进制未变；Chrome身份改变，需新运行绑定。申请未签发，lease未获取，没有真实运行。Task15旧phase/clock门及Task20源契约/guest权限仍需解决，科学状态unvalidated。此前2094项干净Git导出结果保留为历史，本次未冒称重新执行该导出。

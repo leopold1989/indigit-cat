@@ -1,0 +1,96 @@
+{
+  "schema": "copilot-runtime-grant-request-1",
+  "createdAt": "2026-11-04T01:19:55.616Z",
+  "notExecutorInput": true,
+  "decision": "not_issued",
+  "runtimeAuthorized": false,
+  "environmentAuthorized": false,
+  "executionRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "requestedExecutor": "Copilot on the user-confirmed current Windows machine",
+  "branch": "handoff/copilot-three-qt-20261104",
+  "sourceHeadAtCapture": "f759e494a4aff9856c9a0411c3ecc03137216fba",
+  "toolchain": {
+    "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/toolchain.windows.json",
+    "bytes": 10574,
+    "sha256": "17c14dee04de59fe74ff6cac220d4780033f1c8e057876466b2d2fd9bc2c14f6"
+  },
+  "matrices": [
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/parity-row-ledger.json",
+      "sha256": "59cab1bffc36c535f7b8e25ee56001b645396be2a324b83e58186c056946e7c6",
+      "bytes": 876388
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/domain-evidence-matrix.json",
+      "sha256": "c097d1bd9ebaac35bc51ea37ec1bc3ab60be59bea02c1b81ee8821d00b065bff",
+      "bytes": 33784
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/tasks14-15-source-scope.json",
+      "sha256": "58f0780bedc81b6dbfe0d6f99626617373ecebfa6c8d7bc3db312195d9b58462",
+      "bytes": 962971
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/task15-original-row-scope.json",
+      "sha256": "727e131271326012edcf06e254674455a31e62cc7afeb1964f84c40bdbc62a24",
+      "bytes": 380184
+    }
+  ],
+  "oldGrantsReusable": false,
+  "automaticRetry": false,
+  "scientificStatus": "unvalidated",
+  "thirdModel": "disabled/reserved",
+  "requestId": "task15-windows-b747c83a-84aa-47ea-87f3-64145b11c735",
+  "task": 15,
+  "case": "happy",
+  "status": "HOLD_SOURCE_CLOCK_AND_FRESH_EXECUTOR_BINDING",
+  "runtimeProposal": {
+    "nativeWorkers": 16,
+    "applicationWorkers": 7,
+    "admissionWorkers": 9,
+    "services": 1,
+    "proxies": 1,
+    "chromiumRoots": 1,
+    "frontendCompiles": 1,
+    "outerCaseSeconds": 600,
+    "solverWallSeconds": 540,
+    "admissionWallSeconds": 10,
+    "jobMemoryBytes": 2147483648,
+    "cleanupReserveSeconds": 30,
+    "cancelGraceSeconds": 5,
+    "maxCases": 1,
+    "stopFirstUnexpectedFailure": true,
+    "followupFailureCaseRequiresSeparatePacket": true
+  },
+  "blockingConditions": [
+    {
+      "id": "T15-STALE-CLOCK",
+      "files": [
+        "tools/three_qa.py:708",
+        "tools/three_qa.py:715",
+        "tools/three_qa_native_ui.py:402",
+        "workbench/tests/native-ui-integration.browser.test.mjs:62",
+        "workbench/tests/native-ui-integration.browser.test.mjs:81"
+      ],
+      "observed": "All three adapters bind the former checkpoint; Python/JS also hardcode 2026-11-03T09:14:37.158Z..13:14:37.158Z",
+      "required": "Scoped reviewed checkpoint-registration change; validate matching grant/lease/context, current finite window and all original budgets; do not disable/reforge the clock gate"
+    },
+    {
+      "id": "T15-BROWSER-IDENTITY-CHANGED",
+      "observed": {
+        "name": "browser",
+        "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "bytes": 4466840,
+        "sha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
+        "priorSha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65",
+        "unchanged": false
+      },
+      "required": "Use current browser identity in newly generated context/packet; retain previous identity as historical"
+    },
+    {
+      "id": "T15-FRESH-OWNER-AND-SOURCE-GATE",
+      "required": "Current source inventory, exact reviewed adapter hashes, owned outer Job wrapper and runtime resource availability; issued grant must name exact argv, cwd, output root, packet hash, absolute deadline and one owner"
+    }
+  ],
+  "onFulfilled": "Copilot coordinator may prepare and register one bounded happy run under applicable user start authorization; issue actual runtime grant only after all conditions are evidenced"
+}

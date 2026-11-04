@@ -26210,10 +26210,10 @@
     },
     {
       "path": "codex/tasks/copilot-three-qt-20261103/EVIDENCE-INDEX.md",
-      "bytes": 3417,
-      "sha256": "8a51d11d78911eb30537ce76d902507aa08cd3e791fd2c5a307bdc56a7ce7d2a",
+      "bytes": 3722,
+      "sha256": "c643e7a8b53437d2c73e686ce244396f8f76c72c1285dbf0c748ebdcc8082325",
       "hashMode": "raw",
-      "kind": "handoff-document-or-tool",
+      "kind": "runtime-prerequisite-handoff",
       "sourceLocator": "codex/tasks/copilot-three-qt-20261103/EVIDENCE-INDEX.md",
       "originAliases": []
     },
@@ -26255,10 +26255,10 @@
     },
     {
       "path": "codex/tasks/copilot-three-qt-20261103/README.md",
-      "bytes": 8622,
-      "sha256": "ccd243a26220bc67600c7f2f9857fbc2f6849c2e9d0e2f4893899bd64effa6c2",
+      "bytes": 8994,
+      "sha256": "3f11877a3ed514bffbce6c3cc7db0e11b6f659320d58801ef203318e02d514f8",
       "hashMode": "raw",
-      "kind": "handoff-document-or-tool",
+      "kind": "runtime-prerequisite-handoff",
       "sourceLocator": "codex/tasks/copilot-three-qt-20261103/README.md",
       "originAliases": []
     },
@@ -27136,6 +27136,144 @@
         ".omo/evidence/copilot-publish-20261104/verifier/normal.json"
       ],
       "transformation": "none"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/domain-evidence-matrix.json",
+      "bytes": 33784,
+      "sha256": "c097d1bd9ebaac35bc51ea37ec1bc3ab60be59bea02c1b81ee8821d00b065bff",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/exec-20261031T075655Z/final/F1/domain-evidence-matrix.json",
+      "originAliases": [
+        ".omo/evidence/three-qt-full/exec-20261031T075655Z/final/F1/domain-evidence-matrix.json"
+      ],
+      "transformation": "none"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/parity-row-ledger.json",
+      "bytes": 876388,
+      "sha256": "59cab1bffc36c535f7b8e25ee56001b645396be2a324b83e58186c056946e7c6",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/exec-20261031T075655Z/final/F1/parity-row-ledger.json",
+      "originAliases": [
+        ".omo/evidence/three-qt-full/exec-20261031T075655Z/final/F1/parity-row-ledger.json"
+      ],
+      "transformation": "none"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/task15-original-row-scope.json",
+      "bytes": 380184,
+      "sha256": "727e131271326012edcf06e254674455a31e62cc7afeb1964f84c40bdbc62a24",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/evidence/three-qt-full/core-20261102T065702Z/task-15/original-row-scope.json",
+      "originAliases": [
+        ".omo/evidence/three-qt-full/core-20261102T065702Z/task-15/original-row-scope.json"
+      ],
+      "transformation": "none"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrices/tasks14-15-source-scope.json",
+      "bytes": 962971,
+      "sha256": "58f0780bedc81b6dbfe0d6f99626617373ecebfa6c8d7bc3db312195d9b58462",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json",
+      "originAliases": [
+        ".omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json"
+      ],
+      "transformation": "none"
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrix-identities.json",
+      "bytes": 3754,
+      "sha256": "a746edb1890fbef85f53e95e31daa715ad73bf6d34e26c41aa5e70b6fe3485de",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/matrix-identities.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/README.md",
+      "bytes": 8185,
+      "sha256": "6e2ad7631f9bb4f733cfea1da41be149735990cb9b41337fc387e491f02ca494",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/README.md",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task15.grant-request.json",
+      "bytes": 4212,
+      "sha256": "6ac1bf55f3e8ae9cf73b75a5bf3acb44f397e37a8533de94e64c6212814d7388",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task15.grant-request.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task15.lease-request.json",
+      "bytes": 1103,
+      "sha256": "d907469e1945c848e5d897e6716e24dbacf6e05ad94a6fcdc860aab4c68bfdf8",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task15.lease-request.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20-done-claim.original.json",
+      "bytes": 23319,
+      "sha256": "1467b85ea1c79b70732c74244bf336cd9a44c8a07ccf6460dc735434b7a8b066",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20-done-claim.original.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20-source-handoff.original.json",
+      "bytes": 1262,
+      "sha256": "da091f65e49f22b8d782d3aedd6e940f63936a656f539421286f3107b47d9ac8",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20-source-handoff.original.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20-source-ready.original.json",
+      "bytes": 18091,
+      "sha256": "4933ef354ab8380f19f173faba25d451dc56ff71774d95ba316c63c77bd38d59",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20-source-ready.original.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20.grant-request.json",
+      "bytes": 3935,
+      "sha256": "0168b6bc8b4b84a6fde493e006a5913e652297a136b4258878ddbafa70ca5462",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20.grant-request.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20.lease-request.json",
+      "bytes": 1141,
+      "sha256": "41aebdb747fd535e7d762f2b22739346f7b86c23cc090ed24e83a107c6f1968b",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task20.lease-request.json",
+      "originAliases": []
+    },
+    {
+      "path": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/toolchain.windows.json",
+      "bytes": 10574,
+      "sha256": "17c14dee04de59fe74ff6cac220d4780033f1c8e057876466b2d2fd9bc2c14f6",
+      "hashMode": "raw",
+      "kind": "runtime-prerequisite-handoff",
+      "sourceLocator": "codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/toolchain.windows.json",
+      "originAliases": []
     }
   ],
   "excludedLocalFiles": [
@@ -27150,5 +27288,11 @@
     "codex/tasks/copilot-three-qt-20261103/VERIFICATION.md",
     "codex/tasks/copilot-three-qt-20261103/verification-result.json"
   ],
-  "metadataIntegrity": "Manifest and validation reports are bound by the Git commit; excluded from recursive self-hashing."
+  "metadataIntegrity": "Manifest and validation reports are bound by the Git commit; excluded from recursive self-hashing.",
+  "supplement": {
+    "path": "runtime-prerequisites-20261104/README.md",
+    "actualRuntimeNotExecuted": true,
+    "grantsIssued": false,
+    "leasesAcquired": false
+  }
 }

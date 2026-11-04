@@ -1,0 +1,31 @@
+{
+  "schema": "copilot-runtime-lease-request-1",
+  "createdAt": "2026-11-04T01:19:55.616Z",
+  "leaseRequestId": "task20-lease-d30b1641-c9e9-48e5-93c8-b95745e2f9bc",
+  "grantRequest": {
+    "path": "task20.grant-request.json",
+    "bytes": 3935,
+    "sha256": "0168b6bc8b4b84a6fde493e006a5913e652297a136b4258878ddbafa70ca5462"
+  },
+  "status": "NOT_ACQUIRED",
+  "owner": null,
+  "requestedOwner": "Copilot",
+  "executionRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench",
+  "issuedAt": null,
+  "firstClock": null,
+  "deadlineUtc": null,
+  "consumed": false,
+  "runtimeAuthorized": false,
+  "newActiveLeaseWritten": false,
+  "heldBecause": [
+    "T20-AUTHORITY-HANDOFF",
+    "T20-SEAL-COORDINATOR-LIFETIME",
+    "T20-SOURCE-NOT-READY",
+    "T20-REAL-ENVIRONMENT",
+    "T20-QT-LEASE"
+  ],
+  "exclusiveResources": [
+    "Task20 owner tuple jobId/runId/generation/nonce and approved host/guest resources"
+  ],
+  "acquisitionRule": "Only after matching reviewed packet, source/tool identity and applicable user execution/environment authorization; keep historical deadlines/failures; no automatic resume of UNKNOWN"
+}

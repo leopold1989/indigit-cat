@@ -1,0 +1,255 @@
+{
+  "schema": "copilot-windows-toolchain-registration-1",
+  "observedAt": "2026-11-04T01:18:42.894Z",
+  "machine": {
+    "platform": "win32",
+    "architecture": "x64",
+    "osRelease": "10.0.26300",
+    "hostnameSha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+    "userConfirmed": "current Windows machine",
+    "executionRoot": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench"
+  },
+  "tools": [
+    {
+      "name": "python",
+      "path": "C:/Users/94720/AppData/Local/Programs/Python/Python312/python.exe",
+      "bytes": 103704,
+      "sha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae",
+      "priorSha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae",
+      "unchanged": true
+    },
+    {
+      "name": "node",
+      "path": "C:/Program Files/nodejs/node.exe",
+      "bytes": 93381448,
+      "sha256": "5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5",
+      "priorSha256": "5c976096e04e5c2c1f091938926234cc9fbebfe9787ddd149351b3b0ecc707b5",
+      "unchanged": true
+    },
+    {
+      "name": "git",
+      "path": "C:/Program Files/Git/cmd/git.exe",
+      "bytes": 45616,
+      "sha256": "6c4dbb77d05ca5c482ce3782255f56bb904445809f1df3b655e2505eac7fa0b2",
+      "priorSha256": "6c4dbb77d05ca5c482ce3782255f56bb904445809f1df3b655e2505eac7fa0b2",
+      "unchanged": true
+    },
+    {
+      "name": "browser",
+      "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+      "bytes": 4466840,
+      "sha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
+      "priorSha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65",
+      "unchanged": false
+    },
+    {
+      "name": "rtk",
+      "path": "C:/Users/94720/AppData/Local/Microsoft/WinGet/Packages/rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe/rtk.exe",
+      "bytes": 17945600,
+      "sha256": "4f7ad08aa8d43ccb7d3a11106b41284fd4b0e69466ab03920ae7a3359267ed1e",
+      "priorSha256": "4f7ad08aa8d43ccb7d3a11106b41284fd4b0e69466ab03920ae7a3359267ed1e",
+      "unchanged": true
+    },
+    {
+      "name": "powershell",
+      "path": "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+      "bytes": 495616,
+      "sha256": "60c9b29843624dd8af6b6a7b26147753be6aeef65098b9a503cc50850afe410f",
+      "priorSha256": "60c9b29843624dd8af6b6a7b26147753be6aeef65098b9a503cc50850afe410f",
+      "unchanged": true
+    }
+  ],
+  "buildAndQaDependencies": [
+    {
+      "name": "mingw-g++",
+      "path": "D:/数字汽车/tools/qt/Tools/mingw1310_64/bin/g++.exe",
+      "bytes": 2618368,
+      "sha256": "cd65c087ad69a877e5a105c607cc910abfabcc52ba7e9448572f36567b51698c",
+      "priorSha256": "cd65c087ad69a877e5a105c607cc910abfabcc52ba7e9448572f36567b51698c",
+      "unchanged": true,
+      "registrationOnly": true
+    },
+    {
+      "name": "runtime-dll-1",
+      "path": "D:/数字汽车/tools/qt/Tools/mingw1310_64/bin/libstdc++-6.dll",
+      "bytes": 2243072,
+      "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0",
+      "priorSha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0",
+      "unchanged": true,
+      "registrationOnly": true
+    },
+    {
+      "name": "runtime-dll-2",
+      "path": "D:/数字汽车/tools/qt/Tools/mingw1310_64/bin/libgcc_s_seh-1.dll",
+      "bytes": 109056,
+      "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86",
+      "priorSha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86",
+      "unchanged": true,
+      "registrationOnly": true
+    },
+    {
+      "name": "runtime-dll-3",
+      "path": "D:/数字汽车/tools/qt/Tools/mingw1310_64/bin/libwinpthread-1.dll",
+      "bytes": 53248,
+      "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce",
+      "priorSha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce",
+      "unchanged": true,
+      "registrationOnly": true
+    },
+    {
+      "name": "cmake",
+      "path": "D:/数字汽车/tools/.venv/Scripts/cmake.exe",
+      "bytes": 108390,
+      "sha256": "2a8881c20c38bcbc26c27c8e296a66a7c05e994290c7cc61ecac938f806e62d5",
+      "priorSha256": null,
+      "unchanged": null,
+      "registrationOnly": true
+    },
+    {
+      "name": "ninja",
+      "path": "D:/数字汽车/tools/.venv/Scripts/ninja.exe",
+      "bytes": 564736,
+      "sha256": "818b9e765317e612647314c92066449665caea163655d9d14e98d2bbe8c76080",
+      "priorSha256": null,
+      "unchanged": null,
+      "registrationOnly": true
+    },
+    {
+      "name": "omowright-loader",
+      "path": "C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/browser/scripts/omowright.mjs",
+      "bytes": 1861,
+      "sha256": "1829e2c028feec6e2aa577b2b9a0df3c73ab82089fb89abe3d993de2527a0202",
+      "priorSha256": null,
+      "unchanged": null,
+      "registrationOnly": true
+    },
+    {
+      "name": "typescript-compiler",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/node_modules/typescript/bin/tsc",
+      "bytes": 45,
+      "sha256": "8d5fa5bd883fec0979fc2004f1fe1d99aef40570155d550eadc0b03b55513bf0",
+      "priorSha256": null,
+      "unchanged": null,
+      "registrationOnly": true
+    },
+    {
+      "name": "omowright-engine-guard",
+      "path": "C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/browser/scripts/browser-engine-guard.mjs",
+      "bytes": 20543,
+      "sha256": "17cc463bba2f103906b8a6bc8daaa2ed4cd9e00a61570776efa6ccfb3d9017f5",
+      "registrationOnly": true
+    },
+    {
+      "name": "typescript-compiler-js",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/node_modules/typescript/lib/tsc.js",
+      "bytes": 267,
+      "sha256": "2cffde0b8c6760dfb0b5b0382bbb7e00ba6a8b2d981b9205b256a700a481d983",
+      "registrationOnly": true
+    },
+    {
+      "name": "typescript-package",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/workbench/node_modules/typescript/package.json",
+      "bytes": 3620,
+      "sha256": "822ef7ca6452205657b6288b066481ecf508bfbf43455d715cf7d3ec457561e6",
+      "registrationOnly": true
+    },
+    {
+      "name": "omowright-default-entry",
+      "path": "C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/browser/runtime/omowright/index.js",
+      "bytes": 962451,
+      "sha256": "d67d3a847fe0bbc43e824feded48b280890d31879538309e671cd5f671133995",
+      "registrationOnly": true
+    }
+  ],
+  "nativeBinaries": [
+    {
+      "name": "vehicle_cli",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_cli.exe",
+      "bytes": 16483773,
+      "sha256": "a108afbce54958e2f5c5c33a764024859d9c7f9a0ac5d195e2e2a5b976d161c3",
+      "unchanged": true
+    },
+    {
+      "name": "vehicle_dynamic_production_tests",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_dynamic_production_tests.exe",
+      "bytes": 13590054,
+      "sha256": "2e8de2d4956e3b0d1092e6b56193ddcb7d74d234b5f9d969c34fda6eadc3f4b4",
+      "unchanged": true
+    },
+    {
+      "name": "vehicle_native_recording_format_tests",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_native_recording_format_tests.exe",
+      "bytes": 19056562,
+      "sha256": "1aeab05016171dfe9e1774c149a387783338fc93ef7fbe2f70b25262d36e3872",
+      "unchanged": true
+    },
+    {
+      "name": "vehicle_workbench_session_tests",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_session_tests.exe",
+      "bytes": 19468807,
+      "sha256": "f6785baaab99f28ee90429cfa8ee0798f451456a764614005463e223da409a02",
+      "unchanged": true
+    },
+    {
+      "name": "vehicle_workbench_worker",
+      "path": "C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench/.omo/build/native-signed-zero-20261103/vehicle_workbench_worker.exe",
+      "bytes": 19988913,
+      "sha256": "98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a",
+      "unchanged": true
+    }
+  ],
+  "nativeSourceClosure": {
+    "checked": 171,
+    "mismatches": [],
+    "priorBuildReceipt": {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261103T091437Z\\ui\\execution-preparation\\scoped-normalization\\native-build-binding.scoped.proposal.json",
+      "bytes": 25112,
+      "sha256": "f8b233eb18cb32810488d7e3401cd9da0c304a51329ba67b5c372569971d4bf5"
+    }
+  },
+  "versionsObserved": {
+    "python": "3.12.6",
+    "node": "24.20.0",
+    "git": "2.38.1.windows.1",
+    "cmake": "3.31.6",
+    "ninja": "1.11.1.git.kitware.jobserver-1",
+    "mingw": "13.1.0",
+    "chromeFileVersion": "156.0.8078.80"
+  },
+  "browserChange": {
+    "changed": true,
+    "priorSha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65",
+    "currentSha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
+    "evidence": "Actual file bytes and Windows VersionInfo.FileVersion; browser not launched",
+    "newContextMustUseCurrent": true,
+    "compatibilityAndVisualQa": "NOT_RUN"
+  },
+  "borrowedAliases": {
+    "R:": "D:/数字汽车/tools",
+    "V:": "D:/数字汽车",
+    "mutationAllowed": false
+  },
+  "limits": {
+    "onlyIdentityReadbackAndVersionCommands": true,
+    "noBuild": true,
+    "noNativeOrBrowserLaunch": true,
+    "noService": true,
+    "noWsl": true,
+    "noCfd": true,
+    "noInstall": true
+  },
+  "runtimeApproval": false,
+  "notTransitiveDependencyClosure": true,
+  "missingForExecution": [
+    "Fresh use-time source/tool/context validation",
+    "omowright resolved implementation and browser compatibility proof at actual runtime",
+    "Host owned-resource availability before lease acquisition",
+    "Task20 guest/OpenFOAM/protected registry/environment authorization"
+  ],
+  "omowrightEntry": {
+    "defaultEntry": "C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills/browser/runtime/omowright/index.js",
+    "environmentOverride": "OMOWRIGHT_ROOT must be explicitly unset or bound to the approved entry directory at execution; arbitrary inherited override forbidden",
+    "selectedByFutureExecutor": "NOT_RUN",
+    "privateToolNotProductDependency": true
+  }
+}
