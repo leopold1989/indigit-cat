@@ -161,10 +161,13 @@ export function requireTask15LiveWindow(context,now=Date.now(),invocation=task15
   if(!Number.isFinite(now)||now<start||now>=end)throw new ShippingInputError('Task15 checkpoint is not live; a fresh reviewed checkpoint and grant are required');
   const {document:grant,digest:grantSha}=task15Document(checkpoint.grant,'grant'),{document:lease,digest:leaseSha}=task15Document(checkpoint.lease,'lease');
   if(context.authorization?.parentGrant!==grantSha||context.authorization?.parentLease!==leaseSha)throw new ShippingInputError('Task15 checkpoint grant/lease differ from context authorization');
-  const owner=grant.owner;
-  if(grant.schema!=='copilot-runtime-grant-1'||grant.decision!=='issued'||grant.task!==15||grant.case!=='happy'||grant.runtimeAuthorized!==true||grant.oldGrantsReusable!==false||grant.automaticRetry!==false||grant.firstClock!==firstClock||grant.deadline!==deadline||typeof owner!=='string'||!owner||canonicalJson(grant.runtime)!==canonicalJson(TASK15_FROZEN_RUNTIME))throw new ShippingInputError('Task15 checkpoint grant is not an issued happy grant with the frozen budget');
+  const owner=grant.owner,caseName=context?.task14_15?.shipping?.case;
+  if(!['happy','failure'].includes(caseName))throw new ShippingInputError('Task15 packet requires an explicit happy or failure case');
+  if(grant.schema!=='copilot-runtime-grant-1'||grant.decision!=='issued'||grant.task!==15||grant.case!==caseName||grant.runtimeAuthorized!==true||grant.oldGrantsReusable!==false||grant.automaticRetry!==false||grant.firstClock!==firstClock||grant.deadline!==deadline||typeof owner!=='string'||!owner||canonicalJson(grant.runtime)!==canonicalJson(TASK15_FROZEN_RUNTIME))throw new ShippingInputError('Task15 checkpoint grant is not an issued case-bound grant with the frozen budget');
   const samePath=(left,right)=>typeof left==='string'&&typeof right==='string'&&path.isAbsolute(left)&&path.resolve(left).toLowerCase()===path.resolve(right).toLowerCase();
   if(grant.requestId!==TASK15_GRANT_REQUEST_ID||!Array.isArray(invocation?.argv)||canonicalJson(grant.argv)!==canonicalJson(invocation.argv)||!samePath(grant.cwd,invocation.cwd)||!samePath(grant.outputRoot,context.evidenceRoot)||grant.packet?.sha256!==task15PacketSha256(context))throw new ShippingInputError('Task15 checkpoint grant does not name this request, argv, cwd, output root and packet');
+  const casePositions=invocation.argv.flatMap((value,index)=>value==='--case'?[index]:[]);
+  if(casePositions.length!==1||invocation.argv[casePositions[0]+1]!==caseName||invocation.argv.some(value=>typeof value==='string'&&value.startsWith('--case='))||invocation.case!==caseName)throw new ShippingInputError('Task15 argv/browser case does not match the packet and grant');
   if(lease.schema!=='copilot-runtime-lease-1'||lease.status!=='ACQUIRED'||lease.owner!==owner||lease.consumed!==false||lease.runtimeAuthorized!==true||lease.firstClock!==firstClock||lease.deadlineUtc!==deadline||lease.grant?.sha256!==grantSha||lease.grant?.bytes!==checkpoint.grant.bytes)throw new ShippingInputError('Task15 checkpoint lease is not an acquired, unconsumed lease of this grant');
 }
 // Python consumes the lease just before launching Node; Node admits once per consumed lease.
@@ -183,7 +186,7 @@ export function claimTask15NodeAdmission(context,marker=process.env.TASK15_LEASE
 function task15Invocation(){
   let argv;
   try{argv=JSON.parse(process.env.THREE_QA_ENTRY_ARGV??'null');}catch{argv=null;}
-  return {argv,cwd:process.cwd()};
+  return {argv,cwd:process.cwd(),case:selected};
 }
 export const CURRENT_WORKER_SHA='98808da0b76b7722ae7a10ee2e8490b56f5bf31a54d4f06ee8c0f27ba4684d9a';
 export function validateShippingSelection(context,workerHash,registry,invocation=task15Invocation()){

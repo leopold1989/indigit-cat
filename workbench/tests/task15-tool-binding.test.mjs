@@ -18,7 +18,8 @@ const firstClock = '2026-11-04T02:00:00.000Z', deadline = '2026-11-04T06:00:00.0
 async function checkpointFixture(t, {first = firstClock, end = deadline, grant = {}, lease = {}, context = {}} = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), 'task15-checkpoint-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
-  const base = {firstClock: first, deadline: end, evidenceRoot: path.join(directory, 'evidence'), ...context};
+  const base = {firstClock: first, deadline: end, evidenceRoot: path.join(directory, 'evidence'),
+    task14_15: {shipping: {case: 'happy'}}, ...context};
   const grantDocument = {schema: 'copilot-runtime-grant-1', decision: 'issued', task: 15, case: 'happy', runtimeAuthorized: true,
     oldGrantsReusable: false, automaticRetry: false, firstClock: first, deadline: end, owner: 'synthetic-owner',
     runtime: {...TASK15_FROZEN_RUNTIME}, requestId: TASK15_GRANT_REQUEST_ID, argv: entryArgv, cwd: process.cwd(),
@@ -143,7 +144,7 @@ test('grant that is not issued, reusable, retried or off-budget is refused', asy
     {runtime: {...TASK15_FROZEN_RUNTIME, outerCaseSeconds: 10801}}, {runtime: {...TASK15_FROZEN_RUNTIME, stopFirstUnexpectedFailure: 1}},
     {runtime: Object.fromEntries(Object.entries(TASK15_FROZEN_RUNTIME).slice(1))}]) {
     const context = await checkpointFixture(t, {grant});
-    assert.throws(() => requireTask15LiveWindow(context, now), /grant is not an issued happy grant/, JSON.stringify(grant));
+    assert.throws(() => requireTask15LiveWindow(context, now), /grant is not an issued case-bound grant/, JSON.stringify(grant));
   }
 });
 
@@ -192,7 +193,7 @@ test('the repository HOLD grant request cannot be presented as an issued grant',
   const raw = await readFile(request), context = await checkpointFixture(t);
   context.checkpoint = {...context.checkpoint, grant: {path: request, bytes: raw.length, sha256: sha(raw)}};
   context.authorization = {...context.authorization, parentGrant: sha(raw)};
-  assert.throws(() => requireTask15LiveWindow(context, Date.parse(firstClock)), /grant is not an issued happy grant/);
+  assert.throws(() => requireTask15LiveWindow(context, Date.parse(firstClock)), /grant is not an issued case-bound grant/);
   const leaseRequest = path.join(path.dirname(request), 'task15.lease-request.json'), leaseRaw = await readFile(leaseRequest);
   const held = await checkpointFixture(t);
   held.checkpoint = {...held.checkpoint, lease: {path: leaseRequest, bytes: leaseRaw.length, sha256: sha(leaseRaw)}};
@@ -227,7 +228,7 @@ test('frozen JS runtime budget equals the handoff request proposal revised by EX
 });
 
 test('shipping selection refuses expired checkpoints and accepts a live complete fixture', async t => {
-  const cfg = {mode: 'current-shipping', phase: task15Phase(firstClock),
+  const cfg = {mode: 'current-shipping', case: 'happy', phase: task15Phase(firstClock),
     applicationMax: 7, admissionMax: 9, solverWallS: 3600, sourceApproval: 'SOURCE_APPROVE',
     outerCaseS: 10800, jobMemoryBytes: 2147483648, cadenceObservations: 611,
     cadenceIntervalMs: 250, corpusApplications: 6};
@@ -247,6 +248,34 @@ test('shipping selection refuses expired checkpoints and accepts a live complete
   assert.throws(() => validateShippingSelection(stale, CURRENT_WORKER_SHA, registry), assert.AssertionError);
   const repacked = {...context, task14_15: {...context.task14_15, reuseReferenceRelease: true}};
   assert.throws(() => validateShippingSelection(repacked, CURRENT_WORKER_SHA, registry), /does not name this request/);
+});
+
+test('failure admission binds packet, grant, Python argv and browser selection without happy reuse', async t => {
+  const now = Date.parse(firstClock), argv = [...entryArgv.slice(0, -1), 'failure'];
+  const invocation = {argv, cwd: process.cwd(), case: 'failure'};
+  const context = await checkpointFixture(t, {context: {task14_15: {shipping: {case: 'failure'}}},
+    grant: {case: 'failure', argv}});
+  assert.doesNotThrow(() => requireTask15LiveWindow(context, now, invocation));
+  assert.throws(() => requireTask15LiveWindow(context, now), /does not name this request/);
+  assert.throws(() => requireTask15LiveWindow(context, now, {...invocation, case: 'happy'}), /argv\/browser case/);
+  for (const [packetCase, grantCase] of [['happy', 'failure'], ['failure', 'happy']]) {
+    const mismatch = await checkpointFixture(t, {context: {task14_15: {shipping: {case: packetCase}}},
+      grant: {case: grantCase, argv}});
+    assert.throws(() => requireTask15LiveWindow(mismatch, now, invocation), /case-bound grant/);
+  }
+  for (const caseName of [undefined, null, '', 'corpus', [], true]) {
+    const invalid = await checkpointFixture(t, {context: {task14_15: {shipping: {case: caseName}}}});
+    assert.throws(() => requireTask15LiveWindow(invalid, now), /explicit happy or failure/);
+  }
+});
+
+test('case flags cannot be missing, duplicated or overridden even when their argv is granted', async t => {
+  for (const argv of [[...entryArgv.slice(0, -1), 'failure'], [...entryArgv, '--case', 'happy'],
+    [...entryArgv, '--case=failure'], entryArgv.slice(0, -2), entryArgv.slice(0, -1)]) {
+    const context = await checkpointFixture(t, {grant: {argv}});
+    assert.throws(() => requireTask15LiveWindow(context, Date.parse(firstClock),
+      {argv, cwd: process.cwd(), case: 'happy'}), /argv\/browser case/);
+  }
 });
 
 test('chart rows bind to actual GUI history panels of the accepted run, generation and side', () => {

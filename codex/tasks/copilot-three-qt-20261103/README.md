@@ -6,7 +6,9 @@
 
 ## 当前Windows运行前置补充（2026-11-04）
 
-两份全量矩阵原件、Task15两份运行切片、当前工具身份及新的grant/lease申请见[runtime-prerequisites-20261104](runtime-prerequisites-20261104/README.md)。Chrome已改变；Task15旧时间门与Task20未决契约/环境权限仍阻止真实运行。申请状态为HOLD，不是已签发许可。
+两份全量矩阵原件、Task15两份运行切片、工具身份及最初 grant/lease 申请见 [runtime-prerequisites-20261104](runtime-prerequisites-20261104/README.md)。其中最初 HOLD 与旧时间门是历史登记，后续修订和每次独立签发见 [LATEST](LATEST.md)，不能沿用旧许可。
+
+**2026-11-05 当前进度：Task15 happy 第 16 次单次运行已完整 PASS**（候选 `2beca4f6`；浏览器、Python 校验器、外层退出均为 0，清理确认；[机器生成证据摘要](runtime-prerequisites-20261104/task15-happy-run16.summary.json) 绑定原件哈希，原件保留在执行机、未随摘要打包）。覆盖 157 行 / 376 领域义务、613 次 cadence distinct、9 个真实下载事件、8 个真实缩放场景，201 张截图。[限定视觉复核](../../../docs/reviews/task15-happy-run16-evidence-review.md) 已批准，保留一项 P3 提示遮挡。**这不是 Task15 整项完成**：独立 failure 仍为 NOT-RUN；[EXEC-REV-016 独立 failure 准入](../../../docs/requirements/prd-revision-drafts/EXEC-REV-016-task15-separate-failure-admission-draft.md) 已实现并经同家族源码复核，含稳定授权 ID 单次签发和五项受审源码身份核验，但单独运行许可未获明确批准，未签发 failure grant。科学状态仍 `unvalidated`、**未经独立复核**；Task20/25/26 权限边界不变。
 
 ## 1. 拉取后先做什么
 
@@ -33,10 +35,10 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 - 原始36项实施任务确认完成12项：1–7、9–13；24项尚未整体验收：8、14–36。F1–F4全部待完成。
 - 原生负零/记录修复已有8条真实构建/验证命令通过；11个真实HTTP场景通过独立运行复核。
 - UI验收适配器3文件已经应用，90项纯逻辑/组件检查通过，源码复核 SOURCE_APPROVE / CLEAR。
-- Task15的真实浏览器完整happy/failure、157行/376项义务、611步采样、9个下载事件、真实缩放和视觉验收仍未跑。
+- Task15 原交接时真实浏览器验收未跑；当前 happy 工程执行已 PASS，独立 failure 与最终复核未闭合，不能把子任务或运行通过写成整项验收。
 - Task8装配、Task20受控运行有保留候选与明确失败，科学状态仍unvalidated。第三模型disabled/reserved。
 
-优先任务：**为Task15建立新机器/当前候选的有限执行上下文，然后一次happy、清理和复核、另一次failure。** 旧执行提案仅作输入参考，不能直接启动。
+优先任务：**保留已通过 happy 的原件与候选身份；获得单独 failure 许可后，为已复核准入实现签发 case 专用有限执行包，仅运行一次并复核证据。** 不为复用旧提案重跑已通过 happy，不复用其 grant/lease，也不顺带启动 failure。
 
 ## 3. 本分支带了什么
 

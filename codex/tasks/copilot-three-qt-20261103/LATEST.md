@@ -90,3 +90,16 @@
 
 - phase `current-candidate-task15-acceptance-20261104T170636Z`，HEAD `681c35fa`，R17；单次运行、未重试。浏览器子层 **PASS**（11646 项检查、201 张截图），Python 文件 identity 路径核验通过；整次外层仍 **FAIL**（returnCode 5），不能报告 happy 验收通过。
 - 失败为浏览器响应数值语义差异：2981 条响应中 1294 条在 FILETIME 字段与 Python 任意精度整数不同，所有 raw SHA256/字节数正确，其余字段无差异。修订见 [EXEC-REV-015](../../../docs/requirements/prd-revision-drafts/EXEC-REV-015-task15-browser-json-number-semantics.md)：仅对两侧浏览器解析值作有限 binary64 精确比较，不加容差，不改原始身份或监管；历史 FAIL 保留。failure 与视觉证据复核未完成；科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-05：Task15 happy 第十六次运行——完整工程执行 PASS
+
+- phase `current-candidate-task15-acceptance-20261104T174123Z`，候选 `2beca4f69e8ad757f9123e30af72faf532129ebe`，R18，Chrome 156.0.8078.81；02:41:30–03:10:56（UTC+8）。单次启动、未自动重试，lease 已消费；浏览器 PASS、Python receipt PASS exit 0、外层 COMPLETED returnCode 0，`timedOut=false`、清理确认、OwnedJob 活跃数 0。
+- 11650 项检查（7770 behavior）、201 张截图；7 application / 9 admission；cadence distinct 613；157 行 / 376 领域义务 / 533 槽位；3 次导出意图 / 9 个真实下载事件 / 9 保存文件；8 个真实缩放场景；0 次传输恢复。运行原件位置与哈希见 [机器生成摘要](runtime-prerequisites-20261104/task15-happy-run16.summary.json)；原件未随摘要打包，不把此提交后的文档或新逻辑冒称该次运行验证。
+- **Task15 整项仍未完成**：独立 failure 为 NOT-RUN，happy-only 准入尚不允许启动 failure。[EXEC-REV-016](../../../docs/requirements/prd-revision-drafts/EXEC-REV-016-task15-separate-failure-admission-draft.md) 仅为待审草案，未实施、未签发 failure grant；未继续宣称 Task8/16/17/14/18 通过。视觉证据复核结果另列；科学状态 `unvalidated`，**未经独立复核**，Task20 HOLD 不变。
+- [run16 证据及限定视觉复核](../../../docs/reviews/task15-happy-run16-evidence-review.md)：`APPROVE_HAPPY_EVIDENCE`；实际查看 35 张（含全部 32 张矩阵），不是全部 201 张。发现 P3 操作提示与「适配视图」按钮局部重叠，保留为未修复非阻断缺陷；无 P1/P2 阻断项。同家族复核不关闭跨家族门禁。
+
+## 2026-11-05：EXEC-REV-016 独立 failure 准入已实现，运行仍 HOLD
+
+- context/packet 显式登记 happy/failure，grant、精确 Python argv、Python execute 和 Node 实际场景必须一致；重复/错配 case 拒绝，旧包不获得新权限。外层 marker、lease 消费、资源预算和全量覆盖义务不变。
+- R1 两项阻断已修复并经 R2 源码复核：稳定用户授权 ID 只能原子兑换一份 issuance，领取后不释放、不自动重试；受审哈希覆盖原三适配器、launcher 和 runtime issuer，同 HEAD 的源码变化也拒绝签发。[复核记录及处置](../../../docs/reviews/task15-failure-admission-exec-rev-016.md)；协调者 Python 81/81、Node 39/39。
+- 单次 failure 许可询问未取得用户明确批准；工具返回暂不可响应、要求自主推进。没有把该通用指示替代旧 happy-only 边界，未签发 failure grant、未领取 live 授权 marker、未启动 failure。Task15 仍 open，科学状态 `unvalidated`、**未经独立复核**；未放行后续任务或 Task20。

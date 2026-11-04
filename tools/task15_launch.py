@@ -1,4 +1,4 @@
-"""Outer single-shot supervisor for one granted Task15 happy run.
+"""Outer single-shot supervisor for one explicitly granted Task15 case.
 
 Run from the checkout root with the registered Python:
     python -X utf8 -B tools/task15_launch.py --context ABSOLUTE_CONTEXT
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import subprocess
@@ -28,12 +29,53 @@ OUTER_CAP_S = 11100
 OWNED_MARKERS = ('three_qa.py', 'task15_launch.py', 'native-ui-integration.browser.test.mjs',
                  'vehicle_workbench_worker', 'tools.three_qa_native_ui', 'workbench/server.mjs',
                  'workbench\\server.mjs', 'native_client_qa_fixture', 'omowright')
+REVIEWED_ISSUANCE_SOURCES = ('tools/three_qa.py', 'tools/three_qa_native_ui.py',
+                           'workbench/tests/native-ui-integration.browser.test.mjs', 'tools/task15_launch.py')
+
+
+def require_issuance_review(root: Path, record: dict, issuer: Path, candidate: str) -> dict:
+    """Bind the reviewer record to all admission entrypoints, including the runtime issuer."""
+    if record.get('candidateCommit') != candidate:
+        raise qa.QaError('Task15 issuance review candidate changed')
+    expected = record.get('reviewedLfNormalizedSha256', {})
+    bindings = {}
+    for name in (*REVIEWED_ISSUANCE_SOURCES, 'runtime-issuer'):
+        source = issuer if name == 'runtime-issuer' else root / name
+        raw = source.read_bytes()
+        digest = hashlib.sha256(raw.replace(b'\r\n', b'\n')).hexdigest()
+        if expected.get(name) != digest:
+            raise qa.QaError('Task15 issuance source differs from reviewed content: ' + name)
+        bindings[name] = dict(qa.identity(source), lfNormalizedSha256=digest)
+    return bindings
+
+
+def claim_issuance(root: Path, authorization: dict, case: str, candidate: str, phase: str) -> Path:
+    """Exchange one stable user authorization ID for exactly one issuance; never release it."""
+    if (not isinstance(authorization, dict) or authorization.get('case') != case
+            or case not in ('happy', 'failure') or authorization.get('maxLaunches') != 1
+            or authorization.get('automaticRetry') is not False
+            or not isinstance(authorization.get('authorizationId'), str) or not authorization['authorizationId'].strip()
+            or not isinstance(authorization.get('userMessage'), str) or not authorization['userMessage'].strip()):
+        raise qa.QaError('Task15 separate single-case user authorization with stable ID required')
+    key = hashlib.sha256(authorization['authorizationId'].encode('utf-8')).hexdigest()
+    directory = root / '.omo' / 'evidence' / 'three-qt-full' / 'task15-issuance' / 'authorized-issuances'
+    directory.mkdir(parents=True, exist_ok=True)
+    marker = directory / (key + '.json')
+    record = {'authorization': authorization, 'case': case, 'candidate': candidate, 'phase': phase,
+              'claimedUtc': datetime.now(timezone.utc).isoformat(), 'automaticRetry': False}
+    try:
+        with marker.open('x', encoding='utf-8') as stream:
+            json.dump(record, stream, ensure_ascii=False, indent=2)
+    except FileExistsError as error:
+        raise qa.QaError('Task15 user authorization already claimed for an issuance; no automatic retry') from error
+    return marker
 
 
 def granted_argv(context: dict, context_path: Path, root: Path) -> list[str]:
-    """The only argv this supervisor will start: the registered Python running the Task15 happy entry."""
+    """Start only the case explicitly bound into this context's packet."""
+    case = qa.task15_case(context)
     return [context['tools']['python']['path'], '-X', 'utf8', '-B', str(root / 'tools' / 'three_qa.py'),
-            '--task', '15', '--case', 'happy', '--context', str(context_path)]
+            '--task', '15', '--case', case, '--context', str(context_path)]
 
 
 def load_admission(context_path: Path, cwd: Path, now: datetime | None = None) -> tuple[dict, dict, list[str]]:

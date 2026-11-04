@@ -22,7 +22,8 @@ def write_task15_checkpoint(directory: Path, first_clock: str, deadline: str, *,
                             grant: dict | bytes | None = None, lease: dict | None = None,
                             context: dict | None = None) -> dict:
     """Write a synthetic issued grant and acquired lease; they authorize nothing outside fixtures."""
-    base = {'firstClock': first_clock, 'deadline': deadline, 'evidenceRoot': str(directory / 'evidence')}
+    base = {'firstClock': first_clock, 'deadline': deadline, 'evidenceRoot': str(directory / 'evidence'),
+            'task14_15': {'shipping': {'case': 'happy'}}}
     base.update(context or {})
     grant_document = {'schema': 'copilot-runtime-grant-1', 'decision': 'issued', 'task': 15, 'case': 'happy',
                       'runtimeAuthorized': True, 'oldGrantsReusable': False, 'automaticRetry': False,
@@ -59,6 +60,9 @@ class Task15TimeWindowTests(unittest.TestCase):
     deadline = '2026-11-04T06:00:00.000Z'
 
     def setUp(self) -> None:
+        argv_patch = patch.object(sys, 'orig_argv', [sys.executable, 'tools\\three_qa.py', '--task', '15', '--case', 'happy'])
+        argv_patch.start()
+        self.addCleanup(argv_patch.stop)
         self.start = datetime(2026, 11, 4, 2, 0, tzinfo=timezone.utc)
         self.end = datetime(2026, 11, 4, 6, 0, tzinfo=timezone.utc)
         temporary = tempfile.TemporaryDirectory(prefix='task15-checkpoint-')
@@ -68,7 +72,7 @@ class Task15TimeWindowTests(unittest.TestCase):
 
     @classmethod
     def settings(cls) -> dict:
-        return {'mode': 'current-shipping', 'phase': qa.task15_phase(cls.first_clock),
+        return {'mode': 'current-shipping', 'case': 'happy', 'phase': qa.task15_phase(cls.first_clock),
                 'sourceApproval': 'SOURCE_APPROVE', 'applicationMax': 7, 'admissionMax': 9,
                 'solverWallS': 3600, 'outerCaseS': 10800, 'jobMemoryBytes': 2147483648,
                 'cadenceObservations': 611, 'cadenceIntervalMs': 250, 'corpusApplications': 6}
@@ -133,6 +137,34 @@ class Task15TimeWindowTests(unittest.TestCase):
             context = write_task15_checkpoint(self.directory, self.first_clock, self.deadline, lease=lease)
             with self.subTest(name), self.assertRaisesRegex(qa.QaError, 'lease'):
                 qa.require_task15_live_window(context, self.start)
+
+    def test_failure_requires_matching_packet_grant_and_exact_case_argv(self) -> None:
+        argv = [*sys.orig_argv[:-1], 'failure']
+        context = write_task15_checkpoint(self.directory, self.first_clock, self.deadline,
+                                          context={'task14_15': {'shipping': {'case': 'failure'}}},
+                                          grant={'case': 'failure', 'argv': argv})
+        qa.require_task15_live_window(context, self.start, argv=argv)
+        with self.assertRaisesRegex(qa.QaError, 'does not name this request'):
+            qa.require_task15_live_window(context, self.start)
+        for packet_case, grant_case in (('failure', 'happy'), ('happy', 'failure')):
+            context = write_task15_checkpoint(self.directory, self.first_clock, self.deadline,
+                                              context={'task14_15': {'shipping': {'case': packet_case}}},
+                                              grant={'case': grant_case})
+            with self.subTest(packet_case=packet_case), self.assertRaisesRegex(qa.QaError, 'case-bound grant'):
+                qa.require_task15_live_window(context, self.start)
+        for case in (None, 'corpus', '', [], True):
+            context = write_task15_checkpoint(self.directory, self.first_clock, self.deadline,
+                                              context={'task14_15': {'shipping': {'case': case}}})
+            with self.subTest(case=case), self.assertRaisesRegex(qa.QaError, 'explicit'):
+                qa.require_task15_live_window(context, self.start)
+
+    def test_argv_cannot_hide_a_different_or_duplicate_case_even_when_granted(self) -> None:
+        for argv in ([*sys.orig_argv[:-1], 'failure'], [*sys.orig_argv, '--case', 'happy'],
+                     [*sys.orig_argv, '--case=failure'], sys.orig_argv[:-2], [*sys.orig_argv[:-1]]):
+            context = write_task15_checkpoint(self.directory, self.first_clock, self.deadline,
+                                              grant={'argv': argv})
+            with self.subTest(argv=argv), self.assertRaisesRegex(qa.QaError, 'argv case'):
+                qa.require_task15_live_window(context, self.start, argv=argv)
 
     def test_changed_or_unbound_grant_bytes_are_refused_at_use_time(self) -> None:
         mismatched = dict(self.context, authorization={'parentGrant': 'b' * 64,
@@ -558,7 +590,8 @@ class RegisteredToolTests(unittest.TestCase):
         module.parent.mkdir(parents=True)
         module.write_bytes(b'fixture observer, never imported')
         runner.context.update(firstClock='fixture-start', deadline='fixture-deadline',
-                              task14_15={'uiBuildRoot': str(runner.root / '.omo' / 'build' / 'ui')})
+                              task14_15={'uiBuildRoot': str(runner.root / '.omo' / 'build' / 'ui'),
+                                         'shipping': {'case': 'happy'}})
         matrices = {'domainScope': {'path': 'scope.json', 'bytes': 1, 'sha256': 'a' * 64},
                     'taskInventory': {'path': 'inventory.json', 'bytes': 1, 'sha256': 'b' * 64}}
         with patch.object(qa, 'current_shipping', return_value={'observer': qa.identity(module)}), \
@@ -577,6 +610,17 @@ class RegisteredToolTests(unittest.TestCase):
         self.assertEqual(json.loads(runner.environment['THREE_QA_ENTRY_ARGV']), sys.orig_argv)
         self.assertEqual(json.loads(runner.environment['TASK15_MATRIX_BINDINGS']), list(matrices.values()))
         self.assertEqual(runner.report['task15MatrixInputs'], matrices)
+
+    def test_native_ui_rejects_cross_case_before_consuming_or_launching(self) -> None:
+        from tools import three_qa_native_ui
+        runner = self.runner()
+        runner.context['task14_15'] = {'shipping': {'case': 'happy'}}
+        with patch.object(qa, 'consume_task15_lease') as consume, \
+                patch.object(runner, 'command') as command:
+            with self.assertRaisesRegex(qa.QaError, 'execution case'):
+                three_qa_native_ui.execute(runner, 15, 'failure')
+            consume.assert_not_called()
+            command.assert_not_called()
 
     def test_acceptance_requires_both_matrix_inputs_in_the_bound_source_card(self) -> None:
         from tools import task15_scope, three_qa_native_ui

@@ -786,6 +786,15 @@ def _task15_document(binding: object, label: str) -> tuple[JsonObject, str]:
     return document, digest
 
 
+def task15_case(context: JsonObject) -> str:
+    settings = context.get('task14_15')
+    shipping = settings.get('shipping') if isinstance(settings, dict) else None
+    case = shipping.get('case') if isinstance(shipping, dict) else None
+    if case not in ('happy', 'failure'):
+        raise QaError('Task15 packet requires an explicit happy or failure case')
+    return case
+
+
 def require_task15_live_window(context: JsonObject, now: datetime | None = None,
                                argv: list[str] | None = None, cwd: Path | None = None) -> None:
     """Accept only a registered, bounded, live checkpoint backed by an issued grant and acquired lease."""
@@ -811,14 +820,15 @@ def require_task15_live_window(context: JsonObject, now: datetime | None = None,
             or authorization.get('parentLease') != lease_sha):
         raise QaError('Task15 checkpoint grant/lease differ from context authorization')
     owner = grant.get('owner')
+    case = task15_case(context)
     if (grant.get('schema') != 'copilot-runtime-grant-1' or grant.get('decision') != 'issued'
-            or grant.get('task') != 15 or grant.get('case') != 'happy'
+            or grant.get('task') != 15 or grant.get('case') != case
             or grant.get('runtimeAuthorized') is not True or grant.get('oldGrantsReusable') is not False
             or grant.get('automaticRetry') is not False
             or grant.get('firstClock') != first_clock or grant.get('deadline') != deadline
             or not isinstance(owner, str) or not owner
             or json.dumps(grant.get('runtime'), sort_keys=True) != json.dumps(TASK15_FROZEN_RUNTIME, sort_keys=True)):
-        raise QaError('Task15 checkpoint grant is not an issued happy grant with the frozen budget')
+        raise QaError('Task15 checkpoint grant is not an issued case-bound grant with the frozen budget')
     actual_argv = list(sys.orig_argv) if argv is None else argv
     actual_cwd = (Path.cwd() if cwd is None else cwd).resolve()
     output_root, granted_cwd, packet = context.get('evidenceRoot'), grant.get('cwd'), grant.get('packet')
@@ -830,6 +840,11 @@ def require_task15_live_window(context: JsonObject, now: datetime | None = None,
             or Path(grant['outputRoot']).resolve() != Path(output_root).resolve()
             or not isinstance(packet, dict) or packet.get('sha256') != task15_packet_sha256(context)):
         raise QaError('Task15 checkpoint grant does not name this request, argv, cwd, output root and packet')
+    case_positions = [index for index, value in enumerate(actual_argv) if value == '--case']
+    if (len(case_positions) != 1 or case_positions[0] + 1 >= len(actual_argv)
+            or actual_argv[case_positions[0] + 1] != case
+            or any(value.startswith('--case=') for value in actual_argv)):
+        raise QaError('Task15 argv case does not match the packet and grant')
     lease_grant = lease.get('grant')
     if (lease.get('schema') != 'copilot-runtime-lease-1' or lease.get('status') != 'ACQUIRED'
             or lease.get('owner') != owner or lease.get('consumed') is not False

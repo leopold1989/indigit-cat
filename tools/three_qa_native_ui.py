@@ -594,6 +594,8 @@ def wait_owned(owned_file: Path) -> None:
 def execute(runner: Runner, task: int, case: str) -> None:
     """Run the actual delivered browser test under the unmodified global pre/postflight."""
     from tools import three_qa as qa
+    if task == 15 and case != qa.task15_case(runner.context):
+        raise qa.QaError('Task15 execution case does not match the packet')
     if task == 15 and 'uiBuildRoot' not in runner.context.get('task14_15', {}):
         raise qa.QaError('Task15 requires a fresh registered uiBuildRoot; historical build fallback prohibited')
     owner = (qa.owned_path(runner.root / '.omo/build', Path(runner.context['task14_15']['uiBuildRoot']))
