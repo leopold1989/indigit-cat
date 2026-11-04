@@ -29,4 +29,4 @@
 ## 2026-11-04：Task15 happy 第二次运行（预算放宽后）
 
 - 按 EXEC-REV-001 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T052828Z`，HEAD `68311ca6`），只运行 1 次、未重试：外层 1386.6 s，`timedOut=false`，退出 5 `CHILD_FAILED`，清理确认，owned 剩余进程 0；lease 已消费。结果 **FAIL**，非超时。
-- 失败原因：observer `DeferredFiles` 累计计费超过 16 MiB（`B observer NONPASS: accounted JSON byte bound exceeded`）。证据与修订见 [EXEC-REV-002](../../../docs/requirements/prd-revision-drafts/EXEC-REV-002-task15-observer-file-capture-bound.md)：上限调为 1 GiB / 单文件 256 MiB。科学状态 `unvalidated`，**未经独立复核**。
+- 失败原因：observer `DeferredFiles` 累计计费超过 16 MiB（`B observer NONPASS: accounted JSON byte bound exceeded`）。证据与修订见 [EXEC-REV-002](../../../docs/requirements/prd-revision-drafts/EXEC-REV-002-task15-observer-file-capture-bound.md)：累计上限调为 1 GiB，单文件上限不变。科学状态 `unvalidated`，**未经独立复核**。

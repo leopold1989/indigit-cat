@@ -1,5 +1,5 @@
 // Shipping-QA observer capture. Product responses/signals remain authoritative. Historical B helper stays immutable.
-export const LIMITS=Object.freeze({viewCount:24,viewChargeBytes:512*1024*1024,viewPerChargeBytes:256*1024*1024,depth:64,nodes:2000000,trafficCount:4096,trafficBytes:256*1024*1024,responseBytes:1024*1024,previewChargeBytes:64*1024*1024,bodyChunks:4096,drainMs:10000,fileCount:256,fileChargeBytes:1024*1024*1024,fileOutputBytes:256*1024*1024,activePumps:16});
+export const LIMITS=Object.freeze({viewCount:24,viewChargeBytes:512*1024*1024,viewPerChargeBytes:256*1024*1024,depth:64,nodes:2000000,trafficCount:4096,trafficBytes:256*1024*1024,responseBytes:1024*1024,previewChargeBytes:64*1024*1024,bodyChunks:4096,drainMs:10000,fileCount:256,fileChargeBytes:1024*1024*1024,fileOutputBytes:64*1024*1024,activePumps:16});
 export class CaptureIncomplete extends Error {
   constructor(reason){super('B observer NONPASS: '+String(reason).slice(0,1024));this.name='CaptureIncomplete';this.code='B_OBSERVER_NONPASS';}
 }

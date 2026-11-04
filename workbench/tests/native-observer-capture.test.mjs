@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 const implementation=process.env.H15_IMPL??new URL('./native-observer-capture.mjs',import.meta.url).href;
-const {DeferredTraffic,CaptureIncomplete,installDeferred}=await import(implementation.startsWith('file:')?implementation:pathToFileURL(implementation));
+const {DeferredTraffic,DeferredFiles,LIMITS,CaptureIncomplete,installDeferred}=await import(implementation.startsWith('file:')?implementation:pathToFileURL(implementation));
 const value={nonce:randomUUID(),payload:'independent UTF-8 汉字 bytes'};
 const body=Buffer.from(JSON.stringify(value));
 const header={'X-Task15-Observer-Body-Bytes':String(body.length)};
@@ -46,4 +46,15 @@ test('empty capture and all pending raw bodies finish explicitly with zero pendi
 test('active pump, byte and record caps latch NONPASS while product remains authoritative',async()=>{
   let held;const first=response();first.clone=()=>new Response(new ReadableStream({start(c){held=c;}},{highWaterMark:0}),{headers:header});const collector=new DeferredTraffic([],{maxActivePumps:1});collector.capture('/api/v1/runs/one',{},first);const second=response();assert.equal(collector.capture('/api/v1/runs/two',{},second),second);assert.deepEqual(await second.json(),value);assert.throws(()=>collector.assertComplete(),CaptureIncomplete);held.enqueue(new Uint8Array(body));held.close();await settle(collector);
   for(const options of [{maxResponseBytes:1},{maxBytes:1},{maxCount:1}]){const c=new DeferredTraffic([],options),a=response();c.capture('/api/v1/runs/a',{},a);await a.json();if(options.maxCount){const b=response();c.capture('/api/v1/runs/b',{},b);await b.json();}await settle(c);assert.throws(()=>c.assertComplete(),CaptureIncomplete);}
+});
+test('deferred files hold accounted charge above 16 MiB, refuse past their bound and stay failed',{skip:!DeferredFiles},async()=>{
+  const files=new DeferredFiles();
+  files.enqueue('a.json',{big:'x'.repeat(4*1024*1024)});
+  assert.ok(files.stats().chargeBytes>16*1024*1024);
+  const written=[];await files.flush(async(file,text)=>written.push([file,text.length]),{terminalConfirmed:true});
+  assert.deepEqual(written.map(([file])=>file),['a.json']);
+  const small=new DeferredFiles({maxChargeBytes:1024});
+  assert.throws(()=>small.enqueue('b.json',{big:'y'.repeat(200)}),CaptureIncomplete);
+  assert.throws(()=>small.enqueue('c.json',{}),CaptureIncomplete);
+  assert.throws(()=>new DeferredFiles({maxChargeBytes:LIMITS.fileChargeBytes+1}),CaptureIncomplete);
 });
