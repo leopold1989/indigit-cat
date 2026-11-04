@@ -324,6 +324,16 @@ export function expectedGuiHistory(entries,key){
   }
   return {card,speeds,heat};
 }
+/** Expected chart-row projection from the separately rendered GUI history panels of the accepted run/generation/side. */
+export function expectedChartRow(number,runId,generation,side,panels){
+  if(!side)return {available:'false',text:null,reason:null};
+  const find=kind=>panels.find(p=>p.kind===kind&&p.side===side.id&&p.runId===runId&&p.generation===generation),card=find('card120'),plot=find('speedplot600');
+  if(!card||!plot)return {available:'true',text:null,reason:'accepted side has no actual GUI history panel'};
+  const legacyHeat=side.extended===null;
+  if(!(Number.isInteger(card.retained)&&card.retained>=1&&card.retained<=120&&Number.isInteger(plot.retained)&&plot.retained>=1&&plot.retained<=600&&Number.isInteger(plot.thermalRetained)&&plot.thermalRetained>=0&&plot.thermalRetained<=600&&(!legacyHeat||plot.thermalRetained===0)))
+    return {available:'true',text:null,reason:'GUI history panel counts out of bounds'};
+  return {available:'true',reason:null,text:number===770?'Card '+card.retained+' / 120 GUI 观察 · km/h · 等间距趋势':'SpeedPlot '+plot.retained+' / 600 速度观察 · '+plot.thermalRetained+' / 600 温度观察 · km/h / °C · 5/10/20 s 显示窗'};
+}
 export function instrumentShippingProxy(source,traceRoot){
   const anchor="res.writeHead(response.statusCode,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(Buffer.concat(chunks));";
   assert.equal(source.split(anchor).length,2,'exact existing proxy response boundary');
@@ -1127,7 +1137,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
       const collectRows=async(label,view)=>{
         const observed=await page.evaluate(()=>Array.from(document.querySelectorAll('#native-physics [data-qt-row]')).map(tr=>({id:tr.dataset.qtRow,cells:Array.from(tr.querySelectorAll('td')).slice(2).map(cell=>({available:cell.dataset.available,text:cell.textContent,outputs:Array.from(cell.querySelectorAll('output')).map(o=>({...o.dataset}))}))})));
         check(observed.map(r=>r.id),originalRows.map(r=>r.id),label+' exact original 157 rows');
-        const host=await page.evaluate(()=>({status:document.querySelector('#status').textContent,scene:document.querySelector('#scene-note').textContent,legend:document.querySelector('[data-qt-thermal-legend]').textContent,controls:Array.from(document.querySelectorAll('.configuration-panel input[type=number]')).map(i=>({field:i.dataset.field,disabled:i.disabled,min:i.min,max:i.max,step:i.step})),resetDisabled:document.querySelector('[data-command=reset]').disabled,draft:document.querySelector('.configuration-panel output').dataset.state,chartWindow:document.querySelector('[aria-label="时间窗口"]').value,flags:Array.from(document.querySelectorAll('[data-chart-visible]')).map(i=>({name:i.dataset.chartVisible,checked:i.checked}))}));
+        const host=await page.evaluate(()=>({status:document.querySelector('#status').textContent,scene:document.querySelector('#scene-note').textContent,legend:document.querySelector('[data-qt-thermal-legend]').textContent,controls:Array.from(document.querySelectorAll('.configuration-panel input[type=number]')).map(i=>({field:i.dataset.field,disabled:i.disabled,min:i.min,max:i.max,step:i.step})),resetDisabled:document.querySelector('[data-command=reset]').disabled,draft:document.querySelector('.configuration-panel output').dataset.state,chartWindow:document.querySelector('[aria-label="时间窗口"]').value,flags:Array.from(document.querySelectorAll('[data-chart-visible]')).map(i=>({name:i.dataset.chartVisible,checked:i.checked})),historyPanels:Array.from(document.querySelectorAll('[data-history-kind]')).map(p=>({kind:p.dataset.historyKind,side:p.dataset.side,runId:p.dataset.runId,generation:Number(p.dataset.generation),retained:Number(p.dataset.retained),thermalRetained:Number(p.dataset.thermalRetained)}))}));
         const current=view.samples.at(-1);assert.ok(current);
         for(const original of originalRows){
           const tr=observed.find(r=>r.id===original.id);assert.ok(tr);const number=Number(original.id.slice(4)),names=[];
@@ -1165,7 +1175,13 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
             else if([24,158].includes(number)){rowCheck(cell.available,'false',sideId+' actual missing external reference remains unavailable');rowCheck(/缺失|unavailable/.test(cell.text),true,sideId+' missing external source is explicit');}
             else if([32,81].includes(number)){rowCheck(cell.text.includes(view.job.status.identity.model),true,sideId+' actual model capability domain');rowCheck(cell.text.includes('unvalidated'),true,sideId+' no scientific promotion');}
             else if([159,160].includes(number))rowCheck(cell.text.includes('空间接触点未解析'),true,sideId+' force-frame/reference boundary');
-            else if([161,165,166,770].includes(number))rowCheck(cell.text.includes('native')&&cell.text.includes('600'),true,sideId+' native-only graph contract');
+            else if([161,165,166,770].includes(number)){
+              const expected=expectedChartRow(number,view.job.runId,current.generation,side,host.historyPanels);
+              rowCheck(expected.reason,null,sideId+' accepted side has bounded actual GUI history panels');
+              rowCheck(cell.available,expected.available,sideId+' GUI history availability follows accepted side');
+              if(expected.available==='true')rowCheck(cell.text,expected.text,sideId+' exact GUI observation-history counts');
+              else rowCheck(cell.text.includes('不从 journal 补造'),true,sideId+' missing GUI history is not fabricated from journal');
+            }
             else if(number===168)rowCheck(cell.text.includes('package '+(view.job.artifacts.some(a=>a.artifactId==='package')?'available':'not sealed')),true,sideId+' actual export/seal outcome');
             else if([766].includes(number))rowCheck(cell.text.includes(view.job.runId),true,sideId+' real native telemetry card');
             else if([295,729].includes(number))rowCheck(cell.text.includes(view.job.status.recordingStatus),true,sideId+' native diagnostic reaches host');

@@ -62,3 +62,7 @@
 ## 2026-11-04：Task15 happy 第九次运行（导出阶段修订后）
 
 - 按 EXEC-REV-008 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T112731Z`，HEAD `94c1a626`，复核记录 R11），只运行 1 次、未重试；lease 已消费。cadence 与终态独立读取完成后，harness 于 19:55:38（UTC+8）以 V8 `NewSpace::EnsureCurrentCapacity Allocation failed - JavaScript heap out of memory` 异常终止，结果 **FAIL**（exit 5）。非时限超时、非磁盘存储上限；当时 harness 整棵进程树（Node、Chromium、Qt、service、worker）共用 2 GiB Job 提交量上限，推断为最可能原因，崩溃进程与根因未证实。修订见 [EXEC-REV-009](../../../docs/requirements/prd-revision-drafts/EXEC-REV-009-task15-node-heap-and-fatal-report.md)：harness 命令 Job 上限 2 GiB→32 GiB（新冻结键 `harnessJobMemoryBytes`，其他命令与 native worker 仍 2 GiB）、Node 堆上限 16 GiB、致命错误报告、10 s 内存采样。科学状态 `unvalidated`，**未经独立复核**。
+## 2026-11-04：Task15 happy 第十次运行（Job/堆修订后）
+
+- 按 EXEC-REV-009 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T121344Z`，HEAD `7175413d`，复核记录 R12），只运行 1 次、未重试；lease 已消费。harness Job 上限 32 GiB 生效，未再堆耗尽，extended-ice 终态导出完成（已观测 heapUsed 最大约 212 MiB）。结果 **FAIL**（exit 5），非时限超时、非存储上限。
+- 失败位置：首次执行到的图表行断言 `QTP-0161 … native-only graph contract`。harness 要求文本含 `native` 与 `600`，但产品 GUI 观察历史文本为 `SpeedPlot n / 600 …`，QTP-0770 为 `Card n / 120 …`，规则不可满足，属 harness 期望错误。修订见 [EXEC-REV-010](../../../docs/requirements/prd-revision-drafts/EXEC-REV-010-task15-chart-row-contract.md)：期望改由已接受样本的侧集合与实际渲染的 GUI 历史面板计数确定：存在侧必须 available 且文本与面板计数完全相等（legacy 温度 0），缺失侧必须 unavailable 并声明不从 journal 补造；产品不改。科学状态 `unvalidated`，**未经独立复核**。

@@ -10,7 +10,7 @@ process.env.TASK15_ADAPTER_SOURCE_UNIT = '1';
 const entryArgv = ['C:\\Python\\python.exe', '-X', 'utf8', '-B', 'tools\\three_qa.py', '--task', '15', '--case', 'happy'];
 process.env.THREE_QA_ENTRY_ARGV = JSON.stringify(entryArgv);
 const {resolvePythonExecutable, resolveRegisteredTool, sourceCardGitArgv, task15EntryInvocation, parseTask15Context,
-  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError} = await import('./native-ui-integration.browser.test.mjs');
+  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow} = await import('./native-ui-integration.browser.test.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const firstClock = '2026-11-04T02:00:00.000Z', deadline = '2026-11-04T06:00:00.000Z';
 
@@ -246,4 +246,21 @@ test('shipping selection refuses expired checkpoints and accepts a live complete
   assert.throws(() => validateShippingSelection(stale, CURRENT_WORKER_SHA, registry), assert.AssertionError);
   const repacked = {...context, task14_15: {...context.task14_15, reuseReferenceRelease: true}};
   assert.throws(() => validateShippingSelection(repacked, CURRENT_WORKER_SHA, registry), /does not name this request/);
+});
+
+test('chart rows bind to actual GUI history panels of the accepted run, generation and side', () => {
+  const panels = side => [{kind: 'card120', side, runId: 'run_1', generation: 2, retained: 3, thermalRetained: NaN},
+    {kind: 'speedplot600', side, runId: 'run_1', generation: 2, retained: 3, thermalRetained: 0}];
+  const legacy = {id: 'A', extended: null}, extended = {id: 'A', extended: {}};
+  assert.deepEqual(expectedChartRow(161, 'run_1', 2, legacy, panels('A')),
+    {available: 'true', reason: null, text: 'SpeedPlot 3 / 600 速度观察 · 0 / 600 温度观察 · km/h / °C · 5/10/20 s 显示窗'});
+  assert.equal(expectedChartRow(770, 'run_1', 2, legacy, panels('A')).text, 'Card 3 / 120 GUI 观察 · km/h · 等间距趋势');
+  const heated = panels('A').map(p => p.kind === 'speedplot600' ? {...p, thermalRetained: 3} : p);
+  assert.equal(expectedChartRow(166, 'run_1', 2, extended, heated).text, 'SpeedPlot 3 / 600 速度观察 · 3 / 600 温度观察 · km/h / °C · 5/10/20 s 显示窗');
+  assert.equal(expectedChartRow(166, 'run_1', 2, legacy, heated).reason, 'GUI history panel counts out of bounds');
+  // An accepted side whose history panel is lost or belongs to another generation must still expect availability.
+  for (const lost of [[], panels('B'), panels('A').map(p => ({...p, generation: 1}))])
+    assert.deepEqual(expectedChartRow(165, 'run_1', 2, extended, lost), {available: 'true', text: null, reason: 'accepted side has no actual GUI history panel'});
+  // A side absent from the accepted sample must stay unavailable even if a panel claims it.
+  assert.deepEqual(expectedChartRow(161, 'run_1', 2, undefined, panels('B')), {available: 'false', text: null, reason: null});
 });
