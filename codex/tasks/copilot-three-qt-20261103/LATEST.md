@@ -70,3 +70,8 @@
 
 - 按 EXEC-REV-010 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T125430Z`，HEAD `cdb1e40f`，复核记录 R13），只运行 1 次、未重试；lease 已消费。图表行断言通过。结果 **FAIL**（exit 5），约 28 min，非时限、非存储、非内存。
 - 失败位置：缩放矩阵 1366×900 light 200% 场景，`genuine zoom must change devicePixelRatio`。harness 用 omowright `press('Control+=')` 未触发 Chrome 浏览器缩放（DPR 仍为 1）；隔离实验证实同一 Chrome 对原始 Windows 按键事件（Ctrl + VK 187 / VK 48）执行真实缩放（DPR 1→2→1、页面缩放 1）。修订见 [EXEC-REV-011](../../../docs/requirements/prd-revision-drafts/EXEC-REV-011-task15-browser-zoom-accelerator-delivery.md)：仅改按键投递，并断言 Ctrl+0 后 DPR 恢复 1；缩放判据不变，产品不改。科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-04：Task15 happy 第十二次运行（真实缩放投递修订后）
+
+- phase `current-candidate-task15-acceptance-20261104T133226Z`，HEAD `a88443c9`，R14；单次运行、未重试，lease 已消费。结果 **FAIL**（returnCode 5），约 33 min；非时间/存储/内存上限，清理已确认。真实缩放矩阵断言通过，32 张截图已产出，尚不代表人工视觉验收。
+- extended/legacy 四例及 dynamic-bsfc 已进入行核验；切换 dynamic-rate 时新实验保留 dynamic 模型，harness 填写被产品合法禁用的坡度输入，报 `Element is disabled`。修订见 [EXEC-REV-012](../../../docs/requirements/prd-revision-drafts/EXEC-REV-012-task15-dynamic-specimen-transition.md)：先经模型控件切回 extended，再设零坡度并进入 dynamic；产品及验收判据不变。完整 happy 仍未通过，failure 未执行；科学状态 `unvalidated`，**未经独立复核**。

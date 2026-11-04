@@ -1217,6 +1217,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
         await page.evaluate(()=>document.querySelector('#native-new-experiment').scrollIntoView({block:'center'}));await act('click','#native-new-experiment');
         const isDynamic=specimen.startsWith('dynamic');
         if(isDynamic){
+          await act('select',field('model'),'extended');
           await act('fill',field('roadGrade'),'0');await act('select',field('pair'),'single');await act('select',field('model'),'dynamic');
           await act('select',field('powertrain'),'combustion');
           let bytes=await readFile(root+'/tests/data/dynamic-d1.json');
