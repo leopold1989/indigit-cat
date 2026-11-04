@@ -10,6 +10,7 @@ argv inside one owned Job. It never retries; any failure is recorded and returne
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
@@ -104,26 +105,36 @@ def claim_launch(context: dict) -> Path:
 
 
 REFUSED_EXIT = 4
+SUPERVISOR_FAILURE_EXIT = 3
+CHILD_FAILURE_EXIT = 5
 
 
 def supervise(context: dict, argv: list[str], marker: Path, job: qa.OwnedJob | None = None,
               admission: dict | None = None) -> dict:
-    """Start argv once inside the owned Job (created before the claim when called from main)."""
-    deadline = qa._task15_instant(context['deadline'])
-    reserve = qa.TASK15_FROZEN_RUNTIME['cleanupReserveSeconds']
-    timeout = min(OUTER_CAP_S, int((deadline - datetime.now(timezone.utc)).total_seconds()) - reserve)
+    """Start argv once inside the owned Job; always write a receipt once the claim exists.
+
+    Return codes: 0 child succeeded with confirmed cleanup, 3 supervisor failure, 5 child non-zero exit."""
     stem = marker.with_suffix('')
-    record = {'schema': 'task15-outer-launch-1', 'argv': argv, 'cwd': str(ROOT), 'timeoutSeconds': timeout,
-              'automaticRetry': False, 'launches': 0, 'exitCode': None, 'timedOut': False,
-              'launcher': qa.identity(Path(__file__)), 'grant': context['checkpoint']['grant'].get('sha256'),
+    record = {'schema': 'task15-outer-launch-1', 'argv': argv, 'cwd': str(ROOT), 'automaticRetry': False,
+              'launches': 0, 'exitCode': None, 'timedOut': False, 'cleanupConfirmed': False,
+              'grant': context['checkpoint']['grant'].get('sha256'),
               'lease': context['checkpoint']['lease'].get('sha256'), 'admission': admission}
     environment = dict(os.environ, PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONIOENCODING='utf-8')
-    try:
-        if timeout < qa.TASK15_FROZEN_RUNTIME['outerCaseSeconds']:
-            raise qa.QaError('Task15 deadline leaves less than the outer case budget')
-        if job is None:
-            job = qa.OwnedJob()
-        with open(str(stem) + '.stdout', 'xb') as out, open(str(stem) + '.stderr', 'xb') as err, job:
+    with contextlib.ExitStack() as stack:
+        try:
+            if job is not None:
+                stack.enter_context(job)
+            record['launcher'] = qa.identity(Path(__file__))
+            deadline = qa._task15_instant(context['deadline'])
+            reserve = qa.TASK15_FROZEN_RUNTIME['cleanupReserveSeconds']
+            timeout = min(OUTER_CAP_S, int((deadline - datetime.now(timezone.utc)).total_seconds()) - reserve)
+            record['timeoutSeconds'] = timeout
+            if timeout < qa.TASK15_FROZEN_RUNTIME['outerCaseSeconds']:
+                raise qa.QaError('Task15 deadline leaves less than the outer case budget')
+            if job is None:
+                job = stack.enter_context(qa.OwnedJob())
+            out = stack.enter_context(open(str(stem) + '.stdout', 'xb'))
+            err = stack.enter_context(open(str(stem) + '.stderr', 'xb'))
             child = subprocess.Popen(argv, cwd=ROOT, env=environment, stdout=out, stderr=err,
                                      creationflags=subprocess.CREATE_NO_WINDOW | 0x4)
             record['createdSuspended'] = True
@@ -148,22 +159,29 @@ def supervise(context: dict, argv: list[str], marker: Path, job: qa.OwnedJob | N
                     job.stop()
                     child.wait(timeout=5)
                 record['ownedJobActiveAfterCleanup'] = job.active()
-        record['cleanupConfirmed'] = record['ownedJobActiveAfterCleanup'] == 0 and child.returncode is not None
-    except (qa.QaError, OSError, subprocess.SubprocessError) as error:
-        record['error'] = f'{type(error).__name__}: {error}'
-        record.setdefault('cleanupConfirmed', False)
-    finally:
-        record.setdefault('cleanupConfirmed', False)
-        if record['exitCode'] is None and 'error' not in record:
-            record['error'] = 'interrupted before the child exit was observed'
-        record['endedUtc'] = datetime.now(timezone.utc).isoformat()
-        for suffix in ('.stdout', '.stderr'):
-            if Path(str(stem) + suffix).is_file():
-                record[suffix[1:]] = qa.identity(Path(str(stem) + suffix))
-        qa.write_json(Path(str(stem) + '.receipt.json'), record)
-    failed = (record.get('error') or not record['cleanupConfirmed'] or record['timedOut']
-              or record.get('unexpectedActiveDescendants'))
-    record['returnCode'] = 3 if failed else record['exitCode']
+            record['cleanupConfirmed'] = record['ownedJobActiveAfterCleanup'] == 0 and child.returncode is not None
+        except (qa.QaError, OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
+            record['error'] = f'{type(error).__name__}: {error}'
+            record['cleanupConfirmed'] = False
+        finally:
+            if record['exitCode'] is None and 'error' not in record:
+                record['error'] = 'interrupted before the child exit was observed'
+            record['endedUtc'] = datetime.now(timezone.utc).isoformat()
+            if (record.get('error') or not record['cleanupConfirmed'] or record['timedOut']
+                    or record.get('unexpectedActiveDescendants')):
+                record['returnCode'], record['verdict'] = SUPERVISOR_FAILURE_EXIT, 'SUPERVISOR_FAILURE'
+            elif record['exitCode'] != 0:
+                record['returnCode'], record['verdict'] = CHILD_FAILURE_EXIT, 'CHILD_FAILED'
+            else:
+                record['returnCode'], record['verdict'] = 0, 'CHILD_SUCCEEDED'
+            stack.close()
+            for suffix in ('.stdout', '.stderr'):
+                try:
+                    if Path(str(stem) + suffix).is_file():
+                        record[suffix[1:]] = qa.identity(Path(str(stem) + suffix))
+                except OSError as error:
+                    record[suffix[1:] + 'Error'] = str(error)
+            qa.write_json(Path(str(stem) + '.receipt.json'), record)
     return record
 
 
@@ -191,7 +209,7 @@ def main() -> int:
     record = supervise(context, argv, marker, job, admission)
     code = record['returnCode']
     print(json.dumps({'status': 'COMPLETED' if code == 0 else 'FAILED', 'launches': record['launches'],
-                      'exitCode': record['exitCode'], 'returnCode': code, 'context': qa.identity(args.context),
+                      'exitCode': record['exitCode'], 'returnCode': code, 'context': admission['context'],
                       'receipt': str(marker.with_suffix('')) + '.receipt.json'}, ensure_ascii=False))
     return code
 

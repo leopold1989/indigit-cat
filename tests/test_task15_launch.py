@@ -75,12 +75,57 @@ class Task15LaunchTests(unittest.TestCase):
             marker = launch.claim_launch(context)
             code = launch.supervise(context, [sys.executable, '-c', 'import sys; print("ok"); sys.exit(7)'], marker)['returnCode']
             receipt = json.loads(Path(str(marker.with_suffix('')) + '.receipt.json').read_bytes())
-            self.assertEqual((code, receipt['launches'], receipt['exitCode']), (7, 1, 7))
+            self.assertEqual((code, receipt['launches'], receipt['exitCode'], receipt['verdict']), (5, 1, 7, 'CHILD_FAILED'))
+            self.assertEqual(receipt['returnCode'], 5)
             self.assertEqual((receipt['lease'], receipt['grant']), ('a' * 64, 'b' * 64))
             self.assertTrue(receipt['cleanupConfirmed'])
             self.assertEqual(receipt['ownedJobActiveAfterCleanup'], 0)
             self.assertEqual(Path(receipt['stdout']['path']).read_bytes().strip(), b'ok')
 
+
+    def test_attach_failure_kills_child_and_records_no_launch(self) -> None:
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            context = self.context(Path(directory))
+            marker = launch.claim_launch(context)
+            def refuse(job, child):
+                child.kill()
+                child.wait(timeout=5)
+                raise qa.QaError('assign refused')
+            with mock.patch.object(qa.OwnedJob, 'attach', refuse):
+                record = launch.supervise(context, [sys.executable, '-c', 'import time; time.sleep(30)'], marker)
+            receipt = json.loads(Path(str(marker.with_suffix('')) + '.receipt.json').read_bytes())
+            self.assertEqual((record['returnCode'], receipt['launches'], receipt['verdict']), (3, 0, 'SUPERVISOR_FAILURE'))
+            self.assertIn('pid', receipt)
+            self.assertIn('assign refused', receipt['error'])
+
+    def test_identity_failure_after_claim_still_writes_receipt(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            context = self.context(Path(directory))
+            marker = launch.claim_launch(context)
+            job = mock.MagicMock()
+            with mock.patch.object(launch.qa, 'identity', side_effect=OSError('unreadable')), \
+                    mock.patch.object(launch.subprocess, 'Popen') as popen:
+                record = launch.supervise(context, ['x'], marker, job)
+            popen.assert_not_called()
+            job.__exit__.assert_called_once()
+            receipt = json.loads(Path(str(marker.with_suffix('')) + '.receipt.json').read_bytes())
+            self.assertEqual((record['returnCode'], receipt['launches']), (3, 0))
+            self.assertIn('unreadable', receipt['error'])
+
+    def test_claim_failure_closes_job_and_refuses(self) -> None:
+        job = mock.MagicMock()
+        with mock.patch.object(launch, 'load_admission', return_value=({'evidenceRoot': '.', 'tools': {'powershell': {'path': 'p'}}}, {}, [])), \
+                mock.patch.object(launch, 'list_processes', return_value=[]), \
+                mock.patch.object(launch.qa, 'identity', return_value={}), \
+                mock.patch.object(launch.qa, 'OwnedJob', return_value=job), \
+                mock.patch.object(launch, 'claim_launch', side_effect=qa.QaError('already launched once')), \
+                mock.patch.object(launch, 'supervise') as supervise, \
+                mock.patch('sys.argv', ['task15_launch.py', '--context', 'C:/x.json']), \
+                mock.patch('builtins.print'):
+            self.assertEqual(launch.main(), launch.REFUSED_EXIT)
+        supervise.assert_not_called()
+        job.__exit__.assert_called_once()
 
     def test_child_orig_argv_round_trips_spaces_and_non_ascii(self) -> None:
         import sys
