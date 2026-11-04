@@ -30,3 +30,8 @@
 
 - 按 EXEC-REV-001 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T052828Z`，HEAD `68311ca6`），只运行 1 次、未重试：外层 1386.6 s，`timedOut=false`，退出 5 `CHILD_FAILED`，清理确认，owned 剩余进程 0；lease 已消费。结果 **FAIL**，非超时。
 - 失败原因：observer `DeferredFiles` 累计计费超过 16 MiB（`B observer NONPASS: accounted JSON byte bound exceeded`）。证据与修订见 [EXEC-REV-002](../../../docs/requirements/prd-revision-drafts/EXEC-REV-002-task15-observer-file-capture-bound.md)：累计上限调为 1 GiB，单文件上限不变。科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-04：Task15 happy 第三次运行（observer 上限放宽后）
+
+- 按 EXEC-REV-002 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T060054Z`，HEAD `8927f0be`），只运行 1 次、未重试：约 1396 s，`timedOut=false`，退出 5 `CHILD_FAILED`，清理确认；lease 已消费。结果 **FAIL**，非用例超时。observer 文件计费 17,390,076 字节，证实 EXEC-REV-002 必要。
+- 失败位置：首次导出 context 请求触发客户端固定 15 s 超时（`UnknownOutcome · TimeoutError`）；离线实测服务端导出核验 >26 s。修订见 [EXEC-REV-003](../../../docs/requirements/prd-revision-drafts/EXEC-REV-003-task15-export-request-timeout.md)：导出链路时限（服务 300 s / 代理 305 s / 客户端 310 s）、测试等待 330/900 s、解码有限性检查等价加速。科学状态 `unvalidated`，**未经独立复核**。

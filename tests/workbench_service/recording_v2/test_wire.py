@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import unittest
 from tools.workbench_service.recording_v2.supplement import parse
-from tools.workbench_service.recording_v2.wire import PAGE, Rejected, encode, reassemble
+from tools.workbench_service.recording_v2.wire import PAGE, Rejected, decode, encode, finite, pairs, reassemble
 from tests.workbench_service.recording_v2.fixtures import BASE, fixture, pages
 
 
@@ -78,3 +78,42 @@ class WireTests(unittest.TestCase):
             mutations.append(label)
         # Then no invented columns or permissive type conversion enter export.
         (self.directory / 'mutations.json').write_bytes(encode(mutations))
+
+    def test_decode_when_fast_finite_proof_matches_recursive_reference(self) -> None:
+        # Given boundary documents for depth, non-finite numbers, lone surrogates and -0.
+        def nest(depth: int, leaf: str) -> str:
+            return '[' * depth + leaf + ']' * depth
+        def nest_dict(depth: int) -> str:
+            return '{"k":' * depth + '1' + '}' * depth
+        cases = {'depth-64-leaf': nest(64, '1'), 'depth-65-leaf': nest(65, '1'), 'depth-64-empty-list': nest(64, '[]'),
+                 'depth-64-empty-dict': nest(64, '{}'), 'depth-65-empty': nest(65, '[]'), 'dict-depth-64': nest_dict(64),
+                 'dict-depth-65': nest_dict(65), 'nan': '[1,NaN]', 'inf': '{"a":Infinity}', 'neg-inf': '[[-Infinity]]',
+                 'overflow': '[1e999]', 'surrogate-value': '["\\ud800"]', 'surrogate-key': '{"\\udfff":1}',
+                 'surrogate-pair': '["\\ud83d\\ude00"]', 'minus-zero': '[-0,0.0,-0.0]', 'scalar': '1.5',
+                 'mixed': '{"a":[1,{"b":[NaN]}],"c":"\\ud800"}', 'deep-then-nan': '[' + nest(70, '1') + ',NaN]',
+                 'nan-then-deep': '[NaN,' + nest(70, '1') + ']'}
+        results = []
+        for name, text in cases.items():
+            raw = text.encode('utf-8')
+            value = json.loads(text, object_pairs_hook=pairs, parse_int=lambda token: -0.0 if token == '-0' else int(token))
+            try:
+                finite(value)
+                expected = 'accepted'
+            except Rejected as error:
+                expected = error.field
+            # When the bounded fast proof decides, deferring any doubt to finite().
+            try:
+                decoded = decode(raw)
+                actual = 'accepted'
+            except Rejected as error:
+                actual = error.field
+            # Then acceptance and the exact rejection field equal the recursive reference.
+            with self.subTest(name=name):
+                self.assertEqual(actual, expected)
+                if actual == 'accepted':
+                    self.assertEqual(json.dumps(decoded), json.dumps(value))
+            results.append({'case': name, 'expected': expected, 'actual': actual})
+        self.assertIn('depth', [r['expected'] for r in results])
+        self.assertIn('finite', [r['expected'] for r in results])
+        self.assertIn('unicode', [r['expected'] for r in results])
+        (self.directory / 'finite-equivalence.json').write_bytes(encode(results))

@@ -15,6 +15,9 @@ const geometryAssets=await createGeometryAssetDelivery({descriptorPath:process.e
 let displayAssets;
 if(service){const u=new URL(service.url);if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!u.port||typeof service.token!=='string')throw new Error('Loopback service descriptor required');}
 let authority,origin;
+const PROXY_MS=15000;
+// Export context/create/read/reconcile re-verify the whole original recording (EXEC-REV-003); slightly above the 300 s service budget.
+const EXPORT_PROXY_MS=305000,EXPORT_ROUTE=/^\/api\/v1\/runs\/[A-Za-z0-9_-]{1,128}\/exports(?:\/(?:[0-9a-f]{32}|reconcile))?$/;
 const fail=(res,status,code,reason)=>json(res,status,{apiVersion:'workbench-api-v1',kind:'error',error:{code,pointer:'',reason,retryable:false,evidenceRefs:[]}});
 function authenticated(req){const actual=Buffer.from(req.headers.authorization??'');const expected=Buffer.from('Bearer '+sessionToken);return actual.length===expected.length&&timingSafeEqual(actual,expected);}
 async function discard(req,limit){
@@ -41,7 +44,8 @@ async function proxy(req,res){
   await new Promise(resolve=>{
     const headers={Authorization:'Bearer '+service.token,Origin:service.url,'Content-Type':'application/json'};
     if(req.method==='POST')headers['Content-Length']=String(body.length);
-    const upstream=http.request(new URL(req.url,service.url),{method:req.method,headers,timeout:15000},response=>{
+    const exportRoute=EXPORT_ROUTE.test(new URL(req.url,service.url).pathname),deadline=exportRoute?EXPORT_PROXY_MS:PROXY_MS;if(exportRoute)res.setTimeout(deadline+5000);
+    const upstream=http.request(new URL(req.url,service.url),{method:req.method,headers,timeout:deadline},response=>{
       let chunks=[],bytes=0;response.on('data',chunk=>{bytes+=chunk.length;if(bytes>1048576){upstream.destroy(new Error('Upstream response bound'));return;}chunks.push(chunk);});
       response.on('end',()=>{if(!res.headersSent){res.writeHead(response.statusCode,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(Buffer.concat(chunks));}resolve();});
       response.on('error',()=>{if(!res.headersSent)fail(res,502,'ExecutionFailed','Upstream response failed');resolve();});

@@ -54,6 +54,11 @@ CREATE TABLE IF NOT EXISTS application_requests(
 type Operation = Literal['prepare', 'submit', 'status', 'command', 'artifact', 'replay', 'shutdown',
     'configure', 'configuration', 'capabilities', 'template', 'export', 'exportRead', 'exportRecover', 'exportContext']
 
+CALL_SECONDS = 15
+# Export operations re-verify the whole original recording; budget matches the client (EXEC-REV-003).
+EXPORT_CALL_SECONDS = 300
+EXPORT_OPERATIONS = frozenset({'export', 'exportRead', 'exportRecover', 'exportContext'})
+
 
 class Command(StrEnum):
     START = 'start'
@@ -380,7 +385,7 @@ class Application:
     def invoke(self, operation: Operation, run_id: str = '', raw: bytes = b'') -> Record:
         future: Future[Record] = Future()
         self.calls.put(Call(operation, run_id, raw, future), timeout=1)
-        return future.result(timeout=15)
+        return future.result(timeout=EXPORT_CALL_SECONDS if operation in EXPORT_OPERATIONS else CALL_SECONDS)
 
     def _job(self, run_id: str) -> Record:
         with self.store.connect() as db:

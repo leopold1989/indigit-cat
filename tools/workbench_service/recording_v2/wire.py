@@ -67,6 +67,24 @@ def finite(value: Json, depth: int = 0) -> None:
             finite(child, depth + 1)
 
 
+def _plainly_finite(value: Json) -> bool:
+    """Prove finite()'s acceptance in C; False only defers to finite() for the exact error."""
+    stack = [(value, 0)]
+    while stack:
+        node, depth = stack.pop()
+        children = node.values() if type(node) is dict else node if type(node) is list else None
+        if not children:
+            continue
+        if depth >= 64:
+            return False
+        stack.extend((child, depth + 1) for child in children if type(child) is dict or type(child) is list)
+    try:
+        json.dumps(value, ensure_ascii=False, allow_nan=False, check_circular=False).encode('utf-8')
+    except ValueError:
+        return False
+    return True
+
+
 def decode(raw: bytes) -> Json:
     if not raw or len(raw) > SUPPLEMENT or raw.startswith(b'\xef\xbb\xbf'):
         raise Rejected('json-size-or-bom')
@@ -75,7 +93,8 @@ def decode(raw: bytes) -> Json:
                                  parse_int=lambda token: -0.0 if token == '-0' else int(token))
     except (UnicodeError, ValueError, RecursionError) as error:
         raise Rejected('json') from error
-    finite(value)
+    if not _plainly_finite(value):
+        finite(value)
     return value
 
 

@@ -239,6 +239,9 @@ export async function digest(bytes: Uint8Array): Promise<string> {
 }
 
 export const EXPORT_API='workbench-export-v1';
+export const NATIVE_REQUEST_TIMEOUT_MS=15000;
+// Export context/create/read re-verify the whole original recording server-side (EXEC-REV-003).
+export const EXPORT_REQUEST_TIMEOUT_MS=310000;
 export const EXPORT_LIMITS={fileBytes:64*1024*1024,bundleBytes:192*1024*1024,pageBytes:65536,pages:4096}as const;
 export type ExportContext={readonly runId:string;readonly generation:number;readonly expectedAcceptedStep:number;readonly expectedCommandSequence:number;readonly expectedJournalSha256:string;readonly identity:Identity;readonly sideIds:readonly ('A'|'B')[];readonly eligible:boolean;readonly reason:string|null};
 export type ExportIntent={readonly apiVersion:typeof EXPORT_API;readonly kind:'nativeExport';readonly runId:string;readonly generation:number;readonly sideId:'A'|'B';readonly expectedAcceptedStep:number;readonly expectedCommandSequence:number;readonly expectedJournalSha256:string;readonly idempotencyKey:string};
@@ -321,14 +324,14 @@ export class NativeClient {
     try{const result=await work();outcome='ok';return result;}
     finally{timing.record(stage,started,scope,bytes,pages,outcome);}
   }
-  private async request(route: string, body?: unknown, signal?: AbortSignal, parent?:NativeTimingScope): Promise<unknown> {
+  private async request(route: string, body?: unknown, signal?: AbortSignal, parent?:NativeTimingScope, timeoutMs:number=NATIVE_REQUEST_TIMEOUT_MS): Promise<unknown> {
     const transport = this.transport;
     const scope=this.timing?.scope(parent?.owner??this.timingOwner,parent?.correlationId??route,parent?.runId,
       parent?.generation,parent?.commandSequence,parent?.requestId);
     const response = await this.measured('request.fetch',scope,()=>transport(this.base + route, {method: body === undefined ? 'GET' : 'POST',
       headers: {'Content-Type': 'application/json', ...(this.token ? {Authorization: 'Bearer ' + this.token} : {}),
         ...(scope?{'X-Task15-Request-Id':scope.requestId,'X-Task15-Owner':scope.owner,'X-Task15-Correlation-Id':scope.correlationId}:{})},
-      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), cache: 'no-store'}));
+      ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs), cache: 'no-store'}));
     const value: unknown = await this.measured('response.parse',scope,()=>response.json());
     if (!response.ok) { const e = object(object(value).error); throw new NativeError(text(e.code), text(e.reason)); }
     return value;
@@ -339,15 +342,15 @@ export class NativeClient {
     if(extension.version!==EXPORT_API||extension.route!=='/api/v1/runs/{runId}/exports'||extension.scientificStatus!=='unvalidated')throw new NativeError('UnknownSchema','Native export schema extension unavailable');
   }
   async exportContext(runId:string,signal?:AbortSignal):Promise<ExportContext> {
-    const context=parseExportContext(await this.request('/api/v1/runs/'+opaque(runId)+'/exports',undefined,signal));
+    const context=parseExportContext(await this.request('/api/v1/runs/'+opaque(runId)+'/exports',undefined,signal,undefined,EXPORT_REQUEST_TIMEOUT_MS));
     if(context.runId!==runId)throw new NativeError('HashMismatch','Export context run differs');return context;
   }
   async createExport(intent:ExportIntent,signal?:AbortSignal):Promise<ExportReceipt> {
-    const receipt=parseExportReceipt(await this.request('/api/v1/runs/'+opaque(intent.runId)+'/exports',intent,signal));assertExportReceipt(receipt,intent);return receipt;
+    const receipt=parseExportReceipt(await this.request('/api/v1/runs/'+opaque(intent.runId)+'/exports',intent,signal,undefined,EXPORT_REQUEST_TIMEOUT_MS));assertExportReceipt(receipt,intent);return receipt;
   }
   async readExport(runId:string,exportId:string,signal?:AbortSignal):Promise<ExportReceipt> {
     if(!/^[a-f0-9]{32}$/.test(exportId))throw new NativeError('InvalidType','Invalid export identifier');
-    const receipt=parseExportReceipt(await this.request('/api/v1/runs/'+opaque(runId)+'/exports/'+exportId,undefined,signal));
+    const receipt=parseExportReceipt(await this.request('/api/v1/runs/'+opaque(runId)+'/exports/'+exportId,undefined,signal,undefined,EXPORT_REQUEST_TIMEOUT_MS));
     if(receipt.runId!==runId||receipt.exportId!==exportId)throw new NativeError('HashMismatch','Immutable export identity differs');return receipt;
   }
   async exportBytes(receipt:ExportReceipt,descriptor:ExportDescriptor,signal?:AbortSignal):Promise<Uint8Array> {

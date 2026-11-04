@@ -35,6 +35,9 @@ const task15DomainScope='.omo/evidence/three-qt-full/core-20261102T065702Z/task-
 const task15InventoryScope='.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
+// Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
+// the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
+const EXPORT_SETTLE_MS=330000,EXPORT_COMPLETE_MS=900000;
 async function until(read,predicate,label,ms=20000){const end=Date.now()+ms;let value;while(Date.now()<end){value=await read();if(predicate(value))return value;await delay(30);}throw Error(label+': '+JSON.stringify(value));}
 async function portClosed(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});socket.setTimeout(1000,()=>{socket.destroy();resolve(false);});socket.on('connect',()=>{socket.destroy();resolve(false);});socket.on('error',()=>resolve(true));});}
 
@@ -675,10 +678,10 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
     const downloadExport=async(label,sideId='A')=>{
       const current=await page.evaluate(()=>({runId:document.body.dataset.runId,generation:Number(document.body.dataset.generation),step:Number(document.body.dataset.committedStep)}));
       await act('select','select[aria-label="原生导出侧"]',sideId);await act('click','[data-export-action="context"]');
-      await until(()=>page.evaluate(()=>document.querySelector('#native-export output').dataset.exportState),state=>state==='ready'||state==='error','actual export context');
+      await until(()=>page.evaluate(()=>document.querySelector('#native-export output').dataset.exportState),state=>state==='ready'||state==='error','actual export context',EXPORT_SETTLE_MS);
       check(await page.evaluate(()=>document.querySelector('#native-export output').dataset.exportState),'ready','eligible actual export context '+label);
       const before=(await traffic()).filter(record=>record.method==='POST'&&record.route.endsWith('/exports')).length;
-      await act('click','[data-export-action="create"]');await until(()=>page.evaluate(()=>document.querySelector('#native-export output').dataset.exportState),s=>s==='complete'||s==='error','actual native export settles');
+      await act('click','[data-export-action="create"]');await until(()=>page.evaluate(()=>document.querySelector('#native-export output').dataset.exportState),s=>s==='complete'||s==='error','actual native export settles',EXPORT_COMPLETE_MS);
       check(await page.evaluate(()=>document.querySelector('#native-export output').dataset.exportState),'complete','actual native export complete/partial '+label);
       const records=(await traffic()).filter(record=>record.method==='POST'&&record.route.endsWith('/exports'));check(records.length,before+1,'one explicit native export intent '+label);
       const receipt=records.at(-1).response;check([receipt.runId,receipt.generation,receipt.sideId,receipt.acceptedStep],[current.runId,current.generation,sideId,current.step],'actual export source tuple '+label);

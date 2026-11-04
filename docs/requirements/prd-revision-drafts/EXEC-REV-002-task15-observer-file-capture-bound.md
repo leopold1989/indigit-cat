@@ -34,3 +34,7 @@
 - 复核：`simulation-reviewer`（gpt-6.1-sol/high）APPROVE_WITH_FINDINGS；P2（容量依据混入 `assertions.json`、把失败运行当上界）与 P3（内存未测、缺 `DeferredFiles` 测试）已按本节修正；r5-confirm 残留 P2（候选文件同样绕过延迟路径）已改为探索性预算表述。
 - 修订只放宽测试证据捕获的内存/文件上限，不改变任何被测断言、采样数或运行存储预算；超限仍明确失败（NONPASS），不静默丢弃。
 - 新 happy 须重新签发 grant/lease，单次、不自动重试。科学状态 `unvalidated`；未经独立复核。
+
+## 5. 第三次运行确认（2026-11-04）
+
+- phase `current-candidate-task15-acceptance-20261104T060054Z`：observer 文件计费达 **17,390,076 字节**（> 16 MiB），新上限下未超限；该运行另因导出请求超时失败，见 EXEC-REV-003。该值仍不是完整成功流程的上界。
