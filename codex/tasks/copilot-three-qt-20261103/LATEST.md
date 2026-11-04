@@ -75,3 +75,8 @@
 
 - phase `current-candidate-task15-acceptance-20261104T133226Z`，HEAD `a88443c9`，R14；单次运行、未重试，lease 已消费。结果 **FAIL**（returnCode 5），约 33 min；非时间/存储/内存上限，清理已确认。真实缩放矩阵断言通过，32 张截图已产出，尚不代表人工视觉验收。
 - extended/legacy 四例及 dynamic-bsfc 已进入行核验；切换 dynamic-rate 时新实验保留 dynamic 模型，harness 填写被产品合法禁用的坡度输入，报 `Element is disabled`。修订见 [EXEC-REV-012](../../../docs/requirements/prd-revision-drafts/EXEC-REV-012-task15-dynamic-specimen-transition.md)：先经模型控件切回 extended，再设零坡度并进入 dynamic；产品及验收判据不变。完整 happy 仍未通过，failure 未执行；科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-05：Task15 happy 第十三次运行（动态切换修订后）
+
+- phase `current-candidate-task15-acceptance-20261104T153647Z`，HEAD `f8b7167c`，R15，Chrome `.81`；单次运行、未重试，lease 已消费。结果 **FAIL**（returnCode 5），harness 约 30 min，非时间/存储/内存上限，清理已确认。六类 specimen 与两次单位拒绝均已执行，覆盖账本已生成（157 行 / 376 领域义务 / 533 槽位），不等于整项通过。
+- 首个失败为原始响应严格比对中的负零：分阶段传输的普通 JSON.stringify 将观察值 `-0` 写成 `0`，与代理原件解析结果不同。修订见 [EXEC-REV-013](../../../docs/requirements/prd-revision-drafts/EXEC-REV-013-task15-signed-zero-observer-transfer.md)：仅对 QA 证据转移使用可保留数值负零的标准 JSON 序列化，保留严格对象和原件哈希检查，不归一化参考、不改产品。完整 happy 仍未通过，failure 未执行；科学状态 `unvalidated`，**未经独立复核**。

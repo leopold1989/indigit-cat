@@ -26,6 +26,10 @@ export function freezeData(value){
 export function cloneAccounted(value,limit){
   const bytes=charge(value,limit);return {value:freezeData(structuredClone(value)),chargeBytes:bytes};
 }
+export function stringifyEvidence(value){
+  // Ordinary JSON.stringify erases native signed zero before the exact-response check.
+  return JSON.stringify(value,(_key,item)=>Object.is(item,-0)?JSON.rawJSON('-0'):item);
+}
 export function projectView(run){
   const references=items=>items.map(item=>({artifactId:item.artifactId,sha256:item.sha256,byteLength:item.bytes.length}));
   return {job:run.job,samples:run.samples,artifacts:references(run.artifacts),...(run.history===undefined?{}:{history:run.history.map(h=>({generation:h.generation,samples:h.samples,artifacts:references(h.artifacts)}))})};

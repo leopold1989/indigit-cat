@@ -10,7 +10,8 @@ process.env.TASK15_ADAPTER_SOURCE_UNIT = '1';
 const entryArgv = ['C:\\Python\\python.exe', '-X', 'utf8', '-B', 'tools\\three_qa.py', '--task', '15', '--case', 'happy'];
 process.env.THREE_QA_ENTRY_ARGV = JSON.stringify(entryArgv);
 const {resolvePythonExecutable, resolveRegisteredTool, sourceCardGitArgv, task15EntryInvocation, parseTask15Context,
-  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow, browserZoomAcceleratorEvents} = await import('./native-ui-integration.browser.test.mjs');
+  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow, browserZoomAcceleratorEvents, verifyOriginalResponses} = await import('./native-ui-integration.browser.test.mjs');
+const {stringifyEvidence} = await import('./native-observer-capture.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const firstClock = '2026-11-04T02:00:00.000Z', deadline = '2026-11-04T06:00:00.000Z';
 
@@ -271,4 +272,31 @@ test('browser zoom accelerators are raw Windows Ctrl key events that Chrome hand
     {type: 'keyUp', modifiers: 2, key: '=', code: 'Equal', windowsVirtualKeyCode: 187, nativeVirtualKeyCode: 187}]);
   assert.deepEqual(browserZoomAcceleratorEvents('Control+0').map(e => [e.type, e.windowsVirtualKeyCode, e.modifiers]), [['rawKeyDown', 48, 2], ['keyUp', 48, 2]]);
   assert.throws(() => browserZoomAcceleratorEvents('Control+-'), /registered browser zoom accelerator/);
+});
+
+test('staged observer JSON preserves signed zero without weakening original-response verification', () => {
+  const raw = '{"brakeForceN":-0,"nested":[0,-0,{"value":-0}],"text":"-0","ordinary":1.25}',
+    requestRaw = '{"value":-0}', original = {id:'b_fixture_1',route:'/api/v1/configurations',method:'POST',status:200,
+      raw,bytes:Buffer.byteLength(raw),sha256:sha(raw),requestRaw,requestBytes:Buffer.byteLength(requestRaw)};
+  const record = {shippingId:original.id,route:original.route,method:original.method,status:original.status,
+    bodyDeferred:false,responseBodySha256:original.sha256,responseBodyBytes:original.bytes,
+    response:JSON.parse(raw),body:JSON.parse(requestRaw)};
+  const transferred = JSON.parse(stringifyEvidence([record]));
+  assert.deepEqual(transferred,[record]);
+  assert.ok(Object.is(transferred[0].response.brakeForceN,-0));
+  assert.equal(Object.is(transferred[0].response.nested[0],-0),false);
+  assert.equal(transferred[0].response.text,'-0');
+  assert.deepEqual(verifyOriginalResponses(transferred,[original]),{verified:1,negativeDeliveries:0});
+  assert.throws(() => verifyOriginalResponses(JSON.parse(JSON.stringify([record])),[original]));
+  for(const changed of [
+    {...record,responseBodySha256:'0'.repeat(64)},
+    {...record,responseBodyBytes:original.bytes+1},
+    {...record,response:{...record.response,ordinary:2}},
+    {...record,body:{value:0}},
+  ]) assert.throws(() => verifyOriginalResponses(JSON.parse(stringifyEvidence([changed])),[original]));
+  const faultRaw = '{"brakeForceN":-0,"fault":"declared"}',
+    fault = {id:original.id,raw:faultRaw,bytes:Buffer.byteLength(faultRaw),sha256:sha(faultRaw)};
+  const negative = {...record,response:JSON.parse(faultRaw),responseBodySha256:fault.sha256,responseBodyBytes:fault.bytes};
+  assert.deepEqual(verifyOriginalResponses(JSON.parse(stringifyEvidence([negative])),[original],[fault]),{verified:1,negativeDeliveries:1});
+  assert.equal(stringifyEvidence({text:'{"x":-0}',nothing:null,flag:true}),JSON.stringify({text:'{"x":-0}',nothing:null,flag:true}));
 });
