@@ -80,3 +80,8 @@
 
 - phase `current-candidate-task15-acceptance-20261104T153647Z`，HEAD `f8b7167c`，R15，Chrome `.81`；单次运行、未重试，lease 已消费。结果 **FAIL**（returnCode 5），harness 约 30 min，非时间/存储/内存上限，清理已确认。六类 specimen 与两次单位拒绝均已执行，覆盖账本已生成（157 行 / 376 领域义务 / 533 槽位），不等于整项通过。
 - 首个失败为原始响应严格比对中的负零：分阶段传输的普通 JSON.stringify 将观察值 `-0` 写成 `0`，与代理原件解析结果不同。修订见 [EXEC-REV-013](../../../docs/requirements/prd-revision-drafts/EXEC-REV-013-task15-signed-zero-observer-transfer.md)：仅对 QA 证据转移使用可保留数值负零的标准 JSON 序列化，保留严格对象和原件哈希检查，不归一化参考、不改产品。完整 happy 仍未通过，failure 未执行；科学状态 `unvalidated`，**未经独立复核**。
+
+## 2026-11-05：Task15 happy 第十四次运行（负零传输修订后）
+
+- phase `current-candidate-task15-acceptance-20261104T163118Z`，HEAD `c09c8b57`，R16；单次运行、未重试。浏览器子测试首次 **PASS**（11655 项检查、201 张截图，613 个 cadence distinct，9 个真实下载事件，157/376/533 覆盖账本），原始响应严格核验通过；整次外层仍 **FAIL**（returnCode 5），不能报告 happy 验收通过。
+- Python 校验器拒绝证据 identity：Node 的 `…browser-dir/QTP-0019.proof.json` 与 Windows 原生路径字符串不同，实际文件长度/哈希相同。修订见 [EXEC-REV-014](../../../docs/requirements/prd-revision-drafts/EXEC-REV-014-task15-native-artifact-paths.md)：统一证据 binding 的生产路径为原生绝对路径，保留完整严格核验；历史 FAIL 不改写。failure 与视觉证据复核未完成；科学状态 `unvalidated`，**未经独立复核**。

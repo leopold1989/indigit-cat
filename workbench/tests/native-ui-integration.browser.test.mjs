@@ -34,6 +34,7 @@ const loader='C:/Users/94720/.codex/plugins/cache/sisyphuslabs/omo/5.1.41/skills
 const task15DomainScope='.omo/evidence/three-qt-full/core-20261102T065702Z/task-15/original-row-scope.json';
 const task15InventoryScope='.omo/ulw-execute/three-qt-complete-physics-platform-20261031/assignments/tasks14-15-source-scope.json';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+export const artifactBinding=(file,raw)=>({path:path.resolve(file),sha256:sha(raw),bytes:raw.length});
 const writeJson=(file,value)=>writeFile(file,JSON.stringify(value,null,2)+'\n');
 // Context wait exceeds the client EXPORT_REQUEST_TIMEOUT_MS (310 s) so the UI's own outcome is observed;
 // the create wait also covers the paged reads after a create of up to 310 s (EXEC-REV-003).
@@ -1304,9 +1305,9 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
         const slots=[];
         for(const row of originalRows){const proof=rowProofs.get(row.id),file=out+'/'+row.id+'.proof.json',raw=await readFile(file);
           slots.push({id:row.id,domain:'happy',scenario:'actual six model/powertrain/fuel cases',invocation,binaryObservable:proof.scenarios,
-            artifact:{path:file,sha256:sha(raw),bytes:raw.length},assertionNames:proof.assertionNames,passed:proof.scenarios.length===6});
+            artifact:artifactBinding(file,raw),assertionNames:proof.assertionNames,passed:proof.scenarios.length===6});
           for(const domain of row.rejectionDomains){const entry=domainEvidence.get(row.id+'/'+domain);assert.ok(entry,'missing direct domain '+row.id+'/'+domain);const bytes=await readFile(entry.artifactPath);
-            slots.push({...entry,artifact:{path:entry.artifactPath,sha256:sha(bytes),bytes:bytes.length}});}
+            slots.push({...entry,artifact:artifactBinding(entry.artifactPath,bytes)});}
         }
         const artifacts=new Map(await Promise.all([...new Set(slots.map(slot=>slot.artifact.path))].map(async file=>[file,await readFile(file)])));
         domainSummary=verifyDomainLedger(originalRows,slots,checks,artifacts);await json(out+'/domain-coverage.json',{...domainSummary,slots});
@@ -1325,7 +1326,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
         return {...entry,raw:raw.toString('utf8'),requestRaw:request.toString('utf8')};
       }));
       const faults=[];for(const fault of shippingFaults){const raw=Buffer.from(fault.data,'base64');assert.ok(['negative-reset-ack','negative-dynamic-identity'].includes(fault.kind));
-        const file=rawProxy+'/'+fault.id+'.delivered-negative.bin';await writeFile(file,raw);faults.push({id:fault.id,kind:fault.kind,path:file,raw:raw.toString('utf8'),sha256:sha(raw),bytes:raw.length});}
+        const file=rawProxy+'/'+fault.id+'.delivered-negative.bin';await writeFile(file,raw);faults.push({id:fault.id,kind:fault.kind,...artifactBinding(file,raw),raw:raw.toString('utf8')});}
       const transportFaults=await page.evaluate(()=>({faults:window.nativeQaTransportFaults,overflow:window.nativeQaTransportFaultOverflow}));
       check(transportFaults.overflow,false,'transport fault record bound');
       check(transportFaults.faults.map(f=>f.id),transportRecoveries.flatMap(r=>r.faults.map(f=>f.id)),'every transport fault was a recovered cadence read');
@@ -1364,7 +1365,7 @@ if(!sourceUnit)test(`task${task} ${selected} actual default native main`,{timeou
         return {id:row.id,feature:row.feature,source:row.source,scenario:'Task15 '+selected+' actual shipping UI / native model and fuel corpus',
           invocation,
           binaryObservable:{modelScenarios:proof.scenarios.map(s=>({label:s.label,runId:s.runId,generation:s.generation,acceptedStep:s.acceptedStep,applicable:s.modelApplicable})),rowArtifact:file},
-          artifact:{path:file,sha256:sha(bytes),bytes:bytes.length},assertionNames:names,passed:proof.scenarios.length===(shipping?6:4)&&names.length>0&&names.every(name=>checks.some(c=>c.name===name&&c.passed===true))};}
+          artifact:artifactBinding(file,bytes),assertionNames:names,passed:proof.scenarios.length===(shipping?6:4)&&names.length>0&&names.every(name=>checks.some(c=>c.name===name&&c.passed===true))};}
       const observation=observedRows.find(o=>o.id===row.id);
       return {id:row.id,feature:row.feature,source:row.source,scenario:'task'+task+' '+selected+' actual default main',
         binaryObservable:observation??{configurationPanelMounted:true},artifact:out+'/qt-dom-observations.json',passed:false,

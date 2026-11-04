@@ -10,7 +10,7 @@ process.env.TASK15_ADAPTER_SOURCE_UNIT = '1';
 const entryArgv = ['C:\\Python\\python.exe', '-X', 'utf8', '-B', 'tools\\three_qa.py', '--task', '15', '--case', 'happy'];
 process.env.THREE_QA_ENTRY_ARGV = JSON.stringify(entryArgv);
 const {resolvePythonExecutable, resolveRegisteredTool, sourceCardGitArgv, task15EntryInvocation, parseTask15Context,
-  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow, browserZoomAcceleratorEvents, verifyOriginalResponses} = await import('./native-ui-integration.browser.test.mjs');
+  requireTask15LiveWindow, validateShippingSelection, task15Phase, task15PacketSha256, claimTask15NodeAdmission, TASK15_FROZEN_RUNTIME, TASK15_GRANT_REQUEST_ID, CURRENT_WORKER_SHA, ShippingInputError, expectedChartRow, browserZoomAcceleratorEvents, verifyOriginalResponses, artifactBinding} = await import('./native-ui-integration.browser.test.mjs');
 const {stringifyEvidence} = await import('./native-observer-capture.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const firstClock = '2026-11-04T02:00:00.000Z', deadline = '2026-11-04T06:00:00.000Z';
@@ -299,4 +299,17 @@ test('staged observer JSON preserves signed zero without weakening original-resp
   const negative = {...record,response:JSON.parse(faultRaw),responseBodySha256:fault.sha256,responseBodyBytes:fault.bytes};
   assert.deepEqual(verifyOriginalResponses(JSON.parse(stringifyEvidence([negative])),[original],[fault]),{verified:1,negativeDeliveries:1});
   assert.equal(stringifyEvidence({text:'{"x":-0}',nothing:null,flag:true}),JSON.stringify({text:'{"x":-0}',nothing:null,flag:true}));
+});
+
+test('artifact bindings use native absolute paths and exact bytes for Python identity checks', async t => {
+  const directory=await mkdtemp(path.join(tmpdir(),'task15-artifact-binding-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const raw=Buffer.from('native evidence 汉字\n'),file=directory+'/artifact.json';
+  await writeFile(file,raw);
+  const binding=artifactBinding(file,raw);
+  assert.deepEqual(binding,{path:path.join(directory,'artifact.json'),sha256:sha(raw),bytes:raw.length});
+  assert.equal(path.isAbsolute(binding.path),true);
+  assert.deepEqual(artifactBinding(directory+'/./artifact.json',raw),binding);
+  assert.notEqual(artifactBinding(file,Buffer.from('changed')).sha256,binding.sha256);
+  assert.notEqual(artifactBinding(file,Buffer.from('changed')).bytes,binding.bytes);
 });
