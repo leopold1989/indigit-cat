@@ -449,3 +449,17 @@ sys.exit(not result.wasSuccessful())
 | `workbench\tests\task15-tool-binding.test.mjs` | 18567 | `cd2bb1bb21725acfbb7a8425a5b7d19f3db2c99a1120526bfaf7d18afff9d47f` |
 
 运行前仍缺：执行根的新 source inventory 与 source gate；绑定当前 Chrome（46461acc…）、登记工具链与 native 构建的 context/packet；所有者签发的 grant（含 requestId、argv、cwd、outputRoot、packet SHA-256、唯一 owner、deadline）与 ACQUIRED lease；外层 OwnedJob 单次启动器。Task15 happy/failure 与 Task20 原生运行仍为 **NOT_RUN**（Task20 HOLD：SOURCE_NOT_READY），科学状态 `unvalidated`。改动未暂存、未提交。
+
+## CP-PREREQ-001 Task15 单次 happy 实际运行（2026-11-04，f6486aa8）
+
+用户授权原文：“在执行根生成新的 source gate、context 和 packet；实现外层单次启动器；你签发 grant 并让 lease 处于 ACQUIRED。条件齐了只跑 1 次 happy，不自动重试”。
+
+- 源码：`6ac0cbd4`（`tools\task15_scope.py` 绑定 `ORIGINAL_SHA256`；新增外层单次启动器 `tools\task15_launch.py` 与 `tests\test_task15_launch.py`）；`f6486aa8`（ExitStack 监督、返回码 0 成功 / 3 supervisor 失败 / 4 REFUSED / 5 子进程非 0；结果输出复用准入时的 context 身份）。68 项 Python 测试在工作树与执行根均 OK。
+- 复核：`simulation-reviewer`，`claude-opus-5.5`，high，四轮（r1、r2、r3 APPROVE_WITH_FINDINGS → 全部修复；r3 确认 APPROVE，残余 L1 已修，L2“`write_json` 自身失败则无回执”为固有限制）。复核者只读、未跑测试；家族独立性无法核实，记为**未经独立复核**。
+- 执行根 `C:\Users\94720\Documents\Codex\2026-10-31\task\vehicle-three-workbench`：分支 `copilot/task15-run-20261104` ff 至 `f6486aa8`。fetch 时 git 自动维护（repack）挂起，已停止相关进程并删除 `.tmp-*-pack-*` 与陈旧 `maintenance.lock`；**执行根本地 config 设置了 `maintenance.auto false`、`gc.auto 0`**，需要时可恢复。
+- 签发（`.omo\evidence\three-qt-full\task15-issuance\issue_task15_run.py`，不提交）：phase `current-candidate-task15-acceptance-20261104T023436Z`，firstClock `2026-11-04T02:34:36Z`，deadline +3 h；inventory 1800 项（native 207）；source gate 绑定执行根 CRLF 字节并核对复核内容的 LF 归一化哈希；context `ad0bd9ed…272b`（226861 B）；packet `348e86e6…3720`（Python 与 Node 规范 JSON 一致）；grant `0d7d3350…b9fa`（maxLaunches 1，outerLaunchSeconds 1500，automaticRetry false）；lease `bd12d2b7…364a` ACQUIRED。新 UI 构建根与 evidenceRoot 签发时均不存在。
+- 只读预检：load_admission、native 源、recipe 绑定、current_shipping（模拟授权 argv）、全源码、drive 映射全部通过；进程扫描 384 行，无未知 owned 进程。
+- 运行（仅 1 次，未重试）：02:35:52–02:46:06Z。外层回执 `execution\task15-outer-launches\bd12d2b7…receipt.json`：launches 1，exitCode 1，returnCode 5，verdict `CHILD_FAILED`，cleanupConfirmed true，残留进程 0。内层 `happy\task-15-d1ef8782…\receipt.json` status FAIL：command-01..03（git）通过，10 项绑定断言通过，lease 已消费；command-04（rtk → node `native-ui-integration.browser.test.mjs`）在冻结的 600 s 后超时（exit 124），stdout 只有 `TAP version 13`。
+- 失败诊断（事实）：代理记录 1051 个请求均为 HTTP 200；第 1 个 run（`run_294a…`）10:36:17–10:36:59 本地时间完成；第 2 个 run（`run_6a3b…`）10:37:06 起持续拉取 artifacts 至 batch 280（约 2 s/批），超时时仍在进行。推断：第 2 个 run 的产出/观察速率无法在 600 s 预算内完成，并非崩溃；具体是 worker 计算速度、批次数量还是观察节拍导致，尚未定位。
+- 状态：Task15 happy **FAIL（超时）**，本 grant/lease 已耗尽，不可复用；再跑需新 grant、新 lease 和用户新授权。门槛未放宽。Task20 仍 HOLD。科学状态 `unvalidated`。
+- 下一步建议：先离线定位第 2 个 run 的批次总数与每批耗时（worker 单独计时，不消耗 grant），判断是性能缺陷还是用例规模超出冻结的 600 s；如需改预算，须先提交修订草案供用户审核。
