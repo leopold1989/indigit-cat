@@ -34,6 +34,8 @@ C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench。
 - Python、Node、Git、RTK实际exe、PowerShell、编译器、3份runtime DLL、5个现有native程序、TypeScript和omowright入口有路径/字节数/SHA256登记。
 - 171项原生生产者源码逐项哈希匹配，5个原生二进制与原构建回执匹配；没有重新编译或执行它们。
 - **Chrome发生变化**：当前文件版本156.0.8078.80，SHA256为46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa；旧值4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65只能保留为历史。
+
+2026-11-04 23:30（UTC+8）再次核验：下一次 Task15 签发因浏览器字节变化而停止，尚未签发或启动。当前已安装版本为 **156.0.8078.81**，4466840 bytes，SHA256 `314aca34afa8a04ef596a75d8beb3ddc29c58772004cba7dc92daea65437e378`；Authenticode `Valid`、签名者 Google LLC。`toolchain.windows.json` 仅重新登记 browser 身份和版本（其他工具原观察时间不变）；`.80` 及其运行结果保留为历史。未安装/升级软件，也未关闭更新；新身份的完整 Task15 兼容性与视觉验收仍为 NOT-RUN，必须绑定新 context。
 - 浏览器未启动，兼容性/视觉验证NOT_RUN。omowright实际选择还受OMOWRIGHT_ROOT影响，执行前必须明确绑定；本次没有宣称完整传递依赖闭包或新机器安装成功。
 
 版本查询和文件哈希读取不等于运行授权。执行时仍须核对实际命令、源码、工具、DLL与独占资源，使用新context，不能沿用旧Chrome身份。

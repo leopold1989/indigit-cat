@@ -38,8 +38,9 @@
       "name": "browser",
       "path": "C:/Program Files/Google/Chrome/Application/chrome.exe",
       "bytes": 4466840,
-      "sha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
-      "priorSha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65",
+      "sha256": "314aca34afa8a04ef596a75d8beb3ddc29c58772004cba7dc92daea65437e378",
+      "priorSha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
+      "observedAt": "2026-11-04T15:30:56.350Z",
       "unchanged": false
     },
     {
@@ -214,13 +215,14 @@
     "cmake": "3.31.6",
     "ninja": "1.11.1.git.kitware.jobserver-1",
     "mingw": "13.1.0",
-    "chromeFileVersion": "156.0.8078.80"
+    "chromeFileVersion": "156.0.8078.81"
   },
   "browserChange": {
     "changed": true,
-    "priorSha256": "4132eb3e9c5b3978874eed48cb45c21debf343a0d383b6d2fb01a5fcf349ec65",
-    "currentSha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
-    "evidence": "Actual file bytes and Windows VersionInfo.FileVersion; browser not launched",
+    "priorSha256": "46461accbdc87dc88a5bdd6d611be095dd6147db009863d794f742ca90662efa",
+    "currentSha256": "314aca34afa8a04ef596a75d8beb3ddc29c58772004cba7dc92daea65437e378",
+    "observedAt": "2026-11-04T15:30:56.350Z",
+    "evidence": "Actual file bytes, Windows VersionInfo.FileVersion 156.0.8078.81, Authenticode Valid (Google LLC); full Task15 on this identity NOT_RUN",
     "newContextMustUseCurrent": true,
     "compatibilityAndVisualQa": "NOT_RUN"
   },
