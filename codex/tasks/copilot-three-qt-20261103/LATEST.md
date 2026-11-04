@@ -25,3 +25,8 @@
 - 按用户要求“我不希望再出现用例时间限制导致超时任务失败”，实施 EXEC-REV-001 R1/R2：Python/JS 冻结运行时 `outerCaseSeconds=3600`、`solverWallSeconds=1800`；Node 内测 3570 s；`OUTER_CAP_S=3900`，启动前剩余 ≥3930 s，lease 消费前剩余 ≥3630 s（取检查点与 supervisor 实际截止中较早者）。`interactive-1` profile 的 `solverWallS` 上界 900→1800，对所有 interactive 请求生效。Task14 仍为 600 s；存储 2 GiB、batch 1800 s、仿真时长 ≤600 s 及全部断言不变。
 - 历史 grant 申请未改写；测试按“原提案 + 两键修订”比对。Node `task15-tool-binding` 20/20；Python unittest 与 stash 基线对比无新增失败（剩余失败均为基线已有环境问题）。
 - 时间放宽不保证通过。新 happy 仍未运行，须用户另行授权后重新生成 source gate、context、packet、grant 和 lease，单次、不自动重试。路由规定的 DeepSeek 复核模型不可用；改用 `simulation-reviewer`（gpt-6.1-sol/high）静态复核，发现 1 项 P2（lease 未受 supervisor 实际剩余时间约束）并已修正补测。实现与复核模型家族独立性无法确证，按规定仍标**未经独立复核**；科学状态 `unvalidated`。
+
+## 2026-11-04：Task15 happy 第二次运行（预算放宽后）
+
+- 按 EXEC-REV-001 签发新 grant/lease（phase `current-candidate-task15-acceptance-20261104T052828Z`，HEAD `68311ca6`），只运行 1 次、未重试：外层 1386.6 s，`timedOut=false`，退出 5 `CHILD_FAILED`，清理确认，owned 剩余进程 0；lease 已消费。结果 **FAIL**，非超时。
+- 失败原因：observer `DeferredFiles` 累计计费超过 16 MiB（`B observer NONPASS: accounted JSON byte bound exceeded`）。证据与修订见 [EXEC-REV-002](../../../docs/requirements/prd-revision-drafts/EXEC-REV-002-task15-observer-file-capture-bound.md)：上限调为 1 GiB / 单文件 256 MiB。科学状态 `unvalidated`，**未经独立复核**。
