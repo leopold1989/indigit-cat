@@ -1,0 +1,199 @@
+{
+  "schema": "task16-qt-contract-1",
+  "createdUtc": "2026-11-05T08:46:46.0275271+00:00",
+  "baseCommit": "22897480ba1349da55774d9f811cfd1ff6aadff2",
+  "status": "CONTRACT_EVIDENCE_INCREMENT_ONLY",
+  "userConfirmation": {
+    "quote": "的确是跨家族复核，copilot并不包括deepseek模型",
+    "date": "2026-11-05",
+    "interpretation": "User confirms external DeepSeek/Copilot cross-family source review of candidate 2cbc726c. Specific model/effort metadata remains unverified, independently of family origin.",
+    "originalVerdict": "APPROVE_SOURCE with two Low findings",
+    "approvedCandidate": "2cbc726c9829b5d1ff71ef0d9ceb1b198989e63d",
+    "doesNotApprove": [
+      "Task8 overall source/evidence/visual gates",
+      "22897480 repair diff",
+      "Current tests/documentation increment",
+      "Task16 runtime acceptance",
+      "Scientific validation"
+    ],
+    "historicalReportsUnchanged": true
+  },
+  "acceptance": {
+    "task8": "OPEN: engineering machine gates passed; original Task16 review does not cover Task8 final gates",
+    "task16": "OPEN: selected data contracts and limited source review do not replace central happy/failure and actual browser checks",
+    "task17": "NOT_STARTED: Task16 prerequisites not accepted",
+    "scientificValidation": "unvalidated / blocked",
+    "solverReady": false,
+    "mapEligible": false
+  },
+  "checks": [
+    {
+      "name": "selected current TS vs retained native/Qt data",
+      "passed": 53,
+      "exitCode": 0,
+      "selection": "native package|native admission|unadmitted root|native member|mechanism admission|A/B colors|measurement ignores|section follows|rejects rehashed|rejects wrong|invalid tool|force coordinate adapter|verified nominal|contradictory nominal certificate|synthetic certificate boundary|synthetic incomplete certificate|every transformed triangle|exact legacy",
+      "environment": {
+        "TASK16_ASSETS": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy",
+        "TASK16_MECHANISM_FILE": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\happy\\engineering.manifest.json",
+        "TASK16_QT_ASSETS": ".omo\\build\\task-7-8-qa\\r\\5151f825\\qt",
+        "TASK16_LEGACY_ASSETS": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\failure"
+      },
+      "command": "node --test --test-name-pattern=<selection> workbench\\tests\\geometry-loader.integration.ts"
+    },
+    {
+      "name": "default boundary regressions",
+      "passed": 16,
+      "exitCode": 0,
+      "command": "node --test workbench\\tests\\geometry-loader.test.ts workbench\\tests\\display-loader.test.ts workbench\\tests\\native-inspection.test.ts"
+    },
+    {
+      "name": "fixed TypeScript",
+      "exitCode": 0,
+      "command": "node workbench\\node_modules\\typescript\\bin\\tsc -p workbench\\tsconfig.json --noEmit"
+    }
+  ],
+  "qtComparison": {
+    "corners": 114000,
+    "groups": {
+      "body-part-0": 75588,
+      "body-part-1": 8064,
+      "body-part-2": 5772,
+      "tyre_FL": 6144,
+      "tyre_FR": 6144,
+      "tyre_RL": 6144,
+      "tyre_RR": 6144
+    },
+    "exact": true,
+    "nativeCoordinatesSha256": "775293f28804e0ffd80ef674ef967abb6cabcc6c40eeaeece1e4ddb05d5ef6b8",
+    "qtCoordinatesSha256": "775293f28804e0ffd80ef674ef967abb6cabcc6c40eeaeece1e4ddb05d5ef6b8",
+    "qtSubmittedSha256": "14b0dda2b9978d88efd651d99ee0208f6a1567437e6e11a12a36632dca288c13",
+    "newQtExecution": false
+  },
+  "realLegacyProducerCoverage": [
+    "long-rod.manifest.json: UNKNOWN, no material or nominal audit, original mechanism availability preserved",
+    "missing.manifest.json: UNKNOWN, mechanismGeometryAvailable=false, no material or nominal audit"
+  ],
+  "scope": "Current source tests consume retained Task8 machine-gate data read-only. No Qt/native/browser execution, no new grants or leases. Node tests use loopback transport fixtures only.",
+  "notRun": [
+    "Task16 central happy/failure adapters remain NOT_IMPLEMENTED",
+    "Complete integration suite: actual native-force fixture case still unselected",
+    "Current browser per-tool, offline failure retention and PNG metadata interaction",
+    "Paired current browser/Qt section screenshots",
+    "Real verified FAIL/UNKNOWN and electric-bay producer certificates",
+    "Final Task8 overall review and rereview of repairs/current changes",
+    "Task17 teaching workbench"
+  ],
+  "nextWork": "Implement current source-bound Task16 central adapters and owned browser lifecycle; do not promote task acceptance solely from these contract checks.",
+  "bindings": [
+    {
+      "path": "workbench\\src\\geometry-loader.ts",
+      "bytes": 21216,
+      "sha256": "179c944fb7c23e95970d17d1739c2a63d648b20c12b2cc012ed214d297ec8679"
+    },
+    {
+      "path": "workbench\\src\\scene-tools.ts",
+      "bytes": 28418,
+      "sha256": "0547dbd3d4bbed7a968a64eb6fdb04a8278b8a24086a8d216c25d97538db84d9"
+    },
+    {
+      "path": "workbench\\tests\\geometry-loader.integration.ts",
+      "bytes": 24033,
+      "sha256": "e6e15c786a69a9807bf567fb82aa15dc8b2a346f425df7e06790234c4e16a1dd"
+    },
+    {
+      "path": "codex\\tasks\\copilot-three-qt-20261103\\README.md",
+      "bytes": 16892,
+      "sha256": "d692073308f1733a1c8026f18a82ecaff993b617fb87de1a4f4d0970cdd3e738"
+    },
+    {
+      "path": "codex\\tasks\\copilot-three-qt-20261103\\TASKS.md",
+      "bytes": 13729,
+      "sha256": "5f7791c19d428f51c091e26cd630a5d4c95c6e3d4c142d3f223aef6b5442eff8"
+    },
+    {
+      "path": ".omo\\results\\task16-qt-contract-20261105\\native-qt-contract.log",
+      "bytes": 4625,
+      "sha256": "ba2442a3547e962d9007bb2f2d04a7890e58c35b09ef8df0c02bf90d7ff9e155"
+    },
+    {
+      "path": ".omo\\results\\task16-qt-contract-20261105\\unit.log",
+      "bytes": 1336,
+      "sha256": "f3f3239cb45eabf975afd2021b1889e440a74cf16ea66778a39eed316a9a03de"
+    },
+    {
+      "path": ".omo\\results\\task16-qt-contract-20261105\\typescript.receipt.json",
+      "bytes": 247,
+      "sha256": "d75e4e4eb96f5d8c0acb1e9b48a1b773ffea6491a2889b08fba08967cfe5069a"
+    },
+    {
+      "path": ".omo\\results\\task16-qt-contract-20261105\\observables\\node-assertions.json",
+      "bytes": 49302,
+      "sha256": "27d38b90670e14798132edca6131931c6e75dc7ce4058baeba67899113b0ded0"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\qt\\engineering-coordinates.float64.json",
+      "bytes": 1919775,
+      "sha256": "775293f28804e0ffd80ef674ef967abb6cabcc6c40eeaeece1e4ddb05d5ef6b8"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\qt\\qt-submitted-coordinates.float64.json",
+      "bytes": 6409095,
+      "sha256": "14b0dda2b9978d88efd651d99ee0208f6a1567437e6e11a12a36632dca288c13"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\failure\\long-rod.manifest.json",
+      "bytes": 1129,
+      "sha256": "1affd0f1bcedf078f4ef0e59a9c65cf745d358efd5ed41ede4356b475c0b52da"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\failure\\missing.manifest.json",
+      "bytes": 880,
+      "sha256": "eddaa5df2d0dc8aaddf5a1179767055b38e10bd52df53e8de794d87634756743"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\happy\\engineering.manifest.json",
+      "bytes": 2903,
+      "sha256": "1333cb788a21a563a191488ec7fc733e616436a949476530d20581ee314da828"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\manifest.json",
+      "bytes": 1676,
+      "sha256": "695ae538d1d66383f8002e5450100562c21044e4387ba854071b3def24068cfe"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\geometry.float64.json",
+      "bytes": 1919775,
+      "sha256": "775293f28804e0ffd80ef674ef967abb6cabcc6c40eeaeece1e4ddb05d5ef6b8"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\package.canonical.json",
+      "bytes": 2280,
+      "sha256": "2d23d6db4fa814ecba135370802ae4cc8ecbf6091a77e4a1461040bf9ffd19d7"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\appearance.canonical.json",
+      "bytes": 79,
+      "sha256": "63688c24422cbe47069f2e6491e55a3529fadf9df8ed9561229d37c1bf3815fc"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\assembly.canonical.json",
+      "bytes": 2048,
+      "sha256": "471c120fc1284be05507ee6ff59a240e07318e434452efaa050a37e8789b8e4f"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\scientific.canonical.json",
+      "bytes": 5093,
+      "sha256": "448f2ed4eb5888235922ece639729f400772433310fb6f6567ca8962d2ea4697"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\triangles.u32le",
+      "bytes": 760008,
+      "sha256": "07e40c3b476372acac509fba1270253b19d0287756f344d4981b1eba6a586b88"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\vertices.f64le",
+      "bytes": 456056,
+      "sha256": "eb05dc93decc3f3d3ce2fbb994257fb4d520c72b8a72d71e1d55a8e6c45ffc61"
+    }
+  ]
+}

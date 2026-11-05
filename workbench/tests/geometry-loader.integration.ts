@@ -143,14 +143,21 @@ for(const kind of ['source','domain','bounds','status','passed','missing-audit',
 });
 test('every transformed triangle corner matches the actual Qt submission',async()=>{
   // Given Qt-submitted coordinates, including body patch ownership and tyre translations.
-  const qt=JSON.parse(await readFile(path.join(directory,'qt-submitted-coordinates.float64.json'),'utf8'));
+  const qtDirectory=process.env.TASK16_QT_ASSETS;
+  assert.ok(qtDirectory,'TASK16_QT_ASSETS must name actual model-studio Qt export artifacts');
+  const qtSourceBytes=Uint8Array.from(await readFile(path.join(qtDirectory,'engineering-coordinates.float64.json')));
+  const sourceBytes=await reader('geometry.float64.json');
+  assert.deepEqual(qtSourceBytes,sourceBytes,'Qt and native exports must use identical canonical coordinates');
+  const qtBytes=Uint8Array.from(await readFile(path.join(qtDirectory,'qt-submitted-coordinates.float64.json')));
+  const qt=JSON.parse(new TextDecoder().decode(qtBytes));
   const body=await readCanonicalBody(reader,trust),actual:Record<string,PointM[]>={};
   // When indexed local vertices are transformed by their native assembly component.
   for(const f of body.triangles){const c=body.components[f.component];assert.ok(c);
     const key=f.component===0?'body-part-'+(f.patch===2?2:f.patch===1?1:0):c.id;
     for(const index of f.vertices){const v=body.vertices[index];assert.ok(v);(actual[key]??=[]).push(bodyPoint(c,v));}}
   // Then all 114000 submitted corners agree exactly, including component/world ownership.
-  assert.deepEqual(actual,qt);record('Qt submitted world coordinates',{corners:Object.values(actual).reduce((n,a)=>n+a.length,0),groups:Object.fromEntries(Object.entries(actual).map(([k,v])=>[k,v.length])),exact:true});
+  assert.deepEqual(actual,qt);record('Qt submitted world coordinates',{corners:Object.values(actual).reduce((n,a)=>n+a.length,0),groups:Object.fromEntries(Object.entries(actual).map(([k,v])=>[k,v.length])),exact:true,
+    nativeCoordinatesSha256:await payloadHash(sourceBytes),qtCoordinatesSha256:await payloadHash(qtSourceBytes),qtSubmittedSha256:await payloadHash(qtBytes),newQtExecution:false});
 });
 test('A/B colors and all display edits leave the engineering package unchanged',async()=>{
   // Given one frozen body shared by two real Three inspection objects.
@@ -243,16 +250,21 @@ test('invalid tool commands leave previous display state intact',async()=>{
     record('tool command atomic rejection',{unchanged:true});
   }finally{tools.dispose();paint.dispose();}
 });
-test('exact studioAssemblyManifest bytes retain native identity and unresolved solid status',async()=>{
+for(const name of ['long-rod.manifest.json','missing.manifest.json'])test('exact legacy studioAssemblyManifest retains unresolved solid status: '+name,async()=>{
   // Given actual native mechanism bytes. When bound by independent byte and source hashes.
-  const bytes=await reader('assembly-manifest.json'),native=JSON.parse(new TextDecoder().decode(bytes));
+  const legacyDirectory=process.env.TASK16_LEGACY_ASSETS;
+  assert.ok(legacyDirectory,'TASK16_LEGACY_ASSETS must name actual native assembly failure artifacts');
+  const bytes=Uint8Array.from(await readFile(path.join(legacyDirectory,name))),native=JSON.parse(new TextDecoder().decode(bytes));
   const expected={manifestSha256:await payloadHash(bytes),sourceInputSha256:native.sourceInputSha256};
   const assembly=await readMechanismAssembly(bytes,expected);
   // Then a display manifest cannot become a solver-ready geometry asset.
   assert.equal(assembly.assemblyHash,native.assemblyHash);assert.equal(assembly.solverReady,false);assert.equal(assembly.mapEligible,false);
   assert.equal(assembly.engine720SolidCollision,'UNKNOWN');assert.equal(assembly.hoodPowerPackaging,'UNKNOWN');
+  assert.equal(assembly.nativeMaterial,null);assert.equal(assembly.nominalGeometry,null);
+  assert.equal(assembly.mechanismGeometryAvailable,native.mechanismGeometryAvailable);
+  if(name==='missing.manifest.json')assert.equal(assembly.mechanismGeometryAvailable,false);
   await assert.rejects(readMechanismAssembly(bytes,{...expected,sourceInputSha256:'0'.repeat(64)}),GeometryError);
-  record('native mechanism manifest',{assembly,exactByteSha256:expected.manifestSha256});
+  record('native legacy mechanism manifest '+name,{assembly,exactByteSha256:expected.manifestSha256,realProducerBytes:true,newNativeExecution:false});
 });
 test('actual native unresolved application point draws no guessed force glyph',async()=>{
   const body=await readCanonicalBody(reader,trust),paint=new THREE.MeshPhysicalMaterial(),tools=new SceneTools(body,paint);
