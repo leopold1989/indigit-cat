@@ -58,7 +58,7 @@ LABELS: Final = (
     'six-component-loads', 'aeromap-replay', 'bounded-assessment', 'http-mcp', 'qt-parity-corpus',
     'scientific-evidence', 'reproducible-package', 'browser-e2e', 'feature-map', 'final-candidate')
 BROWSER_TASKS: Final = frozenset({7, 8, 13, 14, 15, 16, 17, 18, 22, 23, 24, 28, 31, 33, 34, 35})
-HTTP_TASKS: Final = frozenset({11, 13, 14, 15, 18, 23, 28, 30, 31, 33, 34, 36})
+HTTP_TASKS: Final = frozenset({11, 13, 14, 15, 16, 18, 23, 28, 30, 31, 33, 34, 36})
 WORKER_HAPPY_TESTS: Final = (
     'test_cli_equivalence_when_models_powertrains_grades_match',
     'test_dynamic_and_pair_when_approved_inputs_are_used',
@@ -370,7 +370,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -1039,7 +1039,8 @@ class Runner:
                       'WORKBENCH_RUNTIME_SITE', 'THREE_STUDIO_NATIVE', 'THREE_STUDIO_QT',
                       'THREE_STUDIO_ROOT', 'THREE_STUDIO_RPM', 'THREE_QA_CONTEXT', 'THREE_QA_CASE',
                       'THREE_QA_CLIENT_EVIDENCE', 'THREE_QA_WORKBENCH', 'THREE_QA_ENTRY_ARGV', 'CFD_TEST_EVIDENCE',
-                      'TASK14_15_ROOT', 'TASK14_15_BUILD', 'TASK14_15_EVIDENCE', 'TASK14_15_NATIVE_BINDING', 'THREE_QA_TASK'):
+                      'TASK14_15_ROOT', 'TASK14_15_BUILD', 'TASK14_15_EVIDENCE', 'TASK14_15_NATIVE_BINDING', 'THREE_QA_TASK',
+                      'TASK16_ROOT', 'TASK16_BUILD', 'TASK16_EVIDENCE'):
             if name in self.environment:
                 record['environmentOverrides'][name] = self.environment[name]
         try:
@@ -1494,6 +1495,9 @@ class Runner:
                 case 14 | 15:
                     from tools.three_qa_native_ui import execute
                     execute(self, task, case)
+                case 16:
+                    from tools.three_qa_scene import run
+                    run(self, case)
                 case 20:
                     from tools.three_qa_cfd import run
                     run(self, case)

@@ -8,6 +8,7 @@ export type DisplayTrust = Readonly<{manifestSha256: string; displayAssetHash: s
 export type DisplayReader = (name: 'display.json' | 'display.bin') => Promise<Uint8Array<ArrayBuffer>>;
 export type DisplayRequest = Readonly<{baseUrl: string; trust: DisplayTrust; signal?: AbortSignal}>;
 export type DisplayBatch = Readonly<{
+  nativeMaterial: Readonly<{assemblyRole:string; materialPart:string; materialSolid:number; constructionInstance:string; constructionCell:string}> | null;
   component: DisplayComponent; canonicalPart: DisplayGroupId; owner: DisplayGroupId; instance: '' | 'FL' | 'FR' | 'RL' | 'RR'; source: string;
   primitive: DisplayPrimitive; glPrimitive: number; visible: boolean; vertexStart: number; vertexCount: number; indexStart: number; indexCount: number;
   matrix: readonly number[]; rgba: readonly number[]; specular: readonly number[]; materialClass: 'body-paint' | 'native-fixed';
@@ -108,7 +109,13 @@ export async function readNativeDisplay(reader: DisplayReader, inputTrust: Displ
   const view=new DataView(binary.buffer),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];let nextVertex=0,nextIndex=0;
   const batches=array(m.batches).map((value):DisplayBatch=>{
     const v=record(value),component=componentId(v.component);
-    keys(v,['component','canonicalPart','owner','instance','source','primitive','glPrimitive','visible','vertexStart','vertexCount','indexStart','indexCount','matrix','rgba','specular','materialClass','shininess','lighting','blend','lineWidth','pointSize'],'batch');
+    const materialKeys=['assemblyRole','materialPart','materialSolid','constructionInstance','constructionCell'];
+    keys(v,['component','canonicalPart','owner','instance','source',...materialKeys,'primitive','glPrimitive','visible','vertexStart','vertexCount','indexStart','indexCount','matrix','rgba','specular','materialClass','shininess','lighting','blend','lineWidth','pointSize'],'batch');
+    // Historical packets have no material diagnostics; a partial new identity is not legacy.
+    const nativeMaterial=materialKeys.some(key=>key in v)?Object.freeze({
+      assemblyRole:string(v.assemblyRole),materialPart:string(v.materialPart),materialSolid:integer(v.materialSolid),
+      constructionInstance:string(v.constructionInstance),constructionCell:string(v.constructionCell),
+    }):null;
     const canonicalPart=groupId(v.canonicalPart),owner=groupId(v.owner),instance=wheel(v.instance),source=string(v.source),g=groups.find(g=>g.id===canonicalPart);
     if(!g||g.owner!==owner||g.status==='unavailable'||(instance!==''&&canonicalPart!=='wheels')||(canonicalPart==='wheels'&&instance===''))throw new DisplayError('Component','batch owner/instance');
     const sourceFile=component.startsWith('scene-')?'src/vehicle_scene.cpp#':'src/model_studio.cpp#';equal(source,sourceFile+component,'native source binding');
@@ -127,7 +134,7 @@ export async function readNativeDisplay(reader: DisplayReader, inputTrust: Displ
     for(let i=0;i<count;i++)for(let k=0;k<6;k++){const n=view.getFloat64((vertexStart+i)*48+k*8,true);if(!Number.isFinite(n)||!Number.isFinite(Math.fround(n)))fail('finite display vertex/normal');(k<3?positions:normals).push(n);}
     for(let i=0;i<count;i++)if(Math.hypot(normals[i*3]??0,normals[i*3+1]??0,normals[i*3+2]??0)<1e-12)fail('nonzero normal');
     for(let j=0;j<indicesCount;j++){const n=view.getUint32(indexByteOffset+(indexStart+j)*4,true);if(n>=count)fail('index out of bounds');equal(n,t.index(j),'native topology indices');indices.push(n);}
-    const batch=Object.freeze({component,canonicalPart,owner,instance,source,primitive:p,glPrimitive:t.gl,visible:bool(v.visible),vertexStart,vertexCount:count,indexStart,indexCount:indicesCount,
+    const batch=Object.freeze({component,canonicalPart,owner,instance,source,nativeMaterial,primitive:p,glPrimitive:t.gl,visible:bool(v.visible),vertexStart,vertexCount:count,indexStart,indexCount:indicesCount,
       matrix,rgba,specular,materialClass,shininess,lighting:bool(v.lighting),blend:bool(v.blend),lineWidth,pointSize,positions:Object.freeze(positions),normals:Object.freeze(normals),indices:Object.freeze(indices)});
     for(let i=0;i<count;i++){const p=displayBodyPoint(batch,i);p.forEach((n,k)=>{if(!Number.isFinite(n)||!Number.isFinite(Math.fround(n)))throw new DisplayError('Transform','finite bounds');min[k]=Math.min(min[k]??Infinity,n);max[k]=Math.max(max[k]??-Infinity,n);});}
     return batch;

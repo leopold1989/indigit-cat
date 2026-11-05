@@ -55,9 +55,27 @@ Task16 的 `2cbc726c`，不能移用为 Task8 整体复核；Task8 整体验收�
 两份真实 legacy `UNKNOWN`（long-rod/missing）保留语义，缺失机构仍明确 unavailable。
 这不是新 Qt/浏览器运行，也不补齐真实 verified FAIL/UNKNOWN 或 EV 证据。
 [本轮输入/证据与状态摘要](runtime-prerequisites-20261104/task16-qt-contract.summary.json)。
-Task16 继续推进源码/契约工作，但中央适配仍 `NOT_IMPLEMENTED`、实际浏览器逐工具/失败保留/
-剖切配对/PNG 交互与新差异复核未完成，不能标整体验收通过；Task17 不抢跑依赖。
+上述 Qt 契约增量交付时，中央适配仍 `NOT_IMPLEMENTED`、实际浏览器与 PNG 交互未执行；
+后续当前结果见下一段，不能将这份旧摘要当作新运行。Task17 不抢跑依赖。
 历史摘要和报告不改写，本轮声明以后续摘要为准。
+
+**Task16 中央 QA / 当前真实页面增量已交付（2026-11-05，待 DS 整体复核）**：
+`three-qa` 现已注册 Task16 happy/failure 与专用适配器，使用当前编译的 shipping `index/main`、
+独占进程 Job、公共 Node/CDP 驱动和固定 Chrome 身份；不再依赖旧浏览器脚本的私有路径。
+当前源绑定的两个原生 exporter 已新构建并实际导出 A/B，Qt 的六份 canonical 原件和启动身份
+只读复用、逐字节核对，**没有重跑 Qt 或 Task15，也没有创建物理实验**。
+真实入口发现并修复 `display-loader` 不接受 Task8 新批次材料/装配标识导致 HTTP 503 的问题：
+保留完整只读诊断标识；旧包完全无这些字段时明确为 `null`，部分字段缺失则拒绝，不产生科学认证。
+最终 happy **45 项浏览器断言 / 5 张自动截图**、failure **38 项 / 6 张**均 PASS，
+包括分组、预设、线框、双向剖切、热点测距、爆炸、A/B 涂装、六相机、真实 PNG/JSON 下载，
+以及未知组件、非数值变换、错哈希、缺失资产、离线时保留上一有效场景；端口、进程及 profile 清理确认。
+[当前源码、命令、原件哈希与失败历史摘要](runtime-prerequisites-20261104/task16-central-browser.summary.json)。
+登记 `IMPLEMENTED` 只表示中央入口交付；报告明确 `wholeTaskAcceptance=false`。
+**Task16 整体验收仍 OPEN / 未经独立复核**：非零已提交原生功率流、真实画布拾取、
+完整 Qt/Three 配对截面、真实 verified FAIL/UNKNOWN/EV 证书及最终跨家族源码/证据/视觉门仍未闭合。
+只查看了最终两张视口图，不称全部图像已人工或独立复核；无 native service 的错误提示是本次
+只读检查范围的真实状态。可交用户手动 DS 复核 Task8/15 保留证据及 Task16 累计差异，
+不能将原 `2cbc726c` 的批准移用到当前候选；Task17 仍未启动，科学状态不变。
 
 新目录接手：
 

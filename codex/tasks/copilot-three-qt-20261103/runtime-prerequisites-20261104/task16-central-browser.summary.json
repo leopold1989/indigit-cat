@@ -1,0 +1,813 @@
+{
+  "schema": "task16-current-central-browser-evidence-1",
+  "date": "2026-11-05",
+  "runHead": "d9bb6b94025e5b6cd3de10892416a417bdf19253",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "incrementBase": "d9bb6b94025e5b6cd3de10892416a417bdf19253",
+  "candidate": "Commit containing this summary; compare these exact source hashes. Executions preceded the recording commit and used a frozen dirty worktree.",
+  "sourceBindings": [
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\tests\\test_three_qa.py",
+      "bytes": 85282,
+      "sha256": "5b12d2a988f54277fc97ea5a0527450eb16eff1118c35672790313b213b325c4"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\tests\\test_three_qa_scene.py",
+      "bytes": 5202,
+      "sha256": "4d49cf478d2862f6263f6c144da477359a739ad1173ee32f524e407f9ed91400"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\tools\\three_qa.py",
+      "bytes": 94723,
+      "sha256": "ca37366c2bfd9fe4b3dad2ab66b5f31d9c29e521ee3c940f25f8e95bdba1f1fc"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\tools\\three_qa_scene.py",
+      "bytes": 5652,
+      "sha256": "7ca4940078eeb2e0bec436d9ac8ca804bd85aaac8367dbe6fa448d1fe65e267c"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\workbench\\src\\display-loader.ts",
+      "bytes": 19148,
+      "sha256": "4172db40136b6c57639050d515b7273a63c47d7589c0a24bd561f6afe8c4ff35"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\workbench\\tests\\browser-driver.mjs",
+      "bytes": 15036,
+      "sha256": "5db6a77ece189d056964a9a38ac131bf97b981d838c107a8b622c79468c79068"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\workbench\\tests\\display-material.integration.ts",
+      "bytes": 3332,
+      "sha256": "23c9139c69f679b243482b75d861d4c5ad2b5d036d490385e782142485981dc8"
+    },
+    {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\workbench\\tests\\scene-tools.browser.test.mjs",
+      "bytes": 18579,
+      "sha256": "2291f00dafeaa8525d0b9e737ed24ce01595cf37a29b17ec8383ea093bd8be58"
+    }
+  ],
+  "fiveStates": {
+    "sourceDelivery": "DELIVERED",
+    "engineeringExecution": "PASS within bounded inspection entry",
+    "scientificValidity": "blocked",
+    "releaseReadiness": "NOT-ASSESSED",
+    "commercialValidity": "NOT-ASSESSED"
+  },
+  "scope": "Task16 central adapter and current production index/main inspection; no physical experiment or native service.",
+  "wholeTaskAcceptance": false,
+  "task8Acceptance": "OPEN",
+  "task16Acceptance": "OPEN",
+  "task17": "NOT-STARTED",
+  "independentReview": "未经独立复核; user will manually start external DeepSeek overall review.",
+  "previousReview": "User-confirmed DeepSeek/Copilot cross-family APPROVE_SOURCE applies only to 2cbc726c; not transferred.",
+  "newProductionRepair": "DisplayBatch retains frozen complete native material diagnostics. All five absent => explicit legacy null; partial/ill-typed diagnostics reject. No material/physics validation inferred.",
+  "cases": [
+    {
+      "case": "happy",
+      "revision": "r11",
+      "status": "PASS",
+      "browserAssertions": 45,
+      "automaticScreenshots": 5,
+      "wholeTaskAcceptance": false,
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r11.context.json",
+        "bytes": 240534,
+        "sha256": "1df28872aa6e4ec27e7796c1108695b29ebb7aec7ff5f083d125652e5db56085"
+      },
+      "outerReceipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r11.json",
+        "bytes": 1171,
+        "sha256": "bc1332bc92647e96fc736085a3644dd34bd281baacb0d373865aed5134ad967e"
+      },
+      "artifacts": [
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\receipt.json",
+          "bytes": 512293,
+          "sha256": "47b4fb08270860ce5e7fd7bcf726f317734331f2b73e407b1c02c5f79d1a771e"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\scene-result.json",
+          "bytes": 236,
+          "sha256": "eaf67f5f07894fa1475b3592de41cf787ed7464371fe26930a69325b028d2fba"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\served-inputs.json",
+          "bytes": 1196,
+          "sha256": "14c224c801ccf9cf6a28f2f9349e87d40b0cc5bf8830ea07eff68442e86e92dc"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\compile.json",
+          "bytes": 621,
+          "sha256": "c62da60e949cf08e9566fc03f2ceeede4cf25efdcee8417b31f935562cc06647"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\receipt.json",
+          "bytes": 229974,
+          "sha256": "aa99898c4a636d3d84147090225701f9e588137a0a7b0199cffc9ab9391b4969"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\assertions.json",
+          "bytes": 5640,
+          "sha256": "3bb9069f5b7a29a837a594d9ad06263c148eb001a349a12dc69959874098eeba"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\request.json",
+          "bytes": 242336,
+          "sha256": "ed500b1366b6fee1a6180669a7ad3632568cdac17daab3f8fa2e0a9071822dc0"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\cleanup.json",
+          "bytes": 427,
+          "sha256": "c4933fa4951d636d58274b307fba3a338bbe6426cd205eab3d930c532df95cf3"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\head-commands.json",
+          "bytes": 887,
+          "sha256": "fe0f2d0953b837164766be6e7200fe3b3d8f44a5e4bc0fc213a996d889055e23"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\browser-identity.json",
+          "bytes": 1153,
+          "sha256": "7d0317d40db3eaaee8d03e0a538fbf98c310d86836d76fb2d2cb9d10f3d20fcf"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\screenshot.png",
+          "bytes": 125921,
+          "sha256": "7db61e857024827831e276a26d9d9fa81efb5fe559d79fe606072a9d9dde0c00"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\server.stdout",
+          "bytes": 273,
+          "sha256": "e3605525e2c901e5025fa477e9a6464e7c6ea26ca9dc016455093a1f01d5f8b8"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\initial-shipping.png",
+          "bytes": 124037,
+          "sha256": "4c23301a3a42b5ed04e8f8d9c09c350bac31acfeb2da3f772ee69ebc97a00def"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\section.png",
+          "bytes": 118277,
+          "sha256": "281b5e951e695023a2e9cd401936ee38e526f3c83d8c9fc45321d9623f541790"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\exploded.png",
+          "bytes": 126983,
+          "sha256": "e38cc7d513e960ef425db65714586b55abe43e2d166e86f4a7ca82c959792775"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\exported-shipping.png",
+          "bytes": 125921,
+          "sha256": "7db61e857024827831e276a26d9d9fa81efb5fe559d79fe606072a9d9dde0c00"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\downloads.json",
+          "bytes": 35566,
+          "sha256": "6110544d7f3648e5d1fc04954229430ee2361286c10ab910869d99e6b7549471"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\native-measurement.json",
+          "bytes": 297,
+          "sha256": "7df47f1673886d0db5e0c7f50c451b27be94ae3725ffb2a39bfc23cd4f876f5b"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\downloads\\native-inspection.png",
+          "bytes": 107594,
+          "sha256": "5b82a478d49f0205e0e8a4a43624fafe61bdc026d62426f188ce852060c4a03a"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\downloads\\native-inspection.json",
+          "bytes": 32637,
+          "sha256": "72eebe43c29fe3436811c2ee171b44688b419e397a95d416b3957f9097fe739b"
+        }
+      ],
+      "serverCleanup": {
+        "confirmed": true,
+        "pid": 23784,
+        "exitCode": 0,
+        "portClosed": true,
+        "tokenRemoved": true
+      },
+      "browserCleanup": {
+        "confirmed": true,
+        "profile": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r11\\happy\\task-16-ef3f860c4b0a4e4ab420b2c44dc471d5\\browser\\owned-browser-profile",
+        "ports": [],
+        "protocol": "CDP remote-debugging-pipe; no listening port",
+        "pid": 14836,
+        "exitCode": 0,
+        "signal": null,
+        "rootExited": true,
+        "profileRemoved": true
+      }
+    },
+    {
+      "case": "failure",
+      "revision": "r12",
+      "status": "PASS",
+      "browserAssertions": 38,
+      "automaticScreenshots": 6,
+      "wholeTaskAcceptance": false,
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\failure-r12.context.json",
+        "bytes": 240534,
+        "sha256": "4820c1216d8ec85ecda80efbd89d67f13cfd67f99c7bae49ac20f495da47fbac"
+      },
+      "outerReceipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\failure-r12.json",
+        "bytes": 1175,
+        "sha256": "66942d9bc1976452415054b473ce7de7124cc8e9278991f52cca8b7759ea5b73"
+      },
+      "artifacts": [
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\receipt.json",
+          "bytes": 511212,
+          "sha256": "4469be5fb5f843d543e98ea39176c3fe6522af43ccfd4abcf685c7ec743a7234"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\scene-result.json",
+          "bytes": 236,
+          "sha256": "10f0501a366ab31cfceeb3955196dad1ee04f61ad51a32925231c8bdb2edf040"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\served-inputs.json",
+          "bytes": 1196,
+          "sha256": "14c224c801ccf9cf6a28f2f9349e87d40b0cc5bf8830ea07eff68442e86e92dc"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\compile.json",
+          "bytes": 623,
+          "sha256": "b547aebf3554081fa52b58f4066d15a34d82a9abdaa0f5e3b4e3dac33ddb8d14"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\receipt.json",
+          "bytes": 229478,
+          "sha256": "6c85411fa14e271e0da07594c625413c70e34a893822763124e368decaec80b4"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\assertions.json",
+          "bytes": 4867,
+          "sha256": "b08387cca65880249bf739f8bbf0b5f5aa03ef65755ae512cfc77efdb4c68eb8"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\request.json",
+          "bytes": 28867312,
+          "sha256": "607bf0ce597c52cf0055085bb012e01f0078eaff1f8b2e450279864d6a5d854f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\cleanup.json",
+          "bytes": 429,
+          "sha256": "59adc8364cd84fc69e0f68b50a30205cba90fa389286f98f884692aef8c05462"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\head-commands.json",
+          "bytes": 887,
+          "sha256": "fe0f2d0953b837164766be6e7200fe3b3d8f44a5e4bc0fc213a996d889055e23"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\browser-identity.json",
+          "bytes": 1155,
+          "sha256": "c9a8163c058efeeeffc9edbc4003a1d754cf47ee5b395c8c835617b1c6a9c99f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\screenshot.png",
+          "bytes": 124352,
+          "sha256": "309d204cb68695527392f2190419de339d1c304b04f7f2c4b970b4ae9a438e0f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\server.stdout",
+          "bytes": 275,
+          "sha256": "804b98c7ada8352c69b8fb5b7b8a0ee5cd098650219b1c4f9ed7859b48f3ab83"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\reject-unknown.png",
+          "bytes": 124352,
+          "sha256": "309d204cb68695527392f2190419de339d1c304b04f7f2c4b970b4ae9a438e0f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\reject-nan-transform.png",
+          "bytes": 124352,
+          "sha256": "309d204cb68695527392f2190419de339d1c304b04f7f2c4b970b4ae9a438e0f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\reject-wrong-hash.png",
+          "bytes": 124352,
+          "sha256": "309d204cb68695527392f2190419de339d1c304b04f7f2c4b970b4ae9a438e0f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\reject-missing.png",
+          "bytes": 124352,
+          "sha256": "309d204cb68695527392f2190419de339d1c304b04f7f2c4b970b4ae9a438e0f"
+        },
+        {
+          "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\reject-offline.png",
+          "bytes": 124352,
+          "sha256": "309d204cb68695527392f2190419de339d1c304b04f7f2c4b970b4ae9a438e0f"
+        }
+      ],
+      "serverCleanup": {
+        "confirmed": true,
+        "pid": 41756,
+        "exitCode": 0,
+        "portClosed": true,
+        "tokenRemoved": true
+      },
+      "browserCleanup": {
+        "confirmed": true,
+        "profile": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r12\\failure\\task-16-e62709c4ddca4820b46112c8bebc303e\\browser\\owned-browser-profile",
+        "ports": [],
+        "protocol": "CDP remote-debugging-pipe; no listening port",
+        "pid": 35888,
+        "exitCode": 0,
+        "signal": null,
+        "rootExited": true,
+        "profileRemoved": true
+      }
+    }
+  ],
+  "failuresRetained": [
+    {
+      "case": "happy",
+      "revision": "r1",
+      "reason": "Context incorrectly included version inside strict browser file identity; no browser started.",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r1\\happy\\task-16-3c3405454be04566b642ba714ffef0f0\\receipt.json",
+        "bytes": 221750,
+        "sha256": "1ec9d467a824b85d4ea0c5d18674a8c95e352b18073c75c3c96b39309be767c6"
+      },
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r1.context.json",
+        "bytes": 225250,
+        "sha256": "2f4747816bb9c89eb16e53bb9fbbe0c1609d312e2bdcbddc27a9346aff58383d"
+      }
+    },
+    {
+      "case": "happy",
+      "revision": "r2",
+      "reason": "Production display admission HTTP503: current native batch assembly/material fields were rejected by old display loader.",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r2\\happy\\task-16-d7d6e7f9464e4f988668c76fcf796f41\\receipt.json",
+        "bytes": 279841,
+        "sha256": "15c629b4d0732286a311eddad92a9d4de1bdf808ea64035923f9043e5ef99712"
+      },
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r2.context.json",
+        "bytes": 225255,
+        "sha256": "47864da2e4c4288eae02c86f4d112b4d4a72e436460c2cfa6f7e28fee855db00"
+      }
+    },
+    {
+      "case": "happy",
+      "revision": "r3",
+      "reason": "Harness cached group controls after DOM replacement; restore was ineffective, hiding visible hotspots.",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r3\\happy\\task-16-250c92407ceb4d68abf83dc0a9e0165b\\receipt.json",
+        "bytes": 283736,
+        "sha256": "8e7f73210660bf37356b2c450965dafe0bde661788dfa57f53b9457ae57aab40"
+      },
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r3.context.json",
+        "bytes": 225381,
+        "sha256": "01caa436fe130f694a889015f243328413c17ca3b8fb5d74463792b409bebd75"
+      }
+    },
+    {
+      "case": "happy",
+      "revision": "r4",
+      "reason": "Instrumented hotspot witness confirmed no visible points; fixed fresh-DOM group restore and explicitly asserted restoration.",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r4\\happy\\task-16-a67bb41038bf452c868a16357ac36f98\\receipt.json",
+        "bytes": 283738,
+        "sha256": "981a0431b12f4e116bae13ba51cf09f8113ea706f9e09456d1409995f75fa95d"
+      },
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r4.context.json",
+        "bytes": 225381,
+        "sha256": "560bd6ff0d309c0fd8ed7b50f9036c1db529eb448395704e0f33b4c514da0b49"
+      }
+    },
+    {
+      "case": "failure",
+      "revision": "r6",
+      "reason": "Specific diagnostic assertion rejected generic failure; injector called native fetch with the wrong receiver.",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r6\\failure\\task-16-717253060e764bbca62441d816d70f2c\\receipt.json",
+        "bytes": 283129,
+        "sha256": "905654744f5980bf62899e331585ad1da07d5509f188834e13d9e462dec17bfa"
+      },
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\failure-r6.context.json",
+        "bytes": 225381,
+        "sha256": "738b2c7980ee51950a3dea2952ccebbc9ae30f9af40cc28197583262a1604c2c"
+      }
+    },
+    {
+      "case": "failure",
+      "revision": "r7",
+      "reason": "Added rendered error diagnostic confirmed Illegal invocation; fixed Reflect.apply(fetch, window, ...).",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task16-central-r7\\failure\\task-16-b403751e8aae4652b825a09e0d0a825a\\receipt.json",
+        "bytes": 283128,
+        "sha256": "255d12f1a08bd5f7ce827ae265de47e8a4e863aa61fed6b12d3b991376771460"
+      },
+      "context": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\failure-r7.context.json",
+        "bytes": 225381,
+        "sha256": "2dacaa110bb6bb7021d4c789005712edff6f7292ddf12f8a1d51b7190af27492"
+      }
+    }
+  ],
+  "earlierSuccessfulCases": [
+    {
+      "case": "happy",
+      "revision": "r5",
+      "outerReceipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r5.json",
+        "bytes": 1170,
+        "sha256": "b147eb0768e8e2a7d08d99dbb0ecae1f6f2b2d396850fd89a731d336ae4fc11c"
+      },
+      "scope": "Earlier candidate/context; superseded by final r11/r12, not erased."
+    },
+    {
+      "case": "failure",
+      "revision": "r8",
+      "outerReceipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\failure-r8.json",
+        "bytes": 1175,
+        "sha256": "75cc6fc0d618cf8b0b9ce977398bc07c1743f852c6a2b09fe27be99bd00ebe1b"
+      },
+      "scope": "Earlier candidate/context; superseded by final r11/r12, not erased."
+    },
+    {
+      "case": "happy",
+      "revision": "r9",
+      "outerReceipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\happy-r9.json",
+        "bytes": 1171,
+        "sha256": "5c566ca2f2145e3878c209d716884e81e30fd4c6d60065385842010da86bcbe9"
+      },
+      "scope": "Earlier candidate/context; superseded by final r11/r12, not erased."
+    },
+    {
+      "case": "failure",
+      "revision": "r10",
+      "outerReceipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\failure-r10.json",
+        "bytes": 1175,
+        "sha256": "18c3796d2ba5008264d8671ddadd36f7adc8a31d8b493443857b5a2571413193"
+      },
+      "scope": "Earlier candidate/context; superseded by final r11/r12, not erased."
+    }
+  ],
+  "preparation": {
+    "newNativeExporterTargets": [
+      "vehicle_geometry_export",
+      "vehicle_studio_display_export"
+    ],
+    "qtExecution": "NOT-RUN; retained Task8 source-matched runtime identity and six actual canonical sidecars copied/byte-compared",
+    "nativeReceipt": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\native-receipt.json",
+      "bytes": 27982,
+      "sha256": "39d10f9ead85184cafb0a51bae2c6edfa93bc20275cadf92f2b35b5b4a8b30a5"
+    },
+    "launchConfig": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\launch.json",
+      "bytes": 626,
+      "sha256": "51d775c7abe40a6ee82c3abfbaf3b512f00a58249fd87abc12c020b4a5356705"
+    },
+    "publicationBindings": [
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\bin\\vehicle_desktop.exe",
+        "bytes": 41274722,
+        "sha256": "51181836ff8433d04e1010aeb408326ab853f5409f838341876c51cf2d4fca9d"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\bin\\vehicle_studio_display_export.exe",
+        "bytes": 919456,
+        "sha256": "051ace7ee9d97904a7a261f8211a212bb7ae5c3bdc4b72edb4fad722436a3bc3"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\identity.json",
+        "bytes": 1031,
+        "sha256": "97d7c4e19f7cb71766e6d967d41d01f038ae90c6f59f76d8886862cc6845b925"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\payload-A\\display.bin",
+        "bytes": 12502272,
+        "sha256": "eb460cd6be0a2b3c46856effc2dfc1128e8e7fabba664ea3fab4dfc28a71ed8d"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\payload-A\\display.json",
+        "bytes": 2176861,
+        "sha256": "f10cb0faa89ee22515f72b7b09a3f8356a93884846e9063c3e388ee50b6c9880"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\payload-B\\display.bin",
+        "bytes": 12502272,
+        "sha256": "eb460cd6be0a2b3c46856effc2dfc1128e8e7fabba664ea3fab4dfc28a71ed8d"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\payload-B\\display.json",
+        "bytes": 2176848,
+        "sha256": "c1fdac70d51aa42910035d7c82bb86b9f79d67b436b48e082da0d44e60e9370c"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\appearance.canonical.json",
+        "bytes": 79,
+        "sha256": "63688c24422cbe47069f2e6491e55a3529fadf9df8ed9561229d37c1bf3815fc"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\assembly.canonical.json",
+        "bytes": 2048,
+        "sha256": "471c120fc1284be05507ee6ff59a240e07318e434452efaa050a37e8789b8e4f"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\native-start.json",
+        "bytes": 5041,
+        "sha256": "15f372b6a44264971c79ab558472888ad7582835f6be914021ce923cb55c2912"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\package.canonical.json",
+        "bytes": 2280,
+        "sha256": "2d23d6db4fa814ecba135370802ae4cc8ecbf6091a77e4a1461040bf9ffd19d7"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\scientific.canonical.json",
+        "bytes": 5093,
+        "sha256": "448f2ed4eb5888235922ece639729f400772433310fb6f6567ca8962d2ea4697"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\triangles.u32le",
+        "bytes": 760008,
+        "sha256": "07e40c3b476372acac509fba1270253b19d0287756f344d4981b1eba6a586b88"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\qt-proof\\vertices.f64le",
+        "bytes": 456056,
+        "sha256": "eb05dc93decc3f3d3ce2fbb994257fb4d520c72b8a72d71e1d55a8e6c45ffc61"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\CMakeLists.txt",
+        "bytes": 63736,
+        "sha256": "c5e47e22258a8be699ff8bc4a3a56217c13341088a7ec09b90f7746803712648"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\include\\vehicle\\display_parts.hpp",
+        "bytes": 19386,
+        "sha256": "5a1b23e696bec939ae1b3ceafb3d1e9a0ef9315f950104595b2069c10f368a0d"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\include\\vehicle\\neutral_body.hpp",
+        "bytes": 2587,
+        "sha256": "0158c938863c2cb491f7cdc5dcd8353880e25f7fe84e1fa3b007662e60d1e6ad"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\include\\vehicle\\studio_assembly.hpp",
+        "bytes": 7053,
+        "sha256": "29fbd1d3062dfbee196991b6c7f60e53b11fa51d5b68aa3843e91dfb64436cc6"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\include\\vehicle\\studio_display.hpp",
+        "bytes": 5427,
+        "sha256": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\include\\vehicle\\studio_geometry.hpp",
+        "bytes": 7374,
+        "sha256": "4bf70405960955b153e9c47d9f6030eb7e2dbf6b2e50cfd255d888ba0b866b9a"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\include\\vehicle\\studio_model.hpp",
+        "bytes": 4436,
+        "sha256": "30d9aa0e4b45e238898191062bc34b2996c3111e0aa52a76a3f775f3a41e913b"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\model_studio.cpp",
+        "bytes": 63236,
+        "sha256": "d0009b19e3f5f39199230f9d73ec1ef2884771102fbb9921e4f8c9cc07468606"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\model_studio.hpp",
+        "bytes": 642,
+        "sha256": "f34c9fc35ac43f749a41feacb4eda630bb67f3b13885a39649afa6f488310a16"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\studio_assembly.cpp",
+        "bytes": 33470,
+        "sha256": "15d2f7a481417fd64db8c19921157b7605068ac9e066d5d282bbd34cae60a559"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\studio_display.cpp",
+        "bytes": 145223,
+        "sha256": "21e04315949ee700941dd923129726123aec6be497bc4136de088dac93f703b8"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\studio_display_export.cpp",
+        "bytes": 5646,
+        "sha256": "e604d58b762a12dca1e677162ab1b5ec7484b86e60d17e70859d6b5842b76b2e"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\studio_geometry.cpp",
+        "bytes": 89908,
+        "sha256": "3c84f5ebe32138af8e3b87bb1b0ebed0ca52151814e8accc5fa8059e193f84d7"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\vehicle_scene.cpp",
+        "bytes": 360893,
+        "sha256": "6ced09624a07eda7b82998a7b2539e964b154842a51fcfa6492db51145cce3cd"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display\\source\\src\\vehicle_scene.hpp",
+        "bytes": 13987,
+        "sha256": "95c85de708891575bc78b8190dd63448a3123acad8170c0dfe49ec6d7a35ac90"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\display.json",
+        "bytes": 5271,
+        "sha256": "d701c08479268b6cd58e1000e8c7bed18be5b2bc97db6dc4351f9b09da5aa3e2"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\appearance.canonical.json",
+        "bytes": 79,
+        "sha256": "63688c24422cbe47069f2e6491e55a3529fadf9df8ed9561229d37c1bf3815fc"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\assembly-manifest.json",
+        "bytes": 1138,
+        "sha256": "3651dcb84ae6f3d37d9b793e9a999a24064a05c06104f1ba8dd41f12077e6137"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\assembly.canonical.json",
+        "bytes": 2048,
+        "sha256": "471c120fc1284be05507ee6ff59a240e07318e434452efaa050a37e8789b8e4f"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\audit.json",
+        "bytes": 2932,
+        "sha256": "b68afc22774a8e756aebd39cfe7fd99c504584c627d0b2491611f9cd4e92b0a1"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\geometry.float64.json",
+        "bytes": 1919775,
+        "sha256": "775293f28804e0ffd80ef674ef967abb6cabcc6c40eeaeece1e4ddb05d5ef6b8"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\manifest.json",
+        "bytes": 1676,
+        "sha256": "695ae538d1d66383f8002e5450100562c21044e4387ba854071b3def24068cfe"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\package.canonical.json",
+        "bytes": 2280,
+        "sha256": "2d23d6db4fa814ecba135370802ae4cc8ecbf6091a77e4a1461040bf9ffd19d7"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\patch-manifest.json",
+        "bytes": 411,
+        "sha256": "0822377225b9c7cc27915fecf86ccd319c32a5016b7cdc043d59c21f0291b71e"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\scientific.canonical.json",
+        "bytes": 5093,
+        "sha256": "448f2ed4eb5888235922ece639729f400772433310fb6f6567ca8962d2ea4697"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\surface-candidate.stl",
+        "bytes": 10892466,
+        "sha256": "97f8f8b388768e720e10a1a2f4dc2eb643a846df6562719b7d3947e160555f56"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\surface.obj",
+        "bytes": 1768515,
+        "sha256": "b1a747e249d32a2e4913a97cb5283ebd30ac6fc3e3721a890f14856ca1db5aca"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\triangles.u32le",
+        "bytes": 760008,
+        "sha256": "07e40c3b476372acac509fba1270253b19d0287756f344d4981b1eba6a586b88"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry\\vertices.f64le",
+        "bytes": 456056,
+        "sha256": "eb05dc93decc3f3d3ce2fbb994257fb4d520c72b8a72d71e1d55a8e6c45ffc61"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task16-publication-20261105\\publication\\geometry.json",
+        "bytes": 2635,
+        "sha256": "062393aa57e13ffa1835dc4fbf154c0c3ee046fdfc893a2b0fd55319cc838b73"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\geometry-identity.log",
+        "bytes": 2928,
+        "sha256": "cba32ec652de26e09b8425b288cd427a87a1c1f8415f2f682f936a4a3a097e7b"
+      }
+    ],
+    "rawReceipts": [
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\configure.json",
+        "bytes": 981,
+        "sha256": "096c234eba56133956f86778b1ebb83aeee077d7eda0a5a5bd3ac51635973eea"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\build.json",
+        "bytes": 869,
+        "sha256": "d182a0bfc0ae63a196dae5e7e0c108faa5291758c6ceccc67b889b5312fec550"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\geometry-export.json",
+        "bytes": 926,
+        "sha256": "8c6f7340848e4498a466b5625a17e7713b7f569a6af7aa2479342d0e722cdfe2"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\geometry-identity.json",
+        "bytes": 872,
+        "sha256": "e29d78de8db63110dc72e2f5074e63b1e2df38079494f48591d86cb4ee059d03"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\display-A.json",
+        "bytes": 1021,
+        "sha256": "6be38c5bdb53a1e07b81e76edb817a77a9cfc7ab8b2b6119d114d9425a1590f3"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\display-B.json",
+        "bytes": 1021,
+        "sha256": "90093cfa7746b6b4c95c1396a72524e02518d5611bcfc5c3fa5aa4c0160e5295"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\mapping-cleanup.json",
+        "bytes": 262,
+        "sha256": "68ae64e0ea7da9ea35baeec60a326772f3661dfe3263f23a75e3d5988eb907c6"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\mapping-cleanup-resume.json",
+        "bytes": 262,
+        "sha256": "68ae64e0ea7da9ea35baeec60a326772f3661dfe3263f23a75e3d5988eb907c6"
+      }
+    ],
+    "initialPreparationFailure": "Build/export/identity succeeded; publication script incorrectly expected .stdout rather than helper .log. Resumed only publication from retained identity, without rebuilding/repeating successful exporters.",
+    "task15GrantReuse": false,
+    "experimentCreated": false,
+    "mapping": "Temporary W removed; existing R/V unchanged; owned job roots/descendants settled."
+  },
+  "regression": {
+    "pythonTests": 83,
+    "pythonIncludes": "71 existing plus 12 scene admission tests; embedded intentional fail/skip fixtures are tested rejection controls, outer suite OK",
+    "displayTests": 24,
+    "displayIncludes": "One real 3284-batch packet replay plus synthetic legacy/negative derivatives and bridge rejections, not 24 producer datasets",
+    "typescript": "PASS",
+    "receipts": [
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\adapter-tests-utf8.json",
+        "bytes": 853,
+        "sha256": "cc8c5a6f3f76e46dd814dadbe1c592a392389021f4aa003e854dd89eb123a168"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\display-tests.json",
+        "bytes": 870,
+        "sha256": "f731e15db9d49df7f9ea8539ea301c54867664e07b8f6bc776cc33f6990ecfcb"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\typescript.json",
+        "bytes": 813,
+        "sha256": "0ccf509f823bdba5b7f22e7501c56bdc212da129424b5c947a7c013bba0f9fed"
+      }
+    ],
+    "logs": [
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\adapter-tests-utf8.log",
+        "bytes": 6831,
+        "sha256": "00efffc719bab4b069196e0e6bbacd45cc8aaee2bc80716e61bcf7362a71afee"
+      },
+      {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task16-central-20261105\\display-tests.log",
+        "bytes": 1941,
+        "sha256": "0c5654a58446c93ba9b2175dc9c484a039d9463befec0c7dc88684c4ce5925d9"
+      }
+    ],
+    "earlierLoggingFailure": "First adapter suite completed exit0; parent console failed encoding replacement characters. Raw adapter-tests log/receipt retained; UTF-8 parent/child logging rerun stored separately."
+  },
+  "visualInspection": {
+    "independent": false,
+    "coordinatorViewedFinal": [
+      "happy r11 initial-shipping.png",
+      "happy r11 exploded.png"
+    ],
+    "scope": "Two actual rendered A/B viewport images; service-not-configured banner is expected for read-only inspection; no all-images/manual-equivalence claim."
+  },
+  "remaining": [
+    "Nonzero committed native power-flow sample in actual shipping UI",
+    "Actual canvas ray-picking interaction",
+    "Full Qt/Three paired cross-section acceptance",
+    "Real verified FAIL/UNKNOWN and EV nominal certificate producer coverage",
+    "Final cross-family source/evidence/visual review; Task8 and Task15 final user-owned gates remain separate",
+    "Scientific validation remains blocked; no acceptance threshold changed"
+  ],
+  "reviewHandoff": {
+    "cumulativeTask16Base": "3ecda1667b33ba5e30baca357370b82e8be651bf",
+    "reviewCurrentTask8NativeSourceAndRetainedMachineGates": true,
+    "reviewRetainedTask15HappyFailureEvidence": true,
+    "reviewTask16CumulativeDiffAndFinalR11R12Evidence": true,
+    "doNot": "Do not approve whole Task16 or scientific validity from this bounded entry PASS; do not extend 2cbc726c verdict."
+  }
+}

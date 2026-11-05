@@ -94,7 +94,7 @@ export async function drive(request) {
   await mkdir(out, {recursive: false});
   const profile = contained(out, join(out, 'owned-browser-profile'));
   await mkdir(profile);
-  const log = [], checks = [], pending = new Map();
+  const log = [], checks = [], screenshots = [], pending = new Map();
   const executionDeadline = Date.now() + 120000;
   let serial = 0, buffer = Buffer.alloc(0), sessionId, child, exited = false, screenshot;
   const stderr = [], stdout = [];
@@ -141,6 +141,10 @@ export async function drive(request) {
     if (!version.product.endsWith('/' + request.browser.version)) throw Error('actual CDP browser version mismatch');
     await json(join(out, 'browser-identity.json'), {binary: request.browser, actual: version, argv: child.spawnargs, cwd: root, windowsHide: true});
     const target = await command('Target.createTarget', {url: 'about:blank'});
+    if(request.downloads===true){
+      const downloads=join(out,'downloads');await mkdir(downloads);
+      await command('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads,eventsEnabled:true});
+    }
     sessionId = (await command('Target.attachToTarget', {targetId: target.targetId, flatten: true})).sessionId;
     await command('Page.enable', {}, sessionId);
     await command('Runtime.enable', {}, sessionId);
@@ -154,7 +158,7 @@ export async function drive(request) {
       log.push({direction: 'action', action});
       switch (action.kind) {
         case 'click': {
-          const location = await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(action.selector)});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+          const location = await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(action.selector)});if(!e||e.disabled)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return r.width&&r.height?{x:r.x+r.width/2,y:r.y+r.height/2}:null})()`);
           if (!location) throw Error('missing click target');
           await command('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', clickCount: 1, ...location}, sessionId);
           await command('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', clickCount: 1, ...location}, sessionId);
@@ -165,6 +169,27 @@ export async function drive(request) {
           const passed = JSON.stringify(observed) === JSON.stringify(action.equals);
           checks.push({name: action.name, expected: action.equals, observed, passed});
           if (!passed) throw Error('browser assertion failed: ' + action.name);
+          break;
+        }
+        case 'wait': {
+          const deadline=Date.now()+15000;
+          while(!await evaluate(action.expression)){
+            if(Date.now()>=deadline)throw Error('browser readiness deadline: '+action.name);
+            await delay(50);
+          }
+          checks.push({name:action.name,expected:true,observed:true,passed:true});
+          break;
+        }
+        case 'screenshot': {
+          if(typeof action.name!=='string'||!/^[a-z0-9-]+$/.test(action.name))throw Error('invalid screenshot name');
+          if(action.selector)await evaluate(`(async()=>{
+            const e=document.querySelector(${JSON.stringify(action.selector)});if(!e)throw Error('missing screenshot target');
+            e.scrollIntoView({block:'center'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          })()`);
+          const raw=Buffer.from((await command('Page.captureScreenshot',{format:'png'},sessionId)).data,'base64');
+          if(!pngValid(raw))throw Error('empty/invalid screenshot');
+          const name=action.name+'.png';await writeFile(join(out,name),raw);
+          screenshots.push({path:join(out,name),bytes:raw.length,sha256:hash(raw)});
           break;
         }
         default: throw Error('unknown browser action');
@@ -203,7 +228,7 @@ export async function drive(request) {
     await json(join(out, 'cleanup.json'), cleanup);
     await json(join(out, 'receipt.json'), {status: failure || !cleanup.confirmed ? 'FAIL' : 'PASS',
       error: failure?.message, candidate: request.candidate, servedInputs: served, bindingChecks, assertions: checks,
-      screenshot: screenshot ? {bytes: screenshot.length, sha256: hash(screenshot)} : null,
+      screenshot: screenshot ? {bytes: screenshot.length, sha256: hash(screenshot)} : null,screenshots,
       cleanup, scientificValidation: 'unvalidated', scope: request.scope});
   }
   if (failure) throw failure;
