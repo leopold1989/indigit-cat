@@ -1,11 +1,13 @@
 #pragma once
 #include "vehicle/studio_assembly.hpp"
+#include "vehicle/studio_geometry.hpp"
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace vehicle::studio {
+inline constexpr const char* electricBayId = "original-electric-bay-display-v1";
 // Literal Qt draw primitives, independent of Qt/OpenGL. SI, body X forward/Y left/Z up.
 enum class DisplayPrimitive : unsigned { Points = 0,
                                          Lines = 1,
@@ -34,6 +36,10 @@ struct DisplayBatch {
     DisplayStyle style;
     bool visible = true;
     std::vector<DisplayVertex> vertices;
+    std::string assemblyRole; // Native diagnostic role, not an alternate display entity.
+    std::string materialPart;
+    std::size_t materialSolid = 0; // One closed primitive can emit multiple batches.
+    std::string constructionInstance{}, constructionCell{};
 };
 using DisplayPacket = std::vector<DisplayBatch>;
 enum class DisplaySurface { SculptedScene,
@@ -63,6 +69,7 @@ struct StudioDisplayRequest {
     EngineMode mode = EngineMode::Assembled;
     double crankRadians = 30 * pi / 180, hoodDegrees = 0;
     bool electric = false, awd = false, neutralTrack = true, showStructure = false, effects = true, alternatePaint = false;
+    bool mechanismGeometryAvailable = true;
 };
 struct DisplayBoundary {
     std::string_view id, owner, status, reason;
@@ -70,6 +77,7 @@ struct DisplayBoundary {
 DisplayMatrix displayIdentity();
 DisplayMatrix displayMultiply(const DisplayMatrix&, const DisplayMatrix&);
 Vec displayPoint(const DisplayMatrix&, Vec);
+Vec hoodSupportAttachment(double side);
 // Unknown enums, nonfinite state, and invalid wheel centers are errors, never fallback geometry.
 DisplayPacket makeStudioDisplayComponent(DisplayComponent, const StudioDisplayRequest& = {}, Vec wheelCenter = {});
 DisplayPacket makeStudioDisplay(const StudioDisplayRequest& = {});
@@ -82,4 +90,29 @@ struct StudioDisplayPayload {
 StudioDisplayPayload studioDisplayPayload(const DisplayPacket&, const StudioDisplayRequest&);
 const char* studioDisplaySourceFingerprint();
 const char* studioDisplayComponentName(DisplayComponent);
+struct HoodPackagingAudit {
+    bool passed = false;
+    std::string status = "UNKNOWN", detail, movingComponent, fixedComponent;
+    std::size_t candidates = 0, certifiedCells = 0, subdivisions = 0;
+    std::size_t fixedMaterialPairs = 0, fixedTriangleTests = 0, fixedContainmentTests = 0;
+    double witnessDegrees = 0, minimumCertifiedGapM = 8;
+    std::array<Vec, 3> witnessMoving{}, witnessFixed{}, witnessNominal{};
+};
+// Full current hood domain, including hidden ICE/EV bay geometry and all-phase
+// engine envelopes. Display visibility never removes occupied packaging material.
+HoodPackagingAudit auditStudioHoodPackaging(const StudioDisplayRequest&, const DisplayPacket&);
+HoodPackagingAudit auditStudioEnginePackaging(EngineMode);
+struct StudioEnginePackagingPhase {
+    StudioMaterialPhase material;
+    std::vector<HoodPackagingAudit> continuous;
+};
+StudioEnginePackagingPhase auditStudioEnginePackagingPhase(const StudioMaterialCollectionLimits& = {});
+// Source-authored finite regions; independent of observed collision witnesses.
+std::vector<StudioMaterialContact> studioEngineContacts(EngineMode);
+StudioMaterialAudit auditStudioEngineFixedMaterial(EngineMode, const DisplayPacket&);
+StudioMaterialAudit auditStudioEngineFixedMaterial(EngineMode, const DisplayPacket&, const std::vector<StudioMaterialContact>& claimedSourceContacts);
+StudioMaterialInventory collectStudioEngineFixedMaterial(EngineMode, const DisplayPacket&,
+                                                         const StudioMaterialCollectionLimits& = {});
+std::string studioHoodPackagingAuditJson(const HoodPackagingAudit&);
+std::string studioVerifiedAssemblyManifest(const StudioAssembly&, bool electric = false);
 } // namespace vehicle::studio

@@ -51,6 +51,7 @@ void sameGeometry(const DisplayPacket& a, const DisplayPacket& b) {
         const auto& p = a[i];
         const auto& q = b[i];
         require(p.component == q.component && p.canonicalPart == q.canonicalPart && p.owner == q.owner && p.instance == q.instance && p.matrix == q.matrix && p.primitive == q.primitive && p.visible == q.visible && p.vertices.size() == q.vertices.size(), "paint changed geometry binding");
+        require(p.materialPart == q.materialPart && p.materialSolid == q.materialSolid && p.assemblyRole == q.assemblyRole, "paint changed material/contact identity");
     }
 }
 } // namespace
@@ -145,6 +146,24 @@ int main(int argc, char** argv) {
                 studio.mode = static_cast<EngineMode>(mode);
                 studio.crankRadians = degree * pi / 180;
                 const auto p = makeStudioDisplay(studio);
+                // Given the actual moving primitives, When emitted at every
+                // required keyframe, Then each lies in the certified full-cycle
+                // material envelope (including hub/journal constructive unions).
+                auto materialRequest = studio;
+                materialRequest.effects = false;
+                const auto moving = makeStudioDisplayComponent(DisplayComponent::EngineMoving, materialRequest);
+                AssemblyRequest assemblyRequest;
+                assemblyRequest.mode = studio.mode;
+                assemblyRequest.crankRadians = studio.crankRadians;
+                const auto envelopes = assemblyMovingEnvelopes(makeStudioAssembly(assemblyRequest));
+                std::size_t movingVertices = 0;
+                for (const auto& batch : moving)
+                    for (const auto& vertex : batch.vertices) {
+                        const auto q = displayPoint(batch.matrix, vertex.position);
+                        require(std::any_of(envelopes.begin(), envelopes.end(), [&](const auto& e) { return std::abs(q.x - e.center.x) <= e.half.x + 1e-12 && std::abs(q.y - e.center.y) <= e.half.y + 1e-12 && std::abs(q.z - e.center.z) <= e.half.z + 1e-12; }), "emitted moving geometry escaped its certified full-phase envelope");
+                        ++movingVertices;
+                    }
+                require(movingVertices > 0, "moving-geometry envelope correspondence was vacuous");
                 const auto payload = studioDisplayPayload(p, studio);
                 require(!p.empty(), "missing I4 mode");
                 for (const auto& batch : p)
@@ -175,6 +194,15 @@ int main(int argc, char** argv) {
             cases << "model-studio,0,30," << degrees << ',' << p.size() << ',' << vehicle::common::sha256(studioDisplayPayload(p, studio).binary) << '\n';
         }
         // Given: malformed external state or mutated serialized geometry.
+        auto fuel = studio;
+        fuel.hoodDegrees = 0;
+        fuel.electric = false;
+        auto electric = fuel;
+        electric.electric = true;
+        const auto fuelPacket = makeStudioDisplay(fuel), electricPacket = makeStudioDisplay(electric);
+        require(field(studioDisplayPayload(fuelPacket, fuel).manifest, "displayAssemblyHash") != field(studioDisplayPayload(electricPacket, electric).manifest, "displayAssemblyHash"), "ICE and EV assembly identities collided");
+        require(field(studioVerifiedAssemblyManifest(makeStudioAssembly(), false), "assemblyHash") != field(studioVerifiedAssemblyManifest(makeStudioAssembly(), true), "assemblyHash"), "verified whole-model identity omitted the powertrain family");
+        require(std::none_of(electricPacket.begin(), electricPacket.end(), [](const auto& b) { return b.component == "engine-bay" || b.component == "engine-moving"; }) && std::any_of(electricPacket.begin(), electricPacket.end(), [](const auto& b) { return b.component == "electric-bay"; }), "EV bay manufactured an I4 instance");
         std::ofstream failures(root / "rejections.csv");
         failures << "scenario,status,diagnostic\n";
         const double nan = std::numeric_limits<double>::quiet_NaN();

@@ -12,6 +12,17 @@
 
 ## 1. 拉取后先做什么
 
+**Task8 最新工程增量（2026-11-05）**：保留 overlay 已在隔离目录修复并集成到当前分支；
+R3 真实 Qt/CLI 构建、5/5 定向 CTest、注册 happy/failure 均 PASS，真实文件选择器
+Save PNG+JSON / Cancel / 返回 / 关闭补充已完成。重复面、极小面下溢、
+非流形顶点及异常启动清理问题均有修复和直接反例。
+[运行绑定摘要](runtime-prerequisites-20261104/task8-r3.summary.json) /
+[复核及未关闭门](../../../docs/reviews/task8-r3-engineering-review.md)。
+69 张自动 capture 中协调者实际查看 8 张；同 GPT 家族源码复核 `APPROVE_SOURCE`，
+**不等于独立验收**。全仓 `format-check=FAIL`、全 adapter suite 非 PASS，
+最终跨家族门由用户手动启动；Task8 整项仍 OPEN，Task16/17 的验收前置尚未关闭。
+原失败、原 overlay 与历史 manifest 保留，不改写科学状态。
+
 新目录接手：
 
 ~~~powershell
@@ -42,14 +53,14 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 
 **最新结果：独立 failure 已获用户明确许可并于 2026-11-05 单次完整 PASS**，候选 `ffc6466d`；[failure 原件绑定摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 记录浏览器/Python/外层退出 0、清理确认、11456 检查、203 截图、157/376/533 覆盖、613 cadence 和 9 下载。旧段落中的许可 HOLD 是历史状态，不再是当前阻塞。
 
-优先任务：**保留 Task15 原件，交由用户手动启动最终跨家族复核；当前工程推进选择 Task8 装配修复，验证后再按依赖推进 Task16 → 17 → 14 → 18。** Task8 overlay 在独占本地工作区核验/修复，不覆盖原件或当前生产源码，不靠延长旧失败命令认定通过。Task15 已知 P3 提示遮挡仍为非阻断、未修复；不重跑已消费 grant，不放行 Task20。
+优先任务：**保留 Task15/Task8 原件，交由用户手动启动最终跨家族复核；Task8 工程修复和本轮运行已完成，仍须关闭全仓格式及适用复核门，再按依赖推进 Task16 → 17 → 14 → 18。** Task8 的旧 overlay 原件不覆盖，当前生产源码仅集成已核验增量，不靠延长旧失败命令认定通过。Task15 已知 P3 提示遮挡仍为非阻断、未修复；不重跑已消费 grant，不放行 Task20。
 
 ## 3. 本分支带了什么
 
 | 内容 | 位置 | 使用方式 |
 |---|---|---|
 | 当前原生/API/UI/CFD代码与测试 | 正常项目路径 | 108个改动文件按依赖分WIP提交；生产字节未因包装而改写 |
-| Task8未合并装配候选 | [candidates/task8](candidates/task8/README.md) | 12文件overlay，基底5cf21cf；在独占目录继续，不覆盖主候选 |
+| Task8原始装配候选 | [candidates/task8](candidates/task8/README.md) | 历史12文件overlay、基底5cf21cf保留；当前修复已集成，最新结果见上方R3摘要，不把旧overlay覆盖回当前源码 |
 | 原始批准计划 | [approved-plan.snapshot.md](approved-plan.snapshot.md) | SHA256 2803bdf12e816cc175adef41f41030ddd963a5cb6abffcb3dcf90ef87b776b20 |
 | 状态、成功/失败原件、代码审核、清理回执 | evidence/ 与 [索引](EVIDENCE-INDEX.md) | 以内容哈希去重，manifest将历史路径映射到本分支文件 |
 | 源码分组与排除说明 | [source-groups.json](source-groups.json) | 不把被排除的3个误重定向碎片当作缺失源码 |

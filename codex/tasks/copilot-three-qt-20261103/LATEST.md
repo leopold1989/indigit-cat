@@ -110,3 +110,10 @@
 - 实跑 10:10:31–10:41:15（UTC+8），一次启动，无自动重试；浏览器 PASS、Python receipt PASS exit 0、outer CHILD_SUCCEEDED returnCode 0；未超时，清理确认，OwnedJob 清理后 0。11456 检查（7738 behavior）、203 截图；7 application / 9 admission、613 cadence、157 行 / 376 领域义务 / 533 槽位、3 意图 / 9 浏览器下载事件 / 9 文件；2830 原始响应核验、2 预期 negative deliveries、0 传输故障或恢复。[failure 证据摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 绑定原件路径、大小与 SHA256；原件留在执行机。
 - 缺参数、延迟旧 GET、重复 step、未匹配 reset ACK 和缓存 GET 不能确认 reset 均完成实际场景；独立取消确认后 GUI 保留 generation 1 / committedStep 2，后台 reset 已至 generation 2，GUI `unknown` 保持只读而未自动恢复。
 - happy 在 `2beca4f6`、failure 在 `ffc6466d`；后者改动限 case 准入及签发保护，不将两个不同候选伪装成同候选双次运行。历史 FAIL 和旧 HOLD 不覆盖。最终跨家族源码/证据/视觉复核由用户手动启动，**Task15 整项仍待最终门禁**、科学状态 `unvalidated`、**未经独立复核**；P3 操作提示遮挡保留，尚未修复。203 张仅为自动截图数量，不宣称已全部人工复核。
+
+## 2026-11-05：Task8 R3 集成与真实工程运行 PASS，整体验收仍 OPEN
+
+- 隔离修复已集成到当前分支，保留原 overlay、失败和后续 native-v2 变化；重复面、极小面下溢、非流形顶点、重复面见证及异常启动清理均有修复和直接反例。同 GPT 家族 R3 `APPROVE_SOURCE`；[复核处置与适用范围](../../../docs/reviews/task8-r3-engineering-review.md)。
+- 固定工具 Qt/CLI/native 真实构建部署通过，最终 R3 增量构建 21.812 s、定向 CTest **5/5 PASS / 84.360 s**。注册 happy `task-8-26739e376a9f42b59cf93ae89307614b` **112.532 s / exit 0**，failure `task-8-f5a2f07c4bb44207a92ae0b4a04cce59` **59.141 s / exit 0**；未超时，cleanup confirmed、OwnedJob 活跃数 0。测试 assertions 分别为 happy 125+322397+799、failure 112，不能把 adapter 数量与测试计数混写。
+- 当前 Qt 69 captures 自动核验，协调者实际查看 8 张；另以真实 QFileDialog 完成完整车身 PNG+JSON 保存、Cancel 不生成文件、返回与正常关闭，没有启动仿真。交互补充不是 OwnedJob case，也不是发动机对象保存。1390/981 个产物 binding 和文档编辑前的 1792 候选/208 native 文件已核验；[原件绑定摘要](runtime-prerequisites-20261104/task8-r3.summary.json)，完整原件留在执行机。
+- 中文路径/旧 context preflight/完整 adapter suite 失败原件保留；固定 LLVM 的**全仓 format-check 仍 FAIL**，修改 C++ dry-run PASS 不替代它。最终跨家族源码/证据/视觉复核由用户手动启动；Task8 整项、Task16/17 验收前置均未关闭。科学 UNVALIDATED / 未经独立复核，solverReady=false、mapEligible=false；Task20/25/26 权限边界不变。

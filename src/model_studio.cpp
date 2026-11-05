@@ -27,6 +27,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QKeySequence>
 #include <QMouseEvent>
 #include <QOpenGLWidget>
 #include <QPainter>
@@ -112,18 +113,21 @@ std::size_t submissionRevision = 0;
 const std::string& submissionCoordinates() {
     static std::size_t cachedRevision = std::numeric_limits<std::size_t>::max();
     static std::string cached;
-    if (cachedRevision == submissionRevision) return cached;
+    if (cachedRevision == submissionRevision)
+        return cached;
     std::ostringstream s;
     s.imbue(std::locale::classic());
     s << std::setprecision(17) << '{';
     bool comma = false;
     for (const auto& [name, points] : geometrySubmitted) {
-        if (comma) s << ',';
+        if (comma)
+            s << ',';
         comma = true;
         s << std::quoted(name) << ":[";
         bool next = false;
         for (auto p : points) {
-            if (next) s << ',';
+            if (next)
+                s << ',';
             next = true;
             s << '[' << p.x << ',' << p.y << ',' << p.z << ']';
         }
@@ -259,6 +263,7 @@ class StudioView final : public QOpenGLWidget {
     int object = 0, engineMode = 0, materialMode = 0;
     double hoodDegrees = 0, cycleDegrees = 30, yaw = -35, pitch = 19, distance = 7.6;
     bool orthographic = false, light = false, effects = true;
+    bool mechanismGeometryAvailable = true;
     int teachingRpm = 15;
     unsigned frames = 0;
     double lastCpuMs = 0;
@@ -275,6 +280,7 @@ class StudioView final : public QOpenGLWidget {
         r.hoodDegrees = engine() ? 0 : hoodDegrees;
         r.crankRadians = cycleDegrees * pi / 180;
         r.effects = engine() && effects;
+        r.mechanismGeometryAvailable = mechanismGeometryAvailable;
         return r;
     }
     void callDisplayList(int id) {
@@ -300,29 +306,39 @@ class StudioView final : public QOpenGLWidget {
         request.mode = engine() ? static_cast<EngineMode>(engineMode) : EngineMode::Assembled;
         request.crankRadians = cycleDegrees * pi / 180;
         request.hoodDegrees = engine() ? 0 : hoodDegrees;
+        request.mechanismGeometryAvailable = mechanismGeometryAvailable;
         return makeStudioAssembly(request);
     }
     QJsonObject metadata() const {
         const auto shared = assembly();
-        const auto manifest = QJsonDocument::fromJson(QByteArray::fromStdString(studioAssemblyManifest(shared))).object();
+        auto manifest = QJsonDocument::fromJson(QByteArray::fromStdString(studioVerifiedAssemblyManifest(shared, object == 1))).object();
+        manifest["instantiated"] = object != 1 && mechanismGeometryAvailable;
         QJsonArray joints;
-        if (shared.cylinders)
+        if (shared.cylinders && object != 1)
             for (const auto& p : *shared.cylinders)
-                joints.append(QJsonObject{{"crankPin", QJsonArray{p.crankPin.x,p.crankPin.y,p.crankPin.z}},
-                                          {"wristPin", QJsonArray{p.wristPin.x,p.wristPin.y,p.wristPin.z}},
-                                          {"intakeLiftM",p.intakeLift},{"exhaustLiftM",p.exhaustLift},{"stroke",strokeName(p.stroke)}});
-        return {{"glVendor", glVendor}, {"glRenderer", glRenderer}, {"glVersion", glVersion}, {"nativeDisplaySourceInputSha256", studioDisplaySourceFingerprint()}, {"nativeDisplayBufferSha256", lastDisplayBufferHash}, {"nativeDisplayBatches", int(frameDisplay_.size())}, {"mechanismAssembly", manifest}, {"mechanismJoints", joints}, {"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", "1-3-4-2"}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}};
+                joints.append(QJsonObject{{"crankPin", QJsonArray{p.crankPin.x, p.crankPin.y, p.crankPin.z}},
+                                          {"wristPin", QJsonArray{p.wristPin.x, p.wristPin.y, p.wristPin.z}},
+                                          {"intakeLiftM", p.intakeLift},
+                                          {"exhaustLiftM", p.exhaustLift},
+                                          {"stroke", strokeName(p.stroke)}});
+        return {{"glVendor", glVendor}, {"glRenderer", glRenderer}, {"glVersion", glVersion}, {"nativeDisplaySourceInputSha256", studioDisplaySourceFingerprint()}, {"nativeDisplayBufferSha256", lastDisplayBufferHash}, {"nativeDisplayBatches", int(frameDisplay_.size())}, {"mechanismAssembly", manifest}, {"mechanismJoints", joints}, {"teachingRpm", teachingRpm}, {"teachingEffectsEnabled", effects}, {"processVisuals", "assumed teaching cues; not combustion, CFD, flow rate, temperature or power"}, {"bodyId", engineeringBodyId}, {"parentDisplayIdentity", bodyId}, {"geometryManifest", geometryMetadata()}, {"qtSubmittedCoordinatesSha256", submittedHash()}, {"displayTransformState", hoodDegrees > .1 ? "teaching-open-hood" : "closed"}, {"engineId", object == 1 ? electricBayId : engineId}, {"parameterSource", "assumed"}, {"validation", "unvalidated"}, {"scope", "original display asset; no solver or CFD connection"}, {"object", object}, {"engineMode", engineMode}, {"hoodDegrees", hoodDegrees}, {"cycleDegrees", cycleDegrees}, {"crankCycleDegrees", 720}, {"firingOrder", object == 1 ? QJsonValue() : QJsonValue(QStringLiteral("1-3-4-2"))}, {"orthographic", orthographic}, {"frameCount", int(frames)}, {"lastPaintCpuMs", lastCpuMs}, {"fontFamily", QFontInfo(font()).family()}, {"fontPointSize", font().pointSizeF()}, {"logicalDpi", logicalDpiY()}, {"devicePixelRatio", devicePixelRatioF()}, {"yaw", yaw}, {"pitch", pitch}, {"distance", distance}, {"glError", error}};
     }
     bool save(const QString& path) {
         const QImage img = grabFramebuffer();
         if (img.isNull() || !img.save(path))
             return false;
-        if (traceEnabled) {
+        if (traceEnabled && mechanismGeometryAvailable) {
             const auto display = studioDisplayPayload(frameDisplay_, displayRequest());
             const auto saveBytes = [&](const QString& name, const std::string& bytes) {QSaveFile file(name);return file.open(QIODevice::WriteOnly)&&file.write(bytes.data(),qint64(bytes.size()))==qint64(bytes.size())&&file.commit(); };
             if (!saveBytes(path + ".display.bin", display.binary) || !saveBytes(path + ".display.json", display.manifest))
                 return false;
             lastDisplayBufferHash = QString::fromStdString(vehicle::common::sha256(display.binary));
+        } else if (traceEnabled) {
+            lastDisplayBufferHash.clear();
+            QSaveFile unavailable(path + ".display.unavailable.json");
+            const auto bytes = QJsonDocument(QJsonObject{{"status", "unavailable"}, {"mechanismGeometryAvailable", false}, {"placeholderEntities", 0}, {"sourceInputSha256", studioDisplaySourceFingerprint()}}).toJson();
+            if (!unavailable.open(QIODevice::WriteOnly) || unavailable.write(bytes) != bytes.size() || !unavailable.commit())
+                return false;
         }
         QSaveFile f(path + ".json");
         const auto b = QJsonDocument(metadata()).toJson();
@@ -422,20 +438,20 @@ class StudioView final : public QOpenGLWidget {
         displayTrace = traceEnabled ? &frameDisplay_ : nullptr;
         displayTraceTransform = displayIdentity();
         if (engine()) {
-            callDisplayList(6 + engineMode);
-            engineMoving(engineMode, cycleDegrees * pi / 180, effects);
+            if (mechanismGeometryAvailable) {
+                callDisplayList(6 + engineMode);
+                engineMoving(engineMode, cycleDegrees * pi / 180, effects);
+            }
         } else {
             callDisplayList(0);
             callDisplayList(3 + (object == 1));
             callDisplayList(5);
             callDisplayList(10);
             if (hoodDegrees > .1) {
-                if (object == 0)
-                {
+                if (object == 0 && mechanismGeometryAvailable) {
                     engineStatic(0, true);
                     engineMoving(0, cycleDegrees * pi / 180, false);
-                }
-                else {
+                } else if (object == 1 && mechanismGeometryAvailable) {
                     renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::ElectricBay, displayRequest()));
                 }
                 renderDisplayPacket(makeStudioDisplayComponent(DisplayComponent::HoodSupports, displayRequest()));
@@ -492,7 +508,7 @@ class StudioView final : public QOpenGLWidget {
         const QString scienceNotice = engine() ? QStringLiteral("假设尺寸 / 未验证 · 流程示意，非燃烧/CFD\n不表示流量、温度或功率") : QStringLiteral("假设尺寸 / 未验证 · 显示专用，非 CFD 或实机数字孪生");
         const int noticeHeight = metrics.boundingRect(QRect(0, 0, width() - 48, height()), Qt::TextWordWrap, scienceNotice).height();
         const QRect noticeArea(24, height() - 18 - noticeHeight, width() - 48, noticeHeight);
-        if (engine() && engineMode >= 2) {
+        if (engine() && engineMode >= 2 && mechanismGeometryAvailable) {
             const QStringList strokes{QStringLiteral("做功"), QStringLiteral("排气"), QStringLiteral("进气"), QStringLiteral("压缩")};
             const int w = std::min(145, (width() - 48) / 4);
             QStringList labels;
@@ -653,6 +669,7 @@ class StudioWindow final : public QDialog {
         layout->addStretch();
         auto* save = new QPushButton(QStringLiteral("保存视图与身份 JSON…"));
         save->setObjectName("studioSave");
+        save->setShortcut(QKeySequence::Save);
         layout->addWidget(save);
         auto* returnButton = new QPushButton(parent ? QStringLiteral("返回仿真工作区") : QStringLiteral("关闭工作台"));
         layout->addWidget(returnButton);
@@ -726,7 +743,9 @@ class StudioWindow final : public QDialog {
         connect(playing, &QCheckBox::toggled, this, [this](bool on) {if(on && canvas->engine()){clock.restart();timer.start();}else timer.stop(); });
         connect(&timer, &QTimer::timeout, this, [this] {const double dt=std::min(.1,clock.restart()/1000.);canvas->cycleDegrees=advanceTeaching(canvas->cycleDegrees,dt,canvas->teachingRpm);const QSignalBlocker block(cycle);cycle->setValue(qRound(canvas->cycleDegrees));cycleValue->setText(QString::number(cycle->value())+QStringLiteral(" °"));canvas->update(); });
         connect(returnButton, &QPushButton::clicked, this, &QDialog::close);
-        connect(save, &QPushButton::clicked, this, [this] {const auto path=QFileDialog::getSaveFileName(this,QStringLiteral("保存原创展示视图"),"model-studio.png","PNG (*.png)");if(!path.isEmpty()&&!canvas->save(path)){detail->setText(QStringLiteral("保存失败：请检查目标目录和磁盘空间。"));} });
+        // Keep the normal picker keyboard/accessibility controls in Qt on every
+        // platform; the native shell dialog is not targetable on this host.
+        connect(save, &QPushButton::clicked, this, [this] {const auto path=QFileDialog::getSaveFileName(this,QStringLiteral("保存原创展示视图"),"model-studio.png","PNG (*.png)",nullptr,QFileDialog::DontUseNativeDialog);if(!path.isEmpty()&&!canvas->save(path)){detail->setText(QStringLiteral("保存失败：请检查目标目录和磁盘空间。"));} });
         refreshControls();
     }
     void refreshControls() {
@@ -925,14 +944,14 @@ int runModelStudioQa(const QString& directory) {
             }
             for (int structure = 0; structure < 4; ++structure) {
                 window->mode->setCurrentIndex(structure);
-                for (int degrees : {0,180,360,540,720}) {
+                for (int degrees : {0, 180, 360, 540, 720}) {
                     window->cycle->setValue(degrees);
                     capture(QStringLiteral("assembly-%1-phase-%2").arg(structure).arg(degrees));
                     const auto shared = window->canvas->assembly();
                     if (!shared.cylinders || shared.request.kind != AssemblyKind::Teaching)
                         throw std::runtime_error("Qt did not consume the shared teaching assembly");
                     for (const auto& p : *shared.cylinders)
-                        if (std::abs(std::sqrt(dot(p.wristPin-p.crankPin,p.wristPin-p.crankPin))-.16)>1e-12)
+                        if (std::abs(std::sqrt(dot(p.wristPin - p.crankPin, p.wristPin - p.crankPin)) - .16) > 1e-12)
                             throw std::runtime_error("Qt assembly keyframe failed linkage closure");
                 }
             }
@@ -1091,6 +1110,15 @@ int runModelStudioQa(const QString& directory) {
             capture("engine-minimum-projection-bottom");
             if (window->size() != QSize(920, 650) || window->canvas->font().pointSize() != StudioType::projection)
                 throw std::runtime_error("minimum studio window or teaching font contract failed");
+            const auto availablePixels = window->canvas->grabFramebuffer();
+            window->canvas->mechanismGeometryAvailable = false;
+            capture("engine-missing-geometry");
+            if (!window->canvas->frameDisplay_.empty() || window->canvas->assembly().cylinders || availablePixels == window->canvas->grabFramebuffer())
+                throw std::runtime_error("missing mechanism geometry produced placeholder solids");
+            window->canvas->mechanismGeometryAvailable = true;
+            window->canvas->repaint();
+            if (window->canvas->frameDisplay_.empty())
+                throw std::runtime_error("restored mechanism geometry remains missing");
             QSaveFile f(QDir(directory).filePath("studio-qa.json"));
             const auto data = QJsonDocument(QJsonObject{{"passed", true}, {"captures", shots}, {"pauseStable", true}, {"phaseChangesPixels", true}, {"playPauseControls", true}, {"effectsTogglePixels", true}, {"phaseDeterministic", true}, {"assembledRotationPixels", true}, {"teachingRpmControls", true}, {"singleStepPauses", true}, {"scientificValidation", false}}).toJson();
             if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())

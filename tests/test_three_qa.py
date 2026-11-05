@@ -175,6 +175,55 @@ class BindingTests(unittest.TestCase):
 
 
 class AssertionAdapterTests(unittest.TestCase):
+    def test_studio_native_arguments_remain_relative_in_unicode_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "\u6570\u5b57\u6c7d\u8f66"
+            (root / 'tests/data').mkdir(parents=True)
+            qa.write_json(root / 'tests/data/dynamic-d1.json', {'chassis': {'base': {}}})
+            for case in ('happy', 'failure'):
+                runner = object.__new__(qa.Runner)
+                runner.root = root
+                runner.directory = root / '.omo' / case
+                runner.directory.mkdir(parents=True)
+                runner.extra_artifact_roots = []
+                runner.environment = {}
+                runner.context = {'tools': {'python': {'path': str(qa.PYTHON)}}}
+                runner.report = {'commands': [], 'assertions': [], 'tests': []}
+                invocations = []
+
+                def command(argv, **kwargs):
+                    invocations.append(argv)
+                    if '--model-studio-qa-dir' in argv:
+                        qt = root / argv[-1]
+                        qt.mkdir()
+                        (qt / 'assembly-0-phase-0-ui.png').write_bytes(b'argv fixture only')
+                    if '--assertions' in argv:
+                        qa.write_json(Path(argv[-1]), [])
+                    if '--dynamic-config' in argv:
+                        stderr = runner.directory / (str(len(invocations)) + '.stderr')
+                        stderr.write_text('unknown field', encoding='utf-8')
+                        runner.report['commands'].append({'exitCode': 2, 'stderr': qa.identity(stderr)})
+                    return b''
+
+                with patch.object(runner, 'native', return_value='bound.exe'), \
+                        patch.object(runner, 'command', side_effect=command), \
+                        patch.object(qa, 'studio_test_names', return_value=()), \
+                        patch.object(runner, 'check'):
+                    runner.studio(8, case)
+                for argv in invocations:
+                    if argv[0] != 'bound.exe':
+                        continue
+                    positions = [argv.index(flag) + 1 for flag in
+                                 ('--dynamic-config', '--output', '--model-studio-qa-dir') if flag in argv]
+                    if len(argv) == 2:
+                        positions.append(1)
+                    for index in positions:
+                        path = Path(argv[index])
+                        self.assertFalse(path.is_absolute())
+                        self.assertNotIn('..', path.parts)
+                        self.assertTrue((root / path).resolve().is_relative_to(root.resolve()))
+                        self.assertTrue(str(path).isascii())
+
     def test_studio_scenarios_partition_real_artifact_methods(self) -> None:
         # Given the actual artifact method inventory; When selecting 7/8 cases;
         # Then every method belongs to one nonempty partition, while 14 is refused.

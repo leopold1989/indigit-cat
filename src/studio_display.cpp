@@ -9,6 +9,7 @@
 #include <locale>
 #include <sstream>
 #include <iterator>
+#include <numeric>
 
 namespace vehicle::studio {
 DisplayMatrix displayIdentity() {
@@ -25,6 +26,22 @@ DisplayMatrix displayMultiply(const DisplayMatrix& a, const DisplayMatrix& b) {
 Vec displayPoint(const DisplayMatrix& m, Vec p) {
     return {m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12], m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13], m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14]};
 }
+Vec hoodSupportAttachment(double side) {
+    const auto target = top(1.65, side * .68);
+    const auto& g = studioGeometry();
+    Vec closest{};
+    double best = 64;
+    for (const auto& face : g.faces)
+        if (face.component == 0 && face.patch == BodyPatch::Hood)
+            for (const auto index : face.vertex) {
+                const auto p = g.vertices[index], d = p - target;
+                if (dot(d, d) < best) {
+                    best = dot(d, d);
+                    closest = p;
+                }
+            }
+    return hoodInnerPoint(closest);
+}
 namespace {
 using Color = DisplayColor;
 constexpr Color graphite{.055f, .068f, .080f}, aluminium{.52f, .57f, .60f}, steel{.68f, .72f, .76f}, rubber{.026f, .031f, .035f}, bronze{.48f, .32f, .19f}, blue{.08f, .40f, .56f};
@@ -33,12 +50,14 @@ class Recorder {
     DisplayPacket packet;
     DisplayStyle style;
     DisplayMatrix matrix = displayIdentity();
-    std::string component, canonicalPart, owner, instance, source;
+    std::string component, canonicalPart, owner, instance, source, assemblyRole, materialPart;
+    std::string constructionInstance, constructionCell;
+    std::size_t materialSolid = 0, materialSolidCount = 0;
     bool visible = true;
     Vec currentNormal{0, 0, 1};
     std::vector<DisplayMatrix> matrices;
     std::vector<DisplayStyle> styles;
-    void glBegin(DisplayPrimitive primitive) { packet.push_back({component, canonicalPart, owner, instance, source, primitive, matrix, style, visible, {}}); }
+    void glBegin(DisplayPrimitive primitive) { packet.push_back({component, canonicalPart, owner, instance, source, primitive, matrix, style, visible, {}, assemblyRole, materialPart, materialSolid, constructionInstance, constructionCell}); }
     void glEnd() {}
     void vertex(Vec p) { packet.back().vertices.push_back({p, currentNormal}); }
     void normal(Vec p) { currentNormal = p; }
@@ -80,6 +99,15 @@ class Recorder {
 class StudioDraw final : public Recorder {
   public:
     Color paint{.58f, .64f, .69f};
+    std::vector<StudioMaterialContact> contacts;
+    void part(const std::string& name) {
+        materialPart = name;
+        constructionInstance.clear();
+        constructionCell.clear();
+    }
+    void contact(const std::string& first, const std::string& second, Vec p, Vec half) {
+        contacts.push_back({first, second, displayPoint(matrix, p), half});
+    }
     void material(Color c, float shine = 40) {
         style.rgba = c;
         style.bodyPaint = c.r == paint.r && c.g == paint.g && c.b == paint.b && c.a == paint.a;
@@ -100,6 +128,7 @@ class StudioDraw final : public Recorder {
         vertex(d);
     }
     void box(Vec p, Vec h, Color c, float shine = 32) {
+        materialSolid = ++materialSolidCount;
         material(c, shine);
         const Vec v[]{p + Vec{-h.x, -h.y, -h.z}, p + Vec{h.x, -h.y, -h.z}, p + Vec{h.x, h.y, -h.z}, p + Vec{-h.x, h.y, -h.z},
                       p + Vec{-h.x, -h.y, h.z}, p + Vec{h.x, -h.y, h.z}, p + Vec{h.x, h.y, h.z}, p + Vec{-h.x, h.y, h.z}};
@@ -110,11 +139,13 @@ class StudioDraw final : public Recorder {
         glEnd();
     }
     void cylinder(Vec a, Vec b, double radius, Color c, int n = 24) {
+        materialSolid = ++materialSolidCount;
         const Vec w = unit(b - a), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
+        const auto radial = [&](int i) { const double t = 2 * pi * (i % n) / n; return u * std::cos(t) + v * std::sin(t); };
         material(c);
         glBegin(DisplayPrimitive::QuadStrip);
         for (int i = 0; i <= n; ++i) {
-            const Vec r = u * std::cos(2 * pi * i / n) + v * std::sin(2 * pi * i / n);
+            const Vec r = radial(i);
             normal(r);
             vertex(a + r * radius);
             vertex(b + r * radius);
@@ -126,21 +157,42 @@ class StudioDraw final : public Recorder {
             glBegin(DisplayPrimitive::TriangleFan);
             vertex(p);
             for (int i = 0; i <= n; ++i) {
-                const double t = (e ? 1 : -1) * 2 * pi * i / n;
-                vertex(p + (u * std::cos(t) + v * std::sin(t)) * radius);
+                vertex(p + radial(e ? i : (n - i) % n) * radius);
+            }
+            glEnd();
+        }
+    }
+    void tube(Vec a, Vec b, double outer, double inner, Color color, bool half = false) {
+        materialSolid = ++materialSolidCount;
+        const Vec w = unit(b - a), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
+        material(color);
+        const int n = 40;
+        const double span = half ? -pi : 2 * pi;
+        for (int i = 0; i < n; ++i) {
+            const int next = !half && i + 1 == n ? 0 : i + 1;
+            const Vec p = u * std::cos(span * i / n) + v * std::sin(span * i / n), q = u * std::cos(span * next / n) + v * std::sin(span * next / n);
+            glBegin(DisplayPrimitive::Quads);
+            quad(a + p * outer, a + q * outer, b + q * outer, b + p * outer);
+            quad(a + q * inner, a + p * inner, b + p * inner, b + q * inner);
+            quad(a + q * outer, a + p * outer, a + p * inner, a + q * inner);
+            quad(b + p * outer, b + q * outer, b + q * inner, b + p * inner);
+            if (half && (i == 0 || i == n - 1)) {
+                const auto d = i == 0 ? p : q;
+                quad(a + d * inner, a + d * outer, b + d * outer, b + d * inner);
             }
             glEnd();
         }
     }
     void torus(Vec p, Vec axis, double radius, double tube, Color c, int n = 40) {
+        materialSolid = ++materialSolidCount;
         const Vec w = unit(axis), u = unit(cross(w, std::abs(w.z) < .9 ? Vec{0, 0, 1} : Vec{0, 1, 0})), v = cross(w, u);
         material(c);
         for (int i = 0; i < n; ++i) {
             glBegin(DisplayPrimitive::QuadStrip);
             for (int j = 0; j <= 10; ++j)
                 for (int k : {i, i + 1}) {
-                    const Vec r = u * std::cos(2 * pi * k / n) + v * std::sin(2 * pi * k / n);
-                    const Vec no = r * std::cos(2 * pi * j / 10) + w * std::sin(2 * pi * j / 10);
+                    const Vec r = u * std::cos(2 * pi * (k % n) / n) + v * std::sin(2 * pi * (k % n) / n);
+                    const Vec no = r * std::cos(2 * pi * (j % 10) / 10) + w * std::sin(2 * pi * (j % 10) / 10);
                     normal(no);
                     vertex(p + r * radius + no * tube);
                 }
@@ -148,32 +200,204 @@ class StudioDraw final : public Recorder {
         }
     }
     void pipe(std::initializer_list<Vec> points, double r, Color c) {
+        pipe(std::vector<Vec>(points), r, c);
+    }
+    void pipe(const std::vector<Vec>& points, double r, Color c) {
+        const auto name = materialPart;
         auto a = points.begin();
+        int segment = 0;
         for (auto b = a + 1; b != points.end(); a = b++) {
+            const auto id = name + "/segment-" + std::to_string(segment);
+            part(id);
             cylinder(*a, *b, r, c, 16);
+            part(name + "/clamp-" + std::to_string(segment));
             torus(*b, unit(*b - *a), r, .0035, steel, 16);
+            const Vec half{r + .007, r + .007, r + .007};
+            contact(id, materialPart, *b, half);
+            if (segment > 0) {
+                contact(id, name + "/segment-" + std::to_string(segment - 1), *a, half);
+                contact(id, name + "/clamp-" + std::to_string(segment - 1), *a, half);
+            }
+            ++segment;
+        }
+        part(name);
+    }
+    std::pair<Vec, Vec> sourceSocket(const EngineBaySocket& port) {
+        const double bore = port.radius - caseWallM / 2;
+        const double outer = port.host.starts_with("case/") ? std::max(port.radius + 2 * caseWallM, std::sqrt(2.) * bore + caseWallM) : port.radius + 2 * caseWallM;
+        const double embed = port.host.starts_with("case/") ? .003 : port.engagement;
+        const Vec a = port.face - port.outward * embed, b = port.face + port.outward * port.projection;
+        part(port.id + "/neck");
+        tube(a, b, outer, bore, aluminium);
+        const Vec low{std::min(a.x, b.x) - outer - caseWallM, std::min(a.y, b.y) - outer - caseWallM, std::min(a.z, b.z) - outer - caseWallM};
+        const Vec high{std::max(a.x, b.x) + outer + caseWallM, std::max(a.y, b.y) + outer + caseWallM, std::max(a.z, b.z) + outer + caseWallM};
+        if (port.attached)
+            contact(materialPart, port.host, (low + high) * .5, (high - low) * .5);
+        return {(low + high) * .5, (high - low) * .5};
+    }
+    void sourceBayConnections(const EngineBayConstruction& construction, bool bay, bool routes) {
+        if (!routes) {
+            for (const auto& body : construction.bodies) {
+                if (body.bayOnly && !bay)
+                    continue;
+                if (body.id == "intake-plenum" || body.id == "exhaust-collector")
+                    continue; // Actual hollow, port-machined source casing cells above.
+                part(body.id);
+                housing(body.center, body.half, body.id == "exhaust-collector" ? bronze : body.id == "intercooler" ? aluminium
+                                                                                      : body.id == "reservoir"     ? Color{.66f, .69f, .67f}
+                                                                                                                   : graphite);
+            }
+            return;
+        }
+        std::map<std::string, std::pair<Vec, Vec>> joints;
+        for (const auto& port : construction.sockets)
+            if (!port.bayOnly || bay)
+                joints.emplace(port.id, sourceSocket(port));
+        for (const auto& route : construction.routes) {
+            if (route.bayOnly && !bay)
+                continue;
+            part(route.id);
+            pipe(route.points, route.radius, route.id.starts_with("exhaust") || route.id == "collector-neck" || route.id == "downpipe" ? bronze : route.id.starts_with("intake/") || route.id == "charge-hot" ? aluminium
+                                                                                                                                                                                                              : rubber);
+            const auto attach = [&](const std::string& key, int segment, bool terminal) {
+                if (key.empty())
+                    return;
+                const auto& region = joints.at(key);
+                contact(route.id + "/segment-" + std::to_string(segment), key + "/neck", region.first, region.second);
+                if (terminal)
+                    contact(route.id + "/clamp-" + std::to_string(segment), key + "/neck", region.first, region.second);
+            };
+            attach(route.firstSocket, 0, false);
+            attach(route.lastSocket, static_cast<int>(route.points.size()) - 2, true);
+            if (route.id == "downpipe") {
+                const auto end = route.points.back();
+                const auto axis = unit(end - route.points[route.points.size() - 2]);
+                part("downpipe-terminal-flange");
+                tube(end - axis * .008, end + axis * .008, route.radius + .006, route.radius - .002, bronze);
+                const double half = route.radius + .014;
+                const int last = static_cast<int>(route.points.size()) - 2;
+                contact(materialPart, route.id + "/segment-" + std::to_string(last), end, {half, half, half});
+                contact(materialPart, route.id + "/clamp-" + std::to_string(last), end, {half, half, half});
+            }
+        }
+        if (bay) {
+            const auto& region = joints.at("raw-axial-inlet");
+            contact("raw-axial-inlet/neck", "turbo-inlet-clamp", region.first, region.second);
         }
     }
+    void supportJoint(const std::string& member, const std::string& host, Vec inside, Vec outside, double radius) {
+        const Vec end = inside + unit(outside - inside) * .030;
+        const double skin = radius + caseWallM;
+        const Vec low{std::min(inside.x, end.x) - skin, std::min(inside.y, end.y) - skin, std::min(inside.z, end.z) - skin};
+        const Vec high{std::max(inside.x, end.x) + skin, std::max(inside.y, end.y) + skin, std::max(inside.z, end.z) + skin};
+        contact(member, host, (low + high) * .5, (high - low) * .5);
+    }
+    void accessoryBelt() {
+        // Outward offset of the actual three-pulley triangle. The former three
+        // chords cut across a pulley and the front teaching spokes. Keep the
+        // belt in the real hub plane and outside all three .044m pulley bodies.
+        const std::array<Vec, 3> centers{{{1.6625, 0, .45}, {1.6625, .20, .52}, {1.6625, -.15, .56}}};
+        std::vector<Vec> points;
+        std::vector<int> arcs;
+        for (int i = 0; i < 3; ++i) {
+            const auto p = centers[i], before = p - centers[(i + 2) % 3], after = centers[(i + 1) % 3] - p;
+            double a = std::atan2(-before.y, before.z), b = std::atan2(-after.y, after.z);
+            while (b < a)
+                b += 2 * pi;
+            const int count = std::max(1, int(std::ceil((b - a) / (pi / 24))));
+            for (int k = 0; k <= count; ++k) {
+                const double t = a + (b - a) * k / count;
+                points.push_back(p + Vec{0, .051 * std::cos(t), .051 * std::sin(t)});
+                arcs.push_back(i);
+            }
+        }
+        const auto name = materialPart;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            part(name + "/segment-" + std::to_string(i));
+            cylinder(points[i], points[(i + 1) % points.size()], .006, rubber, 12);
+            contact(materialPart, name + "/segment-" + std::to_string((i + points.size() - 1) % points.size()), points[i], {.012, .012, .012});
+            // The 6mm tubes around short rounded arc chords also meet the next
+            // two neighbours locally. This is the authored rounded belt joint.
+            for (std::size_t step : {2u, 3u}) {
+                const auto other = (i + points.size() - step) % points.size();
+                if (arcs[i] == arcs[(i + 1) % points.size()] && arcs[other] == arcs[i] && arcs[(other + 1) % points.size()] == arcs[i])
+                    contact(materialPart, name + "/segment-" + std::to_string(other),
+                            points[(i + points.size() - 1) % points.size()], {.018, .018, .018});
+            }
+        }
+        part(name);
+    }
     void turboScroll(Vec center, Color c) {
+        const auto name = materialPart;
         material(c);
+        const auto ring = [&](int i, int j) {
+            const double t = i / 64., a = 2 * pi * t, b = 2 * pi * (j % 12) / 12;
+            const Vec radial{std::cos(a), 0, std::sin(a)}, axis{0, 1, 0};
+            return center + radial * (.052 + .022 * t) + (radial * std::cos(b) + axis * std::sin(b)) * (.022 + .009 * t);
+        };
         for (int i = 0; i < 64; ++i) {
+            part(name + "/scroll-" + std::to_string(i));
+            materialSolid = ++materialSolidCount;
             glBegin(DisplayPrimitive::QuadStrip);
             for (int j = 0; j <= 12; ++j)
                 for (int k : {i, i + 1}) {
-                    const double t = k / 64., a = 2 * pi * t, b = 2 * pi * j / 12;
+                    const double t = k / 64., a = 2 * pi * t, b = 2 * pi * (j % 12) / 12;
                     const Vec radial{std::cos(a), 0, std::sin(a)}, axis{0, 1, 0};
                     const Vec n = radial * std::cos(b) + axis * std::sin(b);
                     normal(n);
-                    vertex(center + radial * (.052 + .022 * t) + n * (.022 + .009 * t));
+                    vertex(ring(k, j));
                 }
             glEnd();
+            for (int end : {i, i + 1}) {
+                const double t = end / 64., angle = 2 * pi * t;
+                normal(Vec{-std::sin(angle), 0, std::cos(angle)} * (end == i ? -1 : 1));
+                glBegin(DisplayPrimitive::TriangleFan);
+                vertex(center + Vec{std::cos(angle), 0, std::sin(angle)} * (.052 + .022 * t));
+                for (int j = 0; j <= 12; ++j)
+                    vertex(ring(end, end == i ? 12 - j : j));
+                glEnd();
+            }
+            if (i > 0) {
+                const double t = i / 64., angle = 2 * pi * t;
+                contact(materialPart, name + "/scroll-" + std::to_string(i - 1),
+                        center + Vec{std::cos(angle), 0, std::sin(angle)} * (.052 + .022 * t), {.034, .034, .034});
+            }
         }
-        cylinder(center + Vec{.074, 0, 0}, center + Vec{.074, 0, .075}, .031, c, 24);
+        part(name + "/port");
+        // Seat the radial neck in the outer end of the casting. Its shoulder
+        // lies between rings 62 and 63: earlier sectors cannot reach this X
+        // plane, while sectors 62 and 63 have a positive occupied engagement.
+        const double shoulder = ((ring(62, 0) + ring(63, 0)) * .5 - center).x;
+        cylinder(center + Vec{shoulder, 0, 0}, center + Vec{.130, 0, 0}, .031, c, 24);
+        const double endRadius = .074 + .031;
+        for (int sector : {62, 63})
+            contact(materialPart, name + "/scroll-" + std::to_string(sector),
+                    center + Vec{(shoulder + endRadius) / 2, 0, 0},
+                    {(endRadius - shoulder) / 2 + caseWallM, .031 + caseWallM, .031 + caseWallM});
+        const bool compressor = name == "turbo-compressor";
+        const Vec axis{0, compressor ? -1. : 1., 0};
+        part(name + "/axial-throat");
+        tube(center - axis * .008, center + axis * .050, .044, .025, c);
+        // Every inner scroll section intersects this annular throat: the
+        // largest inner radius is .074-.031=.043, below its .044 outer wall.
+        // Membership follows the complete constructed ring, never vertices
+        // found in a permission box. Remote scroll material stays checked.
+        for (int sector = 0; sector < 64; ++sector)
+            contact(materialPart, name + "/scroll-" + std::to_string(sector),
+                    center, {.044 + caseWallM, .031 + caseWallM, .044 + caseWallM});
+        part(name + "/bearing");
+        tube(center - axis * .008, center + axis * .008, .029, .021, steel);
+        contact(materialPart, name + "/axial-throat", center, {.033, .012, .033});
+        contact(materialPart, "turbo-shaft", center, {.033, .012, .033});
+        contact(name + "/scroll-0", name + "/scroll-63", center + Vec{.063, 0, 0}, {.043, .034, .034});
+        part(name);
     }
     // Bevelled cast/extruded housing: flat machining faces with deliberate edge radii.
     void housing(Vec p, Vec h, Color c) {
+        materialSolid = ++materialSolidCount;
         constexpr int n = 32;
-        const auto ring = [&](double t, double z, double scale) {
+        const auto ring = [&](int i, double z, double scale) {
+            const double t = 2 * pi * ((i % n + n) % n) / n;
             const double co = std::cos(t), si = std::sin(t);
             return p + Vec{h.x * scale * std::copysign(std::pow(std::abs(co), .25), co),
                            h.y * scale * std::copysign(std::pow(std::abs(si), .25), si), z * h.z};
@@ -183,8 +407,8 @@ class StudioDraw final : public Recorder {
         for (int j = 0; j < 3; ++j) {
             glBegin(DisplayPrimitive::Quads);
             for (int i = 0; i < n; ++i)
-                quad(ring(2 * pi * i / n, zs[j], sc[j]), ring(2 * pi * (i + 1) / n, zs[j], sc[j]),
-                     ring(2 * pi * (i + 1) / n, zs[j + 1], sc[j + 1]), ring(2 * pi * i / n, zs[j + 1], sc[j + 1]));
+                quad(ring(i, zs[j], sc[j]), ring(i + 1, zs[j], sc[j]),
+                     ring(i + 1, zs[j + 1], sc[j + 1]), ring(i, zs[j + 1], sc[j + 1]));
             glEnd();
         }
         for (double z : {-1., 1.}) {
@@ -192,7 +416,7 @@ class StudioDraw final : public Recorder {
             normal({0, 0, z});
             vertex(p + Vec{0, 0, z * h.z});
             for (int i = 0; i <= n; ++i)
-                vertex(ring(z * 2 * pi * i / n, z, .90));
+                vertex(ring(z > 0 ? i : -i, z, .90));
             glEnd();
         }
     }
@@ -411,83 +635,143 @@ class StudioDraw final : public Recorder {
         const auto layout = engineLayout(static_cast<EngineMode>(mode));
         const bool cut = layout.cutaway, explode = mode == 3;
         const double headLift = layout.headLiftM, coverLift = layout.coverLiftM;
-        if (!cut)
-            housing(engineBlockCenter, engineBlockHalf, aluminium);
-        else {
-            box({1.155, .155, .59}, {.445, .018, .125}, aluminium);
-            for (double x : {.70, 1.61})
-                box({x, 0, .59}, {.018, .15, .125}, aluminium);
-            for (double x : cylinderX) {
-                material(aluminium);
-                patch([=](double u, double v) {const double a=pi*u;return Vec{x+.077*std::cos(a),.077*std::sin(a),.54+.16*v}; }, 24, 6, true);
-            }
+        const auto key = [](const char* prefix, double x, double side = 0) { return std::string(prefix) + "/" + std::to_string(x) + "/" + std::to_string(side); };
+        const auto socket = [&](const std::string& pipeName, int last, const std::string& other, Vec p, Vec half) {
+            contact(pipeName + "/segment-" + std::to_string(last), other, p, half);
+            contact(pipeName + "/clamp-" + std::to_string(last), other, p, half);
+        };
+        assemblyRole = "case-material";
+        for (const auto& wall : assemblyCaseWalls(static_cast<EngineMode>(mode))) {
+            part(std::string("case/") + wall.component);
+            constructionInstance = wall.instance;
+            constructionCell = wall.cell;
+            box(wall.center, wall.half, std::string_view(wall.component) == "sump" || std::string_view(wall.component) == "cover" ? graphite : aluminium);
         }
+        assemblyRole = "bore-liner";
+        for (double x : cylinderX) {
+            part(key("liner", x));
+            tube({x, 0, .54}, {x, 0, .70}, boreRadiusM + caseWallM, boreRadiusM, aluminium, cut);
+        }
+        assemblyRole = "fixed-fitting";
         for (double x : cylinderX)
             for (double s : {-1., 1.}) {
-                if (!cut || s > 0)
+                const auto rib = key("block-rib", x, s), boss = key("block-boss", x, s);
+                if (!cut || s > 0) {
+                    part(rib);
                     box({x, s * .17, .60}, {.009, .014, .10}, aluminium);
+                    contact(rib, "case/block", {x, s * .163, .60}, {.010, .024, .101});
+                }
+                part(key("block-bolt", x, s));
                 cylinder({x, s * .13, .706}, {x, s * .13, .719}, .011, steel, 6);
-                if (!cut)
+                if (!cut) {
+                    part(boss);
                     housing({x, s * .16, .57}, {.055, .024, .037}, aluminium);
+                    contact(boss, "case/block", {x, s * .163, .57}, {.056, .025, .038});
+                    contact(boss, rib, {x, s * .17, .57}, {.010, .025, .038});
+                }
             }
         glPushMatrix();
         glTranslated(0, 0, layout.sumpLiftM);
-        if (layout.sumpVisible) {
-            housing({1.155, 0, .404}, {.44, .16, .055}, graphite);
-            box({1.155, 0, .46}, {.455, .177, .008}, aluminium);
-        }
         glPopMatrix();
         glPushMatrix();
         glTranslated(0, 0, headLift);
-        if (mode == 0)
-            housing({1.155, 0, .755}, {.45, .175, .04}, aluminium);
-        else {
-            box({1.155, .16, .755}, {.45, .014, .04}, aluminium);
+        if (mode != 0) {
             for (double x : cylinderX)
-                for (double s : {-1., 1.})
-                    cylinder({x, s * .10, .72}, {x, s * .10, .795}, .009, steel, 8);
+                for (double s : {-1., 1.}) {
+                    part(key("head-post", x, s));
+                    cylinder({x, s * .13, .72}, {x, s * .13, .795}, .009, steel, 8);
+                }
         }
-        for (double y : {-.065, .065})
+        assemblyRole = "cam-shaft";
+        for (double y : {-.065, .065}) {
+            part(key("cam-shaft", y));
             cylinder({.69, y, .80}, {1.63, y, .80}, .014, steel);
+        }
+        assemblyRole = "fixed-fitting";
         for (double x : cylinderX) {
+            part(key("ignition-stem", x));
             cylinder({x, 0, .774}, {x, 0, .83}, .009, steel, 12);
+            part(key("ignition-coil", x));
             housing({x, 0, .842}, {.034, .033, .018}, graphite);
+            contact(materialPart, key("ignition-stem", x), {x, 0, .827}, {.010, .010, .004});
         }
         glPopMatrix();
         if (layout.coverVisible) {
             glPushMatrix();
             glTranslated(0, 0, coverLift);
-            housing({1.155, 0, .835}, {.445, .18, .035}, graphite);
-            for (double y : {-.115, .115})
-                box({1.155, y, .872}, {.36, .008, .004}, aluminium);
-            for (double x : cylinderX)
+            for (double y : {-.115, .115}) {
+                part(key("cover-rail", y));
+                box({1.155, y, .872}, {.36, .008, .002}, aluminium);
+                contact(materialPart, "case/cover", {1.155, y, .869}, {.361, .009, .004});
+            }
+            for (double x : cylinderX) {
+                part(key("cover-cap", x));
                 housing({x, 0, .872}, {.036, .035, .009}, blue);
-            cylinder({1.5, -.115, .865}, {1.5, -.115, .89}, .027, graphite);
+                contact(materialPart, "case/cover", {x, 0, .868}, {.037, .036, .005});
+            }
+            part("oil-filler");
+            cylinder({1.5, -.115, .865}, {1.5, -.115, .883}, .027, graphite);
+            contact(materialPart, "case/cover", {1.5, -.115, .868}, {.028, .028, .004});
+            contact(materialPart, key("cover-rail", -.115), {1.5, -.115, .872}, {.028, .009, .005});
             glPopMatrix();
         }
-        // Intake runners and exhaust collectors connect to one turbo assembly.
-        for (double x : cylinderX) {
-            pipe({{x, .16, .75 + headLift}, {x, .24, .78 + headLift}, {x, .30, .68 + headLift}}, .024, aluminium);
-            pipe({{x, -.16, .74 + headLift}, {x, -.25, .74 + headLift}, {1.274, -.33, .695 + headLift}}, .020, bronze);
-        }
-        housing({1.155, .31, .68 + headLift}, {.42, .07, .055}, graphite);
+        const auto construction = engineBayConstruction(static_cast<EngineMode>(mode));
+        sourceBayConnections(construction, bay, false);
+        part("turbo-exhaust");
         turboScroll({1.20, -.33, .62 + headLift}, bronze);
+        part("turbo-compressor");
         turboScroll({1.20, -.44, .62 + headLift}, aluminium);
+        part("turbo-shaft");
         cylinder({1.20, -.33, .62 + headLift}, {1.20, -.44, .62 + headLift}, .022, steel);
-        cylinder({1.20, -.46, .62 + headLift}, {1.20, -.51, .62 + headLift}, .036, graphite);
-        torus({1.20, -.515, .62 + headLift}, {0, 1, 0}, .035, .006, aluminium, 32);
-        cylinder({1.20, -.33, .62 + headLift}, {1.20, -.27, .62 + headLift}, .031, bronze);
-        pipe({{1.20, -.27, .62 + headLift}, {1.08, -.36, .46 + headLift}, {.65, -.36, .39 + headLift}, {.47, -.27, .34 + headLift}}, .031, bronze);
+        part("turbo-inlet");
+        tube({1.20, -.482, .62 + headLift}, {1.20, -.56, .62 + headLift}, .036, .028, graphite);
+        contact(materialPart, "turbo-compressor/axial-throat", {1.20, -.486, .62 + headLift}, {.040, .012, .040});
+        part("turbo-inlet-clamp");
+        torus({1.20, -.565, .62 + headLift}, {0, 1, 0}, .036, .004, aluminium, 32);
+        contact("turbo-inlet", materialPart, {1.20, -.56, .62 + headLift}, {.044, .013, .044});
+        part("turbo-outlet");
+        tube({1.20, -.288, .62 + headLift}, {1.20, -.26, .62 + headLift}, .031, .023, bronze);
+        contact(materialPart, "turbo-exhaust/axial-throat", {1.20, -.284, .62 + headLift}, {.035, .008, .035});
+        sourceBayConnections(construction, bay, true);
         // Machined accessory pulleys, belt and a compact oil-filter canister.
-        for (const Vec p : {Vec{1.65, 0, .45}, Vec{1.65, .20, .52}, Vec{1.65, -.15, .56}})
+        for (const Vec p : {Vec{1.65, 0, .45}, Vec{1.65, .20, .52}, Vec{1.65, -.15, .56}}) {
+            assemblyRole = p.y == 0 ? "crank-hub" : "fixed-fitting";
+            part(key("pulley-hub", p.y));
             cylinder(p, p + Vec{.025, 0, 0}, .044, graphite, 32);
-        pipe({{1.68, 0, .408}, {1.68, .235, .52}, {1.68, -.15, .605}, {1.68, 0, .408}}, .006, rubber);
-        cylinder({1.52, .21, .48}, {1.52, .21, .58}, .043, graphite);
+        }
+        assemblyRole = "accessory-belt";
+        part("accessory-belt");
+        accessoryBelt();
+        assemblyRole = "fixed-fitting";
+        part("oil-filter");
+        // The canister clears the .184 rib/boss envelope by 3 mm. Only its
+        // real mounting neck bridges that gap; the canister has no case waiver.
+        cylinder({1.27, .23, .48}, {1.27, .23, .58}, .043, graphite);
+        part("oil-filter-mount-neck");
+        tube({1.27, .17, .55}, {1.27, .23, .55}, .016, .010, aluminium);
+        contact(materialPart, "oil-filter", {1.27, .2085, .55}, {.020, .0255, .020});
+        contact(materialPart, key("block-rib", 1.27, 1), {1.27, .177, .55}, {.013, .011, .020});
+        if (!cut)
+            contact(materialPart, key("block-boss", 1.27, 1), {1.27, .177, .55}, {.020, .011, .020});
         for (double x : {.83, 1.50})
             for (double s : {-1., 1.}) {
-                pipe({{x, s * .15, .49}, {x, s * .25, .44}, {x, s * .30, .43}}, .026, aluminium);
+                const auto mount = key("engine-mount", x, s);
+                part(mount);
+                pipe({{x, s * .15, .49}, {x, s * .25, .49}, {x, s * .30, .43}}, .026, aluminium);
+                if (!cut || s > 0)
+                    contact(mount + "/segment-0", "case/block", {x, s * .165, .48}, {.030, .045, .040});
+                if (layout.sumpVisible && layout.sumpLiftM == 0)
+                    contact(mount + "/segment-0", "case/sump-flange", {x, s * .17, .46}, {.030, .040, .025});
+                const double ribX = x == .83 ? .81 : 1.50;
+                if (!cut || s > 0)
+                    contact(mount + "/segment-0", key("block-rib", ribX, s), {x, s * .17, .49}, {.032, .040, .035});
+                part(mount + "/rubber");
                 cylinder({x, s * .30, .40}, {x, s * .30, .45}, .037, rubber);
+                socket(mount, 1, materialPart, {x, s * .30, .43}, {.041, .055, .035});
+                part(mount + "/pin");
                 cylinder({x, s * .30, .45}, {x, s * .30, .46}, .010, steel, 6);
+                contact(materialPart, mount + "/rubber", {x, s * .30, .45}, {.012, .012, .012});
+                contact(mount + "/segment-1", materialPart, {x, s * .30, .45}, {.012, .012, .012});
             }
         if (explode)
             for (double x : {.73, 1.58})
@@ -495,34 +779,132 @@ class StudioDraw final : public Recorder {
                     line({{x, y, .38}, {x, y, 1.42}}, {.25f, .50f, .59f}, 1);
         if (!bay)
             return;
-        housing({1.96, 0, .58}, {.045, .55, .19}, graphite);
-        for (int i = 0; i < 34; ++i)
-            box({2.008, -.50 + i * .0303, .58}, {.003, .003, .16}, aluminium);
+        for (int i = 0; i < 34; ++i) {
+            part("radiator-fin/" + std::to_string(i));
+            box({1.947, -.50 + i * .0303, .58}, {.003, .003, .16}, aluminium);
+            contact(materialPart, "radiator", {1.945, -.50 + i * .0303, .58}, {.006, .004, .161});
+        }
         for (double y : {-.25, .25}) {
-            torus({1.90, y, .58}, {1, 0, 0}, .15, .012, graphite);
+            const auto fan = key("fan", y);
+            part(fan + "/ring");
+            torus({1.84, y, .58}, {1, 0, 0}, .15, .012, graphite);
             for (int i = 0; i < 7; ++i) {
                 const double a = 2 * pi * i / 7;
-                cylinder({1.89, y, .58}, {1.89, y + .13 * std::cos(a), .58 + .13 * std::sin(a)}, .015, graphite, 8);
+                part(fan + "/blade-" + std::to_string(i));
+                cylinder({1.83, y, .58}, {1.83, y + .13 * std::cos(a), .58 + .13 * std::sin(a)}, .015, graphite, 8);
+                contact(materialPart, fan + "/ring", {1.835, y + .13 * std::cos(a), .58 + .13 * std::sin(a)}, {.022, .021, .021});
+                for (int j = 0; j < i; ++j)
+                    contact(materialPart, fan + "/blade-" + std::to_string(j), {1.83, y, .58}, {.016, .040, .040});
             }
         }
-        housing({2.02, 0, .34}, {.045, .50, .065}, aluminium);
-        for (int i = 0; i < 18; ++i)
-            box({2.069, -.46 + i * .054, .34}, {.002, .004, .053}, graphite);
-        housing({1.55, -.53, .70}, {.17, .13, .09}, graphite);
-        pipe({{1.55, -.48, .70}, {1.48, -.47, .61}, {1.20, -.51, .62}}, .036, graphite);
-        pipe({{1.274, -.44, .695}, {1.65, -.42, .57}, {1.88, -.49, .34}, {2.02, -.49, .34}}, .030, aluminium);
-        pipe({{2.02, .49, .34}, {1.85, .50, .45}, {1.57, .43, .68}, {1.53, .31, .68}}, .032, graphite);
-        pipe({{1.91, .45, .67}, {1.74, .43, .70}, {1.49, .18, .73}}, .023, rubber);
-        pipe({{1.91, -.45, .43}, {1.73, -.36, .40}, {1.61, -.10, .49}}, .023, rubber);
-        housing({.84, .51, .72}, {.10, .085, .065}, {.66f, .69f, .67f});
-        cylinder({.84, .51, .78}, {.84, .51, .81}, .025, graphite);
-        pipe({{.84, .51, .67}, {.92, .44, .60}, {1.58, .22, .50}}, .012, rubber);
+        for (int i = 0; i < 18; ++i) {
+            part("intercooler-fin/" + std::to_string(i));
+            box({2.086, -.46 + i * .054, .34}, {.002, .004, .053}, graphite);
+            contact(materialPart, "intercooler", {2.085, -.46 + i * .054, .34}, {.005, .005, .054});
+        }
+        part("reservoir-cap");
+        cylinder({.90, .65, .710}, {.90, .65, .750}, .025, graphite);
+        contact(materialPart, "reservoir", {.90, .65, .715}, {.029, .029, .009});
+        part("fuel-rail");
         pipe({{.65, .24, .70}, {.73, .22, .86}, {1.60, .22, .86}}, .009, graphite);
-        for (double x : cylinderX)
-            pipe({{x, .22, .86}, {x, .10, .88}, {x, 0, .865}}, .006, graphite);
-        for (double s : {-1., 1.})
+        for (double x : cylinderX) {
+            const auto harness = key("ignition-harness", x);
+            constexpr double wire = .006, railTop = .874, routingGap = .002;
+            const double level = railTop + routingGap + wire;
+            const std::array<Vec, 4> points{{{x, .22, .86}, {x, .22, level}, {x, 0, level}, {x, 0, .865}}};
+            for (int segment = 0; segment < 3; ++segment) {
+                part(harness + "/segment-" + std::to_string(segment));
+                cylinder(points[segment], points[segment + 1], wire, graphite, 16);
+                if (segment)
+                    contact(materialPart, harness + "/segment-" + std::to_string(segment - 1), points[segment], {.010, .010, .010});
+            }
+            contact(harness + "/segment-0", "fuel-rail/segment-1", points[0], {.019, .019, .019});
+            part(harness + "/clamp-0"); // Actual low-profile saddle on the rail.
+            box({x, .115, .877}, {.010, .012, .003}, steel);
+            contact(materialPart, key("cover-rail", .115), {x, .115, .875}, {.014, .016, .007});
+            contact(materialPart, harness + "/segment-1", {x, .115, .879}, {.014, .016, .007});
+            part(harness + "/clamp-1"); // Closed terminal boot, not a permission-only socket.
+            // The boot enters the coil by 4 mm, then surrounds the unchanged
+            // .865 wire terminal and cover cap. Its top stays at .883.
+            box({x, .015, .8695}, {.012, .030, .0135}, rubber);
+            const Vec bootCenter{x, .015, .8695}, bootHalf{.016, .034, .0175};
+            for (const auto& host : {std::string("case/cover"), key("cover-cap", x), key("ignition-coil", x)})
+                contact(materialPart, host, bootCenter, bootHalf);
+            for (const auto& host : {std::string("case/cover"), key("cover-cap", x)})
+                contact(harness + "/segment-2", host, bootCenter, bootHalf);
+            contact(harness + "/segment-1", key("cover-cap", x), bootCenter, bootHalf);
+            contact(materialPart, harness + "/segment-1", bootCenter, bootHalf);
+            contact(materialPart, harness + "/segment-2", bootCenter, bootHalf);
+        }
+        for (double s : {-1., 1.}) {
+            part(key("strut-tower", s));
             housing({1.42, s * .68, .76}, {.10, .10, .055}, paint);
-        housing(transmissionCenter, transmissionHalf, aluminium);
+            const auto frame = key("cooling-frame", s);
+            const Vec a{1.51, s * .66, .73}, b{1.90, s * .66, .73}, c{1.90, s * .54, .73};
+            part(frame);
+            pipe({a, b, c}, .008, aluminium);
+            supportJoint(frame + "/segment-0", key("strut-tower", s), a, b, .008);
+            supportJoint(frame + "/segment-1", "radiator", c, b, .008);
+            supportJoint(frame + "/clamp-1", "radiator", c, b, .008);
+            const auto bracket = key("intercooler-frame", s);
+            // Lower only the assumed terminal by 5 mm. Including the complete
+            // .0115 m clamp envelope, this leaves >=3.5 mm to the cold neck and
+            // >=5.5 mm to the hot neck, without a shared-host contact exemption.
+            const Vec d{2.04, s * .66, .73}, e{2.04, s * .66, .29}, f{2.04, s * .49, .285};
+            part(bracket);
+            pipe({b, d, e, f}, .008, aluminium);
+            for (const auto* member : {"/segment-0", "/segment-1", "/clamp-0"})
+                supportJoint(bracket + "/segment-0", frame + member, b, d, .008);
+            supportJoint(bracket + "/segment-2", "intercooler", f, e, .008);
+            supportJoint(bracket + "/clamp-2", "intercooler", f, e, .008);
+            const auto fanSupport = key("fan-support", s);
+            const Vec fanEnd{1.84, s * .410, .58}, radiatorEnd{1.86, s * .54, .58};
+            const Vec fanBend{1.815, s * .410, .58}, radiatorBend{1.815, s * .54, .58};
+            part(fanSupport);
+            pipe({fanEnd, fanBend, radiatorBend, radiatorEnd}, .008, aluminium);
+            supportJoint(fanSupport + "/segment-0", key("fan", s * .25) + "/ring", fanEnd, fanBend, .008);
+            // The retained endpoint is outside the actual rounded radiator,
+            // despite being inside its AABB. A real assumed annular seat bridges
+            // this gap; no transitive segment/radiator permission is emitted.
+            const auto seat = fanSupport + "/radiator-seat";
+            part(seat);
+            tube({1.852, s * .54, .58}, {1.880, s * .54, .58}, .012, .006, aluminium);
+            supportJoint(fanSupport + "/segment-2", seat, radiatorEnd, radiatorBend, .008);
+            supportJoint(fanSupport + "/clamp-2", seat, radiatorEnd, radiatorBend, .008);
+            supportJoint(seat, "radiator", {1.880, s * .54, .58}, {1.852, s * .54, .58}, .012);
+            // Unlike the narrower segment, the unchanged clamp's outer radius
+            // actually intersects the rounded housing. Retain its direct local
+            // attachment, independently demonstrated by remove/restore tests.
+            supportJoint(fanSupport + "/clamp-2", "radiator", radiatorEnd, radiatorBend, .008);
+        }
+        const auto airbox = std::find_if(construction.bodies.begin(), construction.bodies.end(), [](const auto& body) { return body.id == "airbox"; });
+        if (airbox == construction.bodies.end())
+            throw std::logic_error("required source airbox for support attachment missing");
+        for (double z : {.74, .78}) {
+            part(key("airbox-support", z));
+            const Vec a{1.51, -.60, z}, b{airbox->center.x - airbox->half.x + .010, -.54, z};
+            cylinder(a, b, .008, aluminium, 16);
+            supportJoint(materialPart, key("strut-tower", -1), a, b, .008);
+            supportJoint(materialPart, "airbox", b, a, .008);
+        }
+        part("reservoir-support");
+        const Vec supportA{1.33, .65, .72}, supportB{.96, .65, .68};
+        cylinder(supportA, supportB, .008, aluminium, 16);
+        supportJoint(materialPart, key("strut-tower", 1), supportA, supportB, .008);
+        supportJoint(materialPart, "reservoir", supportB, supportA, .008);
+        assemblyRole = "bell-material";
+        part("bell");
+        tube({transmissionCenter.x - transmissionHalf.x, 0, crankZ}, {transmissionCenter.x + transmissionHalf.x, 0, crankZ}, bellOuterRadiusM, bellInnerRadiusM, aluminium);
+        if (layout.sumpVisible && layout.sumpLiftM == 0)
+            for (const auto& land : assemblyCaseConstruction(static_cast<EngineMode>(mode)).cells)
+                if (std::string_view(land.component) == "bell-mount") {
+                    // The finite mating envelope includes one existing casing
+                    // wall thickness around each integral land, including its
+                    // machined edge skins. It is derived before pair testing.
+                    const Vec half = land.half + Vec{caseWallM, caseWallM, caseWallM};
+                    contact("bell", "case/bell-mount", land.center, half);
+                    contact("bell", "case/sump-flange", land.center, half);
+                }
     }
     // Fixed-count original details: all rotations read the one teaching crank phase.
     void teachingWheel(Vec center, double radius, double angle) {
@@ -574,12 +956,15 @@ class StudioDraw final : public Recorder {
                 }
             }
             if (mode >= 2) {
-                for (double d : {-.037, .037})
-                    cylinder({x + d, 0, crankZ}, {x + d, p.crankPin.y, p.crankPin.z}, .025, steel, 16);
+                for (double d : {-crankWebOffsetM, crankWebOffsetM}) {
+                    cylinder({x + d, 0, crankZ}, {x + d, p.crankPin.y, p.crankPin.z}, crankWebRadiusM, steel, 16);
+                    cylinder({x + d, 0, crankZ}, {x + std::copysign(journalHalfGapM, d), 0, crankZ}, crankHubRadiusM, steel, 16);
+                }
                 cylinder(p.crankPin + Vec{-.035, 0, 0}, p.crankPin + Vec{.035, 0, 0}, .018, bronze);
                 cylinder(p.crankPin, p.wristPin, rodRadiusM, aluminium, 16);
                 cylinder(p.wristPin + Vec{0, -.045, 0}, p.wristPin + Vec{0, .045, 0}, .010, steel, 16);
-                cylinder(p.wristPin + Vec{0, 0, -.020}, p.wristPin + Vec{0, 0, .035}, pistonRadiusM, aluminium, 40);
+                tube(p.wristPin + Vec{0, 0, -pistonSkirtDepthM}, p.wristPin + Vec{0, 0, .030}, pistonRadiusM, pistonCavityRadiusM, aluminium);
+                cylinder(p.wristPin + Vec{0, 0, .030}, p.wristPin + Vec{0, 0, .035}, pistonRadiusM, aluminium, 40);
                 for (double z : {.020, .027})
                     torus(p.wristPin + Vec{0, 0, z}, {0, 0, 1}, pistonRadiusM, pistonRingTubeM, graphite, 40);
                 cylinder(p.wristPin + Vec{0, 0, .035}, p.wristPin + Vec{0, 0, .036}, .056, cycleColors[static_cast<int>(p.stroke)], 40);
@@ -590,7 +975,7 @@ class StudioDraw final : public Recorder {
                     cylinder(valve, v.stemEnd, .004, steel, 10);
                     cylinder(valve, valve + Vec{0, 0, .003}, .017, steel, 20);
                     for (int k = 0; k < 5; ++k)
-                        torus(valve + Vec{0, 0, .031 + k * .0045}, {0, 0, 1}, .009, .0015, steel, 14);
+                        torus(valve + Vec{0, 0, springStartM + k * .0045}, {0, 0, 1}, .009, .0015, steel, 14);
                 }
             }
             for (double s : {-1., 1.}) {
@@ -1048,6 +1433,8 @@ DisplayPacket makeStudioDisplayComponent(DisplayComponent c, const StudioDisplay
         throw std::invalid_argument("wheel centre takes planar x/y only; native wheel height is fixed");
     if (!std::isfinite(center.x) || !std::isfinite(center.y) || !std::isfinite(center.z))
         throw std::invalid_argument("nonfinite wheel center");
+    if (!r.mechanismGeometryAvailable && (c == DisplayComponent::EngineStatic || c == DisplayComponent::EngineMoving || c == DisplayComponent::EngineBay || c == DisplayComponent::ElectricBay || c == DisplayComponent::SceneEngine))
+        return {};
     if (c >= DisplayComponent::SceneEngine) {
         SceneDraw b;
         configure(b, c, r);
@@ -1109,12 +1496,44 @@ DisplayPacket makeStudioDisplayComponent(DisplayComponent c, const StudioDisplay
         break;
     case DisplayComponent::HoodInner:
         b.material(graphite);
-        b.patch([](double u, double v) {auto p=top(1.05+1.18*u,-.71+1.42*v);p.z-=.012;return p; }, 32, 24, true);
+        {
+            const auto& g = studioGeometry();
+            // Retain the original authored inner-panel inset (x 1.05..2.23,
+            // |t|<=.71) while connecting it to the exact outer perimeter. A
+            // vertical full-width return cuts through the neighbouring fender
+            // when the varying-width hood rotates, as the continuous QA shows.
+            std::map<std::pair<std::uint32_t, std::uint32_t>, std::pair<int, std::pair<std::uint32_t, std::uint32_t>>> edges;
+            b.glBegin(DisplayPrimitive::Triangles);
+            for (const auto& f : g.faces)
+                if (f.component == 0 && f.patch == BodyPatch::Hood) {
+                    for (int k : {2, 1, 0}) {
+                        const auto p = hoodInnerPoint(g.vertices[f.vertex[k]]);
+                        b.normal({0, 0, -1});
+                        b.vertex(p);
+                    }
+                    for (int k = 0; k < 3; ++k) {
+                        const auto a = f.vertex[k], c = f.vertex[(k + 1) % 3];
+                        auto& e = edges[std::minmax(a, c)];
+                        ++e.first;
+                        e.second = {a, c};
+                    }
+                }
+            b.glEnd();
+            b.glBegin(DisplayPrimitive::Quads);
+            for (const auto& [key, e] : edges)
+                if (e.first == 1) {
+                    const auto p = g.vertices[e.second.first], q = g.vertices[e.second.second];
+                    b.quad(q, p, hoodInnerPoint(p), hoodInnerPoint(q));
+                }
+            b.glEnd();
+        }
         break;
     case DisplayComponent::HoodSupports:
         for (double s : {-1., 1.}) {
+            b.assemblyRole = "support-rail";
             b.box({1.48, s * .71, .64}, {.67, .045, .10}, graphite);
-            b.cylinder({1.18, s * .58, .80}, openedHood(top(1.65, s * .68), r.hoodDegrees), .009, steel);
+            b.assemblyRole = "support-strut";
+            b.cylinder(hoodSupportAnchor(s), openedHood(hoodSupportAttachment(s), r.hoodDegrees), .009, steel);
         }
         break;
     case DisplayComponent::SceneEngine:
@@ -1196,6 +1615,869 @@ DisplayPacket makeStudioDisplay(const StudioDisplayRequest& r) {
     return out;
 }
 
+namespace {
+struct HoodRange {
+    double low, high;
+};
+struct HoodTriangle {
+    std::array<Vec, 3> p;
+    std::string component;
+    Vec low, high;
+    double clearance = 0;
+    bool envelope = false;
+    double diskRadius = 0;
+    Vec diskCenter{};
+    double diskHalfX = 0;
+};
+const Vec hoodHinge{1.02, 0, top(1.02, 0).z};
+HoodRange hoodOutward(double low, double high) {
+    return {std::nextafter(low, -std::numeric_limits<double>::infinity()), std::nextafter(high, std::numeric_limits<double>::infinity())};
+}
+HoodRange hoodAdd(HoodRange a, HoodRange b) {
+    return hoodOutward(a.low + b.low, a.high + b.high);
+}
+HoodRange hoodScale(HoodRange a, double scale) {
+    return scale >= 0 ? hoodOutward(a.low * scale, a.high * scale) : hoodOutward(a.high * scale, a.low * scale);
+}
+std::pair<HoodRange, HoodRange> hoodSinCos(double angle) {
+    // Domain [0,65*pi/180] <1.2. The degree-19/18 Taylor remainders are bounded
+    // by 3e-16/2e-17. There are <128 elementary operations per recurrence/sum;
+    // 512*epsilon*absolute-term-sum bounds their accumulated rounding, even
+    // when long double == double. Conversion endpoints are rounded outward.
+    const long double x = angle, xx = x * x;
+    long double st = x, ct = 1, s = st, c = ct, absoluteS = std::abs(st), absoluteC = 1;
+    for (int k = 1; k <= 9; ++k) {
+        st = st * xx / ((2 * k) * (2 * k + 1));
+        ct = ct * xx / ((2 * k - 1) * (2 * k));
+        s += (k % 2 ? -st : st);
+        c += (k % 2 ? -ct : ct);
+        absoluteS += std::abs(st);
+        absoluteC += std::abs(ct);
+    }
+    const long double se = 512 * std::numeric_limits<long double>::epsilon() * (absoluteS + 1) + 3e-16L;
+    const long double ce = 512 * std::numeric_limits<long double>::epsilon() * (absoluteC + 1) + 2e-17L;
+    return {hoodOutward(static_cast<double>(s - se), static_cast<double>(s + se)), hoodOutward(static_cast<double>(c - ce), static_cast<double>(c + ce))};
+}
+HoodRange hoodTrigRange(double constant, double cosine, double sine, double low, double high) {
+    const auto [sl, cl] = hoodSinCos(low);
+    const auto [sh, ch] = hoodSinCos(high);
+    // sin is increasing and cos decreasing throughout this frozen hood domain.
+    auto r = hoodAdd(HoodRange{constant, constant}, hoodAdd(hoodScale({ch.low, cl.high}, cosine), hoodScale({sl.low, sh.high}, sine)));
+    // DES-056 scale <=8m; fixed outward guard, never adapted to a failing pair.
+    r.low -= 1e-12;
+    r.high += 1e-12;
+    return r;
+}
+HoodRange hoodProjection(Vec p, Vec axis, double low, double high) {
+    const auto d = p - hoodHinge;
+    return hoodTrigRange(dot(axis, hoodHinge) + axis.y * d.y, axis.x * d.x + axis.z * d.z,
+                         -axis.x * d.z + axis.z * d.x, low, high);
+}
+std::array<Vec, 3> hoodRotated(const std::array<Vec, 3>& p, double t) {
+    std::array<Vec, 3> out;
+    for (int k = 0; k < 3; ++k) {
+        const auto d = p[k] - hoodHinge;
+        out[k] = hoodHinge + Vec{std::cos(t) * d.x - std::sin(t) * d.z, d.y, std::sin(t) * d.x + std::cos(t) * d.z};
+    }
+    return out;
+}
+std::vector<Vec> hoodAxes(const std::array<Vec, 3>& a, const std::array<Vec, 3>& b) {
+    std::vector<Vec> axes{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    const auto na = cross(a[1] - a[0], a[2] - a[0]), nb = cross(b[1] - b[0], b[2] - b[0]);
+    axes.push_back(na);
+    axes.push_back(nb);
+    for (int i = 0; i < 3; ++i) {
+        axes.push_back(cross(a[(i + 1) % 3] - a[i], na));
+        axes.push_back(cross(b[(i + 1) % 3] - b[i], nb));
+        for (int j = 0; j < 3; ++j)
+            axes.push_back(cross(a[(i + 1) % 3] - a[i], b[(j + 1) % 3] - b[j]));
+    }
+    return axes;
+}
+bool hoodSeparated(const HoodTriangle& moving, const HoodTriangle& fixed, double low, double high, double& gap) {
+    const auto mid = hoodRotated(moving.p, (low + high) / 2);
+    bool shared = false;
+    if (fixed.clearance == 0)
+        for (const auto p : moving.p)
+            for (const auto q : fixed.p)
+                shared = shared || (p.x == q.x && p.y == q.y && p.z == q.z);
+    const double tolerance = shared ? 1e-9 : 0;
+    auto axes = hoodAxes(mid, fixed.p);
+    if (fixed.diskRadius > 0)
+        for (const auto p : mid)
+            axes.push_back({0, p.y - fixed.diskCenter.y, p.z - fixed.diskCenter.z});
+    for (auto axis : axes) {
+        const double n = std::sqrt(dot(axis, axis));
+        if (n < 1e-14)
+            continue;
+        axis = axis * (1 / n);
+        HoodRange a{8, -8}, b{8, -8};
+        for (auto p : moving.p) {
+            const auto r = hoodProjection(p, axis, low, high);
+            a.low = std::min(a.low, r.low);
+            a.high = std::max(a.high, r.high);
+        }
+        if (fixed.diskRadius > 0) {
+            const double center = dot(fixed.diskCenter, axis), r = fixed.diskHalfX * std::abs(axis.x) + fixed.diskRadius * std::hypot(axis.y, axis.z);
+            b = {center - r - 1e-12, center + r + 1e-12};
+        } else
+            for (auto p : fixed.p) {
+                const double v = dot(p, axis);
+                b.low = std::min(b.low, v);
+                b.high = std::max(b.high, v);
+            }
+        const double separation = std::max(a.low - b.high, b.low - a.high) - 1e-12;
+        if (separation + tolerance >= fixed.clearance) {
+            gap = shared ? std::max(0., separation) : separation;
+            return true;
+        }
+    }
+    return false;
+}
+HoodTriangle hoodTriangle(std::array<Vec, 3> p, const std::string& id, double clearance) {
+    Vec lo{8, 8, 8}, hi{-8, -8, -8};
+    for (auto v : p) {
+        lo = {std::min(lo.x, v.x), std::min(lo.y, v.y), std::min(lo.z, v.z)};
+        hi = {std::max(hi.x, v.x), std::max(hi.y, v.y), std::max(hi.z, v.z)};
+    }
+    return {p, id, lo, hi, clearance};
+}
+bool hoodBoxesOverlap(Vec a, Vec b, Vec c, Vec d, double margin = .001) {
+    return a.x <= d.x + margin && c.x <= b.x + margin && a.y <= d.y + margin && c.y <= b.y + margin && a.z <= d.z + margin && c.z <= b.z + margin;
+}
+struct HoodNode {
+    Vec low{8, 8, 8}, high{-8, -8, -8};
+    int left = -1, right = -1;
+    std::size_t begin = 0, end = 0;
+};
+class HoodTree {
+    const std::vector<HoodTriangle>& triangles;
+    std::vector<std::size_t> order;
+    std::vector<HoodNode> nodes;
+    int build(std::size_t begin, std::size_t end) {
+        HoodNode node;
+        node.begin = begin;
+        node.end = end;
+        for (auto i = begin; i < end; ++i) {
+            const auto& t = triangles[order[i]];
+            node.low = {std::min(node.low.x, t.low.x), std::min(node.low.y, t.low.y), std::min(node.low.z, t.low.z)};
+            node.high = {std::max(node.high.x, t.high.x), std::max(node.high.y, t.high.y), std::max(node.high.z, t.high.z)};
+        }
+        const int index = static_cast<int>(nodes.size());
+        nodes.push_back(node);
+        if (end - begin > 8) {
+            const auto size = node.high - node.low;
+            const int axis = size.x > size.y ? (size.x > size.z ? 0 : 2) : (size.y > size.z ? 1 : 2);
+            const auto coord = [axis](Vec p) { return axis == 0 ? p.x : axis == 1 ? p.y
+                                                                                  : p.z; };
+            const auto mid = begin + (end - begin) / 2;
+            std::nth_element(order.begin() + begin, order.begin() + mid, order.begin() + end, [&](auto a, auto b) { return coord(triangles[a].low + triangles[a].high) < coord(triangles[b].low + triangles[b].high); });
+            const int left = build(begin, mid), right = build(mid, end);
+            nodes[index].left = left;
+            nodes[index].right = right;
+        }
+        return index;
+    }
+    void query(int node, Vec low, Vec high, std::vector<std::size_t>& out) const {
+        const auto& n = nodes[node];
+        if (!hoodBoxesOverlap(low, high, n.low, n.high))
+            return;
+        if (n.left >= 0) {
+            query(n.left, low, high, out);
+            query(n.right, low, high, out);
+            return;
+        }
+        for (auto i = n.begin; i < n.end; ++i) {
+            const auto k = order[i];
+            if (hoodBoxesOverlap(low, high, triangles[k].low, triangles[k].high))
+                out.push_back(k);
+        }
+    }
+
+  public:
+    explicit HoodTree(const std::vector<HoodTriangle>& t) : triangles(t), order(t.size()) {
+        std::iota(order.begin(), order.end(), 0);
+        if (!t.empty())
+            build(0, t.size());
+    }
+    std::vector<std::size_t> query(Vec low, Vec high) const {
+        std::vector<std::size_t> out;
+        if (!nodes.empty())
+            query(0, low, high, out);
+        return out;
+    }
+};
+bool hoodSupportCertificate(HoodPackagingAudit& result, const HoodTriangle& triangle, bool rotating, Vec anchor, Vec end) {
+    struct Cell {
+        double a, b, u, v;
+    };
+    std::vector<Cell> cells{{0, 65 * pi / 180, 0, 1}};
+    while (!cells.empty()) {
+        const auto c = cells.back();
+        cells.pop_back();
+        if (result.certifiedCells + result.subdivisions >= 2000000) {
+            result.detail = "support continuous-domain cell budget exhausted";
+            return false;
+        }
+        const double mid = (c.a + c.b) / 2;
+        const auto movedEnd = hoodRotated({end, end, end}, mid)[0];
+        const auto points = rotating ? hoodRotated(triangle.p, mid) : triangle.p;
+        const auto direction = movedEnd - anchor;
+        double maxLengthSquared = 0;
+        for (const Vec axis : std::array<Vec, 3>{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}}) {
+            const auto r = hoodProjection(end, axis, c.a, c.b);
+            const double d = dot(anchor, axis), extent = std::max(std::abs(r.low - d), std::abs(r.high - d));
+            maxLengthSquared += extent * extent;
+        }
+        const double maxLength = std::nextafter(std::sqrt(maxLengthSquared), std::numeric_limits<double>::infinity()) + 1e-12;
+        // The only support/hood contact region is a 30mm ball around the actual
+        // underside joint. A full circular cross-section fits only by Pythagoras.
+        if (rotating && (1 - c.u) * maxLength <= std::sqrt(.030 * .030 - .009 * .009) - 1e-12) {
+            ++result.certifiedCells;
+            continue;
+        }
+        std::vector<Vec> axes{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, cross(points[1] - points[0], points[2] - points[0])};
+        for (int k = 0; k < 3; ++k) {
+            const auto edge = points[(k + 1) % 3] - points[k];
+            axes.push_back(cross(direction, edge));
+            const auto p = points[k], d = p - anchor;
+            const double t = std::clamp(dot(d, direction) / dot(direction, direction), c.u, c.v);
+            axes.push_back(p - (anchor + direction * t));
+        }
+        bool separated = false;
+        for (auto axis : axes) {
+            const double n = std::sqrt(dot(axis, axis));
+            if (n < 1e-14)
+                continue;
+            axis = axis * (1 / n);
+            const auto endpoint = hoodProjection(end, axis, c.a, c.b);
+            const double origin = dot(anchor, axis);
+            const double low = std::min((1 - c.u) * origin + c.u * endpoint.low, (1 - c.v) * origin + c.v * endpoint.low);
+            const double high = std::max((1 - c.u) * origin + c.u * endpoint.high, (1 - c.v) * origin + c.v * endpoint.high);
+            // Radius perpendicular to the shaft. The axis-direction dot lower
+            // bound is conservative over the whole theta cell, including turns.
+            const double dlo = endpoint.low - origin, dhi = endpoint.high - origin;
+            const double absDot = dlo <= 0 && dhi >= 0 ? 0 : std::max(0., std::min(std::abs(dlo), std::abs(dhi)) / maxLength - 1e-12);
+            const double radius = .009 * std::nextafter(std::sqrt(std::max(0., 1 - absDot * absDot)), std::numeric_limits<double>::infinity());
+            HoodRange t{8, -8};
+            for (auto p : triangle.p) {
+                const auto r = rotating ? hoodProjection(p, axis, c.a, c.b) : HoodRange{dot(p, axis) - 1e-12, dot(p, axis) + 1e-12};
+                t.low = std::min(t.low, r.low);
+                t.high = std::max(t.high, r.high);
+            }
+            // The support/hood pair is a registered joint: zero penetration
+            // outside its local ball, not a global 1mm gap imposed on a joint.
+            // Unconnected support/bay/body pairs retain the 1mm diagnostic gate.
+            if (std::max(t.low - high - radius, low - radius - t.high) >= (rotating ? 0 : .001) + 1e-12) {
+                separated = true;
+                break;
+            }
+        }
+        if (separated) {
+            ++result.certifiedCells;
+            continue;
+        }
+        if (c.b - c.a < 1e-7 && (c.v - c.u) * maxLength < 1e-7) {
+            result.detail = "support separation unresolved outside local attachment ball";
+            result.movingComponent = "support-strut";
+            result.fixedComponent = triangle.component;
+            result.witnessDegrees = mid * 180 / pi;
+            result.witnessMoving = {anchor + direction * c.u, anchor + direction * c.v, movedEnd};
+            result.witnessFixed = points;
+            result.witnessNominal = {anchor, end, {c.u, c.v, 0}};
+            Vec lo{8, 8, 8}, hi{-8, -8, -8};
+            for (auto p : points) {
+                lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+                hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+            }
+            const Vec delta{std::max({lo.x - movedEnd.x, movedEnd.x - hi.x, 0.}), std::max({lo.y - movedEnd.y, movedEnd.y - hi.y, 0.}), std::max({lo.z - movedEnd.z, movedEnd.z - hi.z, 0.})};
+            if (!triangle.envelope && dot(delta, delta) > .030 * .030) {
+                StudioDisplayRequest r;
+                r.surface = DisplaySurface::ModelStudio;
+                r.hoodDegrees = mid * 180 / pi;
+                for (const auto& batch : makeStudioDisplayComponent(DisplayComponent::HoodSupports, r))
+                    if (batch.assemblyRole == "support-strut" && !batch.vertices.empty() && dot(batch.vertices.front().position - anchor, batch.vertices.front().position - anchor) < .02 * .02) {
+                        const auto ids = studioDisplayIndices(batch);
+                        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+                            std::array<Vec, 3> p;
+                            for (int k = 0; k < 3; ++k)
+                                p[k] = batch.vertices[ids[i + k]].position;
+                            if (studioTriangleIntersection(p, points, false)) {
+                                result.status = "FAIL";
+                                result.detail = "exact support material interference outside local joint";
+                                result.witnessMoving = p;
+                                return false;
+                            }
+                        }
+                    }
+            }
+            return false;
+        }
+        ++result.subdivisions;
+        const double sweepRadius = std::sqrt(dot(end - hoodHinge, end - hoodHinge));
+        if ((c.v - c.u) * maxLength > (c.b - c.a) * sweepRadius) {
+            const double m = (c.u + c.v) / 2;
+            cells.push_back({c.a, c.b, m, c.v});
+            cells.push_back({c.a, c.b, c.u, m});
+        } else {
+            cells.push_back({mid, c.b, c.u, c.v});
+            cells.push_back({c.a, mid, c.u, c.v});
+        }
+    }
+    return true;
+}
+} // namespace
+HoodPackagingAudit auditStudioHoodPackaging(const StudioDisplayRequest& request, const DisplayPacket& packet) {
+    validateStudioDisplay(packet);
+    HoodPackagingAudit result;
+    if (request.surface != DisplaySurface::ModelStudio || request.object != DisplayObject::Body || request.mode != EngineMode::Assembled || request.hoodDegrees != 0) {
+        result.status = "FAIL";
+        result.detail = "full sweep requires nominal closed body input, not a teaching explosion or pre-opened packet";
+        return result;
+    }
+    if (!request.mechanismGeometryAvailable) {
+        result.status = "FAIL";
+        result.detail = "required mechanism geometry unavailable";
+        return result;
+    }
+    for (const auto name : std::array<const char*, 9>{"body-shell", "hood", "hood-inner", "glass", "trim", "interior", "wheel", "hood-supports", request.electric ? "electric-bay" : "engine-bay"}) {
+        if (std::none_of(packet.begin(), packet.end(), [&](const auto& b) { return b.component == name && !b.vertices.empty(); })) {
+            result.status = "FAIL";
+            result.detail = std::string("required canonical component missing: ") + name;
+            return result;
+        }
+    }
+    const auto expected = makeStudioDisplay(request);
+    if (packet.size() != expected.size()) {
+        result.status = "FAIL";
+        result.detail = "canonical packaging batch inventory incomplete";
+        return result;
+    }
+    for (std::size_t i = 0; i < packet.size(); ++i) {
+        const auto& a = packet[i];
+        const auto& b = expected[i];
+        if (a.component != b.component || a.primitive != b.primitive || a.matrix != b.matrix || a.vertices.size() != b.vertices.size() || a.assemblyRole != b.assemblyRole || a.materialPart != b.materialPart || a.materialSolid != b.materialSolid) {
+            result.status = "FAIL";
+            result.detail = "canonical packaging topology or transform differs";
+            return result;
+        }
+        for (std::size_t k = 0; k < a.vertices.size(); ++k) {
+            const auto p = a.vertices[k].position, q = b.vertices[k].position;
+            if (p.x != q.x || p.y != q.y || p.z != q.z) {
+                result.status = "FAIL";
+                result.detail = "canonical packaging coordinates differ from source";
+                return result;
+            }
+        }
+    }
+    std::vector<HoodTriangle> hood, fixed;
+    for (const auto& batch : packet) {
+        if (batch.assemblyRole == "support-strut")
+            continue; // Independently checked as a ruled tube below.
+        if (batch.primitive == DisplayPrimitive::Points || batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip)
+            continue;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            std::array<Vec, 3> p;
+            for (int k = 0; k < 3; ++k)
+                p[k] = displayPoint(batch.matrix, batch.vertices[ids[i + k]].position);
+            if (dot(cross(p[1] - p[0], p[2] - p[0]), cross(p[1] - p[0], p[2] - p[0])) < 1e-28)
+                continue;
+            const bool moving = batch.component == "hood" || batch.component == "hood-inner";
+            const bool bay = batch.component == "engine-bay" || batch.component == "electric-bay" || batch.component == "engine-moving";
+            auto triangle = hoodTriangle(p, batch.component, bay ? .001 : 0);
+            (moving ? hood : fixed).push_back(std::move(triangle));
+        }
+    }
+    if (hood.empty() || fixed.empty()) {
+        result.status = "FAIL";
+        result.detail = "required hood or complete packaging material missing";
+        return result;
+    }
+    const HoodTree skinTree(hood);
+    for (std::size_t i = 0; i < hood.size(); ++i)
+        for (const auto j : skinTree.query(hood[i].low, hood[i].high)) {
+            if (j <= i || !hoodBoxesOverlap(hood[i].low, hood[i].high, hood[j].low, hood[j].high, 0))
+                continue;
+            ++result.candidates;
+            if (studioTriangleIntersection(hood[i].p, hood[j].p, true)) {
+                result.status = "FAIL";
+                result.detail = "occupied hood skin self-intersection beyond the exact shared simplex";
+                result.movingComponent = hood[i].component;
+                result.fixedComponent = hood[j].component;
+                result.witnessMoving = hood[i].p;
+                result.witnessFixed = hood[j].p;
+                return result;
+            }
+            ++result.certifiedCells;
+        }
+    if (!request.electric) {
+        const auto mechanism = makeStudioAssembly();
+        const auto envelopes = assemblyMovingEnvelopes(mechanism);
+        constexpr int faces[][3]{{0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 1, 5}, {0, 5, 4}, {1, 2, 6}, {1, 6, 5}, {2, 3, 7}, {2, 7, 6}, {3, 0, 4}, {3, 4, 7}};
+        for (const auto& e : envelopes) {
+            if (std::any_of(mechanism.accessories.begin(), mechanism.accessories.end(), [&](const auto& a) { return std::string_view(a.id) == e.component; }))
+                continue;
+            const auto lo = e.center - e.half, hi = e.center + e.half;
+            const Vec v[]{{lo.x, lo.y, lo.z}, {hi.x, lo.y, lo.z}, {hi.x, hi.y, lo.z}, {lo.x, hi.y, lo.z}, {lo.x, lo.y, hi.z}, {hi.x, lo.y, hi.z}, {hi.x, hi.y, hi.z}, {lo.x, hi.y, hi.z}};
+            for (const auto& f : faces) {
+                auto t = hoodTriangle({v[f[0]], v[f[1]], v[f[2]]}, e.component, .001);
+                t.envelope = true;
+                fixed.push_back(std::move(t));
+            }
+        }
+        for (const auto& accessory : mechanism.accessories) {
+            const double r = accessory.radiusM + .012;
+            const auto c = accessory.center;
+            auto t = hoodTriangle({c - Vec{.012, r, r}, c + Vec{.012, r, r}, c + Vec{.012, -r, r}}, accessory.id, .001);
+            t.envelope = true;
+            t.diskRadius = r;
+            t.diskCenter = c;
+            t.diskHalfX = .012;
+            fixed.push_back(std::move(t));
+        }
+    }
+    const HoodTree tree(fixed);
+    result.minimumCertifiedGapM = .001;
+    for (const auto& triangle : hood) {
+        Vec lo{8, 8, 8}, hi{-8, -8, -8};
+        for (const auto p : triangle.p)
+            for (int k = 0; k < 3; ++k) {
+                const Vec axis = k == 0 ? Vec{1, 0, 0} : k == 1 ? Vec{0, 1, 0}
+                                                                : Vec{0, 0, 1};
+                const auto r = hoodProjection(p, axis, 0, 65 * pi / 180);
+                if (k == 0) {
+                    lo.x = std::min(lo.x, r.low);
+                    hi.x = std::max(hi.x, r.high);
+                }
+                if (k == 1) {
+                    lo.y = std::min(lo.y, r.low);
+                    hi.y = std::max(hi.y, r.high);
+                }
+                if (k == 2) {
+                    lo.z = std::min(lo.z, r.low);
+                    hi.z = std::max(hi.z, r.high);
+                }
+            }
+        for (const auto index : tree.query(lo, hi)) {
+            ++result.candidates;
+            const auto& obstacle = fixed[index];
+            std::vector<std::pair<double, double>> cells{{0, 65 * pi / 180}};
+            while (!cells.empty()) {
+                const auto [a, b] = cells.back();
+                cells.pop_back();
+                double gap = 0;
+                if (result.certifiedCells + result.subdivisions >= 2000000) {
+                    result.detail = "preregistered interval-cell budget exhausted";
+                    return result;
+                }
+                if (hoodSeparated(triangle, obstacle, a, b, gap)) {
+                    ++result.certifiedCells;
+                    result.minimumCertifiedGapM = std::min(result.minimumCertifiedGapM, gap);
+                    continue;
+                }
+                const double mid = (a + b) / 2;
+                const auto moved = hoodRotated(triangle.p, mid);
+                if (!obstacle.envelope && studioTriangleIntersection(moved, obstacle.p, true)) {
+                    result.status = "FAIL";
+                    result.detail = "exact represented-triangle interference witness";
+                    result.movingComponent = triangle.component;
+                    result.fixedComponent = obstacle.component;
+                    result.witnessDegrees = mid * 180 / pi;
+                    result.witnessMoving = moved;
+                    result.witnessFixed = obstacle.p;
+                    result.witnessNominal = triangle.p;
+                    return result;
+                }
+                if (b - a < 1e-7) {
+                    result.detail = "continuous separation unresolved at minimum cell width";
+                    result.movingComponent = triangle.component;
+                    result.fixedComponent = obstacle.component;
+                    result.witnessDegrees = mid * 180 / pi;
+                    result.witnessMoving = moved;
+                    result.witnessFixed = obstacle.p;
+                    result.witnessNominal = triangle.p;
+                    return result;
+                }
+                ++result.subdivisions;
+                cells.push_back({mid, b});
+                cells.push_back({a, mid});
+            }
+        }
+    }
+    for (double side : {-1., 1.}) {
+        const Vec anchor = hoodSupportAnchor(side), end = hoodSupportAttachment(side);
+        Vec lo = anchor, hi = anchor;
+        for (int k = 0; k < 3; ++k) {
+            const Vec axis = k == 0 ? Vec{1, 0, 0} : k == 1 ? Vec{0, 1, 0}
+                                                            : Vec{0, 0, 1};
+            const auto r = hoodProjection(end, axis, 0, 65 * pi / 180);
+            if (k == 0) {
+                lo.x = std::min(lo.x, r.low) - .009;
+                hi.x = std::max(hi.x, r.high) + .009;
+            }
+            if (k == 1) {
+                lo.y = std::min(lo.y, r.low) - .009;
+                hi.y = std::max(hi.y, r.high) + .009;
+            }
+            if (k == 2) {
+                lo.z = std::min(lo.z, r.low) - .009;
+                hi.z = std::max(hi.z, r.high) + .009;
+            }
+        }
+        for (auto i : tree.query(lo, hi)) {
+            ++result.candidates;
+            if (!hoodSupportCertificate(result, fixed[i], false, anchor, end))
+                return result;
+        }
+        for (const auto& triangle : hood) {
+            ++result.candidates;
+            if (!hoodSupportCertificate(result, triangle, true, anchor, end))
+                return result;
+        }
+    }
+    result.passed = true;
+    result.status = "PASS";
+    result.detail = "complete canonical hood skin/folds and hidden bay triangles; full [0,65] continuous separating-axis certificates; all-phase engine envelopes";
+    return result;
+}
+std::string studioHoodPackagingAuditJson(const HoodPackagingAudit& r) {
+    std::ostringstream s;
+    s << std::setprecision(17) << "{\"domain\":" << std::quoted(nominalAssemblyDomainId) << ",\"phaseDomainDegrees\":[0,720],\"hoodDomainDegrees\":[0,65],\"sourceInputSha256\":\"" << studioDisplaySourceFingerprint() << "\",\"passed\":" << (r.passed ? "true" : "false") << ",\"status\":" << std::quoted(r.status)
+      << ",\"detail\":" << std::quoted(r.detail) << ",\"candidates\":" << r.candidates << ",\"certifiedCells\":" << r.certifiedCells << ",\"subdivisions\":" << r.subdivisions
+      << ",\"fixedMaterialPairs\":" << r.fixedMaterialPairs << ",\"fixedTriangleTests\":" << r.fixedTriangleTests << ",\"fixedContainmentTests\":" << r.fixedContainmentTests
+      << ",\"minimumCertifiedGapM\":" << r.minimumCertifiedGapM << ",\"movingComponent\":" << std::quoted(r.movingComponent) << ",\"fixedComponent\":" << std::quoted(r.fixedComponent) << ",\"witnessDegrees\":" << r.witnessDegrees;
+    const auto points = [&](const char* name, const std::array<Vec, 3>& p) {s<<",\""<<name<<"\":[";for(int i=0;i<3;++i){if(i)s<<',';s<<'['<<p[i].x<<','<<p[i].y<<','<<p[i].z<<']';}s<<']'; };
+    points("witnessMoving", r.witnessMoving);
+    points("witnessFixed", r.witnessFixed);
+    points("witnessNominal", r.witnessNominal);
+    s << '}';
+    return s.str();
+}
+std::vector<StudioMaterialContact> studioEngineContacts(EngineMode mode) {
+    StudioDraw builder;
+    builder.engineStatic(static_cast<int>(mode), mode == EngineMode::Assembled);
+    return builder.contacts;
+}
+namespace {
+StudioMaterialAudit engineFixedMaterial(EngineMode mode, const DisplayPacket& packet,
+                                        StudioMaterialInventory* inventory = nullptr,
+                                        const StudioMaterialCollectionLimits* limits = nullptr) {
+    std::map<std::size_t, StudioMaterialSolid> grouped;
+    constexpr std::array<std::string_view, 7> roles{"case-material", "bore-liner", "bell-material", "fixed-fitting", "cam-shaft", "crank-hub", "accessory-belt"};
+    for (const auto& batch : packet) {
+        if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        if (batch.materialSolid == 0 || batch.materialPart.empty() || std::find(roles.begin(), roles.end(), batch.assemblyRole) == roles.end()) {
+            StudioMaterialAudit result;
+            result.detail = "required primitive material identity missing";
+            return result;
+        }
+        auto& solid = grouped[batch.materialSolid];
+        if (!solid.part.empty() && solid.part != batch.materialPart) {
+            StudioMaterialAudit result;
+            result.status = GeometryStatus::Fail;
+            result.detail = "one material solid has inconsistent authored parts";
+            return result;
+        }
+        const bool fitting = batch.assemblyRole != "case-material" && batch.assemblyRole != "bore-liner" && batch.assemblyRole != "bell-material";
+        if (!solid.triangles.empty() && solid.fitting != fitting) {
+            StudioMaterialAudit result;
+            result.status = GeometryStatus::Fail;
+            result.detail = "one material solid has inconsistent fitting classification";
+            return result;
+        }
+        solid.part = batch.materialPart;
+        solid.fitting = fitting;
+        if ((!solid.triangles.empty() && (solid.constructionInstance != batch.constructionInstance || solid.constructionCell != batch.constructionCell)) ||
+            (batch.assemblyRole == "case-material" && (batch.constructionInstance.empty() || batch.constructionCell.empty()))) {
+            StudioMaterialAudit result;
+            result.status = GeometryStatus::Fail;
+            result.detail = "missing or inconsistent authored construction cell identity";
+            return result;
+        }
+        solid.constructionInstance = batch.constructionInstance;
+        solid.constructionCell = batch.constructionCell;
+        if (inventory && !solid.role.empty() && solid.role != batch.assemblyRole) {
+            StudioMaterialAudit result;
+            result.detail = "one material solid has inconsistent authored roles";
+            return result;
+        }
+        solid.id = batch.materialSolid;
+        solid.role = batch.assemblyRole;
+        const auto ids = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < ids.size(); i += 3) {
+            std::array<Vec, 3> triangle;
+            for (int k = 0; k < 3; ++k)
+                triangle[k] = displayPoint(batch.matrix, batch.vertices[ids[i + k]].position);
+            solid.triangles.push_back(triangle);
+        }
+    }
+    std::vector<StudioMaterialSolid> solids;
+    for (auto& [id, solid] : grouped)
+        solids.push_back(std::move(solid));
+    if (inventory) {
+        *inventory = collectStudioFixedMaterial(solids, studioEngineContacts(mode), *limits, assemblyCaseConstruction(mode));
+        return inventory->audit;
+    }
+    return auditStudioFixedMaterial(solids, studioEngineContacts(mode), assemblyCaseConstruction(mode));
+}
+} // namespace
+StudioMaterialAudit auditStudioEngineFixedMaterial(EngineMode mode, const DisplayPacket& packet) {
+    StudioDisplayRequest request;
+    request.surface = DisplaySurface::ModelStudio;
+    request.object = mode == EngineMode::Assembled ? DisplayObject::Body : DisplayObject::Engine;
+    request.mode = mode;
+    request.effects = false;
+    try {
+        const auto expected = makeStudioDisplayComponent(mode == EngineMode::Assembled ? DisplayComponent::EngineBay : DisplayComponent::EngineStatic, request);
+        const auto actualPayload = studioDisplayPayload(packet, request), expectedPayload = studioDisplayPayload(expected, request);
+        if (actualPayload.manifest != expectedPayload.manifest || actualPayload.binary != expectedPayload.binary) {
+            StudioMaterialAudit result;
+            result.status = GeometryStatus::Fail;
+            result.detail = "incomplete or altered canonical fixed material inventory";
+            return result;
+        }
+    } catch (const std::invalid_argument& e) {
+        StudioMaterialAudit result;
+        result.status = GeometryStatus::Fail;
+        result.detail = e.what();
+        return result;
+    }
+    return engineFixedMaterial(mode, packet);
+}
+StudioMaterialAudit auditStudioEngineFixedMaterial(EngineMode mode, const DisplayPacket& packet, const std::vector<StudioMaterialContact>& claimed) {
+    const auto expected = studioEngineContacts(mode);
+    const auto same = [](Vec a, Vec b) { return a.x == b.x && a.y == b.y && a.z == b.z; };
+    if (claimed.size() != expected.size() || !std::equal(claimed.begin(), claimed.end(), expected.begin(), [&](const auto& a, const auto& b) { return a.firstPart == b.firstPart && a.secondPart == b.secondPart && same(a.center, b.center) && same(a.half, b.half); })) {
+        StudioMaterialAudit result;
+        result.status = GeometryStatus::Fail;
+        result.detail = "claimed joint table differs from source connection geometry";
+        return result;
+    }
+    return auditStudioEngineFixedMaterial(mode, packet);
+}
+StudioMaterialInventory collectStudioEngineFixedMaterial(EngineMode mode, const DisplayPacket& packet,
+                                                         const StudioMaterialCollectionLimits& limits) {
+    StudioMaterialInventory result;
+    result.stage = "canonical-inventory";
+    result.mode = static_cast<int>(mode);
+    result.sourceInputSha256 = studioDisplaySourceFingerprint();
+    StudioDisplayRequest request;
+    request.surface = DisplaySurface::ModelStudio;
+    request.object = mode == EngineMode::Assembled ? DisplayObject::Body : DisplayObject::Engine;
+    request.mode = mode;
+    request.effects = false;
+    StudioDisplayPayload actualPayload, expectedPayload;
+    try {
+        const auto expected = makeStudioDisplayComponent(mode == EngineMode::Assembled ? DisplayComponent::EngineBay : DisplayComponent::EngineStatic, request);
+        actualPayload = studioDisplayPayload(packet, request);
+        expectedPayload = studioDisplayPayload(expected, request);
+    } catch (const std::invalid_argument& e) {
+        result.audit.status = GeometryStatus::Fail;
+        result.stopReason = result.audit.detail = std::string("invalid canonical fixed material packet: ") + e.what();
+        return result;
+    }
+    result.assetManifestSha256 = vehicle::common::sha256(actualPayload.manifest);
+    result.assetBinarySha256 = vehicle::common::sha256(actualPayload.binary);
+    if (actualPayload.manifest != expectedPayload.manifest || actualPayload.binary != expectedPayload.binary) {
+        result.audit.status = GeometryStatus::Fail;
+        result.stopReason = result.audit.detail = "incomplete or altered canonical fixed material inventory";
+        return result;
+    }
+    const auto audit = engineFixedMaterial(mode, packet, &result, &limits);
+    result.audit = audit;
+    result.mode = static_cast<int>(mode);
+    result.canonicalInventory = true;
+    result.sourceInputSha256 = studioDisplaySourceFingerprint();
+    result.assetManifestSha256 = vehicle::common::sha256(actualPayload.manifest);
+    result.assetBinarySha256 = vehicle::common::sha256(actualPayload.binary);
+    if (!result.preflightValid)
+        result.stopReason = audit.detail;
+    return result;
+}
+namespace {
+HoodPackagingAudit enginePackagingWithFixed(EngineMode mode, const DisplayPacket& packet, const StudioMaterialAudit& fixed) {
+    AssemblyRequest a;
+    a.mode = mode;
+    const auto mechanism = makeStudioAssembly(a);
+    HoodPackagingAudit result;
+    for (const auto& bound : assemblyClearances(mechanism))
+        if (bound.lowerBoundM < .001) {
+            result.status = "FAIL";
+            result.detail = bound.pair;
+            return result;
+        }
+    for (const auto& bound : assemblyMaterialClearances(mechanism))
+        if (bound.lowerBoundM < .001) {
+            result.status = "FAIL";
+            result.detail = bound.pair;
+            return result;
+        }
+    result.fixedMaterialPairs = fixed.pairs;
+    result.fixedTriangleTests = fixed.triangleTests;
+    result.fixedContainmentTests = fixed.containmentTests;
+    if (fixed.status != GeometryStatus::Pass || !fixed.coverageComplete) {
+        result.status = fixed.status == GeometryStatus::Pass ? "UNKNOWN" : geometryStatusName(fixed.status);
+        result.detail = fixed.coverageComplete ? fixed.detail : "incomplete material coverage: " + fixed.detail;
+        result.movingComponent = fixed.firstPart;
+        result.fixedComponent = fixed.secondPart;
+        result.witnessMoving = fixed.firstWitness;
+        result.witnessFixed = fixed.secondWitness;
+        return result;
+    }
+    const auto envelopes = assemblyMovingEnvelopes(mechanism);
+    for (const auto& batch : packet) {
+        if (batch.assemblyRole == "case-material" || batch.assemblyRole == "bore-liner" || batch.assemblyRole == "bell-material")
+            continue;
+        if (batch.primitive == DisplayPrimitive::Lines || batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+            continue;
+        const auto indices = studioDisplayIndices(batch);
+        for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
+            std::array<Vec, 3> p;
+            for (int k = 0; k < 3; ++k)
+                p[k] = displayPoint(batch.matrix, batch.vertices[indices[i + k]].position);
+            const auto tri = hoodTriangle(p, batch.assemblyRole, .001);
+            for (const auto& e : envelopes) {
+                const std::string_view id = e.component;
+                if (batch.assemblyRole == "crank-hub" && (id == "journal" || id == "crank-web" || id == "crank-pulley"))
+                    continue;
+                if (batch.assemblyRole == "cam-shaft" && (id == "cam" || id == "cam-shaft") && e.center.y * (p[0].y + p[1].y + p[2].y) > 0)
+                    continue;
+                if (!hoodBoxesOverlap(tri.low, tri.high, e.center - e.half, e.center + e.half))
+                    continue;
+                ++result.candidates;
+                const auto accessory = std::find_if(mechanism.accessories.begin(), mechanism.accessories.end(), [&](const auto& x) { return std::string_view(x.id) == id; });
+                std::array<Vec, 3> dummy{e.center - e.half, e.center + e.half, e.center + Vec{e.half.x, -e.half.y, e.half.z}};
+                auto axes = hoodAxes(p, dummy);
+                for (int k = 0; k < 3; ++k)
+                    for (const Vec axis : std::array<Vec, 3>{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}})
+                        axes.push_back(cross(p[(k + 1) % 3] - p[k], axis));
+                if (accessory != mechanism.accessories.end())
+                    for (auto q : p)
+                        axes.push_back({0, q.y - e.center.y, q.z - e.center.z});
+                double best = -8;
+                for (auto axis : axes) {
+                    const double n = std::sqrt(dot(axis, axis));
+                    if (n < 1e-14)
+                        continue;
+                    axis = axis * (1 / n);
+                    double low = 8, high = -8;
+                    for (auto q : p) {
+                        const double d = dot(q, axis);
+                        low = std::min(low, d);
+                        high = std::max(high, d);
+                    }
+                    const double center = dot(e.center, axis);
+                    const double radius = accessory == mechanism.accessories.end() ? std::abs(axis.x) * e.half.x + std::abs(axis.y) * e.half.y + std::abs(axis.z) * e.half.z : .012 * std::abs(axis.x) + (accessory->radiusM + .012) * std::hypot(axis.y, axis.z);
+                    best = std::max(best, std::max(low - center - radius, center - radius - high) - 1e-12);
+                }
+                if (best < .001) {
+                    result.detail = "all-phase fitting separation inconclusive";
+                    result.movingComponent = e.component;
+                    result.fixedComponent = batch.assemblyRole;
+                    result.witnessFixed = p;
+                    result.witnessNominal = dummy;
+                    result.minimumCertifiedGapM = best;
+                    return result;
+                }
+                ++result.certifiedCells;
+                result.minimumCertifiedGapM = std::min(result.minimumCertifiedGapM, best);
+            }
+        }
+    }
+    result.passed = true;
+    result.status = "PASS";
+    result.detail = "all-phase mechanism/case/liner/bell certificates; complete fixed material boundaries and containment with finite source-authored unions";
+    return result;
+}
+} // namespace
+HoodPackagingAudit auditStudioEnginePackaging(EngineMode mode) {
+    StudioDisplayRequest request;
+    request.surface = DisplaySurface::ModelStudio;
+    request.object = mode == EngineMode::Assembled ? DisplayObject::Body : DisplayObject::Engine;
+    request.mode = mode;
+    request.effects = false;
+    const auto packet = makeStudioDisplayComponent(mode == EngineMode::Assembled ? DisplayComponent::EngineBay : DisplayComponent::EngineStatic, request);
+    return enginePackagingWithFixed(mode, packet, auditStudioEngineFixedMaterial(mode, packet));
+}
+StudioEnginePackagingPhase auditStudioEnginePackagingPhase(const StudioMaterialCollectionLimits& limits) {
+    StudioEnginePackagingPhase phase;
+    std::array<DisplayPacket, 4> packets;
+    for (int mode = 0; mode < 4; ++mode) {
+        if (std::chrono::steady_clock::now() >= limits.deadline) {
+            phase.material.passed = false;
+            break;
+        }
+        StudioDisplayRequest request;
+        request.surface = DisplaySurface::ModelStudio;
+        request.object = mode == 0 ? DisplayObject::Body : DisplayObject::Engine;
+        request.mode = static_cast<EngineMode>(mode);
+        request.effects = false;
+        try {
+            packets[mode] = makeStudioDisplayComponent(mode == 0 ? DisplayComponent::EngineBay : DisplayComponent::EngineStatic, request);
+            if (!phase.material.append(collectStudioEngineFixedMaterial(request.mode, packets[mode], limits)))
+                break;
+        } catch (const std::logic_error& error) {
+            StudioMaterialInventory blocked;
+            blocked.mode = mode;
+            blocked.sourceInputSha256 = studioDisplaySourceFingerprint();
+            blocked.stage = "source-construction-error";
+            blocked.audit.detail = blocked.stopReason = error.what();
+            phase.material.append(std::move(blocked));
+            break;
+        }
+    }
+    phase.material.passed = phase.material.passed && phase.material.modes.size() == 4;
+    if (phase.material.passed)
+        for (int mode = 0; mode < 4; ++mode)
+            phase.continuous.push_back(enginePackagingWithFixed(static_cast<EngineMode>(mode), packets[mode], phase.material.modes[mode].audit));
+    return phase;
+}
+std::string studioVerifiedAssemblyManifest(const StudioAssembly& a, bool electric) {
+    auto json = studioAssemblyManifest(a);
+    const std::string hashKey = "\"assemblyHash\":\"";
+    const auto hashPosition = json.find(hashKey);
+    if (hashPosition == std::string::npos)
+        throw std::logic_error("mechanism identity missing");
+    const auto mechanismHash = json.substr(hashPosition + hashKey.size(), 64);
+    std::string identityBytes = "studio-nominal-vehicle-assembly-2";
+    identityBytes.push_back('\0');
+    identityBytes += mechanismHash;
+    identityBytes += studioDisplaySourceFingerprint();
+    identityBytes.push_back(electric ? 1 : 0);
+    json.replace(hashPosition + hashKey.size(), 64, vehicle::common::sha256(identityBytes));
+    json.pop_back();
+    json += ",\"mechanismHash\":\"" + mechanismHash + "\",\"nativeMaterialSourceInputSha256\":\"" + std::string(studioDisplaySourceFingerprint()) + "\",\"powertrainFamily\":\"" + (electric ? "electric-bay" : "i4") + "\"}";
+    if (!a.cylinders)
+        return json;
+    const auto& r = a.request;
+    const auto d = r.dimensions;
+    const auto& t = r.engineToBody;
+    const bool nominal = d.crankRadiusM == crankRadius && d.rodLengthM == rodLength && d.crankHeightM == crankZ &&
+                         t.translation.x == 0 && t.translation.y == 0 && t.translation.z == 0 && t.rotation == std::array<double, 4>{1, 0, 0, 0};
+    const auto replace = [&](const char* name, const std::string& status) {
+        const std::string token = std::string("\"") + name + "\":\"UNKNOWN\"";
+        const auto p = json.find(token);
+        if (p == std::string::npos)
+            throw std::logic_error("assembly manifest audit field missing");
+        json.replace(p, token.size(), std::string("\"") + name + "\":\"" + status + '"');
+    };
+    if (!nominal) {
+        replace("engine720SolidCollision", "FAIL");
+        replace("hoodPowerPackaging", "UNKNOWN");
+        return json;
+    }
+    static const auto engines = [] {std::array<HoodPackagingAudit,4> out;for(int i=0;i<4;++i)out[i]=auditStudioEnginePackaging(static_cast<EngineMode>(i));return out; }();
+    static const auto hoods = [] {std::array<HoodPackagingAudit,2> out;for(int i=0;i<2;++i){StudioDisplayRequest r;r.surface=DisplaySurface::ModelStudio;r.electric=i!=0;r.effects=false;r.crankRadians=0;out[i]=auditStudioHoodPackaging(r,makeStudioDisplay(r));}return out; }();
+    const auto& engine = engines.at(static_cast<int>(r.mode));
+    const auto& hood = hoods[electric ? 1 : 0];
+    replace("engine720SolidCollision", engine.status);
+    replace("hoodPowerPackaging", hood.status);
+    json.pop_back();
+    json += ",\"nominalDomain\":\"" + std::string(nominalAssemblyDomainId) + "\",\"hoodAuditState\":\"nominal-engineering-only\",\"engineCycleAudit\":" + studioHoodPackagingAuditJson(engine) + ",\"hoodPackagingAudit\":" + studioHoodPackagingAuditJson(hood) + '}';
+    return json;
+}
 namespace {
 bool finite(Vec p) {
     return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
@@ -1384,7 +2666,10 @@ StudioDisplayPayload studioDisplayPayload(const DisplayPacket& packet, const Stu
         if (comma)
             s << ',';
         comma = true;
-        s << "{\"component\":" << std::quoted(b.component) << ",\"canonicalPart\":" << std::quoted(b.canonicalPart) << ",\"owner\":" << std::quoted(b.owner) << ",\"instance\":" << std::quoted(b.instance) << ",\"source\":" << std::quoted(b.source) << ",\"primitive\":" << std::quoted(primitiveName(b.primitive)) << ",\"glPrimitive\":" << static_cast<unsigned>(b.primitive) << ",\"visible\":" << (b.visible ? "true" : "false") << ",\"vertexStart\":" << vertexStart << ",\"vertexCount\":" << b.vertices.size() << ",\"indexStart\":" << indexStart << ",\"indexCount\":" << indices.size() << ",\"matrix\":";
+        s << "{\"component\":" << std::quoted(b.component) << ",\"canonicalPart\":" << std::quoted(b.canonicalPart) << ",\"owner\":" << std::quoted(b.owner) << ",\"instance\":" << std::quoted(b.instance) << ",\"source\":" << std::quoted(b.source)
+          << ",\"assemblyRole\":" << std::quoted(b.assemblyRole) << ",\"materialPart\":" << std::quoted(b.materialPart) << ",\"materialSolid\":" << b.materialSolid
+          << ",\"constructionInstance\":" << std::quoted(b.constructionInstance) << ",\"constructionCell\":" << std::quoted(b.constructionCell)
+          << ",\"primitive\":" << std::quoted(primitiveName(b.primitive)) << ",\"glPrimitive\":" << static_cast<unsigned>(b.primitive) << ",\"visible\":" << (b.visible ? "true" : "false") << ",\"vertexStart\":" << vertexStart << ",\"vertexCount\":" << b.vertices.size() << ",\"indexStart\":" << indexStart << ",\"indexCount\":" << indices.size() << ",\"matrix\":";
         matrixJson(s, b.matrix);
         s << ",\"rgba\":";
         numbers(s, std::array{b.style.rgba.r, b.style.rgba.g, b.style.rgba.b, b.style.rgba.a});
@@ -1392,6 +2677,8 @@ StudioDisplayPayload studioDisplayPayload(const DisplayPacket& packet, const Stu
         numbers(s, b.style.specular);
         s << ",\"materialClass\":" << std::quoted(b.style.bodyPaint ? "body-paint" : "native-fixed") << ",\"shininess\":" << b.style.shininess << ",\"lighting\":" << (b.style.lighting ? "true" : "false") << ",\"blend\":" << (b.style.blend ? "true" : "false") << ",\"lineWidth\":" << b.style.lineWidth << ",\"pointSize\":" << b.style.pointSize << '}';
         assembly << b.component << b.canonicalPart << b.owner << b.instance << b.visible;
+        assembly << std::quoted(b.materialPart) << ':' << b.materialSolid << ':' << std::quoted(b.assemblyRole);
+        assembly << ':' << std::quoted(b.constructionInstance) << ':' << std::quoted(b.constructionCell);
         matrixJson(assembly, b.matrix);
         numbers(appearance, std::array{b.style.rgba.r, b.style.rgba.g, b.style.rgba.b, b.style.rgba.a});
         numbers(appearance, b.style.specular);

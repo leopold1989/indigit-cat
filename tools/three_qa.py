@@ -1428,9 +1428,11 @@ class Runner:
                 raise QaError('studio adapter only owns tasks 7 and 8')
         # The existing full geometry corpus takes about 273 seconds; its bound is
         # preregistered here, independent of the 60-second Qt application watchdog.
-        self.command([executable, str(native)], timeout=360 if task == 7 else 120)
+        # Commands run in ROOT; avoid MinGW narrow argv converting a Unicode
+        # checkout prefix before the native filesystem consumer sees the path.
+        self.command([executable, str(native.relative_to(self.root))], timeout=360 if task == 7 else 120)
         if case == 'happy':
-            self.command([self.native('vehicle_desktop'), '--model-studio-qa-dir', str(qt)], timeout=90)
+            self.command([self.native('vehicle_desktop'), '--model-studio-qa-dir', str(qt.relative_to(self.root))], timeout=90)
             screenshot = qt / ('body-front-ui.png' if task == 7 else 'assembly-0-phase-0-ui.png')
             self.report.update(ui=True, screenshot=identity(screenshot),
                                screenshotMethod='QWidget::grab from the running current Qt binary',
@@ -1448,8 +1450,8 @@ class Runner:
                     path = traces / (field + str(rpm) + '.json')
                     output = path.with_suffix('.csv')
                     write_json(path, config)
-                    self.command([cli, '--model', 'dynamic', '--dynamic-config', str(path),
-                                  '--output', str(output)], expected_exit=2)
+                    self.command([cli, '--model', 'dynamic', '--dynamic-config', str(path.relative_to(self.root)),
+                                  '--output', str(output.relative_to(self.root))], expected_exit=2)
                     record = self.report['commands'][-1]
                     self.check('physical config remains byte-identical', identity(original), before)
                     cases.append({'rpm': rpm, 'field': field, 'exitCode': record['exitCode'],

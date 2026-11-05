@@ -1,0 +1,218 @@
+{
+  "schema": "task8-r3-engineering-summary-1",
+  "executionHead": "69db20b572dfc9d2abf8913303d4cc24007e8470",
+  "branch": "leopold1989-three-qt-handoff",
+  "context": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\context.json",
+    "bytes": 223982,
+    "sha256": "de9ec7a84c089c1e395fafbe78613ce92383b28a5eb448e3a431a995f6c80603"
+  },
+  "nativeReceipt": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\native-receipt.json",
+    "bytes": 25857,
+    "sha256": "6923476c4d48593d7a9024be05e796aa900bb5691768d068f39709c11f1e0163"
+  },
+  "candidateSourceFilesVerifiedBeforeDocumentationEdits": 1792,
+  "nativeSourceFilesVerified": 208,
+  "runs": [
+    {
+      "case": "failure",
+      "runId": "task-8-f5a2f07c4bb44207a92ae0b4a04cce59",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task8-integrated-r3-20261105\\failure\\task-8-f5a2f07c4bb44207a92ae0b4a04cce59\\receipt.json",
+        "bytes": 689591,
+        "sha256": "9b31a7ca5dc912b08380831a23a23169be95e4b022d434de218c5766bed5f104"
+      },
+      "outer": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\registered-failure.json",
+        "bytes": 1151,
+        "sha256": "e30750fd867be73de71aeaf7f92accfbb35d5f9b01fb661bfd71ba35ca2bf9cf"
+      },
+      "outerLog": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\registered-failure.log",
+        "bytes": 265,
+        "sha256": "eca89eec89f672412b2ddf9646f86ba5b0493077bf00a007887c7448737301f8"
+      },
+      "elapsedSeconds": 59.14100000000326,
+      "timeoutSeconds": 240,
+      "artifactsVerified": 981,
+      "adapterAssertions": 30,
+      "tests": [
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_failure_admission_missing_geometry_and_native_rpm_rejections",
+          "assertions": 112,
+          "outcome": "passed"
+        }
+      ],
+      "cleanupConfirmed": true,
+      "studioEvidence": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task-7-8-qa\\r\\769d0d12",
+      "receiptScope": "defined geometry/mechanism software checks; full collision and scientific gates remain UNKNOWN/blocked"
+    },
+    {
+      "case": "happy",
+      "runId": "task-8-26739e376a9f42b59cf93ae89307614b",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task8-integrated-r3-20261105\\happy\\task-8-26739e376a9f42b59cf93ae89307614b\\receipt.json",
+        "bytes": 781299,
+        "sha256": "271fb6d508943cbf2f6cac89089b5d08fc5495363e173d383b9fe6fbd8da59c0"
+      },
+      "outer": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\registered-happy.json",
+        "bytes": 1150,
+        "sha256": "3685b6c90320fee8d07c8fc06f1564564fdcb203ad2ea69fb26e9bdcb415503a"
+      },
+      "outerLog": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\registered-happy.log",
+        "bytes": 263,
+        "sha256": "82aafe2007682a2b57b907679b7b5d63a12befdd59d2b368c2ab59a91f11c188"
+      },
+      "elapsedSeconds": 112.53200000000652,
+      "timeoutSeconds": 300,
+      "artifactsVerified": 1390,
+      "adapterAssertions": 24,
+      "tests": [
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_happy_continuous_material_and_complete_hood_domains",
+          "assertions": 125,
+          "outcome": "passed"
+        },
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_happy_full_cycle_linkage_timing_and_hood",
+          "assertions": 322397,
+          "outcome": "passed"
+        },
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_happy_qt_keyframes_match_trajectory_and_cycle_pixels",
+          "assertions": 799,
+          "outcome": "passed"
+        }
+      ],
+      "cleanupConfirmed": true,
+      "studioEvidence": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task-7-8-qa\\r\\39188f33",
+      "receiptScope": "defined geometry/mechanism software checks; full collision and scientific gates remain UNKNOWN/blocked"
+    }
+  ],
+  "qt": {
+    "receipt": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task-7-8-qa\\r\\39188f33\\qt\\studio-qa.json",
+      "bytes": 1064879,
+      "sha256": "be22b06864133a8b0c51e00543ce72c24174072423e1cd4209ebe032c5de8c0d"
+    },
+    "automaticCaptures": 69,
+    "manualImagesInspected": [
+      "assembly-0-phase-180-ui.png",
+      "assembly-1-phase-180-ui.png",
+      "assembly-2-phase-180-ui.png",
+      "assembly-3-phase-180-ui.png",
+      "hood-open-ui.png",
+      "ev-bay-ui.png",
+      "engine-missing-geometry-ui.png",
+      "engine-minimum-projection-bottom-ui.png"
+    ],
+    "allCapturesManuallyInspected": false
+  },
+  "interactiveSupplement": {
+    "method": "Computer Use; actual QFileDialog Save and Cancel, return to main workspace, normal window close",
+    "scope": "body object 0, closed hood; not an interactive engine-object save",
+    "ownedJobSupervised": false,
+    "png": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\interactive-body.png",
+      "bytes": 193361,
+      "sha256": "45b12428808db3b1517ec8474ca0684808d681d1e47aaae733b8e14124da9a3a"
+    },
+    "metadata": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\interactive-body.png.json",
+      "bytes": 11221,
+      "sha256": "2137de6cdff864d72346471133024dafd4a318776bae9022872ef85eb70fe711"
+    },
+    "pngDimensions": [
+      1110,
+      900
+    ],
+    "cancelTarget": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\interactive-cancel.png",
+    "cancelPngAndMetadataAbsent": true,
+    "returnedMainWindow": "3474900",
+    "workbenchWindow": "15861994",
+    "finalAppListVehicleDesktopAbsent": true,
+    "simulationStarted": false
+  },
+  "review": {
+    "result": "APPROVE_SOURCE",
+    "family": "GPT, same-family only",
+    "diff": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\review.diff",
+      "bytes": 479516,
+      "sha256": "a27085b71c0895cae1dd92f5737bfa961c67fa1b882431be6bd724b5f91116e6"
+    },
+    "status": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\review.status",
+      "bytes": 550,
+      "sha256": "e2d56f77f02d094c4d1154a5d315f3313af66d284cfc5149e502410898515e38"
+    },
+    "reviewerImagesInspected": 0,
+    "finalCrossFamilyReview": "user-started; pending"
+  },
+  "gates": {
+    "targetedCtest": "5/5 PASS; not full CTest",
+    "wholeRepositoryFormatCheck": "FAIL",
+    "touchedCppFormat": "PASS",
+    "targetedTask8AdapterTests": "2 PASS",
+    "wholeAdapterSuite": "FAIL; retained, not repaired in Task8",
+    "scientificValidation": "UNVALIDATED",
+    "independentlyReviewed": false,
+    "task8OverallAcceptance": "OPEN",
+    "task16Task17AcceptancePrerequisite": "not closed"
+  },
+  "localReceipts": {
+    "build.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\build.json",
+      "bytes": 1052,
+      "sha256": "b30f7e490ee6a2398d5a306f456a6f4c239e6e9f3b6044ac48fc7e5ff265f056"
+    },
+    "ctest.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\ctest.json",
+      "bytes": 896,
+      "sha256": "c5fad126e63700e7853f4266672e45f04bbe7c8388e6efe3cdacdec41183f4f5"
+    },
+    "format.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\format.json",
+      "bytes": 782,
+      "sha256": "22e4a2334cb54f87d5ccff7ad11f6af4205bd87f230302b70e8386cc36cdc4a9"
+    },
+    "prior-format-gate-final.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-20261105\\format-gate-final.json",
+      "bytes": 806,
+      "sha256": "884cf44051e5321d06fd789cfb9301263e5d32e8fcb554f6f262066b7107e268"
+    },
+    "prior-adapter-task8-targeted.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-20261105\\adapter-task8-targeted.json",
+      "bytes": 1035,
+      "sha256": "74197eb756f07b25406bbea2e85c388a20cc9f8fc096f1e1881bbb450eeae597"
+    },
+    "prior-adapter-tests-no-usersite.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-20261105\\adapter-tests-no-usersite.json",
+      "bytes": 843,
+      "sha256": "9968128c1c841a1d127d077874e275dcd22bedd04811399b5c9805dd8193de72"
+    },
+    "mapping-cleanup.json": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-ascii-r3-20261105\\mapping-cleanup.json",
+      "bytes": 475,
+      "sha256": "9b09423cb253ea594a44b31db3d9ec15cbf13c545521b76d4003f288df6e777c"
+    }
+  },
+  "rawArtifactsIncludedInRepository": false,
+  "publicationScope": "Execution binds pre-publication source bytes; later evidence/documentation edits are not claimed as executed.",
+  "temporaryMappingCleanup": {
+    "ownedWRemoved": true,
+    "sharedRAndVUnchanged": true
+  },
+  "publicationSourceDifference": {
+    "executionInventoryCount": 1792,
+    "publicationInventoryCount": 1793,
+    "changedPaths": [
+      "docs/design/DES-056-task8-domain-addendum.md",
+      "docs/reviews/task8-r3-engineering-review.md"
+    ],
+    "allOtherExecutionSourcesByteIdentical": true
+  }
+}
