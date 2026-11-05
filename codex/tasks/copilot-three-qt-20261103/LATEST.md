@@ -117,3 +117,11 @@
 - 固定工具 Qt/CLI/native 真实构建部署通过，最终 R3 增量构建 21.812 s、定向 CTest **5/5 PASS / 84.360 s**。注册 happy `task-8-26739e376a9f42b59cf93ae89307614b` **112.532 s / exit 0**，failure `task-8-f5a2f07c4bb44207a92ae0b4a04cce59` **59.141 s / exit 0**；未超时，cleanup confirmed、OwnedJob 活跃数 0。测试 assertions 分别为 happy 125+322397+799、failure 112，不能把 adapter 数量与测试计数混写。
 - 当前 Qt 69 captures 自动核验，协调者实际查看 8 张；另以真实 QFileDialog 完成完整车身 PNG+JSON 保存、Cancel 不生成文件、返回与正常关闭，没有启动仿真。交互补充不是 OwnedJob case，也不是发动机对象保存。1390/981 个产物 binding 和文档编辑前的 1792 候选/208 native 文件已核验；[原件绑定摘要](runtime-prerequisites-20261104/task8-r3.summary.json)，完整原件留在执行机。
 - 中文路径/旧 context preflight/完整 adapter suite 失败原件保留；固定 LLVM 的**全仓 format-check 仍 FAIL**，修改 C++ dry-run PASS 不替代它。最终跨家族源码/证据/视觉复核由用户手动启动；Task8 整项、Task16/17 验收前置均未关闭。科学 UNVALIDATED / 未经独立复核，solverReady=false、mapEligible=false；Task20/25/26 权限边界不变。
+
+## 2026-11-05：Task8 必要机器门修复完成，最终独立复核由用户手动启动
+
+- 固定 LLVM 23.1.3 全仓 **format-check exit 0**；八文件仅机械格式化，非空白代码字节未变（一个文件另加 formatter namespace 关闭注释）。旧 FAIL 原件不改写。
+- 补齐两条 recording-v2 worker 和一条 HTTP export 的 QA 注册；旧 Task15 fixture 改为证明未授权/未限定 producer 的 Release 必须拒绝，生产缺失 proof 抛明确 QaError，未放宽 grant/lease、历史 hash 或 shipping 条件。使用已有注册 runtime，完整 adapter **71/71 PASS**，准入/清理回归 **58/58 PASS**；无安装、无 Task15 live 重跑。
+- 新独占 build 重新构建 10 个目标 **184.860 s / exit 0**，真实部署通过；定向 CTest **11/11 PASS / 91.079 s**，原生 recording-format **exit 0**。当前 Task8 happy `task-8-b7dd12de3ccd47b2a060b5affa6684e2` **112.437 s / exit 0**、failure `task-8-3d911c81d3e04902bbe4bb0469b98194` **59.375 s / exit 0**；无超时/自动重试、清理确认。1390/981 个产物 binding 全部核验，[当前机器门摘要](runtime-prerequisites-20261104/task8-machine-gates.summary.json)绑定原件，旧 R3 binary/artifacts 不覆盖。
+- 新候选 69 captures 自动核验，display/body/engine identity 与 R3 一致；本轮人工图像 0 张，不继承为新的视觉复核或交互保存。临时 W: 已清理、R:/V: 未改。当前 diff 仅协调者自检，不伪称新的独立 APPROVE_SOURCE。
+- **本轮获授权工程修复和机器检查完成**；最终跨家族源码/证据/视觉复核按用户决定排除在本轮自动执行之外，留待手动启动。Task8 独立整体验收仍 OPEN、Task16/17 前置验收不关闭；科学 UNVALIDATED / 未经独立复核与 Task20/25/26 权限边界不变。

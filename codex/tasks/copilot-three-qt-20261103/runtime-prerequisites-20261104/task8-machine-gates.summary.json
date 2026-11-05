@@ -1,0 +1,369 @@
+{
+  "schema": "task8-machine-gates-engineering-summary-1",
+  "executionHead": "00cf4191af3af53700fa798cbc00551627c5a99f",
+  "branch": "leopold1989-three-qt-handoff",
+  "context": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\context.json",
+    "bytes": 223711,
+    "sha256": "a7d814fe2b3d8dee814eb6b98ff0cf3696afddac97263d4c4d19955b31a2249c"
+  },
+  "nativeReceipt": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\native-receipt.json",
+    "bytes": 27000,
+    "sha256": "de634c41281163062dbec6e51997cd62925def1b6c6551c2e52d6764be7b1188"
+  },
+  "candidateSourceFilesVerifiedBeforeDocumentationEdits": 1793,
+  "nativeSourceFilesVerified": 208,
+  "formatting": {
+    "tool": {
+      "path": "D:\\数字汽车\\tools\\llvm\\bin\\clang-format.exe",
+      "bytes": 4013568,
+      "sha256": "63bca48b0c3076d5a7700d1e6f32a0ef89bf40abef6036f86670b4bc60ba2321"
+    },
+    "version": "23.1.3",
+    "wholeRepositoryTarget": "format-check",
+    "exitCode": 0,
+    "formattedFiles": [
+      {
+        "path": "include/vehicle/csv_writer.hpp",
+        "beforeSha256": "ad25ba4cee9902107ad785ba95e3a5decfaddf5a5821d63b02802a8c069f73a0",
+        "afterSha256": "ca179e17ad71dfd9c5ee9f925502bdd7a2364fa6fc9ec09360f6a77c078406ee",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "include/vehicle/extended_csv.hpp",
+        "beforeSha256": "5da6a81f0209a7a33c7f7c45bfe29ee0c72af29e3c2380963df457bed4b0a1fb",
+        "afterSha256": "223aeec5cdd4482ae261cea29ed52496b20757636099ee60b864f27ae76a80fc",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "src/cfd_job_client.cpp",
+        "beforeSha256": "c36cb58be367da86cd30852e8ff8b5b8f18f4d2c30dcdef61b2a2d9f18cebb6b",
+        "afterSha256": "3b28010e3164c34b5c2f7ff5f9adfe3d90f03a9d3ddd799708359ef56fcba166",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "src/dynamic_recording.cpp",
+        "beforeSha256": "2091ab8abf43ff3667fb0f8187e5176a60df08d78fd5100cfbdfdb7e646a5912",
+        "afterSha256": "bcf3789ad85606a2482e513c01fa902b7e6f3127ad4a319a94524feea12dc305",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "src/workbench_recording.hpp",
+        "beforeSha256": "a038b59c99e3bd71d30c37538490d943a8bb03368cd0950540295132e7f0dae6",
+        "afterSha256": "a8f32998b2e4b3d7290d24e805ac903ff3ee0619931a87c71228157fcf7f2790",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "src/workbench_worker.cpp",
+        "beforeSha256": "608ef4b9a39a9efb9074c8fdb26f611e3d99f8f8dd25f0e024d7950238d5f466",
+        "afterSha256": "c1a90092924737bfb73ea03e2dbce1ae70f9ca8efeaa1f24289f2e3b812d27a7",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "tests/native_recording_format_tests.cpp",
+        "beforeSha256": "ff71b0b2fec9e1a44de89ec220fca9d910882566ae411d2026e74d6cfcd2ceb6",
+        "afterSha256": "4d09aafdd8d8d69a9ddc34086dc63761fa40feecbcf3cdba88e3d53ca2dcb64c",
+        "nonWhitespaceBytesIdentical": true,
+        "formatterNamespaceClosingCommentAdded": false,
+        "nonWhitespaceCodeBytesIdentical": true
+      },
+      {
+        "path": "tests/studio_geometry_tests.cpp",
+        "beforeSha256": "1330e09dd8c627adb3a42f1da18f6fc256870b100fbf8d0fdacc024460924d8c",
+        "afterSha256": "31f25edce6067dddfc6370899b38c2de56bbe68853f4088c8ccfa28818bbf7bc",
+        "nonWhitespaceBytesIdentical": false,
+        "formatterNamespaceClosingCommentAdded": true,
+        "nonWhitespaceCodeBytesIdentical": true
+      }
+    ],
+    "codeNonWhitespaceBytesUnchanged": true,
+    "namespaceClosingCommentAddedInGeometryTest": true
+  },
+  "qaRepair": {
+    "workerHappyRegistrationCount": 9,
+    "httpHappyRegistrationCount": 3,
+    "workerAndHttpMethodInventoriesCoveredWithoutOmissions": true,
+    "missingProducerProof": "explicit QaError; no generic Release fallback",
+    "task15FixtureContract": "unauthorized preflight and unqualified generic Release are rejected",
+    "dependencyInstallation": false,
+    "registeredRuntimeSite": "C:\\Users\\94720\\.copilot\\session-state\\d75b466f-301e-4b33-b389-13144271f264\\files\\task15-scan-validation-venv\\Lib\\site-packages"
+  },
+  "checks": {
+    "adapterFull": "71/71 PASS; includes deliberately failing/skipped inner detector fixtures",
+    "admissionAndOwnedCleanup": "58/58 PASS",
+    "focusedCtest": "11/11 PASS; five Studio and six dynamic recording cases, not full CTest",
+    "nativeRecordingFormat": "PASS",
+    "newBuildTargetCount": 10
+  },
+  "commands": {
+    "configure": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\configure.json",
+        "bytes": 1107,
+        "sha256": "afc7c1e237ccf969791fdd86ecdf8e6bdc8b5bade73ab22c0a01401c966c5303"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\configure.log",
+        "bytes": 804,
+        "sha256": "3fbef59f6d9dc49f2c6e7883f00f0a8873aad6000e1a705ae780197630d4d761"
+      },
+      "elapsedSeconds": 3.312999999994645,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "format-full": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\format-full.json",
+        "bytes": 811,
+        "sha256": "916c6a43a696e9f00f0509a5c43c9a763e068de50801b152ef5a5336d5f700b2"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\format-full.log",
+        "bytes": 84,
+        "sha256": "eba8f9bd72ace3d1b5ace1e80dce71d00f8f8f2957eeee6f07ec051e3be91bed"
+      },
+      "elapsedSeconds": 1.9679999999934807,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "build": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\build.json",
+        "bytes": 1179,
+        "sha256": "1eb7dfc798be40cf4cc97e619e43886b8ff99e89aa7f36313c6adb030b7af571"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\build.log",
+        "bytes": 6619,
+        "sha256": "5e2e816a48d35f06fab2b1b0ae25d5763aa415dd16c95d67f6d7170bc16d0799"
+      },
+      "elapsedSeconds": 184.85999999998603,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "deploy": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\deploy.json",
+        "bytes": 880,
+        "sha256": "6e4bf8164ae41d0d9d605b6f0004ff0f826b42b2a425ea3ae3b11288fbcbcb4c"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\deploy.log",
+        "bytes": 11238,
+        "sha256": "d1e5577656e758f0cd51a8c659c7cfec6864728c45e81209404a5426987e9c81"
+      },
+      "elapsedSeconds": 1.3900000000139698,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "ctest": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\ctest.json",
+        "bytes": 924,
+        "sha256": "d10c35ae0a4bb256202efecc6273c91599cc6158045a063481bc452007f91710"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\ctest.log",
+        "bytes": 1537,
+        "sha256": "6f373a1620f82f1064891a23d72c098225d21722306840063c44213424d6b0fb"
+      },
+      "elapsedSeconds": 91.0789999999979,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "native-recording-format-check": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\native-recording-format-check.json",
+        "bytes": 943,
+        "sha256": "57c10b38f4f38b114f243752ae159a7d5f597b59e3d71b30db5463f29d720a14"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\native-recording-format-check.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "elapsedSeconds": 0.7179999999934807,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "registered-happy": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\registered-happy.json",
+        "bytes": 1155,
+        "sha256": "b3ec3567ee74e243a04df7e69cc973da73756d050328ae568b1361792bb9e56e"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\registered-happy.log",
+        "bytes": 263,
+        "sha256": "9348b468a7b7b606dd49bdae7872a608fdf89caa4a0478df5c9c7c707cf1059b"
+      },
+      "elapsedSeconds": 112.43700000000536,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "registered-failure": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\registered-failure.json",
+        "bytes": 1145,
+        "sha256": "522777a66a4e6b2ecd46adbb6b0cb60f972dcc9951102fe110916a2a904f23a0"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\registered-failure.log",
+        "bytes": 265,
+        "sha256": "fb536fd9e90f57924cab241c40644ad5bb5b659547f004f592090570f4f58f09"
+      },
+      "elapsedSeconds": 59.375,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "adapter-full": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\adapter-full.json",
+        "bytes": 843,
+        "sha256": "148e4ee56eebbcc7725ac4e6449935f8974d22a9561c0d7022fee6f7bd044387"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\adapter-full.log",
+        "bytes": 10516,
+        "sha256": "1ca8aac1432fb7c1ebb5e3916042e01dbfdec02da2b935a11c6eb63ce57cb0b3"
+      },
+      "elapsedSeconds": 19.421999999991385,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    },
+    "admission-regressions": {
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\admission-regressions.json",
+        "bytes": 919,
+        "sha256": "1406272922ee2f5ce38790c49d041a81e002e6b25769be327db84bdc31de5d5a"
+      },
+      "log": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\admission-regressions.log",
+        "bytes": 103,
+        "sha256": "b0e682a29c386b659d579716194b926d5dd82f467e68ec2c03f6bad7edbf3166"
+      },
+      "elapsedSeconds": 11.875,
+      "exitCode": 0,
+      "cleanupConfirmed": true
+    }
+  },
+  "runs": [
+    {
+      "case": "failure",
+      "runId": "task-8-3d911c81d3e04902bbe4bb0469b98194",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task8-machine-gates-20261105\\failure\\task-8-3d911c81d3e04902bbe4bb0469b98194\\receipt.json",
+        "bytes": 693921,
+        "sha256": "9ab7e6b603bc58431de242d3805e0a14491ef018ce1037392a50c954537bd0c3"
+      },
+      "artifactsVerified": 981,
+      "adapterAssertions": 30,
+      "tests": [
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_failure_admission_missing_geometry_and_native_rpm_rejections",
+          "assertions": 112,
+          "outcome": "passed"
+        }
+      ],
+      "studioEvidence": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task-7-8-qa\\r\\373ae8c4",
+      "cleanupConfirmed": true
+    },
+    {
+      "case": "happy",
+      "runId": "task-8-b7dd12de3ccd47b2a060b5affa6684e2",
+      "receipt": {
+        "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task8-machine-gates-20261105\\happy\\task-8-b7dd12de3ccd47b2a060b5affa6684e2\\receipt.json",
+        "bytes": 784975,
+        "sha256": "4c2073fb8aa8c0efe2585d1e9133e17ef78fae16603a092d2d9a7511e68170ec"
+      },
+      "artifactsVerified": 1390,
+      "adapterAssertions": 24,
+      "tests": [
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_happy_continuous_material_and_complete_hood_domains",
+          "assertions": 125,
+          "outcome": "passed"
+        },
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_happy_full_cycle_linkage_timing_and_hood",
+          "assertions": 322397,
+          "outcome": "passed"
+        },
+        {
+          "name": "tests.studio_assembly_qa_test.AssemblyTests.test_happy_qt_keyframes_match_trajectory_and_cycle_pixels",
+          "assertions": 799,
+          "outcome": "passed"
+        }
+      ],
+      "studioEvidence": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task-7-8-qa\\r\\5151f825",
+      "cleanupConfirmed": true
+    }
+  ],
+  "qt": {
+    "receipt": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\build\\task-7-8-qa\\r\\5151f825\\qt\\studio-qa.json",
+      "bytes": 1064874,
+      "sha256": "7db2a66c4e52baa6430ce2a822f30e5f55a5846eb2e1bd55f7a9517f5b6a7e32"
+    },
+    "automaticCaptures": 69,
+    "newManuallyInspectedImages": 0,
+    "priorR3ManualImages": 8,
+    "displaySourceBodyAndEngineIdentitiesEqualToPriorR3AcrossAllCaptures": true,
+    "priorSaveCancelReturnCloseSupplement": "R3 candidate only; not repeated or relabelled"
+  },
+  "localSourceReview": {
+    "diff": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\review.diff",
+      "bytes": 79130,
+      "sha256": "8e556d2826d7c4fb32c3f86683e60901af92e032e5305f5acc38242c8182458c"
+    },
+    "status": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\review.status",
+      "bytes": 319,
+      "sha256": "f015c0001cc4d447125ba61462f147df0ac049d0a1e38153e0e1c41381a3fcbd"
+    },
+    "scope": "coordinator self-check of registration, explicit error, fixture admission and mechanical formatting; not independent review"
+  },
+  "mappingCleanup": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task8-machine-gates-20261105\\mapping-cleanup.json",
+    "bytes": 343,
+    "sha256": "f8957834c310648ffbdd3a127dab96652edcea34ffd3b2dcd64db6af2705f665"
+  },
+  "historicalR3BuildAndArtifactsOverwritten": false,
+  "task15LiveExecution": false,
+  "task15GrantOrLeaseReused": false,
+  "scope": {
+    "authorizedEngineeringMachineGateRepair": "COMPLETE",
+    "finalCrossFamilySourceEvidenceVisualReview": "user-started; pending, excluded from this engineering completion",
+    "task8OverallIndependentAcceptance": "OPEN",
+    "task16Task17AcceptancePrerequisite": "not closed",
+    "scientificValidation": "UNVALIDATED",
+    "solverReady": false,
+    "mapEligible": false,
+    "task20Task25Task26PermissionsChanged": false
+  },
+  "rawArtifactsIncludedInRepository": false,
+  "publicationScope": "Execution binds pre-publication source bytes; documentation-only followup is not claimed as executed.",
+  "publicationSourceDifference": {
+    "executionInventoryCount": 1793,
+    "publicationInventoryCount": 1793,
+    "changedPaths": [
+      "docs/design/DES-056-task8-domain-addendum.md",
+      "docs/reviews/task8-r3-engineering-review.md"
+    ],
+    "allOtherExecutionSourcesByteIdentical": true
+  }
+}

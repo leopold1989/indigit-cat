@@ -20,8 +20,12 @@ class ExtendedCsvWriter {
         header(config);
     }
     ExtendedCsvWriter(std::ostream& stream, const ExtendedConfig& config)
-        : stream_(stream), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
+        : stream_(stream), ice_(config.base.powertrain == Powertrain::Combustion), mapped_(config.mappedAero.has_value()), grade_(config.base.roadGrade != 0) {
+        stream_.imbue(std::locale::classic());
+        header(config);
+    }
     ExtendedCsvWriter(ExtendedCsvWriter&&) = delete;
+
   private:
     void header(const ExtendedConfig& config) {
         const auto& c = config.base;
@@ -126,6 +130,7 @@ class ExtendedCsvWriter {
                        "aero_interval_applied_mz_cg_Nm";
         stream_ << '\n';
     }
+
   public:
     void write(const ExtendedSnapshot& s) {
         if (!std::holds_alternative<FuelNotSelected>(s.fuel))
@@ -177,7 +182,8 @@ class ExtendedCsvWriter {
     }
     void close() {
         stream_.flush();
-        if (file_.is_open()) file_.close();
+        if (file_.is_open())
+            file_.close();
     }
 
   private:

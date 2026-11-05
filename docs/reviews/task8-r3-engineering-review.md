@@ -83,3 +83,47 @@ hood 0°，source fingerprint 与当前 Qt 产物一致，
 - 最终跨家族源码/证据/视觉复核未执行；Task8 整体验收和 Task16/17 依赖验收未关闭。
   几何仍 assumed，非厂家 CAD、非 CFD、非实车验证；冻结 1 mm、seam、
   projection、2M cell、phase/hood 域及未知不能 PASS 的规则不变。
+
+## 后续机器门收口：当前工程完成，最终独立复核仍由用户启动
+
+用户要求继续修复而非在失败门处结束。本轮直接修复必要机器门，
+没有改变前述 R3 原始结果；当前绑定见
+[machine-gates 摘要](../../codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task8-machine-gates.summary.json)。
+
+- 固定 LLVM 23.1.3 全仓 `format-check` **exit 0 / 1.968 s**。
+  八个失败文件仅作工具格式化；七个忽略空白后字节相同，
+  `studio_geometry_tests.cpp` 另由 formatter 添加 namespace 关闭注释，
+  排除这条注释后非空白代码字节也相同。未修改断言、公式或验收阈值。
+- 共享 QA 注册补入两条 recording-v2 worker happy 和一条实际 HTTP
+  export happy，真实方法库存保持无遗漏、happy/failure 不相交。
+  旧 fixture 不再要求未授权 Task15 接受通用 Release：它现在明确断言
+  runtime authorization / qualified producer proof 拒绝，保留 Task9/14 正向控制。
+  缺失、空或非对象 proof 由生产入口抛明确 `QaError`，不放宽历史 pin、
+  source inventory、shipping Debug 身份或 grant/lease 条件。
+- 使用既有注册 Python/runtime，正确设置 `PYTHONNOUSERSITE=1` 与
+  `WORKBENCH_RUNTIME_SITE` 后，完整 adapter **71/71 PASS / 19.422 s**；
+  Task15 entrypoint/launcher 与 Task8 有界清理 **58/58 PASS / 11.875 s**。
+  内部刻意失败/skip 的 detector fixture 不等于外层 suite 失败。
+  没有安装依赖，没有启动新的 Task15 live happy/failure 或复用已消费许可。
+- 新独占 `machine-gates-20261105` build 重新编译 10 个目标，
+  **exit 0 / 184.860 s**，真实 windeployqt 部署通过；
+  五个 Studio 加六个 dynamic_recording CTest **11/11 PASS / 91.079 s**，
+  原生 recording-format 检查 **exit 0 / .718 s**。
+  不是全套 CTest，也不是完整 Task9/11 实跑。
+- 当前 source-bound Task8 happy
+  `task-8-b7dd12de3ccd47b2a060b5affa6684e2` **112.437 s / exit 0**，
+  failure `task-8-3d911c81d3e04902bbe4bb0469b98194` **59.375 s / exit 0**。
+  assertions 与 R3 同范围，1390/981 个产物 binding 已逐项核验；
+  1793 候选/208 native 文件在后续文档编辑前核验。
+  两次无自动重试、无超时，cleanup confirmed、OwnedJob 清理后活跃数 0。
+- 新 Qt 69 captures 自动核验，全部 capture 的 display source/body/engine
+  identity 与 R3 一致；**本轮人工图像 0 张**，未把 R3 的 8 张和真实
+  QFileDialog 补充重新标为本轮执行。旧二进制、R3 原件与所有历史失败保留。
+  临时 W: 映射已移除，共享 R:/V: 原样。
+
+本轮实际 diff/status 有绑定，只有协调者本地自检，
+**不是新的独立 `APPROVE_SOURCE`**，也不继承 R3 review 覆盖新差异。
+用户已指定最终跨家族源码/证据/视觉复核最后手动启动，因此将它作为
+用户负责的独立后续门保留，不自动调用替代模型或伪造完成。
+**获授权的工程修复及机器检查已完成；Task8 独立整体验收仍 OPEN，
+Task16/17 验收前置不关闭，科学 UNVALIDATED / 未经独立复核。**

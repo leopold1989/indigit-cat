@@ -4,7 +4,8 @@
 # dependencies = []
 # ///
 # noqa: SIZE_OK -- the four-file boundary keeps harness regressions together.
-# Run: fixed Python -B -m unittest tests.test_three_qa (PYTHONNOUSERSITE=1).
+# Run: fixed Python -B -m unittest tests.test_three_qa
+# with PYTHONNOUSERSITE=1 and registered WORKBENCH_RUNTIME_SITE.
 from __future__ import annotations
 
 import copy
@@ -251,7 +252,7 @@ class AssertionAdapterTests(unittest.TestCase):
         happy, failure = qa.service_test_names('happy'), qa.service_test_names('failure')
         self.assertEqual(set(happy) | set(failure), actual)
         self.assertEqual(set(happy) & set(failure), set())
-        self.assertEqual(len(happy), 2)
+        self.assertEqual(len(happy), 3)
         self.assertEqual(len(failure), 5)
         self.assertEqual(qa.availability(11), ('IMPLEMENTED', 0))
         self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
@@ -282,7 +283,7 @@ class AssertionAdapterTests(unittest.TestCase):
                   for name in unittest.defaultTestLoader.getTestCaseNames(WorkerTest)}
         self.assertEqual(set(happy) | set(failure), actual)
         self.assertEqual(set(happy) & set(failure), set())
-        self.assertEqual(len(happy), 7)
+        self.assertEqual(len(happy), 9)
         self.assertEqual(len(failure), 14)
         self.assertEqual(qa.availability(9), ('IMPLEMENTED', 0))
         self.assertEqual(qa.availability(14), ('IMPLEMENTED', 0))
@@ -806,20 +807,24 @@ class Task14ReleaseReuseTests(unittest.TestCase):
             'native': {'receipt': self.binding}, 'task14_15': {'reuseReferenceRelease': True}})
         return qa.Runner(context, task, 'happy')
 
-    def test_preflight_accepts_reference_release_when_task14_or_task15(self) -> None:
-        # Given the pinned, newline-equivalent reference fixture; When preflighting
-        # either authorized task; Then full source and recipe binding checks complete.
-        for task in (14, 15):
-            with self.subTest(task=task):
-                runner = self.release_runner(task)
-                with patch.object(qa, 'ROOT', self.primary), \
-                     patch.object(Path, 'cwd', return_value=self.primary), \
-                     patch.object(qa, 'drive_mappings', return_value={}), \
-                     patch.object(runner, 'command', return_value=b'fixture'):
-                    runner.preflight()
-                self.assertTrue(runner.report['bindingChecks'][0]['completed'])
-                self.assertEqual(runner.report['nativeBuildOrigin'],
-                    'authorized reference Release; not a current ROOT native build')
+    def test_preflight_accepts_reference_release_when_task14(self) -> None:
+        runner = self.release_runner(14)
+        with patch.object(qa, 'ROOT', self.primary), \
+             patch.object(Path, 'cwd', return_value=self.primary), \
+             patch.object(qa, 'drive_mappings', return_value={}), \
+             patch.object(runner, 'command', return_value=b'fixture'):
+            runner.preflight()
+        self.assertTrue(runner.report['bindingChecks'][0]['completed'])
+        self.assertEqual(runner.report['nativeBuildOrigin'],
+            'authorized reference Release; not a current ROOT native build')
+
+    def test_task15_reference_metadata_cannot_bypass_runtime_authorization(self) -> None:
+        runner = self.release_runner(15)
+        with patch.object(runner, 'command') as command, \
+             self.assertRaisesRegex(qa.QaError, 'runtime authorization'):
+            runner.preflight()
+        command.assert_not_called()
+        self.assertNotIn('bindingChecks', runner.report)
 
     def test_native_lookup_returns_pinned_worker_when_task14_or_task15(self) -> None:
         # Given the authorized reference fixture; When looking up the worker;
@@ -869,11 +874,23 @@ class Task15RootBuildTests(unittest.TestCase):
             'task14_15': {'nativeBuildRoot': str(self.build if build is None else build)}})
         return qa.Runner(context, task, 'happy')
 
-    def test_fresh_task15_root_release_is_usable_by_affected9_and_shipping15(self) -> None:
-        for task in (9, 15):
-            with self.subTest(task=task):
-                runner = self.runner(task)
-                self.assertEqual(runner.native('vehicle_workbench_worker'), str(self.worker))
+    def test_fresh_generic_release_is_usable_by_affected9_not_shipping15(self) -> None:
+        runner = self.runner(9)
+        self.assertEqual(runner.native('vehicle_workbench_worker'), str(self.worker))
+        self.assertEqual(runner.report['commands'], [])
+        runner = self.runner(15)
+        with self.assertRaisesRegex(qa.QaError, 'qualified producer proof'):
+            runner.native('vehicle_workbench_worker')
+        self.assertEqual(runner.report['commands'], [])
+
+    def test_task15_missing_or_wrong_type_producer_is_an_explicit_rejection(self) -> None:
+        for value in (None, {}, [], 'qualified', True):
+            with self.subTest(value=value):
+                document = dict(self.document, qualifiedProducer=value)
+                qa.write_json(self.recipe, document)
+                runner = self.runner(15)
+                with self.assertRaisesRegex(qa.QaError, 'qualified producer proof'):
+                    runner.native('vehicle_workbench_worker')
                 self.assertEqual(runner.report['commands'], [])
 
     def test_task14_can_use_exact_registered_frozen_task15_release(self) -> None:

@@ -14,14 +14,16 @@ namespace j = dynamic_io;
 using J = j::Json;
 inline constexpr std::size_t supplementLimit = 16777216; // existing replay-cache byte bound
 inline void require(bool value, const char* message) {
-    if (!value) throw std::runtime_error(message);
+    if (!value)
+        throw std::runtime_error(message);
 }
 inline std::string nativeText(std::string value) {
 #ifdef _WIN32
     std::string result;
     result.reserve(value.size());
     for (const char c : value) {
-        if (c == '\n') result += '\r'; // same translation as the existing text-mode CSV files
+        if (c == '\n')
+            result += '\r'; // same translation as the existing text-mode CSV files
         result += c;
     }
     return result;
@@ -47,7 +49,9 @@ inline J demoColumns(const std::string& prefix, bool electric) {
         const bool engine = name == "gear" || name == "shift_phase" || name == "boost_fraction" ||
                             name == "engine_K" || name == "engine_heat_W" || name == "engine_cooling_W" ||
                             name == "engine_torque_factor";
-        item.object["type"] = J::string(flag ? "bool" : integer ? "uint" : name == "time_s" ? "time" : "number");
+        item.object["type"] = J::string(flag ? "bool" : integer        ? "uint"
+                                                    : name == "time_s" ? "time"
+                                                                       : "number");
         item.object["optional"] = J::flag(electric && engine);
         columns.push_back(std::move(item));
     }
@@ -83,12 +87,14 @@ inline J supplement(const WorkbenchRequest& input, const auto& frames, const std
     std::vector<RunRequest> inputs;
     std::visit([&](const auto& value) {
         using T = std::decay_t<decltype(value)>;
-        if constexpr (std::is_same_v<T, RunRequest>) inputs.push_back(value);
+        if constexpr (std::is_same_v<T, RunRequest>)
+            inputs.push_back(value);
         else if constexpr (std::is_same_v<T, PairRequest>) {
             const auto pair = preparePairRequests(value);
             inputs.assign(pair.begin(), pair.end());
         }
-    }, input.input);
+    },
+               input.input);
     std::vector<J> sides;
     for (std::size_t n = 0; n < first.sides.size(); ++n) {
         J side, manifest;
@@ -118,10 +124,16 @@ inline J supplement(const WorkbenchRequest& input, const auto& frames, const std
                 side = demo<storage::CsvWriter>(frozen.config, frames, [n](const auto& f) -> const Snapshot& { return f.sides[n].motion; });
             side.object["columns"] = demoColumns([&] {
                 std::ostringstream text;
-                if (frozen.extendedModel) { storage::ExtendedCsvWriter w(text, frozen.extended); w.close(); }
-                else { storage::CsvWriter w(text, frozen.config); w.close(); }
+                if (frozen.extendedModel) {
+                    storage::ExtendedCsvWriter w(text, frozen.extended);
+                    w.close();
+                } else {
+                    storage::CsvWriter w(text, frozen.config);
+                    w.close();
+                }
                 return text.str();
-            }(), frozen.extendedModel && actual.powertrain == Powertrain::Electric);
+            }(),
+                                                 frozen.extendedModel && actual.powertrain == Powertrain::Electric);
             frozen.stopAfterSteps = last.acceptedStep;
             auto m = describe(frozen, "desktop");
             m.options = frozenOptions(frozen);
@@ -142,11 +154,21 @@ inline J supplement(const WorkbenchRequest& input, const auto& frames, const std
             const auto state = value.acceptedRecording ? value.acceptedRecording->motion.status : value.motion.status;
             const char* name = nullptr;
             switch (state) {
-            case RunStatus::Ready: name = "ready"; break;
-            case RunStatus::Running: name = "running"; break;
-            case RunStatus::Paused: name = "paused"; break;
-            case RunStatus::Completed: name = "completed"; break;
-            case RunStatus::Failed: name = "failed"; break;
+            case RunStatus::Ready:
+                name = "ready";
+                break;
+            case RunStatus::Running:
+                name = "running";
+                break;
+            case RunStatus::Paused:
+                name = "paused";
+                break;
+            case RunStatus::Completed:
+                name = "completed";
+                break;
+            case RunStatus::Failed:
+                name = "failed";
+                break;
             }
             acceptedStatuses.push_back(J::string(name));
         }
@@ -158,7 +180,8 @@ inline J supplement(const WorkbenchRequest& input, const auto& frames, const std
             metadata.object["unit"] = J::string(q.unit);
             metadata.object["frame"] = J::string(q.frame);
             metadata.object["point"] = q.point ? J::string(*q.point) : J{};
-            if (!q.point) metadata.object["point"].kind = J::Kind::Null;
+            if (!q.point)
+                metadata.object["point"].kind = J::Kind::Null;
             metadata.object["pointUnavailableReason"] = J::string(q.pointUnavailableReason);
             metadata.object["meaning"] = J::string(q.meaning);
             metadata.object["unavailableReason"] = J::string(q.unavailableReason);
@@ -184,13 +207,14 @@ inline std::string finalize(const WorkbenchRequest& input, const WorkbenchSnapsh
                             const std::string& payloadHash, const J& request,
                             const std::vector<AuditEvent>& events = {}) {
     require(frame.status == WorkbenchStatus::Ready || frame.status == WorkbenchStatus::Paused ||
-            frame.status == WorkbenchStatus::Completed, "CSV requires a stable nonfailed native boundary");
+                frame.status == WorkbenchStatus::Completed,
+            "CSV requires a stable nonfailed native boundary");
     require(frame.model != WorkbenchModel::Dynamic || frame.status == WorkbenchStatus::Completed,
             "dynamic CSV requires Completed");
     const auto name = request.at("csvFile").str();
     require(name.size() > 4 && name.ends_with(".csv") && name.size() <= 128 &&
-            name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.:") == std::string::npos &&
-            name.find(':') == std::string::npos && name.find("..") == std::string::npos,
+                name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.:") == std::string::npos &&
+                name.find(':') == std::string::npos && name.find("..") == std::string::npos,
             "CSV manifest filename must be a safe relative basename");
     const auto hash = request.at("csvSha256").str();
     require(hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == std::string::npos,
@@ -200,7 +224,8 @@ inline std::string finalize(const WorkbenchRequest& input, const WorkbenchSnapsh
     const std::vector<std::shared_ptr<const WorkbenchSnapshot>> current{std::make_shared<const WorkbenchSnapshot>(frame)};
     const auto formatted = supplement(input, current, session, batch, payloadHash, events);
     for (const auto& side : formatted.at("sides").array) {
-        if (side.at("id").str() != request.at("sideId").str()) continue;
+        if (side.at("id").str() != request.at("sideId").str())
+            continue;
         auto manifest = side.at("manifest");
         manifest.object["csv_file"] = J::string(name);
         manifest.object["csv_bytes"] = J::integer(bytes);

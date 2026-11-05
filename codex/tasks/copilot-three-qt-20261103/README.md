@@ -12,16 +12,18 @@
 
 ## 1. 拉取后先做什么
 
-**Task8 最新工程增量（2026-11-05）**：保留 overlay 已在隔离目录修复并集成到当前分支；
-R3 真实 Qt/CLI 构建、5/5 定向 CTest、注册 happy/failure 均 PASS，真实文件选择器
-Save PNG+JSON / Cancel / 返回 / 关闭补充已完成。重复面、极小面下溢、
-非流形顶点及异常启动清理问题均有修复和直接反例。
-[运行绑定摘要](runtime-prerequisites-20261104/task8-r3.summary.json) /
-[复核及未关闭门](../../../docs/reviews/task8-r3-engineering-review.md)。
-69 张自动 capture 中协调者实际查看 8 张；同 GPT 家族源码复核 `APPROVE_SOURCE`，
-**不等于独立验收**。全仓 `format-check=FAIL`、全 adapter suite 非 PASS，
-最终跨家族门由用户手动启动；Task8 整项仍 OPEN，Task16/17 的验收前置尚未关闭。
-原失败、原 overlay 与历史 manifest 保留，不改写科学状态。
+**Task8 当前工程结果（2026-11-05）**：装配修复和机器门修复已完成。
+固定 LLVM 23.1.3 的**全仓 format-check exit 0**，完整 adapter suite **71/71 PASS**，
+准入/清理回归 **58/58 PASS**；独立新目录重新构建 Qt/CLI/worker 等 10 个目标，
+**11/11 定向 CTest**、原生 recording-format 检查和新 source-bound Task8 happy/failure 均 PASS。
+[当前机器门摘要](runtime-prerequisites-20261104/task8-machine-gates.summary.json) /
+[复核及声明边界](../../../docs/reviews/task8-r3-engineering-review.md)。
+R3 的 Save PNG+JSON / Cancel / 返回 / 关闭补充与 8 张人工查看保留为原候选证据；
+当前 69 captures 已自动核验，但没有冒称重新人工查看或重做交互。
+[R3 历史摘要](runtime-prerequisites-20261104/task8-r3.summary.json) 中的格式/完整 suite 失败不改写。
+**工程执行完成不等于独立验收**：R3 `APPROVE_SOURCE` 是同家族限定源码结论，
+本次机器门差异仅协调者自检；最终跨家族源码/证据/视觉复核按用户决定留待手动启动。
+Task8 整体验收仍 OPEN，Task16/17 的验收前置尚未关闭；原失败、overlay 与科学状态保留。
 
 新目录接手：
 
@@ -32,7 +34,7 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 
 校验工具仅需Python 3.12及以上标准库；使用接手机器已核实的解释器，项目构建仍按 [ENVIRONMENT](../../../docs/ENVIRONMENT.md) 固定工具链。对原交接快照，命令输出应为JSON，errors=0、files=checked=passed；否则停止修改并定位缺失/损坏文件。工具只读，不恢复作业、不执行旧命令。
 
-**开发后的当前分支与历史 manifest 不同**：`bundle-manifest.json` 保留 `c48bc726` 的交接身份，不随后续源码更新改写。2026-11-05 当前只读核对为 2108 项中 2074 项匹配、34 个文件的大小/哈希不同（共 68 条诊断）：30 个 live 源码、3 个前置/入口文档、1 个任务文档；没有历史证据或 Task8 overlay mismatch。这不是全量 PASS，也不能直接判断为下载损坏。先对照 Git 变更、最新执行 inventory 与原 manifest 分类；对历史证据不匹配或没有变更依据的源码漂移仍须停止，不能自动刷新哈希掩盖问题。
+**开发后的当前分支与历史 manifest 不同**：`bundle-manifest.json` 保留 `c48bc726` 的交接身份，不随后续源码更新改写。2026-11-05 **Task8 集成前**的只读核对为 2108 项中 2074 项匹配、34 个文件的大小/哈希不同（共 68 条诊断）：30 个 live 源码、3 个前置/入口文档、1 个任务文档；当时没有历史证据或 Task8 overlay mismatch。这个计数不是后续 Task8 集成/机器门提交的重新校验结果，也不是全量 PASS。当前执行身份以各次 context/source inventory 为准；先对照 Git 变更、最新执行 inventory 与原 manifest 分类，对历史证据不匹配或没有变更依据的源码漂移仍须停止，不能自动刷新哈希掩盖问题。
 
 在已存在的clone中先保护本地改动，再fetch/switch该远端分支；不要在脏main上覆盖checkout。将当前checkout记为 ROOT，不沿用文档原件中的 C:/Users/...、D:/... 或 V:/ 路径。
 
@@ -53,7 +55,7 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 
 **最新结果：独立 failure 已获用户明确许可并于 2026-11-05 单次完整 PASS**，候选 `ffc6466d`；[failure 原件绑定摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 记录浏览器/Python/外层退出 0、清理确认、11456 检查、203 截图、157/376/533 覆盖、613 cadence 和 9 下载。旧段落中的许可 HOLD 是历史状态，不再是当前阻塞。
 
-优先任务：**保留 Task15/Task8 原件，交由用户手动启动最终跨家族复核；Task8 工程修复和本轮运行已完成，仍须关闭全仓格式及适用复核门，再按依赖推进 Task16 → 17 → 14 → 18。** Task8 的旧 overlay 原件不覆盖，当前生产源码仅集成已核验增量，不靠延长旧失败命令认定通过。Task15 已知 P3 提示遮挡仍为非阻断、未修复；不重跑已消费 grant，不放行 Task20。
+优先任务：**保留 Task15/Task8 原件，交由用户手动启动最终跨家族复核；Task8 工程修复、全仓格式及本轮机器检查已完成，待用户最终复核关闭适用前置后，再按依赖推进 Task16 → 17 → 14 → 18。** Task8 的旧 overlay 原件不覆盖，不靠延长旧失败命令认定通过。Task15 已知 P3 提示遮挡仍为非阻断、未修复；未重跑其已消费 grant，也不把旧候选运行重新标为当前源码验收；不放行 Task20。
 
 ## 3. 本分支带了什么
 

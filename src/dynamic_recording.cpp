@@ -419,7 +419,8 @@ std::string dynamicRecordingHeader(const DynamicFrozenIdentity& id, const Extend
     out << "# descriptor=" << io::compact(descriptor(id, initial, DynamicEntryPoint::Desktop))
         << "\n# configuration=" << id.canonical.substr(0, id.canonical.size() - 1) << '\n';
     std::vector<std::string> names;
-    for (const auto& c : columns()) names.push_back(c.name);
+    for (const auto& c : columns())
+        names.push_back(c.name);
     csvRow(out, names);
     return out.str();
 }
@@ -428,15 +429,25 @@ std::string dynamicRecordingColumns() {
     for (const auto& c : columns()) {
         const char* type = nullptr;
         switch (c.type) {
-        case CellType::Continuous: type = "number"; break;
-        case CellType::Exact: type = "text"; break;
-        case CellType::UInt: type = "uint"; break;
-        case CellType::Bool: type = "bool"; break;
-        case CellType::Time: type = "time"; break;
+        case CellType::Continuous:
+            type = "number";
+            break;
+        case CellType::Exact:
+            type = "text";
+            break;
+        case CellType::UInt:
+            type = "uint";
+            break;
+        case CellType::Bool:
+            type = "bool";
+            break;
+        case CellType::Time:
+            type = "time";
+            break;
         }
         const bool optional = c.name == "input_efficiency" || c.name == "reported_efficiency" ||
-            c.name == "minimum_internal_step_s" || c.name == "chemical_energy_J" ||
-            c.name == "exhaust_energy_J" || c.name == "engine_thermal_energy_J";
+                              c.name == "minimum_internal_step_s" || c.name == "chemical_energy_J" ||
+                              c.name == "exhaust_energy_J" || c.name == "engine_thermal_energy_J";
         J item;
         item.object["name"] = J::string(c.name);
         item.object["type"] = J::string(type);

@@ -374,3 +374,18 @@ cleanup confirmed；原 native 120 s、Qt 90 s 上限未放宽。
 仍 FAIL，完整 adapter suite 非 PASS；最终跨家族源码/证据/视觉门由用户
 手动启动。**Task8 整体验收仍 OPEN**；Task16/17 验收前置尚未关闭，
 科学 UNVALIDATED、solverReady=false、mapEligible=false 不变。
+
+### 后续机器门收口（保留 R3 历史失败）
+
+固定 LLVM 23.1.3 格式化八个违规文件后，全仓 format-check 实际 exit 0；
+纯空白与 formatter 的 namespace 关闭注释之外，代码非空白字节保持相同。
+共享 QA 补齐遗漏注册和当前 Task15 准入 fixture，缺失 producer proof
+明确抛 QaError，不放宽 production admission。
+完整 adapter 71/71、准入/清理回归 58/58、新独占目录 10 目标构建、
+11/11 定向 CTest、native recording-format、重新 source-bound 的
+Task8 happy/failure 全部 PASS；旧 R3 二进制和证据未覆盖。
+
+[当前精确绑定与声明范围](../../codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task8-machine-gates.summary.json)
+及[复核记录后续节](../reviews/task8-r3-engineering-review.md)。
+本轮新差异仅协调者自检；最终跨家族门按用户决定留待手动启动。
+工程机器门已收口不等于 Task8 独立整体验收、Task16/17 前置验收或科学批准。

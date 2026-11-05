@@ -20,8 +20,12 @@ class CsvWriter {
         header(config);
     }
     CsvWriter(std::ostream& stream, const Config& config)
-        : stream_(stream), grade_(config.roadGrade != 0) { stream_.imbue(std::locale::classic()); header(config); }
+        : stream_(stream), grade_(config.roadGrade != 0) {
+        stream_.imbue(std::locale::classic());
+        header(config);
+    }
     CsvWriter(CsvWriter&&) = delete;
+
   private:
     void header(const Config& config) {
         stream_ << std::setprecision(17);
@@ -50,6 +54,7 @@ class CsvWriter {
             stream_ << ",grade,road_angle_rad,world_x_m,world_z_m,gravity_t_N,potential_J,domain_reaction_N";
         stream_ << '\n';
     }
+
   public:
     void write(const Snapshot& s) {
         stream_ << s.timeS << ',' << s.positionM << ',' << s.speedMps << ',' << s.accelerationMps2 << ','
@@ -64,7 +69,8 @@ class CsvWriter {
     }
     void close() {
         stream_.flush();
-        if (file_.is_open()) file_.close();
+        if (file_.is_open())
+            file_.close();
     }
 
   private:

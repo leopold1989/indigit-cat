@@ -58,7 +58,7 @@ struct CfdJobObserverState {
             job = CreateJobObjectW(nullptr, nullptr);
             JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
             limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |
-                JOB_OBJECT_LIMIT_JOB_MEMORY | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+                                                      JOB_OBJECT_LIMIT_JOB_MEMORY | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
             limits.BasicLimitInformation.ActiveProcessLimit = processes;
             limits.JobMemoryLimit = static_cast<SIZE_T>(memory);
             JOBOBJECT_CPU_RATE_CONTROL_INFORMATION cpu{};
@@ -253,11 +253,12 @@ QJsonObject callerKernelUsage() {
         !QueryFullProcessImageNameW(GetCurrentProcess(), 0, path, &size))
         throw std::runtime_error("Actual original caller resource/identity scope unavailable");
     return QJsonObject{{"cpu_s", (CfdJobObserverState::OriginalProcess::ticks(kernel) +
-        CfdJobObserverState::OriginalProcess::ticks(user)) / 10000000.0},
-        {"peakMemory_bytes", static_cast<qint64>(memory.PeakWorkingSetSize)},
-        {"pid", static_cast<qint64>(GetCurrentProcessId())},
-        {"creationTime_100ns", static_cast<qint64>(CfdJobObserverState::OriginalProcess::ticks(born))},
-        {"imagePath", QString::fromWCharArray(path, static_cast<int>(size))}};
+                                  CfdJobObserverState::OriginalProcess::ticks(user)) /
+                                     10000000.0},
+                       {"peakMemory_bytes", static_cast<qint64>(memory.PeakWorkingSetSize)},
+                       {"pid", static_cast<qint64>(GetCurrentProcessId())},
+                       {"creationTime_100ns", static_cast<qint64>(CfdJobObserverState::OriginalProcess::ticks(born))},
+                       {"imagePath", QString::fromWCharArray(path, static_cast<int>(size))}};
 #else
     throw std::runtime_error("Registered original caller kernel scope requires Windows");
 #endif
@@ -320,10 +321,7 @@ RuntimeLaunch runtimeLaunch(const CfdJobSelection& selection, const CfdJobClient
     if (!std::isfinite(started) || wall <= 0 || wall > 7200 || memory <= 0 ||
         memory > budget["memory_bytes"].toInteger(-1) || cpu <= 0 || cpu > 10000 || processes <= 0 || processes > 16)
         throw std::runtime_error("Original observer clock/resource envelope is not finite");
-    result = {true, binding["nonce"].toString(), started,
-        started + (std::min)(static_cast<double>(wall), options.requestTimeoutMs / 1000.0),
-        static_cast<quint64>(memory), static_cast<quint32>(cpu), static_cast<quint32>(processes),
-        selection.jobFile, {}, binding["windowsRoot"].toString()};
+    result = {true, binding["nonce"].toString(), started, started + (std::min)(static_cast<double>(wall), options.requestTimeoutMs / 1000.0), static_cast<quint64>(memory), static_cast<quint32>(cpu), static_cast<quint32>(processes), selection.jobFile, {}, binding["windowsRoot"].toString()};
     result.parentRunId = document["parentRunId"].toString();
     QFile original(selection.jobFile);
     if (!original.open(QIODevice::ReadOnly))
@@ -342,7 +340,7 @@ QString hashReadonly(const QString& path, double deadline, qint64 expectedBytes 
         throw std::runtime_error("Readonly original type/length changed");
 #ifdef Q_OS_WIN
     HANDLE held = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ,
-        nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+                              nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (held == INVALID_HANDLE_VALUE)
         throw std::runtime_error("Cannot pin readonly original");
     struct HandleGuard {
@@ -515,13 +513,12 @@ QJsonObject readonlyWal(const QString& root, const RuntimeLaunch& runtime, const
         actualFiles.insert(QDir(root).relativeFilePath(actual.next()));
     if (actualFiles != expected || live > header["limit_bytes"].toInteger(-1))
         throw std::runtime_error("Unmetered final file or logical partition overflow");
-    return QJsonObject{{"ledgerSeq", seq}, {"ledgerHash", previous}, {"positiveGrowth_bytes", growth + journalBytes},
-                      {"logicalLive_bytes", live}, {"pending_bytes", 0}};
+    return QJsonObject{{"ledgerSeq", seq}, {"ledgerHash", previous}, {"positiveGrowth_bytes", growth + journalBytes}, {"logicalLive_bytes", live}, {"pending_bytes", 0}};
 }
 
 QJsonObject verifyObservedCandidate(const RuntimeLaunch& runtime, const CfdJobReply& reply,
-        const std::shared_ptr<CfdJobObserverState::OriginalProcess>& original,
-        const std::shared_ptr<CfdJobObserverState>& state) {
+                                    const std::shared_ptr<CfdJobObserverState::OriginalProcess>& original,
+                                    const std::shared_ptr<CfdJobObserverState>& state) {
     if (!runtime.requested || !original || !original->bound || original->forced ||
         !reply.originalProcessPinned || !reply.originalExitObserved || reply.exitCode != 0 ||
         reply.report["event"] != "sealed_candidate" || reply.report["executionVerified"] != false ||
@@ -557,7 +554,9 @@ QJsonObject verifyObservedCandidate(const RuntimeLaunch& runtime, const CfdJobRe
             throw std::runtime_error("Frozen inventory has missing/duplicate/escaped originals");
         if (hashReadonly(path, runtime.deadline, artifact["bytes"].toInteger(-1)) != artifact["sha256"].toString())
             throw std::runtime_error("Actual frozen original bytes changed");
-        ids.insert(id); paths.insert(relative.toCaseFolded()); artifacts.insert(id, artifact);
+        ids.insert(id);
+        paths.insert(relative.toCaseFolded());
+        artifacts.insert(id, artifact);
     }
     const auto nativeId = reply.report["nativeUsageRef"].toString();
     if (!artifacts.contains(nativeId))
@@ -598,7 +597,8 @@ QJsonObject verifyObservedCandidate(const RuntimeLaunch& runtime, const CfdJobRe
     const double callerCpu = caller["cpu_s"].toDouble(-1) - runtime.callerInitialCpu;
     if (!std::isfinite(callerCpu) || callerCpu < 0 ||
         caller["peakMemory_bytes"].toInteger(-1) + kernel["jobPeakMemory_bytes"].toInteger(-1) +
-            native["peakMemory_bytes"].toInteger(-1) > budget["memory_bytes"].toInteger(-1))
+                native["peakMemory_bytes"].toInteger(-1) >
+            budget["memory_bytes"].toInteger(-1))
         throw std::runtime_error("Actual caller-inclusive final memory/CPU scope is incomplete/over budget");
     const auto parentWall = parentUsage["cumulativeWall_s"].toDouble(0);
     const auto parentCalls = parentUsage["cumulativeSolverCalls"].toInteger(0);
@@ -609,12 +609,12 @@ QJsonObject verifyObservedCandidate(const RuntimeLaunch& runtime, const CfdJobRe
     if (calls < 0 || calls > 1 || calls > budget["solverCalls"].toInteger(-1))
         throw std::runtime_error("Actual native solver slot metric incomplete");
     return QJsonObject{{"cumulativeWall_s", parentWall + wall},
-        {"cumulativeSolverCalls", parentCalls + calls},
-        {"cumulativeCpu_s", parentUsage["cumulativeCpu_s"].toDouble(0) + native["cpu_s"].toDouble() + kernel["jobCpu_s"].toDouble() + callerCpu},
-        {"cumulativeOutput_bytes", parentUsage["cumulativeOutput_bytes"].toInteger(0) +
-            native["positiveOutput_bytes"].toInteger() + wal["positiveGrowth_bytes"].toInteger()},
-        {"callerCpuScope", "actual whole pre-existing caller process interval; diagnostic/UI overlap included once"},
-        {"callerMemoryScope", "actual whole caller lifetime PeakWorkingSet; conservative inclusion"}};
+                       {"cumulativeSolverCalls", parentCalls + calls},
+                       {"cumulativeCpu_s", parentUsage["cumulativeCpu_s"].toDouble(0) + native["cpu_s"].toDouble() + kernel["jobCpu_s"].toDouble() + callerCpu},
+                       {"cumulativeOutput_bytes", parentUsage["cumulativeOutput_bytes"].toInteger(0) +
+                                                      native["positiveOutput_bytes"].toInteger() + wal["positiveGrowth_bytes"].toInteger()},
+                       {"callerCpuScope", "actual whole pre-existing caller process interval; diagnostic/UI overlap included once"},
+                       {"callerMemoryScope", "actual whole caller lifetime PeakWorkingSet; conservative inclusion"}};
 }
 
 QString actionName(CfdJobAction action) {
@@ -740,10 +740,7 @@ class Operation final : public QObject {
                     reply_.diagnostic = original_->failure;
                     process_.kill();
                 } else {
-                    const QJsonObject frame{{"action", "observer_bind"}, {"jobId", reply_.selection.jobId},
-                        {"runId", reply_.selection.runId}, {"generation", reply_.selection.generation},
-                        {"nonce", runtime_.nonce}, {"requestId", static_cast<qint64>(reply_.requestId)},
-                        {"hostStarted_s", runtime_.started}, {"hostDeadline_s", runtime_.deadline}};
+                    const QJsonObject frame{{"action", "observer_bind"}, {"jobId", reply_.selection.jobId}, {"runId", reply_.selection.runId}, {"generation", reply_.selection.generation}, {"nonce", runtime_.nonce}, {"requestId", static_cast<qint64>(reply_.requestId)}, {"hostStarted_s", runtime_.started}, {"hostDeadline_s", runtime_.deadline}};
                     const auto raw = QJsonDocument(frame).toJson(QJsonDocument::Compact) + '\n';
                     if (raw.size() > 4096 || process_.write(raw) != raw.size()) {
                         forced_ = true;
@@ -781,7 +778,7 @@ class Operation final : public QObject {
             if (original_) {
                 original_->forced = forced_ || !reply_.normalExit;
                 reply_.originalExitObserved = reply_.originalProcessPinned &&
-                    original_->readFinal(code, original_->finalKernelData, original_->failure);
+                                              original_->readFinal(code, original_->finalKernelData, original_->failure);
                 reply_.originalExitObservation = original_->finalKernelData;
                 if (reply_.action == CfdJobAction::Start || reply_.action == CfdJobAction::Continue)
                     observerState_->latestRuntime = original_;
@@ -859,8 +856,9 @@ class Operation final : public QObject {
             count += size;
             output.append(buffer, std::min<qsizetype>(size, limit - output.size()));
             if (runtime_.requested && channel == QProcess::StandardOutput && !forced_) {
-                try { consumeProtocol(QByteArray(buffer, size)); }
-                catch (const std::exception& error) {
+                try {
+                    consumeProtocol(QByteArray(buffer, size));
+                } catch (const std::exception& error) {
                     forced_ = true;
                     reply_.outcome = CfdJobReply::Outcome::MalformedProtocol;
                     reply_.diagnostic = QString::fromUtf8(error.what());
@@ -899,21 +897,13 @@ class Operation final : public QObject {
             QJsonObject kernel;
             QString reason = QStringLiteral("No retained live verified parent observation");
             bool available = parent && parent->fullClosureVerified && parent->bound && !parent->forced &&
-                parent->runId == frame["parentRunId"].toString() &&
-                parent->parentManifestSha256 == frame["parentManifestSha256"].toString();
+                             parent->runId == frame["parentRunId"].toString() &&
+                             parent->parentManifestSha256 == frame["parentManifestSha256"].toString();
             if (available)
                 available = parent->readFinal(parent->finalKernelData["exitCodeUnsigned"].toInt(), kernel, reason);
             const auto caller = callerKernelUsage();
-            const QJsonObject identity{{"pid", caller.value("pid")}, {"creationTime_100ns", caller.value("creationTime_100ns")},
-                                      {"imagePath", caller.value("imagePath")}};
-            QJsonObject response{{"action", "parent_observation"}, {"jobId", frame.value("jobId")},
-                {"runId", frame.value("runId")}, {"generation", frame.value("generation")},
-                {"nonce", frame.value("nonce")}, {"requestId", frame.value("requestId")},
-                {"parentRunId", frame.value("parentRunId")}, {"parentManifestSha256", frame.value("parentManifestSha256")},
-                {"challenge", frame.value("challenge")}, {"available", available},
-                {"finalUsage", available ? parent->finalUsage : QJsonObject{}},
-                {"coordinatorExit", available ? kernel : QJsonObject{}}, {"observerIdentity", identity},
-                {"reason", available ? QStringLiteral("Actual retained original handle and private verified history") : reason}};
+            const QJsonObject identity{{"pid", caller.value("pid")}, {"creationTime_100ns", caller.value("creationTime_100ns")}, {"imagePath", caller.value("imagePath")}};
+            QJsonObject response{{"action", "parent_observation"}, {"jobId", frame.value("jobId")}, {"runId", frame.value("runId")}, {"generation", frame.value("generation")}, {"nonce", frame.value("nonce")}, {"requestId", frame.value("requestId")}, {"parentRunId", frame.value("parentRunId")}, {"parentManifestSha256", frame.value("parentManifestSha256")}, {"challenge", frame.value("challenge")}, {"available", available}, {"finalUsage", available ? parent->finalUsage : QJsonObject{}}, {"coordinatorExit", available ? kernel : QJsonObject{}}, {"observerIdentity", identity}, {"reason", available ? QStringLiteral("Actual retained original handle and private verified history") : reason}};
             const auto encoded = QJsonDocument(response).toJson(QJsonDocument::Compact) + '\n';
             if (encoded.size() > 4096 || process_.write(encoded) != encoded.size())
                 throw std::runtime_error("Original parent observation reply could not be sent completely");
@@ -972,7 +962,10 @@ bool CfdJobClient::selectJob(CfdJobSelection selection, QString* error) {
 quint64 CfdJobClient::request(CfdJobAction action, QString* error) {
     QJsonObject callerInitial;
     if (action == CfdJobAction::Start || action == CfdJobAction::Continue) {
-        try { callerInitial = callerKernelUsage(); } catch (const std::exception&) { }
+        try {
+            callerInitial = callerKernelUsage();
+        } catch (const std::exception&) {
+        }
     }
     const double originalStarted = hostMonotonic();
     Q_ASSERT(thread() == QThread::currentThread());
@@ -1001,8 +994,8 @@ quint64 CfdJobClient::request(CfdJobAction action, QString* error) {
     }
     if (runtime.requested)
         reply.arguments = {QStringLiteral("-I"), QStringLiteral("-S"), QStringLiteral("-B"),
-            QDir(options_.serviceDirectory).absoluteFilePath("tools/cfd/job.py"), actionName(action),
-            QStringLiteral("--job"), selection_.jobFile};
+                           QDir(options_.serviceDirectory).absoluteFilePath("tools/cfd/job.py"), actionName(action),
+                           QStringLiteral("--job"), selection_.jobFile};
     const quint64 id = reply.requestId;
     const quint64 epoch = selectionEpoch_;
     ++pending_;

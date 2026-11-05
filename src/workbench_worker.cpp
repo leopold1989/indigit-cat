@@ -385,11 +385,23 @@ class Worker {
         if (wantsRecording && session.snapshot()->model != WorkbenchModel::Dynamic) {
             const char* name = nullptr;
             switch (command) {
-            case WorkbenchCommand::Start: case WorkbenchCommand::Resume: name = "Start"; break;
-            case WorkbenchCommand::Pause: name = "Pause"; break;
-            case WorkbenchCommand::SingleStep: name = "Step"; break;
-            case WorkbenchCommand::Reset: recordingEvents.clear(); name = "Reset"; break;
-            case WorkbenchCommand::Advance: case WorkbenchCommand::Cancel: break;
+            case WorkbenchCommand::Start:
+            case WorkbenchCommand::Resume:
+                name = "Start";
+                break;
+            case WorkbenchCommand::Pause:
+                name = "Pause";
+                break;
+            case WorkbenchCommand::SingleStep:
+                name = "Step";
+                break;
+            case WorkbenchCommand::Reset:
+                recordingEvents.clear();
+                name = "Reset";
+                break;
+            case WorkbenchCommand::Advance:
+            case WorkbenchCommand::Cancel:
+                break;
             }
             if (name) {
                 const auto actual = session.snapshot();
@@ -495,24 +507,28 @@ class Worker {
         if (input.at("batchSequence").uint64() != pendingBatch || input.at("payloadSha256").str() != pendingHash)
             fail("IdentityMismatch", "recording scope does not match original P/B");
         const auto offset = input.at("offset").uint64(), limit = input.at("limit").uint64();
-        if (limit != 65536) fail("ResourceExceeded", "v2 recording pages require exactly 65536 bytes");
+        if (limit != 65536)
+            fail("ResourceExceeded", "v2 recording pages require exactly 65536 bytes");
         if (recordingBytes.empty()) {
             recordingBytes = j::compact(recording::supplement(*recordingRequest, session.journal(pendingFirst, 128), id, pendingBatch, pendingHash, recordingEvents));
-            if (recordingBytes.size() > replayLimit) fail("ResourceExceeded", "recording supplement exceeds existing 16 MiB retention bound");
+            if (recordingBytes.size() > replayLimit)
+                fail("ResourceExceeded", "recording supplement exceeds existing 16 MiB retention bound");
             recordingHash = sha256(recordingBytes);
             while (!cache.empty() && cacheBytes + recordingBytes.size() > replayLimit) {
                 cacheBytes -= cache.front().request.size() + cache.front().response.size();
                 cache.pop_front();
             }
         }
-        if (offset >= recordingBytes.size() || offset % 65536 != 0) fail("ResourceExceeded", "recording page offset must address a nonempty aligned page");
+        if (offset >= recordingBytes.size() || offset % 65536 != 0)
+            fail("ResourceExceeded", "recording page offset must address a nonempty aligned page");
         const auto end = std::min<std::uint64_t>(recordingBytes.size(), offset + limit);
         constexpr char digits[] = "0123456789abcdef";
         std::string hex;
         hex.reserve(2 * (end - offset));
         for (auto i = offset; i < end; ++i) {
             const auto c = static_cast<unsigned char>(recordingBytes[i]);
-            hex += digits[c >> 4]; hex += digits[c & 15];
+            hex += digits[c >> 4];
+            hex += digits[c & 15];
         }
         auto out = envelope(seq, "recording");
         out.object["format"] = J::string("qt-csv-supplement-2");
@@ -531,15 +547,18 @@ class Worker {
             ackGeneration != session.snapshot()->generation || ackStep != session.snapshot()->acceptedStep)
             fail("AckRequired", "manifest requires the same fully ACKed native boundary");
         const auto bytes = recording::finalize(*recordingRequest, *session.snapshot(), id, lastAck, ackHash, input, recordingEvents);
-        if (bytes.size() > replayLimit) fail("ResourceExceeded", "manifest exceeds existing retention bound");
+        if (bytes.size() > replayLimit)
+            fail("ResourceExceeded", "manifest exceeds existing retention bound");
         const auto offset = input.at("offset").uint64(), limit = input.at("limit").uint64();
-        if (limit != 65536 || offset >= bytes.size() || offset % 65536 != 0) fail("ResourceExceeded", "invalid manifest page");
+        if (limit != 65536 || offset >= bytes.size() || offset % 65536 != 0)
+            fail("ResourceExceeded", "invalid manifest page");
         const auto end = std::min<std::uint64_t>(bytes.size(), offset + limit);
         constexpr char digits[] = "0123456789abcdef";
         std::string hex;
         for (auto i = offset; i < end; ++i) {
             const auto c = static_cast<unsigned char>(bytes[i]);
-            hex += digits[c >> 4]; hex += digits[c & 15];
+            hex += digits[c >> 4];
+            hex += digits[c & 15];
         }
         auto out = envelope(seq, "manifest");
         out.object["format"] = J::string("qt-csv-manifest-1");
@@ -571,31 +590,39 @@ class Worker {
                 if (op != "ack" && !(wantsRecording && op == "recording" && key != "durable"))
                     fail("UnknownField", "ACK-only field on another operation");
             } else if (key == "offset" || key == "limit") {
-                if (!wantsRecording || (op != "recording" && op != "manifest")) fail("UnknownField", "recording page field on another operation");
+                if (!wantsRecording || (op != "recording" && op != "manifest"))
+                    fail("UnknownField", "recording page field on another operation");
             } else if (key == "recordingSha256") {
-                if (!wantsRecording || op != "ack") fail("UnknownField", "recording ACK field on another operation");
+                if (!wantsRecording || op != "ack")
+                    fail("UnknownField", "recording ACK field on another operation");
             } else if (key == "sideId" || key == "csvFile" || key == "csvBytes" || key == "csvSha256") {
-                if (!wantsRecording || op != "manifest") fail("UnknownField", "manifest-only field on another operation");
+                if (!wantsRecording || op != "manifest")
+                    fail("UnknownField", "manifest-only field on another operation");
             }
         }
         boundary(input);
-        if (op == "recording") return recordingPage(input, seq);
-        if (op == "manifest") return manifestPage(input, seq);
-        if (wantsRecording && pendingBatch && op != "ack") fail("AckRequired", "record and ACK original prefix before another operation");
+        if (op == "recording")
+            return recordingPage(input, seq);
+        if (op == "manifest")
+            return manifestPage(input, seq);
+        if (wantsRecording && pendingBatch && op != "ack")
+            fail("AckRequired", "record and ACK original prefix before another operation");
         if (op == "ack") {
             const auto b = input.at("batchSequence").uint64();
             const auto hash = input.at("payloadSha256").str();
             const auto suppliedRecording = wantsRecording ? input.at("recordingSha256").str() : "";
             if (wantsRecording && suppliedRecording != (pendingBatch ? recordingHash : ackRecordingHash))
                 fail("AckMismatch", "recording supplement hash differs");
-            if (wantsRecording && pendingBatch && recordingBytes.empty()) fail("AckRequired", "recording supplement has not been captured");
+            if (wantsRecording && pendingBatch && recordingBytes.empty())
+                fail("AckRequired", "recording supplement has not been captured");
             if (!input.at("durable").bit())
                 fail("RecordingFailed", "ACK requires caller-confirmed durable transaction");
             if (b == lastAck && b != 0 && hash == ackHash &&
                 session.snapshot()->generation == ackGeneration && session.snapshot()->acceptedStep == ackStep) {
                 auto out = envelope(seq, "ack");
                 out.object["acknowledgedBatch"] = J::integer(b);
-                if (wantsRecording) out.object["recordingSha256"] = J::string(ackRecordingHash);
+                if (wantsRecording)
+                    out.object["recordingSha256"] = J::string(ackRecordingHash);
                 return out;
             }
             if (!pendingBatch || b != pendingBatch || hash != pendingHash)
@@ -611,7 +638,8 @@ class Worker {
             pendingBatch = 0;
             auto out = envelope(seq, "ack");
             out.object["acknowledgedBatch"] = J::integer(b);
-                if (wantsRecording) out.object["recordingSha256"] = J::string(ackRecordingHash);
+            if (wantsRecording)
+                out.object["recordingSha256"] = J::string(ackRecordingHash);
             return out;
         }
         if (op == "pause") {
@@ -633,7 +661,8 @@ class Worker {
             // Serialize the same typed request consumed below, including native
             // defaults and per-side pair expansion; never reflect browser JSON.
             auto frozen = configuration(r);
-            if (wantsRecording) recordingRequest = r;
+            if (wantsRecording)
+                recordingRequest = r;
             session.prepare(++nativeSequence, std::move(r));
             if (session.snapshot()->dynamicIdentity) {
                 const auto found = configs.find(input.at("configId").str());
@@ -653,7 +682,8 @@ class Worker {
             acceptedConfiguration = std::move(frozen);
             if (wantsRecording) {
                 recordingEvents.clear();
-                if (session.snapshot()->model != WorkbenchModel::Dynamic) recordingEvents.push_back({0, 0, "Reset"});
+                if (session.snapshot()->model != WorkbenchModel::Dynamic)
+                    recordingEvents.push_back({0, 0, "Reset"});
             }
             pendingFirst = 0;
             auto out = batch(seq, started);

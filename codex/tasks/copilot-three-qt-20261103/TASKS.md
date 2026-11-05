@@ -79,7 +79,7 @@
 
 补充事实与推荐顺序：
 
-- **2026-11-05 Task8 当前工程结果**：隔离修复已集成，R3 Qt/CLI/native 构建、5/5 定向 CTest、注册 happy/failure 及真实 Save/Cancel/返回/关闭补充完成；[摘要](runtime-prerequisites-20261104/task8-r3.summary.json) 与[复核处置](../../../docs/reviews/task8-r3-engineering-review.md)。同家族 `APPROVE_SOURCE`，全仓格式 FAIL、全 adapter suite 非 PASS、用户最终跨家族复核待做；Task8 整体验收仍 OPEN，不能把 16/17 前置写成已验收。
+- **2026-11-05 Task8 当前工程结果**：装配及机器门修复完成；固定 LLVM 全仓 format-check exit 0、完整 adapter 71/71、准入/清理回归 58/58，新目录 10 目标构建、11/11 定向 CTest、原生 recording-format、当前 source-bound happy/failure 均 PASS。[当前摘要](runtime-prerequisites-20261104/task8-machine-gates.summary.json)与[复核处置](../../../docs/reviews/task8-r3-engineering-review.md)。[R3 摘要](runtime-prerequisites-20261104/task8-r3.summary.json)、真实 Save/Cancel/返回/关闭及 8 张人工图像仍为原候选证据；新候选 69 captures 自动核验，不伪称人工复查。R3 同家族 `APPROVE_SOURCE` 不覆盖本轮自检为独立结论；用户最终跨家族复核待做，Task8 整体验收仍 OPEN，不能把 16/17 前置写成已验收。
 - Task8 在 CHECKER 的旧候选保留。历史 engine-bay-closure-20261103T030435Z 已关闭未达标：material-controls 连续60s timeout/exit124，风扇支撑/散热器接触和detached反例当时未闭合。该失败不因当前 R3 通过而覆盖；R3 有新根因修复、独立源码绑定与实际命令，不是重复旧命令碰运气。旧 Astra 诊断仍只作历史提案。
 - Task8通过后推进16 → 17，再补14；14已发现实际Studio入口QTP-0015依赖16/17，213行仍未全验。15通过不意味着14通过。
 - 18依赖15、16，之后23；22依赖16。不要在这些前置未满足时启动全量性能/端到端验收。

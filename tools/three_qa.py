@@ -67,6 +67,8 @@ WORKER_HAPPY_TESTS: Final = (
     'test_configuration_readback_when_native_road_and_defaults_are_consumed',
     'test_native_spatial_and_numeric_ports_when_samples_are_committed',
     'test_configuration_identity_when_trusted_windows_paths_are_long_or_unicode',
+    'test_recording_v2_when_snapshot_zero_sign_matches_native_csv',
+    'test_recording_v2_when_true_dynamic_accepted_status_precedes_control_pause',
 )
 WORKER_FAILURE_TESTS: Final = (
     'test_configuration_replacement_when_generation_is_stale',
@@ -139,6 +141,7 @@ VERIFICATION_NATIVE_FAILURE_TESTS: Final = (
 SERVICE_HAPPY_TESTS: Final = (
     'test_happy_http_lifecycle_when_native_ack_commits_and_cancel_replays',
     'test_happy_queue_and_completion_when_single_native_slot_is_occupied',
+    'test_happy_export_when_real_native_ready_prefix_and_bytes_are_downloaded',
 )
 SERVICE_FAILURE_TESTS: Final = (
     'test_failure_auth_paths_nonfinite_and_body_when_no_native_launch_authorized',
@@ -255,7 +258,9 @@ def require_native_sources(root: Path, expected: dict[str, str]) -> None:
 def require_task15_native_sources(root: Path, recipe: JsonObject) -> None:
     """Keep the exact qualified producer proof separate from current repository drift."""
     origin = root / '.omo/evidence/three-qt-full/native-signed-zero-repair-20261103T063030Z'
-    proof = recipe['qualifiedProducer']
+    proof = recipe.get('qualifiedProducer')
+    if not isinstance(proof, dict) or not proof:
+        raise QaError('Task15 qualified producer proof is required; generic Release metadata is not authorization')
     pins = (
         ('packet', 'native-build-unit.packet.json', '693ed93881f0b544a1640042e254558d85b34af800ed37c74ef52b9f7663448f'),
         ('configureReceipt', 'new-grant-attempt-001/configure.receipt.json', '1d616641cf7401611b4247fc666c31c1e4d17c4e203ed6f8a2d16ac9cdbb894f'),
