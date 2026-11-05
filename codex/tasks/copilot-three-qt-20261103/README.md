@@ -25,6 +25,16 @@ R3 的 Save PNG+JSON / Cancel / 返回 / 关闭补充与 8 张人工查看保留
 本次机器门差异仅协调者自检；最终跨家族源码/证据/视觉复核按用户决定留待手动启动。
 Task8 整体验收仍 OPEN，Task16/17 的验收前置尚未关闭；原失败、overlay 与科学状态保留。
 
+**Task16 已开始源码增量（2026-11-05，非整体验收）**：按用户“如果能进行 task16/17 则开始”的授权，
+先消费现有 Task8 工程产物，不豁免其最终独立复核。已修复异步加载期间准入哈希与原始缓冲区可变的问题，
+并接入 Task8 `studioVerifiedAssemblyManifest` 的名义域几何证书：校验装配/材料身份、
+证书来源/范围/状态及数据结构；保留原始 `PASS/FAIL/UNKNOWN`，科学状态仍 `blocked`，
+`solverReady/mapEligible=false`。只读旧原件，不改写 Task8 结果；本次没有修改 renderer、求解器或实验时间。
+[源码增量摘要](runtime-prerequisites-20261104/task16-source-start.summary.json) 记录 34 项定向原生数据检查、
+16 项入口回归、TypeScript 编译及初次失败。真实浏览器逐工具、Qt 配对截面/坐标、PNG 交互和中央
+`three-qa -Task 16` happy/failure 尚未执行，本增量**未经独立复核**；Task16 整项仍 OPEN，
+Task17 尚未启动。旧浏览器脚本包含历史固定身份与私有路径，不能直接当本候选验收入口。
+
 新目录接手：
 
 ~~~powershell

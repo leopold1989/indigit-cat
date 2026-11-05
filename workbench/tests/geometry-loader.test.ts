@@ -14,6 +14,14 @@ test('wrong root hash rejects before any package member is requested',async()=>{
   // Then no geometry/member fetch occurs.
   assert.deepEqual(requested,['package.canonical.json']);
 });
+test('changing caller trust after starting a read cannot admit a previously wrong root',async()=>{
+  const bytes=new TextEncoder().encode('{}'),selected={...trust},requested:string[]=[];
+  const validRoot=await payloadHash(bytes,'studio-package-1');
+  const loading=readCanonicalBody(async name=>{requested.push(name);return bytes;},selected);
+  selected.packageHash=validRoot;
+  await assert.rejects(loading,{code:'Hash'});
+  assert.deepEqual(requested,['package.canonical.json']);
+});
 test('invalid UTF8 rejects even when its byte root matches',async()=>{
   const bytes=new Uint8Array([255,254,253]);
   const expected={...trust,packageHash:await payloadHash(bytes,'studio-package-1')};

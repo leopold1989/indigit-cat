@@ -1,0 +1,116 @@
+{
+  "schema": "task16-source-start-1",
+  "createdUtc": "2026-11-05T06:43:50.3214950+00:00",
+  "baseCommit": "3ecda1667b33ba5e30baca357370b82e8be651bf",
+  "status": "SOURCE_INCREMENT_ONLY",
+  "task16Acceptance": "OPEN",
+  "task17": "NOT_STARTED",
+  "independentReview": "PENDING_USER_MANUAL",
+  "scientificValidation": "blocked",
+  "solverReady": false,
+  "mapEligible": false,
+  "nativeInputScope": "Retained Task8 machine-gate native artifacts; no new native build, Qt execution, browser session, grant or lease",
+  "writeOwner": "Current coordinator, serial geometry-loader and related tests; renderer unchanged",
+  "checks": [
+    {
+      "name": "selected actual native geometry/assembly contracts",
+      "exitCode": 0,
+      "passed": 34,
+      "selection": "native package|native admission|unadmitted root|native member|mechanism admission|A/B colors|measurement ignores|section follows|rejects rehashed|rejects wrong|invalid tool|force coordinate adapter|verified nominal"
+    },
+    {
+      "name": "default loader and inspection boundaries",
+      "exitCode": 0,
+      "passed": 16
+    },
+    {
+      "name": "fixed TypeScript build",
+      "exitCode": 0
+    }
+  ],
+  "history": [
+    {
+      "log": "regression-before.log",
+      "exitCode": 1,
+      "failed": 3,
+      "reason": "Intentional regression reproduction: mutable pins and bytes"
+    },
+    {
+      "log": "native-contract.log",
+      "exitCode": 1,
+      "passed": 19,
+      "failed": 4,
+      "reason": "Real verified Task8 manifest rejected by old UNKNOWN-only reader, plus absent Qt-coordinate, legacy assembly and native-force files in the selected geometry directory. Full suite was not established; final invocation explicitly selects the available contracts."
+    }
+  ],
+  "notRun": [
+    "Task16 central happy/failure adapters remain NOT_IMPLEMENTED",
+    "Current browser per-tool and failure-retention workflow",
+    "Current Qt/Three paired coordinate and section comparison",
+    "Current PNG+metadata interaction",
+    "Task17 teaching workbench",
+    "Final cross-family source/evidence/visual review"
+  ],
+  "bindings": [
+    {
+      "path": "workbench\\src\\geometry-loader.ts",
+      "bytes": 20869,
+      "sha256": "e40b4e545094665eae61ec9aedb1a40a501d3d9d036854f6aff9915c83128a22"
+    },
+    {
+      "path": "workbench\\tests\\geometry-loader.integration.ts",
+      "bytes": 19961,
+      "sha256": "c99f9c5f2e153f09d3b26c0a4b576929a5f2908de85dc6a53b1d2760421790cb"
+    },
+    {
+      "path": "workbench\\tests\\geometry-loader.test.ts",
+      "bytes": 3678,
+      "sha256": "d5d1b31a833cc2c70ea1a94f8447e96cbe51da44862fec2fa0ddbf41c57e99ac"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\happy\\engineering.manifest.json",
+      "bytes": 2903,
+      "sha256": "1333cb788a21a563a191488ec7fc733e616436a949476530d20581ee314da828"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\package.canonical.json",
+      "bytes": 2280,
+      "sha256": "2d23d6db4fa814ecba135370802ae4cc8ecbf6091a77e4a1461040bf9ffd19d7"
+    },
+    {
+      "path": ".omo\\results\\task16-source-20261105\\regression-before.log",
+      "bytes": 3139,
+      "sha256": "c60a7c4b77a725df320046e1d1f278f6c4cdd5ed9d67f1834c91162418e8585d"
+    },
+    {
+      "path": ".omo\\results\\task16-source-20261105\\native-contract.log",
+      "bytes": 6874,
+      "sha256": "9744d0a00fcfdf07aa0734cdd29515a57014ccd83387bdf0e66f3e734954e89f"
+    },
+    {
+      "path": ".omo\\results\\task16-source-20261105\\native-contract-final.log",
+      "bytes": 2931,
+      "sha256": "1a8d104006b7c696699a8ff667d31dd90659ee528cf2e6fa410311d5813b7100"
+    },
+    {
+      "path": ".omo\\results\\task16-source-20261105\\unit-final.log",
+      "bytes": 1338,
+      "sha256": "be1d5a7721a7f5ec038d1b7154f39ce7bbac64b93c9d7998640cb81a24f3db0c"
+    },
+    {
+      "path": ".omo\\results\\task16-source-20261105\\typescript.receipt.json",
+      "bytes": 295,
+      "sha256": "58d049e4db72c5b174aef6b688538fc90b7ad69e766418d08ecc614b93650754"
+    },
+    {
+      "path": ".omo\\results\\task16-source-20261105\\native-observables-final\\node-assertions.json",
+      "bytes": 43497,
+      "sha256": "2ac8dc213e6a5563495706dc5c7dd0679b71fb7e371f2d82b500607749a30e30"
+    },
+    {
+      "path": ".omo\\build\\task16-source-20261105\\dist\\geometry-loader.js",
+      "bytes": 18370,
+      "sha256": "a4e18acba86a7eaa3bb1f52cf1bf7e5436d91dceec12d45a7c0f3090bea67695"
+    }
+  ]
+}

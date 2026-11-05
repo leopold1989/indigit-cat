@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {setImmediate} from 'node:timers/promises';
 import path from 'node:path';
 import * as THREE from 'three';
 import {bodyPoint,GeometryError,payloadHash,readCanonicalBody,readMechanismAssembly} from '../src/geometry-loader.ts';
@@ -16,6 +17,12 @@ const trust:GeometryTrust={packageHash:manifest.packageHash,scientificGeometryHa
 const reader:PayloadReader=async name=>Uint8Array.from(await readFile(path.join(directory,name)));
 const ledger:unknown[]=[];
 const record=(scenario:string,observable:unknown)=>ledger.push({scenario,observable});
+async function actualMechanism(){
+  const file=process.env.TASK16_MECHANISM_FILE;
+  assert.ok(file,'TASK16_MECHANISM_FILE must name an actual studioAssemblyManifest export');
+  const bytes=Uint8Array.from(await readFile(file)),native=JSON.parse(new TextDecoder().decode(bytes));
+  return {bytes,native,trust:{manifestSha256:await payloadHash(bytes),sourceInputSha256:native.sourceInputSha256}};
+}
 test.after(async()=>{if(process.env.TASK16_EVIDENCE){await mkdir(process.env.TASK16_EVIDENCE,{recursive:true});await writeFile(path.join(process.env.TASK16_EVIDENCE,'node-assertions.json'),JSON.stringify(ledger,null,2));}});
 
 test('native package preserves every indexed binary64 coordinate and triangle',async()=>{
@@ -28,6 +35,78 @@ test('native package preserves every indexed binary64 coordinate and triangle',a
   assert.deepEqual(body.components.map(c=>c.id),['closed_body','tyre_FL','tyre_FR','tyre_RL','tyre_RR']);
   assert.equal(Object.isFrozen(body.vertices[0]),true);
   record('native indexed buffers',{vertices:body.vertices.length,triangles:body.triangles.length,components:body.components,identity:body.identity,exact:true});
+});
+test('native admission pins cannot change while package loading is suspended',async()=>{
+  const selected={...trust},expected={...trust};
+  const loading=readCanonicalBody(reader,selected);
+  selected.packageHash='0'.repeat(64);selected.scientificGeometryHash='0'.repeat(64);selected.sourceInputSha256='0'.repeat(64);
+  const body=await loading;
+  for(const key of ['packageHash','scientificGeometryHash','sourceInputSha256'] as const)assert.equal(body.identity[key],expected[key]);
+  record('native admission snapshot',{identity:body.identity,callerMutationIgnored:true});
+});
+test('an unadmitted root cannot be replaced with a valid pin during loading',async()=>{
+  const selected={...trust,packageHash:'0'.repeat(64)},requested:string[]=[];
+  const loading=readCanonicalBody(async name=>{requested.push(name);return reader(name);},selected);
+  selected.packageHash=trust.packageHash;
+  await assert.rejects(loading,{code:'Hash'});
+  assert.deepEqual(requested,['package.canonical.json']);
+  record('initial wrong pin retained',{rejected:true,requested});
+});
+test('native member bytes cannot change between hashing and geometry construction',async()=>{
+  const expected=JSON.parse(await readFile(path.join(directory,'geometry.float64.json'),'utf8'));
+  const vertices=await reader('vertices.f64le'),delivered=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();
+  const loading=readCanonicalBody(async name=>{
+    if(name==='scientific.canonical.json')await release.promise;
+    if(name==='vertices.f64le'){delivered.resolve();return vertices;}
+    return reader(name);
+  },trust);
+  await delivered.promise;await setImmediate();
+  vertices.fill(0);release.resolve();
+  const body=await loading;
+  assert.deepEqual(body.vertices,expected.verticesFloat64);
+  record('native payload snapshot',{vertices:body.vertices.length,callerMutationIgnored:true});
+});
+test('mechanism admission snapshots native bytes and pins before asynchronous hashing',async()=>{
+  const {bytes:original,native,trust:expected}=await actualMechanism();
+  const selected={...expected},bytes=Uint8Array.from(original);
+  const loading=readMechanismAssembly(bytes,selected);
+  bytes.fill(0);selected.manifestSha256='0'.repeat(64);selected.sourceInputSha256='0'.repeat(64);
+  const assembly=await loading;
+  assert.equal(assembly.assemblyHash,native.assemblyHash);
+  assert.equal(assembly.manifestSha256,expected.manifestSha256);
+  assert.equal(assembly.sourceInputSha256,expected.sourceInputSha256);
+  assert.equal(assembly.solverReady,false);assert.equal(assembly.mapEligible,false);
+  record('native mechanism admission snapshot',{assembly,callerMutationIgnored:true});
+});
+test('verified nominal geometry retains actual native certificates without scientific approval',async()=>{
+  const input=await actualMechanism(),assembly=await readMechanismAssembly(input.bytes,input.trust);
+  assert.equal(assembly.engine720SolidCollision,input.native.engine720SolidCollision);
+  assert.equal(assembly.hoodPowerPackaging,input.native.hoodPowerPackaging);
+  assert.equal(assembly.nativeMaterial?.sourceInputSha256,input.native.nativeMaterialSourceInputSha256);
+  assert.deepEqual(assembly.nominalGeometry?.engineCycleAudit,input.native.engineCycleAudit);
+  assert.deepEqual(assembly.nominalGeometry?.hoodPackagingAudit,input.native.hoodPackagingAudit);
+  assert.equal(Object.isFrozen(assembly.nominalGeometry?.engineCycleAudit.witnessMoving[0]),true);
+  assert.equal(assembly.scientificValidation,'blocked');assert.equal(assembly.solverReady,false);assert.equal(assembly.mapEligible,false);
+  record('native nominal geometry, not scientific validation',{assembly});
+});
+for(const kind of ['source','domain','bounds','status','passed','missing-audit','missing-material','bad-count','nonfinite-witness','solver-ready','assembly-hash','material-hash','powertrain'])test('rejects rehashed malformed nominal geometry certificate: '+kind,async()=>{
+  const input=await actualMechanism(),native=input.native;
+  if(kind==='source')native.engineCycleAudit.sourceInputSha256='0'.repeat(64);
+  if(kind==='domain')native.nominalDomain='unapproved-domain';
+  if(kind==='bounds')native.hoodPackagingAudit.hoodDomainDegrees=[0,90];
+  if(kind==='status')native.engine720SolidCollision='invented';
+  if(kind==='passed')native.engineCycleAudit.passed=false;
+  if(kind==='missing-audit')delete native.hoodPackagingAudit;
+  if(kind==='missing-material')delete native.nativeMaterialSourceInputSha256;
+  if(kind==='bad-count')native.engineCycleAudit.candidates=-1;
+  if(kind==='nonfinite-witness')native.hoodPackagingAudit.witnessMoving[0][0]='NaN';
+  if(kind==='solver-ready')native.solverReady=true;
+  if(kind==='assembly-hash')native.assemblyHash='0'.repeat(64);
+  if(kind==='material-hash')native.mechanismHash='0'.repeat(64);
+  if(kind==='powertrain')native.powertrainFamily='electric-bay';
+  const bytes=new TextEncoder().encode(JSON.stringify(native)),expected={...input.trust,manifestSha256:await payloadHash(bytes)};
+  await assert.rejects(readMechanismAssembly(bytes,expected),GeometryError);
+  record('reject nominal certificate '+kind,{rejected:true});
 });
 test('every transformed triangle corner matches the actual Qt submission',async()=>{
   // Given Qt-submitted coordinates, including body patch ownership and tyre translations.

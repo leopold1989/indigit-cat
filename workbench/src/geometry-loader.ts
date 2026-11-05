@@ -12,11 +12,22 @@ export type CanonicalBody = Readonly<{
 }>;
 export type GeometryRequest = Readonly<{baseUrl: string; trust: GeometryTrust; signal?: AbortSignal}>;
 export type MechanismTrust = Readonly<{manifestSha256: string; sourceInputSha256: string}>;
+export type MechanismGeometryStatus = 'UNKNOWN' | 'PASS' | 'FAIL';
+export type MechanismGeometryAudit = Readonly<{
+  domain: 'DES-056-task8-nominal-3'; phaseDomainDegrees: readonly [0,720]; hoodDomainDegrees: readonly [0,65];
+  sourceInputSha256: string; passed: boolean; status: MechanismGeometryStatus; detail: string;
+  candidates: number; certifiedCells: number; subdivisions: number;
+  fixedMaterialPairs: number; fixedTriangleTests: number; fixedContainmentTests: number;
+  minimumCertifiedGapM: number; movingComponent: string; fixedComponent: string; witnessDegrees: number;
+  witnessMoving: readonly PointM[]; witnessFixed: readonly PointM[]; witnessNominal: readonly PointM[];
+}>;
 export type MechanismAssembly = Readonly<{
   assemblyId: string; assemblyHash: string; sourceInputSha256: string; manifestSha256: string;
   state: 'display-inspection-v1' | 'studio-closed-hood-assembled-v1'; engineMode: number; hoodDegrees: number; crankRadians: number;
   mechanismGeometryAvailable: boolean; solverReady: false; mapEligible: false;
-  engine720SolidCollision: 'UNKNOWN'; hoodPowerPackaging: 'UNKNOWN'; scientificValidation: 'blocked';
+  engine720SolidCollision: MechanismGeometryStatus; hoodPowerPackaging: MechanismGeometryStatus; scientificValidation: 'blocked';
+  nativeMaterial: Readonly<{sourceInputSha256: string; mechanismHash: string; powertrainFamily: 'i4' | 'electric-bay'}> | null;
+  nominalGeometry: Readonly<{domain: 'DES-056-task8-nominal-3'; classification: 'nominal-engineering-only'; engineCycleAudit: MechanismGeometryAudit; hoodPackagingAudit: MechanismGeometryAudit}> | null;
 }>;
 export type PayloadReader = (name: string) => Promise<Uint8Array<ArrayBuffer>>;
 type GeometryErrorCode = 'Format' | 'Hash' | 'Component' | 'Transform' | 'Asset' | 'Superseded';
@@ -93,8 +104,9 @@ function counted(bytes: Uint8Array, stride: number, expected: unknown): DataView
   return view;
 }
 /** A trusted package hash must come from native admission, not from the fetched package itself. */
-export async function readCanonicalBody(reader: PayloadReader, trust: GeometryTrust): Promise<CanonicalBody> {
-  const packageBytes = await reader('package.canonical.json'); await requireHash(packageBytes, trust.packageHash, 'studio-package-1');
+export async function readCanonicalBody(reader: PayloadReader, inputTrust: GeometryTrust): Promise<CanonicalBody> {
+  const trust = Object.freeze({...inputTrust});
+  const packageBytes = Uint8Array.from(await reader('package.canonical.json')); await requireHash(packageBytes, trust.packageHash, 'studio-package-1');
   const pack = parse(packageBytes), manifest = record(pack.manifest); equal(pack.schema, 'studio-package-1', 'package schema');
   equal(manifest.schema, 2, 'manifest schema'); equal(manifest.geometryId, 'original-sculpted-fastback-engineering-v2', 'geometry ID');
   equal(manifest.profile, 'DES-056-task7-indexed-1', 'geometry profile'); equal(manifest.producer, 'vehicle::studio::makeStudioGeometry', 'producer');
@@ -111,7 +123,7 @@ export async function readCanonicalBody(reader: PayloadReader, trust: GeometryTr
     const f = record(value), name = string(f.path);
     if (!names.includes(name) || payloads.has(name)) throw new GeometryError('Asset', name);
     payloads.set(name, new Uint8Array());
-    const raw = await reader(name); equal(raw.length, integer(f.byteLength), 'file length ' + name); await requireHash(raw, f.sha256); payloads.set(name, raw);
+    const raw = Uint8Array.from(await reader(name)); equal(raw.length, integer(f.byteLength), 'file length ' + name); await requireHash(raw, f.sha256); payloads.set(name, raw);
   }));
   const get = (name: string): Uint8Array<ArrayBuffer> => {const raw = payloads.get(name); if (!raw?.length) throw new GeometryError('Asset', name); return raw;};
   await requireHash(get('scientific.canonical.json'), trust.scientificGeometryHash, 'studio-scientific-1');
@@ -158,21 +170,67 @@ export async function loadCanonicalBody(request: GeometryRequest): Promise<Canon
     } catch (error) {if (error instanceof GeometryError) throw error; throw new GeometryError('Asset', `${name}: ${error instanceof Error ? error.message : String(error)}`);}
   }, request.trust);
 }
-/** studioAssemblyManifest carries no solids. Bind its exact native bytes without inventing any. */
-export async function readMechanismAssembly(bytes: Uint8Array<ArrayBuffer>, trust: MechanismTrust): Promise<MechanismAssembly> {
+function geometryStatus(value: unknown): MechanismGeometryStatus {
+  switch(value){case 'UNKNOWN':case 'PASS':case 'FAIL':return value;default:throw new GeometryError('Format','geometry audit status');}
+}
+function nativeHash(value: unknown): string {
+  const hash=string(value);if(!/^[0-9a-f]{64}$/.test(hash))throw new GeometryError('Hash','mechanism identity');return hash;
+}
+function finite(value: unknown): number {
+  if(typeof value!=='number'||!Number.isFinite(value))throw new GeometryError('Format','finite audit value');return value;
+}
+function geometryAudit(value: unknown,status: MechanismGeometryStatus,source: string): MechanismGeometryAudit {
+  const a=record(value);
+  equal(a.domain,'DES-056-task8-nominal-3','audit domain');equal(a.sourceInputSha256,source,'audit source');equal(a.status,status,'audit status');equal(a.passed,status==='PASS','audit result');
+  for(const [key,expected] of [['phaseDomainDegrees',720],['hoodDomainDegrees',65]] as const){
+    const bounds=array(a[key]);equal(bounds.length,2,'audit bounds');equal(bounds[0],0,'audit lower bound');equal(bounds[1],expected,'audit upper bound');
+  }
+  const witness=(value: unknown):readonly PointM[]=>{
+    const triangle=array(value).map(v=>point(array(v).map(finite)));equal(triangle.length,3,'audit witness triangle');return Object.freeze(triangle);
+  };
+  return Object.freeze({domain:'DES-056-task8-nominal-3',phaseDomainDegrees:Object.freeze([0,720] as const),hoodDomainDegrees:Object.freeze([0,65] as const),
+    sourceInputSha256:source,passed:status==='PASS',status,detail:string(a.detail),
+    candidates:integer(a.candidates),certifiedCells:integer(a.certifiedCells),subdivisions:integer(a.subdivisions),
+    fixedMaterialPairs:integer(a.fixedMaterialPairs),fixedTriangleTests:integer(a.fixedTriangleTests),fixedContainmentTests:integer(a.fixedContainmentTests),
+    minimumCertifiedGapM:finite(a.minimumCertifiedGapM),movingComponent:string(a.movingComponent),fixedComponent:string(a.fixedComponent),witnessDegrees:finite(a.witnessDegrees),
+    witnessMoving:witness(a.witnessMoving),witnessFixed:witness(a.witnessFixed),witnessNominal:witness(a.witnessNominal)});
+}
+/** Native manifests carry no solids. Nominal geometry audits never establish scientific validation. */
+export async function readMechanismAssembly(inputBytes: Uint8Array<ArrayBuffer>, inputTrust: MechanismTrust): Promise<MechanismAssembly> {
+  const bytes=Uint8Array.from(inputBytes),trust=Object.freeze({...inputTrust});
   await requireHash(bytes,trust.manifestSha256);const m=parse(bytes);
   equal(m.schema,'studio-mechanism-assembly-1','mechanism schema');equal(m.assemblyId,'original-i4-vehicle-assembly-v1','mechanism ID');
   equal(m.sourceInputSha256,trust.sourceInputSha256,'mechanism source');equal(m.units,'m,rad','mechanism units');equal(m.frame,'body:X-forward,Y-left,Z-up','mechanism frame');
   equal(m.solverReady,false,'mechanism solver');equal(m.mapEligible,false,'mechanism map');equal(m.provenance,'assumed','mechanism provenance');
-  equal(m.engine720SolidCollision,'UNKNOWN','solid collision');equal(m.hoodPowerPackaging,'UNKNOWN','hood packaging');equal(m.scientificValidation,'blocked','mechanism validation');
+  const engine720SolidCollision=geometryStatus(m.engine720SolidCollision),hoodPowerPackaging=geometryStatus(m.hoodPowerPackaging);
+  equal(m.scientificValidation,'blocked','mechanism validation');
+  let nativeMaterial:MechanismAssembly['nativeMaterial']=null,nominalGeometry:MechanismAssembly['nominalGeometry']=null;
+  if(['nativeMaterialSourceInputSha256','mechanismHash','powertrainFamily'].some(key=>Object.hasOwn(m,key))){
+    const powertrainFamily=m.powertrainFamily;
+    if(powertrainFamily!=='i4'&&powertrainFamily!=='electric-bay')throw new GeometryError('Format','powertrain family');
+    nativeMaterial=Object.freeze({sourceInputSha256:nativeHash(m.nativeMaterialSourceInputSha256),mechanismHash:nativeHash(m.mechanismHash),powertrainFamily});
+  }
+  if(['nominalDomain','hoodAuditState','engineCycleAudit','hoodPackagingAudit'].some(key=>Object.hasOwn(m,key))){
+    if(!nativeMaterial)throw new GeometryError('Format','native material identity required for geometry audit');
+    equal(m.nominalDomain,'DES-056-task8-nominal-3','nominal domain');equal(m.hoodAuditState,'nominal-engineering-only','audit classification');
+    nominalGeometry=Object.freeze({domain:'DES-056-task8-nominal-3',classification:'nominal-engineering-only',
+      engineCycleAudit:geometryAudit(m.engineCycleAudit,engine720SolidCollision,nativeMaterial.sourceInputSha256),
+      hoodPackagingAudit:geometryAudit(m.hoodPackagingAudit,hoodPowerPackaging,nativeMaterial.sourceInputSha256)});
+  }
+  if(!nominalGeometry&&(engine720SolidCollision==='PASS'||hoodPowerPackaging==='PASS'))throw new GeometryError('Format','PASS requires native nominal geometry audits');
+  if(!nativeMaterial&&(engine720SolidCollision!=='UNKNOWN'||hoodPowerPackaging!=='UNKNOWN'))throw new GeometryError('Format','legacy manifest has no geometry audit');
   const state=m.state,engineMode=integer(m.engineMode),hoodDegrees=m.hoodDegrees,crankRadians=m.crankRadians;
   if((state!=='display-inspection-v1'&&state!=='studio-closed-hood-assembled-v1')||engineMode>3||typeof m.mechanismGeometryAvailable!=='boolean'
     ||typeof hoodDegrees!=='number'||!Number.isFinite(hoodDegrees)||hoodDegrees<0||hoodDegrees>65
     ||typeof crankRadians!=='number'||!Number.isFinite(crankRadians)||crankRadians<0||crankRadians>=4*Math.PI
     ||(state==='studio-closed-hood-assembled-v1'&&(hoodDegrees!==0||engineMode!==0)))throw new GeometryError('Transform','mechanism state');
-  const assemblyHash=string(m.assemblyHash);if(!/^[0-9a-f]{64}$/.test(assemblyHash))throw new GeometryError('Hash','mechanism identity');
+  const assemblyHash=nativeHash(m.assemblyHash);
+  if(nativeMaterial){
+    const identityBytes=encoder.encode(nativeMaterial.mechanismHash+nativeMaterial.sourceInputSha256+String.fromCharCode(nativeMaterial.powertrainFamily==='electric-bay'?1:0));
+    await requireHash(identityBytes,assemblyHash,'studio-nominal-vehicle-assembly-2');
+  }
   return Object.freeze({...trust,assemblyId:string(m.assemblyId),assemblyHash,state,engineMode,hoodDegrees,crankRadians,mechanismGeometryAvailable:m.mechanismGeometryAvailable,
-    solverReady:false,mapEligible:false,engine720SolidCollision:'UNKNOWN',hoodPowerPackaging:'UNKNOWN',scientificValidation:'blocked'});
+    solverReady:false,mapEligible:false,engine720SolidCollision,hoodPowerPackaging,scientificValidation:'blocked',nativeMaterial,nominalGeometry});
 }
 /** Local component point -> immutable engineering body point, independent of display explosion. */
 export function bodyPoint(component: BodyComponent, local: PointM): PointM {
