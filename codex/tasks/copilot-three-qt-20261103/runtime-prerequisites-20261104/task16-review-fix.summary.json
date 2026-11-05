@@ -1,0 +1,181 @@
+{
+  "schema": "task16-review-fix-1",
+  "createdUtc": "2026-11-05T07:47:47.5503450+00:00",
+  "baseCommit": "2cbc726c9829b5d1ff71ef0d9ceb1b198989e63d",
+  "status": "SOURCE_REVIEW_DISPOSITION_ONLY",
+  "originalReview": {
+    "sourcePath": "C:\\Users\\94720\\AppData\\Local\\Temp\\review-3ecda-2cbc-20261105\\TASK16-SOURCE-REVIEW-FOR-COPILOT.md",
+    "bytes": 11991,
+    "sha256": "8a7db0bcd50a298a850516b99c44d2e52aee99b67db7270c727ca7e0945305a8",
+    "content": "# Task16 源码增量独立复核报告（2cbc726 → 供 Copilot 接手）\n\n- 收件人：Copilot / Task16 实现协调者\n- 复核角色：simulation-reviewer（只读源码复核；不是 Task16 验收，不是科学验证）\n- 复核时间：2026-11-05\n- 复核对象：`leopold1989-three-qt-handoff`，候选 `2cbc726c9829b5d1ff71ef0d9ceb1b198989e63d`，基底 `3ecda1667b33ba5e30baca357370b82e8be651bf`\n- 工作区：`C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco`（HEAD=候选；`git status --short` 为空；无 staged/unstaged/untracked 混入）\n- 复核边界：只读；未修代码、未提交、未推送、未派发其他代理；未启动 Qt/浏览器/native worker/WSL/CFD；未安装依赖；未复用历史 grant/lease。\n\n## 0. 模型/effort 与独立性声明（必须先读）\n\n- 要求：DeepSeek V4 Flash，`reasoning_effort=high`。\n- **实际无法确认**：本会话工具不暴露当前实际 model/effort。可查到的本机 DSH desktop profile（`~/.dsh/profiles/desktop/cordis.patch.yml`，2026-11-05 读取）为 `provider: deepseek-account`、`model: deepseek-flash`、`reasoningEffort: max`；`max` 不在 `docs/MODEL_ROUTING.md` 允许的 `low/high` 内，`deepseek-flash` 是否等同 V4 Flash 无法由本会话证据确认。\n- **因此本报告不声称满足 \"V4 Flash / high\"**，也不以角色名代替跨家族独立性证据。若证据把关（把关 2）同样由 DeepSeek 完成，则**两关同族**；本报告不宣称两关彼此独立。实现实际模型亦未由本会话核实。\n- 未自动切换模型/服务；未执行历史 GLM/DeepSeek Pro 示例。\n\n## 1. 改动范围（实际 diff）\n\n`git diff --name-status 3ecda166..2cbc726c` 恰为 6 文件；`--stat` 为 282 insertions / 10 deletions：\n\n1. `workbench/src/geometry-loader.ts`\n2. `workbench/tests/geometry-loader.test.ts`\n3. `workbench/tests/geometry-loader.integration.ts`\n4. `codex/tasks/copilot-three-qt-20261103/README.md`\n5. `codex/tasks/copilot-three-qt-20261103/TASKS.md`\n6. `codex/tasks/copilot-three-qt-20261103/runtime-prerequisites-20261104/task16-source-start.summary.json`\n\n## 2. 结论\n\n**APPROVE_SOURCE（仅限这 6 文件的源码增量，附带 1 项 Low 后续项）。**\n\n- 未发现高严重度的源码缺陷：异步身份/字节快照、冻结、身份哈希、状态语义保留、消费者影响均通过静态审查与实际探针验证。\n- **但** `workbench/src/geometry-loader.ts:182-197` 的证书字段一致性检查不完整：`witnessDegrees` 只校验 finite，计数只校验非负整数；构造的 well-formed、哈希自洽的 **PASS 矛盾证书**会被接受（详见 Finding 1）。该问题不改变 `solverReady/mapEligible/scientificValidation`，且生产准入路径（`workbench/geometry-assets.mjs:67-70` 将 manifest 与 identity receipt 深度比对并绑定哈希）可缓解伪造，故定为 Low、非阻断；若 Task16 验收要宣示“证书结构/一致性”，应先修或明确收窄宣称。\n- 证据覆盖缺口：最终 34 项只验证了真实 **i4 nominal PASS**，没有真实 verified **FAIL/UNKNOWN**、**electric-bay** 清单；legacy 清单测试因缺 `assembly-manifest.json` 被排除。代码路径经我合成探针验证，但不能当作生产者原件证据（Finding 2）。\n\n**本结论不关闭 Task8/15/16/17 整体验收，不构成科学验证。** Task16 中央 QA 仍 `NOT_IMPLEMENTED`；真实浏览器逐工具、Qt 配对坐标/截面、PNG 交互、`three-qa -Task 16` happy/failure 均未执行；Task8 最终独立复核仍待用户手动启动；Task17 未启动。\n\n## 3. 已独立执行并核实的证据\n\n| 检查 | 结果 |\n|---|---|\n| HEAD / 分支 / status | HEAD=`2cbc726…`，分支`leopold1989-three-qt-handoff`，status 空 |\n| 候选/基底存在性 | 两者均为 commit；基底是候选祖先；`base..candidate` 1 个提交 |\n| 6 文件 diff | 名称/数量与授权范围一致；282+/10- |\n| 摘要 12 项 source/input/log bindings | 12/12 存在；字节数与 SHA256 全部与 summary 一致（含 `geometry-loader.ts e40b4e54…`、`geometry-loader.integration.ts c99f9c5f…`、`geometry-loader.test.ts d5d1b31a…`、`native-contract-final.log`、`unit-final.log`、`typescript.receipt.json`、`native-observables-final/node-assertions.json`） |\n| Node 单测（display-loader / geometry-loader / native-scene-panel / native-inspection） | 25/25 PASS，exit 0（含 summary 的 16 项名称；另有 9 项 native-inspection） |\n| TypeScript `tsc -p tsconfig.json --noEmit` | exit 0，无输出 |\n| 定向 integration（summary selection；`TASK16_ASSETS`=真实 happy 目录，`TASK16_MECHANISM_FILE`=bound `engineering.manifest.json`） | **34/34 PASS，exit 0**；生成的 `node-assertions.json` SHA256=`2ac8dc213e6a5563495706dc5c7dd0679b71fb7e371f2d82b500607749a30e30`，与 summary binding 完全一致 |\n| 原生身份独立重算 | `studio-nominal-vehicle-assembly-2` + `\\0` + `mechanismHash` + `nativeMaterialSourceInputSha256` + ICE/EV 字节 的 SHA256 = `c139e4ce182f908185b235ba1d14848417dc351bc5b85630ec6c3e51b7d092e9`，与真实清单 `assemblyHash` 完全一致 |\n| 语义探针（真实清单） | i4 PASS、i4 teaching PASS 接受；真实 base failure `long-rod.manifest.json`、`missing.manifest.json` 接受为 UNKNOWN、`nativeMaterial:null`、`nominalGeometry:null`（保留 legacy 语义） |\n| 语义探针（合成结构） | 合成 non-nominal FAIL、合成 EV（electric-bay，byte=1，UNKNOWN）被接受；构造 PASS 矛盾证书被接受（Finding 1 证据） |\n| 最终工作区 | `git status --short` 空。说明：运行 `native-scene-panel.test.ts` 时其既有默认行为写入 `workbench/.omo/evidence/task-16-ui-bridge/unit-observables.json`；该测试产物由我删除，恢复干净状态，未混入候选 |\n\n**逐项核实要点：**\n- 异步链：`geometry-loader.ts:107-109` 在首个 `await` 前快照 trust 并复制 package bytes；`:122-127` 各成员 `Uint8Array.from(await reader(...))` 后哈希并使用同一副本；`readMechanismAssembly` `:199-201` 同样先复制 bytes/trust。未发现校验与使用不同数据、拒绝后改身份、嵌套对象可变的问题。\n- 身份字节：`src/studio_display.cpp:2437-2451` 与 TS `:228-230` 逐字节一致（域前缀、NUL、mechanismHash、材料 source、末尾 ICE/EV 字节）；真实 i4 与合成 EV 分支均验证。\n- 状态语义：`geometry-loader.ts:220-221` 正确拒绝“PASS 但无名义域证书”和“legacy 无材料但非 UNKNOWN”；真实 producer 的 PASS/UNKNOWN 均按预期保留。\n- 消费者：`renderer.ts:448` 仅把 `mechanismAssembly` 放入元数据；新增字段为追加，`solverReady:false/mapEligible:false/scientificValidation:'blocked'` 保留。未发现既有载入/元数据契约退化；但浏览器/PNG 路径未执行，不能宣称已实测。\n\n## 4. Findings（供 Copilot 处理）\n\n### Finding 1（Low，源码一致性）\n- **位置**：`workbench/src/geometry-loader.ts:182-197`；关键 `:195`（`witnessDegrees` 仅 finite）、`:193-195`（计数仅非负整数）、`:188-190`（witness 仅 3 个有限点）。\n- **触发**：已通过 `manifestSha256` 准入的 manifest，`engineCycleAudit.status`/`hoodPackagingAudit.status` 均为 `\"PASS\"`、`passed:true`、domain/source/身份均正确，但 `witnessDegrees=999`（超出声明 `[0,720]`）或 `candidates=0`；`manifestSha256` 由调用方给出（新测试本身按字节重算，见 `geometry-loader.integration.ts:104-108`）。\n- **实际后果**：加载器返回 `nominalGeometry` PASS 证书，随 `renderer.ts:448` 元数据/PNG 输出；但 `solverReady`/`mapEligible` 仍 false、`scientificValidation` 仍 blocked。\n- **证据**：真实 PASS 清单 `witnessDegrees=0`、engine `candidates=30/certifiedCells=30`、hood `245852/392550`（`engineering.manifest.json`）；原生 `witnessDegrees` 由受域约束的角度换算（`src/studio_display.cpp:1884,2086,2096`）。我的 probe 输出：`forged-wellformed-PASS-contradictory ACCEPT`、`forged-wellformed-PASS-zero-counts ACCEPT`。\n- **最小修正建议**：在 `geometryAudit` 内把 `witnessDegrees` 限制到对应 audit 的声明范围（engine 用 `phaseDomainDegrees[1]`，hood 用 `hoodDomainDegrees[1]`）；PASS 额外要求 `candidates>0 && certifiedCells>0`。**不要**要求 `movingComponent/fixedComponent` 非空（真实 PASS 为空），也**不要**要求 hood `certifiedCells<=candidates`（真实值反向成立）。\n- **兼容性**：真实生产者值与上述检查兼容（均为 0/正数）。\n- **置信度**：高（可复现行为；修正不影响真实输出）。\n\n### Finding 2（Low，证据覆盖，不是源码缺陷）\n- **位置**：`workbench/tests/geometry-loader.integration.ts:213`（legacy 清单验收测试）；`task16-source-start.summary.json:19`（最终 selection）、`:43`（缺失输入记录）。\n- **缺口**：最终 34 项只使用真实 i4 nominal PASS；无真实 verified FAIL/UNKNOWN 或 electric-bay 清单；legacy `assembly-manifest.json`、`qt-submitted-coordinates.float64.json`、`native-force.json` 缺失，对应测试被排除。\n- **后果**：`README.md:28-41` / `TASKS.md:84` 的“保留 PASS/FAIL/UNKNOWN”覆盖范围大于最终证据实际覆盖；代码路径经我合成探针验证，但不能作为生产者原件证据。\n- **最小处理**：补充真实生产者 failure/non-nominal 与 EV 清单到证据；或把 README/TASKS 收窄为“i4 nominal PASS 已由真实清单验证；FAIL/UNKNOWN/EV 仅源码审查 + 合成探针”。\n\n**其他产物**：未发现高严重度源码问题；以上两项之外不报告风格偏好或全仓问题。\n\n## 5. 未执行/无法取得的证据\n\n- 真实浏览器逐工具、Qt 配对坐标/截面、PNG 交互、`three-qa -Task 16` happy/failure：未获授权；Task16 中央 QA `NOT_IMPLEMENTED`。\n- 完整 integration suite：未建立；缺失输入见 Finding 2。\n- Task17：未启动。Task8 最终独立源码/证据/视觉复核：仍 OPEN，本报告不改变。\n- 未启动 WSL/CFD、未安装依赖、未复用历史 grant/lease；未访问/修改主 checkout。\n- 本轮未对 `native-scene-panel`/`renderer` 做真实浏览器回归。\n\n## 6. 给 Copilot 的建议动作（按优先级）\n\n1. 若 Task16 验收要宣称“证书结构/一致性”：按 Finding 1 增加 `witnessDegrees` 范围与 PASS 计数检查，重跑 selection 34 项并更新 summary bindings；保留首次失败与缺失输入历史。\n2. 若暂不加检查：在 README/TASKS/摘要中明确“证书内容一致性仅部分校验（结构 + 身份 + 状态），witness 角度/计数不做域一致性判断”，避免超出证据的宣称。\n3. 补充真实 producer failure/non-nominal 与 EV 清单证据，或收窄 Finding 2 所指标称。\n4. 保持 Task16 OPEN；中央 happy/failure、浏览器/Qt/PNG、Task8 最终独立复核未完成前，不要标记 Task16 完成或科学验证。\n5. 本报告是 DeepSeek 家族的源码复核；若把关 2 也由 DeepSeek 完成，按同族处理，不宣称两关独立。\n\n## 7. 附：复核执行的命令与退出码摘要\n\n- `git rev-parse HEAD` → `2cbc726…`；`git branch --show-current` → `leopold1989-three-qt-handoff`；`git status --short` → 空。\n- `git cat-file -t 2cbc726…` / `3ecda16…` → `commit` / `commit`；`merge-base --is-ancestor` → exit 0。\n- `git diff --name-status` / `--stat` / `--no-ext-diff --unified=40` → 6 文件；282+/10-；exit 0。\n- 12 项 binding SHA256 校验 → 全部匹配。\n- Node 单测 4 文件 → 25/25 PASS，exit 0。\n- `node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit` → exit 0。\n- 定向 integration（34 项 selection，真实 assets/mechanism，证据写新目录）→ 34/34 PASS，exit 0；ledger SHA256=绑定值。\n- 原生身份重算 → 与 `assemblyHash` 一致。\n- 语义 probe → 见第 3 节；无进程/服务启动。\n",
+    "verdict": "APPROVE_SOURCE with two Low findings, candidate 2cbc726c only",
+    "effectiveModelAndEffort": "UNCONFIRMED; report observed deepseek-flash/max local configuration, not verified V4 Flash/high",
+    "independentGate": "NOT_CLOSED",
+    "appliesToRepair": false
+  },
+  "dispositions": [
+    {
+      "finding": 1,
+      "severity": "Low",
+      "action": "Validate engine witness degrees in [0,720], hood in [0,65], and require positive candidate/certified-cell counts for PASS only",
+      "state": "FIXED_LOCALLY_NOT_REREVIEWED",
+      "evidence": "Eight semantic rejection cases reproduced before fix; all pass after fix. Four synthetic endpoints and four synthetic non-PASS zero-count cases preserve boundaries. Actual i4 PASS still matches producer audit fields exactly."
+    },
+    {
+      "finding": 2,
+      "severity": "Low evidence coverage, not source defect",
+      "action": "Narrow current documentation to real i4 nominal PASS evidence. Synthetic FAIL/UNKNOWN and endpoint fixtures are not real producer evidence.",
+      "state": "CLAIM_NARROWED",
+      "remaining": "Real verified FAIL/UNKNOWN and electric-bay producer coverage remain missing; excluded Qt coordinate, legacy mechanism and force inputs remain unavailable to the selected suite."
+    }
+  ],
+  "checks": [
+    {
+      "name": "selected actual assets and synthetic contract tests",
+      "exitCode": 0,
+      "passed": 50,
+      "command": "node --test --test-name-pattern=\"native package|native admission|unadmitted root|native member|mechanism admission|A/B colors|measurement ignores|section follows|rejects rehashed|rejects wrong|invalid tool|force coordinate adapter|verified nominal|contradictory nominal certificate|synthetic certificate boundary|synthetic incomplete certificate\" workbench\\tests\\geometry-loader.integration.ts",
+      "assets": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy",
+      "mechanism": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\happy\\engineering.manifest.json"
+    },
+    {
+      "name": "loader/display/inspection boundaries",
+      "exitCode": 0,
+      "passed": 16,
+      "command": "node --test workbench\\tests\\geometry-loader.test.ts workbench\\tests\\display-loader.test.ts workbench\\tests\\native-inspection.test.ts"
+    },
+    {
+      "name": "TypeScript",
+      "exitCode": 0,
+      "command": "node workbench\\node_modules\\typescript\\bin\\tsc -p workbench\\tsconfig.json --noEmit"
+    }
+  ],
+  "failureHistory": [
+    {
+      "log": "regression-before.log",
+      "exitCode": 1,
+      "reason": "Initial new test had a missing closure; fixed before semantic reproduction, not evidence of validator behavior"
+    },
+    {
+      "log": "regression-before-semantic.log",
+      "exitCode": 1,
+      "passed": 4,
+      "failed": 8,
+      "reason": "Confirmed contradictory nominal certificates accepted before validator fix"
+    }
+  ],
+  "acceptance": {
+    "task16": "OPEN",
+    "task17": "NOT_STARTED",
+    "independentReview": "Repair diff not independently reviewed; supplied report model/effort unconfirmed",
+    "scientificValidation": "blocked",
+    "solverReady": false,
+    "mapEligible": false
+  },
+  "notRun": [
+    "Task16 central happy/failure, still NOT_IMPLEMENTED",
+    "Complete integration suite",
+    "Actual current browser/Qt paired coordinates, sections and PNG interactions",
+    "Real producer verified FAIL/UNKNOWN and electric-bay certificate coverage",
+    "Native/Qt/browser processes, WSL/CFD and dependency installation",
+    "New grant/lease or historical grant reuse",
+    "Final cross-family gates"
+  ],
+  "bindings": [
+    {
+      "path": "workbench\\src\\geometry-loader.ts",
+      "bytes": 21216,
+      "sha256": "179c944fb7c23e95970d17d1739c2a63d648b20c12b2cc012ed214d297ec8679"
+    },
+    {
+      "path": "workbench\\tests\\geometry-loader.integration.ts",
+      "bytes": 22768,
+      "sha256": "94bd73b932b6950cb7c3429dc67d54662b1124972509fc0821a7ac8f36869fe5"
+    },
+    {
+      "path": "codex\\tasks\\copilot-three-qt-20261103\\README.md",
+      "bytes": 15628,
+      "sha256": "34134bf8ed080acf14356a2ba0e0594d4121a9d571cf4f33718f3b7310b74de0"
+    },
+    {
+      "path": "codex\\tasks\\copilot-three-qt-20261103\\TASKS.md",
+      "bytes": 13087,
+      "sha256": "19b951590cc6fb259b3f7d4ec15192adea0cc4d7b1a7cc2537e4afcd7a673e3a"
+    },
+    {
+      "path": ".omo\\results\\task16-review-fix-20261105\\regression-before.log",
+      "bytes": 1744,
+      "sha256": "376983fe41903814451de6ebdb61bef08a8ed4526f42d51ec82dbe0ba1126f7d"
+    },
+    {
+      "path": ".omo\\results\\task16-review-fix-20261105\\regression-before-semantic.log",
+      "bytes": 7562,
+      "sha256": "7e0888461b6109f083de1d77e93e65e6a329c55dbe7c385013a492968ee211db"
+    },
+    {
+      "path": ".omo\\results\\task16-review-fix-20261105\\native-contract.log",
+      "bytes": 4325,
+      "sha256": "6359aecea0b24c3861d34839fd2683f606ff25717e62ef14348cea66e94a922f"
+    },
+    {
+      "path": ".omo\\results\\task16-review-fix-20261105\\unit.log",
+      "bytes": 1337,
+      "sha256": "82681ec0cab108a44fe2c02c1def123ee2cadcc1c59ae05d88a297aedbcfd3ab"
+    },
+    {
+      "path": ".omo\\results\\task16-review-fix-20261105\\typescript.receipt.json",
+      "bytes": 247,
+      "sha256": "07e56307f24fa13bc3b982749ea9f38a06c0eb9aa58bfae028190a5e50d71245"
+    },
+    {
+      "path": ".omo\\results\\task16-review-fix-20261105\\native-observables\\node-assertions.json",
+      "bytes": 46520,
+      "sha256": "634d486e4da23b17a57f38c404f6bd4372f2873a599a6bfbdd280d1cd76526a3"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\r\\5151f825\\native\\happy\\engineering.manifest.json",
+      "bytes": 2903,
+      "sha256": "1333cb788a21a563a191488ec7fc733e616436a949476530d20581ee314da828"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\manifest.json",
+      "bytes": 1676,
+      "sha256": "695ae538d1d66383f8002e5450100562c21044e4387ba854071b3def24068cfe"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\geometry.float64.json",
+      "bytes": 1919775,
+      "sha256": "775293f28804e0ffd80ef674ef967abb6cabcc6c40eeaeece1e4ddb05d5ef6b8"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\package.canonical.json",
+      "bytes": 2280,
+      "sha256": "2d23d6db4fa814ecba135370802ae4cc8ecbf6091a77e4a1461040bf9ffd19d7"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\appearance.canonical.json",
+      "bytes": 79,
+      "sha256": "63688c24422cbe47069f2e6491e55a3529fadf9df8ed9561229d37c1bf3815fc"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\assembly.canonical.json",
+      "bytes": 2048,
+      "sha256": "471c120fc1284be05507ee6ff59a240e07318e434452efaa050a37e8789b8e4f"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\scientific.canonical.json",
+      "bytes": 5093,
+      "sha256": "448f2ed4eb5888235922ece639729f400772433310fb6f6567ca8962d2ea4697"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\triangles.u32le",
+      "bytes": 760008,
+      "sha256": "07e40c3b476372acac509fba1270253b19d0287756f344d4981b1eba6a586b88"
+    },
+    {
+      "path": ".omo\\build\\task-7-8-qa\\machine-gates-20261105\\studio-geometry-qa\\happy\\vertices.f64le",
+      "bytes": 456056,
+      "sha256": "eb05dc93decc3f3d3ce2fbb994257fb4d520c72b8a72d71e1d55a8e6c45ffc61"
+    }
+  ]
+}

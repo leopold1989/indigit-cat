@@ -179,20 +179,23 @@ function nativeHash(value: unknown): string {
 function finite(value: unknown): number {
   if(typeof value!=='number'||!Number.isFinite(value))throw new GeometryError('Format','finite audit value');return value;
 }
-function geometryAudit(value: unknown,status: MechanismGeometryStatus,source: string): MechanismGeometryAudit {
+function geometryAudit(value: unknown,status: MechanismGeometryStatus,source: string,witnessMaximumDegrees: 720 | 65): MechanismGeometryAudit {
   const a=record(value);
   equal(a.domain,'DES-056-task8-nominal-3','audit domain');equal(a.sourceInputSha256,source,'audit source');equal(a.status,status,'audit status');equal(a.passed,status==='PASS','audit result');
   for(const [key,expected] of [['phaseDomainDegrees',720],['hoodDomainDegrees',65]] as const){
     const bounds=array(a[key]);equal(bounds.length,2,'audit bounds');equal(bounds[0],0,'audit lower bound');equal(bounds[1],expected,'audit upper bound');
   }
+  const witnessDegrees=finite(a.witnessDegrees),candidates=integer(a.candidates),certifiedCells=integer(a.certifiedCells);
+  if(witnessDegrees<0||witnessDegrees>witnessMaximumDegrees)throw new GeometryError('Format','audit witness domain');
+  if(status==='PASS'&&(candidates===0||certifiedCells===0))throw new GeometryError('Format','PASS audit requires certified candidates');
   const witness=(value: unknown):readonly PointM[]=>{
     const triangle=array(value).map(v=>point(array(v).map(finite)));equal(triangle.length,3,'audit witness triangle');return Object.freeze(triangle);
   };
   return Object.freeze({domain:'DES-056-task8-nominal-3',phaseDomainDegrees:Object.freeze([0,720] as const),hoodDomainDegrees:Object.freeze([0,65] as const),
     sourceInputSha256:source,passed:status==='PASS',status,detail:string(a.detail),
-    candidates:integer(a.candidates),certifiedCells:integer(a.certifiedCells),subdivisions:integer(a.subdivisions),
+    candidates,certifiedCells,subdivisions:integer(a.subdivisions),
     fixedMaterialPairs:integer(a.fixedMaterialPairs),fixedTriangleTests:integer(a.fixedTriangleTests),fixedContainmentTests:integer(a.fixedContainmentTests),
-    minimumCertifiedGapM:finite(a.minimumCertifiedGapM),movingComponent:string(a.movingComponent),fixedComponent:string(a.fixedComponent),witnessDegrees:finite(a.witnessDegrees),
+    minimumCertifiedGapM:finite(a.minimumCertifiedGapM),movingComponent:string(a.movingComponent),fixedComponent:string(a.fixedComponent),witnessDegrees,
     witnessMoving:witness(a.witnessMoving),witnessFixed:witness(a.witnessFixed),witnessNominal:witness(a.witnessNominal)});
 }
 /** Native manifests carry no solids. Nominal geometry audits never establish scientific validation. */
@@ -214,8 +217,8 @@ export async function readMechanismAssembly(inputBytes: Uint8Array<ArrayBuffer>,
     if(!nativeMaterial)throw new GeometryError('Format','native material identity required for geometry audit');
     equal(m.nominalDomain,'DES-056-task8-nominal-3','nominal domain');equal(m.hoodAuditState,'nominal-engineering-only','audit classification');
     nominalGeometry=Object.freeze({domain:'DES-056-task8-nominal-3',classification:'nominal-engineering-only',
-      engineCycleAudit:geometryAudit(m.engineCycleAudit,engine720SolidCollision,nativeMaterial.sourceInputSha256),
-      hoodPackagingAudit:geometryAudit(m.hoodPackagingAudit,hoodPowerPackaging,nativeMaterial.sourceInputSha256)});
+      engineCycleAudit:geometryAudit(m.engineCycleAudit,engine720SolidCollision,nativeMaterial.sourceInputSha256,720),
+      hoodPackagingAudit:geometryAudit(m.hoodPackagingAudit,hoodPowerPackaging,nativeMaterial.sourceInputSha256,65)});
   }
   if(!nominalGeometry&&(engine720SolidCollision==='PASS'||hoodPowerPackaging==='PASS'))throw new GeometryError('Format','PASS requires native nominal geometry audits');
   if(!nativeMaterial&&(engine720SolidCollision!=='UNKNOWN'||hoodPowerPackaging!=='UNKNOWN'))throw new GeometryError('Format','legacy manifest has no geometry audit');

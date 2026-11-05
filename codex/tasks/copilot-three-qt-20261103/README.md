@@ -35,6 +35,18 @@ Task8 整体验收仍 OPEN，Task16/17 的验收前置尚未关闭；原失败�
 `three-qa -Task 16` happy/failure 尚未执行，本增量**未经独立复核**；Task16 整项仍 OPEN，
 Task17 尚未启动。旧浏览器脚本包含历史固定身份与私有路径，不能直接当本候选验收入口。
 
+**Task16 复核处置（2026-11-05）**：已接收用户提供的 DeepSeek 报告，原结论为候选 `2cbc726c`
+的限定 `APPROVE_SOURCE`，附两项 Low；报告明确实际模型/effort 无法确认，所见配置为
+`deepseek-flash/max`，不能据此关闭仓库要求的跨家族门。原文与哈希保存在
+[复核及修复摘要](runtime-prerequisites-20261104/task16-review-fix.summary.json)，不将该批准移用到修复后候选。
+已补齐 engine `[0,720]` / hood `[0,65]` 的 witness 角度检查和 PASS 的正候选数/正认证单元数要求；
+不要求 PASS 的组件名非空，也不限制 hood 认证单元数小于候选数。修复后 50 项选定检查和
+16 项入口回归通过，TypeScript 检查通过；50 项包含人工变异反例及边界，不是 50 份真实生产者证据。
+实际名义域证书覆盖仅 **i4 nominal PASS**；verified FAIL/UNKNOWN、EV 未取得真实生产者覆盖，
+合成 FAIL/UNKNOWN 只说明读取语义。旧完整 integration 的输入缺口与浏览器/Qt/PNG 未运行状态保持。
+两项 Low 已按“修代码 / 收窄证据声明”处置，修复差异尚未重新独立复核；Task16 仍 OPEN，
+Task17 未启动，科学状态不变。
+
 新目录接手：
 
 ~~~powershell

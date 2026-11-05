@@ -89,6 +89,39 @@ test('verified nominal geometry retains actual native certificates without scien
   assert.equal(assembly.scientificValidation,'blocked');assert.equal(assembly.solverReady,false);assert.equal(assembly.mapEligible,false);
   record('native nominal geometry, not scientific validation',{assembly});
 });
+for(const audit of ['engineCycleAudit','hoodPackagingAudit'] as const){
+  for(const kind of ['negative-witness','excess-witness','zero-candidates','zero-certified-cells'] as const)test('rejects contradictory nominal certificate: '+audit+' '+kind,async()=>{
+    const input=await actualMechanism(),native=input.native;
+    const maximum=audit==='engineCycleAudit'?720:65;
+    if(kind==='negative-witness')native[audit].witnessDegrees=-1;
+    if(kind==='excess-witness')native[audit].witnessDegrees=maximum+1;
+    if(kind==='zero-candidates')native[audit].candidates=0;
+    if(kind==='zero-certified-cells')native[audit].certifiedCells=0;
+    const bytes=new TextEncoder().encode(JSON.stringify(native)),expected={...input.trust,manifestSha256:await payloadHash(bytes)};
+    await assert.rejects(readMechanismAssembly(bytes,expected),{code:'Format',field:kind.endsWith('witness')?'audit witness domain':'PASS audit requires certified candidates'});
+    record('reject contradictory certificate '+audit+' '+kind,{rejected:true,syntheticMutation:true});
+  });
+  for(const degrees of [0,audit==='engineCycleAudit'?720:65])test('accepts synthetic certificate boundary: '+audit+' '+degrees,async()=>{
+    const input=await actualMechanism(),native=input.native;
+    native[audit].witnessDegrees=degrees;
+    const bytes=new TextEncoder().encode(JSON.stringify(native)),expected={...input.trust,manifestSha256:await payloadHash(bytes)};
+    const assembly=await readMechanismAssembly(bytes,expected);
+    assert.equal(assembly.nominalGeometry?.[audit].witnessDegrees,degrees);
+    assert.equal(assembly.scientificValidation,'blocked');assert.equal(assembly.solverReady,false);
+    record('synthetic certificate boundary '+audit+' '+degrees,{accepted:true,syntheticMutation:true,notProducerEvidence:true});
+  });
+  for(const status of ['FAIL','UNKNOWN'] as const)test('preserves synthetic incomplete certificate: '+audit+' '+status,async()=>{
+    const input=await actualMechanism(),native=input.native;
+    native[audit].status=status;native[audit].passed=false;native[audit].candidates=0;native[audit].certifiedCells=0;
+    native[audit==='engineCycleAudit'?'engine720SolidCollision':'hoodPowerPackaging']=status;
+    const bytes=new TextEncoder().encode(JSON.stringify(native)),expected={...input.trust,manifestSha256:await payloadHash(bytes)};
+    const assembly=await readMechanismAssembly(bytes,expected);
+    assert.equal(assembly.nominalGeometry?.[audit].status,status);
+    assert.equal(assembly.nominalGeometry?.[audit].passed,false);
+    assert.equal(assembly.scientificValidation,'blocked');assert.equal(assembly.mapEligible,false);
+    record('synthetic incomplete certificate '+audit+' '+status,{accepted:true,syntheticMutation:true,notProducerEvidence:true});
+  });
+}
 for(const kind of ['source','domain','bounds','status','passed','missing-audit','missing-material','bad-count','nonfinite-witness','solver-ready','assembly-hash','material-hash','powertrain'])test('rejects rehashed malformed nominal geometry certificate: '+kind,async()=>{
   const input=await actualMechanism(),native=input.native;
   if(kind==='source')native.engineCycleAudit.sourceInputSha256='0'.repeat(64);
