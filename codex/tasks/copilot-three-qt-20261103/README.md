@@ -38,7 +38,9 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 - Task15 原交接时真实浏览器验收未跑；当前 happy 工程执行已 PASS，独立 failure 与最终复核未闭合，不能把子任务或运行通过写成整项验收。
 - Task8装配、Task20受控运行有保留候选与明确失败，科学状态仍unvalidated。第三模型disabled/reserved。
 
-优先任务：**保留已通过 happy 的原件与候选身份；获得单独 failure 许可后，为已复核准入实现签发 case 专用有限执行包，仅运行一次并复核证据。** 不为复用旧提案重跑已通过 happy，不复用其 grant/lease，也不顺带启动 failure。
+**最新结果：独立 failure 已获用户明确许可并于 2026-11-05 单次完整 PASS**，候选 `ffc6466d`；[failure 原件绑定摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 记录浏览器/Python/外层退出 0、清理确认、11456 检查、203 截图、157/376/533 覆盖、613 cadence 和 9 下载。旧段落中的许可 HOLD 是历史状态，不再是当前阻塞。
+
+优先任务：**保留 happy 与 failure 各自原件及候选身份，交由用户手动启动最终跨家族复核。** 两次实际运行均已通过，但最终门禁尚未关闭，不报告 Task15 整项独立验收完成。已知 P3 提示遮挡仍为非阻断、未修复；不重跑已消费 grant，不放行 Task20。
 
 ## 3. 本分支带了什么
 

@@ -1,0 +1,146 @@
+{
+  "schema": "task15-failure-evidence-summary-1",
+  "phase": "current-candidate-task15-acceptance-20261105T021021Z",
+  "candidateCommit": "ffc6466db21998700a5cae94990f899aa2c734f1",
+  "case": "failure",
+  "status": "PASS",
+  "launches": 1,
+  "automaticRetry": false,
+  "startedUtc": "2026-11-05T02:10:31.257241+00:00",
+  "endedUtc": "2026-11-05T02:41:15.793657+00:00",
+  "outerExitCode": 0,
+  "outerReturnCode": 0,
+  "innerExitCode": 0,
+  "timedOut": false,
+  "cleanupConfirmed": true,
+  "ownedJobActiveAfterCleanup": 0,
+  "assertions": 11456,
+  "behaviorAssertions": 7738,
+  "screenshots": 203,
+  "applications": 7,
+  "admissions": 9,
+  "cadenceDistinct": 613,
+  "coverage": {
+    "rows": 157,
+    "rejectionDomains": 376,
+    "totalSlots": 533
+  },
+  "downloadMetric": {
+    "exportIntents": 3,
+    "fileTypesPerExport": 3,
+    "browserDownloadEvents": 9,
+    "savedFiles": 9
+  },
+  "transportRecoveries": 0,
+  "originalResponsesVerified": 2830,
+  "negativeDeliveries": 2,
+  "transportFaultedProxyEntries": 0,
+  "retainedFailurePrefix": {
+    "generation": 1,
+    "committedStep": 2,
+    "backendGeneration": 2,
+    "visibleGeneration": 1,
+    "visibleStep": 2,
+    "configState": "unknown"
+  },
+  "scientificStatus": "unvalidated",
+  "independence": "未经独立复核; final cross-family review will be manually started by user",
+  "rawEvidenceBundled": false,
+  "artifactBindings": [
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\task15-outer-launches\\152494f8a3a25fc241efd147a82cfff9871f8acfbd78f437bce9894174395ca8.receipt.json",
+      "bytes": 2806,
+      "sha256": "e7009c4852fbe94fa3786cc997dd542db85b35fc340f0e569aeb36a366595bc1"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\receipt.json",
+      "bytes": 4408686,
+      "sha256": "cf75372c1550f1d36799e9e55ec81313d24f6e00a308cd9c87a1852df75c7590"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\issuance\\execution-context.json",
+      "bytes": 230417,
+      "sha256": "bda1bbfd705513a36365500a08041c88946a2a954ea90c83691f4096c7bc125e"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\issuance\\RUNTIME_GRANT.json",
+      "bytes": 3809,
+      "sha256": "653a9c7c1cb7e04cda57d2f4bd83b3fb6933f448ff015610235f0f82808efe54"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\issuance\\RUNTIME_LEASE.json",
+      "bytes": 461,
+      "sha256": "152494f8a3a25fc241efd147a82cfff9871f8acfbd78f437bce9894174395ca8"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\issuance\\source-gate.json",
+      "bytes": 1264,
+      "sha256": "af1ffbe5430033ebc99e129eeb40958f1d6a3ff2835a63c74c4eac539fa3b964"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\issuance\\review\\REVIEW_SNAPSHOT.json",
+      "bytes": 41349,
+      "sha256": "b899e9f646f6da669fd9fdc7a5f8fb7f2294c450e9c8d1893743e792acc5c13e"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\result.json",
+      "bytes": 1205,
+      "sha256": "84af41bc8036e25e6a5adba94fafb8c03150df38bc6a1db0d73db2cb4c2d8d45"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\shipping-summary.json",
+      "bytes": 5936,
+      "sha256": "eca7a1085312f40f77df8e0ec8cec9d8d161545aaab4f932f0c077789ee6b34d"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\failure-confirmed-state.json",
+      "bytes": 2513,
+      "sha256": "1fec814434be4d4f34cddd3e67fac31e465a5aec20a755b5668423994fca67f8"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\cleanup.json",
+      "bytes": 393,
+      "sha256": "424140f0643b484f8288286f140a5d023cc2ed8cb913075b5c574431fd8252f8"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\native.audit.json",
+      "bytes": 93227453,
+      "sha256": "9185ff4fa54462b85d3d72e6809070fc283f4724ee900332cd9e1b895eda9a3e"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\domain-coverage.json",
+      "bytes": 10034887,
+      "sha256": "64ae4640a6cd63636cd0be5d7aa974dbd0269356b63a7846955fa8091163d176"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\download-metric.json",
+      "bytes": 1001,
+      "sha256": "4cf9dd6e50798379112481cbadaaac5bc8c403a630dc96438d7cfacb746730fb"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\images.json",
+      "bytes": 145152,
+      "sha256": "cb0171be80db8a191570611b73534b4b8997567cdf5915a5ade4eb914d3da234"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\coverage.json",
+      "bytes": 1042555,
+      "sha256": "6c39d803265dd9c05706e52e7534db30d1cb03613a221d95f72d229ea191c6fb"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\original-response-verification.json",
+      "bytes": 140898236,
+      "sha256": "01369c2f09c2011ea1a60f18ddf02a6f9526eb4bfa0246c36e46707104fdeaa2"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\inputs-before.json",
+      "bytes": 273601,
+      "sha256": "96003301eef67cb4530117817e7b70207631c98f51fa0d0df25b830345cfd2b8"
+    },
+    {
+      "path": "C:\\Users\\94720\\Documents\\Codex\\2026-10-31\\task\\vehicle-three-workbench\\.omo\\evidence\\three-qt-full\\current-candidate-task15-acceptance-20261105T021021Z\\execution\\failure\\task-15-33dff051d8ff4d10842c08dbf880550d\\browser-79cc768b\\inputs-after.json",
+      "bytes": 273601,
+      "sha256": "96003301eef67cb4530117817e7b70207631c98f51fa0d0df25b830345cfd2b8"
+    }
+  ]
+}

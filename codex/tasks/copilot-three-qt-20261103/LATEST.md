@@ -103,3 +103,10 @@
 - context/packet 显式登记 happy/failure，grant、精确 Python argv、Python execute 和 Node 实际场景必须一致；重复/错配 case 拒绝，旧包不获得新权限。外层 marker、lease 消费、资源预算和全量覆盖义务不变。
 - R1 两项阻断已修复并经 R2 源码复核：稳定用户授权 ID 只能原子兑换一份 issuance，领取后不释放、不自动重试；受审哈希覆盖原三适配器、launcher 和 runtime issuer，同 HEAD 的源码变化也拒绝签发。[复核记录及处置](../../../docs/reviews/task15-failure-admission-exec-rev-016.md)；协调者 Python 81/81、Node 39/39。
 - 单次 failure 许可询问未取得用户明确批准；工具返回暂不可响应、要求自主推进。没有把该通用指示替代旧 happy-only 边界，未签发 failure grant、未领取 live 授权 marker、未启动 failure。Task15 仍 open，科学状态 `unvalidated`、**未经独立复核**；未放行后续任务或 Task20。
+
+## 2026-11-05：Task15 独立 failure 单次完整 PASS，待用户最终跨家族复核
+
+- 用户于 10:10:03（UTC+8）明确授予独立 failure 运行许可，并决定最后手动启动家族复核。新 phase `current-candidate-task15-acceptance-20261105T021021Z`、候选 `ffc6466db21998700a5cae94990f899aa2c734f1`；单独授权 ID 已领取，新 grant/lease 与 case 专用 packet 一致，未复用 happy 许可。
+- 实跑 10:10:31–10:41:15（UTC+8），一次启动，无自动重试；浏览器 PASS、Python receipt PASS exit 0、outer CHILD_SUCCEEDED returnCode 0；未超时，清理确认，OwnedJob 清理后 0。11456 检查（7738 behavior）、203 截图；7 application / 9 admission、613 cadence、157 行 / 376 领域义务 / 533 槽位、3 意图 / 9 浏览器下载事件 / 9 文件；2830 原始响应核验、2 预期 negative deliveries、0 传输故障或恢复。[failure 证据摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 绑定原件路径、大小与 SHA256；原件留在执行机。
+- 缺参数、延迟旧 GET、重复 step、未匹配 reset ACK 和缓存 GET 不能确认 reset 均完成实际场景；独立取消确认后 GUI 保留 generation 1 / committedStep 2，后台 reset 已至 generation 2，GUI `unknown` 保持只读而未自动恢复。
+- happy 在 `2beca4f6`、failure 在 `ffc6466d`；后者改动限 case 准入及签发保护，不将两个不同候选伪装成同候选双次运行。历史 FAIL 和旧 HOLD 不覆盖。最终跨家族源码/证据/视觉复核由用户手动启动，**Task15 整项仍待最终门禁**、科学状态 `unvalidated`、**未经独立复核**；P3 操作提示遮挡保留，尚未修复。203 张仅为自动截图数量，不宣称已全部人工复核。
