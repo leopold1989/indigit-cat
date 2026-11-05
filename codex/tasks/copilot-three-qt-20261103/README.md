@@ -8,7 +8,7 @@
 
 两份全量矩阵原件、Task15两份运行切片、工具身份及最初 grant/lease 申请见 [runtime-prerequisites-20261104](runtime-prerequisites-20261104/README.md)。其中最初 HOLD 与旧时间门是历史登记，后续修订和每次独立签发见 [LATEST](LATEST.md)，不能沿用旧许可。
 
-**2026-11-05 当前进度：Task15 happy 第 16 次单次运行已完整 PASS**（候选 `2beca4f6`；浏览器、Python 校验器、外层退出均为 0，清理确认；[机器生成证据摘要](runtime-prerequisites-20261104/task15-happy-run16.summary.json) 绑定原件哈希，原件保留在执行机、未随摘要打包）。覆盖 157 行 / 376 领域义务、613 次 cadence distinct、9 个真实下载事件、8 个真实缩放场景，201 张截图。[限定视觉复核](../../../docs/reviews/task15-happy-run16-evidence-review.md) 已批准，保留一项 P3 提示遮挡。**这不是 Task15 整项完成**：独立 failure 仍为 NOT-RUN；[EXEC-REV-016 独立 failure 准入](../../../docs/requirements/prd-revision-drafts/EXEC-REV-016-task15-separate-failure-admission-draft.md) 已实现并经同家族源码复核，含稳定授权 ID 单次签发和五项受审源码身份核验，但单独运行许可未获明确批准，未签发 failure grant。科学状态仍 `unvalidated`、**未经独立复核**；Task20/25/26 权限边界不变。
+**2026-11-05 当前进度：Task15 happy 与独立 failure 均已完整 PASS**。happy 第 16 次运行候选 `2beca4f6`，failure 单次运行候选 `ffc6466d`；两次浏览器、Python 校验器、外层退出均为 0，清理确认，无自动重试。[happy 摘要](runtime-prerequisites-20261104/task15-happy-run16.summary.json) 和 [failure 摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 绑定各自原件哈希，原件保留在执行机、未随摘要打包。两次均覆盖 157 行 / 376 领域义务、613 次 cadence distinct 和 9 个真实下载事件；分别有 201/203 张截图，不代表全部已人工检查。[happy 限定视觉复核](../../../docs/reviews/task15-happy-run16-evidence-review.md) 已批准，保留一项 P3 提示遮挡。[EXEC-REV-016](../../../docs/requirements/prd-revision-drafts/EXEC-REV-016-task15-separate-failure-admission-draft.md) 的独立 case 准入及单次签发保护已实现、源码复核，并在用户明确许可下实际运行 failure。**Task15 最终跨家族门禁仍待用户手动启动**，不是整项独立验收完成；科学状态仍 `unvalidated`、**未经独立复核**；Task20/25/26 权限边界不变。
 
 ## 1. 拉取后先做什么
 
@@ -19,7 +19,9 @@ rtk git clone --branch handoff/copilot-three-qt-20261104 --single-branch https:/
 rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_handoff.py
 ~~~
 
-校验工具仅需Python 3.12及以上标准库；使用接手机器已核实的解释器，项目构建仍按 [ENVIRONMENT](../../../docs/ENVIRONMENT.md) 固定工具链。命令输出应为JSON，errors=0、files=checked=passed；否则停止修改并定位缺失/损坏文件。工具只读，不恢复作业、不执行旧命令。
+校验工具仅需Python 3.12及以上标准库；使用接手机器已核实的解释器，项目构建仍按 [ENVIRONMENT](../../../docs/ENVIRONMENT.md) 固定工具链。对原交接快照，命令输出应为JSON，errors=0、files=checked=passed；否则停止修改并定位缺失/损坏文件。工具只读，不恢复作业、不执行旧命令。
+
+**开发后的当前分支与历史 manifest 不同**：`bundle-manifest.json` 保留 `c48bc726` 的交接身份，不随后续源码更新改写。2026-11-05 当前只读核对为 2108 项中 2074 项匹配、34 个文件的大小/哈希不同（共 68 条诊断）：30 个 live 源码、3 个前置/入口文档、1 个任务文档；没有历史证据或 Task8 overlay mismatch。这不是全量 PASS，也不能直接判断为下载损坏。先对照 Git 变更、最新执行 inventory 与原 manifest 分类；对历史证据不匹配或没有变更依据的源码漂移仍须停止，不能自动刷新哈希掩盖问题。
 
 在已存在的clone中先保护本地改动，再fetch/switch该远端分支；不要在脏main上覆盖checkout。将当前checkout记为 ROOT，不沿用文档原件中的 C:/Users/...、D:/... 或 V:/ 路径。
 
@@ -35,12 +37,12 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 - 原始36项实施任务确认完成12项：1–7、9–13；24项尚未整体验收：8、14–36。F1–F4全部待完成。
 - 原生负零/记录修复已有8条真实构建/验证命令通过；11个真实HTTP场景通过独立运行复核。
 - UI验收适配器3文件已经应用，90项纯逻辑/组件检查通过，源码复核 SOURCE_APPROVE / CLEAR。
-- Task15 原交接时真实浏览器验收未跑；当前 happy 工程执行已 PASS，独立 failure 与最终复核未闭合，不能把子任务或运行通过写成整项验收。
+- Task15 原交接时真实浏览器验收未跑；当前 happy 与独立 failure 工程执行均已 PASS，最终跨家族复核未闭合，不能把运行通过写成整项独立验收。
 - Task8装配、Task20受控运行有保留候选与明确失败，科学状态仍unvalidated。第三模型disabled/reserved。
 
 **最新结果：独立 failure 已获用户明确许可并于 2026-11-05 单次完整 PASS**，候选 `ffc6466d`；[failure 原件绑定摘要](runtime-prerequisites-20261104/task15-failure-run1.summary.json) 记录浏览器/Python/外层退出 0、清理确认、11456 检查、203 截图、157/376/533 覆盖、613 cadence 和 9 下载。旧段落中的许可 HOLD 是历史状态，不再是当前阻塞。
 
-优先任务：**保留 happy 与 failure 各自原件及候选身份，交由用户手动启动最终跨家族复核。** 两次实际运行均已通过，但最终门禁尚未关闭，不报告 Task15 整项独立验收完成。已知 P3 提示遮挡仍为非阻断、未修复；不重跑已消费 grant，不放行 Task20。
+优先任务：**保留 Task15 原件，交由用户手动启动最终跨家族复核；当前工程推进选择 Task8 装配修复，验证后再按依赖推进 Task16 → 17 → 14 → 18。** Task8 overlay 在独占本地工作区核验/修复，不覆盖原件或当前生产源码，不靠延长旧失败命令认定通过。Task15 已知 P3 提示遮挡仍为非阻断、未修复；不重跑已消费 grant，不放行 Task20。
 
 ## 3. 本分支带了什么
 
@@ -54,7 +56,7 @@ rtk python indigit-cat-copilot/codex/tasks/copilot-three-qt-20261103/verify_hand
 | 完整性验证与来源映射 | verify_handoff.py、bundle-manifest.json | raw证据逐字节；源码hashMode=lf仅统一CRLF/LF供跨机比较 |
 | 额度耗尽/异常交还 | [指引](QUOTA-HANDOFF.md)、[模板](RETURN-HANDOFF.template.md) | 每个有限批次持续保存，不等额度耗尽才整理 |
 
-必要证据随分支保存，无需原机器的 .omo 目录即可读取。原件中的绝对路径保留为历史来源，不伪改成新机器的运行回执。例如从证据里发现一个旧路径，使用：
+原交接所选历史证据随分支保存，无需原机器的 .omo 目录即可读取；后续 Task15 新实跑仅上传摘要和哈希，完整原件仍需执行机。原件中的绝对路径保留为历史来源，不伪改成新机器的运行回执。例如从证据里发现一个旧路径，使用：
 
 ~~~powershell
 rtk python codex/tasks/copilot-three-qt-20261103/verify_handoff.py --resolve ".omo/evidence/three-qt-full/current-candidate-task15-acceptance-20261103T091437Z/ui/PAUSE_HANDOFF.json"
