@@ -270,6 +270,17 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         last_lease = time.monotonic()
         exit_code = 8
 
+        def active_cutoff() -> float:
+            return min((gate.cancel_deadline or deadline).end, last_lease + binding['lease_s'])
+
+        def send_native_active(frame: Record) -> None:
+            original_deadline = native.deadline
+            native.deadline = Deadline(min(original_deadline.end, active_cutoff()), 0)
+            try:
+                native.send(frame)
+            finally:
+                native.deadline = original_deadline
+
         def drain_finished_launcher() -> None:
             nonlocal last_lease, stderr_open
             child.stdin.close()
@@ -364,16 +375,16 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             proposed = Deadline(frame['guestDeadline_s'], 0)
                             old = gate.cancel_deadline or deadline
                             gate.cancel_deadline = Deadline(min(old.end, proposed.end), 0)
-                            native.send(frame)
+                            send_native_active(frame)
                         case 'cancel':
                             closed(frame, 'action jobId runId generation nonce')
                             if gate.cancel_deadline is None:
                                 gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
-                            native.send(frame)
+                            send_native_active(frame)
                         case 'lease':
                             closed(frame, 'action jobId runId generation nonce')
                             last_lease = time.monotonic()
-                            native.send(frame)
+                            send_native_active(frame)
                         case 'root_binding':
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding cannot be replayed')
                         case unsupported:
@@ -383,7 +394,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     if not raw:
                         stderr_open = False
                     if raw:
-                        capture_stderr(raw)
+                        capture_stderr(raw, expires_at=active_cutoff())
                 if child.stdout.fileno() in ready_fds and b'\n' not in native.pending:
                     _read_private_chunk(native)
                     if b'\n' not in native.pending:
@@ -408,7 +419,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         slot = gate.reserve_solver(time.monotonic(), value['budget']['solverWall_s'], lambda _: None)
                         if event['guestDeadline_s'] > slot['guestDeadline_s']:
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native solver deadline exceeds original manager budget')
-                        native.send({'action': 'solver_deadline_ack', **owner.frame(), 'guestDeadline_s': event['guestDeadline_s']})
+                        send_native_active({'action': 'solver_deadline_ack', **owner.frame(), 'guestDeadline_s': event['guestDeadline_s']})
                     if event.get('event') == 'finished':
                         if native_owner is None or type(event.get('contractExit')) is not int:
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native finish lacks original owner or integer exit')
@@ -420,7 +431,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         send_host(event, expires_at=min((gate.cancel_deadline or deadline).end,
                                                         last_lease + binding['lease_s']))
                         break
-                    send_host(event)
+                    send_host(event, expires_at=active_cutoff())
             if finished_record is None:
                 child.stdin.close()
             activation.wait(timeout=deadline.remaining(time.monotonic()))

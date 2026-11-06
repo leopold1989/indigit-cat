@@ -306,3 +306,13 @@ Windows Python 3.12.6 定向 **89 项：50 PASS、39 SKIP**，日志 SHA256 `07d
 源码 SHA256：`task20_execution.py` `bff08da5166c818d35288f67fdd5d861ef8ba78904177f3328f4cfd19841d2a9`；`test_task20_corrections.py` `5eb67ad6a0174af9c35786950c8cdf5542494d8da5047d8815ecaf35c5d10eaa`；`test_task20_launcher_tail.py` `0a07f49ed2899c8ae8527fff059e0903efa33f8e62fbf7835e6177e5ee390889`；`three_qa_cfd.py` `74c19227799fd68a5c0043ec29fbfc18635620dced5f2c53484d8b9d98cfcb75`；`test_three_qa_cfd.py` `c9c9f729014ea7cffc460abe4434a56b55ea6142db5b7350a2a19d9cbc3d55f0`。原始日志保存在本会话持久目录。
 
 本增量不证明受阻的 host/native 写入、磁盘 `fsync` 或最终 manager-finish ACK 的完整租约生命周期具备硬实时上界。本次 root transport 具体许可未取得，未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false；Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+### 2026-11-07 活动期阻塞写入的期限
+
+父候选 `364f21680b2b52e58bda99dce1336c9ea194452e` 在活动期检查租约后，向 host 或 native 写入仍可能等待总截止，而不是最近已观察租约或取消截止。非 root WSL 用真实普通子进程和满 pipe 复现 host 日志预记账、native lease、native solver ACK 受阻，各在约 7 秒原总截止时失败，而夹具租约为 1 秒；日志 SHA256 `6a1ed46478fe5704bd8142964c70453303dc504dad0562dc167e9b1384f42f77`。该次取消用例先因夹具的 `lease_s + stop_bound_s` 超出原取消预算而在准入前失败，不算作写入反例；修正夹具停止预算后，独立反例显示 0.4 秒取消截止仍被阻塞写入延长至约 7 秒，日志 `b7a4092f778edb56e2d8c8f89b826b04d206fe82553b324bd820ff0e55445c6f`。
+
+当前活动期 host 事件/日志预记账和 native 控制/solver ACK 的每次写入，使用原截止、最近已观察 lease 过期时刻及已观察取消截止的最小值；写入异常后恢复通道原截止并失败关闭。5 个实际 pipe 检查分别填满 host 或 native 控制管道，核对日志预记账、普通事件、lease、solver ACK 和 cancel-deadline：传给写入的期限不晚于已观察租约，取消场景的期限等于收到的更早取消截止，且不发布完成帧。实际 `stop_original`、unit 身份、handover 和受保护存储仍是夹具；当取消截止已耗尽时只证明停止被尝试，不能推断原 unit 已核空。
+
+Windows Python 3.12.6 定向 **98 项：54 PASS、44 SKIP**，日志 SHA256 `2dbd71d321b1caaa5e102375f18382eeb4bc993f0dc866e0be0473091913855f`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 适用定向 **94 项 PASS**，日志 `267b598f1c0cc270d4f9bbda270a8c26610c0ff91b8125a8fe80bc897c56fc0a`。5 个真实管道边界各连续执行 3 次，日志 `c17204b4687e84b4f356393d210f97f7d91dca0415ef22f1c893ef32a1c99523`。源码 SHA256：`task20_execution.py` `ede4c791a5ab446fb1f68f1632f593ebf99a50c197aed623da48088e7fb8f17f`；`test_task20_launcher_tail.py` `0243caf60ac41ec06a6139d2514214a9195f417b598e4370f02d169e960c7e30`。原件保存在本会话持久目录。
+
+此限制不保证阻塞写入期间能同时读取新 lease、取消或 stderr，也不证明磁盘 `fsync`、最终 manager-finish ACK 或操作系统调度具有硬实时上界。root transport 的本次具体许可未取得、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。两个完整覆盖标志仍为 false；Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。

@@ -222,6 +222,13 @@ Windows 定向 89 项为 50 PASS/39 SKIP；WSL 对应定向 89 项 PASS；中央
 阻塞写入、持久化及最终 ACK 的完整租约生命周期未由本增量证明。root transport
 未获本次具体许可、未执行；本增量**未经独立复核**，完整验收仍 OPEN。
 
+**2026-11-07 Task20 活动期写入限时增量**：host 事件/日志预记账和 native 控制/solver
+ACK 的写入期限取原截止、最近已观察租约与已观察取消截止的较早者；受阻写入失败关闭，
+不保证阻塞期间能消费新租约或取消。Windows 定向 98 项为 54 PASS/44 SKIP，
+非 root WSL 适用定向 94 项 PASS；真实 pipe 测试使用普通子进程，受保护配置和停止仍是夹具。
+[反例及限制](../../../docs/design/cfd-runtime-binding-proposal.md)；`fsync`、最终 ACK、
+root transport 和统一独立复核仍 OPEN。
+
 新目录接手：
 
 ~~~powershell
