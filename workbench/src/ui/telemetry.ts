@@ -168,6 +168,23 @@ export function reading(run: NativeRun, sideId: 'A' | 'B', path: string, unit: s
     acceptedStep:sample?.acceptedStep ?? null, side:sideId,
     source:(path.startsWith('configuration.')?q?.meaning:'native sample: '+path) + '; configId '+run.job.status?.identity.configId};
 }
+export type SourcePower = Readonly<{kind:'available'; watts:number; sourceIdentity:string}> |
+  Readonly<{kind:'unavailable'; reason:string}>;
+export const NO_SOURCE_POWER:SourcePower = {kind:'unavailable',reason:'尚无已提交原生样本'};
+/** Project only the named wheel-drive quantity from the chosen accepted sample and side. */
+export function sourcePowerSample(run:NativeRun, sideId:'A'|'B', step:number):SourcePower {
+  const sample=selectedSample(run,step),side=sample?.sides.find(value=>value.id===sideId);
+  if(!sample)return {kind:'unavailable',reason:'无对应的已提交原生样本'};
+  if(!side)return {kind:'unavailable',reason:sideId+' 侧在此样本中不可用'};
+  const matches=side.quantities.filter(q=>q.name==='sourcePowerW');
+  if(matches.length===0)return {kind:'unavailable',reason:'原生样本未导出 sourcePowerW'};
+  if(matches.length!==1)return {kind:'unavailable',reason:'原生样本的 sourcePowerW 不唯一'};
+  const q=reading(run,sideId,'quantity.sourcePowerW','W',step);
+  if(q.unit!=='W')return {kind:'unavailable',reason:'sourcePowerW 单位必须为 W，收到 '+q.unit};
+  if(q.unavailableReason)return {kind:'unavailable',reason:'sourcePowerW：'+q.unavailableReason};
+  if(q.value===null||!Number.isFinite(q.value))return {kind:'unavailable',reason:'sourcePowerW 缺失或不是有限值'};
+  return {kind:'available',watts:q.value,sourceIdentity:run.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep+'/'+sideId+'/sourcePowerW'};
+}
 export function displayValue(q: Pick<Quantity, 'value' | 'unit' | 'unavailableReason'> & {readonly name?:string}): string {
   if(q.name==='pathRadiusM'&&q.value===0)return '直线 / 半径无穷（native 0 是直线标记，非零米半径测量）';
   return q.value === null ? 'unavailable · ' + q.unavailableReason : String(q.value) + ' ' + q.unit;
@@ -398,7 +415,7 @@ export function renderTelemetry(host: HTMLElement, run: NativeRun, step?: number
     const p=element('p'); p.append(element('strong',side.id+' '+q.name+' '),readingNode(reading(run,side.id,'quantity.'+q.name,q.unit,step)),element('span',' · '+q.frame+' · '+(q.point??q.pointUnavailableReason)+' · '+q.meaning));details.append(p);
   }
   details.dataset.telemetryDetails='true';
-  if(!existing){root.append(readings,historyHost,chart,details);host.append(root);}
+  if(!existing){root.append(readings,historyHost,chart,details);host.replaceChildren(root);}
   else{
     root.querySelector('[data-telemetry-readings]')?.replaceWith(readings);
     root.querySelector('[data-telemetry-journal]')?.replaceWith(chart);

@@ -11,7 +11,7 @@ import {SessionStore} from './session-store.ts';
 import {ConfigurationPanel, parseConfigurationAdmission, parseConfigurationFields} from './ui/config-panel.ts';
 import type {ConfigurationAvailability} from './ui/config-panel.ts';
 import {commandAvailability, NativeRunControls} from './ui/run-controls.ts';
-import {renderTelemetry,reading,displayValue,TelemetryHistories} from './ui/telemetry.ts';
+import {renderTelemetry,reading,displayValue,TelemetryHistories,sourcePowerSample,NO_SOURCE_POWER} from './ui/telemetry.ts';
 import {parsePhysicsCatalog, QT_ROWS, renderPhysicsPanel} from './ui/physics-panel.ts';
 import type {PhysicsCatalog, NativePointSelection} from './ui/physics-panel.ts';
 import type {NativeForce} from './scene-tools.ts';
@@ -422,8 +422,7 @@ async function nativeMain(): Promise<void> {
     if(signature!==painted){
       painted=signature;
       if(shown&&sample){
-        const power=(id:'A'|'B')=>{const quantity=sample.sides.find(side=>side.id===id)?.quantities.find(q=>q.unit==='W'&&!q.unavailableReason&&q.value!==null);return quantity&&typeof quantity.value==='number'?{watts:quantity.value,sourceIdentity:shown.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep+'/'+quantity.name}:null;};
-        displayPanel.setPowerSample({A:power('A'),B:power('B')});
+        displayPanel.setPowerSample({A:sourcePowerSample(shown,'A',sample.acceptedStep),B:sourcePowerSample(shown,'B',sample.acceptedStep)});
         const observed=histories.forGeneration(shown.job.runId,sample.generation);
         renderTelemetry(telemetryHost,shown,sample.acceptedStep,observed);
         for(const side of sample.sides){if(canonicalReady&&side.spatial){const p=side.spatial.positionM;scene.setBodyPose(side.id,{positionM:[p[0],p[1]+(side.id==='A'?2.2:-2.2),p[2]],quaternionWxyz:side.spatial.quaternionWxyz});}}
@@ -437,7 +436,7 @@ async function nativeMain(): Promise<void> {
         }
         if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep,observed);
         else physicsHost.textContent='物理公式 unavailable · '+(catalogError||'等待已发布 catalog');
-      }else{displayPanel.setPowerSample({A:null,B:null});telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
+      }else{displayPanel.setPowerSample({A:NO_SOURCE_POWER,B:NO_SOURCE_POWER});telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
     }
     if(shown){const reset=commandAvailability(shown.job.state,'reset',controls.commandPending!==null,controls.outcomeUncertain);
       for(const row of QT_ROWS.filter(row=>row.kind==='reset')){

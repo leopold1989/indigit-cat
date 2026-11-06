@@ -3,8 +3,9 @@ import {NativeError, object, text} from '../native-client.ts';
 import type {GeometryTrust} from '../geometry-loader.ts';
 import type {DisplayRequest, DisplayGroupId} from '../display-loader.ts';
 import type {SurfaceAnchor} from '../scene-tools.ts';
+import {NO_SOURCE_POWER} from './telemetry.ts';
+import type {SourcePower} from './telemetry.ts';
 
-export type PowerSample = Readonly<{watts:number; sourceIdentity:string}>;
 const sides = ['A','B'] as const;
 const labels:Readonly<Record<DisplayGroupId,string>>={body:'车身',cabin:'座舱',wheels:'车轮',engine:'发动机',drivetrain:'传动',suspension:'悬架',aeroTrim:'气动饰件',interior:'内饰'};
 const internal = new Set<DisplayGroupId>(['engine','drivetrain','suspension']);
@@ -39,7 +40,7 @@ export class NativeScenePanel {
   private readonly powerStatus=document.createElement('output');
   private readonly side=document.createElement('select');
   private readonly anchors:Record<'A'|'B',SurfaceAnchor[]>={A:[],B:[]};
-  private powers:Readonly<Record<'A'|'B',PowerSample|null>>={A:null,B:null};
+  private powers:Readonly<Record<'A'|'B',SourcePower>>={A:NO_SOURCE_POWER,B:NO_SOURCE_POWER};
   private readonly urls=new Set<string>();
   private readonly exportLinks=document.createElement('div');
   private readonly shell=document.createElement('details');
@@ -73,7 +74,7 @@ export class NativeScenePanel {
     this.check('保留正方向','section-positive',true,value=>{this.retainPositive=value;section();});
     for(const id of sides){const option=document.createElement('option');option.value=id;option.textContent='选择车辆 '+id;this.side.append(option);}
     this.side.id='native-pick-side';this.side.setAttribute('aria-label','拾取车辆');this.tools.append(this.side);
-    this.side.addEventListener('change',()=>this.renderAnchors(),{signal:this.lifetime.signal});
+    this.side.addEventListener('change',()=>this.perform(()=>this.renderAnchors()),{signal:this.lifetime.signal});
     for(const id of sides){const input=document.createElement('input');input.type='color';input.id='native-paint-'+id;input.value=id==='A'?'#51d4d0':'#ffa95d';
       const label=document.createElement('label');label.textContent=id+' 涂装 ';label.append(input);this.tools.append(label);
       input.addEventListener('input',()=>this.perform(()=>this.scene.inspection(id).setColor(Number.parseInt(input.value.slice(1),16))),{signal:this.lifetime.signal});}
@@ -85,7 +86,7 @@ export class NativeScenePanel {
       this.anchors.A=[];this.anchors.B=[];this.sectionOffset=0;
       for(const [id,checked]of [['wireframe',mode!==0],['hotspots',mode!==0],['smokeOnly',false],['thermal',mode===2]] as const){const input=this.tools.querySelector<HTMLInputElement>('#native-'+id);if(input)input.checked=checked;}
       const explode=this.tools.querySelector<HTMLInputElement>('#native-explode');if(explode)explode.value='0';const axis=this.tools.querySelector<HTMLSelectElement>('#native-section-axis');if(axis)axis.value='none';
-      this.power.checked=false;this.renderGroups();this.renderAnchors();this.status.textContent=label+' · 仅显示；原生功率需要可用 W 值和明确选点，不由预设推算。';
+      this.power.checked=false;this.renderGroups();this.renderAnchors();this.status.textContent=label+' · 仅显示；轮端驱动功率需要可用的 sourcePowerW 和明确选点，不由预设推算。';
     }));this.tools.append(presets);
     const pickNote=document.createElement('p');pickNote.textContent='在画面点击真实表面拾取两点；也可用下方原生热点按钮键盘选择。距离采用原始 binary64 批次→车体坐标，单位 m，不随爆炸改变。';this.tools.append(pickNote,this.selection);
     this.selection.id='native-measurement';this.selection.setAttribute('role','status');
@@ -93,7 +94,9 @@ export class NativeScenePanel {
     this.tools.append(this.action('清除测距','clear-measurement',()=>{for(const id of sides){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();this.scene.inspection(id).setPowerFlow([]);}this.power.checked=false;this.renderAnchors();}));
     viewport.addEventListener('click',event=>{if(!this.ready||!(event.target instanceof HTMLCanvasElement))return;
       this.perform(()=>{const anchor=this.scene.pickBody(this.selectedSide(),[event.clientX,event.clientY]);if(anchor)this.selectAnchor(anchor);else this.selection.textContent='未命中可见原生表面；保留已有选择。';});},{signal:this.lifetime.signal});
-    this.power.type='checkbox';this.power.id='native-power';this.power.disabled=true;const powerLabel=document.createElement('label');powerLabel.append(this.power,document.createTextNode(' 原生功率流示意（所选两点，非传动拓扑）'));this.tools.append(powerLabel,this.powerStatus);
+    this.power.type='checkbox';this.power.id='native-power';this.power.disabled=true;this.power.setAttribute('aria-describedby','native-power-status');
+    this.powerStatus.id='native-power-status';this.powerStatus.setAttribute('role','status');
+    const powerLabel=document.createElement('label');powerLabel.append(this.power,document.createTextNode(' 原生轮端驱动功率流示意（所选两点，非传动拓扑或燃油/电池输入）'));this.tools.append(powerLabel,this.powerStatus);
     this.power.addEventListener('change',()=>this.perform(()=>this.applyPower()),{signal:this.lifetime.signal});
     const cameras=document.createElement('div');cameras.className='native-display-actions';
     for(const [view,label] of [['front','前'],['rear','后'],['left','左'],['right','右'],['top','顶'],['perspective','透视']] as const)
@@ -142,9 +145,9 @@ export class NativeScenePanel {
     for(const h of tools.hotspots())if(h.visible)host?.append(this.action('选点 '+h.id,'anchor-'+h.id,()=>this.selectAnchor(h.anchor)));
     const measurement=tools.state().measurement;this.selection.textContent=measurement?id+' · '+measurement.distanceM.toPrecision(16)+' m · '+measurement.authority:id+' · 已选 '+this.anchors[id].length+'/2 点';
     this.applyPower();}
-  setPowerSample(sample:Readonly<Record<'A'|'B',PowerSample|null>>):void {this.powers=sample;if(this.ready)this.perform(()=>this.applyPower());}
-  private applyPower():void {const id=this.selectedSide(),sample=this.powers[id],[from,to]=this.anchors[id];this.power.disabled=!sample||!from||!to;
-    this.powerStatus.textContent=!sample?'功率 unavailable：尚无已提交原生 W 值；不从速度或 TS 推算。':!from||!to?'功率 '+sample.watts+' W；先选两点定义示意端点。':'原生 '+sample.watts+' W · '+sample.sourceIdentity+'；箭头仅为示意，非物理作用点。';
+  setPowerSample(sample:Readonly<Record<'A'|'B',SourcePower>>):void {this.powers=sample;if(this.ready)this.perform(()=>this.applyPower());}
+  private applyPower():void {const id=this.selectedSide(),observation=this.powers[id],sample=observation.kind==='available'?observation:null,[from,to]=this.anchors[id];this.power.disabled=!sample||!from||!to;
+    this.powerStatus.textContent=observation.kind==='unavailable'?'功率 unavailable：'+observation.reason+'；不从其他 W 值或速度推算。':!from||!to?'轮端驱动功率 '+observation.watts+' W；先选两点定义示意端点。':'原生轮端驱动功率 '+observation.watts+' W · '+observation.sourceIdentity+'；箭头仅为示意，非物理作用点或燃油/电池输入。';
     for(const side of sides)this.scene.inspection(side).setPowerFlow(side===id&&this.power.checked&&sample&&from&&to?[{from,to,watts:sample.watts,sourceIdentity:sample.sourceIdentity}]:[]);}
   refreshNativeState():void {if(this.ready)this.readback();}
   private readback():void {this.metadata.textContent=JSON.stringify({packaging:'UNKNOWN',scientificStatus:'UNKNOWN',...this.scene.inspectionState()},null,2);}

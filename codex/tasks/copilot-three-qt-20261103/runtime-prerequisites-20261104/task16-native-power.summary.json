@@ -1,0 +1,105 @@
+{
+  "schema": "task16-native-power-evidence-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "853ddedf75e4cc197f6a420081aa3e763a20e442",
+  "candidate": "Dirty worktree; the context binds the executed source and test bytes. This summary was added after execution.",
+  "sourceBindings": {
+    "workbench/src/main.ts": "bc6603db38d8521a079bc0b7fc084ace6e671e5a24f812bd876b0aca9d989deb",
+    "workbench/src/ui/native-scene-panel.ts": "94d375d82d65fae14f7b8a515cd4a5a16e16f98f1756de5837dfa274fcadc781",
+    "workbench/src/ui/telemetry.ts": "b52a63ff3b8ce8624ac2cd6ef8deb40b3046727636a964c128cede7fac3570a4",
+    "workbench/tests/telemetry.test.ts": "f07d497b63d6a14c9098c9dfce08abb56f60cd2c44436754ab2ebc27286af756",
+    "workbench/tests/scene-power.test.ts": "887372829e27de41047bbbcacdb3696fa32770cdeb5f31ca4d34a8d1e0e8b1d9",
+    "workbench/tests/scene-tools.browser.test.mjs": "573c5351bd2ff74920b93e62604968b4e1075b606f46940e712400ebf3a89a4a"
+  },
+  "changes": [
+    "Project the unique sourcePowerW from the selected side and accepted step; missing, ambiguous, wrong-unit, unavailable or non-finite quantities remain unavailable.",
+    "Label the selected power flow as a schematic, not a transmission topology or fuel/battery input; refresh scene metadata after A/B selection.",
+    "Replace the no-sample telemetry placeholder when the first accepted sample is rendered."
+  ],
+  "nativeRun": {
+    "scope": "One assumed legacy electric software run, not vehicle calibration or scientific evidence.",
+    "durationS": 0.03,
+    "stepS": 0.001,
+    "runId": "run_33f262254097428a8da157417d5622db",
+    "generation": 1,
+    "committedStep": 30,
+    "committedSamples": 31,
+    "initialSourcePowerW": 0,
+    "finalSourcePowerW": 88.50596993785989,
+    "scientificStatus": "unvalidated",
+    "geometryIdentity": "Fixture sentinel; not a claimed real-vehicle identity or a binding to the display geometry.",
+    "workerSha256": "b89a7c33eb9d7797731e9d10c4fe5c55220dcfb807cd410ce5f654d46fe16844",
+    "workerBuild": "Previously built Task8 worker; the retained build receipt and its listed source hashes were checked, but C++ was not rebuilt in this run.",
+    "nativeReceiptSha256": "de634c41281163062dbec6e51997cd62925def1b6c6551c2e52d6764be7b1188",
+    "workerBuildReceiptSha256": "1eb7dfc798be40cf4cc97e619e43886b8ff99e89aa7f36313c6adb030b7af571"
+  },
+  "execution": {
+    "evidenceRoot": ".omo/results/task16-power-c039e0ce-26c4-4ce3-bc8f-3e5884a9fb41",
+    "contextSha256": "06b229ca8b09a3c04d7a8fd191989492673987d01ef699f3979da40b682aace4",
+    "bindingSha256": "782d33980404d8dd67a94cfc84c9f478481d096d0389b9ee360800517e2ab874",
+    "resultSha256": "d66322104d5a367e446a57a5ca1979f7a95bdf673fff2520dcee8349a70aac13",
+    "nativeRunSha256": "e1ddef4d078838e6d93dbbe7efbf3a7d7dd5288a90bd81edde2e2d1b700650f0",
+    "browserReceiptSha256": "d8ceac9d25bc807d0596118e94649f08b6452a9741132d81600020515cd2d393",
+    "browserActionsSha256": "e87b5bc72dc074ef6706499153671b329fdca82538f70ecfe90171eeebfb3977",
+    "browserAssertionsSha256": "4b5dffad9c1485f8526ee2494aef551cb0e6686c3bc6587006dfded3942340a6",
+    "sceneResultSha256": "e4d759533e55798df29d2362b7fc6dffab2254853be7d8d3270287e8eaaed375",
+    "browserCleanupSha256": "21856dda8404f7851605d373ca597b9acebfcb0c1182224e03af432fe6b5b3ec",
+    "serviceCleanupSha256": "f8724d7e90417c1c71606eb293b60324d35a89d5efb8d0ad21e60bdf43d041ca",
+    "workerCleanupSha256": "bffd213028c9fcba4ae50d9cd42ae4293feb0cf74f8b77da1ff20fa982fbe6ce",
+    "browserStatus": "PASS",
+    "browserAssertions": 63,
+    "browserAssertionsPassed": 63,
+    "explicitScreenshots": 7,
+    "finalScreenshot": 1,
+    "browserCleanupConfirmed": true,
+    "proxyCleanupConfirmed": true,
+    "serviceCleanupConfirmed": true,
+    "workerPidAbsentAfterCleanup": true,
+    "transport": "Explicit session-only CDP over a unique loopback port. Chrome re-launched at lower integrity from the High-integrity parent; the adapter bound the actual browser PID to its launcher/profile and CDP process identity, then checked Browser.close, port closure and zero profile-matching processes.",
+    "transportDriverSha256": "02ac0ccf3ce62370458f7be61e433c9c25557d9297b74491ed922217bce55f84",
+    "transportLoaderSha256": "83bfc9857b8e78b0969c9a6a0a4af1e0f547c12d8c96d4555fcf05fe280b002b",
+    "centralThreeQaGrantRun": false
+  },
+  "targetedChecks": {
+    "command": "node --test workbench/tests/telemetry.test.ts workbench/tests/scene-power.test.ts workbench/tests/native-scene-panel.test.ts",
+    "tests": 33,
+    "passed": 33,
+    "skipped": 0,
+    "nodeExit": 0,
+    "typecheckExit": 0,
+    "browserSyntaxExit": 0,
+    "codeDiffCheckExit": 0,
+    "logSha256": "475298f3d35945e62f592344113df6d17bba4e14996bf30c76ea89e4f1c65caa",
+    "resultSha256": "2f6ec541e589a0dff4308db9a771083e7d6f9e19d9c386dfdbf03ec72f54ee0f",
+    "syntheticBoundary": "The alternate-W, negative/zero arrow direction, malformed quantity and DOM tests use synthetic inputs; they do not prove actual regenerative operation or a real B-side native run."
+  },
+  "failedAttempts": [
+    {
+      "path": ".omo/results/task16-power-307cc6ff-49ec-4bf5-beaf-96ba6609dab3",
+      "result": "FAIL: Browser.getVersion timed out on the original pipe; no browser assertions ran."
+    },
+    {
+      "path": ".omo/results/task16-power-a7775912-62a8-4cd3-9025-892dd6f81c5d",
+      "result": "FAIL: the session loader was passed as a Windows path rather than a file URL; the native test did not start."
+    },
+    {
+      "path": ".omo/results/task16-power-1d9b14a6-9362-4f38-b703-83bc9008e036",
+      "result": "FAIL: the old static-lane assertion did not account for the actual committed A position. The assertion was corrected to compare against that accepted spatial sample."
+    }
+  ],
+  "acceptance": {
+    "wholeTask16": "OPEN",
+    "task8": "OPEN",
+    "task17": "BLOCKED",
+    "independentReview": "未经独立复核；用户要求完成后统一复核。",
+    "scientificValidation": "unvalidated",
+    "remaining": [
+      "Complete paired Qt/Three cross-section acceptance.",
+      "Real verified FAIL/UNKNOWN/EV assembly producer evidence.",
+      "The broader native power and A/B cases and final cross-family review.",
+      "Task20/Task25 full runtime, deployment and scientific acceptance remain open independently."
+    ]
+  }
+}

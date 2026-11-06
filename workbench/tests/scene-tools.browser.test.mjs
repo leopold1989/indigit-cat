@@ -1,11 +1,11 @@
 // Current production index/main. Native publications are explicit inputs, never fabricated successful cars.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,writeFile,mkdir,copyFile,cp} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,copyFile,cp,realpath} from 'node:fs/promises';
 import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import path from 'node:path';
 import net from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -45,9 +45,22 @@ function rayPickCandidates(manifest,binary){
   });
 }
 
-function actions(selected,negative,bodyTrust,rayPickPoints){
+function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
   const rows=[
     ready('actual shipping native display ready','document.querySelector("#native-scene-panel")?.dataset.displayReady==="true"'),
+    ...(nativePower?[
+      expect('restore only the owned native run',`(()=>{
+        localStorage.setItem('vector-native-sessions-v1',${JSON.stringify(JSON.stringify(nativePower.index))});
+        location.reload();return true;
+      })()`),
+      ready('owned native run and display restored',`document.body?.dataset.runId===${JSON.stringify(nativePower.runId)}&&
+        document.body?.dataset.committedStep===${JSON.stringify(String(nativePower.step))}&&
+        document.querySelector("#native-scene-panel")?.dataset.displayReady==="true"`),
+      expect('committed telemetry clears empty placeholder',`(()=>{
+        const host=document.querySelector('#native-telemetry');
+        return !!host?.querySelector('[data-telemetry-root]')&&!host.textContent.includes('尚无已提交原生样本');
+      })()`),
+    ]:[]),
     expect('default native client','document.body.dataset.clientIdentity','native-persistent'),
     expect('save immutable baseline',`(()=>{
       window.task16={initial:${metadata},run:JSON.stringify({runId:document.body.dataset.runId,generation:document.body.dataset.generation,
@@ -55,7 +68,8 @@ function actions(selected,negative,bodyTrust,rayPickPoints){
     })()`),
     expect('same native geometry A/B',`${metadata}.A.nativeDisplay.identity.displayGeometryHash===${metadata}.B.nativeDisplay.identity.displayGeometryHash`),
     expect('independently admitted scientific identity',`${metadata}.identity.scientificGeometryHash`,bodyTrust.scientificGeometryHash),
-    expect('display comparison lanes',`[${metadata}.poses.A.slice(12,15),${metadata}.poses.B.slice(12,15)]`,[[0,2.2,0],[0,-2.2,0]]),
+    expect('display comparison lanes',`[${metadata}.poses.A.slice(12,15),${metadata}.poses.B.slice(12,15)]`,nativePower?
+      [[nativePower.positionM[0],nativePower.positionM[1]+2.2,nativePower.positionM[2]],[0,-2.2,0]]:[[0,2.2,0],[0,-2.2,0]]),
     expect('native forces never guessed',`${metadata}.A.nativeForceDisplay.length===0&&${metadata}.B.nativeForceDisplay.length===0`),
     expect('open actual controls','(()=>{document.querySelector("#native-scene-panel").open=true;return true})()'),
   ];
@@ -114,8 +128,37 @@ function actions(selected,negative,bodyTrust,rayPickPoints){
         const m=${metadata}.A.measurement;
         if(!m)throw Error("native measurement missing: "+document.querySelector("#native-display-status").textContent);
         return m.authority==="native-display-binary64"&&m.distanceM>0;
-      })()`),
-      expect('save original measurement',`(()=>{task16.distance=${metadata}.A.measurement.distanceM;return true})()`),
+      })()`));
+    if(nativePower){
+      const identity=step=>nativePower.runId+'/g'+nativePower.generation+'/step'+step+'/A/sourcePowerW';
+      const replay=step=>expect('select committed step '+step,`(()=>{
+        const e=document.querySelector('#replay');e.value=${JSON.stringify(String(step))};
+        e.dispatchEvent(new Event('input',{bubbles:true}));return true;
+      })()`);
+      rows.push(
+        expect('nonzero source power enables schematic','!document.querySelector("#native-power").disabled'),
+        expect('nonzero source power readback',`document.querySelector("#native-power-status").textContent.includes(${JSON.stringify(String(nativePower.watts)+' W')})`),
+        click('#native-power'),
+        expect('arrow binds exact committed source',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
+        {kind:'screenshot',name:'power-active',selector:'.scene-wrap'},
+        change('#native-pick-side','B'),
+        expect('missing B power explicitly unavailable','document.querySelector("#native-power").disabled&&document.querySelector("#native-power-status").textContent.includes("B 侧在此样本中不可用")'),
+        expect('missing B clears both arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`),
+        change('#native-pick-side','A'),
+        expect('A restores its own committed arrow',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
+        replay(0),
+        expect('zero replay binds step zero',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[0,identity(0)]]),
+        {kind:'screenshot',name:'power-zero',selector:'.scene-wrap'},
+        replay(nativePower.step),
+        expect('replay returns to committed nonzero power',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
+        click('#native-power'),
+        expect('disabling power clears arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`),
+        {kind:'screenshot',name:'power-cleared',selector:'.scene-wrap'});
+    }else{
+      rows.push(expect('missing native power stays unavailable','document.querySelector("#native-power").disabled&&document.querySelector("#native-power-status").textContent.includes("尚无已提交原生样本")'),
+        expect('missing native power creates no arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`));
+    }
+    rows.push(expect('save original measurement',`(()=>{task16.distance=${metadata}.A.measurement.distanceM;return true})()`),
       change('#native-explode',.6),expect('exploded original distance',`${metadata}.A.explosion===.6&&${metadata}.A.measurement.distanceM===task16.distance`),
       {kind:'screenshot',name:'exploded',selector:'.scene-wrap'},change('#native-explode',0),
       expect('A paint is display-only',`(()=>{
@@ -131,7 +174,7 @@ function actions(selected,negative,bodyTrust,rayPickPoints){
         expect('finite camera '+view,`${metadata}.camera.positionM.every(Number.isFinite)`));
     }
     rows.push(click('[data-display-action="camera-sync"]'),
-      expect('no accepted native power invented','document.querySelector("#native-power").disabled'),
+      expect(nativePower?'committed native power remains available':'no accepted native power invented','document.querySelector("#native-power").disabled',!nativePower),
       click('[data-display-action="export"]'),
       ready('same-frame export links ready','document.querySelectorAll("#native-export-links a").length===2'),
       expect('exported blob metadata identity',`(async()=>{
@@ -216,8 +259,15 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
   }
   const env={...process.env,...config,PORT:'0',WORKBENCH_CONTROL_STDIN:'1',
     WORKBENCH_PROXY_SESSION:path.join(out,'proxy-session.json')};
-  delete env.WORKBENCH_SERVICE_SESSION;
-  let child,closed=false,readyInfo,failure,cleanup={confirmed:false};
+  const powerSession=process.env.TASK16_POWER_SERVICE_SESSION;
+  if(powerSession){
+    assert.equal(selected,'happy');
+    const relative=path.relative(await realpath(out),await realpath(powerSession));
+    assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative),'native service must belong to this evidence directory');
+    env.WORKBENCH_SERVICE_SESSION=powerSession;
+  }
+  else delete env.WORKBENCH_SERVICE_SESSION;
+  let child,closed=false,readyInfo,failure,cleanup={confirmed:false},experiment='not_requested';
   const stdout=[],stderr=[];
   try{
     child=spawn(process.execPath,[path.join(runtime,'server.mjs')],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
@@ -238,9 +288,47 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
     }
     await json(path.join(out,'served-inputs.json'),servedInputs);
     const browser={...context.tools.browser,version:context.task16.browserVersion};
+    let nativePower=null;
+    if(powerSession){
+      const {NativeClient}=await import('../src/native-client.ts'),client=new NativeClient(readyInfo.url);
+      const identities=await client.connect();assert.equal(identities.length,1);
+      experiment='requested';
+      const job=await client.submit(await client.template(identities[0].configId),randomUUID());
+      experiment='confirmed';
+      let native;
+      await wait(async()=>{native=await client.read(job.runId,native??null);return ['ready','unknown','failed'].includes(native.job.state);});
+      assert.equal(native.job.state,'ready');
+      const processIdentity=native.job.process;
+      await client.command(native.job,'start');
+      await wait(async()=>{native=await client.read(job.runId,native);return ['completed','unknown','failed'].includes(native.job.state);});
+      assert.equal(native.job.state,'completed');assert.equal(native.job.status.scientificStatus,'unvalidated');
+      assert.equal(native.job.status.durable,true);assert.equal(native.samples.length,native.job.status.committedStep+1);
+      const source=sample=>sample.sides.find(side=>side.id==='A')?.quantities.filter(q=>q.name==='sourcePowerW');
+      const first=source(native.samples[0]),last=source(native.samples.at(-1));
+      assert.equal(first?.length,1);assert.equal(first[0].unit,'W');assert.equal(first[0].value,0);
+      assert.equal(last?.length,1);assert.equal(last[0].unit,'W');assert.ok(Number.isFinite(last[0].value)&&last[0].value>0);
+      const positionM=native.samples.at(-1).sides.find(side=>side.id==='A')?.spatial?.positionM;
+      assert.ok(positionM&&positionM.length===3&&positionM.every(Number.isFinite));
+      const status=native.job.status;
+      nativePower={runId:job.runId,generation:status.generation,step:status.committedStep,watts:last[0].value,
+        positionM,
+        index:{version:1,activeRunId:job.runId,records:[{runId:job.runId,identity:status.identity,generation:status.generation,
+          committedStep:status.committedStep,lastCommandSequence:status.lastCommandSequence}]}};
+      const artifacts=[];
+      for(const artifact of native.artifacts){
+        const file=path.join(out,artifact.artifactId+'.payload.json');
+        await writeFile(file,artifact.bytes);
+        artifacts.push({path:file,bytes:artifact.bytes.length,sha256:sha(artifact.bytes),expectedSha256:artifact.sha256});
+        assert.equal(artifacts.at(-1).sha256,artifact.sha256);
+      }
+      await json(path.join(out,'native-power-run.json'),{scope:'assumed local software input; no scientific validation',
+        job:native.job,processIdentity,initial:first[0],final:last[0],nativePower,artifacts});
+    }
     await drive({checkoutRoot:root,evidenceDirectory:path.join(out,'browser'),context:{path:contextFile,sha256:sha(contextRaw)},
       candidate:context.candidate,browser,url:readyInfo.url+'/',servedInputs,downloads:selected==='happy',
-      actions:actions(selected,negative,descriptor.body,rayPickPoints),scope:'Task16 actual shipping scene only; no native run; whole-task acceptance remains OPEN'});
+      actions:actions(selected,negative,descriptor.body,rayPickPoints,nativePower),
+      scope:nativePower?'Task16 shipping scene with one assumed native run; whole-task acceptance remains OPEN':
+        'Task16 actual shipping scene only; no native run; whole-task acceptance remains OPEN'});
     if(selected==='happy'){
       const downloads=path.join(out,'browser/downloads');
       await wait(()=>readFile(path.join(downloads,'native-inspection.png')).then(pngValid,()=>false));
@@ -277,7 +365,8 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
       cleanup={confirmed:closed&&portClosed&&tokenRemoved,pid:child.pid,exitCode:child.exitCode,portClosed,tokenRemoved};
     }
     await writeFile(path.join(out,'server.stdout'),Buffer.concat(stdout));await writeFile(path.join(out,'server.stderr'),Buffer.concat(stderr));
-    await json(path.join(out,'scene-result.json'),{status:failure||!cleanup.confirmed?'FAIL':'PASS',entry:'/',experimentCreated:false,
+    await json(path.join(out,'scene-result.json'),{status:failure||!cleanup.confirmed?'FAIL':'PASS',entry:'/',
+      experimentCreated:experiment==='confirmed'?true:experiment==='not_requested'?false:null,experimentRequest:experiment,
       serverCleanup:cleanup,error:failure?.stack,wholeTaskAcceptance:false});
   }
   if(failure)throw failure;

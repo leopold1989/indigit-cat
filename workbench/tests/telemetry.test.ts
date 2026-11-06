@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {writeFileSync} from 'node:fs';
-import {chartPoints, displayValue, nativeValue, reading, renderPresentationHistories, renderTelemetry, TelemetryHistories} from '../src/ui/telemetry.ts';
+import {chartPoints, displayValue, nativeValue, reading, renderPresentationHistories, renderTelemetry, sourcePowerSample, TelemetryHistories} from '../src/ui/telemetry.ts';
 import {SessionStore} from '../src/session-store.ts';
 import {HistoryInputError} from '../src/ui/presentation-history.ts';
 import {QT_ROWS, observeQtRow, parsePhysicsCatalog, qtReadingPath} from '../src/ui/physics-panel.ts';
@@ -39,6 +39,42 @@ test('shaft speed is independent from road and air speed',()=>{
   const actual=[reading(run,'A','quantity.shaftSpeedRadS','rad/s').value,reading(run,'A','motion.speedMps','m/s').value,reading(run,'A','extended.relativeAirSpeedMps','m/s').value];
   // Then no speed is synthesized from another.
   assert.deepEqual(actual,[7,3,null]);
+});
+function powerFixture():NativeRun {
+  const run=fixtureRun(),initial=run.samples[0],current=run.samples[1];
+  assert.ok(run.job.status&&initial&&current);
+  const initialSide=initial.sides[0],currentSide=current.sides[0];assert.ok(initialSide&&currentSide);
+  const quantity=(name:string,value:number|null,unit='W',unavailableReason=''):Quantity=>({
+    name,value,unit,frame:'scalar',point:'not applicable',pointUnavailableReason:'',meaning:'synthetic test quantity',unavailableReason,
+  });
+  return {...run,job:{...run.job,status:{...run.job.status,acceptedStep:1,committedStep:1}},
+    samples:[
+      {...initial,sides:[{...initialSide,quantities:[quantity('accessoryPowerW',125),quantity('sourcePowerW',0)]}]},
+      {...current,sides:[
+        {...currentSide,quantities:[quantity('accessoryPowerW',125),quantity('sourcePowerW',540)]},
+        {...currentSide,id:'B',quantities:[quantity('thermalPowerW',23),quantity('sourcePowerW',-300)]},
+      ]},
+    ]};
+}
+test('power projection uses sourcePowerW for the selected side and accepted step',()=>{
+  const run=powerFixture(),before=JSON.stringify(run);
+  assert.deepEqual(sourcePowerSample(run,'A',0),{kind:'available',watts:0,sourceIdentity:'unit-run/g9/step0/A/sourcePowerW'});
+  assert.deepEqual(sourcePowerSample(run,'A',1),{kind:'available',watts:540,sourceIdentity:'unit-run/g9/step1/A/sourcePowerW'});
+  assert.deepEqual(sourcePowerSample(run,'B',1),{kind:'available',watts:-300,sourceIdentity:'unit-run/g9/step1/B/sourcePowerW'});
+  assert.deepEqual(sourcePowerSample(run,'B',0),{kind:'unavailable',reason:'B 侧在此样本中不可用'});
+  assert.deepEqual(sourcePowerSample(run,'A',2),{kind:'unavailable',reason:'无对应的已提交原生样本'});
+  assert.equal(JSON.stringify(run),before);
+});
+test('missing, ambiguous or invalid source power never falls back to another W value',()=>{
+  const run=powerFixture(),sample=run.samples[1],side=sample?.sides[0];assert.ok(sample&&side);
+  const accessory=side.quantities[0],source=side.quantities[1];assert.ok(accessory&&source);
+  const project=(quantities:readonly Quantity[])=>sourcePowerSample({...run,samples:[{...sample,sides:[{...side,quantities}]}]},'A',1);
+  assert.deepEqual(project([accessory]),{kind:'unavailable',reason:'原生样本未导出 sourcePowerW'});
+  assert.deepEqual(project([accessory,source,{...source,value:999}]),{kind:'unavailable',reason:'原生样本的 sourcePowerW 不唯一'});
+  assert.deepEqual(project([accessory,{...source,unit:'kW'}]),{kind:'unavailable',reason:'sourcePowerW 单位必须为 W，收到 kW'});
+  assert.deepEqual(project([accessory,{...source,value:null,unavailableReason:'native missing'}]),{kind:'unavailable',reason:'sourcePowerW：native missing'});
+  assert.deepEqual(project([accessory,{...source,value:null}]),{kind:'unavailable',reason:'sourcePowerW 缺失或不是有限值'});
+  assert.deepEqual(project([accessory,{...source,value:NaN}]),{kind:'unavailable',reason:'sourcePowerW 缺失或不是有限值'});
 });
 test('chart sampling preserves endpoints and cannot advance native time',()=>{
   // Given a long frozen committed prefix.
@@ -203,6 +239,12 @@ function captureHistoryDom(name:string,host:HTMLElement):void {
     value:node.value,checked:node.checked,text:node.textContent,children:node.children.map(c=>typeof c==='string'?c:serialize(c))});
   writeFileSync(directory+'/'+name+'.dom-unit.json',JSON.stringify({surface:'synthetic DOM unit, not browser/visual acceptance',tree:serialize(unitNode(host))},null,2));
 }
+test('first accepted telemetry replaces the unavailable placeholder',t=>{
+  const host=historyDom(t);host.textContent='尚无已提交原生样本；物理量 unavailable。';
+  renderTelemetry(host,fixtureRun(),1);
+  assert.ok(host.querySelector('[data-telemetry-root]'));
+  assert.ok(!host.textContent?.includes('尚无已提交原生样本'));
+});
 test('I07 actual Card SVG centers a singleton and SpeedPlot defaults to the full twenty-second axis',t=>{
   // Given the real reducers/binding and a deterministic DOM unit seam.
   const host=historyDom(t),histories=new TelemetryHistories(),run=historyFixture(2);histories.accept(historyStore(),run);
