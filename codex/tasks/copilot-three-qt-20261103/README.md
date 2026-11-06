@@ -128,8 +128,9 @@ Task20/25 整体、部署、科学与最终独立复核仍 OPEN。
 Windows 54 项、非 root WSL 26 项定向软件检查及 Windows QA 适配器 5 项通过，
 新增拒绝用例经 QA 入口执行 126 次断言调用；模拟文件不代表内核运行证明。
 一次非 root `systemd-run --user --pipe --wait` 观察中，
-服务属于专属 slice 而客户端位于 `/sys/fs/cgroup/non-systemd`；尚无客户端最终 CPU 原件。
-另一次活动共享组的 Linux/UNC 格式对照不是最终资源账。具体观察、清理和跨 boot
+服务属于专属 slice 而客户端位于 `/sys/fs/cgroup/non-systemd`。另一次非 root
+直接父进程 `wait4` 得到客户端退出 CPU，但父观察进程的最终 CPU 仍缺失，且不代表生产调用链；
+活动共享组的 Linux/UNC 格式对照也不是最终资源账。具体观察、清理和跨 boot
 限制见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
 新 root 传输探针许可尚未确认，Task20/25、部署和科学验收仍 OPEN，统一独立复核待做。
 
