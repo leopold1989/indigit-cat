@@ -135,7 +135,44 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
     with bounded_launcher(argv,deadline) as child, DirectChildWait4(child, binding['managerSha256'], deadline) as activation:
         native = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
         native.max_bytes = 1048576
-        first = native.receive()
+        stderr_open = True
+
+        def capture_stderr(raw: bytes, *, expires_at: float | None = None) -> None:
+            nonlocal manager_logs
+            manager_logs += len(raw)
+            if manager_logs > grant['manager_bytes']:
+                raise ContractError('LogBudgetExceeded', '', 'One manager grant exhausted')
+            send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': len(raw)},
+                      expires_at=expires_at)
+            path = Path(config.parent) / 'manager.stderr'
+            with path.open('ab') as stream:
+                if stream.write(raw) != len(raw):
+                    raise OSError('Short manager spool write')
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        def receive_hello() -> Record:
+            nonlocal stderr_open
+            stdout_fd, stderr_fd = child.stdout.fileno(), child.stderr.fileno()
+            while b'\n' not in native.pending:
+                reads = [stdout_fd] + ([stderr_fd] if stderr_open else [])
+                ready_fds = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
+                if not ready_fds:
+                    raise ContractError('BlockBudgetExceeded', '', 'Native HELLO exceeded original deadline')
+                if stderr_open and stderr_fd in ready_fds:
+                    raw = os.read(stderr_fd, 32768)
+                    if raw:
+                        capture_stderr(raw)
+                    else:
+                        stderr_open = False
+                if stdout_fd in ready_fds:
+                    raw = os.read(stdout_fd, native.max_bytes + 1 - len(native.pending))
+                    if not raw or len(native.pending) + len(raw) > native.max_bytes:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
+                    native.pending += raw
+            return native.receive()
+
+        first = receive_hello()
         actual = unit_identity(config, deadline)
         actual['storageRegistration']=binding['storage']
         gate.accept_hello(first, actual)
@@ -164,21 +201,6 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         last_lease = time.monotonic()
         exit_code = 8
         finished_record = None
-        stderr_open = True
-
-        def capture_stderr(raw: bytes, *, expires_at: float | None = None) -> None:
-            nonlocal manager_logs
-            manager_logs += len(raw)
-            if manager_logs > grant['manager_bytes']:
-                raise ContractError('LogBudgetExceeded', '', 'One manager grant exhausted')
-            send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': len(raw)},
-                      expires_at=expires_at)
-            path = Path(config.parent) / 'manager.stderr'
-            with path.open('ab') as stream:
-                if stream.write(raw) != len(raw):
-                    raise OSError('Short manager spool write')
-                stream.flush()
-                os.fsync(stream.fileno())
 
         def drain_finished_launcher() -> None:
             nonlocal last_lease, stderr_open

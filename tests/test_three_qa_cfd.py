@@ -41,7 +41,11 @@ class SelectionTests(unittest.TestCase):
         for name in ('test_manager_rejects_extra_native_output_after_finish',
                      'test_manager_honors_cancel_while_draining_launcher_tail',
                      'test_manager_rejects_lost_lease_during_launcher_tail',
-                     'test_manager_rejects_over_budget_stderr_after_native_finish'):
+                     'test_manager_rejects_over_budget_stderr_after_native_finish',
+                     'test_manager_rejects_partial_hello_eof',
+                     'test_manager_rejects_oversized_hello',
+                     'test_manager_rejects_early_stderr_over_original_grant',
+                     'test_manager_preserves_original_deadline_before_hello'):
             self.assertIn('tools.cfd.tests.test_task20_corrections.CorrectionTests.' + name, selected)
 
     def test_unread_launcher_tail_is_in_happy_selection(self) -> None:

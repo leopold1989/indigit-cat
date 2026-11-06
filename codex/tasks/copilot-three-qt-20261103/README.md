@@ -188,6 +188,14 @@ root transport 探针尚无本次具体许可，受保护 runtime 未运行；
 不是完整 QA grant。反例、失败历史和哈希见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
 本增量**未经独立复核**，不改变 Task20/25、Task26、部署及科学验收状态。
 
+**2026-11-07 Task20 HELLO 启动管道修复**：管理器等待分片 HELLO 时并行读取
+stderr，沿用原日志 grant、先预记账再落盘，并在 stderr EOF 后移出选择集。
+非 root WSL 使用真实普通子进程和 pipe；受保护配置、unit 身份及存储仍为夹具。
+Windows 定向 78 项为 46 PASS/32 SKIP，WSL 定向 60 项 PASS；中央断言入口执行
+4 项、30 次断言，不是完整 QA grant。反例和哈希见
+[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。HELLO 前的 host 取消
+与真实 root transport 尚未验证；本增量**未经独立复核**，不关闭各项完整验收。
+
 新目录接手：
 
 ~~~powershell

@@ -96,6 +96,18 @@ class CorrectionTests(unittest.TestCase):
     def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
         self._manager_exchange(8192)
 
+    def test_manager_rejects_partial_hello_eof(self):
+        self._manager_exchange(8192, hello_mode='eof')
+
+    def test_manager_rejects_oversized_hello(self):
+        self._manager_exchange(8192, hello_mode='overflow')
+
+    def test_manager_rejects_early_stderr_over_original_grant(self):
+        self._manager_exchange(8192, stderr_bytes=b'x' * 8192, hello_mode='over-grant')
+
+    def test_manager_preserves_original_deadline_before_hello(self):
+        self._manager_exchange(8192, hello_mode='timeout')
+
     def test_manager_drains_unread_pipe_after_launcher_exit(self):
         self._manager_exchange(8192, exited_with_unread=True)
 
@@ -158,7 +170,7 @@ class CorrectionTests(unittest.TestCase):
 
     def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False,
                           exited_with_unread=False, stderr_eof=False, stderr_bytes=b'',
-                          tail_mode=None):
+                          tail_mode=None, hello_mode=None):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -195,6 +207,8 @@ class CorrectionTests(unittest.TestCase):
             frames.append({'event': 'unexpected-after-finish'})
         native.pending = contracts.encoded(frames[0]) if exited_with_unread else b''.join(
             contracts.encoded(frame) for frame in frames)
+        if hello_mode is not None:
+            native.pending = b'{"event":'
         if exited_with_unread:
             tail = [b''.join(contracts.encoded(frame) for frame in frames[1:])]
             receive_buffered = native.receive
@@ -298,6 +312,8 @@ class CorrectionTests(unittest.TestCase):
                        else b'x' * 8192 if tail_mode == 'stderr-over-grant' else b'')
 
         def read_pipe(fd, size):
+            if hello_mode is not None and fd == 11:
+                return b'x' * size if hello_mode == 'overflow' else b''
             self.assertEqual(size, 32768)
             if tail_state['finished'] and fd == 11:
                 tail_state['stdout_eof'] = True
@@ -316,6 +332,8 @@ class CorrectionTests(unittest.TestCase):
             return chunk
 
         def ready(fds, writes, errors, timeout):
+            if hello_mode is not None:
+                return ([] if hello_mode == 'timeout' else [12 if hello_mode == 'over-grant' else 11]), [], []
             if tail_state['finished']:
                 if tail_mode == 'cancel' and tail_state['tail_controls'] < 2:
                     tail_state['tail_controls'] += 1
@@ -374,6 +392,17 @@ class CorrectionTests(unittest.TestCase):
                 patch.object(execution.select, 'select', side_effect=ready), \
                 (patch.object(execution, 'Path', side_effect=manager_path) if stderr_bytes or tail_stderr else nullcontext()), \
                 patch.object(execution.os, 'read', side_effect=read_pipe):
+            if hello_mode is not None:
+                with self.assertRaises(contracts.ContractError) as caught:
+                    execution.enter_configured_manager(value, binding, self.root)
+                self.assertEqual(caught.exception.code,
+                                 'LogBudgetExceeded' if hello_mode == 'over-grant'
+                                 else 'BlockBudgetExceeded' if hello_mode == 'timeout'
+                                 else 'OwnershipOrRecoveryUnknown')
+                self.assertFalse(any(f.get('event') in ('ownership_ready', 'manager_finished',
+                                                       'manager_log_precharge') for f in sent))
+                self.assertFalse((self.root / 'manager.stderr').exists())
+                return
             if tail_mode in ('buffered-extra', 'stdout', 'cancel', 'lease-loss', 'stderr-over-grant'):
                 with self.assertRaises(contracts.ContractError) as caught:
                     execution.enter_configured_manager(value, binding, self.root)

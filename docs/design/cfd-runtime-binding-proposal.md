@@ -254,3 +254,15 @@ Windows 定向 111 项为 97 PASS/14 Linux 内核项 SKIP，日志 SHA256 `9c47f
 源码 SHA256：`task20_probe.py` `64549446a1e19a747e0253ce483e44b0fa2e720b2556155937a7a227efb8a91d`，`test_task20_maintenance.py` `a68f4187a54365b13a2a86b767cef7890bfad7cd0a57e45525b4698d77e1fc8c`，`test_task20_maintenance_tail.py` `b2adb9b02dbcf01c9a6b330a9360eddd089a011e404f7209032333792c407993`，`test_three_qa_cfd.py` `1b48bb5c936a9a85ec042f522809f86f918a082cdb4be58155fca8a08dc42281`。Windows Python 3.12.6 定向 95 项为 65 PASS/30 Linux 项 SKIP，日志 SHA256 `f8566083469ea262a64d3f232ed56692f200fd105c9de51ad835228045a9b089`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 定向 30 项 PASS，日志 `629d6f3565f7d210f2649719dc6b154a1e6726804cfe8f1a84b734c22f551800`。central 断言入口直接执行 2 项、38 次断言，JSON `bd6380990a79920629ff436dc1a28e1723ee280bbcd3bcb1ba4414815143d524`，不是完整 happy/failure grant。原始日志保存在本会话持久目录。
 
 本轮未运行 root transport、生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 和 `allNativeTransportAndUnitActors` 仍为 false。Task20/25、Task26、部署及科学验收保持 OPEN；按用户决定本增量**未经独立复核**，留待统一跨家族复核。
+
+### 2026-11-07 HELLO 之前的启动器 stderr
+
+父候选 `1c9aebcc2a9d01bcb601bda140e9f7761efc734f` 等待首个 HELLO 时只读 stdout；普通子进程先写半帧、再写满 stderr 时，双方阻塞至原截止时间。当前在首帧未完整时同时选择 stdout 与 stderr，按原 manager grant 先预记账再写 spool，stderr EOF 后从选择集移除；首帧 EOF、超长、预算耗尽和总截止超时仍失败关闭。此增量没有实现或证明 HELLO 前的 host 取消处理，也不证明阻塞的主机写入、磁盘 `fsync` 或调度具有硬实时上界。
+
+非 root WSL 使用实际管理器函数、普通子进程和 pipe，验证分片 HELLO 与 262144 字节 stderr 能完成，所有 stderr 字节在最终完成帧前预记账并写入 spool；还验证在 HELLO 完成前关闭 stderr 后不重复选择 EOF。受保护配置、unit 身份、handover 及存储为夹具。早期预记账不必覆盖全部字节：HELLO 完整到达时剩余 stderr 可能仍在内核管道，随后仍在同一 grant 下记账。EOF、超长、超额和超时拒绝另用软件夹具，未冒充 root runtime。
+
+父候选的真实管道反例在约 7 秒原截止时间耗尽并以 `OwnershipOrRecoveryUnknown` 结束，日志 SHA256 `c1f02c61b2f508e935a0ba44ff2f236669374559934a6eb01fa540c5d6b5a38f`。中间候选首次夹具错误要求所有 stderr 在 `ownership_ready` 之前记账，观察到 229376 而非 262144 字节，日志 `559d863089a9d49bdfe58e75774d3f6b7913e42d0a812baab5d66620af51bacc`；后改为要求至少部分在 ready 前记账、全部在 finished 前记账，未放宽真实配额。
+
+源码 SHA256：`task20_execution.py` `bccb5cd0c706ccd8a59a6af217f138bd61a2f356e40f9171eb2f6b44ac2a1884`，`test_task20_launcher_tail.py` `874f74a7e4b78fb5b939a4a5e3e810f68d68d73c1de88836fa968f09fe96b3ea`，`test_task20_corrections.py` `5850e1a1c70d8e6b8fffbeaef42a5e781c3126e4e900de832c5191f587f5eecd`，`test_three_qa_cfd.py` `2694fa99b9276355f42786f9c8610802d4baba674a53e6c7c24fb1d94aec9839`。Windows Python 3.12.6 定向 78 项为 46 PASS/32 SKIP，日志 SHA256 `5e2f640a94ee024f6bded512c71668cf158dadd0a946ec6c12bb95ff11630d15`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 定向 60 项 PASS，日志 `d84b9253e2ea04d709ea8cf5cfa2a22dcabfd646d549d1245e105d66e4dbb7bc`。中央断言入口选定 4 项、30 次断言，JSON SHA256 `686e790bac726790d4511f681e65eb6f8af60f91f6cc99fa079767e0911a8567`，不是完整 QA grant；原件保存在本会话持久目录。
+
+本轮未运行 root transport、生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 保持 false。Task20/25、Task26 和最终跨家族独立复核仍 OPEN，本增量**未经独立复核**。

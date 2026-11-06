@@ -36,7 +36,20 @@ def send(frame):
 def read():
     return json.loads(sys.stdin.buffer.readline())
 
-send({'event': 'HELLO', **owner, **identity})
+hello = {'event': 'HELLO', **owner, **identity}
+if mode in ('pre-hello-partial', 'pre-hello-stderr-eof'):
+    raw = json.dumps(hello, separators=(',', ':')).encode() + b'\n'
+    middle = len(raw) // 2
+    os.write(1, raw[:middle])
+    if mode == 'pre-hello-stderr-eof':
+        os.close(2)
+        time.sleep(.1)
+    else:
+        sys.stderr.buffer.write(b'x' * 262144)
+        sys.stderr.flush()
+    os.write(1, raw[middle:])
+else:
+    send(hello)
 assert read()['action'] == 'ownership_ready'
 send({'event': 'owner', **owner, **{k: identity[k] for k in ('pid', 'startTicks', 'uid', 'unitInvocationId')},
       'bootId': 'fixture-boot', 'cgroupPath': '/fixture/original/supervisor', 'cgroupInode': 1234})
@@ -47,7 +60,7 @@ if mode in ('backpressure', 'backpressure-finish'):
     while read()['action'] != 'lease':
         pass
 send({'event': 'finished', **owner, 'contractExit': 0})
-if mode != 'backpressure-finish':
+if mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof'):
     sys.stderr.buffer.write(b'x' if mode == 'partial-control' else b'x' * 262144)
     sys.stderr.flush()
 if mode == 'partial-control':
@@ -58,6 +71,12 @@ if mode == 'partial-control':
 @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
                      'requires an ordinary non-root Linux child and pipes')
 class LauncherTailIntegrationTests(unittest.TestCase):
+    def test_manager_drains_stderr_while_hello_is_fragmented(self) -> None:
+        self._run_case('pre-hello-partial')
+
+    def test_manager_removes_stderr_eof_before_hello_completes(self) -> None:
+        self._run_case('pre-hello-stderr-eof')
+
     def test_manager_drains_real_child_stderr_before_publishing_finish(self) -> None:
         self._run_case('normal')
 
@@ -136,7 +155,7 @@ class LauncherTailIntegrationTests(unittest.TestCase):
     def _run_case(self, mode: str) -> None:
         root = preserved_root(self._testMethodName)
         owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 0, str(uuid.uuid4()))
-        end = time.monotonic() + 20
+        end = time.monotonic() + (7 if mode.startswith('pre-hello-') else 20)
         budget = dict(job.MAXIMA, log_bytes=404096)
         config = parse_configuration(contracts.encoded(config_fixture(owner.run_id)), budget)
         config = replace(config, manager_log_bytes=400000)
@@ -153,6 +172,7 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         failures: list[BaseException] = []
         payloads: list[dict] = []
         child_holder = {}
+        early_stderr_eof = False
         original_launcher = execution.bounded_launcher
         real_select = select.select
 
@@ -163,8 +183,15 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                 yield child
 
         def select_manager(reads, writes, errors, timeout):
+            nonlocal early_stderr_eof
+            stderr_fd = (child_holder['child'].stderr.fileno()
+                         if mode == 'pre-hello-stderr-eof' and 'child' in child_holder else None)
+            if stderr_fd is not None and early_stderr_eof:
+                self.assertNotIn(stderr_fd, reads, 'EOF stderr must not be selected again')
             translated = [control_read if fd == 0 else fd for fd in reads]
             ready, writable, failed = real_select(translated, writes, errors, timeout)
+            if stderr_fd is not None and stderr_fd in ready:
+                early_stderr_eof = True
             return [0 if fd == control_read and 0 in reads else fd for fd in ready], writable, failed
 
         def channel_factory(read_fd, write_fd, deadline):
@@ -286,12 +313,24 @@ class LauncherTailIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(child_holder['child'].returncode)
             return
         self.assertEqual(result, 0)
-        self.assertEqual((root / 'manager.stderr').read_bytes(), b'x' * 262144)
         saved = next(i for i, event in enumerate(events) if event.get('event') == 'root_binding_saved')
         finished = next(i for i, event in enumerate(events) if event.get('event') == 'finished')
         tail_bytes = sum(event['bytes'] for event in events[saved + 1:finished]
                          if event.get('event') == 'manager_log_precharge')
-        self.assertEqual(tail_bytes, 262144)
+        if mode == 'pre-hello-stderr-eof':
+            self.assertTrue(early_stderr_eof)
+            self.assertFalse((root / 'manager.stderr').exists())
+            self.assertEqual(tail_bytes, 0)
+        elif mode == 'pre-hello-partial':
+            self.assertEqual((root / 'manager.stderr').read_bytes(), b'x' * 262144)
+            ownership = next(i for i, event in enumerate(events) if event.get('event') == 'ownership_ready')
+            early_bytes = sum(event['bytes'] for event in events[:ownership]
+                              if event.get('event') == 'manager_log_precharge')
+            self.assertGreater(early_bytes, 0)
+            self.assertEqual(early_bytes + tail_bytes, 262144)
+        else:
+            self.assertEqual((root / 'manager.stderr').read_bytes(), b'x' * 262144)
+            self.assertEqual(tail_bytes, 262144)
         self.assertEqual(events[finished + 1]['event'], 'manager_log_precharge')
         self.assertEqual(events[finished + 2]['event'], 'manager_finished')
         self.assertEqual(payloads[0]['nativeLauncherWait4']['pid'], child_holder['child'].pid)
