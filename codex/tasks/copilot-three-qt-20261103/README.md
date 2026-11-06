@@ -118,6 +118,14 @@ Qt 剖切时启用的结构视图也不能简单等同 Three 线框，故不宣�
 [候选、原件哈希、历史失败与限制](runtime-prerequisites-20261104/task16-structure-visibility.summary.json)。
 会话 loopback CDP 不是中央 grant，本增量**未经独立复核**；Task8/16 整体、Task17 前置和科学状态不变。
 
+**2026-11-07 Task16 真实机构状态补充**：非 root WSL 编译并运行实际机构测试生产者，
+生成长连杆非名义 `FAIL/UNKNOWN` 与缺失机构 `UNKNOWN/UNKNOWN` 原件；当前 TypeScript
+还回放了绑定历史 Qt 回执的真实 electric-bay 和缺失机构侧车，校验源指纹、身份与错误哈希拒绝。
+长连杆拒绝不是名义域碰撞证书；EV 侧车显示 `instantiated=false`，不构成电驱模型验证。
+[原件、编译告警与限制](runtime-prerequisites-20261104/task16-mechanism-variants.summary.json)。
+这是有限软件证据而非新 Qt/浏览器验收；固定 Windows 构建和格式门未运行，**未经独立复核**，
+Task8/16、Task17 前置及科学状态仍未关闭。
+
 **Task20 本地测试入口修复（2026-11-05，非 runtime 验收）**：
 默认相对证据根目录导致 Task20 准备包绝对路径准入、子进程 cwd 和同父发布检查失败；
 现将共享测试根目录先解析为绝对路径，输出绑定测试复用同一入口，并新增两项回归。

@@ -1203,6 +1203,16 @@ int main(int argc, char** argv) {
         rejects(rejection, "long-rod-engineering-admission", [&] { auto r=colliding; r.kind=AssemblyKind::Engineering; requireEngineeringAssembly(makeStudioAssembly(r)); });
         output(root / "failure/long-rod.manifest.json") << studioAssemblyManifest(makeStudioAssembly(colliding));
         output(root / "failure/missing.manifest.json") << studioAssemblyManifest(unavailable);
+        const auto verifiedLongRod = studioVerifiedAssemblyManifest(makeStudioAssembly(colliding));
+        const auto verifiedMissing = studioVerifiedAssemblyManifest(unavailable);
+        require(verifiedLongRod.find("\"engine720SolidCollision\":\"FAIL\"") != std::string::npos
+                    && verifiedLongRod.find("\"hoodPowerPackaging\":\"UNKNOWN\"") != std::string::npos,
+                "non-nominal verified manifest did not preserve FAIL/UNKNOWN");
+        require(verifiedMissing.find("\"engine720SolidCollision\":\"UNKNOWN\"") != std::string::npos
+                    && verifiedMissing.find("\"hoodPowerPackaging\":\"UNKNOWN\"") != std::string::npos,
+                "missing verified manifest did not preserve UNKNOWN");
+        output(root / "failure/verified-long-rod.manifest.json") << verifiedLongRod;
+        output(root / "failure/verified-missing.manifest.json") << verifiedMissing;
         output(root / "happy/engineering.manifest.json") << engineeringManifest;
         output(root / "happy/teaching.manifest.json") << teachingManifest;
         // Given the actual canonical material packet including hidden bay parts,

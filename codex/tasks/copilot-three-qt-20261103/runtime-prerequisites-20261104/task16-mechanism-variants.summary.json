@@ -1,0 +1,104 @@
+{
+  "schema": "task16-mechanism-variants-1",
+  "date": "2026-11-07",
+  "baseCommit": "63f817836bad253bf080c74efc4e1548bff1b8d1",
+  "status": "FINITE_PRODUCER_AND_REPLAY_EVIDENCE_ONLY",
+  "independentlyReviewed": false,
+  "sourceBindings": {
+    "tests\\studio_assembly_tests.cpp": "c375a598298e5b893f920cad655a4950cb069c172cfcba82b99b5d7b85576d6e",
+    "workbench\\tests\\native-assembly-variants.integration.ts": "9ccc4279cf5d907b1e4544ab56d762f25a0a078654498c60c7cf84e169fb3c15",
+    "workbench\\src\\geometry-loader.ts": "179c944fb7c23e95970d17d1739c2a63d648b20c12b2cc012ed214d297ec8679",
+    "src\\studio_display.cpp": "21e04315949ee700941dd923129726123aec6be497bc4136de088dac93f703b8",
+    "src\\studio_assembly.cpp": "15d2f7a481417fd64db8c19921157b7605068ac9e066d5d282bbd34cae60a559",
+    "src\\studio_geometry.cpp": "3c84f5ebe32138af8e3b87bb1b0ebed0ca52151814e8accc5fa8059e193f84d7",
+    "include\\vehicle\\studio_display.hpp": "b22dbaa75dd5380919cfebbf39021ee0ca157600c6bd5b6652b25d644be9fa83",
+    "include\\vehicle\\studio_assembly.hpp": "29fbd1d3062dfbee196991b6c7f60e53b11fa51d5b68aa3843e91dfb64436cc6",
+    "CMakeLists.txt": "c5e47e22258a8be699ff8bc4a3a56217c13341088a7ec09b90f7746803712648"
+  },
+  "nativeProducer": {
+    "environment": "Ubuntu-24.04 WSL, uid 1000, g++ 13.3.0, C++20 -O2; no root, no CFD, no installation",
+    "buildScope": "Direct auxiliary GCC build of the existing studio_assembly_tests executable and its actual std-only sources; the CMake-configured source fingerprints were recomputed from current bytes. This is not the Windows reference build, CTest, or a full project build.",
+    "sourceFingerprints": {
+      "mechanism": "becf36772f23ebabed564b9e7c7a98efd265de3b049313a363c6a5fe555a7cb6",
+      "geometry": "023d11bec36eb526164d6fac8a47a66cd1106bc6ed4f3f64188edd657ee4ce0b",
+      "display": "2e1d9e9002bfa0224e0eb88602b646240bf9f23a25f11bbf7f0c32e6af026dc9"
+    },
+    "evidenceRoot": ".omo\\results\\task16-verified-native-bdbbc069152f4e3faf2e80ec5efb9024",
+    "binarySha256": "85e56e7ad436e8022a7f7a3d3e2b54f36db248339fd692e7b3b5d5a198a752c3",
+    "buildLogSha256": "416b38e77c24531af684e209d40d0f281e3fa1500fdd4aad3f649ee73161d5c2",
+    "runLogSha256": "62abb33d73a80dec6102ea2d7988baf8d2c8c392530fa7a2dd366f1c863f7cbc",
+    "buildExit": 0,
+    "runExit": 0,
+    "elapsedSeconds": 36.813,
+    "reportedPoses": 46096,
+    "happyReceiptSha256": "a2aa2e03a686aefa37a9e42f7d674a91f11b58a6def2ca1387f7d3f2052345c6",
+    "failureReceiptSha256": "9aaf825ae1878c7abf138b020f6091c8dd9cab75b444d71251663d4d4f285145",
+    "variants": {
+      "verifiedLongRod": {
+        "path": "native-output\\failure\\verified-long-rod.manifest.json",
+        "sha256": "8861f12eb86bbcedce0036714c4d3c7304910cbeb408a2d6e9b443ce42f1d5a5",
+        "engine720SolidCollision": "FAIL",
+        "hoodPowerPackaging": "UNKNOWN",
+        "pistonToValveLowerBoundM": -0.01100000000000012,
+        "interpretation": "The actual producer rejects a non-nominal 0.20 m rod and reports the separate negative diagnostic bound; this is not a nominal-domain collision certificate or scientific vehicle validation."
+      },
+      "verifiedMissing": {
+        "path": "native-output\\failure\\verified-missing.manifest.json",
+        "sha256": "ff5bfe362940e8c8c138cdbc2b6ca8367a35cf14617e0e9c518fd5474287a525",
+        "mechanismGeometryAvailable": false,
+        "engine720SolidCollision": "UNKNOWN",
+        "hoodPowerPackaging": "UNKNOWN",
+        "interpretation": "Actual verified producer identity with missing geometry; no nominal audit certificate is present."
+      }
+    }
+  },
+  "historicalQtInputs": {
+    "executionHead": "69db20b572dfc9d2abf8913303d4cc24007e8470",
+    "directory": ".omo\\build\\task-7-8-qa\\r\\39188f33\\qt",
+    "reportSha256": "be22b06864133a8b0c51e00543ce72c24174072423e1cd4209ebe032c5de8c0d",
+    "evSidecarSha256": "385f1924db9aa0fbef394a752e36d6384f5dd44908eacc756465715690829cc5",
+    "missingSidecarSha256": "d924034c017fd50632c7e19f5c505c965389058ef83bfd95d669c35258b6fc22",
+    "scope": "The retained actual Qt report and both sidecars agree on their embedded manifest. Current mechanism/display source fingerprints match those sidecars. No Qt process was rerun for this increment.",
+    "evInterpretation": "electric-bay identity with instantiated=false and no I4 joints; the embedded nominal audit fields are software provenance, not validation of an electric powertrain."
+  },
+  "typescriptReplay": {
+    "command": "node --test workbench\\tests\\native-assembly-variants.integration.ts",
+    "exitCode": 0,
+    "tests": 1,
+    "producerVariants": 4,
+    "evidenceRoot": ".omo\\results\\task16-all-variants-b8131e9ce3a44e5da8c3f48e0d3c9d73",
+    "logSha256": "b9e383484e8db396b9dec415a880863fa7afda452f49dfc8645b721d368d249c",
+    "resultSha256": "259a9c34beb77184b13d1b9d51530a0806866171eb1cc98476d665cc2d5ad5a8",
+    "inputs": {
+      "TASK16_QT_VARIANTS": ".omo\\build\\task-7-8-qa\\r\\39188f33\\qt",
+      "TASK16_QT_REPORT_SHA256": "be22b06864133a8b0c51e00543ce72c24174072423e1cd4209ebe032c5de8c0d",
+      "TASK16_QT_EV_SHA256": "385f1924db9aa0fbef394a752e36d6384f5dd44908eacc756465715690829cc5",
+      "TASK16_QT_MISSING_SHA256": "d924034c017fd50632c7e19f5c505c965389058ef83bfd95d669c35258b6fc22",
+      "TASK16_NATIVE_VARIANTS": ".omo\\results\\task16-verified-native-bdbbc069152f4e3faf2e80ec5efb9024\\native-output",
+      "TASK16_NATIVE_RECEIPT_SHA256": "9aaf825ae1878c7abf138b020f6091c8dd9cab75b444d71251663d4d4f285145",
+      "TASK16_NATIVE_FAIL_SHA256": "8861f12eb86bbcedce0036714c4d3c7304910cbeb408a2d6e9b443ce42f1d5a5",
+      "TASK16_NATIVE_MISSING_SHA256": "ff5bfe362940e8c8c138cdbc2b6ca8367a35cf14617e0e9c518fd5474287a525",
+      "TASK16_VARIANT_EVIDENCE": "Set to a new owned evidence directory for each run."
+    },
+    "scope": "The loader consumes original native manifest bytes and re-serialized nested Qt manifest objects; outer Qt sidecar/report bytes are separately pinned. Wrong manifest hashes are rejected. This is software replay, not a new Qt capture or browser acceptance."
+  },
+  "otherChecks": {
+    "geometryAndInspectionUnitTests": {"passed": 10, "skipped": 0, "exitCode": 0},
+    "sourceTypescriptExit": 0,
+    "integrationFileSyntaxExit": 0,
+    "referenceWindowsFormatCheck": "NOT-RUN: reference LLVM is not present in this worktree",
+    "referenceWindowsBuildAndCtest": "NOT-RUN for this increment"
+  },
+  "retainedFailuresAndWarnings": [
+    "The first auxiliary build could not map the Unicode Windows path because WSL shell processing stripped backslashes; its failed log is .omo\\results\\task16-verified-native-1f66febb291a411aa3a1e7a0701108fc\\build.log (SHA256 9dfbe3b4cf7c208dd8bd2719f91e458042e4e30091b46459af9bf9c04748f248). The next build used --exec.",
+    "The second auxiliary build failed to link pathUtf8 because src/common/io.cpp was omitted; its failed log is .omo\\results\\task16-verified-native-978391ed40a949279646c91031ce0266\\build.log (SHA256 2cb91fb2e6495cdad0f32f05e566fe8f7cc9f9093d0ed26b2fbc92601dc81033). The successful build included the existing common IO source.",
+    "GCC 13.3 -O2 emitted existing missing-initializer warnings and an array-bounds warning in the pre-existing Dyadic::trim path at src/studio_geometry.cpp:47. The warning was not resolved or evaluated as a defect in this increment; see the successful build log."
+  ],
+  "openItems": [
+    "Independent cross-family review is deferred under the user's instruction.",
+    "Windows reference build, fixed LLVM format gate and CTest for this increment remain NOT-RUN.",
+    "An actual nominal-domain FAIL or UNKNOWN audit certificate has not been produced; the non-nominal rejection and missing geometry above do not substitute for it.",
+    "Full paired Qt/Three section comparison and Task8/16 overall acceptance remain open; Task17 acceptance prerequisites remain open.",
+    "The current Task25 root probe was not authorized or run, and Task20/25, CFD, deployment and scientific validation remain open."
+  ]
+}
