@@ -1,0 +1,81 @@
+{
+  "schema": "task16-section-mutex-evidence-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "c630d56b79f6817b7ef2d0495519a70ad47c927f",
+  "candidate": "Dirty worktree with the exact source and browser-test bytes below; this summary and task documentation were added after execution.",
+  "sourceBindings": {
+    "workbench\\src\\ui\\native-scene-panel.ts": "a52e7db5c1e10c83a5fa345e9e2ee451734cac945c1c7a758dc186a8c51271ad",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "f5a2fb26bc76d784e7f6316739bb50bbd56f55cc2234bcb2dbd6ae42486c82a7"
+  },
+  "scope": "Task16 shipping-panel section/explosion mutual exclusion and preservation of existing native power and measurement behavior; not full Qt/Three section parity.",
+  "implementation": [
+    "Activating a nonzero explosion clears both displayed section planes and resets the section selector.",
+    "Selecting a section axis restores both displayed cars to assembled positions and resets the explosion control.",
+    "Invalid numeric input leaves the last accepted display state intact; inactive section settings do not collapse an exploded view.",
+    "An accessible note identifies the mutually exclusive display modes."
+  ],
+  "qtSourceReference": "src\\desktop.cpp toggles section and explosion mutually exclusively; src\\vehicle_scene.cpp gates the active section when displaced. Qt was not run in this increment.",
+  "remainingInteractionDifferences": "The shipping Three panel intentionally retains its existing source-coordinate measurement and schematic native power during explosion. Qt's classic explosion toggle clears measurement and disables power; Qt also enables its structure view on section activation, which is not identical to Three's wireframe. These behaviors were not asserted to be equivalent.",
+  "browserWithoutNativeRun": {
+    "root": ".omo\\results\\task16-section-mutex-8758b7b3b0dd4dcb8aa3bd723964f9ac",
+    "contextSha256": "469b973adbc04075f8117543dfbf85fc2baa8b13c2615942595dd9338f8b0649",
+    "candidateDiffSha256": "c4e1bdec87be57c9bd3bf3c388451f0102055daaa1c329df7fefa9637f26abc6",
+    "happy": {
+      "assertions": 57,
+      "passed": 57,
+      "receiptSha256": "52200a58de33220be6b651805910b9e86c0482c128e5ce4174b5026d07df16a1",
+      "assertionsSha256": "82b557713fccaa7a4e1a896932c30c892e2c5fedf46f0cfe0e1a312104635a50",
+      "sceneResultSha256": "fafb211f6df643c40984cf918c9eabfe6cd2805ff273940a5b01b7f40281f538"
+    },
+    "failure": {
+      "assertions": 43,
+      "passed": 43,
+      "receiptSha256": "2c52eb7a6d93815b9550e74cc4e32c8309c1d8d8df7ddd3c8f0d878b35347800",
+      "assertionsSha256": "e3790f2df246056dac8d94b6ff7eac57463a21ff4c37eeae2f114fe98bbc2f94",
+      "sceneResultSha256": "24e4e8b36e9b770f1722f6de2ec0e1c32fb5d9c52968569b162c3e4c8760986f"
+    },
+    "experimentCreated": false,
+    "browserAndServerCleanupConfirmed": true
+  },
+  "pairedNativeRegression": {
+    "root": ".omo\\results\\task16-power-v3-paired-64996dad-f2e1-4f74-b885-7ad3cf6a4046",
+    "runId": "run_3edb674e4eed49a090249050056e2eb2",
+    "model": "legacy electric, assumed configuration",
+    "committedSamples": 151,
+    "finalStep": 150,
+    "finalSourcePowerAW": 442.5291680459608,
+    "finalSourcePowerBW": 442.52825677953314,
+    "browserAssertions": 85,
+    "browserAssertionsPassed": 85,
+    "contextSha256": "b704cbae0f35301f4d4f0bc677cd56171e024831efa7a547e431e2b834918049",
+    "bindingSha256": "7107907020c26d86f3daf4561874ea4616bd03083da57e80922e115935d3ebc1",
+    "nativeRunSha256": "0837aaf8dc0abfcc7b8f419e8453914a03856895844cef7b19996e20909da930",
+    "nativeAfterDisplaySha256": "638c63083cf8d98f5d36061c3baa53f63257a890961bc6af4a6fa335ee598f91",
+    "browserReceiptSha256": "3e87f128d9f15c839c64d9551741e735eae69620d25836bc7a8f4faf6ef3caec",
+    "browserAssertionsSha256": "6fb13727f11f3a1aec41f9bcae1070aaaf1f84d359fdcb8820bd44a342c9a0bf",
+    "serviceCleanupSha256": "7bd4524e3db9fc79284e296df58e83fe0f3888f78a287dfe8167ab3d40241763",
+    "browserProxyServiceCleanupConfirmed": true,
+    "workerPidAbsentAfterCleanup": true,
+    "scope": "One assumed local paired run; native status and artifact references were read back after display changes. Cached artifact bytes were not independently rehashed after display; the run does not bind the displayed body to a real vehicle."
+  },
+  "targetedChecks": {
+    "nodeTests": 33,
+    "nodePassed": 33,
+    "nodeSkipped": 0,
+    "nodeLog": ".omo\\results\\task16-section-mutex-6c4dfca09f74492a8dfb57f1e4c9f213\\unit-tests.log",
+    "nodeLogSha256": "ade7276910b7694d596dcf45ba53ba6da7c345f46db48074c02bcacd425b0a40",
+    "typecheckExit": 0,
+    "browserSyntaxExit": 0,
+    "diffCheckExit": 0
+  },
+  "browserTransport": "Session-only loopback CDP adapter, not the central three-qa grant.",
+  "limitations": [
+    "No current Qt paired section or screenshot comparison was run.",
+    "The low-level SceneTools API still supports combined operations; the mutual-exclusion contract applies to the shipping panel.",
+    "The existing Task8 native worker was not rebuilt; its binary and build-receipt source hashes were checked by the paired-run harness.",
+    "No Task8 or Task16 whole-task acceptance, real vehicle validation, CFD, deployment, or scientific validation was performed.",
+    "Per the user's instruction, independent review is deferred and this increment remains unreviewed."
+  ]
+}

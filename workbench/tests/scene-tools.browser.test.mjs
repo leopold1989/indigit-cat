@@ -92,9 +92,28 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
       })()`));
     }
     rows.push(click('#native-wireframe'),expect('actual native wireframe',`${metadata}.A.nativeDisplay.wireframe`),
-      click('#native-wireframe'),change('#native-section-axis','2'),change('#native-section-offset',.5),
+      click('#native-wireframe'),
+      expect('mutual exclusion note is accessible',`(()=>{
+        const note=document.querySelector("#native-section-explode-note");
+        return note?.textContent.includes("互斥")&&["#native-explode","#native-section-axis"].every(
+          selector=>document.querySelector(selector)?.getAttribute("aria-describedby")===note.id);
+      })()`),
+      change('#native-section-axis','2'),
+      expect('section reaches both sides',`${metadata}.A.section?.axis===2&&${metadata}.B.section?.axis===2`),
+      change('#native-explode',.6),
+      expect('explosion clears section on both sides',`${metadata}.A.explosion===.6&&${metadata}.B.explosion===.6&&
+        ${metadata}.A.section===null&&${metadata}.B.section===null&&document.querySelector("#native-section-axis").value==="none"`),
+      change('#native-section-offset',.5),
+      click('#native-section-positive'),
+      expect('inactive section offset retains explosion',`${metadata}.A.explosion===.6&&${metadata}.B.explosion===.6&&
+        ${metadata}.A.section===null&&${metadata}.B.section===null`),
+      click('#native-section-positive'),
+      change('#native-section-axis','2'),
+      expect('section collapses both sides',`${metadata}.A.explosion===0&&${metadata}.B.explosion===0&&
+        ${metadata}.A.section?.axis===2&&${metadata}.B.section?.axis===2&&document.querySelector("#native-explode").value==="0"`),
       expect('SI section plane',`${metadata}.A.section`,{axis:2,offsetM:.5,retainPositive:true}),
-      click('#native-section-positive'),expect('section negative half-space',`${metadata}.A.section.retainPositive`,false),
+      expect('both sides use same SI section',`${metadata}.B.section`,{axis:2,offsetM:.5,retainPositive:true}),
+      click('#native-section-positive'),expect('section negative half-space',`${metadata}.A.section.retainPositive===false&&${metadata}.B.section.retainPositive===false`),
       click('#native-section-positive'),
       {kind:'screenshot',name:'section',selector:'.scene-wrap'},change('#native-section-axis','none'),
       expect('raycast test disables screen-hotspot shortcut',`${metadata}.A.hotspots.length>0&&${metadata}.A.hotspots.every(h=>!h.visible)`),
@@ -178,6 +197,15 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
       }else rows.push(replay(nativePower.step));
       rows.push(
         expect('replay returns to committed nonzero power',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
+        change('#native-section-axis','1'),
+        expect('section retains selected native power',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
+        change('#native-explode',.2),
+        expect('explosion retains selected native power',`${metadata}.A.section===null&&${metadata}.A.explosion===.2&&
+          JSON.stringify(${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity]))===${JSON.stringify(JSON.stringify([[nativePower.watts,identity(nativePower.step)]]))}`),
+        change('#native-section-axis','2'),
+        expect('section restores assembly and native power',`${metadata}.A.explosion===0&&${metadata}.B.explosion===0&&
+          JSON.stringify(${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity]))===${JSON.stringify(JSON.stringify([[nativePower.watts,identity(nativePower.step)]]))}`),
+        change('#native-section-axis','none'),
         click('#native-power'),
         expect('disabling power clears arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`),
         {kind:'screenshot',name:'power-cleared',selector:'.scene-wrap'});
@@ -242,9 +270,18 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
       {kind:'screenshot',name:'reject-'+kind,selector:'.scene-wrap'},
       expect('restore transport '+kind,'(()=>{window.fetch=task16.originalFetch;return true})()'));
     }
-    rows.push(change('#native-explode',2),
+    rows.push(change('#native-section-axis','0'),
+      expect('failure baseline has active section',`${metadata}.A.section?.axis===0&&${metadata}.B.section?.axis===0`),
+      change('#native-section-offset',20),
+      expect('invalid section offset preserves both sides',`document.querySelector("#native-display-status").textContent.includes("失败")&&
+        ${metadata}.A.section?.axis===0&&${metadata}.A.section.offsetM===0&&
+        ${metadata}.B.section?.axis===0&&${metadata}.B.section.offsetM===0`),
+      change('#native-explode',2),
       expect('invalid display input diagnosed','document.querySelector("#native-display-status").textContent.includes("失败")'),
-      expect('invalid display input is atomic',`${metadata}.A.explosion===task16.initial.A.explosion`));
+      expect('invalid explosion preserves active section',`${metadata}.A.explosion===task16.initial.A.explosion&&
+        ${metadata}.B.explosion===task16.initial.B.explosion&&${metadata}.A.section?.axis===0&&
+        ${metadata}.B.section?.axis===0&&document.querySelector("#native-section-axis").value==="0"`),
+      change('#native-section-axis','none'));
   }
   rows.push(expect('scientific identity invariant',`${metadata}.identity.scientificGeometryHash===task16.initial.identity.scientificGeometryHash`),
     expect('inspection never creates or changes experiment',`JSON.stringify({runId:document.body.dataset.runId,generation:document.body.dataset.generation,

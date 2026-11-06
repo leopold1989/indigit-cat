@@ -65,13 +65,20 @@ export class NativeScenePanel {
     this.groups.className='native-display-groups';this.groups.id='native-display-groups';this.tools.append(this.groups);
     this.check('结构线框','wireframe',false,enabled=>this.each(t=>t.setStructure(enabled)));
     this.check('热点','hotspots',false,enabled=>{this.each(t=>t.setHotspots(enabled));this.renderAnchors();});
-    this.number('爆炸进度 [0,1]','explode',0,0,1,.05,value=>this.each(t=>t.setExplode(value)));
     const axis=document.createElement('select');axis.id='native-section-axis';axis.setAttribute('aria-label','剖切轴');
+    const explode=this.number('爆炸进度 [0,1]','explode',0,0,1,.05,value=>{
+      if(value>0){this.each(t=>t.setSection(null));axis.value='none';}
+      this.each(t=>t.setExplode(value));this.renderAnchors();
+    });
     for(const [value,label] of [['none','不剖切'],['0','X'],['1','Y'],['2','Z']]){const option=document.createElement('option');option.value=value??'';option.textContent=label??'';axis.append(option);}
-    const section=()=>{const value=axis.value;const coordinate=value==='0'?0:value==='1'?1:2;this.each(t=>t.setSection(value==='none'?null:{axis:coordinate,offsetM:this.sectionOffset,retainPositive:this.retainPositive}));this.renderAnchors();};
+    const section=()=>{const value=axis.value;const coordinate=value==='0'?0:value==='1'?1:2;
+      if(value!=='none'){this.each(t=>t.setExplode(0));explode.value='0';}
+      this.each(t=>t.setSection(value==='none'?null:{axis:coordinate,offsetM:this.sectionOffset,retainPositive:this.retainPositive}));this.renderAnchors();};
     const sectionLabel=document.createElement('label');sectionLabel.textContent='剖切轴 ';sectionLabel.append(axis);this.tools.append(sectionLabel);axis.addEventListener('change',()=>this.perform(section),{signal:this.lifetime.signal});
     this.number('剖切位置 / m','section-offset',0,-10,10,.05,value=>{this.sectionOffset=value;section();});
     this.check('保留正方向','section-positive',true,value=>{this.retainPositive=value;section();});
+    const modeNote=document.createElement('p');modeNote.id='native-section-explode-note';modeNote.textContent='剖切与爆炸互斥；启用一项会关闭另一项。仅影响显示。';
+    explode.setAttribute('aria-describedby',modeNote.id);axis.setAttribute('aria-describedby',modeNote.id);this.tools.append(modeNote);
     for(const id of sides){const option=document.createElement('option');option.value=id;option.textContent='选择车辆 '+id;this.side.append(option);}
     this.side.id='native-pick-side';this.side.setAttribute('aria-label','拾取车辆');this.tools.append(this.side);
     this.side.addEventListener('change',()=>this.perform(()=>this.renderAnchors()),{signal:this.lifetime.signal});
@@ -110,7 +117,7 @@ export class NativeScenePanel {
   private selectedSide():'A'|'B' {return this.side.value==='B'?'B':'A';}
   private action(label:string,id:string,run:()=>void):HTMLButtonElement {const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.displayAction=id;button.addEventListener('click',()=>this.perform(run),{signal:this.lifetime.signal});return button;}
   private check(label:string,id:string,checked:boolean,run:(value:boolean)=>void):void {const input=document.createElement('input');input.type='checkbox';input.checked=checked;input.id='native-'+id;const wrap=document.createElement('label');wrap.append(input,document.createTextNode(' '+label));this.tools.append(wrap);input.addEventListener('change',()=>this.perform(()=>run(input.checked)),{signal:this.lifetime.signal});}
-  private number(label:string,id:string,value:number,min:number,max:number,step:number,run:(value:number)=>void):void {const input=document.createElement('input');input.type='number';input.id='native-'+id;input.value=String(value);input.min=String(min);input.max=String(max);input.step=String(step);const wrap=document.createElement('label');wrap.textContent=label+' ';wrap.append(input);this.tools.append(wrap);input.addEventListener('change',()=>this.perform(()=>{if(!input.checkValidity()||!Number.isFinite(input.valueAsNumber))throw new NativeError('InvalidType',label);run(input.valueAsNumber);}),{signal:this.lifetime.signal});}
+  private number(label:string,id:string,value:number,min:number,max:number,step:number,run:(value:number)=>void):HTMLInputElement {const input=document.createElement('input');input.type='number';input.id='native-'+id;input.value=String(value);input.min=String(min);input.max=String(max);input.step=String(step);const wrap=document.createElement('label');wrap.textContent=label+' ';wrap.append(input);this.tools.append(wrap);input.addEventListener('change',()=>this.perform(()=>{if(!input.checkValidity()||!Number.isFinite(input.valueAsNumber))throw new NativeError('InvalidType',label);run(input.valueAsNumber);}),{signal:this.lifetime.signal});return input;}
   private each(run:(tools:ReturnType<VehicleScene['inspection']>)=>void):void {for(const id of sides)run(this.scene.inspection(id));}
   private perform(run:()=>void):void {try{run();if(this.ready)this.readback();}catch(error){this.status.textContent='显示操作失败 · '+(error instanceof Error?error.message:String(error));}}
   async loadDisplay(body:GeometryTrust):Promise<void> {
