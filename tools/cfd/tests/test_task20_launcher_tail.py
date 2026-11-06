@@ -37,13 +37,18 @@ def read():
     return json.loads(sys.stdin.buffer.readline())
 
 hello = {'event': 'HELLO', **owner, **identity}
-if mode in ('pre-hello-partial', 'pre-hello-stderr-eof'):
+if mode in ('pre-hello-partial', 'pre-hello-stderr-eof',
+            'pre-hello-cancel', 'pre-hello-cancel-fragment', 'pre-hello-cancel-incomplete'):
     raw = json.dumps(hello, separators=(',', ':')).encode() + b'\n'
     middle = len(raw) // 2
     os.write(1, raw[:middle])
     if mode == 'pre-hello-stderr-eof':
         os.close(2)
         time.sleep(.1)
+    elif mode.startswith('pre-hello-cancel'):
+        sys.stderr.buffer.write(b'x')
+        sys.stderr.flush()
+        time.sleep(10)
     else:
         sys.stderr.buffer.write(b'x' * 262144)
         sys.stderr.flush()
@@ -76,6 +81,15 @@ class LauncherTailIntegrationTests(unittest.TestCase):
 
     def test_manager_removes_stderr_eof_before_hello_completes(self) -> None:
         self._run_case('pre-hello-stderr-eof')
+
+    def test_manager_observes_cancel_before_fragmented_hello(self) -> None:
+        self._run_case('pre-hello-cancel')
+
+    def test_fragmented_cancel_before_hello_is_not_lost(self) -> None:
+        self._run_case('pre-hello-cancel-fragment')
+
+    def test_incomplete_prehello_control_cannot_extend_original_deadline(self) -> None:
+        self._run_case('pre-hello-cancel-incomplete')
 
     def test_manager_drains_real_child_stderr_before_publishing_finish(self) -> None:
         self._run_case('normal')
@@ -177,8 +191,8 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         real_select = select.select
 
         @contextmanager
-        def launch(command, deadline):
-            with original_launcher(command, deadline) as child:
+        def launch(command, deadline, **kwargs):
+            with original_launcher(command, deadline, **kwargs) as child:
                 child_holder['child'] = child
                 yield child
 
@@ -231,6 +245,19 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     if event.get('event') == 'ownership_ready':
                         host.send({'action': 'root_binding', **owner.frame(),
                                    'rootBindingSha256': 'a' * 64})
+                    elif event.get('event') == 'manager_log_precharge' and mode.startswith('pre-hello-cancel'):
+                        cancel_deadline = contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
+                                                             'guestDeadline_s': time.monotonic() + 2})
+                        cancel = contracts.encoded({'action': 'cancel', **owner.frame()})
+                        if mode == 'pre-hello-cancel-incomplete':
+                            os.write(control_write, cancel_deadline[:10])
+                        elif mode == 'pre-hello-cancel-fragment':
+                            os.write(control_write, cancel_deadline[:10])
+                            time.sleep(.1)
+                            os.write(control_write, cancel_deadline[10:] + cancel)
+                        else:
+                            os.write(control_write, cancel_deadline + cancel)
+                        return
                     elif event.get('event') == 'root_binding_saved':
                         root_saved = True
                     elif event.get('event') == 'solver_slot_reserved' and mode.startswith('backpressure'):
@@ -282,11 +309,12 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     patch('tools.cfd.task20_manager.persist_payload_exit',
                           side_effect=lambda _config, body, _deadline: payloads.append(body)):
                 peer.start()
-                if mode == 'partial-control' or mode.startswith('backpressure'):
+                if mode == 'partial-control' or mode.startswith(('backpressure', 'pre-hello-cancel')):
                     with self.assertRaises(contracts.ContractError) as caught:
                         execution.enter_configured_manager(value, binding, root)
                     failure_code = caught.exception.code
                     failure_message = str(caught.exception)
+                    failure = caught.exception
                 else:
                     result = execution.enter_configured_manager(value, binding, root)
                 peer.join(timeout=5)
@@ -297,8 +325,28 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                 peer.join(timeout=5)
             os.close(response_read)
             os.close(control_write)
+            child = child_holder.get('child')
+            if child is not None and child.returncode is None:
+                try:
+                    child.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
         self.assertFalse(peer.is_alive())
         self.assertEqual(failures, [])
+        if mode.startswith('pre-hello-cancel'):
+            causes = []
+            while failure is not None:
+                causes.append(failure)
+                failure = failure.__cause__ or failure.__context__
+            code = 'BlockBudgetExceeded' if mode == 'pre-hello-cancel-incomplete' else 'Cancelled'
+            self.assertTrue(any(isinstance(exc, contracts.ContractError) and exc.code == code
+                                for exc in causes), failure_message)
+            self.assertLess(time.monotonic() - started, 9 if mode == 'pre-hello-cancel-incomplete' else 3)
+            self.assertEqual((root / 'manager.stderr').read_bytes(), b'x')
+            self.assertFalse(any(event.get('event') in ('ownership_ready', 'finished', 'manager_finished')
+                                 for event in events))
+            return
         if mode == 'partial-control' or mode.startswith('backpressure'):
             if mode == 'partial-control' and failure_code == 'OwnershipOrRecoveryUnknown':
                 self.assertIn('Host lease lost during launcher tail', failure_message)

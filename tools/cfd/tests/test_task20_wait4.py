@@ -119,6 +119,25 @@ class DirectChildKernelTests(unittest.TestCase):
         self.assertTrue(all(stream.closed for stream in
                             (self.child.stdin, self.child.stdout, self.child.stderr)))
 
+    def test_bounded_launcher_does_not_extend_cancel_stop_deadline(self) -> None:
+        program = ("import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+                   "print('ready', flush=True); time.sleep(10)")
+        argv = [sys.executable, '-I', '-S', '-B', '-u', '-c', program]
+        cutoff: Deadline | None = None
+        started = 0.0
+        with self.assertRaises(ContractError) as caught:
+            with bounded_launcher(argv, self.deadline, stop_deadline=lambda: cutoff) as child:
+                self.child = child
+                self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+                self.assertEqual(child.stdout.readline(), b'ready\n')
+                started = time.monotonic()
+                cutoff = Deadline(started + .4, 0)
+                raise RuntimeError('injected cancellation')
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertLess(time.monotonic() - started, 2.5)
+        self.assertTrue(all(stream.closed for stream in
+                            (self.child.stdin, self.child.stdout, self.child.stderr)))
+
     def test_exited_launcher_can_leave_an_unread_complete_pipe_frame(self) -> None:
         program = ("import sys; print('ready', flush=True); "
                    "assert sys.stdin.readline() == 'go\\n'; "

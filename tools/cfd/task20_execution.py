@@ -132,7 +132,8 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
             channel.send(frame)
         finally:
             channel.deadline = original_deadline
-    with bounded_launcher(argv,deadline) as child, DirectChildWait4(child, binding['managerSha256'], deadline) as activation:
+    with bounded_launcher(argv, deadline, stop_deadline=lambda: gate.cancel_deadline) as child, \
+            DirectChildWait4(child, binding['managerSha256'], deadline) as activation:
         native = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
         native.max_bytes = 1048576
         stderr_open = True
@@ -154,11 +155,34 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         def receive_hello() -> Record:
             nonlocal stderr_open
             stdout_fd, stderr_fd = child.stdout.fileno(), child.stderr.fileno()
-            while b'\n' not in native.pending:
-                reads = [stdout_fd] + ([stderr_fd] if stderr_open else [])
+            while True:
+                deadline.remaining(time.monotonic())
+                if b'\n' in channel.pending:
+                    frame = channel.receive()
+                    owner.require(frame)
+                    if frame.get('action') == 'cancel_deadline':
+                        closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                        proposed = Deadline(frame['guestDeadline_s'], 0)
+                        gate.cancel_deadline = Deadline(min(deadline.end, proposed.end), 0)
+                    elif frame.get('action') == 'cancel':
+                        closed(frame, 'action jobId runId generation nonce')
+                        gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
+                    else:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected control before native HELLO')
+                    raise ContractError('Cancelled', '', 'Cancellation observed before native HELLO')
+                hello_complete = b'\n' in native.pending
+                if hello_complete and not channel.pending and not select.select([0], [], [], 0)[0]:
+                    return native.receive()
+                reads = [0] + ([] if hello_complete else [stdout_fd]) + ([stderr_fd] if stderr_open else [])
                 ready_fds = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
                 if not ready_fds:
                     raise ContractError('BlockBudgetExceeded', '', 'Native HELLO exceeded original deadline')
+                if 0 in ready_fds:
+                    raw = os.read(channel.read_fd, channel.max_bytes + 1 - len(channel.pending))
+                    if not raw or len(channel.pending) + len(raw) > channel.max_bytes:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
+                    channel.pending += raw
+                    continue
                 if stderr_open and stderr_fd in ready_fds:
                     raw = os.read(stderr_fd, 32768)
                     if raw:
@@ -170,7 +194,6 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     if not raw or len(native.pending) + len(raw) > native.max_bytes:
                         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
                     native.pending += raw
-            return native.receive()
 
         first = receive_hello()
         actual = unit_identity(config, deadline)

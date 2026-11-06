@@ -196,6 +196,14 @@ Windows 定向 78 项为 46 PASS/32 SKIP，WSL 定向 60 项 PASS；中央断言
 [设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。HELLO 前的 host 取消
 与真实 root transport 尚未验证；本增量**未经独立复核**，不关闭各项完整验收。
 
+**2026-11-07 Task20 HELLO 前取消增量**：管理器在等待 HELLO 时消费原 host
+控制帧，对已缓冲或分片的取消保持原 owner 和不延长的截止时间；未知原 unit
+身份时，强制停止启动客户端仍报告 UNKNOWN，不冒称 unit 已清理。非 root WSL
+真实 pipe 和普通子进程检查通过；Windows 定向 88 项为 52 PASS/36 SKIP，
+WSL 定向 70 项 PASS，中央断言入口选定 6 项、57 次断言，不是完整 QA grant。
+[反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+阻塞 host 输出和 HELLO 后其他阶段仍未由本增量解决，统一复核和完整验收仍 OPEN。
+
 新目录接手：
 
 ~~~powershell

@@ -45,7 +45,13 @@ class SelectionTests(unittest.TestCase):
                      'test_manager_rejects_partial_hello_eof',
                      'test_manager_rejects_oversized_hello',
                      'test_manager_rejects_early_stderr_over_original_grant',
-                     'test_manager_preserves_original_deadline_before_hello'):
+                     'test_manager_preserves_original_deadline_before_hello',
+                     'test_manager_prioritizes_buffered_cancel_before_buffered_hello',
+                     'test_manager_clamps_prehello_cancel_to_original_deadline',
+                     'test_manager_accepts_prehello_cancel_without_deadline_frame',
+                     'test_manager_rejects_stale_prehello_cancel',
+                     'test_manager_rejects_unexpected_prehello_control',
+                     'test_manager_rejects_prehello_control_eof_and_overflow'):
             self.assertIn('tools.cfd.tests.test_task20_corrections.CorrectionTests.' + name, selected)
 
     def test_unread_launcher_tail_is_in_happy_selection(self) -> None:

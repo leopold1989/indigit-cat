@@ -108,6 +108,26 @@ class CorrectionTests(unittest.TestCase):
     def test_manager_preserves_original_deadline_before_hello(self):
         self._manager_exchange(8192, hello_mode='timeout')
 
+    def test_manager_prioritizes_buffered_cancel_before_buffered_hello(self):
+        self._manager_exchange(8192, hello_mode='buffered-cancel')
+
+    def test_manager_clamps_prehello_cancel_to_original_deadline(self):
+        self._manager_exchange(8192, hello_mode='late-cancel')
+
+    def test_manager_accepts_prehello_cancel_without_deadline_frame(self):
+        self._manager_exchange(8192, hello_mode='cancel-only')
+
+    def test_manager_rejects_stale_prehello_cancel(self):
+        self._manager_exchange(8192, hello_mode='stale-cancel')
+
+    def test_manager_rejects_unexpected_prehello_control(self):
+        self._manager_exchange(8192, hello_mode='unexpected-control')
+
+    def test_manager_rejects_prehello_control_eof_and_overflow(self):
+        for mode in ('host-eof', 'host-overflow'):
+            with self.subTest(mode=mode):
+                self._manager_exchange(8192, hello_mode=mode)
+
     def test_manager_drains_unread_pipe_after_launcher_exit(self):
         self._manager_exchange(8192, exited_with_unread=True)
 
@@ -207,7 +227,11 @@ class CorrectionTests(unittest.TestCase):
             frames.append({'event': 'unexpected-after-finish'})
         native.pending = contracts.encoded(frames[0]) if exited_with_unread else b''.join(
             contracts.encoded(frame) for frame in frames)
-        if hello_mode is not None:
+        buffered_controls = ('buffered-cancel', 'late-cancel', 'cancel-only',
+                             'stale-cancel', 'unexpected-control')
+        if hello_mode in buffered_controls:
+            native.pending = contracts.encoded(hello)
+        elif hello_mode is not None:
             native.pending = b'{"event":'
         if exited_with_unread:
             tail = [b''.join(contracts.encoded(frame) for frame in frames[1:])]
@@ -248,8 +272,20 @@ class CorrectionTests(unittest.TestCase):
                                    {'action': 'cancel', **owner.frame()}])
         requests = iter(request_frames)
         def receive():
+            if bootstrap.pending:
+                raw, bootstrap.pending = bootstrap.pending.split(b'\n', 1)
+                return contracts.strict_json(raw)
             frame = next(requests, None)
             if frame is not None:
+                if frame.get('action') == 'deadline_grant' and hello_mode in buffered_controls:
+                    action = ('cancel' if hello_mode == 'cancel-only'
+                              else 'lease' if hello_mode == 'unexpected-control' else 'cancel_deadline')
+                    control = {'action': action, **owner.frame()}
+                    if action == 'cancel_deadline':
+                        control['guestDeadline_s'] = end + 20 if hello_mode == 'late-cancel' else end - 10
+                    if hello_mode == 'stale-cancel':
+                        control['nonce'] = str(uuid.uuid4())
+                    bootstrap.pending = contracts.encoded(control)
                 return frame
             tail = [event for event in sent if event.get('event') == 'manager_log_precharge'][-1]
             terminal = next(event for event in sent if event.get('event') == 'manager_finished')
@@ -268,7 +304,8 @@ class CorrectionTests(unittest.TestCase):
             elif ack_mode == 'wrong-action':
                 frame['action'] = 'unregistered'
             return frame
-        bootstrap = SimpleNamespace(receive=receive, send=sent.append, pending=b'', deadline=Deadline(end, 0))
+        bootstrap = SimpleNamespace(receive=receive, send=sent.append, pending=b'', read_fd=0,
+                                    deadline=Deadline(end, 0))
         child = SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 11), stderr=SimpleNamespace(fileno=lambda: 12),
                                 stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13),
                                 returncode=0 if exited_with_unread else None)
@@ -303,15 +340,22 @@ class CorrectionTests(unittest.TestCase):
                     raise contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'fixture not reaped')
                 return observation
 
+        stop_limits = []
+
         @contextmanager
-        def launch(*_):
-            yield child
+        def launch(*_, **_kwargs):
+            try:
+                yield child
+            finally:
+                stop_limits.append(_kwargs['stop_deadline']())
         stderr_state = {'saw_eof': False, 'removed': False}
         stderr_reads = iter((stderr_bytes, b'') if stderr_bytes else (b'',))
         tail_stderr = (b'late launcher diagnostic\n' if tail_mode == 'stderr'
                        else b'x' * 8192 if tail_mode == 'stderr-over-grant' else b'')
 
         def read_pipe(fd, size):
+            if hello_mode in ('host-eof', 'host-overflow') and fd == 0:
+                return b'x' * size if hello_mode == 'host-overflow' else b''
             if hello_mode is not None and fd == 11:
                 return b'x' * size if hello_mode == 'overflow' else b''
             self.assertEqual(size, 32768)
@@ -333,7 +377,9 @@ class CorrectionTests(unittest.TestCase):
 
         def ready(fds, writes, errors, timeout):
             if hello_mode is not None:
-                return ([] if hello_mode == 'timeout' else [12 if hello_mode == 'over-grant' else 11]), [], []
+                selected = (0 if hello_mode in ('host-eof', 'host-overflow')
+                            else 12 if hello_mode == 'over-grant' else 11)
+                return ([] if hello_mode == 'timeout' else [selected]), [], []
             if tail_state['finished']:
                 if tail_mode == 'cancel' and tail_state['tail_controls'] < 2:
                     tail_state['tail_controls'] += 1
@@ -398,10 +444,18 @@ class CorrectionTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code,
                                  'LogBudgetExceeded' if hello_mode == 'over-grant'
                                  else 'BlockBudgetExceeded' if hello_mode == 'timeout'
+                                 else 'Cancelled' if hello_mode in ('buffered-cancel', 'late-cancel', 'cancel-only')
                                  else 'OwnershipOrRecoveryUnknown')
                 self.assertFalse(any(f.get('event') in ('ownership_ready', 'manager_finished',
                                                        'manager_log_precharge') for f in sent))
                 self.assertFalse((self.root / 'manager.stderr').exists())
+                if hello_mode in ('buffered-cancel', 'late-cancel', 'cancel-only'):
+                    self.assertIsNotNone(stop_limits[0])
+                    self.assertLessEqual(stop_limits[0].end, end)
+                    if hello_mode == 'buffered-cancel':
+                        self.assertEqual(stop_limits[0].end, end - 10)
+                    elif hello_mode == 'late-cancel':
+                        self.assertEqual(stop_limits[0].end, end)
                 return
             if tail_mode in ('buffered-extra', 'stdout', 'cancel', 'lease-loss', 'stderr-over-grant'):
                 with self.assertRaises(contracts.ContractError) as caught:
