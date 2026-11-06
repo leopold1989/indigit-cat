@@ -14,6 +14,17 @@ from tools.cfd.task20_preparation import prepare_bundle
 from tools.cfd.tests import test_task20_preparation as preparation
 
 
+class SelectionTests(unittest.TestCase):
+    def test_transport_scope_refusals_are_in_failure_selection(self) -> None:
+        selected = set(cfd.test_names('failure'))
+        self.assertIn(
+            'tools.cfd.tests.test_task20_final_accounting.FinalAccountingTests.'
+            'test_transport_claims_cannot_substitute_kernel_scope', selected)
+        self.assertIn(
+            'tools.cfd.tests.test_task20_corrections.CorrectionTests.'
+            'test_manager_keeps_forged_transport_coverage_incomplete', selected)
+
+
 class PreparationEvidenceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.fixture = preparation.PreparationTests()

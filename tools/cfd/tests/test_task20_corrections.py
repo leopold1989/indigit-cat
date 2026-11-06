@@ -95,6 +95,9 @@ class CorrectionTests(unittest.TestCase):
     def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
         self._manager_exchange(4096)
 
+    def test_manager_keeps_forged_transport_coverage_incomplete(self):
+        self._manager_exchange(8192, forged_transport=True)
+
     def test_manager_rejects_mismatched_tail_acknowledgements(self):
         for mode in ('wrong-owner', 'wrong-count', 'alias-count', 'wrong-hash',
                      'missing-hash', 'wrong-action', 'cancel'):
@@ -112,7 +115,7 @@ class CorrectionTests(unittest.TestCase):
             self._manager_exchange(1)
         self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
 
-    def _manager_exchange(self, manager_bytes, ack_mode=None):
+    def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -128,9 +131,22 @@ class CorrectionTests(unittest.TestCase):
             frames.append(native_owner)
         stage = {'event': 'stage_started', 'name': 'blockMesh', 'pid': 43, 'startTicks': 124,
                  'pgid': 43, 'argv': ['/fixture/blockMesh', '-case', '/job/case']}
+        extra_stage = None
+        if forged_transport:
+            stage['transportRole'] = 'activation'
+            extra_stage = {'event': 'stage_started', 'name': 'checkMesh', 'pid': 44, 'startTicks': 125,
+                           'pgid': 44, 'argv': ['/fixture/checkMesh', '-case', '/job/case'],
+                           'transportRole': 'inspection'}
         frames.append(stage)
+        if extra_stage is not None:
+            frames.append(extra_stage)
+        finished = {'event': 'finished', **owner.frame(), 'contractExit': 0}
+        if forged_transport:
+            finished.update(positiveHistoryMethod='kernel-monotone-no-truncate-remove-refer',
+                            positiveLogical_bytes=1, solverCalls=1,
+                            cpuScope={'activation': 1.0, 'inspection': 1.0})
         frames.extend([{'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1},
-                       {'event': 'finished', **owner.frame(), 'contractExit': 0}])
+                       finished])
         native.pending = b''.join(contracts.encoded(frame) for frame in frames)
         sent = []
         native.send = sent.append
@@ -228,8 +244,12 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(tail['bytes'], len(persisted_payload[0]))
         payload = contracts.strict_json(persisted_payload[0])
         self.assertEqual(payload['nativeOwner'], native_owner)
-        self.assertEqual(payload['nativeActors'], [{**stage, **{key: observed[key]
-            for key in ('bootId', 'uid', 'cgroupPath', 'unitInvocationId')}}])
+        enrichment = {key: observed[key] for key in ('bootId', 'uid', 'cgroupPath', 'unitInvocationId')}
+        stages = [stage] + ([extra_stage] if extra_stage is not None else [])
+        self.assertEqual(payload['nativeActors'], [{**item, **enrichment} for item in stages])
+        if forged_transport:
+            self.assertIs(payload['scopeCoverage']['allNativeTransportAndUnitActors'], False)
+            self.assertTrue(payload['scopeCoverage']['missing'])
         self.assertIn(stage, sent)
 
     def test_manager_transport_and_native_reservations_share_one_journal(self):

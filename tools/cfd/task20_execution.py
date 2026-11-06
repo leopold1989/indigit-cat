@@ -32,17 +32,12 @@ def aggregate_scope(value: Record) -> Record:
 
 
 def transport_scope_coverage(native_actors: list, cpu_scope: dict | None) -> dict:
-    """Cover native transport actors only when each required role has a finite CPU sample."""
-    required = ('activation', 'inspection')
-    roles = {actor.get('transportRole') for actor in native_actors if isinstance(actor, dict)}
-    finite = isinstance(cpu_scope, dict) and all(
-        type(cpu_scope.get(role)) in (int, float) and cpu_scope[role] >= 0 for role in required)
-    covered = finite and set(required) <= roles
+    """Stage self-reports cannot prove complete native transport CPU coverage."""
     return {
         'nativePayloadMonotone': True,
         'nativePayloadTasks': 'controller + lease reader + single serial stage',
-        'allNativeTransportAndUnitActors': covered,
-        'missing': [] if covered else [
+        'allNativeTransportAndUnitActors': False,
+        'missing': [
             'actual final CPU scope for native activation/inspection transport clients'],
     }
 

@@ -45,16 +45,29 @@ class FinalAccountingTests(unittest.TestCase):
         (self.root / 'refusal.json').write_bytes(contracts.encoded({
             'code': caught.exception.code, 'platformReads': 0, 'actualRuntimeProof': False}))
 
-    def test_transport_scope_requires_both_roles_and_finite_cpu(self) -> None:
-        actors = [{'transportRole': 'activation'}, {'transportRole': 'inspection'}]
-        covered = transport_scope_coverage(actors, {'activation': 0.1, 'inspection': 0})
-        self.assertTrue(covered['allNativeTransportAndUnitActors'])
-        self.assertEqual(covered['missing'], [])
-        incomplete = transport_scope_coverage([{'transportRole': 'activation'}], {'activation': 1, 'inspection': 1})
-        self.assertFalse(incomplete['allNativeTransportAndUnitActors'])
-        self.assertEqual(incomplete['missing'], [
-            'actual final CPU scope for native activation/inspection transport clients'])
-        self.assertFalse(transport_scope_coverage(actors, None)['allNativeTransportAndUnitActors'])
+    def test_transport_claims_cannot_substitute_kernel_scope(self) -> None:
+        actors = [{'transportRole': 'activation', 'pid': 42, 'startTicks': 100},
+                  {'transportRole': 'inspection', 'pid': 43, 'startTicks': 101}]
+        claims = (None, {}, {'activation': 1, 'inspection': 1},
+                  {'activation': 0.1, 'inspection': 0},
+                  {'activation': float('inf'), 'inspection': 0},
+                  {'activation': float('nan'), 'inspection': 0},
+                  {'activation': -1, 'inspection': 0},
+                  {'activation': True, 'inspection': 0},
+                  {'activation': 10**400, 'inspection': 0})
+        for claim in claims:
+            with self.subTest(claim=claim):
+                scope = transport_scope_coverage(actors, claim)
+                self.assertIs(scope['allNativeTransportAndUnitActors'], False)
+                self.assertEqual(scope['missing'], [
+                    'actual final CPU scope for native activation/inspection transport clients'])
+                with patch('pathlib.Path.open', side_effect=AssertionError('No platform IO permitted')) as opened:
+                    with self.assertRaises(contracts.ContractError) as caught:
+                        final_native_usage({'protectedPayload': {'scopeCoverage': scope}}, Deadline(1, 0))
+                self.assertEqual(caught.exception.code, 'QualityOrResourceIncomplete')
+                opened.assert_not_called()
+        self.assertIs(transport_scope_coverage([{'transportRole': []}], None)
+                      ['allNativeTransportAndUnitActors'], False)
 
     def test_missing_or_nonfinite_metrics_never_become_final_zero(self) -> None:
         # Given / When / Then: incomplete, fractional, Boolean and nonfinite counters refuse.

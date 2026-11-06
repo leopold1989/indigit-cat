@@ -116,6 +116,12 @@ registry 回滚、原 unit 停止及本次 image/loop 清理通过独立只读�
 这是有限能力探针，不证明全 writer 容量/目录/计费、生产授权或完整 Task25；
 Task20/25 整体、部署、科学与最终独立复核仍 OPEN。
 
+**2026-11-07 Task20 原生计量门禁**：旧代码可仅凭 stage 自报角色和数字把
+`allNativeTransportAndUnitActors` 标为 true，但真实 stage/finished 生产链没有输出这些字段，
+角色标签和数值本身也不是内核来源及完整进程集合的证明。现保持 false 并列出缺失项；
+伪造字段、非有限值与最终计量拒绝路径已做软件回归。真正的跨 WSL 启动/inspection
+客户端生命周期及最终 CPU 计量生产者仍缺失，source-ready 和 Task20 整体不关闭。
+
 新目录接手：
 
 ~~~powershell
