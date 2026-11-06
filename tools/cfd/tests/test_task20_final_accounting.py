@@ -65,7 +65,8 @@ class FinalAccountingTests(unittest.TestCase):
                 self.assertIs(scope['allNativeTransportAndUnitActors'], False)
                 self.assertEqual(scope['missing'], [
                     'actual all-writer isolation and positive logical growth history',
-                    'actual final CPU scope for native activation/inspection transport clients'])
+                    'actual final CPU scope for native activation/inspection transport clients',
+                    'launcher executable/cgroup continuity and waited-descendant CPU overlap evidence'])
                 with patch('pathlib.Path.open', side_effect=AssertionError('No platform IO permitted')) as opened:
                     with self.assertRaises(contracts.ContractError) as caught:
                         final_native_usage({'protectedPayload': {'scopeCoverage': scope}}, Deadline(1, 0))

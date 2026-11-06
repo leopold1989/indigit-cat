@@ -364,3 +364,17 @@ Windows Python 3.12.6 定向 **193 项：124 PASS、69 SKIP**，日志 SHA256 `e
 源码 SHA256：`task20_lease.py` `e0ec2a488771344e76a4e40f02151ce9cfd5cde1fa48ae684258e1441d1a52cf`；`test_task20_landlock.py` `65ba302d60b47c6335ffc299847acf91e263d20c8ad6bae526ba3e1fe34de5e2`。原件保存在本会话持久目录。该检查不保证重放与进程启动之间零调度间隙，也不证明生产 root transport 或完整 actor 计量。
 
 Task20 root 身份探针未获本次具体许可、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 和 `allNativeTransportAndUnitActors` 均保持 false；Task20/25、Task26、部署、科学与最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+### 2026-11-07 wait4 CPU 范围和绑定时身份
+
+父候选 `2b809844230a105c0d61e78efbc66e5d33064854` 的 `nativeLauncherWait4` 没有标明 CPU 或身份采样范围。非 root WSL 普通子进程实际等待 CPU 密集孙进程后，`wait4` 数值包含该已回收孙进程；另一个真实子进程绑定后 `exec` 为不同二进制，原 receipt 的可执行文件哈希仍是绑定时的哈希。两项针对新增范围字段的父候选检查分别因缺少 `cpuScope`、`executableScope` 失败，日志 SHA256 `5eea5765f538d1b44c49ce3a1a6fad4a5f0c8b4edca36201a6f7b73fe492bed9`；它们说明范围未标注，不是旧 CPU 数值本身被证明错误。
+
+中间候选 `task20_wait4.py` SHA256 `1026765989f902cfdf2d04d9c4c0a74db96a84476bfeb782cb9905ba6ee53082` 的一次实测：孙进程目标 CPU 为 `0.30 s`，直接子进程自身 `process_time=0.014753469 s`，`wait4.total_s=0.326223 s`，日志 SHA256 `b07a0b2402a4485ea8b54a4bd3e49ad264db3b0f53312ed64d5a85b516d80a29`；该数值只属于该次中间候选与普通进程，不是最终 root 运行。
+
+当前 receipt 保留原字段并新增 `cpuScope=child-and-waited-descendants`、`executableScope=sampled-at-bind` 和 `cgroupScope=sampled-at-bind`。`wait4` 可包含经完整等待链回收的后代，不覆盖仍存活、未等待或被重新托管的全部后代；pidfd 不监视后续 `exec` 或 cgroup 迁移。管理器的缺失项显式列出执行文件/cgroup 连续性和已回收后代 CPU 的重叠问题。该 receipt 仍只作为观察原件，不加入最终 CPU 账本，不能与聚合 slice 或其他 actor CPU 直接相加；两项覆盖布尔值继续为 false。
+
+最终候选 Windows Python 3.12.6 定向 **118 项：60 PASS、58 SKIP**，日志 SHA256 `da2b73550af6a3c3bd525775cb0b5448c5e8a3e8ce0c5e508b08a9c36ac959e1`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 定向 **118 项 PASS**，日志 `a6aedb937058725554327137afb8e8cdad5786e0a0585c3fe49d5a3a96fd5572`。非 root 两项普通进程检查各重复 3 次的日志 `78b3d6f27ef6b27bd7405145f18639135f6f1befcc00f40ac2be13076045c75a` 绑定中间测试候选。最终中央断言入口 Windows 执行 4 项、181 次断言，JSON SHA256 `01b2aadb71e7288ba9a61e2eb1f8228ec55dc748108f394a8c14ef43ca31bd08`；WSL 执行 3 项、58 次断言，JSON `a87ef4f87982f008f816d6c6b06f484ad57cb861c2c45786967d6f44fe9be36c`。其中管理器原件的受保护配置和持久化是夹具，均不是完整 QA grant。
+
+当前源码另以唯一的非 root user-systemd 服务实测 `systemd-run` 收据携带三个范围字段，客户端 `wait4.total_s=0.005684 s`，结束后 unit 读回 `not-found/inactive`；日志 SHA256 `a4582bdcd9b3b83d490d79a4d7e3790a347b3c92d8c0b05c0a8118207170ed3f`。源码 SHA256：`task20_wait4.py` `818f29b37b191f18a4d6ac7f914faeaff3e2cf04964bf04dbe3dfd664733b88e`，`task20_execution.py` `e906c4924d2e60191c5f7fcfaf974eed35decc8d80a8ccd4bbe9c15a8a20c557`，`test_task20_wait4.py` `23b397de6cc2b19db8f7e5d9ad713e8a3c7d762e23c59bf898f7b332099a11f2`，`test_task20_launcher_tail.py` `a1b85dbcbeb287c7adcce2a7ddf12b9d5c19c81327460ca7f4dd9e55f8d7a4c8`。日志保存在本会话持久目录；WSL 断言 JSON 位于本工作树 `.omo/evidence/task20-wait4-scope-wsl-r3/`。
+
+用户级服务不是 root manager、生产 transport 或 all-actor 证明。本轮没有执行 Task20 root 探针、生产 registry、挂载、CFD、HTTP/MCP、Qt/CTest、部署或科学验证；Task20/25、Task26 和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。

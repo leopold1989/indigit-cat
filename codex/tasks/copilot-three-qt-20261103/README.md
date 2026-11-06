@@ -261,6 +261,13 @@ Windows 定向 196 项为 126 PASS/70 SKIP，非 root WSL 适用定向 174 项 P
 [父候选反例及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
 root transport 与完整计量仍 OPEN，本增量**未经独立复核**。
 
+**2026-11-07 Task20 wait4 计量范围增量**：真实非 root 进程检查证实，wait4 可包含
+已等待回收的后代 CPU，而执行文件和 cgroup 仅在绑定时采样；收据现明确标注范围，
+并保留执行文件/cgroup 连续性及 CPU 重叠缺口。Windows 定向 118 项为 60 PASS/58 SKIP，
+非 root WSL 118 项 PASS；用户级临时 unit 的当前收据和清理也已观察，生产 root 未运行。
+[证据和限制](../../../docs/design/cfd-runtime-binding-proposal.md)；这不完成所有 actor
+计量，两项覆盖门和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
 新目录接手：
 
 ~~~powershell

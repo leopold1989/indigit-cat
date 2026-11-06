@@ -79,6 +79,50 @@ class DirectChildKernelTests(unittest.TestCase):
             self.assertEqual(receipt['total_s'], receipt['user_s'] + receipt['system_s'])
         self.assertEqual(child.returncode, 0)
 
+    def test_wait4_scope_includes_waited_descendant_cpu(self) -> None:
+        workload = "import time\nstart=time.process_time()\nwhile time.process_time()-start < 0.15: pass"
+        program = ("import subprocess,sys,time; print('ready',flush=True); "
+                   "assert sys.stdin.readline() == 'go\\n'; "
+                   "subprocess.run([sys.executable,'-I','-S','-B','-c',sys.argv[1]],check=True,timeout=5); "
+                   "print(time.process_time(),flush=True)")
+        self.child = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-u', '-c', program, workload],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        child = self.child
+        self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+        self.assertEqual(child.stdout.readline(), b'ready\n')
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.release()
+            self.assertEqual(observed.wait(timeout=8), 0)
+            receipt = observed.receipt()
+        parent_cpu = float(child.stdout.readline())
+        self.assertGreater(receipt['total_s'] - parent_cpu, 0.08)
+        self.assertEqual(receipt['cpuScope'], 'child-and-waited-descendants')
+
+    @unittest.skipUnless(Path('/usr/bin/cat').is_file(), 'requires an available alternate executable')
+    def test_executable_and_cgroup_are_observations_at_bind(self) -> None:
+        program = ("import os,sys; print('ready',flush=True); "
+                   "assert sys.stdin.readline() == 'go\\n'; "
+                   "os.execv('/usr/bin/cat',['cat'])")
+        self.child = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-u', '-c', program],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        child = self.child
+        self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+        self.assertEqual(child.stdout.readline(), b'ready\n')
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.release()
+            executable = Path('/proc') / str(child.pid) / 'exe'
+            until = time.monotonic() + 3
+            while time.monotonic() < until and os.readlink(executable) != '/usr/bin/cat':
+                time.sleep(0.005)
+            self.assertEqual(os.readlink(executable), '/usr/bin/cat')
+            self.assertNotEqual(hashlib.sha256(executable.read_bytes()).hexdigest(), self.sha)
+            child.stdin.close()
+            self.assertEqual(observed.wait(timeout=5), 0)
+            receipt = observed.receipt()
+        self.assertEqual(receipt['executableSha256'], self.sha)
+        self.assertEqual(receipt['executableScope'], 'sampled-at-bind')
+        self.assertEqual(receipt['cgroupScope'], 'sampled-at-bind')
+
     def test_timeout_does_not_consume_the_live_child(self) -> None:
         child = self.spawn()
         with DirectChildWait4(child, self.sha, self.deadline) as observed:

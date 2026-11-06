@@ -375,9 +375,10 @@ class CorrectionTests(unittest.TestCase):
         child.wait = lambda **_: setattr(child, 'returncode', 0)
         observation = {'kind': 'linux-wait4-direct-child', 'pid': 51, 'startTicks': 100,
                        'bootId': 'fixture-boot', 'uid': 0, 'parentPid': 77,
-                       'cgroupPath': '/fixture/manager', 'cgroupInode': 123,
-                       'executableSha256': 'a' * 64, 'exit': 0,
-                       'user_s': 0.1, 'system_s': 0.2, 'total_s': 0.3}
+                       'cgroupPath': '/fixture/manager', 'cgroupInode': 123, 'cgroupScope': 'sampled-at-bind',
+                       'executableSha256': 'a' * 64, 'executableScope': 'sampled-at-bind', 'exit': 0,
+                       'user_s': 0.1, 'system_s': 0.2, 'total_s': 0.3,
+                       'cpuScope': 'child-and-waited-descendants'}
 
         class FixtureWait4:
             def __enter__(self):

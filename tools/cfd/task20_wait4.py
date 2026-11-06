@@ -16,7 +16,10 @@ from tools.cfd.task20_protocol import Deadline
 
 
 class DirectChildWait4:
-    """Own reaping of one pinned child; callers must not also use Popen.poll/wait."""
+    """Own one child's wait4; never also use Popen.poll/wait.
+
+    The executable and cgroup are sampled only at bind.
+    """
 
     def __init__(self, child: subprocess.Popen, expected_sha256: str, deadline: Deadline):
         if sys.platform != 'linux' or not hasattr(os, 'wait4') or not hasattr(os, 'pidfd_open'):
@@ -61,7 +64,8 @@ class DirectChildWait4:
             self._birth = {
                 'pid': before.pid, 'startTicks': before.start_ticks, 'bootId': before.boot_id,
                 'uid': before.uid, 'parentPid': os.getpid(), 'cgroupPath': before.cgroup_path,
-                'cgroupInode': before.cgroup_inode, 'executableSha256': expected_sha256,
+                'cgroupInode': before.cgroup_inode, 'cgroupScope': 'sampled-at-bind',
+                'executableSha256': expected_sha256, 'executableScope': 'sampled-at-bind',
             }
         except (OSError, ValueError, ContractError) as exc:
             os.close(self._pidfd)
@@ -96,7 +100,7 @@ class DirectChildWait4:
         self._receipt = {
             'kind': 'linux-wait4-direct-child', **self._birth,
             'exit': self.child.returncode, 'user_s': user_s, 'system_s': system_s,
-            'total_s': user_s + system_s,
+            'total_s': user_s + system_s, 'cpuScope': 'child-and-waited-descendants',
         }
         return self.child.returncode
 

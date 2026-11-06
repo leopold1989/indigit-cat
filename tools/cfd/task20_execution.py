@@ -41,7 +41,8 @@ def transport_scope_coverage(native_actors: list, cpu_scope: dict | None) -> dic
         'allNativeTransportAndUnitActors': False,
         'missing': [
             'actual all-writer isolation and positive logical growth history',
-            'actual final CPU scope for native activation/inspection transport clients'],
+            'actual final CPU scope for native activation/inspection transport clients',
+            'launcher executable/cgroup continuity and waited-descendant CPU overlap evidence'],
     }
 
 

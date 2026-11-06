@@ -116,6 +116,7 @@
 - **2026-11-07 Task20 native 租约不可复活增量**：native 在刷新前核对原截止、已观察取消与旧租约，防止迟到帧或校验耗时使失效租约重新有效。Windows 定向 185 项为 123 PASS/62 SKIP，非 root WSL 适用定向 163 项 PASS；真实普通 pipe 的迟到和及时续租各重复 3 次，受保护配置与 unit 为夹具。中央断言入口选定 5 项、39 次断言调用，不是完整 QA grant。[反例、失败历史及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；root transport、完整计量和统一独立复核仍 OPEN，本增量**未经独立复核**。
 - **2026-11-07 Task20 solver ACK 等待增量**：等待受剩余租约、原 session、预留 solver 截止和固定 ACK 窗口约束，已观察取消/读取失败及时唤醒；校验后复核期限，续租不延长原 ACK 窗口。Windows 定向 193 项为 124 PASS/69 SKIP，非 root WSL 适用定向 171 项 PASS；七项真实普通 pipe 检查各重复 3 次，slot 持久化与受保护身份为夹具。[反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；root transport、完整计量与统一独立复核仍 OPEN，本增量**未经独立复核**。
 - **2026-11-07 Task20 solver ACK 单次消费增量**：单一 slot 的 ACK 无论仍在队列或已被消费，重复帧均拒绝；真实普通 pipe 中重放会令读取器失败和租约失效。Windows 定向 196 项为 126 PASS/70 SKIP，非 root WSL 适用定向 174 项 PASS，重放管道检查重复 5 次；受保护身份和 slot 持久化为夹具。[反例及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；root transport、完整计量与统一独立复核仍 OPEN，本增量**未经独立复核**。
+- **2026-11-07 Task20 wait4 计量范围增量**：收据明确标注已等待回收的后代可能计入 CPU，执行文件与 cgroup 身份仅在绑定时采样；未证明连续身份或与其他 actor 不重叠。Windows 定向 118 项为 60 PASS/58 SKIP，非 root WSL 118 项 PASS；另观察当前源码的用户级临时 unit，原件中的受保护配置与持久化仍是夹具。[证据与限制](../../../docs/design/cfd-runtime-binding-proposal.md)；root transport、完整计量与统一独立复核仍 OPEN，本增量**未经独立复核**。
 - F1计划/矩阵、F2代码/物理/数据、F3真实使用/交付、F4理想状态/科学边界全部待做。先满足36及适用实现证据，不能采用旧计划已打勾的最终审计作为本候选通过。
 
 同一文件只有一个写者；共享CMake、schema、夹具、生成目录和状态由协调者串行管理。Task15运行期间冻结它所绑定的源码范围，不能并发改动导致验收对象漂移。已有合适工作树优先复用，禁止覆盖CHECKER或NATIVE中的其他工作。

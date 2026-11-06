@@ -918,6 +918,9 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         self.assertEqual(events[finished + 2]['event'], 'manager_finished')
         self.assertEqual(payloads[0]['nativeLauncherWait4']['pid'], child_holder['child'].pid)
         self.assertEqual(payloads[0]['nativeLauncherWait4']['uid'], os.geteuid())
+        self.assertEqual(payloads[0]['nativeLauncherWait4']['cpuScope'], 'child-and-waited-descendants')
+        self.assertEqual(payloads[0]['nativeLauncherWait4']['executableScope'], 'sampled-at-bind')
+        self.assertEqual(payloads[0]['nativeLauncherWait4']['cgroupScope'], 'sampled-at-bind')
         self.assertIs(payloads[0]['scopeCoverage']['allNativeTransportAndUnitActors'], False)
 
 
