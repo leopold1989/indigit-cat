@@ -158,6 +158,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         last_lease = time.monotonic()
         exit_code = 8
         finished_record = None
+        stderr_open = True
         try:
             # A reaped launcher can still leave unread frames in its pipe.
             while (activation.poll() is None or b'\n' in native.pending
@@ -168,7 +169,10 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 if now - last_lease >= binding['lease_s']:
                     raise ContractError('OwnershipOrRecoveryUnknown', '', 'Host lease lost; no new native phase')
                 buffered = ([0] if b'\n' in channel.pending else []) + ([child.stdout.fileno()] if b'\n' in native.pending else [])
-                ready_fds = select.select([0, child.stdout.fileno(), child.stderr.fileno()], [], [],
+                read_fds = [0, child.stdout.fileno()]
+                if stderr_open:
+                    read_fds.append(child.stderr.fileno())
+                ready_fds = select.select(read_fds, [], [],
                                          0 if buffered else min(cutoff.remaining(now), binding['lease_s'] - (now - last_lease)))[0]
                 ready_fds = set(ready_fds) | set(buffered)
                 if 0 in ready_fds:
@@ -192,8 +196,10 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding cannot be replayed')
                         case unsupported:
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected host action: ' + str(unsupported))
-                if child.stderr.fileno() in ready_fds:
+                if stderr_open and child.stderr.fileno() in ready_fds:
                     raw = os.read(child.stderr.fileno(), 32768)
+                    if not raw:
+                        stderr_open = False
                     manager_logs += len(raw)
                     if manager_logs > grant['manager_bytes']:
                         raise ContractError('LogBudgetExceeded', '', 'One manager grant exhausted')

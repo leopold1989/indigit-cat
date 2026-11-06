@@ -162,6 +162,14 @@ Windows 定向 111 项为 97 PASS/14 Linux 项 SKIP，WSL 定向 60 项 PASS；�
 源码绑定见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。这不证明晚于检查才到达的帧、
 root runtime 或完整计量，本增量**未经独立复核**。
 
+**2026-11-07 Task20 stderr EOF 修复**：启动器仍活动时若 stderr 已关闭，
+管理器收到 EOF 后不再将该描述符加入 `select`，避免空读循环耗尽 CPU；
+stdout、租约与原截止时间仍按既有协议处理。真实非 root 子进程确认 EOF 会持续可读，
+管理器交互仍为夹具，并检查非空 stderr 的预记账、写入及超额拒绝。Windows 定向
+115 项为 100 PASS/15 Linux 项 SKIP，WSL 定向 64 项 PASS；
+详细原件见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
+本增量**未经独立复核**，不改变各项 runtime 和科学门禁。
+
 新目录接手：
 
 ~~~powershell

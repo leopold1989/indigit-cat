@@ -1,5 +1,5 @@
 """Correction regressions; kernel and manager observations remain fixtures."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -101,6 +101,18 @@ class CorrectionTests(unittest.TestCase):
     def test_manager_rejects_pipe_eof_without_finish_after_launcher_exit(self):
         self._manager_exchange(8192, ack_mode='early-eof', exited_with_unread=True)
 
+    def test_manager_stops_selecting_stderr_after_eof(self):
+        self._manager_exchange(8192, stderr_eof=True)
+
+    def test_manager_spools_and_precharges_stderr_before_eof(self):
+        self._manager_exchange(8192, stderr_eof=True, stderr_bytes=b'launcher diagnostic\n')
+
+    def test_manager_rejects_stderr_over_original_grant_before_spool(self):
+        with self.assertRaises(contracts.ContractError) as caught:
+            self._manager_exchange(8192, stderr_eof=True, stderr_bytes=b'x' * 8192)
+        self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
+        self.assertFalse((self.root / 'manager.stderr').exists())
+
     def test_manager_keeps_forged_transport_coverage_incomplete(self):
         self._manager_exchange(8192, forged_transport=True)
 
@@ -127,7 +139,7 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
 
     def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False,
-                          exited_with_unread=False):
+                          exited_with_unread=False, stderr_eof=False, stderr_bytes=b''):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -241,14 +253,30 @@ class CorrectionTests(unittest.TestCase):
         @contextmanager
         def launch(*_):
             yield child
+        stderr_state = {'saw_eof': False, 'removed': False}
+        stderr_reads = iter((stderr_bytes, b'') if stderr_bytes else (b'',))
+
+        def read_stderr(fd, size):
+            self.assertEqual((fd, size), (12, 32768))
+            chunk = next(stderr_reads)
+            if not chunk:
+                stderr_state['saw_eof'] = True
+            return chunk
+
         def ready(fds, writes, errors, timeout):
+            if stderr_eof:
+                if 12 in fds:
+                    self.assertFalse(stderr_state['saw_eof'], 'closed stderr must not remain in select')
+                    return [12], [], []
+                stderr_state['removed'] = True
             if exited_with_unread and 11 in fds and b'\n' not in native.pending:
                 return [11], [], []
             self.assertEqual(timeout, 0, 'complete buffered control frame must precede blocking select')
             return [], [], []
         dependency = self.root / 'dependency'
         dependency.write_bytes(b'fixed')
-        config = replace(self.config, dependencies=((str(dependency), contracts.digest(b'fixed')),), manager_log_bytes=manager_bytes)
+        config = replace(self.config, dependencies=((str(dependency), contracts.digest(b'fixed')),),
+                         manager_log_bytes=manager_bytes)
         value = {**owner.frame(), 'budget': dict(job.MAXIMA, log_bytes=manager_bytes + 4096)}
         binding = {'nonce': owner.nonce, 'lease_s': 1, 'stopSealReserve_s': 0, 'managerSha256': 'a' * 64,
                    'linuxSourceRoot': '/frozen', 'linuxJobPath': '/frozen/job.json', 'storage': {}}
@@ -258,6 +286,13 @@ class CorrectionTests(unittest.TestCase):
                 raise OSError('injected protected payload write failure')
             persisted_payload.append(contracts.encoded(body))
             sent.append({'event': 'fixture_payload_persisted'})
+
+        def manager_path(path):
+            self.assertEqual(path, config.parent)
+            self.assertIn({'event': 'manager_log_precharge', **owner.frame(),
+                           'bytes': len(stderr_bytes)}, sent)
+            return self.root
+
         with patch.object(execution, 'load_configuration', return_value=config), patch.object(linux_job, 'installed_adapter'), \
                 patch.object(execution, 'verify_loaded_closure', return_value={'kernelBoundaryFixture': True}), \
                 patch.object(execution, 'clock_identity', return_value={'bootId': 'fixture-boot', 'timeNamespaceInode': 4321}), \
@@ -270,7 +305,9 @@ class CorrectionTests(unittest.TestCase):
                 patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'DirectChildWait4', return_value=FixtureWait4()), \
                 patch.object(execution, 'unit_identity', return_value=observed), \
                 patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}), \
-                patch.object(execution.select, 'select', side_effect=ready):
+                patch.object(execution.select, 'select', side_effect=ready), \
+                (patch.object(execution, 'Path', side_effect=manager_path) if stderr_bytes else nullcontext()), \
+                (patch.object(execution.os, 'read', side_effect=read_stderr) if stderr_eof else nullcontext()):
             if ack_mode is None:
                 self.assertEqual(execution.enter_configured_manager(value, binding, self.root), 0)
             elif ack_mode == 'persist-failure':
@@ -287,6 +324,13 @@ class CorrectionTests(unittest.TestCase):
         if ack_mode in ('missing-native-owner', 'persist-failure', 'early-eof'):
             self.assertFalse(any(f.get('event') == 'manager_finished' for f in sent))
             return
+        if stderr_eof:
+            self.assertTrue(stderr_state['saw_eof'])
+            self.assertTrue(stderr_state['removed'])
+            if stderr_bytes:
+                self.assertEqual((self.root / 'manager.stderr').read_bytes(), stderr_bytes)
+                self.assertIn({'event': 'manager_log_precharge', **owner.frame(),
+                               'bytes': len(stderr_bytes)}, sent)
         self.assertTrue(any(f.get('action') == 'solver_deadline_ack' for f in sent))
         events = [frame for frame in sent if 'event' in frame]
         finished = next(i for i, frame in enumerate(events) if frame['event'] == 'finished')

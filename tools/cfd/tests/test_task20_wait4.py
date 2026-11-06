@@ -147,6 +147,22 @@ class DirectChildKernelTests(unittest.TestCase):
                 channel.receive()
             self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
 
+    def test_closed_stderr_stays_selectable_while_child_is_alive(self) -> None:
+        program = ("import os,sys; os.close(2); print('ready', flush=True); "
+                   "assert sys.stdin.readline() == 'go\\n'")
+        self.child = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-u', '-c', program],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        child = self.child
+        self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+        self.assertEqual(child.stdout.readline(), b'ready\n')
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            for _ in range(2):
+                self.assertTrue(select.select([child.stderr], [], [], 0)[0])
+                self.assertEqual(os.read(child.stderr.fileno(), 1024), b'')
+            self.assertIsNone(observed.poll())
+            self.release()
+            self.assertEqual(observed.wait(timeout=5), 0)
+
     def test_nonzero_exit_remains_nonzero(self) -> None:
         child = self.spawn(7)
         with DirectChildWait4(child, self.sha, self.deadline) as observed:
