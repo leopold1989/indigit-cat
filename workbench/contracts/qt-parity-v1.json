@@ -19691,11 +19691,11 @@
       ],
       "source": {
         "file": "src/model_studio.cpp",
-        "line": 523,
+        "line": 539,
         "anchor": "void mousePressEvent(QMouseEvent* e) override {"
       },
       "covers": [
-        "src/model_studio.cpp:523:pointer-action:mousePressEvent"
+        "src/model_studio.cpp:539:pointer-action:mousePressEvent"
       ],
       "native": {
         "command": "setFocus()",
@@ -19703,12 +19703,12 @@
         "bindings": [
           {
             "file": "src/model_studio.cpp",
-            "line": 525,
+            "line": 541,
             "anchor": "setFocus();"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 524,
+            "line": 540,
             "anchor": "last_ = e->position();"
           }
         ],
@@ -19721,12 +19721,12 @@
           "kind": "qt-pointer",
           "entry": {
             "file": "src/model_studio.cpp",
-            "line": 523
+            "line": 539
           },
           "commands": [
             {
               "file": "src/model_studio.cpp",
-              "line": 525,
+              "line": 541,
               "expression": "setFocus()",
               "kind": "command"
             }
@@ -19734,7 +19734,7 @@
           "observables": [
             {
               "file": "src/model_studio.cpp",
-              "line": 524,
+              "line": 540,
               "expression": "last_",
               "kind": "state"
             }
@@ -19785,11 +19785,11 @@
       ],
       "source": {
         "file": "src/model_studio.cpp",
-        "line": 527,
+        "line": 543,
         "anchor": "void mouseMoveEvent(QMouseEvent* e) override {"
       },
       "covers": [
-        "src/model_studio.cpp:527:pointer-action:mouseMoveEvent"
+        "src/model_studio.cpp:543:pointer-action:mouseMoveEvent"
       ],
       "native": {
         "command": "update()",
@@ -19797,27 +19797,27 @@
         "bindings": [
           {
             "file": "src/model_studio.cpp",
-            "line": 533,
+            "line": 549,
             "anchor": "update();"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 530,
+            "line": 546,
             "anchor": "yaw -= d.x() * .35;"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 531,
+            "line": 547,
             "anchor": "pitch = std::clamp(pitch + d.y() * .25, -15., 89.);"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 532,
+            "line": 548,
             "anchor": "orthographic = false;"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 535,
+            "line": 551,
             "anchor": "last_ = e->position();"
           }
         ],
@@ -19830,12 +19830,12 @@
           "kind": "qt-pointer",
           "entry": {
             "file": "src/model_studio.cpp",
-            "line": 527
+            "line": 543
           },
           "commands": [
             {
               "file": "src/model_studio.cpp",
-              "line": 533,
+              "line": 549,
               "expression": "update()",
               "kind": "command"
             }
@@ -19843,25 +19843,25 @@
           "observables": [
             {
               "file": "src/model_studio.cpp",
-              "line": 530,
+              "line": 546,
               "expression": "yaw",
               "kind": "ui-effect"
             },
             {
               "file": "src/model_studio.cpp",
-              "line": 531,
+              "line": 547,
               "expression": "pitch",
               "kind": "state"
             },
             {
               "file": "src/model_studio.cpp",
-              "line": 532,
+              "line": 548,
               "expression": "orthographic",
               "kind": "state"
             },
             {
               "file": "src/model_studio.cpp",
-              "line": 535,
+              "line": 545,
               "expression": "last_",
               "kind": "state"
             }
@@ -19912,11 +19912,11 @@
       ],
       "source": {
         "file": "src/model_studio.cpp",
-        "line": 537,
+        "line": 553,
         "anchor": "void wheelEvent(QWheelEvent* e) override {"
       },
       "covers": [
-        "src/model_studio.cpp:537:pointer-action:wheelEvent"
+        "src/model_studio.cpp:553:pointer-action:wheelEvent"
       ],
       "native": {
         "command": "update()",
@@ -19924,17 +19924,17 @@
         "bindings": [
           {
             "file": "src/model_studio.cpp",
-            "line": 540,
+            "line": 556,
             "anchor": "update();"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 538,
+            "line": 554,
             "anchor": "distance = std::clamp(distance * std::exp(-e->angleDelta().y() * .001), engine() ? 1.4 : 4., 18.);"
           },
           {
             "file": "src/model_studio.cpp",
-            "line": 539,
+            "line": 555,
             "anchor": "orthographic = false;"
           }
         ],
@@ -19947,12 +19947,12 @@
           "kind": "qt-pointer",
           "entry": {
             "file": "src/model_studio.cpp",
-            "line": 537
+            "line": 553
           },
           "commands": [
             {
               "file": "src/model_studio.cpp",
-              "line": 540,
+              "line": 556,
               "expression": "update()",
               "kind": "command"
             }
@@ -19960,13 +19960,13 @@
           "observables": [
             {
               "file": "src/model_studio.cpp",
-              "line": 538,
+              "line": 554,
               "expression": "distance",
               "kind": "state"
             },
             {
               "file": "src/model_studio.cpp",
-              "line": 539,
+              "line": 555,
               "expression": "orthographic",
               "kind": "state"
             }
