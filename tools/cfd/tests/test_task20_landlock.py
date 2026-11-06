@@ -194,6 +194,165 @@ class LeaseEntryTests(unittest.TestCase):
         self.assertIs(channel.deadline, deadline)
         lease.close()
 
+    def test_preflight_cannot_renew_lease_after_validation_expiry(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(100, 0)
+        channel = FdChannel(0, 1, deadline)
+        channel.pending = contracts.encoded({'action': 'lease', **owner.frame()})
+        session = SimpleNamespace(deadline=deadline, control=channel, gate=ReadyGate(owner, deadline))
+        lease = NativeLease({}, {'lease_s': 5}, session)
+        lease.last = 10
+        clock = {'now': 14}
+        require = Owner.require
+
+        def delayed_require(current, frame):
+            clock['now'] = 15
+            require(current, frame)
+
+        with patch('tools.cfd.task20_lease.time.monotonic', side_effect=lambda: clock['now']), \
+                patch('tools.cfd.task20_lease.select.select', return_value=([], [], [])), \
+                patch.object(Owner, 'require', new=delayed_require):
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease.poll_before_start()
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(lease.last, 10)
+        self.assertIs(channel.deadline, deadline)
+        lease.close()
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_late_lease_cannot_revive_live_reader(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(time.monotonic() + 4, 0)
+        reader, writer = os.pipe()
+        channel = FdChannel(reader, 1, deadline)
+        session = SimpleNamespace(deadline=deadline, control=channel, gate=ReadyGate(owner, deadline))
+        lease = NativeLease({}, {'lease_s': .35}, session)
+        initial = lease.last
+        try:
+            lease.start()
+            time.sleep(.45)
+            self.assertFalse(lease.valid())
+            os.write(writer, contracts.encoded({'action': 'lease', **owner.frame()}))
+            until = time.monotonic() + 1
+            while lease.failure is None and lease.last == initial and time.monotonic() < until:
+                time.sleep(.005)
+            self.assertIsNotNone(lease.failure, 'late lease must fail rather than revive the reader')
+            self.assertEqual(lease.failure.code, 'OwnershipOrRecoveryUnknown')
+            self.assertEqual(lease.last, initial)
+            self.assertFalse(lease.valid())
+        finally:
+            lease.close()
+            os.close(writer)
+            os.close(reader)
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_timely_leases_keep_live_reader_valid(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(time.monotonic() + 5, 0)
+        reader, writer = os.pipe()
+        channel = FdChannel(reader, 1, deadline)
+        session = SimpleNamespace(deadline=deadline, control=channel, gate=ReadyGate(owner, deadline))
+        lease = NativeLease({}, {'lease_s': 1}, session)
+        initial = lease.last
+        try:
+            lease.start()
+            time.sleep(.5)
+            os.write(writer, contracts.encoded({'action': 'lease', **owner.frame()}))
+            until = time.monotonic() + .4
+            while lease.last == initial and lease.failure is None and time.monotonic() < until:
+                time.sleep(.005)
+            self.assertIsNone(lease.failure)
+            self.assertGreater(lease.last, initial)
+            time.sleep(.6)
+            self.assertGreaterEqual(time.monotonic(), initial + 1)
+            self.assertTrue(lease.valid())
+            previous = lease.last
+            os.write(writer, contracts.encoded({'action': 'lease', **owner.frame()}))
+            until = time.monotonic() + .3
+            while lease.last == previous and lease.failure is None and time.monotonic() < until:
+                time.sleep(.005)
+            self.assertIsNone(lease.failure)
+            self.assertGreater(lease.last, previous)
+            self.assertTrue(lease.valid())
+        finally:
+            lease.close()
+            os.close(writer)
+            os.close(reader)
+
+    def test_native_lease_accepts_timely_renewal_but_not_expiry_boundary(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(100, 0)
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline),
+                                  gate=ReadyGate(owner, deadline))
+        lease = NativeLease({}, {'lease_s': 5}, session)
+        lease.last = 10
+        frame = {'action': 'lease', **owner.frame()}
+        with patch('tools.cfd.task20_lease.time.monotonic', return_value=14.5):
+            lease._accept(frame)
+        self.assertEqual(lease.last, 14.5)
+        with patch('tools.cfd.task20_lease.time.monotonic', return_value=19.5):
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease._accept(frame)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(lease.last, 14.5)
+        lease.close()
+
+    def test_native_lease_cannot_outlive_original_deadline(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(20, 0)
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline),
+                                  gate=ReadyGate(owner, deadline))
+        lease = NativeLease({}, {'lease_s': 5}, session)
+        lease.last = 18
+        with patch('tools.cfd.task20_lease.time.monotonic', return_value=20), \
+                patch.object(lease.thread, 'is_alive', return_value=True), \
+                patch('tools.cfd.task20_lease.select.select', return_value=([], [], [])):
+            self.assertFalse(lease.valid())
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease._accept({'action': 'lease', **owner.frame()})
+        self.assertEqual(caught.exception.code, 'BlockBudgetExceeded')
+        self.assertEqual(lease.last, 18)
+        with patch('tools.cfd.task20_lease.time.monotonic', return_value=20), \
+                patch('tools.cfd.task20_lease.select.select', return_value=([], [], [])):
+            with self.assertRaises(contracts.ContractError) as preflight:
+                lease.poll_before_start()
+        self.assertEqual(preflight.exception.code, 'BlockBudgetExceeded')
+        lease.close()
+
+    def test_native_lease_cannot_renew_after_cancellation(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(100, 0)
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline),
+                                  gate=ReadyGate(owner, deadline))
+        lease = NativeLease({'budget': {'cancelGrace_s': 1}}, {'lease_s': 5}, session)
+        lease.last = 10
+        with patch('tools.cfd.task20_lease.time.monotonic', return_value=11):
+            lease._accept({'action': 'cancel', **owner.frame()})
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease._accept({'action': 'lease', **owner.frame()})
+        self.assertEqual(caught.exception.code, 'Cancelled')
+        self.assertEqual(lease.last, 10)
+        lease.close()
+
+    def test_native_lease_rejects_observed_gate_cancellation(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(100, 0)
+        gate = ReadyGate(owner, deadline)
+        gate.cancel_deadline = Deadline(12, 0)
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline), gate=gate)
+        lease = NativeLease({}, {'lease_s': 5}, session)
+        lease.last = 10
+        with patch('tools.cfd.task20_lease.time.monotonic', return_value=11), \
+                patch.object(lease.thread, 'is_alive', return_value=True):
+            self.assertFalse(lease.valid())
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease._accept({'action': 'lease', **owner.frame()})
+        self.assertEqual(caught.exception.code, 'Cancelled')
+        self.assertEqual(lease.last, 10)
+        lease.close()
+
     def test_early_solver_ack_does_not_preload_future_authorization(self) -> None:
         owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
         deadline = Deadline(time.monotonic() + 10, 0)

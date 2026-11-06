@@ -238,6 +238,14 @@ Windows 定向 124 项为 68 PASS/56 SKIP；非 root WSL 适用定向 106 项 PA
 不是完整 QA grant。[反例、失败历史及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
 root transport 未获本次具体许可，完整计量和统一独立复核仍 OPEN，本增量**未经独立复核**。
 
+**2026-11-07 Task20 native 租约不可复活增量**：native 在刷新租约前检查原截止、
+已观察取消和前一租约；预检及运行期均不能让已失效的租约因迟到帧或校验耗时重新有效。
+Windows 定向 185 项为 123 PASS/62 SKIP；非 root WSL 适用定向 163 项 PASS，
+其中迟到和及时续租各以真实普通 pipe 连续执行 3 次。中央断言入口选定 5 项、
+39 次断言调用，不是完整 QA grant；受保护配置和 unit 仍为夹具。
+[父候选反例、失败历史及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+root transport 未获本次具体许可，完整计量和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
 新目录接手：
 
 ~~~powershell

@@ -57,7 +57,9 @@ class NativeLease:
             raise
         finally:
             self.channel.deadline = original
-        if time.monotonic() - self.last >= self.binding['lease_s']:
+        now = time.monotonic()
+        self.session.deadline.remaining(now)
+        if now >= self.last + self.binding['lease_s']:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease expired before confinement')
 
     def _accept(self, frame: Record) -> None:
@@ -70,7 +72,13 @@ class NativeLease:
                 self.acks.put_nowait(frame)
             case 'lease':
                 closed(frame, 'action jobId runId generation nonce')
-                self.last = time.monotonic()
+                now = time.monotonic()
+                self.session.deadline.remaining(now)
+                if self.cancel or self.session.gate.cancel_deadline is not None:
+                    raise ContractError('Cancelled', '', 'Cancelled native lease cannot be renewed')
+                if now >= self.last + self.binding['lease_s']:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Expired native lease cannot be renewed')
+                self.last = now
             case 'cancel':
                 closed(frame, 'action jobId runId generation nonce')
                 self.cancel = True
@@ -97,7 +105,8 @@ class NativeLease:
 
     def valid(self) -> bool:
         return (self.thread.is_alive() and not self.stopped.is_set() and not self.cancel and self.failure is None
-                and time.monotonic() - self.last < self.binding['lease_s'])
+                and self.session.gate.cancel_deadline is None
+                and time.monotonic() < min(self.session.deadline.end, self.last + self.binding['lease_s']))
 
     def authorize_solver(self, timing: Record) -> float:
         if self.record is None or not self.valid():

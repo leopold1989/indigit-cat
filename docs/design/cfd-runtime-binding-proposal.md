@@ -330,3 +330,15 @@ Windows Python 3.12.6 定向 **98 项：54 PASS、44 SKIP**，日志 SHA256 `2db
 源码 SHA256：`task20_dispatch.py` `0033b8f2a9a6b8dc9d4ffc3645182dab8688aa375b64a3e82c8c6e1512d6db78`；`task20_execution.py` `65dbaffd3c62532977831abb7607ce98b0bcd26bf267807966277810a0a01a9e`；`test_task20_corrections.py` `4d19a2a82e141f732bcc5d1e836b8f197dec022fda24190b804ff54ad30598ac`；`test_task20_launcher_tail.py` `7181f74fd30f245855ab283df72a9e0fe20fe400072183a9fa0ab591f9d59696`；`test_task20_transport_tail.py` `7f496e56e3db2b24a9eeae88b965043e6f29d430670d0b7ae4e130f3840b32c5`。原件保存在本会话持久目录。
 
 阻塞写入期间不能同时消费新租约或取消，持久化和 `fsync` 不会被此改动中途打断；持久化返回且已过期时拒绝发布管理器完成帧，不保证硬实时停止或清理。root transport 的本次具体许可未取得、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false，Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN；本增量**未经独立复核**。
+
+### 2026-11-07 native 租约失效不可复活
+
+父候选 `b020089b19da2b0f9fe6224fa6654a81052ffad3` 的 native 租约读取线程可以在旧租约失效后读取迟到的 lease，并直接刷新 `last`；预检在 owner 校验跨越旧租约时也会刷新。非 root WSL 的五项反例均失败，其中一项用真实普通 pipe 观察到迟到 lease 未产生失败，其余为控制时钟或状态的软件夹具；日志 SHA256 `114101856ca60130ecf41e0cbbe52ebb9d65af2d174421cb7671864c55564718`。Windows 四项软件反例均失败，日志 `d06eea612a201f74bb0af018d86cf924dca4c2804a1712677beb9ebcda4ec585`。
+
+当前 native 在合法 lease 的 owner 和字段校验后，以同一次单调时钟读数检查原 session 截止、已观察取消与旧租约到期，再更新 `last`；预检无控制帧时也检查原截止。`valid()` 同时拒绝 session 已到期和 gate 已观察取消的情况。新增边界检查覆盖恰好到期、及时连续续租、取消和校验跨期；真实普通 pipe 检查迟到帧不能复活、及时帧可维持有效。首次 Windows 反例曾在非 socket 描述符上使用 `select` 而得到 `WinError 10038`，不是有效的旧逻辑反例；测试夹具修正后才得到上述四项失败，原日志 SHA256 `1ee4dca188e5a06065b4158dd54052c0536f9d03a86696adc0ac58c1db351ee7`。
+
+最终 Windows Python 3.12.6 定向 **185 项：123 PASS、62 SKIP**，日志 SHA256 `76e19d35fb4115bf1e597fdf89b3b118657cf3925dc3723a63c905846286ff1f`；Ubuntu-24.04 WSL 非 root、Python 3.12.3 适用定向 **163 项 PASS**，日志 `6a6c9ea3508f761d5f468d7e91142ca2310074180e03634b2894e9c53a2dfe0e`。两个真实 pipe 时序检查各重复 3 次，日志 `98aacbf540717a69e1bbe3aa71287b93fbf871241745e2af301a876d5126140f`。中央断言入口用一个 `--unittest` 后跟五个选择器，实际执行 5 项、39 次断言调用，JSON SHA256 `173990241a42f775d28df0adde3dfffa7032639a37cfb1f324454a2c471f48ec`，不是完整 QA grant。先前重复传入该选项的调用仅执行最后 1 项、6 次断言，日志 `d015cd22f7fe7d6d92633f12ff9fb4cccd257974a4859a3602fc259948b35e32`；不能将其当成多个选择器均已执行。
+
+源码 SHA256：`task20_lease.py` `74e058b8cc9203b76b053a10a73288b61fc33354805f78ba5ac5fd686fad0780`；`test_task20_landlock.py` `d70c207de3b0b17e6712c4f8133a6a58f60ea8650ab594479022c780307a4699`。原件保存在本会话持久目录。真实 pipe 不代表受保护配置、unit、handover 或存储已经运行；此修复也不保证调度、阻塞写入或持久化的硬实时上界。
+
+root transport 的本次具体许可未取得、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false；Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。
