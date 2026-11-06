@@ -422,7 +422,8 @@ class NativeClientAdapterTests(unittest.TestCase):
         self.assertEqual(qa.availability(20), ('IMPLEMENTED', 0))
         self.assertEqual(qa.availability(19), ('IMPLEMENTED', 0))
         self.assertEqual(qa.availability(16), ('IMPLEMENTED', 0))
-        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(17, 37) if n not in (19, 20)))
+        self.assertEqual(qa.availability(25), ('IMPLEMENTED', 0))
+        self.assertTrue(all(qa.availability(n) == ('NOT_IMPLEMENTED', 3) for n in range(17, 37) if n not in (19, 20, 25)))
 
     def test_rejects_wrong_case_and_missing_or_unrelated_journal_even_with_pass_text(self) -> None:
         # Given plausible PASS output; When case/run identity is wrong or absent;

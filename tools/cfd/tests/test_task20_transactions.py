@@ -5,6 +5,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 import uuid
 
 from tools.cfd import contracts, job
@@ -18,10 +19,47 @@ from tools.cfd.tests.test_job_contract import fixture, preserved_root
 from tools.cfd.tests.test_task20_runtime import config_fixture
 
 
+def _publish_to_empty_target(source: Path, target: Path) -> None:
+    if target.exists():
+        raise FileExistsError(target)
+    source.rename(target)
+
+
 class TransactionTests(unittest.TestCase):
     def setUp(self):
         self.root = preserved_root(self._testMethodName)
         self.path, self.parent = fixture(self.root)
+
+    def test_empty_target_fixture_preserves_existing_file_or_directory(self):
+        for kind in ('file', 'directory'):
+            with self.subTest(kind=kind):
+                source = self.root / (kind + '.partial')
+                source.mkdir()
+                (source / 'raw').write_bytes(b'new')
+                target = self.root / kind
+                if kind == 'file':
+                    target.write_bytes(b'old')
+                    original = target
+                else:
+                    target.mkdir()
+                    original = target / 'raw'
+                    original.write_bytes(b'old')
+                with self.assertRaises(FileExistsError):
+                    _publish_to_empty_target(source, target)
+                self.assertEqual(original.read_bytes(), b'old')
+                self.assertEqual((source / 'raw').read_bytes(), b'new')
+
+    def test_production_linux_publication_stays_unavailable(self):
+        source = self.root / 'native.partial'
+        source.mkdir()
+        (source / 'raw').write_bytes(b'unpublished')
+        target = self.root / 'native'
+        with patch.object(job.os, 'name', 'posix'), self.assertRaises(job.ServiceFailure) as caught:
+            job.rename_no_replace(source, target)
+        self.assertEqual(caught.exception.code, 3)
+        self.assertIn('not selected', caught.exception.reason)
+        self.assertFalse(target.exists())
+        self.assertEqual((source / 'raw').read_bytes(), b'unpublished')
 
     def continuation(self):
         child = deepcopy(self.parent)
@@ -72,13 +110,33 @@ class TransactionTests(unittest.TestCase):
         writer = job.LogicalWriter(self.root / 'child.partial', 100000, 1000, child['runId'], 1, facts['nonce'])
         synchronizations = []
         target = self.root / 'child'
-        publish_prepared(writer, intent, (target, job.rename_no_replace, lambda p: synchronizations.append(str(p))))
+        # This fixture exercises transaction state with an empty target only;
+        # it does not claim to implement the production filesystem race guard.
+        publish_prepared(writer, intent, (target, _publish_to_empty_target, lambda p: synchronizations.append(str(p))))
         self.assertFalse((self.root / 'child.partial').exists())
         self.assertEqual(json.loads((target / 'continue-intent.json').read_bytes()), intent)
         journal = (target / 'journal.jsonl').read_bytes()
         publish_prepared(writer, intent, (target, job.rename_no_replace, lambda p: self.fail('idempotent retry must not publish')))
         self.assertEqual((target / 'journal.jsonl').read_bytes(), journal)
         self.assertEqual(len(synchronizations), 2)
+
+    def test_child_publish_refuses_conflicting_existing_directory(self):
+        child, facts = self.continuation()
+        intent = prepare_continue(self.parent, child, facts)
+        writer = job.LogicalWriter(self.root / 'child.partial', 100000, 1000, child['runId'], 1, facts['nonce'])
+        writer.write('raw', b'prepared')
+        target = self.root / 'child'
+        target.mkdir()
+        original = contracts.encoded({'another': 'operation'})
+        (target / 'continue-intent.json').write_bytes(original)
+        before_usage = writer.usage()
+        with self.assertRaises(contracts.ContractError):
+            publish_prepared(writer, intent, (
+                target, _publish_to_empty_target,
+                lambda _: self.fail('conflicting existing publication must not sync or publish')))
+        self.assertEqual(writer.usage(), before_usage)
+        self.assertEqual((writer.root / 'raw').read_bytes(), b'prepared')
+        self.assertEqual((target / 'continue-intent.json').read_bytes(), original)
 
     def test_full_inventory_refuses_missing_and_extra(self):
         payload = self.root / 'payload'
@@ -102,7 +160,31 @@ class TransactionTests(unittest.TestCase):
         for art in self.parent['inputArtifacts'] + self.parent['outputArtifacts']:
             writer.write('package.partial/' + art['path'], (self.root / art['path']).read_bytes())
         raw = freeze_seal(writer, self.parent, writer.root / 'package.partial')
-        result = publish_seal(writer, raw, (job.rename_no_replace, lambda _: None), (Deadline(200, 0), lambda: 100))
+        source_manifest = (writer.root / 'package.partial/manifest.tmp').read_bytes()
+        before_usage = writer.usage()
+        target = writer.root / 'sealed'
+        for kind in ('file', 'directory'):
+            with self.subTest(existing_target=kind):
+                if kind == 'file':
+                    target.write_bytes(b'pre-existing')
+                    original = target.read_bytes()
+                else:
+                    target.mkdir()
+                    (target / 'sentinel').write_bytes(b'pre-existing')
+                    original = (target / 'sentinel').read_bytes()
+                with self.assertRaises(contracts.ContractError):
+                    publish_seal(writer, raw, (_publish_to_empty_target, lambda _: None),
+                                 (Deadline(200, 0), lambda: 100))
+                self.assertEqual((writer.root / 'package.partial/manifest.tmp').read_bytes(), source_manifest)
+                self.assertEqual(target.read_bytes() if kind == 'file' else (target / 'sentinel').read_bytes(),
+                                 original)
+                if kind == 'file':
+                    target.unlink()
+                else:
+                    (target / 'sentinel').unlink()
+                    target.rmdir()
+                self.assertEqual(writer.usage(), before_usage)
+        result = publish_seal(writer, raw, (_publish_to_empty_target, lambda _: None), (Deadline(200, 0), lambda: 100))
         self.assertFalse(result['executionVerified'])
         receipt = external_receipt(raw, self.parent, 'b' * 64, control['policySnapshotHash'])
         writer.write('external.seal.json', contracts.encoded(receipt))

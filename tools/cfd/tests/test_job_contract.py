@@ -8,13 +8,14 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 import uuid
 
 from tools.cfd import contracts, job
 
 
 def preserved_root(label: str) -> Path:
-    root = Path(os.environ.get('CFD_TEST_EVIDENCE', '.omo/evidence/cfd-tests')) / (label + '-' + str(uuid.uuid4()))
+    root = Path(os.environ.get('CFD_TEST_EVIDENCE', '.omo/evidence/cfd-tests')).resolve() / (label + '-' + str(uuid.uuid4()))
     root.mkdir(parents=True, exist_ok=False)
     return root
 
@@ -99,6 +100,26 @@ class StrictJsonTests(unittest.TestCase):
         for raw in (b'{"x":' + b'[' * 34 + b'0' + b']' * 34 + b'}', contracts.encoded({'x': [0] * 4097}), b' ' * 1048577):
             with self.subTest(size=len(raw)), self.assertRaises(contracts.ContractError):
                 contracts.strict_json(raw)
+
+
+class EvidenceRootTests(unittest.TestCase):
+    def test_default_evidence_root_is_absolute(self):
+        with patch.dict(os.environ):
+            os.environ.pop('CFD_TEST_EVIDENCE', None)
+            root = preserved_root('default-root')
+        self.assertTrue(root.is_absolute())
+        self.assertEqual(root.parent, (Path.cwd() / '.omo/evidence/cfd-tests').resolve())
+        self.assertTrue(root.is_dir())
+
+    def test_relative_evidence_override_is_resolved_and_unique(self):
+        base = preserved_root('relative-root')
+        with patch.dict(os.environ, CFD_TEST_EVIDENCE=os.path.relpath(base, Path.cwd())):
+            first = preserved_root('same-label')
+            second = preserved_root('same-label')
+        self.assertEqual(first.parent, base)
+        self.assertEqual(second.parent, base)
+        self.assertNotEqual(first, second)
+        self.assertTrue(first.is_dir() and second.is_dir())
 
 
 class JobContractTests(unittest.TestCase):

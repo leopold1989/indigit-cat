@@ -1,0 +1,41 @@
+{
+  "schema": "task25-capability-probe-1",
+  "date": "2026-11-06",
+  "head": "25d751ec46c1698e490f3d8f12143422fae69a42",
+  "scope": "Read-only capability probe only; creates and removes a transient DynamicUser service and temporary ext4 loop mount; no protected registry apply, no deployment, no CFD.",
+  "wsl": {
+    "distribution": "Ubuntu-24.04",
+    "kernel": "6.18.54.1-microsoft-standard-WSL2",
+    "uid": 0,
+    "systemd": "starting",
+    "dynamicUser": "PASS",
+    "loopExt4MountWriteUnmount": "PASS",
+    "bootId": "273c8599-9765-4653-b1a6-42d6fef41d59"
+  },
+  "windowsAdmin": {
+    "token": "High Mandatory Level; Administrators enabled",
+    "elevatedObservation": "d653edd7dd2ba27a0ff4c48dec918be29c46d5d22b8cd3339cc197c2f5f31c35",
+    "protectedRegistryWrite": "NOT-ATTEMPTED",
+    "deployment": "NOT-ATTEMPTED"
+  },
+  "log": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task25-capability-probe-20261106\\wsl-capability.log",
+    "bytes": 472,
+    "sha256": "e5f4dd93419e75dee132b336d892dd825951d838bf52088e1b3b4b1a2e5897a9"
+  },
+  "adminLog": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task25-capability-probe-20261106\\windows-admin.txt",
+    "bytes": 591,
+    "sha256": "420ff8f9d2b0411a6686415fa79d273f9b4cec043edca2a58046230a2b353b75"
+  },
+  "acceptance": {
+    "task25": false,
+    "runtimeReady": false,
+    "deployment": false
+  },
+  "elevatedProbe": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task25-capability-probe-20261106\\windows-admin-elevated.txt",
+    "bytes": 662,
+    "sha256": "d653edd7dd2ba27a0ff4c48dec918be29c46d5d22b8cd3339cc197c2f5f31c35"
+  }
+}

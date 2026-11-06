@@ -59,7 +59,7 @@ Task16 的 `2cbc726c`，不能移用为 Task8 整体复核；Task8 整体验收�
 后续当前结果见下一段，不能将这份旧摘要当作新运行。Task17 不抢跑依赖。
 历史摘要和报告不改写，本轮声明以后续摘要为准。
 
-**Task16 中央 QA / 当前真实页面增量已交付（2026-11-05，待 DS 整体复核）**：
+**Task16 中央 QA / 当前真实页面增量已交付（2026-11-05 至 2026-11-06）**：
 `three-qa` 现已注册 Task16 happy/failure 与专用适配器，使用当前编译的 shipping `index/main`、
 独占进程 Job、公共 Node/CDP 驱动和固定 Chrome 身份；不再依赖旧浏览器脚本的私有路径。
 当前源绑定的两个原生 exporter 已新构建并实际导出 A/B，Qt 的六份 canonical 原件和启动身份
@@ -71,11 +71,31 @@ Task16 的 `2cbc726c`，不能移用为 Task8 整体复核；Task8 整体验收�
 以及未知组件、非数值变换、错哈希、缺失资产、离线时保留上一有效场景；端口、进程及 profile 清理确认。
 [当前源码、命令、原件哈希与失败历史摘要](runtime-prerequisites-20261104/task16-central-browser.summary.json)。
 登记 `IMPLEMENTED` 只表示中央入口交付；报告明确 `wholeTaskAcceptance=false`。
-**Task16 整体验收仍 OPEN / 未经独立复核**：非零已提交原生功率流、真实画布拾取、
-完整 Qt/Three 配对截面、真实 verified FAIL/UNKNOWN/EV 证书及最终跨家族源码/证据/视觉门仍未闭合。
-只查看了最终两张视口图，不称全部图像已人工或独立复核；无 native service 的错误提示是本次
-只读检查范围的真实状态。可交用户手动 DS 复核 Task8/15 保留证据及 Task16 累计差异，
-不能将原 `2cbc726c` 的批准移用到当前候选；Task17 仍未启动，科学状态不变。
+2026-11-06 新增当前 shipping 页面画布 ray-pick：关闭屏幕热点捷径后，公共 CDP 实际派发鼠标按下/释放至原生车身三角面投影位置，由射线拾取选择原生表面锚点；
+47 项浏览器断言、75 项外层断言、5 张截图均 PASS，浏览器及服务清理确认。
+[画布拾取运行摘要](runtime-prerequisites-20261104/task16-canvas-raypick.summary.json)。
+**Task16 整体验收仍 OPEN**：非零已提交原生功率流、完整 Qt/Three 配对截面和真实 verified FAIL/UNKNOWN/EV 生产者证据仍未闭合。
+用户报告整体跨家族复核已完成，但未提供报告/结论或候选绑定；且本次画布拾取测试差异发生在该复核之后，
+因此不能把该复核声明扩展到当前差异或据此关闭验收门。
+新 ray-pick 运行的自动截图未做独立人工图像复核；无 native service 的错误提示是本次
+只读检查范围的真实状态。Task8/16 整体验收保持 OPEN，Task17 仍阻塞；科学状态不变。
+
+**Task20 本地测试入口修复（2026-11-05，非 runtime 验收）**：
+默认相对证据根目录导致 Task20 准备包绝对路径准入、子进程 cwd 和同父发布检查失败；
+现将共享测试根目录先解析为绝对路径，输出绑定测试复用同一入口，并新增两项回归。
+另修正两项测试对旧诊断文字的预期，核对当前更早的缺失能力原件门；保留 exit3、
+零启动、原文件和累计历史不变的断言，生产准入逻辑未改。
+初始候选63项定向检查 PASS；其完整本地 Python 软件检查为 **470 项运行，465 PASS、5 SKIP**，
+失败日志保留，且不代表当前源码全套结果。[源码绑定与运行摘要](runtime-prerequisites-20261104/task20-local-path-regression.summary.json)。
+现有源码已含 owned exchange 原生授权复查、活协调者封存和退出后只读观察路径；
+旧 Task20 SOURCE_NOT_READY 原件是历史候选，不据此重复建设，也不因本次软件通过将其改写。
+用户随后明确允许启动唯一 Ubuntu-24.04 WSL 作非提权软件测试；初始51项运行有4 errors、1 skip，原失败保留。平台路径和事务测试替身修复后，相关26项在 Windows/WSL 通过；再补非法路径拒绝、已有目标不覆盖及生产 Linux 发布仍拒绝的4项回归，当前30项在两端均通过。前述470项是此前候选的历史运行，不是当前源码的全套重跑。最新源码/日志哈希见摘要。
+Task20 整体仍未验收，runtime/science 仍 blocked；未执行管理员、systemd、挂载、受保护registry写入或 CFD。空目标测试替身不证明原子无覆盖能力。
+修订候选43项定向检查在Windows/WSL均PASS（新增 Linux 继承 `LOCALAPPDATA` 的合成根回归）；跨家族执行时完整Windows Python软件套件**498项：首跑493 PASS、1 FAIL、4 SKIP；第二次494 PASS、4 SKIP**。失败为 `test_task20_transport_tail` 的顺序依赖，隔离单测重跑PASS，第二次整套也PASS；仍不能宣称整套稳定全绿，按 flaky/order-sensitive 记录。完整WSL Python套件**490项：53 errors、4 failures、10 skips**：17项在fixture setup因角色/路径合同拒绝，31项因注册的Windows retained-handle观察合同阻断，另有2项拒绝非当前C: package身份、1项缺 `_winapi`、1项缺 `SystemRoot`，以及1项Linux生产atomic no-replace按设计fail-closed；4个FAIL是LF/CRLF期望不一致。以上是traceback分类，不证明统一根因或Linux运行支持；未为此放宽生产逻辑。完整运行日志及逐组解释见摘要；本地Python套件不等同Qt/CTest或runtime证明。
+Basic Memory 中记录的 DeepSeek 复核对上一候选给出 `APPROVE_SOURCE`，仅限 Task20 测试/夹具增量，并列出4项 Low 发现。已补生产事务已有目标拒绝回归、Windows `LOCALAPPDATA` 必需断言、精确 `unvalidated` 质量状态断言，并拆分 Task20 复核包。2026-11-06 follow-up 独立复核结论为 **APPROVE_WITH_FINDINGS**（仅测试/夹具增量）；复核记录见共享 Basic Memory 的 `projects/indigit-cat/reviews/2026-11-05-task20-review-followup.md` 与 `task20-full-review.md`。
+2026-11-06 已实际运行 Task20 central 软件 QA：happy/failure 均 PASS（happy 58 条断言、failure 31 条断言；receipt/context 绑定见 [Task20 software QA summary](runtime-prerequisites-20261104/task20-software-qa.summary.json)）。但 QA receipt 明确 `fullTask20=false`、`runtimeReady=false`、`applyReady=false`、`actualRuntimeProof=false`；`task20_execution.py:242` 仍写 `allNativeTransportAndUnitActors=False`，阻止最终 native actor 计量。WSL DynamicUser 与临时 ext4 loop 能力探针 PASS（[probe summary](runtime-prerequisites-20261104/task25-capability-probe.summary.json)），管理员能力已确认（High token），但受保护 registry/部署仍未执行：Task20 source-ready 未关闭，Task25 尚无实现/QA/registry 包；**Task20/25 整体、runtime、部署仍未验收**。
+2026-11-06 Task25 finite protected-runtime 的**修复前历史候选**曾在 WSL root 完成 owned ext4 image/loop、root-private registry、DynamicUser 与限额回读；旧 probe PASS 仅绑定 [历史摘要](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)中的旧源码哈希，不能覆盖当前源码。跨家族执行当前候选（`task25_runtime.py` SHA256 `b0192fa7…`、tests `aa2ffaf1…`）的 root probe 已 **PASS**：owned image/loop、synthetic registry、DynamicUser uid 62791、cgroup limits、cleanup/registry rollback 均成功；证据 `.omo/evidence/task25-cross-family-20261106/probe-synthetic-marker.json`（SHA256 `f38439d9…`）。Windows 20 项中 18 PASS/2 SKIP，非 root WSL 20 项中 19 PASS/1 SKIP。synthetic registry entry 现含 `authorityKind=synthetic-capability-probe`，但仍不是 Task20 真实 package/approval authority；`fullTask25=false`、`runtimeReady=false`、`sourceReady=false`，完整 Task25 QA/部署仍 OPEN。
+2026-11-06 新增 Task20 service-observer 适配器：[`tools/cfd/task20_service_observer.py`](../../../tools/cfd/task20_service_observer.py) 让一个 pre-existing service process 持有单个 `ObserverContext`，支持 bind/observe/retained-parent/abort/close，并拒绝 JSON/copy/pickle 权限；4 项 contract tests PASS。它仍 **未接入 HTTP/MCP transport**，也未产生 all-native actor counters；源码仍 non-source-ready。见 [service observer summary](runtime-prerequisites-20261104/task20-service-observer.summary.json)。
 
 新目录接手：
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import subprocess
 import sys
 import threading
@@ -14,6 +14,60 @@ import uuid
 
 from tools.cfd import contracts, job, linux_job
 from tools.cfd.tests.test_job_contract import cli, fixture, preserved_root
+
+
+def _linux_test_path(path: Path) -> str:
+    absolute = Path(path).resolve().as_posix()
+    if sys.platform == 'linux':
+        if not absolute.startswith('/mnt/c/'):
+            raise AssertionError(f'Expected the C: checkout under /mnt/c, got {absolute}')
+        return absolute
+    if not absolute.startswith('C:/'):
+        raise AssertionError(f'Expected the C: checkout, got {absolute}')
+    return '/mnt/c/' + absolute[3:]
+
+
+def _windows_test_root() -> str:
+    if os.name == 'nt':
+        return str(Path(os.environ['LOCALAPPDATA']) / 'vehicle-cfd-offline-service')
+    inherited = os.environ.get('LOCALAPPDATA')
+    if inherited and Path(inherited).is_absolute():
+        return str(Path(inherited) / 'vehicle-cfd-offline-service')
+    return 'C:/Users/test/AppData/Local/vehicle-cfd-offline-service'
+
+
+class LinuxTestPathTests(unittest.TestCase):
+    def test_windows_and_wsl_paths_have_the_same_binding(self):
+        for platform, absolute in (
+                ('win32', PureWindowsPath('C:/checkout/package.json')),
+                ('linux', PurePosixPath('/mnt/c/checkout/package.json'))):
+            with self.subTest(platform=platform), patch.object(sys, 'platform', platform), \
+                    patch.object(Path, 'resolve', return_value=absolute):
+                self.assertEqual(_linux_test_path(Path('package.json')), '/mnt/c/checkout/package.json')
+
+    def test_other_drive_or_linux_root_is_not_rewritten_as_c(self):
+        for platform, absolute in (
+                ('win32', PureWindowsPath('D:/checkout/package.json')),
+                ('linux', PurePosixPath('/home/test/checkout/package.json'))):
+            with self.subTest(platform=platform), patch.object(sys, 'platform', platform), \
+                    patch.object(Path, 'resolve', return_value=absolute):
+                with self.assertRaises(AssertionError):
+                    _linux_test_path(Path('package.json'))
+
+    def test_windows_root_requires_localappdata(self):
+        with patch.object(os, 'name', 'nt'), patch.dict(os.environ):
+            os.environ.pop('LOCALAPPDATA', None)
+            with self.assertRaises(KeyError):
+                _windows_test_root()
+
+    def test_linux_fixture_uses_explicit_synthetic_windows_root(self):
+        with patch.object(os, 'name', 'posix'), patch.dict(os.environ):
+            os.environ.pop('LOCALAPPDATA', None)
+            self.assertEqual(_windows_test_root(), 'C:/Users/test/AppData/Local/vehicle-cfd-offline-service')
+
+    def test_linux_fixture_ignores_inherited_localappdata(self):
+        with patch.object(os, 'name', 'posix'), patch.dict(os.environ, LOCALAPPDATA='C:/inherited/windows/path'):
+            self.assertEqual(_windows_test_root(), 'C:/Users/test/AppData/Local/vehicle-cfd-offline-service')
 
 
 class JobCliTests(unittest.TestCase):
@@ -340,11 +394,12 @@ class ConfiguredPreparationTests(unittest.TestCase):
         from tools.cfd.tests.test_job_contract import artifact
         approval=artifact(self.root,'not-authorized.json',contracts.encoded({'decision':'unapproved_fixture','scope':'task7_explicit_manager_and_preconfigured_storage','jobId':self.value['jobId'],'runId':self.value['runId'],'generation':0,'helperSha256':contracts.digest(Path(linux_job.__file__).read_bytes()),'runtimeBindingSha256':'0'*64}),'environment_authorization')
         adapter=artifact(self.root,'adapter-fixture.txt',b'assumed parser fixture; not installed-version approval\n','installed_adapter_evidence')
-        source='/mnt/c/'+str(Path(job.__file__).resolve().parents[2]).replace('\\','/').split(':/',1)[1]
+        source=_linux_test_path(Path(job.__file__).resolve().parents[2])
+        windows_root=_windows_test_root()
         binding={'mode':'explicit_configured_manager','jobId':self.value['jobId'],'runId':self.value['runId'],'generation':0,'nonce':str(uuid.uuid4()),
             'approvalRef':approval['id'],'bridgeSha256':'1'*64,'helperSha256':contracts.digest(Path(linux_job.__file__).read_bytes()),
-            'linuxSourceRoot':source,'linuxJobPath':'/mnt/c/'+str(self.path).replace('\\','/')[3:],
-            'managerSha256':'2'*64,'pythonSha256':'3'*64,'windowsRoot':str(Path(os.environ['LOCALAPPDATA'])/'vehicle-cfd-offline-service'),
+            'linuxSourceRoot':source,'linuxJobPath':_linux_test_path(self.path),
+            'managerSha256':'2'*64,'pythonSha256':'3'*64,'windowsRoot':windows_root,
             'windowsPartition_bytes':1048576,'diagnosticReserve_bytes':8192,'stopSealReserve_s':10,'lease_s':5,
             'storage':{'backend':'persistent_loop_ext4_inode_fsize_dirlimit_v1','root':'/var/lib/vehicle-cfd-owned/'+self.value['runId']+'/payload.fs','mountId':1,'rootInode':1,'device':'/dev/loop999999','backingFile':'/var/lib/vehicle-cfd-owned/'+self.value['runId']+'/payload.img','backingInode':1,'allocatedLimit_bytes':1048576,'perFileLimit_bytes':4096,'inodeLimit':1,'partition_bytes':1048576,'directoryLimit_bytes':4096},
             'programs':{name:{'path':'/usr/lib/openfoam/openfoam2606/platforms/linux64GccDPInt32Opt/bin/'+name,'sha256':'4'*64} for name in ('blockMesh','checkMesh','simpleFoam')},

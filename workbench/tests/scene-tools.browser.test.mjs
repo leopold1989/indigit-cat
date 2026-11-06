@@ -21,12 +21,31 @@ const metadata='JSON.parse(document.querySelector("#native-display-metadata").te
 const expect=(name,expression,equals=true)=>({kind:'expect',name,expression,equals});
 const click=selector=>({kind:'click',selector});
 const ready=(name,expression)=>({kind:'wait',name,expression});
+const clickPoint=expression=>({kind:'click-point',expression});
 const change=(selector,value)=>expect('change '+selector,`(()=>{
   const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;
   e.value=${JSON.stringify(String(value))};e.dispatchEvent(new Event('change',{bubbles:true}));return true;
 })()`);
+function rayPickCandidates(manifest,binary){
+  const batch=manifest.batches.find(value=>value.canonicalPart==='body'&&value.owner==='body'&&value.visible&&value.primitive==='triangles');
+  if(!batch)throw Error('visible native body triangle batch missing');
+  const {vertexByteOffset,vertexStride,indexByteOffset}=manifest.buffer,triangleCount=batch.indexCount/3,samples=Math.min(128,triangleCount);
+  return Array.from({length:samples},(_,i)=>{
+    const triangle=Math.floor(i*(triangleCount-1)/Math.max(1,samples-1))*3,
+      local=[0,1,2].map(axis=>{
+        const values=[0,1,2].map(vertex=>{
+          const index=binary.readUInt32LE(indexByteOffset+(batch.indexStart+triangle+vertex)*4);
+          return binary.readDoubleLE(vertexByteOffset+(batch.vertexStart+index)*vertexStride+axis*8);
+        });
+        return (values[0]+values[1]+values[2])/3;
+      }),m=batch.matrix;
+    return [m[0]*local[0]+m[4]*local[1]+m[8]*local[2]+m[12],
+      m[1]*local[0]+m[5]*local[1]+m[9]*local[2]+m[13],
+      m[2]*local[0]+m[6]*local[1]+m[10]*local[2]+m[14]];
+  });
+}
 
-function actions(selected,negative,bodyTrust){
+function actions(selected,negative,bodyTrust,rayPickPoints){
   const rows=[
     ready('actual shipping native display ready','document.querySelector("#native-scene-panel")?.dataset.displayReady==="true"'),
     expect('default native client','document.body.dataset.clientIdentity','native-persistent'),
@@ -61,8 +80,33 @@ function actions(selected,negative,bodyTrust){
       expect('SI section plane',`${metadata}.A.section`,{axis:2,offsetM:.5,retainPositive:true}),
       click('#native-section-positive'),expect('section negative half-space',`${metadata}.A.section.retainPositive`,false),
       click('#native-section-positive'),
-      {kind:'screenshot',name:'section',selector:'.scene-wrap'},change('#native-section-axis','none'),click('#native-hotspots'),
-      expect('choose two real native hotspots',`(()=>{
+      {kind:'screenshot',name:'section',selector:'.scene-wrap'},change('#native-section-axis','none'),
+      expect('raycast test disables screen-hotspot shortcut',`${metadata}.A.hotspots.length>0&&${metadata}.A.hotspots.every(h=>!h.visible)`),
+      clickPoint(`(()=>{const state=${metadata},canvas=document.querySelector(".scene-wrap canvas");canvas?.scrollIntoView({block:"center"});
+        const r=canvas?.getBoundingClientRect();
+        if(!r)throw Error("native canvas missing");
+        const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0),
+          forward=state.camera.targetM.map((v,i)=>v-state.camera.positionM[i]),length=Math.hypot(...forward);
+        if(!(length>0))throw Error("invalid camera direction");
+        for(let i=0;i<forward.length;i++)forward[i]/=length;
+        const right=[forward[1]*state.camera.up[2]-forward[2]*state.camera.up[1],forward[2]*state.camera.up[0]-forward[0]*state.camera.up[2],forward[0]*state.camera.up[1]-forward[1]*state.camera.up[0]],
+          rightLength=Math.hypot(...right);
+        if(!(rightLength>0))throw Error("invalid camera right");
+        for(let i=0;i<right.length;i++)right[i]/=rightLength;
+        const up=[right[1]*forward[2]-right[2]*forward[1],right[2]*forward[0]-right[0]*forward[2],right[0]*forward[1]-right[1]*forward[0]],
+          tangent=Math.tan(39*Math.PI/360),aspect=r.width/r.height,m=state.poses.A,points=${JSON.stringify(rayPickPoints)};
+        for(const local of points){const [x,y,z]=local,
+          point=[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]],
+          relative=sub(point,state.camera.positionM),depth=dot(relative,forward);
+          if(!(depth>0))continue;const ndcX=dot(relative,right)/(depth*tangent*aspect),ndcY=dot(relative,up)/(depth*tangent),
+            px=r.left+(ndcX+1)*r.width/2,py=r.top+(1-ndcY)*r.height/2;
+          if(px>=r.left&&px<=r.right&&py>=r.top&&py<=r.bottom)return {x:px,y:py};
+        }
+        throw Error("visible native triangle is outside canvas");
+      })()`),
+      expect('actual canvas click selects native surface','document.querySelector("#native-measurement").textContent.includes("已选 1/2 点")'),
+      click('[data-display-action="clear-measurement"]'),
+      click('#native-hotspots'),expect('choose two real native hotspots',`(()=>{
         const hot=${metadata}.A.hotspots.filter(h=>h.visible),a=hot[0],
           b=a&&hot.find(h=>Math.hypot(...h.sourceM.map((n,i)=>n-a.sourceM[i]))>1e-6);
         if(!a||!b)throw Error("distinct native hotspots missing: "+JSON.stringify(hot));
@@ -161,6 +205,7 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
   const negative={};
   const manifest=JSON.parse(await readFile(path.join(descriptor.assetRoot,'payload-B/display.json'))),
     binary=await readFile(path.join(descriptor.assetRoot,'payload-B/display.bin'));
+  const rayPickPoints=rayPickCandidates(manifest,binary);
   for(const kind of ['unknown','nan-transform']){
     const m=structuredClone(manifest);
     if(kind==='unknown')m.batches[0].component='unadmitted-component';else m.batches[0].matrix[0]='NaN';
@@ -195,7 +240,7 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
     const browser={...context.tools.browser,version:context.task16.browserVersion};
     await drive({checkoutRoot:root,evidenceDirectory:path.join(out,'browser'),context:{path:contextFile,sha256:sha(contextRaw)},
       candidate:context.candidate,browser,url:readyInfo.url+'/',servedInputs,downloads:selected==='happy',
-      actions:actions(selected,negative,descriptor.body),scope:'Task16 actual shipping scene only; no native run; whole-task acceptance remains OPEN'});
+      actions:actions(selected,negative,descriptor.body,rayPickPoints),scope:'Task16 actual shipping scene only; no native run; whole-task acceptance remains OPEN'});
     if(selected==='happy'){
       const downloads=path.join(out,'browser/downloads');
       await wait(()=>readFile(path.join(downloads,'native-inspection.png')).then(pngValid,()=>false));

@@ -64,30 +64,29 @@ C:/Users/94720/Documents/Codex/2026-10-31/task/vehicle-three-workbench。
 
 [task20.grant-request.json](task20.grant-request.json) 和 [task20.lease-request.json](task20.lease-request.json)保持HOLD。
 
-当前原件 [task20-source-handoff.original.json](task20-source-handoff.original.json) 明确SOURCE_NOT_READY、sourceReady=false；对应[source-ready](task20-source-ready.original.json)与[done-claim](task20-done-claim.original.json)保留原字节。两个未决契约：
+历史交接原件 [task20-source-handoff.original.json](task20-source-handoff.original.json) 明确SOURCE_NOT_READY、sourceReady=false；对应[source-ready](task20-source-ready.original.json)与[done-claim](task20-done-claim.original.json)保留原字节。当时登记两个未决契约：
 
 - T20-AUTHORITY-HANDOFF：decoded authority不等于受保护reader来源。
 - T20-SEAL-COORDINATOR-LIFETIME：Windows PID已退出的cleanup条件与S3/S6仍需存活的协调者/写者要求未闭合。
+
+2026-11-05 当前源码检查与本地测试入口修复见 [Task20 本地回归摘要](task20-local-path-regression.summary.json)：
+现有源码包含 owned exchange 原生授权复查、活 sole-sealer 封存与 retained-handle 只读退出观察；
+本轮仅修测试根目录和旧诊断断言，470 项软件检查中 465 PASS、5 SKIP。
+不改写上述历史原件，不将源码接线或软件通过作为实际部署/整体验收；
+该初始候选其后获限范围 DeepSeek `APPROVE_SOURCE`，原 request/lease 保持 HOLD；本次发现的4项Low建议已对应补测，但修订字节仍待复核。
+之后用户明确允许启动唯一 Ubuntu-24.04 WSL，仅用于非提权软件回归。初始51项运行出现4 errors、1 skip，原因是测试夹具硬编码 Windows 路径及事务单测调用了生产 Linux 原子 no-replace 的 fail-closed 实现；测试专用平台路径和空目标发布替身修复后，相关26项 Windows 与26项 WSL 测试通过。该替身不证明 Linux 生产原子发布能力。
+当前再补4项保护回归：Windows/WSL路径等价、外来盘符/根目录拒绝、已有文件/目录不覆盖、生产Linux发布仍拒绝。Windows与WSL各30项通过；旧26项和470项属于各自历史候选，不沿用为当前全套通过。Windows缺失LOCALAPPDATA仍报错，Linux只使用显式合成Windows目录数据；生产代码未改。
+
+针对当前修订候选，新增42项定向检查在Windows与WSL均PASS。完整Windows Python套件477项，472 PASS、5 SKIP；完整WSL套件469项，53 errors、4 failures、9 skips。WSL错误traceback按模块计数：17项fixture setup因角色/路径合同拒绝；31项因Windows retained-handle观察合同阻断；2项拒绝非当前C: package身份；`_winapi`与`SystemRoot`依赖各1项；生产Linux atomic no-replace按设计拒绝1项。另有4个FAIL为fixture断言CRLF而Linux子进程输出LF。该分类是对日志结果的逐项归组，不证明单一根因或Linux runtime支持目标；没有为宽范围失败放宽生产行为。详见`.omo/results/task20-review-followup-full-wsl.log`及摘要中的逐组记录/哈希。没有遗留本次失败运行的警告子进程。
 
 真正执行还缺新的environment_authorization、Task25受保护registry登记、G2当前源码/依赖闭包，以及guest/kernel/OpenFOAM/case/profile、原生限额与完整清理证据。历史guest仍UNKNOWN，不可探测或自动恢复。
 
 有界Windows preparation可作为后续单独登记的步骤：固定Python执行tools.cfd.task20_preparation prepare，wall120s、solverCalls=0、modelCalls=0、1worker、256MiB；它只生成准备工件，不满足fullTask20。若要做Qt configure/编译/QCoreApplication软件测试，需独立绑定最终CMake和工具字节的有限包；不能从已有PREPARED_NOT_GRANTED_NOT_RUN推导授权。
 
-本包没有授予WSL/guest、root/systemd、挂载/loop/registry、CFD求解、安装或管理员操作；同机确认不是这些权限的替代。G3单次管理员授权不可重用。
+用户仅授权启动 Ubuntu-24.04 WSL 并运行非提权 Python 软件测试；这不授予 guest/runtime 执行、root/systemd、挂载/loop/registry写入、CFD求解、安装或管理员操作权限。同机确认不是这些权限的替代。G3单次管理员授权不可重用。
 
-## 5. 给Copilot的下一步
+## 5. 后续状态更正
 
-任务卡：**CP-PREREQ-001 — 补齐Task15新检查点准入；Task20继续保持科学与环境阻塞。**
+本节原任务卡 **CP-PREREQ-001** 是2026-11-04的历史交接，不再是当前待办。随后 `LATEST.md` 已记录 Task15 的有界准入实现、happy 与 failure 各自单次运行以及证据；当前 gate 是用户安排的最终跨家族源码/证据/视觉复核，不得复用旧时间窗或 grant。实际运行结果和边界以 `LATEST.md` 及各自哈希绑定摘要为准。
 
-允许准备范围：当前三份Task15 adapter及直接相关的针对性测试、运行登记文件。先确认没有另一个写者，并保持既有源码快照；不启动真实native/browser/CFD。按最新MODEL_ROUTING使用Sol high实现、Flash high复核。
-
-完成标准：
-- 四份原件存在且哈希一致，登记工具在执行前身份相符。
-- 新旧时间窗/登记负例符合上文语义，未降低157行/376义务/611步/9下载和资源门槛。
-- 当前源码复核明确针对新哈希，且存在可供协调者审核的完整单次happy packet。
-- 只有这些条件成立后才将request升级为实际grant并获取lease；原始request保留为历史。
-- Task20两个契约及实际授权缺失保持明确，任何host-only软件通过不填入actualRuntimeProof。
-
-输出实际差异、测试/复核原件、更新后的packet与待决项。额度不足按[交还指引](../QUOTA-HANDOFF.md)保存，不进入重复分析或无界续跑。
-
-本轮Codex仅补原件、登记和申请材料，没有修改产品代码、签发活跃lease或执行真实运行。
+Task20 当前修订仍待独立复核；其 runtime/Task25/26 和科学状态保持阻塞。Task25 历史 runtime 摘要保留旧源码与 probe 绑定，不适用于当前 KeyError/回滚修复候选；跨家族执行当前候选的实际 root probe **PASS**（证据 `.omo/evidence/task25-cross-family-20261106/probe-synthetic-marker.json` SHA256 `f38439d9…`），Windows/非 root WSL 定向软件回归为 18 PASS/2 SKIP 与 19 PASS/1 SKIP。synthetic registry entry 含 `authorityKind=synthetic-capability-probe`，但仍不是 Task20 生产 authority；fullTask25/sourceReady/runtimeReady 仍 false。不要因本节旧任务卡重复改 Task15 adapter，或在本复核进行期间改动其绑定候选。Task17/14 等下游任务须遵循 `TASKS.md` 与当前状态快照的依赖门。

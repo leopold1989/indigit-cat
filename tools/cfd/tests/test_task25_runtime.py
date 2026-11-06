@@ -1,0 +1,344 @@
+"""Task25 finite protected-runtime probe tests."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+import uuid
+
+from tools.cfd import task25_runtime
+
+
+def _registered_root_guest() -> bool:
+    return (sys.platform == 'linux' and os.geteuid() == 0
+            and task25_runtime._is_registered_linux_guest())
+
+
+def _entry(config_id: str = 'owned') -> dict:
+    return {
+        'configId': config_id,
+        'jobId': 'job-' + config_id,
+        'runId': 'run-' + config_id,
+        'generation': 1,
+        'bindingSha256': 'a' * 64,
+        'approvalSha256': 'b' * 64,
+        'evidence': [],
+        'authorityKind': 'synthetic-capability-probe',
+    }
+
+
+def _temporary_directory():
+    if sys.platform == 'linux' and Path('/tmp').is_dir():
+        return tempfile.TemporaryDirectory(dir='/tmp')
+    return tempfile.TemporaryDirectory()
+
+
+class RuntimeBoundaryTests(unittest.TestCase):
+    def test_non_linux_root_is_refused_before_guest_probe(self) -> None:
+        with patch.object(task25_runtime.sys, 'platform', 'darwin'), \
+                patch.object(task25_runtime.os, 'geteuid', return_value=0, create=True), \
+                patch.object(task25_runtime, '_is_registered_linux_guest') as guest:
+            with self.assertRaises(task25_runtime.Task25Error):
+                task25_runtime._require_root()
+        guest.assert_not_called()
+
+    def test_unprivileged_linux_is_refused(self) -> None:
+        with patch.object(task25_runtime.sys, 'platform', 'linux'), \
+                patch.object(task25_runtime.os, 'geteuid', return_value=1000, create=True), \
+                patch.object(task25_runtime, '_is_registered_linux_guest') as guest:
+            with self.assertRaises(task25_runtime.Task25Error):
+                task25_runtime._require_root()
+        guest.assert_not_called()
+
+    def test_root_outside_registered_guest_is_refused(self) -> None:
+        with patch.object(task25_runtime.sys, 'platform', 'linux'), \
+                patch.object(task25_runtime.os, 'geteuid', return_value=0, create=True), \
+                patch.object(task25_runtime, '_is_registered_linux_guest', return_value=False):
+            with self.assertRaises(task25_runtime.Task25Error):
+                task25_runtime._require_root()
+
+
+class ProtectedRegistryTests(unittest.TestCase):
+    def _registry(self, path: Path) -> task25_runtime.ProtectedRegistry:
+        registry = task25_runtime.ProtectedRegistry(path)
+        validate = patch.object(registry, '_validate_parent', return_value=[])
+
+        def fake_stat(file_path: Path):
+            actual = file_path.stat()
+            return SimpleNamespace(
+                st_mode=stat.S_IFREG | (actual.st_mode & 0o777),
+                st_uid=0, st_gid=0, st_nlink=1, st_dev=actual.st_dev,
+                st_ino=actual.st_ino, st_size=actual.st_size,
+                st_mtime_ns=actual.st_mtime_ns, st_ctime_ns=actual.st_ctime_ns)
+
+        real_fstat = os.fstat
+
+        def fake_fstat(fd: int):
+            actual = real_fstat(fd)
+            mode = actual.st_mode & 0o777
+            if os.name == 'nt':
+                mode &= ~0o022
+            return SimpleNamespace(
+                st_mode=stat.S_IFREG | mode, st_uid=0, st_gid=0, st_nlink=1,
+                st_dev=actual.st_dev, st_ino=actual.st_ino, st_size=actual.st_size,
+                st_mtime_ns=actual.st_mtime_ns, st_ctime_ns=actual.st_ctime_ns)
+
+        regular = patch.object(
+            registry, '_stat_regular', side_effect=fake_stat)
+        sync = patch.object(task25_runtime, '_fsync_dir')
+        fstat = patch.object(task25_runtime.os, 'fstat', side_effect=fake_fstat)
+        nofollow = patch.object(task25_runtime.os, 'O_NOFOLLOW', 0, create=True)
+        for item in (validate, regular, sync, fstat, nofollow):
+            item.start()
+            self.addCleanup(item.stop)
+        return registry
+
+    def test_install_and_remove_owned_entry(self) -> None:
+        with _temporary_directory() as root:
+            path = Path(root) / 'runtime-policy.json'
+            registry = self._registry(path)
+            info = registry.install(_entry())
+            self.assertEqual(info['sha256'], task25_runtime.digest_bytes(path.read_bytes()))
+            self.assertEqual(json.loads(path.read_text())['entries'], [_entry()])
+            if os.name == 'posix':
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            rolled = registry.rollback()
+            self.assertTrue(rolled['rolledBack'])
+            self.assertFalse(path.exists())
+
+    def test_prior_bytes_are_restored_exactly(self) -> None:
+        with _temporary_directory() as root:
+            path = Path(root) / 'runtime-policy.json'
+            prior = (json.dumps({'entries': [_entry('unrelated')]}, sort_keys=True,
+                                separators=(',', ':')) + '\n').encode()
+            path.write_bytes(prior)
+            os.chmod(path, 0o640)
+            registry = self._registry(path)
+            registry.install(_entry())
+            rolled = registry.rollback()
+            self.assertTrue(rolled['priorPresent'])
+            self.assertEqual(path.read_bytes(), prior)
+            if os.name == 'posix':
+                self.assertEqual(path.stat().st_mode & 0o777, 0o640)
+
+    def test_install_preserves_unrelated_entries(self) -> None:
+        with _temporary_directory() as root:
+            path = Path(root) / 'runtime-policy.json'
+            prior = {'entries': [_entry('first'), _entry('second')]}
+            path.write_text(json.dumps(prior), encoding='utf-8')
+            registry = self._registry(path)
+            registry.install(_entry())
+            actual = json.loads(path.read_text(encoding='utf-8'))
+            self.assertEqual(actual['entries'], prior['entries'] + [_entry()])
+
+    def test_changed_entry_refuses_blind_rollback(self) -> None:
+        with _temporary_directory() as root:
+            path = Path(root) / 'runtime-policy.json'
+            registry = self._registry(path)
+            registry.install(_entry())
+            path.write_bytes(path.read_bytes() + b' ')
+            with self.assertRaises(task25_runtime.Task25Error):
+                registry.rollback()
+            self.assertTrue(path.exists())
+
+    @unittest.skipUnless(os.name == 'posix', 'atomic rename inode semantics require POSIX')
+    def test_post_replace_failure_keeps_rollback_armed(self) -> None:
+        with _temporary_directory() as root:
+            path = Path(root) / 'runtime-policy.json'
+            prior = (json.dumps({'entries': [_entry('prior')]}, sort_keys=True,
+                                separators=(',', ':')) + '\n').encode()
+            path.write_bytes(prior)
+            registry = self._registry(path)
+            with patch.object(task25_runtime, '_fsync_dir',
+                              side_effect=[OSError('injected directory sync failure'), None]):
+                with self.assertRaises(OSError):
+                    registry.install(_entry())
+                self.assertTrue(registry.installed)
+                self.assertTrue(registry.rollback()['rolledBack'])
+            self.assertEqual(path.read_bytes(), prior)
+
+
+@unittest.skipUnless(_registered_root_guest() and os.environ.get('TASK25_RUN_REAL_ROOT_PROBE') == '1',
+                     'Task25 probe requires explicit opt-in and root inside the registered Ubuntu-24.04 WSL guest')
+class RuntimeProbeTests(unittest.TestCase):
+    def test_owned_runtime_probe_is_reversible(self) -> None:
+        with _temporary_directory() as root:
+            base = Path(root) / 'owned'
+            registry_path = Path('/etc/vehicle-cfd') / f'.task25-runtime-test-{uuid.uuid4().hex}.json'
+            probe = task25_runtime.RuntimeProbe(base=base, registry=registry_path)
+            result = probe.run()
+            self.assertEqual(result['sourceBinding']['runtimeSha256'],
+                             task25_runtime.digest_file(Path(task25_runtime.__file__)))
+            self.assertEqual(result['status'], 'PASS')
+            self.assertTrue(result['cleanup']['clean'])
+            self.assertTrue(result['registryRollback']['rolledBack'])
+            self.assertFalse(registry_path.exists())
+            self.assertFalse(base.exists())
+            self.assertNotEqual(result['service']['uid'], 0)
+            self.assertEqual(result['service']['cgroupLimits'], {
+                'memory.max': str(task25_runtime.TASK25_LIMITS['memory_bytes']),
+                'cpu.max': '100000 100000',
+                'pids.max': str(task25_runtime.TASK25_LIMITS['tasks']),
+            })
+            self.assertFalse(result['runtimeReady'])
+            self.assertFalse(result['fullTask25'])
+            self.assertFalse(result['sourceReady'])
+            self.assertEqual(result['limits'], task25_runtime.TASK25_LIMITS)
+            self.assertFalse(result['registryAuthority']['task20Authority'])
+
+
+class RuntimeOrchestrationTests(unittest.TestCase):
+    """Mocked orchestration regressions, not live runtime evidence."""
+
+    def _probe(self, root: Path) -> task25_runtime.RuntimeProbe:
+        with patch.object(task25_runtime, '_require_root'):
+            probe = task25_runtime.RuntimeProbe(base=root / 'base',
+                                                registry=root / 'registry' / 'policy.json')
+        probe.registry = Mock(installed=False, _created_parents=[])
+        probe.registry.install.return_value = {'path': str(root / 'policy.json')}
+        probe.registry.rollback.return_value = {'rolledBack': True}
+        probe._mkimage = Mock(return_value={'image': str(probe.image)})
+        probe._mount = Mock(return_value={'mountPoint': str(probe.mountpoint)})
+        probe._service = Mock(return_value={'uid': 1000})
+        probe._cleanup = Mock(return_value={'clean': True, 'errors': [],
+                                           'evidencePreserved': False})
+        return probe
+
+    def test_success_reports_limits_without_registry_limits_key(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            result = probe.run()
+            record = probe.registry.install.call_args.args[0]
+            self.assertNotIn('limits', record)
+            self.assertEqual(record['authorityKind'], 'synthetic-capability-probe')
+            self.assertEqual(result['limits'], task25_runtime.TASK25_LIMITS)
+            self.assertIsNot(result['limits'], probe.limits)
+            self.assertEqual(result['status'], 'PASS')
+            for flag in ('sourceReady', 'runtimeReady', 'fullTask25'):
+                self.assertFalse(result[flag])
+            self.assertEqual(result['registryAuthority'], {
+                'kind': 'synthetic-capability-probe', 'task20Authority': False,
+                'productionPackageBound': False, 'productionApprovalBound': False})
+            probe.registry.rollback.assert_called_once()
+            probe._cleanup.assert_called_once_with()
+
+    def test_service_failure_restores_registry_parent_and_preserves_base(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.base.mkdir(parents=True)
+            registry_parent = Path(root) / 'registry'
+            registry_parent.mkdir()
+            probe.registry._created_parents = [registry_parent]
+            probe.registry.installed = True
+            probe.registry.rollback.side_effect = lambda: (
+                setattr(probe.registry, 'installed', False) or {'rolledBack': True})
+            probe._service.side_effect = task25_runtime.Task25Error('injected service failure')
+            with self.assertRaisesRegex(task25_runtime.Task25Error, 'injected service failure'):
+                probe.run()
+            self.assertTrue(probe.base.exists())
+            self.assertFalse(registry_parent.exists())
+            self.assertEqual(probe.result['status'], 'FAIL')
+            self.assertEqual(probe.result['sourceBinding']['runtimeSha256'],
+                             task25_runtime.digest_file(Path(task25_runtime.__file__)))
+            probe.registry.rollback.assert_called_once()
+            probe._cleanup.assert_called_once_with(preserve_evidence=True)
+
+    def test_rollback_failure_still_removes_empty_owned_registry_parent(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.base.mkdir(parents=True)
+            registry_parent = Path(root) / 'registry'
+            registry_parent.mkdir()
+            occupied = Path(root) / 'occupied'
+            occupied.mkdir()
+            (occupied / 'keep.txt').write_text('preserve', encoding='ascii')
+            probe.registry._created_parents = [registry_parent, occupied]
+            probe.registry.installed = True
+            probe.registry.rollback.side_effect = task25_runtime.Task25Error(
+                'injected rollback failure')
+            probe._service.side_effect = task25_runtime.Task25Error('injected service failure')
+            with self.assertRaisesRegex(task25_runtime.Task25Error, 'injected service failure'):
+                probe.run()
+            self.assertTrue(probe.base.exists())
+            self.assertFalse(registry_parent.exists())
+            self.assertTrue((occupied / 'keep.txt').exists())
+            self.assertEqual(probe.result['status'], 'FAIL')
+            self.assertFalse(probe.result.get('fullTask25', False))
+            self.assertFalse(probe.result['registryRollback']['rolledBack'])
+            probe._cleanup.assert_called_once_with(preserve_evidence=True)
+
+    def test_parent_cleanup_does_not_remove_preexisting_or_nonempty_directory(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            prior = Path(root) / 'prior'
+            prior.mkdir()
+            owned = Path(root) / 'owned'
+            owned.mkdir()
+            (owned / 'external.txt').write_text('preserve', encoding='ascii')
+            probe.registry._created_parents = [owned]
+            self.assertEqual(probe._remove_empty_parents(registry_only=True), [])
+            self.assertTrue(prior.exists())
+            self.assertTrue((owned / 'external.txt').exists())
+
+
+class CleanupOwnershipTests(unittest.TestCase):
+    def _probe(self, root: Path) -> task25_runtime.RuntimeProbe:
+        probe = task25_runtime.RuntimeProbe.__new__(task25_runtime.RuntimeProbe)
+        probe.base = root / 'owned'
+        probe.image = probe.base / 'owned.ext4'
+        probe.mountpoint = probe.base / 'mnt'
+        probe.base.mkdir()
+        probe.image.write_bytes(b'owned image')
+        probe.mountpoint.mkdir()
+        probe.unit = None
+        probe.loop = '/dev/loop7'
+        probe._created_base_parents = []
+        probe.registry = SimpleNamespace(_created_parents=[])
+        return probe
+
+    def test_unowned_mount_source_is_not_unmounted_or_detached(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=True), \
+                    patch.object(probe, '_mount_source', return_value='/dev/loop99'), \
+                    patch.object(task25_runtime, 'run') as command:
+                result = probe._cleanup()
+            command.assert_not_called()
+            self.assertTrue(result['evidencePreserved'])
+            self.assertFalse(result['clean'])
+
+    def test_unmount_failure_preserves_base_and_does_not_detach_loop(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            unmount = subprocess.CompletedProcess(['umount'], 1, '', 'device busy')
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=True), \
+                    patch.object(probe, '_mount_source', return_value=probe.loop), \
+                    patch.object(task25_runtime, 'run', return_value=unmount) as command:
+                result = probe._cleanup()
+            self.assertEqual(command.call_args.args[0], ['umount', str(probe.mountpoint)])
+            self.assertTrue(probe.base.exists())
+            self.assertTrue(result['evidencePreserved'])
+            self.assertFalse(result['clean'])
+
+    def test_stale_loop_path_is_not_detached(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=False), \
+                    patch.object(probe, '_loop_backing_is_owned', return_value=False), \
+                    patch.object(task25_runtime, 'run') as command:
+                result = probe._cleanup()
+            command.assert_not_called()
+            self.assertTrue(probe.base.exists())
+            self.assertTrue(result['evidencePreserved'])
+            self.assertFalse(result['clean'])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,129 @@
+{
+  "schema": "task20-software-qa-evidence-1",
+  "date": "2026-11-06",
+  "head": "25d751ec46c1698e490f3d8f12143422fae69a42",
+  "candidate": "Uncommitted Task20 test/fixture delta; Task16 changes excluded.",
+  "implementationSourcesApplicability": "Current Task20 software QA and current Task25 finite-probe implementation sources. Task20 receipts remain software-only; Task25 root probe is separate evidence.",
+  "sourceBindings": {
+    "tools/cfd/tests/test_job_contract.py": "d8705af58787c5dc5bd0267bb84fa731ead05f042efe5dc7207457a4cbe74165",
+    "tools/cfd/tests/test_linux_output_binding.py": "d5bbdcdeb952e87a96321ca76246c2fabbd05ba71cae74da6c1c87ec53672805",
+    "tools/cfd/tests/test_preflight_artifacts.py": "0f33c5472696415a8f3ceb8aa56242825fefc29b2899c899905bd86506fe9ef2",
+    "tools/cfd/tests/test_job.py": "7b124c1b98a40fbc415ddd8c453b6bda655f7607e1aa8ccb8e322dcc73d6b9c2",
+    "tools/cfd/tests/test_task20_transactions.py": "a18ca63c84412a77261849131430e55b65a27fe6c92c23c7ded9c1eb6fb5b6fd"
+  },
+  "previousSummary": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\codex\\tasks\\copilot-three-qt-20261103\\runtime-prerequisites-20261104\\task20-local-path-regression.summary.json",
+    "bytes": 18193,
+    "sha256": "8e0a992129ffab8f20fa084c1f1be2e318e7ee1efc7cbb6ed41a471aa55e8a71"
+  },
+  "context": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task20-review-followup.execution-context.json",
+    "bytes": 241325,
+    "sha256": "b55addf6a72533927941904f9104e2f4f0c99759d49855c6abbaddb79b68fd46"
+  },
+  "runs": {
+    "happy": {
+      "command": "python tools/three_qa.py --task 20 --case happy --context <context>",
+      "status": "PASS",
+      "dispatch": "PASS"
+    },
+    "failure": {
+      "command": "python tools/three_qa.py --task 20 --case failure --context <context>",
+      "status": "PASS",
+      "dispatch": "PASS"
+    }
+  },
+  "receipts": {
+    "happy": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task20-qa-20261106\\happy\\task-20-8ef03d2cb09345f3a78196eafedcadfa\\receipt.json",
+      "bytes": 456921,
+      "sha256": "eacf189b5d75e1b5b25eede3acfedb095c00badd1b332bc5fc4add6e266bebe7",
+      "status": "PASS",
+      "assertions": 58,
+      "commands": 8,
+      "scope": "Task20 software components and preparation/refusal CLI only; Linux kernel boundaries simulated"
+    },
+    "failure": {
+      "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task20-qa-20261106\\failure\\task-20-31e3ddde0f6c48fe8ca54216a4354962\\receipt.json",
+      "bytes": 613138,
+      "sha256": "6bb903a2afb1076d1f70d3bb9f3c3a50f1e8eadd88e9f1eb2ef6dd035f54aee1",
+      "status": "PASS",
+      "assertions": 31,
+      "commands": 10,
+      "scope": "Task20 software components and preparation/refusal CLI only; Linux kernel boundaries simulated"
+    }
+  },
+  "scope": "Task20 software components and preparation/refusal CLI only; no guest/root/systemd/mount/loop/CFD/admin operation.",
+  "sourceBlockers": [
+    "tools/cfd/task20_execution.py:242 sets allNativeTransportAndUnitActors=False; tools/cfd/task20_native_view.py:21/39 requires it true."
+  ],
+  "acceptance": {
+    "fullTask20": false,
+    "runtimeReady": false,
+    "sourceReady": false,
+    "actualRuntimeProof": false,
+    "task25": "TASK25-FINITE-PROBE-PASS-FULL-OPEN",
+    "deployment": "NOT-AUTHORIZED",
+    "scientificValidation": "unvalidated"
+  },
+  "gaps": [
+    "target dependency closure incomplete",
+    "Task25 native limits/clock/stop/flush unproven",
+    "Windows symlink privilege checks separate NONPASS",
+    "original cleanup overrun not PASS",
+    "Task20 source final native actor accounting still incomplete"
+  ],
+  "fullSuites": {
+    "happyWindows": {
+      "tests": 498,
+      "passed": 494,
+      "failed": 0,
+      "skipped": 4,
+      "log": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task20-cross-family-full-windows-r2.log",
+      "logSha256": "d161d35b6985ad3572f7291b96407b3de4b90897c261aaade9187ecbcfc2d267",
+      "note": "second full run passed; first full run had one order-dependent failure (test_task20_transport_tail), isolated and second run passed; treat as flaky/order-sensitive"
+    },
+    "wsl": {
+      "tests": 490,
+      "errors": 53,
+      "failures": 4,
+      "skipped": 10,
+      "log": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task20-cross-family-full-wsl.log",
+      "logSha256": "1db3f0cf26108e533ab9a3a82cb0bbb809ab3779f1308d5ea289b41922acfe78",
+      "note": "broad probe; not runtime pass"
+    },
+    "windowsFirstRun": {
+      "tests": 498,
+      "passed": 493,
+      "failed": 1,
+      "skipped": 4,
+      "log": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\results\\task20-cross-family-full-windows.log",
+      "logSha256": "f55c7bd10e45f862625fe77f647e83f8c1a39b7db48f8f55154282c22052a82e",
+      "failure": "test_task20_transport_tail missing-hash expected MissingField got OwnershipOrRecoveryUnknown"
+    }
+  },
+  "currentCrossFamilyRun": {
+    "date": "2026-11-06",
+    "task25Probe": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task25-cross-family-20261106\\probe-synthetic-marker.json",
+    "task25ProbeSha256": "f38439d9f50dd6aa9767bcb014146a2fc7d4cc906050c57000f9364d8b364580",
+    "userDeclaredCrossFamily": true
+  },
+  "implementationSources": {
+    "tools/cfd/task25_runtime.py": {
+      "bytes": 31720,
+      "sha256": "b0192fa77a74a997a4f54fc0688093c3082e2774365c9baa45d99b1aa37f6d51"
+    },
+    "tools/cfd/tests/test_task25_runtime.py": {
+      "bytes": 17035,
+      "sha256": "aa2ffaf1820ef4df3ac655fccd76c5c58100fcf40d364f04a9841de915eb8d5e"
+    },
+    "tools/cfd/task20_service_observer.py": {
+      "bytes": 5581,
+      "sha256": "e871c56930bbd1834a9e2fafca8a534e68b0fad7eb880909ea64bdd8eea17a51"
+    },
+    "tools/cfd/tests/test_task20_service_observer.py": {
+      "bytes": 4287,
+      "sha256": "6b8c2e9e38e1b802ab3857fbb9d134ab1cbdc243ee6ba7a99e1a58dc7f453d95"
+    }
+  }
+}

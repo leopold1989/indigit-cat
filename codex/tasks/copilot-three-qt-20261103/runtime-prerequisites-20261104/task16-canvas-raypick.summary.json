@@ -1,0 +1,68 @@
+{
+  "schema": "task16-canvas-raypick-evidence-1",
+  "date": "2026-11-06",
+  "head": "25d751ec46c1698e490f3d8f12143422fae69a42",
+  "branch": "leopold1989-three-qt-handoff",
+  "candidate": "Current dirty worktree bound by the execution context; not a new commit.",
+  "context": ".omo/results/task16-canvas-raycast-20261106/happy.context.json",
+  "contextSha256": "2550d07440274aa464a0f45c982d4fc9f6730621863136860d96cf4b12bb0a28",
+  "run": {
+    "path": ".omo/evidence/task16-central-r11/happy/task-16-17a553d25d994a029a7c23bbc87c084d",
+    "status": "PASS",
+    "outerAssertions": 75,
+    "browserAssertions": 47,
+    "allBrowserAssertionsPassed": true,
+    "screenshots": 5,
+    "browserCleanupConfirmed": true,
+    "serverCleanupConfirmed": true,
+    "browserReceipt": "browser/receipt.json",
+    "browserProtocolLog": "browser/actions.json",
+    "outerReceipt": "receipt.json",
+    "screenshotSha256": "43c6343e9312bb751126b80805f4597a9641d910edfb060f0184baede9d85214"
+  },
+  "newAssertions": [
+    {
+      "name": "raycast test disables screen-hotspot shortcut",
+      "result": "PASS"
+    },
+    {
+      "name": "actual canvas click selects native surface",
+      "result": "PASS",
+      "interaction": "CDP mousePressed/mouseReleased at the projection of an actual native body-shell triangle centroid; screen-hotspot shortcuts were disabled, so the shipping UI selected its ray-cast native surface anchor."
+    }
+  ],
+  "sourceBindings": {
+    "workbench/tests/browser-driver.mjs": "6eb0d9adada0de11981f95c27efe53381f4f8aea3f827420c7e327a5bb25cf9e",
+    "workbench/tests/scene-tools.browser.test.mjs": "18125b188e39102cd1b62270a629f0a0fd12372f5c1c3003334f953a707bdd99"
+  },
+  "otherChecks": {
+    "nodeSyntax": "PASS",
+    "gitDiffCheck": "PASS",
+    "workbenchTypeScriptBuild": "PASS"
+  },
+  "failedAttempts": [
+    "The first added action assumed hotspot state included screen coordinates; it does not.",
+    "The first projection attempt targeted a canvas position outside the viewport after scrolling.",
+    "An earlier successful hotspot click did not prove the ray-cast path; the final run disables that shortcut and targets native triangle geometry.",
+    "The first successful canvas selection left an anchor that interfered with the following two-hotspot measurement check; the test now clears it before that check."
+  ],
+  "review": {
+    "userReportedComplete": true,
+    "reportAndVerdictRecorded": false,
+    "coversCurrentDiff": false,
+    "note": "The user reports the overall external review is complete. Its report/disposition was not provided in this workspace, and this QA-driver/test delta was made afterward."
+  },
+  "acceptance": {
+    "wholeTaskAcceptance": false,
+    "task8": "OPEN",
+    "task16": "OPEN",
+    "task17": "BLOCKED",
+    "scientificValidation": "blocked",
+    "remainingTask16Gates": [
+      "Nonzero committed native power-flow sample",
+      "Complete paired Qt/Three cross-section acceptance",
+      "Real verified FAIL/UNKNOWN/EV producer evidence",
+      "Independent review of the current ray-pick test delta"
+    ]
+  }
+}

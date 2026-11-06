@@ -10,7 +10,7 @@ import threading
 import time
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import uuid
 
 from tools.cfd import contracts, job, task20_dispatch
@@ -136,7 +136,132 @@ sys.stdin.buffer.read()
 """
 
 
+def _reap_peer(child) -> None:
+    try:
+        if child.poll() is None:
+            child.terminate()
+        try:
+            child.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait(timeout=5)
+    finally:
+        for stream in (child.stdin, child.stdout, child.stderr):
+            stream.close()
+
+
 class ManagerTailTests(unittest.TestCase):
+    def test_exchange_constructor_timeout_kills_owned_child_and_closes_pipes(self) -> None:
+        child = Mock()
+        child.poll.return_value = None
+        child.wait.side_effect = [subprocess.TimeoutExpired('fixture-peer', 5), 0]
+        original = contracts.ContractError('RuntimeBlocked', '', 'injected binding failure')
+        with patch.object(subprocess, 'Popen', return_value=child), \
+                patch(__name__ + '.OwnedExchange', side_effect=original):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.run_peer('normal')
+        self.assertIs(caught.exception, original)
+        child.terminate.assert_called_once()
+        child.kill.assert_called_once()
+        self.assertEqual(child.wait.call_count, 2)
+        for stream in (child.stdin, child.stdout, child.stderr):
+            stream.close.assert_called_once()
+
+    def test_log_check_waits_for_active_writer_transaction(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='task20-log-transaction-') as directory:
+            writer = job.LogicalWriter(Path(directory) / 'run', 1000000, 1000,
+                                       str(uuid.uuid4()), 0, str(uuid.uuid4()))
+            logs = SharedLogs(writer, 200000)
+            logs.allocate(150000)
+            checking = threading.Event()
+            completed = threading.Event()
+            failures = []
+
+            def check_logs():
+                checking.set()
+                try:
+                    logs.charge('manager', 12)
+                except BaseException as exc:
+                    failures.append(exc)
+                finally:
+                    completed.set()
+
+            with writer.mutex:
+                writer.poisoned = True
+                thread = threading.Thread(target=check_logs)
+                thread.start()
+                try:
+                    self.assertTrue(checking.wait(5))
+                    self.assertFalse(completed.wait(.1))
+                finally:
+                    writer.poisoned = False
+            thread.join(5)
+            self.assertFalse(thread.is_alive())
+            self.assertEqual(failures, [])
+            self.assertEqual(logs.charged['manager'], 12)
+            with writer.mutex:
+                writer.poisoned = True
+            with self.assertRaises(contracts.ContractError) as caught:
+                logs.charge('manager', 1)
+            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_log_check_during_real_writer_commit(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='task20-real-write-') as directory:
+            writer = job.LogicalWriter(Path(directory) / 'run', 1000000, 1000,
+                                       str(uuid.uuid4()), 0, str(uuid.uuid4()))
+            logs = SharedLogs(writer, 200000)
+            logs.allocate(150000)
+            reserved = threading.Event()
+            release = threading.Event()
+            checking = threading.Event()
+            completed = threading.Event()
+            failures = []
+            actual_write = writer._checked_write
+
+            def paused_write(stream, raw):
+                if threading.current_thread().name == 'real-writer' and writer.poisoned:
+                    reserved.set()
+                    if not release.wait(5):
+                        raise TimeoutError('test did not release real writer')
+                return actual_write(stream, raw)
+
+            def write_payload():
+                try:
+                    writer.write('payload.txt', b'actual committed payload')
+                except BaseException as exc:
+                    failures.append(exc)
+
+            def charge_log():
+                checking.set()
+                try:
+                    logs.charge('manager', 12)
+                except BaseException as exc:
+                    failures.append(exc)
+                finally:
+                    completed.set()
+
+            with patch.object(writer, '_checked_write', side_effect=paused_write):
+                producer = threading.Thread(target=write_payload, name='real-writer')
+                consumer = threading.Thread(target=charge_log)
+                producer.start()
+                try:
+                    self.assertTrue(reserved.wait(5))
+                    self.assertTrue(writer.poisoned)
+                    consumer.start()
+                    self.assertTrue(checking.wait(5))
+                    self.assertFalse(completed.wait(.1))
+                finally:
+                    release.set()
+                    producer.join(5)
+                    if consumer.ident is not None:
+                        consumer.join(5)
+            self.assertFalse(producer.is_alive())
+            self.assertFalse(consumer.is_alive())
+            self.assertEqual(failures, [])
+            self.assertFalse(writer.poisoned)
+            self.assertEqual((writer.root / 'payload.txt').read_bytes(), b'actual committed payload')
+            self.assertEqual(logs.charged['manager'], 12)
+
     def run_peer(self, mode: str) -> None:
         with tempfile.TemporaryDirectory(prefix='task20-manager-tail-') as directory:
             owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 0, str(uuid.uuid4()))
@@ -156,7 +281,11 @@ class ManagerTailTests(unittest.TestCase):
                           cumulativeWall_s=0, cumulativeSolverCalls=0)
             child = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-c', PEER, mode, str(marker)],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            exchange = OwnedExchange(child, deadline, logs, 'control/local-private')
+            try:
+                exchange = OwnedExchange(child, deadline, logs, 'control/local-private')
+            except BaseException:
+                _reap_peer(child)
+                raise
             inspections = []
             context = SimpleNamespace(
                 value={'budget': budget}, binding={'lease_s': 1, 'stopSealReserve_s': 5},
@@ -208,10 +337,10 @@ class ManagerTailTests(unittest.TestCase):
                         self.assertEqual(inspections, [])
                         seal.assert_not_called()
             finally:
-                exchange.close()
-                if child.poll() is None:
-                    child.terminate()
-                child.wait(timeout=5)
+                try:
+                    exchange.close()
+                finally:
+                    _reap_peer(child)
 
     def test_tail_precharge_is_consumed_before_real_pipe_closure(self) -> None:
         self.run_peer('normal')

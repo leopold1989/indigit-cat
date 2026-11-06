@@ -1,0 +1,35 @@
+{
+  "schema": "task20-service-observer-1",
+  "date": "2026-11-06",
+  "candidateHead": "25d751ec46c1698e490f3d8f12143422fae69a42",
+  "scope": "Service-owned adapter around ObserverContext: one active observation, explicit bind/observe, retained verified parent, abort/close, no JSON/serialization authority. Software tests only; no HTTP/MCP transport and no native all-actor inventory.",
+  "modules": {
+    "adapter": {
+      "path": "tools/cfd/task20_service_observer.py",
+      "bytes": 5581,
+      "sha256": "e871c56930bbd1834a9e2fafca8a534e68b0fad7eb880909ea64bdd8eea17a51"
+    },
+    "tests": {
+      "path": "tools/cfd/tests/test_task20_service_observer.py",
+      "bytes": 4287,
+      "sha256": "6b8c2e9e38e1b802ab3857fbb9d134ab1cbdc243ee6ba7a99e1a58dc7f453d95"
+    }
+  },
+  "tests": {
+    "command": "python -m unittest tools.cfd.tests.test_task20_service_observer",
+    "tests": 4,
+    "status": "PASS"
+  },
+  "result": {
+    "adapterImplemented": true,
+    "httpMcpTransportIntegrated": false,
+    "nativeAllActorCoverage": false,
+    "sourceReady": false,
+    "fullTask20": false
+  },
+  "gaps": [
+    "HTTP/MCP transport integration not implemented",
+    "native activation/inspection transport actor counters not produced",
+    "Task20 source-ready false"
+  ]
+}

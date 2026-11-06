@@ -1,0 +1,284 @@
+{
+  "schema": "task20-local-path-regression-evidence-1",
+  "date": "2026-11-05",
+  "head": "25d751ec46c1698e490f3d8f12143422fae69a42",
+  "candidate": "Uncommitted local Task20 test-only delta; Task16 changes remain separate and out of review scope.",
+  "scope": "Windows and non-elevated Ubuntu-24.04 WSL Python software tests and inert/local subprocess fixtures; no guest/runtime execution, live CFD, registry, mount, systemd or administrator operations.",
+  "pythonVersion": "3.12.6",
+  "pythonSha256": "737a7e3b71e3578f8432acc7dd88c452e593622c544bc13da4789d69c63da5ae",
+  "wsl": {
+    "distribution": "Ubuntu-24.04",
+    "pythonVersion": "3.12.3",
+    "pythonSha256": "a92f0f95e883390c7256b2e441484aac06b1002dbe1d924141a77c8d82f96223",
+    "uid": 1000,
+    "kernel": "6.18.54.1-microsoft-standard-WSL2"
+  },
+  "sourceBindings": {
+    "tools/cfd/tests/test_job_contract.py": "d8705af58787c5dc5bd0267bb84fa731ead05f042efe5dc7207457a4cbe74165",
+    "tools/cfd/tests/test_linux_output_binding.py": "d5bbdcdeb952e87a96321ca76246c2fabbd05ba71cae74da6c1c87ec53672805",
+    "tools/cfd/tests/test_preflight_artifacts.py": "0f33c5472696415a8f3ceb8aa56242825fefc29b2899c899905bd86506fe9ef2",
+    "tools/cfd/tests/test_job.py": "4c48d8677b23f71dd11be806d827125fa74ae702846228020ee07f0260b516ee",
+    "tools/cfd/tests/test_task20_transactions.py": "a18ca63c84412a77261849131430e55b65a27fe6c92c23c7ded9c1eb6fb5b6fd"
+  },
+  "previousFixtureSourceBindings": {
+    "tools/cfd/tests/test_job.py": "cbcc079d652f2b1634df9bd98002c4bec1299d04d470e20eb0ed304ba5f46ac2",
+    "tools/cfd/tests/test_task20_transactions.py": "0262e3e6ea2f0764a76484fd1e62127e35e831db8bf27f9755b2750d8b5b1cf5",
+    "note": "Earlier 26- and 30-test Windows/WSL runs bind these previous bytes, not the current review-follow-up candidate."
+  },
+  "changes": [
+    "Resolve the shared preserved test evidence root to an absolute path before creating unique test directories.",
+    "Reuse that helper in output-binding subprocess tests so a stage working-directory change cannot reinterpret its evidence path.",
+    "Add default-root and relative-override/unique-directory regression tests.",
+    "Align two configured-start tests with the current earlier missing-capability-originals gate; retain exit 3, zero launch, untouched files and cumulative history checks. Do not relax runtime authorization.",
+    "Make the configured runtime-binding test fixture express the C: checkout as its Linux /mnt/c path on Windows and WSL/Linux.",
+    "Inject a test-only empty-target directory rename callback into transaction tests so Linux software tests do not call the deliberately unavailable production atomic no-replace implementation. This fixture does not test race-safe publication.",
+    "Reject non-C/non-/mnt/c fixture paths rather than fabricating a /mnt/c mapping. Preserve missing LOCALAPPDATA as an error on Windows; use an explicit synthetic Windows root only for Linux fixture data.",
+    "Add four guard regression tests for Windows/WSL path equivalence, foreign-path refusal, existing-file/directory preservation, and the unchanged production Linux publication refusal.",
+    "Address the independent review findings with direct publish_prepared conflict and publish_seal existing-file/directory refusal tests; require Windows LOCALAPPDATA while keeping a synthetic Linux fixture root; restore the exact unvalidated quality-state assertion."
+  ],
+  "runs": [
+    {
+      "command": "python -m unittest discover -s tools\\cfd\\tests -p \"test_task20*.py\" -q",
+      "exit": 1,
+      "tests": 131,
+      "errors": 19,
+      "log": ".omo/results/task20-local-path-original-failure.log",
+      "logSha256": "c57d08d8208e2a6fd61a3fd94e29adb4525b8401f54d2f6e304288a13e9e7753",
+      "cause": "Relative fixture evidence roots failed absolute preparation admission, child working-directory resolution and same-parent publication comparison."
+    },
+    {
+      "command": "python -m unittest tools.cfd.tests.test_job_contract.EvidenceRootTests tools.cfd.tests.test_task20_preparation tools.cfd.tests.test_task20_maintenance tools.cfd.tests.test_task20_startup tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_linux_output_binding -q",
+      "exit": 0,
+      "tests": 63,
+      "passed": 63,
+      "log": ".omo/results/task20-local-path-targeted.log",
+      "logSha256": "690779f70ae90851cb10328bf1569404d86c779776c9c9c248f22ce14adb6549"
+    },
+    {
+      "command": "python -m unittest discover -s tools\\cfd\\tests -q",
+      "environment": "CFD_TEST_EVIDENCE=<ROOT>\\.omo\\evidence\\task20-local-path-regression",
+      "exit": 1,
+      "tests": 470,
+      "failures": 2,
+      "skipped": 5,
+      "log": ".omo/results/task20-local-path-full-first.log",
+      "logSha256": "b8c78e7b5ab0ebdde7a752a8e842d97a5133b157f1fa4e00a3d4354e2d6170b2",
+      "cause": "Two tests expected an obsolete protected-authority diagnostic rather than the current earlier missing-capability inventory gate."
+    },
+    {
+      "command": "python -m unittest discover -s tools\\cfd\\tests -q",
+      "environment": "CFD_TEST_EVIDENCE=<ROOT>\\.omo\\evidence\\task20-local-path-final",
+      "exit": 0,
+      "tests": 470,
+      "passed": 465,
+      "skipped": 5,
+      "log": ".omo/results/task20-local-path-full-final.log",
+      "logSha256": "c9791c71db535e9d4f6104677eaa401bfb512c6db63a02de4a6e6cf7abaf44cd",
+      "note": "The viewer-real-fields failed JSON printed in the log is an expected negative software fixture, not an actual Qt/CTest/solver run. Skipped tests are not passes."
+    },
+    {
+      "command": "python -m unittest tools.cfd.tests.test_task20_authority_seal tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_job.ConfiguredPreparationTests -q",
+      "environment": "Windows; CFD_TEST_EVIDENCE=<ROOT>\\.omo\\evidence\\task20-windows-wsl-fixture-regression",
+      "exit": 0,
+      "tests": 26,
+      "passed": 26,
+      "log": ".omo/results/task20-wsl-fixture-regression-windows.log",
+      "logSha256": "8f87e8f6eaba6165469ea60a8655dc948ff7e6dfab6f823324b5b4917bcbfbcf"
+    },
+    {
+      "command": "python3 -m unittest tools.cfd.tests.test_task20_authority_seal tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_job.ConfiguredPreparationTests -q",
+      "environment": "Ubuntu-24.04 WSL, uid=1000; CFD_TEST_EVIDENCE=<ROOT>/.omo/evidence/task20-wsl-soft-fixed",
+      "exit": 0,
+      "tests": 26,
+      "passed": 26,
+      "log": ".omo/results/task20-wsl-fixture-regression.log",
+      "logSha256": "72197a5d7cc1c2eaaa00e6648777a4e176f49871139be3c18678d887ab00677b",
+      "note": "Affected regression modules only; not a rerun of the earlier 51-test WSL bundle or evidence of live runtime capability."
+    },
+    {
+      "command": "python -m unittest tools.cfd.tests.test_job.LinuxTestPathTests tools.cfd.tests.test_job.ConfiguredPreparationTests tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_task20_authority_seal -q",
+      "environment": "Windows; CFD_TEST_EVIDENCE=<ROOT>\\.omo\\evidence\\task20-fixture-guards-windows",
+      "exit": 0,
+      "tests": 30,
+      "passed": 30,
+      "log": ".omo/results/task20-fixture-guards-windows.log",
+      "logSha256": "9c208708036d4d8fee3e7f40ca03a5885ae0ec48847e09ae46ba075995b6d704"
+    },
+    {
+      "command": "python3 -m unittest tools.cfd.tests.test_job.LinuxTestPathTests tools.cfd.tests.test_job.ConfiguredPreparationTests tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_task20_authority_seal -q",
+      "environment": "Ubuntu-24.04 WSL; CFD_TEST_EVIDENCE=<ROOT>/.omo/evidence/task20-fixture-guards-wsl",
+      "exit": 0,
+      "tests": 30,
+      "passed": 30,
+      "log": ".omo/results/task20-fixture-guards-wsl.log",
+      "logSha256": "a47fef46e33f54c5f9b6e6c8e088231f79021098a9f5b81aad903c9b450cc5f5",
+      "note": "Final sourceBindings candidate; four new guard tests plus the earlier affected 26-test selection. No kernel/runtime publication capability claimed."
+    },
+    {
+      "command": "python -m unittest tools.cfd.tests.test_job.LinuxTestPathTests tools.cfd.tests.test_job.ConfiguredPreparationTests tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_task20_authority_seal tools.cfd.tests.test_preflight_artifacts -q",
+      "environment": "Windows; CFD_TEST_EVIDENCE=<ROOT>\\.omo\\evidence\\task20-review-findings-windows",
+      "exit": 0,
+      "tests": 42,
+      "passed": 42,
+      "log": ".omo/results/task20-review-followup-windows.log",
+      "logSha256": "28f5f77feb8f1605ec10456d22c2cfcc87ca491181b1ae6bb4bcebb9d7722a02",
+      "note": "Final sourceBindings candidate; includes all addressed review findings and previous focused cases."
+    },
+    {
+      "command": "python3 -m unittest tools.cfd.tests.test_job.LinuxTestPathTests tools.cfd.tests.test_job.ConfiguredPreparationTests tools.cfd.tests.test_task20_transactions tools.cfd.tests.test_task20_authority_seal tools.cfd.tests.test_preflight_artifacts -q",
+      "environment": "Ubuntu-24.04 WSL, non-elevated",
+      "exit": 0,
+      "tests": 42,
+      "passed": 42,
+      "log": ".omo/results/task20-review-followup-wsl.log",
+      "logSha256": "a9e57faf4e3a464a809dd7ff1d018be702591dbfa81b4445e7933aa1f5195b17",
+      "note": "Final sourceBindings candidate; software tests only, no runtime, root, systemd, mount, registry, or CFD capability claimed."
+    },
+    {
+      "command": "python -m unittest discover -s tools\\cfd\\tests -q",
+      "environment": "Windows; CFD_TEST_EVIDENCE=<ROOT>\\.omo\\evidence\\task20-review-followup-full-windows",
+      "exit": 0,
+      "tests": 477,
+      "passed": 472,
+      "skipped": 5,
+      "log": ".omo/results/task20-review-followup-full-windows.log",
+      "logSha256": "3662ec35ed656a67ab1a33063cd0951c74076fbf28919e2ee1eebb5dee95739",
+      "note": "Current candidate full Python suite, not a Qt/CTest build or runtime execution; expected negative fixture scenarios remain in the output."
+    },
+    {
+      "command": "python3 -m unittest discover -s tools/cfd/tests -q",
+      "environment": "Ubuntu-24.04 WSL, uid=1000; non-elevated",
+      "exit": 1,
+      "tests": 469,
+      "errors": 53,
+      "failures": 4,
+      "skipped": 9,
+      "log": ".omo/results/task20-review-followup-full-wsl.log",
+      "logSha256": "f072b83f97c57c109a6f1a3264fbdcb567ecd7e535049e4b37250d5ebcdb6da4",
+      "note": "Broad cross-platform probe, not the supported Windows full-suite gate. Tracebacks show Windows-only APIs/environment/path assumptions, the deliberately unselected Linux atomic no-replace implementation, and CRLF-specific fixture expectations. The affected 42-test Task20 selection passed on this WSL candidate; no production-code changes were made to accommodate the broader suite."
+    }
+  ],
+  "wslFullSuiteFailureClassification": {
+    "log": ".omo/results/task20-review-followup-full-wsl.log",
+    "logSha256": "f072b83f97c57c109a6f1a3264fbdcb567ecd7e535049e4b37250d5ebcdb6da4",
+    "counts": {
+      "errors": 53,
+      "failures": 4,
+      "skipped": 9,
+      "totalTests": 469
+    },
+    "errorGroups": [
+      {
+        "count": 17,
+        "modules": {
+          "test_task20_maintenance": 10,
+          "test_task20_preparation": 4,
+          "test_task20_startup": 3
+        },
+        "observed": "ContractError UnsafePath: Explicit maintainer role and absolute source/Windows roots required during fixture setup.",
+        "interpretation": "These cases fail before their intended assertions. This is consistent with fixture identity/path inputs rejected by the registered contract; the log alone does not establish that production Linux runtime support is intended or defective."
+      },
+      {
+        "count": 31,
+        "modules": {
+          "test_task20_observer": 1,
+          "test_task20_transport_tail": 30
+        },
+        "observed": "ContractError RuntimeBlocked: The registered caller requires Windows retained-handle observation.",
+        "interpretation": "The caller contract intentionally binds this observation path to Windows retained-handle APIs; failures do not establish that the Linux production backend is supported."
+      },
+      {
+        "count": 2,
+        "modules": {
+          "test_task20_startup": 2
+        },
+        "observed": "ContractError UnsafePath: This registered bridge supports only the current C: checkout/package.",
+        "interpretation": "Registered package identity mismatch is rejected before startup."
+      },
+      {
+        "count": 1,
+        "modules": {
+          "test_task20_cancel": 1
+        },
+        "observed": "ModuleNotFoundError: No module named '_winapi'.",
+        "interpretation": "The cancellation endpoint imports the Windows-only _winapi module."
+      },
+      {
+        "count": 1,
+        "modules": {
+          "test_wrapper_contract": 1
+        },
+        "observed": "KeyError: 'SystemRoot' while importing a Windows PowerShell wrapper test.",
+        "interpretation": "The wrapper contract test assumes a Windows environment variable at module import."
+      },
+      {
+        "count": 1,
+        "modules": {
+          "test_writer_security": 1
+        },
+        "observed": "ServiceFailure: Linux atomic no-replace directory publication not selected.",
+        "interpretation": "The production Linux publisher remains deliberately fail-closed; this result is not a request to substitute ordinary rename."
+      }
+    ],
+    "failureGroups": [
+      {
+        "count": 4,
+        "module": "test_task20_observer",
+        "observed": "Four fixture tests expect b'ready\\r\\n' but the Linux child emits b'ready\\n'.",
+        "interpretation": "The assertions are line-ending-specific; whether they should become cross-platform is a separate scope decision, not a basis to change the Windows-only runtime contract."
+      }
+    ],
+    "overall": "Diagnostic cross-platform probe only. No production behavior was changed. The 42-test Task20 selection passed on WSL; these broader-suite results do not prove Linux runtime support or invalidate the supported Windows suite."
+  },
+  "priorWslRun": {
+    "tests": 51,
+    "errors": 4,
+    "skipped": 1,
+    "log": ".omo/results/task20-wsl-soft-tests.log",
+    "logSha256": "c84d136e58aba988f16f5f7932036ea20c42d5354a8961cd7fe4b9800aba1c25",
+    "note": "The surviving log records the failures but not the exact original invocation. Three affected test modules were rerun after fixture-only fixes; the entire 51-test selection was not rerun."
+  },
+  "contractObservations": {
+    "authority": "Existing RunContext.inspect_start_registration and inspect_seal_authority bind owned exchanges; native runtime_main rereads the protected registry. Public decoded inspection data is still rejected as receipt authority.",
+    "coordinatorLifetime": "Existing checked_payload_cleanup and finalize_receipt use the original live sole sealer; HeldChild/HeldExit provide retained-handle read-only exit observations. No production path changed in this delta.",
+    "qualification": "Source wiring and local software coverage only; not independent approval or actual native capability proof."
+  },
+  "review": {
+    "previousCandidate": {
+      "verdict": "APPROVE_SOURCE",
+      "scope": "Task20 test/fixture delta with source hashes recorded in projects/indigit-cat/reviews/2026-11-05-task20-fixture-guards.md",
+      "findings": "Four Low findings; remediation is in the current unreviewed candidate."
+    },
+    "currentDelta": "FOLLOWUP_NOT_REVIEWED",
+    "required": "DeepSeek independent review of the revised Task20-only diff/status, current source hashes, current Windows/WSL logs, and the exact Task20 documentation excerpts. Prior approval does not cover these changed bytes.",
+    "findingDisposition": {
+      "productionPublicationExistingTargets": "Added direct tests: publish_prepared rejects a conflicting existing intent without mutation; publish_seal rejects existing file and directory targets without changing source payload or existing target.",
+      "windowsLocalAppData": "Added test that Windows fixture requires LOCALAPPDATA; Linux fixture fallback is explicit and used only when the variable is absent.",
+      "scientificStateAssertion": "Restored exact preflight quality string assertion for PROPOSED_UNFROZEN / scientific unvalidated.",
+      "reviewScopeSeparation": "Prepared a Task20-only source diff and exact Task20 documentation excerpts; full status lists unrelated Task16 files, explicitly excluded."
+    },
+    "reviewPacket": {
+      "sourceDiff": ".omo/results/task20-review-followup.diff",
+      "sourceDiffSha256": "0d81ddc857e1b05dd369eaf4e75b80738278c1f1777a49dfe4c2088e4bb906ef",
+      "fullWorktreeStatus": ".omo/results/task20-review-followup.status",
+      "fullWorktreeStatusSha256": "02e6cf42109e495c714072fe850d9796cd8713ab9fa60ccc30e8998b68e2c79f",
+      "task20DocumentationExcerpts": ".omo/results/task20-review-followup-doc-scope.txt",
+      "task20DocumentationExcerptsSha256": "b28d74908bce00611086049bd0a5f56503187afde991048a9d10a3f81d16a613",
+      "scopeNote": "Diff contains CFD test files only; docs are supplied as Task20-specific HEAD/worktree excerpts. Do not review or approve Task16 paths appearing in the full status."
+    },
+    "previousTask16Review": "User reports DS review completed; report/verdict/candidate binding not supplied. No approval inferred or transferred to Task20."
+  },
+  "acceptance": {
+    "fullTask20": false,
+    "runtimeReady": false,
+    "actualRuntimeProof": false,
+    "scientificValidation": "blocked",
+    "remaining": [
+      "Current authorized Task25 protected registry and environment deployment",
+      "G2 current source/dependency closure and actual guest/kernel/OpenFOAM/profile identities",
+      "Actual all-writer limits, clocks/deadlines, CPU/memory/storage, persistence and cleanup evidence",
+      "Qt client configure/build and native integration evidence",
+      "Independent final source and evidence review"
+    ]
+  }
+}

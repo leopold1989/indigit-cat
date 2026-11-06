@@ -164,6 +164,17 @@ export async function drive(request) {
           await command('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', clickCount: 1, ...location}, sessionId);
           break;
         }
+        case 'click-point': {
+          if (typeof action.expression !== 'string') throw Error('click point expression required');
+          const location = await evaluate(action.expression);
+          const viewport = await evaluate('({width:innerWidth,height:innerHeight})');
+          if (!location || !Number.isFinite(location.x) || !Number.isFinite(location.y)
+              || location.x < 0 || location.y < 0 || location.x > viewport.width || location.y > viewport.height)
+            throw Error('invalid click point: ' + JSON.stringify({location, viewport}));
+          await command('Input.dispatchMouseEvent', {type: 'mousePressed', button: 'left', clickCount: 1, ...location}, sessionId);
+          await command('Input.dispatchMouseEvent', {type: 'mouseReleased', button: 'left', clickCount: 1, ...location}, sessionId);
+          break;
+        }
         case 'expect': {
           const observed = await evaluate(action.expression);
           const passed = JSON.stringify(observed) === JSON.stringify(action.equals);

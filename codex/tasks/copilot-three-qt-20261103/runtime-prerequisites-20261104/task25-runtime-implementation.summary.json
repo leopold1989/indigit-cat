@@ -1,0 +1,122 @@
+{
+  "schema": "task25-runtime-implementation-1",
+  "date": "2026-11-06",
+  "candidateHead": "25d751ec46c1698e490f3d8f12143422fae69a42",
+  "evidenceApplicability": "modules, probe and result retain historical pre-repair evidence. currentCandidateModules identifies the source at the failed root probe attempt described in latestRootAttempt; that attempt did not reach service execution. currentCandidateProbe is a separate earlier synthetic capability observation, not current production authority.",
+  "currentCandidateProbeStatus": "FAIL",
+  "currentCandidateReviewStatus": "NOT-INDEPENDENTLY-REVIEWED",
+  "currentCandidateModules": {
+    "tools/cfd/task25_runtime.py": "0273015e24ded31ea779f00b73fe18fbe12fbbc30f2bba461281c0d425d76bb4",
+    "tools/cfd/tests/test_task25_runtime.py": "b113fbfecd18456d738cd6f6075f0d57a8007cbb33164f140cc98f63efa82a5e"
+  },
+  "latestRootAttempt": {
+    "status": "FAIL",
+    "scope": "One authorized bounded WSL root attempt; the registry argument was passed incorrectly and resolved to '.', so registry validation failed before service execution. The image was retained as evidence; the owned loop was detached and no mount remained. No successful current-source root capability probe, CFD or deployment is claimed.",
+    "artifact": ".omo/evidence/task25-final-20261106/probe-approved-1705.json",
+    "artifactSha256": "c55ae6fc640d88fa3823182b34809b9904a9a02d442a4c60b496831b02d8f02c",
+    "artifactAvailability": "Local ignored evidence; not included in the repository.",
+    "sourceBinding": "Runtime source file only; not a clean-tree or full dependency binding."
+  },
+  "currentCandidateSoftwareRegression": {
+    "windows": {
+      "tests": 20,
+      "passed": 18,
+      "skipped": 2
+    },
+    "wslNonRoot": {
+      "tests": 20,
+      "passed": 19,
+      "skipped": 1
+    },
+    "scope": "Historical unit/contract/orchestration results, including mocks, from before the latest source-binding change. The opt-in root test was skipped; the earlier separate root CLI observation is retained in currentCandidateProbe."
+  },
+  "latestSoftwareVerification": {
+    "windowsCfdSuite": {"tests": 501, "passed": 497, "skipped": 4},
+    "wslSelected": {"tests": 18, "passed": 17, "skipped": 1},
+    "scope": "Windows CFD software suite and non-root WSL selection (Task25 module plus real writer commit and mocked constructor timeout regressions), prior to the latest root attempt. No successful current-source root probe, full WSL suite, production acceptance or scientific verification."
+  },
+  "scope": "Finite protected-runtime implementation and root probe: owned ext4 image, exact loop device, protected registry entry, transient DynamicUser service, real cgroup/FSIZE/NOFILE limits, deterministic rollback. Not full Task25 acceptance.",
+  "modules": {
+    "runtime": {
+      "path": "tools/cfd/task25_runtime.py",
+      "bytes": 21403,
+      "sha256": "1fb18daf2fd6b062143341e8f4a5c8f6a122cea18c5dcfa6b5c4f94ba7d730f8"
+    },
+    "tests": {
+      "path": "tools/cfd/tests/test_task25_runtime.py",
+      "bytes": 3668,
+      "sha256": "1a3cb94dfe8fbc5c9467ebf71a78746b4caacfbb3a9777e0c574f1de2c3f4663"
+    }
+  },
+  "probe": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task25-runtime-probe-20261106\\probe-r5.json",
+    "bytes": 2599,
+    "sha256": "11c148588597ca81189845e91c676a32ac0a65c474448d83a4a8312964c52deb",
+    "status": "PASS",
+    "runId": "de7d9a2f0899431c88f5f566dd28be0c",
+    "cleanup": {
+      "base": "/var/lib/vehicle-cfd/task25-probe/de7d9a2f0899431c88f5f566dd28be0c",
+      "clean": true,
+      "errors": [],
+      "loopDevice": "/dev/loop0",
+      "unit": "vehicle-cfd-task25-de7d9a2f0899.service"
+    },
+    "registryRollback": {
+      "priorPresent": false,
+      "registryPresent": false,
+      "rolledBack": true
+    },
+    "serviceUid": 65164,
+    "cgroupLimits": {
+      "cpu.max": "100000 100000",
+      "memory.max": "268435456",
+      "pids.max": "16"
+    }
+  },
+  "result": {
+    "probeStatus": "PASS",
+    "fullTask25": false,
+    "runtimeReady": false,
+    "sourceReady": false,
+    "task20AllActorCoverage": false
+  },
+  "gaps": [
+    "Task20 source-ready/all-native actor coverage still incomplete",
+    "HTTP/MCP production service caller not integrated",
+    "production case identity/capacity and full Task25 acceptance not established",
+    "crash/flush/power-loss evidence not established"
+  ],
+  "currentCandidateProbe": {
+    "path": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco\\.omo\\evidence\\task25-cross-family-20261106\\probe-synthetic-marker.json",
+    "bytes": 2883,
+    "sha256": "f38439d9f50dd6aa9767bcb014146a2fc7d4cc906050c57000f9364d8b364580",
+    "status": "PASS",
+    "runId": "8d44f8b54f9649bb9f84bc94f0d41eeb",
+    "cleanup": {
+      "base": "/var/lib/vehicle-cfd/task25-cross-family/8d44f8b54f9649bb9f84bc94f0d41eeb",
+      "clean": true,
+      "errors": [],
+      "evidencePreserved": false,
+      "loopDevice": "/dev/loop0",
+      "unit": "vehicle-cfd-task25-8d44f8b54f96.service"
+    },
+    "registryRollback": {
+      "priorPresent": false,
+      "registryPresent": false,
+      "rolledBack": true
+    },
+    "serviceUid": 62791,
+    "cgroupLimits": {
+      "cpu.max": "100000 100000",
+      "memory.max": "268435456",
+      "pids.max": "16"
+    },
+    "registryAuthority": {
+      "kind": "synthetic-capability-probe",
+      "productionApprovalBound": false,
+      "productionPackageBound": false,
+      "task20Authority": false
+    }
+  },
+  "currentCandidateProbeScope": "Earlier root WSL capability observation of runtime b0192fa77a74a997a4f54fc0688093c3082e2774365c9baa45d99b1aa37f6d51 / tests aa2ffaf1820ef4df3ac655fccd76c5c58100fcf40d364f04a9841de915eb8d5e. Its artifact has no embedded source binding. It is not a probe of currentCandidateModules; fullTask25 is NOT claimed."
+}

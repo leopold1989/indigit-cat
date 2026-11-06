@@ -94,7 +94,7 @@ class PreflightArtifactTests(unittest.TestCase):
         self.assertEqual(self.value['budget']['cumulativeSolverCalls'], 0)
 
     def test_one_cap_configured_start_blocks_without_root_or_debit(self) -> None:
-        # Given: a request with prior-block history and no protected runtime authority.
+        # Given: prior-block history and no admitted capability originals.
         self.value['budget'].update(solverCalls=1, cumulativeSolverCalls=4)
         binding = {'windowsRoot': str(self.root / 'vehicle-cfd-offline-service')}
         with patch.dict(os.environ, LOCALAPPDATA=str(self.root)), \
@@ -102,12 +102,14 @@ class PreflightArtifactTests(unittest.TestCase):
                 patch.object(job, 'inspect_runtime') as manager, \
                 patch.object(job, 'LogicalWriter') as writer, \
                 patch('subprocess.Popen') as launch:
-            # When: explicit start reaches the protected authority gate.
+            # When: explicit start reaches the capability inventory gate.
             code, result = job.configured_action('start', self.value, binding, self.path,
                                                  block_started=time.monotonic())
         # Then: rejection precedes root access, launch and history reset.
         self.assertEqual((code, result['status']), (3, 'blocked'))
-        self.assertIn('protected runtime authority', result['reason'])
+        self.assertEqual(result['reason'], 'Missing admitted capability originals: installed_adapter_evidence, '
+                         'native_storage_proof, publication_capability_proof, runtime_configuration, windows_writer_proof')
+        self.assertEqual(result['solverLaunches'], 0)
         self.assertEqual(self.value['budget']['cumulativeSolverCalls'], 4)
         manager.assert_not_called()
         writer.assert_not_called()
@@ -141,7 +143,8 @@ class PreflightArtifactTests(unittest.TestCase):
             approval.update(bytes=len(raw), sha256=contracts.digest(raw))
             self.path.write_bytes(contracts.encoded(self.value))
             parsed = contracts.parse_document(self.path.read_bytes(), self.root)
-            job.preflight(parsed, self.root, configured=True)
+            facts = job.preflight(parsed, self.root, configured=True)
+            self.assertEqual(facts['quality'], 'PROPOSED_UNFROZEN; not map eligible; scientific unvalidated')
             job.validate_runtime_authorization(parsed, binding, self.path)
             before = {str(p.relative_to(self.root)): p.read_bytes()
                       for p in self.root.rglob('*') if p.is_file()}
@@ -164,8 +167,10 @@ class PreflightArtifactTests(unittest.TestCase):
         writer.assert_not_called()
         launch.assert_not_called()
         self.assertEqual((code, result['status'], result['solverLaunches']), (3, 'blocked', 0))
-        self.assertIn('protected runtime authority', result['reason'])
-        self.assertIn('unvalidated', result['quality'])
+        self.assertEqual(result['reason'], 'Missing admitted capability originals: native_storage_proof, '
+                         'publication_capability_proof, runtime_configuration, windows_writer_proof')
+        self.assertIsNot(result.get('executionVerified'), True)
+        self.assertNotEqual(result.get('execution'), 'complete')
         self.assertEqual(after, before)
         self.assertEqual(self.value['budget']['cumulativeSolverCalls'], 4)
 

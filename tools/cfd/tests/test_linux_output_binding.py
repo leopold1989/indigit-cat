@@ -95,8 +95,7 @@ class PipeSelector:
 
 class OutputBindingTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.root = Path(os.environ.get('CFD_TEST_EVIDENCE', '.omo/evidence/cfd-tests')) / (self._testMethodName + '-' + uuid.uuid4().hex)
-        self.root.mkdir(parents=True)
+        self.root = test_job_contract.preserved_root(self._testMethodName)
         self.native = self.root / 'native'
         self.native.mkdir()
         self.events: list[dict] = []

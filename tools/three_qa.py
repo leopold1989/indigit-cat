@@ -370,7 +370,7 @@ def registry() -> list:
 
 
 def availability(task: int) -> tuple[str, int]:
-    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20) else ('NOT_IMPLEMENTED', 3)
+    return ('IMPLEMENTED', 0) if 1 <= task <= 5 or task in (7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 25) else ('NOT_IMPLEMENTED', 3)
 
 
 def worker_test_names(case: str) -> tuple[str, ...]:
@@ -1500,6 +1500,9 @@ class Runner:
                     run(self, case)
                 case 20:
                     from tools.three_qa_cfd import run
+                    run(self, case)
+                case 25:
+                    from tools.three_qa_task25 import run
                     run(self, case)
                 case 19:
                     from tools.three_qa_geometry import run

@@ -12,6 +12,7 @@ class Writer(Protocol):
     root: Path
     paths: dict[str, tuple[int, str]]
     poisoned: bool
+    mutex: threading.Lock
 
     def inspect_original(self, relative: str, *, check: Callable[[], float] | None = None) -> ArtifactBytes: ...
 
@@ -48,7 +49,11 @@ class SharedLogs:
             self._check()
 
     def _check(self) -> None:
-        if (self.writer.poisoned or sum(self.capacities.values()) > self.limit
+        # A live write marks its reservation pending under the writer mutex.
+        # Inspect only after that transaction commits or fails.
+        with self.writer.mutex:
+            poisoned = self.writer.poisoned
+        if (poisoned or sum(self.capacities.values()) > self.limit
                 or any(self.charged[k] > self.capacities.get(k, 0) for k in self.charged)):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unresolved/overdrawn original log journal')
 
