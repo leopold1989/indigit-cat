@@ -19,6 +19,7 @@ class NativeLease:
         self.channel = session.control
         self.stopped = threading.Event()
         self.channel.interrupted = self.stopped.is_set
+        self.control_changed = threading.Event()
         self.last = time.monotonic()
         self.cancel = False
         self.failure: ContractError | OSError | None = None
@@ -92,6 +93,7 @@ class NativeLease:
                 self.cancel = True
             case unsupported:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unknown original-owner control action: ' + str(unsupported))
+        self.control_changed.set()
 
     def _read(self) -> None:
         try:
@@ -102,6 +104,8 @@ class NativeLease:
                 self.failure = exc
         except queue.Full:
             self.failure = ContractError('OwnershipOrRecoveryUnknown', '', 'Replayed solver deadline ACK')
+        finally:
+            self.control_changed.set()
 
     def valid(self) -> bool:
         return (self.thread.is_alive() and not self.stopped.is_set() and not self.cancel and self.failure is None
@@ -116,19 +120,37 @@ class NativeLease:
             reserved = self.session.gate.reserve_solver(timing['guestStart_s'], self.value['budget']['solverWall_s'], self.record)
         finally:
             self.solver_reservation_in_progress = False
-        remaining = min(self.session.deadline.remaining(time.monotonic()), self.binding['lease_s'])
-        try:
-            ack = self.acks.get(timeout=remaining)
-        except queue.Empty as exc:
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'No original manager solver-deadline ACK') from exc
-        if self.cancel:
-            raise ContractError('Cancelled', '', 'Cancellation observed before solver authorization')
-        if not self.valid():
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease lost before solver authorization')
-        return self.session.gate.accept_solver_ack(ack, reserved, time.monotonic())
+        ack_end = min(self.session.deadline.end, reserved['guestDeadline_s'],
+                      time.monotonic() + self.binding['lease_s'])
+
+        def remaining_before_ack(end: float) -> float:
+            now = time.monotonic()
+            self.session.deadline.remaining(now)
+            if self.cancel or self.session.gate.cancel_deadline is not None:
+                raise ContractError('Cancelled', '', 'Cancellation observed before solver authorization')
+            if not self.valid():
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease lost before solver authorization')
+            remaining = min(end, self.last + self.binding['lease_s']) - time.monotonic()
+            if remaining <= 0:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'No original manager solver-deadline ACK')
+            return remaining
+
+        while True:
+            self.control_changed.clear()
+            remaining = remaining_before_ack(ack_end)
+            try:
+                ack = self.acks.get_nowait()
+            except queue.Empty:
+                self.control_changed.wait(remaining)
+                continue
+            remaining_before_ack(ack_end)
+            accepted = self.session.gate.accept_solver_ack(ack, reserved, time.monotonic())
+            remaining_before_ack(min(ack_end, accepted))
+            return accepted
 
     def close(self) -> None:
         self.stopped.set()
+        self.control_changed.set()
         if self.thread.ident is None:
             return
         remaining = max(0, self.session.deadline.end - time.monotonic())

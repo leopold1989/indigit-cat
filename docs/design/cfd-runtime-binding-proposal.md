@@ -342,3 +342,15 @@ Windows Python 3.12.6 定向 **98 项：54 PASS、44 SKIP**，日志 SHA256 `2db
 源码 SHA256：`task20_lease.py` `74e058b8cc9203b76b053a10a73288b61fc33354805f78ba5ac5fd686fad0780`；`test_task20_landlock.py` `d70c207de3b0b17e6712c4f8133a6a58f60ea8650ab594479022c780307a4699`。原件保存在本会话持久目录。真实 pipe 不代表受保护配置、unit、handover 或存储已经运行；此修复也不保证调度、阻塞写入或持久化的硬实时上界。
 
 root transport 的本次具体许可未取得、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false；Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+### 2026-11-07 solver ACK 等待的租约和取消边界
+
+父候选 `525e3e47fb854ea2a6801a6d6e7e8575b886c394` 的 native 在持久预留 solver slot 后，以完整 `lease_s` 等待 ACK，而不是剩余租约；已观察取消和读取失败也不能唤醒 `Queue.get`。非 root WSL 用真实普通 pipe 的五项检查得到三项失败、两项通过：剩余约 0.35 秒的旧租约及控制读取失败分别仍等待约 1 秒，取消被错误报告为无 ACK；及时续租/ACK 和固定超时对照通过。原日志 SHA256 `e9c4413639a773788d06bc7f007eccbbd069594851e42f4770529e5d6096a8f2`。这些检查的 slot 持久化、unit 和受保护身份是夹具。
+
+当前 slot 已持久预留后，等待截止取原 session、预留 solver 截止、从等待开始计算的固定 ACK 窗口和最近已观察租约的最小值；新 lease 唤醒并更新租约界限，但不延长固定 ACK 窗口。取消、控制读取失败或关闭会唤醒等待并明确拒绝；及时 ACK 和持久化期间到达的合法 ACK 仍可接收。ACK 解析校验前后重新检查有效期、取消、读取状态和对方可收紧的 solver 截止。增加该后置检查前的中间候选在五个受控时钟/状态软件反例均错误返回成功，日志 SHA256 `0b7107fcb833cea2a9890c7976cf640ee94fa90af5a6e84894541371727321c5`；最终另覆盖对方提前的 solver 截止。
+
+Windows Python 3.12.6 定向 **193 项：124 PASS、69 SKIP**，日志 SHA256 `e86851c16650d0f9437c3827981f5b75540023af144a2a78dd7d9a672df46b73`；Ubuntu-24.04 WSL 非 root、Python 3.12.3 适用定向 **171 项 PASS**，日志 `7068dc2d094bedfa8d92d59082862c0bc5555890c5a95393d885684196732b31`。七项实际普通 pipe 检查各重复 3 次，日志 `f9559fc8e003421483d06942281fe830e929c61e7917b29a31d1aceea00a42fb`。中央断言入口在 Windows 实际执行 3 项、46 次断言调用，JSON SHA256 `51b41d81d59b7d8895e330c171824d6b6212973ea96b900770216487e8648979`；WSL 执行 8 项、88 次断言调用，JSON `2bd3f1a5e59e3890cf48021b5773ef177b9a52009bded7f64af6eaaf81afc6bb`，均不是完整 QA grant。
+
+源码 SHA256：`task20_lease.py` `66a1cfacd8f375712fc41664b0473d963aab16431280c76fa247e30c1a5c35e1`；`test_task20_landlock.py` `d351b423824124c56dfa02809c6a0b692ee936dbac2f71c919992e7e0f338516`。原件保存在本会话持久目录。slot 持久化不可中途打断；本改动只在其返回后拒绝失效，不保证硬实时调度、停止或清理。
+
+已重新申请单次有界 Task20 WSL root 身份探针，用户当前不可响应，未取得具体许可，因此未执行。未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 和 `allNativeTransportAndUnitActors` 仍为 false。Task20/25、Task26、部署、科学及最终统一跨家族复核均 OPEN，本增量**未经独立复核**。

@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -115,6 +116,22 @@ class LeaseEntryTests(unittest.TestCase):
             journal=lambda _: None, cancelled=lambda: False, lease_valid=lease_valid,
             mesh_verdict=lambda _: True, verify_generated_case=lambda: {},
             trusted_environment={})
+
+    def solver_pipe_lease(self, lease_s: float = 1.0):
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(time.monotonic() + 8, 0)
+        reader, writer = os.pipe()
+        self.addCleanup(os.close, reader)
+        self.addCleanup(os.close, writer)
+        gate = ReadyGate(owner, deadline)
+        gate.ready = True
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(reader, 1, deadline), gate=gate)
+        lease = NativeLease({'budget': {'solverWall_s': 4, 'cancelGrace_s': 3}},
+                            {'lease_s': lease_s}, session)
+        lease.record = lambda _: None
+        lease.start()
+        self.addCleanup(lease.close)
+        return lease, owner, writer
 
     def test_unstarted_lease_is_not_valid_and_can_be_closed(self) -> None:
         deadline = Deadline(time.monotonic() + 10, 0)
@@ -411,6 +428,212 @@ class LeaseEntryTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
         self.assertTrue(gate.solver_reserved)
         lease.close()
+
+    def test_solver_ack_validation_cannot_outlive_its_guards(self) -> None:
+        for mode in ('ack-timeout', 'solver-deadline', 'ack-earlier', 'session-deadline',
+                     'cancel', 'reader-failure'):
+            with self.subTest(mode=mode):
+                owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+                deadline = Deadline(12 if mode == 'session-deadline' else 100, 0)
+                gate = ReadyGate(owner, deadline)
+                gate.ready = True
+                session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline), gate=gate)
+                lease_s = 1 if mode == 'ack-timeout' else 10
+                lease = NativeLease({'budget': {'solverWall_s': 4}}, {'lease_s': lease_s}, session)
+                lease.last = 10
+                clock = {'now': 10.0}
+
+                def persist(event: dict) -> None:
+                    lease._accept({'action': 'solver_deadline_ack', **owner.frame(),
+                                   'guestDeadline_s': 10.5 if mode == 'ack-earlier' else event['guestDeadline_s']})
+
+                lease.record = persist
+                accept = gate.accept_solver_ack
+
+                def delayed_accept(frame, reserved, now):
+                    accepted = accept(frame, reserved, now)
+                    if mode == 'ack-timeout':
+                        clock['now'], lease.last = 11.1, 10.9
+                    elif mode == 'solver-deadline':
+                        clock['now'] = 14.1
+                    elif mode == 'ack-earlier':
+                        clock['now'] = 10.6
+                    elif mode == 'session-deadline':
+                        clock['now'] = 12.0
+                    elif mode == 'cancel':
+                        lease.cancel = True
+                    else:
+                        lease.failure = contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'reader failure')
+                    return accepted
+
+                with patch('tools.cfd.task20_lease.time.monotonic', side_effect=lambda: clock['now']), \
+                        patch.object(lease.thread, 'is_alive', return_value=True), \
+                        patch.object(gate, 'accept_solver_ack', side_effect=delayed_accept):
+                    with self.assertRaises(contracts.ContractError) as caught:
+                        lease.authorize_solver({'guestStart_s': 10.0})
+                expected = ('Cancelled' if mode == 'cancel' else
+                            'BlockBudgetExceeded' if mode == 'session-deadline' else
+                            'OwnershipOrRecoveryUnknown')
+                self.assertEqual(caught.exception.code, expected)
+                self.assertTrue(gate.solver_reserved)
+                lease.close()
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_uses_remaining_lease(self) -> None:
+        lease, _, _ = self.solver_pipe_lease()
+        time.sleep(.65)
+        start = time.monotonic()
+        with self.assertRaises(contracts.ContractError) as caught:
+            lease.authorize_solver({'guestStart_s': start})
+        elapsed = time.monotonic() - start
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertTrue(lease.session.gate.solver_reserved)
+        self.assertLess(elapsed, .7, 'ACK wait exceeded the remaining lease')
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_does_not_restart_lease_after_persistence(self) -> None:
+        lease, _, _ = self.solver_pipe_lease(lease_s=.6)
+        persisted = {}
+
+        def persist(_: dict) -> None:
+            time.sleep(.8)
+            persisted['at'] = time.monotonic()
+
+        lease.record = persist
+        with self.assertRaises(contracts.ContractError) as caught:
+            lease.authorize_solver({'guestStart_s': time.monotonic()})
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertTrue(lease.session.gate.solver_reserved)
+        self.assertLess(time.monotonic() - persisted['at'], .35, 'expired lease restarted after persistence')
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_uses_reserved_solver_deadline(self) -> None:
+        lease, _, _ = self.solver_pipe_lease(lease_s=2)
+        lease.value['budget']['solverWall_s'] = 1
+        start = time.monotonic()
+        with self.assertRaises(contracts.ContractError) as caught:
+            lease.authorize_solver({'guestStart_s': start})
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertTrue(lease.session.gate.solver_reserved)
+        self.assertLess(time.monotonic() - start, 1.5, 'ACK wait exceeded reserved solver deadline')
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_wakes_on_cancel(self) -> None:
+        lease, owner, writer = self.solver_pipe_lease()
+        reserved = threading.Event()
+        lease.record = lambda _: reserved.set()
+
+        def cancel() -> None:
+            if reserved.wait(2):
+                time.sleep(.1)
+                os.write(writer, contracts.encoded({'action': 'cancel', **owner.frame()}))
+
+        sender = threading.Thread(target=cancel)
+        sender.start()
+        start = time.monotonic()
+        try:
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease.authorize_solver({'guestStart_s': start})
+        finally:
+            sender.join(timeout=3)
+        self.assertFalse(sender.is_alive())
+        self.assertTrue(lease.cancel)
+        self.assertEqual(caught.exception.code, 'Cancelled')
+        self.assertLess(time.monotonic() - start, .7, 'ACK wait ignored observed cancellation')
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_wakes_on_control_failure(self) -> None:
+        lease, owner, writer = self.solver_pipe_lease()
+        reserved = threading.Event()
+        lease.record = lambda _: reserved.set()
+
+        def fail_control() -> None:
+            if reserved.wait(2):
+                time.sleep(.1)
+                os.write(writer, contracts.encoded({'action': 'unexpected', **owner.frame()}))
+
+        sender = threading.Thread(target=fail_control)
+        sender.start()
+        start = time.monotonic()
+        try:
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease.authorize_solver({'guestStart_s': start})
+        finally:
+            sender.join(timeout=3)
+        self.assertFalse(sender.is_alive())
+        self.assertIsNotNone(lease.failure)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertLess(time.monotonic() - start, .7, 'ACK wait ignored control-reader failure')
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_accepts_timely_renewal(self) -> None:
+        lease, owner, writer = self.solver_pipe_lease()
+        original_last = lease.last
+        time.sleep(.65)
+        reserved = threading.Event()
+        slot = {}
+
+        def record(event: dict) -> None:
+            slot.update(event)
+            reserved.set()
+
+        lease.record = record
+
+        def renew_and_ack() -> None:
+            if reserved.wait(2):
+                time.sleep(.15)
+                os.write(writer, contracts.encoded({'action': 'lease', **owner.frame()}))
+                time.sleep(.3)
+                os.write(writer, contracts.encoded({'action': 'solver_deadline_ack', **owner.frame(),
+                                                     'guestDeadline_s': slot['guestDeadline_s']}))
+
+        sender = threading.Thread(target=renew_and_ack)
+        sender.start()
+        try:
+            accepted = lease.authorize_solver({'guestStart_s': time.monotonic()})
+        finally:
+            sender.join(timeout=3)
+        self.assertFalse(sender.is_alive())
+        self.assertEqual(accepted, slot['guestDeadline_s'])
+        self.assertGreater(time.monotonic(), original_last + lease.binding['lease_s'])
+        self.assertGreater(lease.last, original_last)
+        self.assertTrue(lease.valid())
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_solver_ack_wait_keeps_fixed_timeout_during_renewals(self) -> None:
+        lease, owner, writer = self.solver_pipe_lease()
+        reserved, stop = threading.Event(), threading.Event()
+        renewals = []
+        lease.record = lambda _: reserved.set()
+
+        def renew() -> None:
+            if reserved.wait(2):
+                while not stop.wait(.2):
+                    os.write(writer, contracts.encoded({'action': 'lease', **owner.frame()}))
+                    renewals.append(time.monotonic())
+
+        sender = threading.Thread(target=renew)
+        sender.start()
+        start = time.monotonic()
+        try:
+            with self.assertRaises(contracts.ContractError) as caught:
+                lease.authorize_solver({'guestStart_s': start})
+        finally:
+            stop.set()
+            sender.join(timeout=3)
+        self.assertFalse(sender.is_alive())
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertGreaterEqual(len(renewals), 3)
+        self.assertGreater(lease.last, start)
+        self.assertTrue(lease.valid())
+        self.assertLess(time.monotonic() - start, 1.7, 'renewals extended the fixed ACK timeout')
 
     def test_lease_loss_during_program_verification_prevents_launch(self) -> None:
         with tempfile.TemporaryDirectory(prefix='task20-launch-') as name:

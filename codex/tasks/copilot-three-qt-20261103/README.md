@@ -246,6 +246,14 @@ Windows 定向 185 项为 123 PASS/62 SKIP；非 root WSL 适用定向 163 项 P
 [父候选反例、失败历史及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
 root transport 未获本次具体许可，完整计量和统一独立复核仍 OPEN，本增量**未经独立复核**。
 
+**2026-11-07 Task20 solver ACK 等待增量**：等待不超过剩余原租约、原 session、
+已预留 solver 截止及原固定 ACK 窗口；已观察的取消或控制读取失败会唤醒等待，
+及时续租不会延长固定 ACK 窗口。ACK 校验完成后再次检查期限与取消。
+Windows 定向 193 项为 124 PASS/69 SKIP，非 root WSL 适用定向 171 项 PASS；
+七项真实普通 pipe 检查各重复 3 次，slot 持久化和受保护身份仍为夹具。
+[父候选反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+root transport 与完整计量仍 OPEN，本增量**未经独立复核**。
+
 新目录接手：
 
 ~~~powershell
