@@ -97,6 +97,17 @@ Basic Memory 中记录的 DeepSeek 复核对上一候选给出 `APPROVE_SOURCE`�
 2026-11-06 Task25 finite protected-runtime 的**修复前历史候选**曾在 WSL root 完成 owned ext4 image/loop、root-private registry、DynamicUser 与限额回读；旧 probe PASS 仅绑定 [历史摘要](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)中的旧源码哈希，不能覆盖当前源码。跨家族执行当前候选（`task25_runtime.py` SHA256 `b0192fa7…`、tests `aa2ffaf1…`）的 root probe 已 **PASS**：owned image/loop、synthetic registry、DynamicUser uid 62791、cgroup limits、cleanup/registry rollback 均成功；证据 `.omo/evidence/task25-cross-family-20261106/probe-synthetic-marker.json`（SHA256 `f38439d9…`）。Windows 20 项中 18 PASS/2 SKIP，非 root WSL 20 项中 19 PASS/1 SKIP。synthetic registry entry 现含 `authorityKind=synthetic-capability-probe`，但仍不是 Task20 真实 package/approval authority；`fullTask25=false`、`runtimeReady=false`、`sourceReady=false`，完整 Task25 QA/部署仍 OPEN。
 2026-11-06 新增 Task20 service-observer 适配器：[`tools/cfd/task20_service_observer.py`](../../../tools/cfd/task20_service_observer.py) 让一个 pre-existing service process 持有单个 `ObserverContext`，支持 bind/observe/retained-parent/abort/close，并拒绝 JSON/copy/pickle 权限；4 项 contract tests PASS。它仍 **未接入 HTTP/MCP transport**，也未产生 all-native actor counters；源码仍 non-source-ready。见 [service observer summary](runtime-prerequisites-20261104/task20-service-observer.summary.json)。
 
+**2026-11-06 后续开发（以 `b134839a` 为基底）**：已消费 main 中的 QTP-0335 指针对照、
+Task20 transport CPU scope 和 Task25 mounted-file 增量，未把源码提交当作整体验收。
+本轮继续修复 Task25 的有限文件限额证明：要求 soft/hard 限额一致、写至边界、额外一字节必须返回
+`EFBIG` 且文件大小不变；路径正确引用，已有文件不覆盖。另修复中央软件 QA 选择器遗漏测试类名、
+实际无法加载测试的问题。Windows 32 项为 27 PASS/5 SKIP，非 root WSL 32 项为 31 PASS/1 SKIP；
+三项新 Linux 测试是真实普通临时文件/子进程检查，不是 ext4/DynamicUser 证据。
+有限 happy/failure 选择器直接执行为 9/8 项、83/19 断言，不代表新 central grant 运行。
+当前源码 root probe **NOT-RUN**；先前唯一许可的失败原件保留，不自动重用许可。
+[当前源码绑定与限制](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)。
+统一独立复核仍待进行；Task20/25 整体、Task26、部署与科学状态均不因此关闭。
+
 新目录接手：
 
 ~~~powershell

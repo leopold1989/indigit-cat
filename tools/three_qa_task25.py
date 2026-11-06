@@ -21,6 +21,9 @@ MODULE: Final = 'tools.cfd.tests.test_task25_runtime'
 EXCLUDED: Final = frozenset({
     'test_owned_runtime_probe_is_reversible',
     'test_post_replace_failure_keeps_rollback_armed',
+    'test_live_file_limit_refusal_preserves_exact_size_and_quoted_path',
+    'test_live_wrong_limit_is_not_enforcement_evidence',
+    'test_live_existing_probe_is_refused_without_truncation',
 })
 HAPPY: Final = frozenset({
     'test_success_reports_limits_without_registry_limits_key',
@@ -30,20 +33,22 @@ HAPPY: Final = frozenset({
     'test_install_and_remove_owned_entry',
     'test_install_preserves_unrelated_entries',
     'test_prior_bytes_are_restored_exactly',
+    'test_all_writer_command_requires_exact_file_limit_refusal',
+    'test_service_reports_scoped_file_limit_observation',
 })
 
 
 def _methods() -> tuple[str, ...]:
-    """Return delivered Task25 methods that do not require root or POSIX rename."""
+    """Return portable methods; live Linux file/rename and root tests run separately."""
     def leaves(suite: unittest.TestSuite) -> Iterator[str]:
         for item in suite:
             if isinstance(item, unittest.TestSuite):
                 yield from leaves(item)
             else:
-                yield item.id().rsplit('.', 1)[1]
+                yield item.id()
 
     names = tuple(leaves(unittest.defaultTestLoader.loadTestsFromName(MODULE)))
-    return tuple(name for name in names if name not in EXCLUDED)
+    return tuple(name for name in names if name.rsplit('.', 1)[1] not in EXCLUDED)
 
 
 def test_names(case: str) -> tuple[str, ...]:
@@ -51,13 +56,13 @@ def test_names(case: str) -> tuple[str, ...]:
     if case not in ('happy', 'failure'):
         raise qa.QaError('unknown Task25 case')
     methods = _methods()
-    missing = sorted(HAPPY.difference(methods))
+    missing = sorted(HAPPY.difference(name.rsplit('.', 1)[1] for name in methods))
     if missing:
         raise qa.QaError('Task25 happy methods are not delivered: ' + ', '.join(missing))
-    selected = tuple(name for name in methods if (name in HAPPY) == (case == 'happy'))
+    selected = tuple(name for name in methods if (name.rsplit('.', 1)[1] in HAPPY) == (case == 'happy'))
     if not selected:
         raise qa.QaError('Task25 case has no delivered tests')
-    return tuple(MODULE + '.' + name for name in selected)
+    return selected
 
 
 def require_finite_only(document: dict) -> None:

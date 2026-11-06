@@ -16,12 +16,14 @@ case identity/capacity, original clocks/stop bounds and crash/flush proofs.
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
 from pathlib import PurePosixPath
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -62,20 +64,54 @@ def all_writer_limits(file_bytes: int) -> dict:
     """Bytes allowed inside the mounted image, and the one byte that must fail."""
     if type(file_bytes) is not int or file_bytes <= 0:
         raise Task25Error('all-writer file limit must be a positive integer')
-    return {'withinBytes': 1, 'overBytes': file_bytes + 1}
+    return {'withinBytes': file_bytes, 'overBytes': file_bytes + 1}
+
+
+_FILE_LIMIT_PROBE = """
+import errno
+import os
+import resource
+import signal
+import sys
+
+path, limit = sys.argv[1], int(sys.argv[2])
+if resource.getrlimit(resource.RLIMIT_FSIZE) != (limit, limit):
+    raise RuntimeError("actual soft/hard file-size limits differ")
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+try:
+    remaining = limit
+    chunk = bytes(min(limit, 65536))
+    while remaining:
+        written = os.write(fd, chunk[:remaining])
+        if written <= 0:
+            raise RuntimeError("short file-limit probe write")
+        remaining -= written
+    os.fsync(fd)
+    if os.fstat(fd).st_size != limit:
+        raise RuntimeError("within-limit file size differs")
+    try:
+        os.write(fd, b"x")
+    except OSError as exc:
+        if exc.errno != errno.EFBIG:
+            raise
+    else:
+        raise RuntimeError("one-byte over-limit write was not refused")
+    if os.fstat(fd).st_size != limit:
+        raise RuntimeError("refused write changed file size")
+    print("all_writer=enforced")
+    print("file_limit_bytes=" + str(limit))
+    print("file_limit_errno=" + str(errno.EFBIG))
+finally:
+    os.close(fd)
+"""
 
 
 def all_writer_command(mount: str, file_bytes: int) -> str:
-    """Write one allowed byte on the owned mount, then require the oversize write to fail."""
-    limits = all_writer_limits(file_bytes)
-    probe = "'" + str(PurePosixPath(mount) / 'all-writer-probe.bin').replace("'", "'\''") + "'"
-    return (
-        f'probe={probe}; '
-        f'dd if=/dev/zero of="$probe" bs=1 count={limits["withinBytes"]} status=none || exit 28; '
-        f'if dd if=/dev/zero of="$probe" bs=1 count={limits["overBytes"]} status=none 2>/dev/null; then '
-        'echo "all_writer=open"; exit 27; fi; '
-        'echo "all_writer=enforced"'
-    )
+    """Observe exact file-size refusal, not arbitrary command failure."""
+    all_writer_limits(file_bytes)
+    probe = str(PurePosixPath(mount) / 'all-writer-probe.bin')
+    return shlex.join([sys.executable, '-B', '-c', _FILE_LIMIT_PROBE, probe, str(file_bytes)])
 
 
 def run(argv: list[str], *, timeout: float = 30.0, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -454,6 +490,9 @@ class RuntimeProbe:
         all_writer = field('all_writer')
         if all_writer != 'enforced':
             raise Task25Error(f'all-writer limit was not enforced: {all_writer}')
+        if (field('file_limit_bytes') != str(self.limits['file_bytes'])
+                or field('file_limit_errno') != str(errno.EFBIG)):
+            raise Task25Error('file-size refusal observation differs from the expected limit/EFBIG')
         ulimit_f, nofile = field('ulimit_f'), field('nofile')
         memory_max, cpu_max, pids_max = field('memory_max'), field('cpu_max'), field('pids_max')
         fsize_blocks = self.limits['file_bytes'] // 512
@@ -471,6 +510,9 @@ class RuntimeProbe:
         return {'unit': self.unit, 'exitCode': proc.returncode, 'output': output,
                 'uid': uid, 'user': user, 'ulimitF': ulimit_f, 'noFile': nofile,
                 'allWriter': all_writer,
+                'fileLimitProof': {'limitBytes': self.limits['file_bytes'],
+                                   'refusedErrno': errno.EFBIG,
+                                   'scope': 'One file under the unit file-size limit; not all-writer storage accounting'},
                 'cgroup': field('cgroup'), 'cgroupLimits': {
                     'memory.max': memory_max, 'cpu.max': cpu_max, 'pids.max': pids_max},
                 'expected': {'MemoryMax': str(self.limits['memory_bytes']),

@@ -13,6 +13,15 @@ from tools import three_qa_task25 as task25
 
 
 class Task25QaTests(unittest.TestCase):
+    def test_selected_ids_resolve_to_actual_test_methods(self) -> None:
+        for case in ('happy', 'failure'):
+            with self.subTest(case=case):
+                names = task25.test_names(case)
+                loader = unittest.TestLoader()
+                suite = loader.loadTestsFromNames(names)
+                self.assertEqual(loader.errors, [])
+                self.assertEqual(tuple(test.id() for group in suite for test in group), names)
+
     def test_cases_cover_delivered_software_tests_without_root_probe(self) -> None:
         happy = {name.rsplit('.', 1)[1] for name in task25.test_names('happy')}
         failure = {name.rsplit('.', 1)[1] for name in task25.test_names('failure')}
@@ -20,6 +29,12 @@ class Task25QaTests(unittest.TestCase):
         self.assertFalse(happy & failure)
         self.assertNotIn('test_owned_runtime_probe_is_reversible', happy | failure)
         self.assertNotIn('test_post_replace_failure_keeps_rollback_armed', happy | failure)
+        self.assertNotIn('test_live_file_limit_refusal_preserves_exact_size_and_quoted_path', happy | failure)
+        self.assertNotIn('test_live_wrong_limit_is_not_enforcement_evidence', happy | failure)
+        self.assertNotIn('test_live_existing_probe_is_refused_without_truncation', happy | failure)
+        self.assertIn('test_all_writer_command_requires_exact_file_limit_refusal', happy)
+        self.assertIn('test_service_reports_scoped_file_limit_observation', happy)
+        self.assertIn('test_service_refuses_wrong_or_missing_file_limit_observation', failure)
         self.assertIn('test_success_reports_limits_without_registry_limits_key', happy)
         self.assertIn('test_unprivileged_linux_is_refused', failure)
 

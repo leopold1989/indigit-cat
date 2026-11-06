@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shlex
 import stat
 import subprocess
 import sys
@@ -41,15 +42,18 @@ def _temporary_directory():
 
 
 class RuntimeBoundaryTests(unittest.TestCase):
-    def test_all_writer_command_allows_one_byte_and_requires_oversize_failure(self) -> None:
+    def test_all_writer_command_requires_exact_file_limit_refusal(self) -> None:
         limits = task25_runtime.all_writer_limits(8388608)
-        self.assertEqual(limits, {'withinBytes': 1, 'overBytes': 8388609})
+        self.assertEqual(limits, {'withinBytes': 8388608, 'overBytes': 8388609})
         command = task25_runtime.all_writer_command('/owned/mnt', 8388608)
-        self.assertIn('/owned/mnt/all-writer-probe.bin', command)
-        self.assertIn('count=1', command)
-        self.assertIn('count=8388609', command)
-        self.assertIn('all_writer=enforced', command)
-        self.assertIn('exit 27', command)
+        args = shlex.split(command)
+        self.assertEqual(args[:3], [sys.executable, '-B', '-c'])
+        self.assertEqual(args[-2:], ['/owned/mnt/all-writer-probe.bin', '8388608'])
+        self.assertIn('errno.EFBIG', args[3])
+        self.assertIn('resource.getrlimit(resource.RLIMIT_FSIZE)', args[3])
+        self.assertIn('os.fstat(fd).st_size != limit', args[3])
+        self.assertEqual(shlex.split(task25_runtime.all_writer_command("/owned/quote's/mnt", 4096))[-2],
+                         "/owned/quote's/mnt/all-writer-probe.bin")
         with self.assertRaises(task25_runtime.Task25Error):
             task25_runtime.all_writer_limits(0)
 
@@ -75,6 +79,85 @@ class RuntimeBoundaryTests(unittest.TestCase):
                 patch.object(task25_runtime, '_is_registered_linux_guest', return_value=False):
             with self.assertRaises(task25_runtime.Task25Error):
                 task25_runtime._require_root()
+
+
+@unittest.skipUnless(sys.platform == 'linux', 'live RLIMIT_FSIZE test requires Linux; no root required')
+class FileLimitProcessTests(unittest.TestCase):
+    """Real unprivileged child/file tests, not DynamicUser or ext4 evidence."""
+
+    def _run(self, root: Path, *, expected: int = 4096, actual: int = 4096):
+        launcher = (
+            'import os, resource, sys; '
+            'limit = int(sys.argv[2]); '
+            'resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit)); '
+            'os.execl("/bin/sh", "sh", "-c", sys.argv[1])'
+        )
+        return subprocess.run(
+            [sys.executable, '-B', '-c', launcher,
+             task25_runtime.all_writer_command(str(root), expected), str(actual)],
+            capture_output=True, text=True, timeout=10, check=False)
+
+    def test_live_file_limit_refusal_preserves_exact_size_and_quoted_path(self) -> None:
+        with _temporary_directory() as root:
+            directory = Path(root) / "quote's directory"
+            directory.mkdir()
+            result = self._run(directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('all_writer=enforced', result.stdout)
+            self.assertIn('file_limit_bytes=4096', result.stdout)
+            self.assertIn('file_limit_errno=27', result.stdout)
+            self.assertEqual((directory / 'all-writer-probe.bin').read_bytes(), bytes(4096))
+
+    def test_live_wrong_limit_is_not_enforcement_evidence(self) -> None:
+        with _temporary_directory() as root:
+            directory = Path(root)
+            result = self._run(directory, actual=8192)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('actual soft/hard file-size limits differ', result.stderr)
+            self.assertNotIn('all_writer=enforced', result.stdout)
+            self.assertFalse((directory / 'all-writer-probe.bin').exists())
+
+    def test_live_existing_probe_is_refused_without_truncation(self) -> None:
+        with _temporary_directory() as root:
+            directory = Path(root)
+            probe = directory / 'all-writer-probe.bin'
+            probe.write_bytes(b'preserved')
+            result = self._run(directory)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('FileExistsError', result.stderr)
+            self.assertNotIn('all_writer=enforced', result.stdout)
+            self.assertEqual(probe.read_bytes(), b'preserved')
+
+
+class ServiceObservationTests(unittest.TestCase):
+    """Mocked systemd output parsing only; not live unit/UID evidence."""
+
+    def _service(self, root: Path, *, size: str = '8388608', refused_errno: str = '27'):
+        with patch.object(task25_runtime, '_require_root'):
+            probe = task25_runtime.RuntimeProbe(base=root, registry=root / 'registry.json')
+        output = (
+            'uid=1000(synthetic-test)\nall_writer=enforced\n'
+            f'file_limit_bytes={size}\nfile_limit_errno={refused_errno}\n'
+            'ulimit_f=16384\nnofile=64\ncgroup=/synthetic\n'
+            'memory_max=268435456\ncpu_max=100000 100000\npids_max=16\nprobe-ok\n'
+        )
+        with patch.object(task25_runtime, 'run',
+                          return_value=subprocess.CompletedProcess([], 0, output, '')):
+            return probe._service()
+
+    def test_service_reports_scoped_file_limit_observation(self) -> None:
+        with _temporary_directory() as root:
+            result = self._service(Path(root))
+            self.assertEqual(result['fileLimitProof'], {
+                'limitBytes': 8388608, 'refusedErrno': 27,
+                'scope': 'One file under the unit file-size limit; not all-writer storage accounting'})
+
+    def test_service_refuses_wrong_or_missing_file_limit_observation(self) -> None:
+        with _temporary_directory() as root:
+            for size, refused_errno in [('4096', '27'), ('8388608', '13'), ('8388608', '')]:
+                with self.subTest(size=size, refused_errno=refused_errno):
+                    with self.assertRaises(task25_runtime.Task25Error):
+                        self._service(Path(root), size=size, refused_errno=refused_errno)
 
 
 class ProtectedRegistryTests(unittest.TestCase):
