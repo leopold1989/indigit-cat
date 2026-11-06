@@ -31,6 +31,22 @@ def aggregate_scope(value: Record) -> Record:
     return {'path': str(root), 'inode': root.stat().st_ino, **expected}
 
 
+def transport_scope_coverage(native_actors: list, cpu_scope: dict | None) -> dict:
+    """Cover native transport actors only when each required role has a finite CPU sample."""
+    required = ('activation', 'inspection')
+    roles = {actor.get('transportRole') for actor in native_actors if isinstance(actor, dict)}
+    finite = isinstance(cpu_scope, dict) and all(
+        type(cpu_scope.get(role)) in (int, float) and cpu_scope[role] >= 0 for role in required)
+    covered = finite and set(required) <= roles
+    return {
+        'nativePayloadMonotone': True,
+        'nativePayloadTasks': 'controller + lease reader + single serial stage',
+        'allNativeTransportAndUnitActors': covered,
+        'missing': [] if covered else [
+            'actual final CPU scope for native activation/inspection transport clients'],
+    }
+
+
 def stop_original(config, identity: Record, deadline: Deadline, *, query=None) -> Record:
     """Signal a pinned original unit only, and prove all descendants empty."""
     nonce=uuid.UUID(config.run_id).hex
@@ -237,10 +253,8 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 if finished_record and finished_record.get('positiveHistoryMethod') == 'kernel-monotone-no-truncate-remove-refer':
                     body['positiveOutput_bytes'] = finished_record['positiveLogical_bytes'] + config.image_bytes
                     body['solverCalls'] = finished_record['solverCalls']
-                    body['scopeCoverage'] = {'nativePayloadMonotone': True,
-                        'nativePayloadTasks': 'controller + lease reader + single serial stage',
-                        'allNativeTransportAndUnitActors': False,
-                        'missing': ['actual final CPU scope for native activation/inspection transport clients']}
+                    cpu_scope = finished_record.get('cpuScope') if isinstance(finished_record, dict) else None
+                    body['scopeCoverage'] = transport_scope_coverage(native_actors, cpu_scope)
                 raw = encoded(body)
                 count, payload_hash = len(raw), digest(raw)
                 manager_logs += count

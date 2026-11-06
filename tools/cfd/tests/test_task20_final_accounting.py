@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.cfd import contracts
+from tools.cfd.task20_execution import transport_scope_coverage
 from tools.cfd.task20_native_view import checked_final_metrics, final_native_usage
 from tools.cfd.task20_protocol import Deadline
 from tools.cfd.tests.test_job_contract import preserved_root
@@ -43,6 +44,17 @@ class FinalAccountingTests(unittest.TestCase):
         opened.assert_not_called()
         (self.root / 'refusal.json').write_bytes(contracts.encoded({
             'code': caught.exception.code, 'platformReads': 0, 'actualRuntimeProof': False}))
+
+    def test_transport_scope_requires_both_roles_and_finite_cpu(self) -> None:
+        actors = [{'transportRole': 'activation'}, {'transportRole': 'inspection'}]
+        covered = transport_scope_coverage(actors, {'activation': 0.1, 'inspection': 0})
+        self.assertTrue(covered['allNativeTransportAndUnitActors'])
+        self.assertEqual(covered['missing'], [])
+        incomplete = transport_scope_coverage([{'transportRole': 'activation'}], {'activation': 1, 'inspection': 1})
+        self.assertFalse(incomplete['allNativeTransportAndUnitActors'])
+        self.assertEqual(incomplete['missing'], [
+            'actual final CPU scope for native activation/inspection transport clients'])
+        self.assertFalse(transport_scope_coverage(actors, None)['allNativeTransportAndUnitActors'])
 
     def test_missing_or_nonfinite_metrics_never_become_final_zero(self) -> None:
         # Given / When / Then: incomplete, fractional, Boolean and nonfinite counters refuse.
