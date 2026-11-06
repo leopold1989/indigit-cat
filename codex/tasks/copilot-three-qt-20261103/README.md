@@ -229,6 +229,15 @@ ACK 的写入期限取原截止、最近已观察租约与已观察取消截止�
 [反例及限制](../../../docs/design/cfd-runtime-binding-proposal.md)；`fsync`、最终 ACK、
 root transport 和统一独立复核仍 OPEN。
 
+**2026-11-07 Task20 最终 ACK 租约增量**：Windows host 在 native 完成后持续发送原
+租约直至收到管理器完成帧；管理器的最终预记账、完成帧及 ACK 等待受原截止、最近已观察
+租约和取消截止约束。活动期、启动器尾部和最终 ACK 阶段均拒绝在校验期间已过期的续租。
+Windows 定向 124 项为 68 PASS/56 SKIP；非 root WSL 适用定向 106 项 PASS；
+真实管道和普通子进程检查的保护配置、unit、停止及存储仍为夹具。持久化无法中途打断，
+超期返回后不会发布管理器完成帧；这不是硬实时保证。中央断言入口选定 1 项、313 次断言，
+不是完整 QA grant。[反例、失败历史及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+root transport 未获本次具体许可，完整计量和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
 新目录接手：
 
 ~~~powershell

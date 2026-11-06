@@ -129,13 +129,13 @@ def run_started(context: RunContext) -> tuple[int, Record]:
             raise ContractError('Cancelled', '', 'Original cancellation propagated without restarting its grace')
         if root_saved and now >= next_lease:
             context.caller.check_job()
-            if native_finished is None:
-                try:
-                    channel.send({'action': 'lease', **context.owner.frame()})
-                except OSError as exc:
-                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original manager control closed before finish') from exc
+            try:
+                channel.send({'action': 'lease', **context.owner.frame()})
+            except OSError as exc:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original manager control closed before finish') from exc
             next_lease = now + min(.5, binding['lease_s'] / 2)
     while not manager_finished:
+        pulse()
         event = channel.receive(pulse=pulse)
         name = event.get('event')
         if native_finished is not None and name not in ('manager_log_precharge', 'manager_finished'):

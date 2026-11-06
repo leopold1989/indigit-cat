@@ -316,12 +316,15 @@ class CorrectionTests(unittest.TestCase):
             request_frames.extend([{'action': 'cancel_deadline', **owner.frame(), 'guestDeadline_s': end - 1},
                                    {'action': 'cancel', **owner.frame()}])
         requests = iter(request_frames)
+        ack_receive_deadlines = []
         def receive():
             if bootstrap.pending:
                 raw, bootstrap.pending = bootstrap.pending.split(b'\n', 1)
                 return contracts.strict_json(raw)
             frame = next(requests, None)
             if frame is not None:
+                if ack_mode == 'cancel' and frame.get('action') == 'cancel':
+                    ack_receive_deadlines.append(bootstrap.deadline.end)
                 if frame.get('action') == 'deadline_grant' and hello_mode in buffered_controls:
                     action = ('cancel' if hello_mode == 'cancel-only'
                               else 'lease' if hello_mode == 'unexpected-control' else 'cancel_deadline')
@@ -589,7 +592,11 @@ class CorrectionTests(unittest.TestCase):
                                  else 'MissingField' if ack_mode == 'missing-hash'
                                  else 'OwnershipOrRecoveryUnknown')
                 if ack_mode == 'cancel':
-                    self.assertLessEqual(bootstrap.deadline.end, end - 1)
+                    self.assertEqual(bootstrap.deadline.end, end)
+                    self.assertEqual(len(ack_receive_deadlines), 1)
+                    self.assertLessEqual(ack_receive_deadlines[0], end - 1)
+                    self.assertIsNotNone(stop_limits[0])
+                    self.assertLessEqual(stop_limits[0].end, end - 1)
         if ack_mode in ('missing-native-owner', 'persist-failure', 'early-eof'):
             self.assertFalse(any(f.get('event') == 'manager_finished' for f in sent))
             return

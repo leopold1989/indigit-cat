@@ -273,6 +273,12 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         def active_cutoff() -> float:
             return min((gate.cancel_deadline or deadline).end, last_lease + binding['lease_s'])
 
+        def renew_lease() -> None:
+            nonlocal last_lease
+            now = time.monotonic()
+            Deadline(active_cutoff(), 0).remaining(now)
+            last_lease = now
+
         def send_native_active(frame: Record) -> None:
             original_deadline = native.deadline
             native.deadline = Deadline(min(original_deadline.end, active_cutoff()), 0)
@@ -282,7 +288,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 native.deadline = original_deadline
 
         def drain_finished_launcher() -> None:
-            nonlocal last_lease, stderr_open
+            nonlocal stderr_open
             child.stdin.close()
             if native.pending:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native bytes followed its finish frame')
@@ -322,7 +328,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     match frame.get('action'):
                         case 'lease':
                             closed(frame, 'action jobId runId generation nonce')
-                            last_lease = time.monotonic()
+                            renew_lease()
                         case 'cancel_deadline':
                             closed(frame, 'action jobId runId generation nonce guestDeadline_s')
                             proposed = Deadline(frame['guestDeadline_s'], 0)
@@ -383,7 +389,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             send_native_active(frame)
                         case 'lease':
                             closed(frame, 'action jobId runId generation nonce')
-                            last_lease = time.monotonic()
+                            renew_lease()
                             send_native_active(frame)
                         case 'root_binding':
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding cannot be replayed')
@@ -456,28 +462,40 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 manager_logs += count
                 if manager_logs > grant['manager_bytes']:
                     raise ContractError('LogBudgetExceeded', '', 'Final native payload original exceeds original grant')
-                send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': count})
+                send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': count},
+                          expires_at=active_cutoff())
                 persist_payload_exit(config, body, deadline)
                 if finished_record is not None:
                     send_host({'event': 'manager_finished', **owner.frame(),
                                'nativeUnitWaitExit': child.returncode, 'managerContractExit': exit_code,
-                               'payloadExitBytes': count, 'payloadExitSha256': payload_hash})
+                               'payloadExitBytes': count, 'payloadExitSha256': payload_hash},
+                              expires_at=active_cutoff())
                     while True:
-                        frame = channel.receive()
+                        cutoff = Deadline(active_cutoff(), 0)
+                        cutoff.remaining(time.monotonic())
+                        original_deadline = channel.deadline
+                        channel.deadline = Deadline(min(original_deadline.end, cutoff.end), 0)
+                        try:
+                            frame = channel.receive()
+                        finally:
+                            channel.deadline = original_deadline
+                        cutoff.remaining(time.monotonic())
                         owner.require(frame)
                         action = frame.get('action')
                         if action == 'lease':
                             closed(frame, 'action jobId runId generation nonce')
+                            renew_lease()
                         elif action == 'manager_finish_ack':
                             closed(frame, 'action jobId runId generation nonce payloadExitBytes payloadExitSha256')
                             if (type(frame['payloadExitBytes']) is not int or frame['payloadExitBytes'] != count
                                     or frame['payloadExitSha256'] != payload_hash):
                                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Manager finish acknowledgement differs from payload precharge')
+                            cutoff.remaining(time.monotonic())
                             break
                         elif action == 'cancel_deadline':
                             closed(frame, 'action jobId runId generation nonce guestDeadline_s')
                             proposed = Deadline(frame['guestDeadline_s'], 0)
-                            channel.deadline = Deadline(min(channel.deadline.end, proposed.end), 0)
+                            gate.cancel_deadline = Deadline(min((gate.cancel_deadline or deadline).end, proposed.end), 0)
                         elif action == 'cancel':
                             closed(frame, 'action jobId runId generation nonce')
                             raise ContractError('Cancelled', '', 'Cancellation observed before manager finish acknowledgement')

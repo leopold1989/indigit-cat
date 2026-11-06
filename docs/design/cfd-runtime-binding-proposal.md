@@ -316,3 +316,17 @@ Windows Python 3.12.6 定向 **89 项：50 PASS、39 SKIP**，日志 SHA256 `07d
 Windows Python 3.12.6 定向 **98 项：54 PASS、44 SKIP**，日志 SHA256 `2dbd71d321b1caaa5e102375f18382eeb4bc993f0dc866e0be0473091913855f`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 适用定向 **94 项 PASS**，日志 `267b598f1c0cc270d4f9bbda270a8c26610c0ff91b8125a8fe80bc897c56fc0a`。5 个真实管道边界各连续执行 3 次，日志 `c17204b4687e84b4f356393d210f97f7d91dca0415ef22f1c893ef32a1c99523`。源码 SHA256：`task20_execution.py` `ede4c791a5ab446fb1f68f1632f593ebf99a50c197aed623da48088e7fb8f17f`；`test_task20_launcher_tail.py` `0243caf60ac41ec06a6139d2514214a9195f417b598e4370f02d169e960c7e30`。原件保存在本会话持久目录。
 
 此限制不保证阻塞写入期间能同时读取新 lease、取消或 stderr，也不证明磁盘 `fsync`、最终 manager-finish ACK 或操作系统调度具有硬实时上界。root transport 的本次具体许可未取得、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。两个完整覆盖标志仍为 false；Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+### 2026-11-07 最终 ACK 的租约生命周期
+
+父候选 `a779e4188ee4637481e7dd2b665b3ea6539263a6` 在 native 完成后停止 host 租约，管理器等待最终 ACK 和最终持久化后的完成帧写入也未受最近已观察租约约束。非 root WSL 真实普通子进程/pipe 的无 ACK、分片 ACK、慢持久化反例均约 7 秒才失败，夹具租约为 1 秒；同组合法续租反例通过，原日志 SHA256 `fda443a3a0c08d3b6b15c1bab7ff474353587a7b4241fb1ec4afda8ff2101035`。Windows 原真实普通 peer 在 native 完成后等待新 lease，父 host 以 EOF 失败，日志 `fbe4ec286b130ea7150a54d17c77864af82ddbe7e98ed2f20890c35e658601ff`；seal 与实际 manager 内容是夹具。
+
+当前 host 在每次读取前以及等待期间 pulse，并在 native 完成后继续发送原租约，直至管理器完成；不能仅依赖 `OwnedExchange.receive` 的等待回调，因为帧已缓冲时不会调用该回调。管理器的最终预记账及 `manager_finished` 写入、ACK 等待和接收后的校验受原截止、最近已观察租约和取消截止的最小值约束；使用同一次单调时钟读数检查和更新合法租约。检查中还发现活动期和启动器尾部的 lease 校验若被调度或验证延迟跨过期限，旧代码可以重新续租；注入 1.1 秒校验延迟的两项真实管道反例在修复前均失败，日志 `a5139a2ae74c60a045bad6a71a8dfc8746a59fb178a62ae21dc549efff00ecb7`。现三阶段均在刷新前核对前一租约和取消截止，不能事后复活。
+
+首次定向回归中 Windows 121 项为 1 FAIL/53 SKIP，WSL 103 项为 1 FAIL；两次均为原夹具要求通道对象的截止永久缩短，而新实现恢复通道原截止。夹具改为检查接收取消帧时的实际截止、停止时的 gate 截止及通道恢复，未删除取消语义检查；原日志 SHA256 分别为 `99101913388c7a8b068f87da9527d25402e60b0af7b00c01887732b90d97e062` 和 `80e4bdab4874435795d2fe9a46814cb6d1e283b9d9b0c08b1510cfc14056be70`。
+
+最终 Windows Python 3.12.6 定向 **124 项：68 PASS、56 SKIP**，日志 SHA256 `d2243de6d08ac2a3be10f841d8030d7268eb7ca8d8198aed72d604aa87df9739`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 适用定向 **106 项 PASS**，日志 `eda53d2845dd15122032b1a8f639affef9883ab4af422a48a6d2b03f4e89decd`。10 个真实 pipe 时序检查各重复 3 次，日志 `c42d8cbceea8f9ad23940cdd20e230ae53cf02ae096821796b042ea12a21c20e`；Windows 普通 peer 的两个 host 检查各重复 3 次，日志 `4a68ef21ab7b246b7cbb52d01be7e6738750b58f624883609c639275ece719bb`。中央断言入口选定 1 项、313 次断言，JSON SHA256 `8d32571c3104a6e11c22d57096ad24e86578c60f7c700a6d6c88c395b04dc865`，不是完整 QA grant。受保护配置、unit 身份、handover、停止及存储仍为夹具；管道和普通子进程为实际执行。
+
+源码 SHA256：`task20_dispatch.py` `0033b8f2a9a6b8dc9d4ffc3645182dab8688aa375b64a3e82c8c6e1512d6db78`；`task20_execution.py` `65dbaffd3c62532977831abb7607ce98b0bcd26bf267807966277810a0a01a9e`；`test_task20_corrections.py` `4d19a2a82e141f732bcc5d1e836b8f197dec022fda24190b804ff54ad30598ac`；`test_task20_launcher_tail.py` `7181f74fd30f245855ab283df72a9e0fe20fe400072183a9fa0ab591f9d59696`；`test_task20_transport_tail.py` `7f496e56e3db2b24a9eeae88b965043e6f29d430670d0b7ae4e130f3840b32c5`。原件保存在本会话持久目录。
+
+阻塞写入期间不能同时消费新租约或取消，持久化和 `fsync` 不会被此改动中途打断；持久化返回且已过期时拒绝发布管理器完成帧，不保证硬实时停止或清理。root transport 的本次具体许可未取得、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false，Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN；本增量**未经独立复核**。

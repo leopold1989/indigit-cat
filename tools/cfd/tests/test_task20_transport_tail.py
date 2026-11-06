@@ -20,7 +20,7 @@ from tools.cfd.task20_protocol import Deadline, Owner
 
 
 PEER = r"""
-import json, sys, time
+import json, queue, sys, threading, time
 from pathlib import Path
 
 mode = sys.argv[1]
@@ -40,7 +40,7 @@ identity = {'pid': 42, 'startTicks': 123, 'uid': 61234, 'bootId': 'fixture-boot'
 send({'event': 'ownership_ready', **owner, 'nativeOwner': identity})
 binding = read()
 send({'event': 'root_binding_saved', **owner, 'rootBindingSha256': binding['rootBindingSha256']})
-if read()['action'] != 'lease':
+if mode != 'buffered-pulse' and read()['action'] != 'lease':
     sys.exit(9)
 native_owner = {'event': 'owner', **owner, **identity}
 if mode == 'alias-owner':
@@ -87,6 +87,15 @@ else:
     if mode == 'stderr-before-finished':
         send({'event': 'manager_log_precharge', **owner, 'bytes': 17})
     send(finished)
+    if mode in ('post-finish-lease', 'buffered-pulse'):
+        received = queue.Queue()
+        threading.Thread(target=lambda: received.put(read()), daemon=True).start()
+        try:
+            frame = received.get(timeout=1.5)
+        except queue.Empty:
+            sys.exit(24)
+        if frame != {'action': 'lease', **owner}:
+            sys.exit(25)
     if mode == 'duplicate-finished':
         send(finished)
     if mode != 'missing-precharge':
@@ -288,6 +297,9 @@ class ManagerTailTests(unittest.TestCase):
             except BaseException:
                 _reap_peer(child)
                 raise
+            if mode == 'buffered-pulse':
+                receive = exchange.receive
+                exchange.receive = lambda *, pulse=None: receive()
             inspections = []
             context = SimpleNamespace(
                 value={'budget': budget}, binding={'lease_s': 1, 'stopSealReserve_s': 5},
@@ -302,7 +314,7 @@ class ManagerTailTests(unittest.TestCase):
                 inspect_seal_authority=lambda: inspections.append('called'))
             try:
                 with patch('tools.cfd.task20_sealing.seal_run', return_value=(0, {'fixture': True})) as seal:
-                    if mode in ('normal', 'stderr-before-finished'):
+                    if mode in ('normal', 'stderr-before-finished', 'post-finish-lease', 'buffered-pulse'):
                         result = task20_dispatch.run_started(context)
                         self.assertEqual(result, (0, {'fixture': True}))
                         self.assertEqual(inspections, ['called'])
@@ -352,6 +364,12 @@ class ManagerTailTests(unittest.TestCase):
 
     def test_manager_stderr_precharge_before_finish_does_not_replace_payload_tail(self) -> None:
         self.run_peer('stderr-before-finished')
+
+    def test_host_keeps_original_lease_after_native_finish_until_manager_finish(self) -> None:
+        self.run_peer('post-finish-lease')
+
+    def test_host_pulses_even_when_receive_does_not_wait(self) -> None:
+        self.run_peer('buffered-pulse')
 
     def test_original_native_failure_is_retained_with_unit_exit(self) -> None:
         self.run_peer('native-failure')

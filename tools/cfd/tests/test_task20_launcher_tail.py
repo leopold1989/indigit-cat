@@ -110,6 +110,10 @@ elif mode == 'active-write-solver':
     time.sleep(.3)
     send(solver)
     time.sleep(10)
+elif mode == 'active-lease-validation-stalled':
+    while read()['action'] != 'lease':
+        pass
+    send(solver)
 elif mode in ('active-fragment-native-eof', 'active-fragment-native-overflow', 'active-fragment-native-exact'):
     sys.stderr.buffer.write(b'E')
     sys.stderr.flush()
@@ -161,11 +165,13 @@ if mode in ('backpressure', 'backpressure-finish'):
 send({'event': 'finished', **owner, 'contractExit': 0})
 if mode == 'tail-fragment-host-stderr':
     time.sleep(.3)
-if mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof', 'root-binding-stderr',
-                'active-fragment-native-stderr', 'active-fragment-host-stderr'):
+if (not mode.startswith('finish-')
+        and mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof', 'root-binding-stderr',
+                         'active-fragment-native-stderr', 'active-fragment-host-stderr',
+                         'tail-lease-validation-stalled')):
     sys.stderr.buffer.write(b'x' if mode == 'partial-control' else b'x' * 262144)
     sys.stderr.flush()
-if mode == 'partial-control':
+if mode in ('partial-control', 'tail-lease-validation-stalled'):
     time.sleep(10)
 """
 
@@ -244,6 +250,42 @@ class LauncherTailIntegrationTests(unittest.TestCase):
 
     def test_active_blocked_cancel_write_cannot_extend_cancel_deadline(self) -> None:
         self._run_case('active-write-cancel')
+
+    def test_manager_finish_ack_cannot_outlive_last_observed_lease(self) -> None:
+        self._run_case('finish-no-ack')
+
+    def test_fragmented_manager_finish_ack_cannot_extend_lease(self) -> None:
+        self._run_case('finish-partial-ack')
+
+    def test_manager_finish_accepts_fresh_leases_before_ack(self) -> None:
+        self._run_case('finish-lease-renew')
+
+    def test_manager_finish_rejects_malformed_lease_before_ack(self) -> None:
+        self._run_case('finish-invalid-lease')
+
+    def test_manager_finish_rejects_stale_lease_before_ack(self) -> None:
+        self._run_case('finish-stale-lease')
+
+    def test_manager_finish_cannot_renew_lease_after_validation_expiry(self) -> None:
+        self._run_case('finish-lease-validation-stalled')
+
+    def test_active_cannot_renew_lease_after_validation_expiry(self) -> None:
+        self._run_case('active-lease-validation-stalled')
+
+    def test_launcher_tail_cannot_renew_lease_after_validation_expiry(self) -> None:
+        self._run_case('tail-lease-validation-stalled')
+
+    def test_manager_finish_honors_cancel_before_ack(self) -> None:
+        self._run_case('finish-cancel')
+
+    def test_manager_finish_precharge_write_cannot_extend_lease(self) -> None:
+        self._run_case('finish-precharge-write-block')
+
+    def test_manager_finished_write_cannot_extend_lease(self) -> None:
+        self._run_case('finish-terminal-write-block')
+
+    def test_slow_payload_persist_does_not_publish_after_observed_lease_expires(self) -> None:
+        self._run_case('finish-persist-stalled')
 
     def test_manager_drains_tail_during_fragmented_host_control(self) -> None:
         self._run_case('tail-fragment-host-stderr')
@@ -327,8 +369,8 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         root = preserved_root(self._testMethodName)
         owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 0, str(uuid.uuid4()))
         end = time.monotonic() + (7 if mode.startswith(
-            ('pre-hello-', 'root-binding-', 'active-fragment-', 'active-closed-', 'active-write-',
-             'tail-fragment-')) else 20)
+            ('pre-hello-', 'root-binding-', 'active-fragment-', 'active-closed-', 'active-write-', 'finish-',
+             'active-lease-', 'tail-fragment-', 'tail-lease-')) else 20)
         budget = dict(job.MAXIMA, log_bytes=404096)
         config = parse_configuration(contracts.encoded(config_fixture(owner.run_id)), budget)
         config = replace(config, manager_log_bytes=400000,
@@ -349,10 +391,16 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         stop_calls = []
         cancel_end = []
         write_limits = []
+        completed_writes = []
+        finish_times = []
+        finish_barrier = threading.Event()
+        lease_validation_completed = threading.Event()
+        reads_after_lease_validation = []
         early_stderr_eof = False
         original_launcher = execution.bounded_launcher
         real_select = select.select
         real_send = FdChannel.send
+        real_require = Owner.require
 
         @contextmanager
         def launch(command, deadline, **kwargs):
@@ -362,6 +410,8 @@ class LauncherTailIntegrationTests(unittest.TestCase):
 
         def select_manager(reads, writes, errors, timeout):
             nonlocal early_stderr_eof
+            if lease_validation_completed.is_set() and 0 in reads:
+                reads_after_lease_validation.append(time.monotonic())
             stderr_fd = (child_holder['child'].stderr.fileno()
                          if mode == 'pre-hello-stderr-eof' and 'child' in child_holder else None)
             if stderr_fd is not None and early_stderr_eof:
@@ -378,12 +428,44 @@ class LauncherTailIntegrationTests(unittest.TestCase):
             return FdChannel(read_fd, write_fd, deadline)
 
         def capture_send(channel, frame):
-            if mode.startswith('active-write-') and 'child' in child_holder:
+            if mode.startswith(('active-write-', 'finish-')) and 'child' in child_holder:
                 child = child_holder['child']
-                if channel.write_fd == response_write or channel.write_fd == child.stdin.fileno():
+                native_fd = None if child.stdin.closed else child.stdin.fileno()
+                if channel.write_fd in (response_write, native_fd):
                     write_limits.append((frame.get('event') or frame.get('action'),
                                          channel.deadline.end, time.monotonic()))
+                    result = real_send(channel, frame)
+                    completed_writes.append(frame.get('event') or frame.get('action'))
+                    if mode == 'finish-precharge-write-block' and frame.get('event') == 'finished':
+                        if not finish_barrier.wait(2):
+                            raise TimeoutError('host did not fill response pipe')
+                    return result
             return real_send(channel, frame)
+
+        def fill_pipe(fd):
+            import fcntl
+            flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+            fcntl.fcntl(fd, fcntl.F_SETFL, flags | os.O_NONBLOCK)
+            try:
+                while True:
+                    os.write(fd, b'x' * 4096)
+            except BlockingIOError:
+                pass
+            finally:
+                fcntl.fcntl(fd, fcntl.F_SETFL, flags)
+
+        def delayed_owner_require(current, frame):
+            delayed_active = mode == 'active-lease-validation-stalled'
+            delayed_tail = (mode == 'tail-lease-validation-stalled' and 'child' in child_holder
+                            and child_holder['child'].stdin.closed)
+            delayed_finish = (mode == 'finish-lease-validation-stalled'
+                              and 'manager_finished' in completed_writes)
+            if frame.get('action') == 'lease' and (delayed_active or delayed_tail or delayed_finish):
+                time.sleep(1.1)
+                result = real_require(current, frame)
+                lease_validation_completed.set()
+                return result
+            return real_require(current, frame)
 
         def observed(*_args):
             return {'DynamicUser': 'yes', 'pid': child_holder['child'].pid, 'startTicks': 123,
@@ -469,6 +551,9 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                         return
                     elif event.get('event') == 'root_binding_saved':
                         root_saved = True
+                        if mode == 'active-lease-validation-stalled':
+                            host.send({'action': 'lease', **owner.frame()})
+                            return
                         if mode == 'active-fragment-host-overflow':
                             raw = b'x' * 1048577
                             while raw:
@@ -496,18 +581,9 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     elif event.get('event') == 'owner':
                         owner_forwarded = True
                         if mode.startswith('active-write-'):
-                            import fcntl
                             blocked_fd = (response_write if mode in ('active-write-host', 'active-write-host-event')
                                           else child_holder['child'].stdin.fileno())
-                            flags = fcntl.fcntl(blocked_fd, fcntl.F_GETFL)
-                            fcntl.fcntl(blocked_fd, fcntl.F_SETFL, flags | os.O_NONBLOCK)
-                            try:
-                                while True:
-                                    os.write(blocked_fd, b'x' * 4096)
-                            except BlockingIOError:
-                                pass
-                            finally:
-                                fcntl.fcntl(blocked_fd, fcntl.F_SETFL, flags)
+                            fill_pipe(blocked_fd)
                             if mode in ('active-write-host', 'active-write-host-event', 'active-write-native'):
                                 host.send({'action': 'lease', **owner.frame()})
                             elif mode == 'active-write-cancel':
@@ -539,10 +615,23 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                         raw += contracts.encoded({'action': 'cancel', **owner.frame()})
                         os.write(control_write, raw)
                         cancel_sent = True
+                    elif (event.get('event') == 'manager_log_precharge' and native_finished
+                          and mode == 'finish-terminal-write-block'):
+                        fill_pipe(response_write)
+                        finish_barrier.set()
+                        return
                     elif event.get('event') == 'solver_slot_reserved' and mode == 'tail-fragment-host-stderr':
                         raw = contracts.encoded({'action': 'lease', **owner.frame()})
                         os.write(control_write, raw[:10])
                         partial_lease = raw[10:]
+                    elif event.get('event') == 'solver_slot_reserved' and mode == 'tail-lease-validation-stalled':
+                        until = time.monotonic() + 2
+                        while not child_holder['child'].stdin.closed and time.monotonic() < until:
+                            time.sleep(.005)
+                        if not child_holder['child'].stdin.closed:
+                            raise TimeoutError('manager did not enter launcher tail')
+                        host.send({'action': 'lease', **owner.frame()})
+                        return
                     elif event.get('event') == 'solver_slot_reserved' and mode.startswith('backpressure'):
                         import fcntl
                         flags = fcntl.fcntl(response_write, fcntl.F_GETFL)
@@ -561,10 +650,45 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                         return
                     elif event.get('event') == 'finished':
                         native_finished = True
+                        if mode == 'finish-precharge-write-block':
+                            fill_pipe(response_write)
+                            finish_barrier.set()
+                            return
+                        if mode == 'finish-persist-stalled':
+                            time.sleep(.2)
+                            host.send({'action': 'lease', **owner.frame()})
+                            return
                     elif event.get('event') == 'manager_finished':
-                        host.send({'action': 'manager_finish_ack', **owner.frame(),
-                                   'payloadExitBytes': event['payloadExitBytes'],
-                                   'payloadExitSha256': event['payloadExitSha256']})
+                        finish_times.append(time.monotonic())
+                        ack = {'action': 'manager_finish_ack', **owner.frame(),
+                               'payloadExitBytes': event['payloadExitBytes'],
+                               'payloadExitSha256': event['payloadExitSha256']}
+                        if mode == 'finish-no-ack':
+                            return
+                        if mode == 'finish-partial-ack':
+                            os.write(control_write, contracts.encoded(ack)[:10])
+                            return
+                        if mode == 'finish-invalid-lease':
+                            host.send({'action': 'lease', **owner.frame(), 'unexpected': True})
+                            return
+                        if mode == 'finish-stale-lease':
+                            host.send({'action': 'lease', **owner.frame(), 'nonce': str(uuid.uuid4())})
+                            return
+                        if mode == 'finish-lease-validation-stalled':
+                            host.send({'action': 'lease', **owner.frame()})
+                            return
+                        if mode == 'finish-cancel':
+                            cancel_end.append(time.monotonic() + .5)
+                            host.send({'action': 'cancel_deadline', **owner.frame(),
+                                       'guestDeadline_s': cancel_end[0]})
+                            host.send({'action': 'cancel', **owner.frame()})
+                            return
+                        if mode == 'finish-lease-renew':
+                            for _ in range(3):
+                                time.sleep(.45)
+                                host.send({'action': 'lease', **owner.frame()})
+                            finish_times.append(time.monotonic())
+                        host.send(ack)
                         return
             except BaseException as exc:
                 failures.append(exc)
@@ -575,6 +699,13 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         def stop_original(_config, identity, cutoff):
             stop_calls.append((identity, cutoff.end))
             child_holder['child'].terminate()
+
+        def persist_payload(_config, body, _deadline):
+            if mode == 'finish-persist-stalled':
+                time.sleep(1.3)
+            if mode == 'finish-terminal-write-block' and not finish_barrier.wait(2):
+                raise TimeoutError('host did not fill response pipe')
+            payloads.append(body)
 
         try:
             with patch.object(execution, 'load_configuration', return_value=config), \
@@ -590,17 +721,22 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                                                                           'afterOwner': 61234, 'afterGid': 61234}), \
                     patch.object(execution, 'FdChannel', side_effect=channel_factory), \
                     patch.object(FdChannel, 'send', new=capture_send), \
+                    patch.object(Owner, 'require', new=delayed_owner_require), \
                     patch.object(execution.select, 'select', side_effect=select_manager), \
                     patch.object(execution, 'Path', return_value=root), \
                     patch('tools.cfd.task20_manager.seal_origin_bytes', return_value=b'fixture-origin'), \
                     patch('tools.cfd.task20_manager.persist_seal_origin'), \
-                    patch('tools.cfd.task20_manager.persist_payload_exit',
-                          side_effect=lambda _config, body, _deadline: payloads.append(body)):
+                    patch('tools.cfd.task20_manager.persist_payload_exit', side_effect=persist_payload):
                 peer.start()
                 if mode == 'active-closed-native-input':
                     with self.assertRaises(BrokenPipeError):
                         execution.enter_configured_manager(value, binding, root)
                 elif mode in ('partial-control', 'active-fragment-host-stalled', 'active-fragment-host-overflow',
+                            'active-lease-validation-stalled', 'tail-lease-validation-stalled',
+                            'finish-no-ack', 'finish-partial-ack', 'finish-persist-stalled', 'finish-invalid-lease',
+                            'finish-stale-lease', 'finish-lease-validation-stalled', 'finish-cancel',
+                            'finish-precharge-write-block',
+                            'finish-terminal-write-block',
                             'active-fragment-native-eof', 'active-fragment-native-overflow',
                             'active-fragment-native-exact') or mode.startswith(
                         ('active-write-', 'backpressure', 'pre-hello-cancel', 'root-binding-cancel')):
@@ -628,6 +764,46 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     child.wait()
         self.assertFalse(peer.is_alive())
         self.assertEqual(failures, [])
+        if mode in ('active-lease-validation-stalled', 'tail-lease-validation-stalled'):
+            self.assertTrue(lease_validation_completed.is_set())
+            self.assertEqual(failure_code, 'BlockBudgetExceeded')
+            self.assertEqual(reads_after_lease_validation, [])
+            self.assertEqual(len(stop_calls), 1)
+            self.assertFalse(any(event.get('event') in ('finished', 'manager_finished') for event in events))
+            return
+        if mode in ('finish-precharge-write-block', 'finish-terminal-write-block'):
+            self.assertLess(time.monotonic() - started, 3)
+            self.assertIn(failure_code, ('BlockBudgetExceeded', 'OwnershipOrRecoveryUnknown'))
+            self.assertEqual(len(payloads), 0 if mode == 'finish-precharge-write-block' else 1)
+            self.assertEqual(stop_calls, [])
+            self.assertNotIn('manager_finished', completed_writes)
+            target = ('manager_log_precharge' if mode == 'finish-precharge-write-block'
+                      else 'manager_finished')
+            matching_limits = [(end, when) for name, end, when in write_limits if name == target]
+            self.assertTrue(matching_limits)
+            end, when = matching_limits[-1]
+            self.assertLessEqual(end - when, binding['lease_s'])
+            return
+        if mode in ('finish-no-ack', 'finish-partial-ack', 'finish-persist-stalled', 'finish-invalid-lease',
+                    'finish-stale-lease', 'finish-lease-validation-stalled', 'finish-cancel'):
+            self.assertLess(time.monotonic() - started, 3)
+            if mode == 'finish-invalid-lease':
+                self.assertEqual(failure_code, 'UnknownField')
+            elif mode == 'finish-cancel':
+                self.assertEqual(failure_code, 'Cancelled')
+                self.assertEqual(len(cancel_end), 1)
+            else:
+                self.assertIn(failure_code, ('BlockBudgetExceeded', 'OwnershipOrRecoveryUnknown'))
+            self.assertEqual(len(payloads), 1)
+            self.assertEqual(stop_calls, [])
+            self.assertEqual('manager_finished' in completed_writes, mode != 'finish-persist-stalled')
+            return
+        if mode == 'finish-lease-renew':
+            self.assertEqual(result, 0)
+            self.assertEqual(len(finish_times), 2)
+            self.assertGreater(finish_times[1] - finish_times[0], binding['lease_s'])
+            self.assertEqual(len(payloads), 1)
+            return
         if mode.startswith('active-write-'):
             self.assertLess(time.monotonic() - started, 1.4 if mode == 'active-write-cancel' else 3)
             self.assertIn(failure_code, ('BlockBudgetExceeded', 'OwnershipOrRecoveryUnknown'))
