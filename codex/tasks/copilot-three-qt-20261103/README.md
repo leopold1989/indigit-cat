@@ -134,6 +134,18 @@ Windows 54 项、非 root WSL 26 项定向软件检查及 Windows QA 适配器 5
 限制见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
 新 root 传输探针许可尚未确认，Task20/25、部署和科学验收仍 OPEN，统一独立复核待做。
 
+**2026-11-07 Task20 隔离与租约修复**：非 root 临时文件观察表明，Landlock 不约束隔离前
+已存在的线程或可写文件描述符，且仅靠 Landlock 不能排除 `fallocate` 缩短文件。
+现于隔离前拒绝这些线程和未声明可写句柄，再启动租约读取线程；保留 bootstrap 已缓冲的控制帧，
+在准备、快照和启动前检查取消、租约与原截止时间。最终目录大小仅作为当前观察，
+不再假报单调增长或累计正向字节；全写者与全 native transport 计量门均保持关闭。
+Windows 定向 85 项中 81 PASS/4 Linux 内核项 SKIP；非 root WSL 定向 71 项 PASS，
+其中 4 项实际执行内核隔离检查。新软件检查经中央断言入口执行 18 项、104 次断言，
+不是新的完整 Task20 grant 运行；先前较宽 WSL 测试的 5 个错误仍保留。
+原始观察、源码和日志哈希见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
+本增量**未经独立复核**；真实 all-writer 历史、transport 身份与最终计数、Task20/25 整体、
+部署和科学验收仍 OPEN。
+
 新目录接手：
 
 ~~~powershell

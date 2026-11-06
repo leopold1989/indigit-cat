@@ -32,12 +32,13 @@ def aggregate_scope(value: Record) -> Record:
 
 
 def transport_scope_coverage(native_actors: list, cpu_scope: dict | None) -> dict:
-    """Stage self-reports cannot prove complete native transport CPU coverage."""
+    """Stage self-reports prove neither all writers nor transport CPU coverage."""
     return {
-        'nativePayloadMonotone': True,
+        'nativePayloadMonotone': False,
         'nativePayloadTasks': 'controller + lease reader + single serial stage',
         'allNativeTransportAndUnitActors': False,
         'missing': [
+            'actual all-writer isolation and positive logical growth history',
             'actual final CPU scope for native activation/inspection transport clients'],
     }
 
@@ -245,10 +246,8 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     'manager': {'pid': manager.pid, 'startTicks': manager.start_ticks, 'bootId': manager.boot_id,
                                 'uid': manager.uid, 'cgroupPath': manager.cgroup_path},
                     'managerExitPending': True, 'runFinal': False}
-                if finished_record and finished_record.get('positiveHistoryMethod') == 'kernel-monotone-no-truncate-remove-refer':
-                    body['positiveOutput_bytes'] = finished_record['positiveLogical_bytes'] + config.image_bytes
-                    body['solverCalls'] = finished_record['solverCalls']
-                    cpu_scope = finished_record.get('cpuScope') if isinstance(finished_record, dict) else None
+                if finished_record:
+                    cpu_scope = finished_record.get('cpuScope')
                     body['scopeCoverage'] = transport_scope_coverage(native_actors, cpu_scope)
                 raw = encoded(body)
                 count, payload_hash = len(raw), digest(raw)

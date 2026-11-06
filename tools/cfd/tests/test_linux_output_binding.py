@@ -102,6 +102,7 @@ class OutputBindingTests(unittest.TestCase):
         self.children: list[dict] = []
         self.outcomes: list[dict] = []
         self.mode = 'fresh'
+        self.confinement = {'softwareFixture': True}
         self.spec = {
             'distribution': 'OpenCFD', 'version': 'v2606', 'packageVersion': '2606.0~rc2-1',
             'sources': [{'path': '/usr/lib/openfoam/openfoam2606/' + path, 'sha256': sha}
@@ -191,7 +192,7 @@ class OutputBindingTests(unittest.TestCase):
                     'process_identity': identity, 'CgroupBinding': Group, '_Lease': Lease,
                     'storage_from_binding': lambda *args: Storage(),
                     'establish_process_file_limit': lambda *args: None,
-                    'confine_native_writes': lambda *args: {'softwareFixture': True},
+                    'confine_native_writes': lambda *args: self.confinement,
                     '_emit': self.events.append,
                 }
                 for name, replacement in replacements.items():
@@ -230,6 +231,14 @@ class OutputBindingTests(unittest.TestCase):
             self.execute()
         # Then even the snapshot child was not launched.
         self.assertEqual(self.children, [])
+
+    def test_self_reported_monotone_flag_does_not_create_positive_history(self) -> None:
+        self.confinement = {'monotoneGrowthEnforced': True}
+        self.assertEqual(self.execute(), 0)
+        finished = next(event for event in self.events if event.get('event') == 'finished')
+        self.assertGreater(finished['finalLogical_bytes'], 0)
+        self.assertIsNone(finished['positiveLogical_bytes'])
+        self.assertIsNone(finished['positiveHistoryMethod'])
 
     def test_public_limits_probe_blocks_before_owned_cgroup_writes(self) -> None:
         # Given: real owned control files; all native identity/launch seams are inert.

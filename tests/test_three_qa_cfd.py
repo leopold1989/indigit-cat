@@ -27,6 +27,32 @@ class SelectionTests(unittest.TestCase):
             'tools.cfd.tests.test_task20_final_accounting.FinalAccountingTests.'
             'test_kernel_reader_refuses_incomplete_or_ambiguous_counters', selected)
 
+    def test_landlock_control_software_checks_are_selected_without_kernel_skips(self) -> None:
+        happy = set(cfd.test_names('happy'))
+        failure = set(cfd.test_names('failure'))
+        prefix = 'tools.cfd.tests.test_task20_landlock.LeaseEntryTests.'
+        self.assertIn(prefix + 'test_lease_starts_only_after_confinement_and_is_closed', happy)
+        self.assertIn(prefix + 'test_snapshot_copies_exact_input_when_control_stays_valid', happy)
+        self.assertIn(prefix + 'test_solver_ack_can_arrive_while_slot_record_is_persisting', happy)
+        for name in ('test_unstarted_lease_is_not_valid_and_can_be_closed',
+                     'test_ready_preserves_buffered_cancel_for_preflight',
+                     'test_fragmented_buffered_cancel_is_consumed_before_start',
+                     'test_fragmented_control_frame_cannot_extend_existing_lease',
+                     'test_early_solver_ack_does_not_preload_future_authorization',
+                     'test_solver_ack_cannot_authorize_after_reader_failure',
+                     'test_lease_loss_during_program_verification_prevents_launch',
+                     'test_lease_loss_after_log_open_prevents_launch',
+                     'test_expired_solver_ack_consumes_slot_without_launch',
+                     'test_reader_start_failure_is_explicit_and_unstarted_reader_closes',
+                     'test_dead_or_cancelled_reader_cannot_be_a_valid_lease',
+                     'test_rejected_confinement_closes_without_starting_lease',
+                     'test_preflight_cancellation_precedes_confinement',
+                     'test_snapshot_stops_before_writing_next_chunk_on_cancellation'):
+            self.assertIn(prefix + name, failure)
+        self.assertIn('tools.cfd.tests.test_linux_output_binding.OutputBindingTests.'
+                      'test_self_reported_monotone_flag_does_not_create_positive_history', failure)
+        self.assertFalse(any('LandlockKernelTests' in name for name in happy | failure))
+
 
 class PreparationEvidenceTests(unittest.TestCase):
     def setUp(self) -> None:

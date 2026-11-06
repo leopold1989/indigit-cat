@@ -281,13 +281,21 @@ class OwnedSupervisor:
         self.stop_grace_bound_s = cancel_grace_s
         self.original_cancel_deadline: Callable[[], float | None] = lambda: None
 
+    def _require_owner(self) -> None:
+        if self.cancelled():
+            raise ContractError('Cancelled', '', 'Explicit original-run cancel request')
+        if not self.lease_valid():
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Owner lease lost; no new stage')
+
+    def _require_stage_start(self, end: float) -> None:
+        self._require_owner()
+        if time.monotonic() >= end:
+            raise ContractError('BlockBudgetExceeded', '', 'Stage authorization exhausted its original deadline')
+
     def _guard(self) -> Record:
         if time.monotonic() >= self.deadline - self.stop_seal_reserve_s:
             raise ContractError('BlockBudgetExceeded', '', 'No remaining stage budget after stop/seal reserve')
-        if not self.lease_valid():
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Owner lease lost; no new stage')
-        if self.cancelled():
-            raise ContractError('Cancelled', '', 'Explicit original-run cancel request')
+        self._require_owner()
         self.verify_generated_case()
         controls = self.cgroup.verify()
         storage = self.storage.verify()
@@ -350,6 +358,7 @@ class OwnedSupervisor:
                   start + self.solver_wall_s if name == 'simpleFoam' else self.deadline)
         if name == 'simpleFoam' and self.solver_authorize is not None:
             end = min(end, self.solver_authorize({'guestStart_s': start, 'guestDeadline_s': end}))
+        self._require_stage_start(end)
         stdout_path, stderr_path = self.output_root / (name + '.stdout'), self.output_root / (name + '.stderr')
         identity = None
         native_exit = None
@@ -359,6 +368,7 @@ class OwnedSupervisor:
         with ExitStack() as stack:
             stdout_file = stack.enter_context(stdout_path.open('xb', buffering=0))
             stderr_file = stack.enter_context(stderr_path.open('xb', buffering=0))
+            self._require_stage_start(end)
             try:
                 # Only fixed trusted libraries/environment may be added by a
                 # registered version adapter. No inherited LD_PRELOAD/bashrc.
@@ -549,17 +559,38 @@ def landlock_abi() -> int:
     return result
 
 
+def _require_landlock_entry() -> None:
+    """Reject threads and writable handles that would predate confinement."""
+    import fcntl
+    import stat
+    try:
+        with os.scandir('/proc/self/task') as tasks:
+            if len([entry.name for entry in tasks]) != 1:
+                raise ContractError('RuntimeBlocked', '', 'Landlock requires a single existing native thread')
+        with os.scandir('/proc/self/fd') as handles:
+            for entry in handles:
+                fd = int(entry.name)
+                flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+                if flags & os.O_ACCMODE:
+                    mode = os.fstat(fd).st_mode
+                    if fd > 2 or not (stat.S_ISFIFO(mode) or stat.S_ISSOCK(mode)):
+                        raise ContractError('RuntimeBlocked', '', 'Unconfined writable descriptor before Landlock: ' + str(fd))
+    except OSError as exc:
+        raise ContractError('RuntimeBlocked', '', 'Cannot verify native threads and descriptors before Landlock') from exc
+
+
 def confine_native_writes(root: Path) -> Record:
-    """Irreversibly confine this future supervisor and children to one write root.
+    """Irreversibly confine this supervisor and its subsequent threads/children.
 
     Uses kernel Landlock ABI3+ filesystem rules and no_new_privs; inherited by
-    every child. Read/execute access to fixed installed libraries remains possible.
-    No namespace/cgroup/mount/global configuration is changed by this operation.
+    descendants, not pre-existing threads or writable handles. Read/execute
+    access remains possible. Other filesystem writers are not proven absent.
     """
     import ctypes
     abi=landlock_abi()
     if abi<3:
         raise ContractError('RuntimeBlocked','','Landlock ABI3+ required; no unconfined fallback')
+    _require_landlock_entry()
     class Ruleset(ctypes.Structure):
         _fields_=[('handled_access_fs',ctypes.c_uint64)]
     class PathRule(ctypes.Structure):
@@ -575,8 +606,7 @@ def confine_native_writes(root: Path) -> Record:
         root_fd=os.open(root,os.O_PATH|os.O_DIRECTORY|os.O_NOFOLLOW)
         try:
             # Only extend/write ordinary files and create regular files/dirs.
-            # Denying TRUNCATE/removal/REFER makes visible logical lengths
-            # monotone; unsupported native O_TRUNC schedules fail, never fall back.
+            # These rights constrain the admitted process tree, not other writers.
             rule=PathRule((1<<1)|(1<<7)|(1<<8),root_fd)
             if libc.syscall(445,rules_fd,1,ctypes.byref(rule),0)<0:
                 raise OSError(ctypes.get_errno(),'Landlock owned-root rule rejected')
@@ -587,7 +617,7 @@ def confine_native_writes(root: Path) -> Record:
             raise OSError(ctypes.get_errno(),'Landlock restriction failed')
     finally:os.close(rules_fd)
     return {'abi':abi,'writeRoot':str(root),'writesConfined':True,'noNewPrivileges':True,
-            'monotoneGrowthEnforced': True}
+            'landlockNoTruncateRemoveRefer':True,'monotoneGrowthEnforced':False}
 # Implementation-only runtime payload carried by an existing job Artifact.
 # It adds no cfd-job-2, physical result/map, scientific gate or schema fields.
 def runtime_binding(value: Record, package_root: Path) -> Record | None:
@@ -818,8 +848,11 @@ def execute_configured(value:Record,binding:Record,package_root:Path,*,session=N
     """Private ready sessions always join their lease reader on every exit path."""
     if session is None:return _execute_configured(value,binding,package_root)
     from tools.cfd.task20_lease import NativeLease
-    with NativeLease(value,binding,session) as lease:
+    lease=NativeLease(value,binding,session)
+    try:
         return _execute_configured(value,binding,package_root,session=session,lease=lease)
+    finally:
+        lease.close()
 
 
 def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=None,lease=None)->int:
@@ -839,6 +872,7 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
     def check_deadline() -> None:
         if time.monotonic() >= deadline_s:
             raise ContractError('BlockBudgetExceeded', '', 'Preparation/export exhausted the original guest deadline')
+    if session is not None:lease.poll_before_start()
     check_deadline()
     if budget['cpuWorkers']<1:raise ContractError('InvalidType','','Worker request missing')
     if session is None:inspect_configured(value,binding)
@@ -873,19 +907,31 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                          'cfdjob'+nonce+'.service',invocation,budget['cpuWorkers'],budget['memory_bytes'])
     # This explicit entry is invoked only after parent-coordinated authorization.
     # It writes the exact delegated nonce subgroup, never a shared group.
+    if session is not None:lease.poll_before_start()
     cgroup.configure_owned_limits()
     establish_process_file_limit(storage.per_file_limit_bytes)
     storage.verify()
+    if session is not None:lease.poll_before_start()
     outputs.mkdir(exist_ok=False)
     confinement=confine_native_writes(root)
-    if lease is None:lease=_Lease(value,binding)
+    if session is None:lease=_Lease(value,binding)
+    else:
+        lease.poll_before_start()
+        lease.start()
+    def check_lease() -> None:
+        if lease.cancel:
+            raise ContractError('Cancelled', '', 'Cancellation observed during native preparation')
+        if not lease.valid():
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease unavailable during preparation')
+    check_lease()
     _emit({'event':'owner','jobId':value['jobId'],'runId':value['runId'],'generation':value['generation'],
            'nonce':binding['nonce'],'uid':identity.uid,'sessionId':identity.session_id,'pid':identity.pid,'startTicks':identity.start_ticks,'pgid':identity.pgid,
            'bootId':identity.boot_id,'cgroupPath':identity.cgroup_path,'cgroupInode':identity.cgroup_inode,
            'unitName':cgroup.unit_name,'unitInvocationId':cgroup.unit_invocation_id,'storage':storage.verify(),'confinement':confinement})
     snapshot_argv=['/usr/bin/python3.12','-I','-S','-B',str(Path(__file__).resolve()),'snapshot','--job',binding['linuxJobPath']]
     if session is not None:
-        snapshot_inputs(value,binding,package_root,storage_guard=storage,quiet=True,deadline_s=deadline_s)
+        snapshot_inputs(value,binding,package_root,storage_guard=storage,quiet=True,deadline_s=deadline_s,
+                        control_check=check_lease)
         snapshot=subprocess.CompletedProcess(snapshot_argv,0,b'',b'')
     else:
         snapshot=subprocess.run(snapshot_argv,stdin=subprocess.DEVNULL,capture_output=True,
@@ -1055,19 +1101,19 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                                'fileId':f'{opened.st_dev}:{opened.st_ino}','producer':producer})
         if code==0 and captured!=len(required):
             raise ContractError('IdentityMismatch','','Required output path set changed during capture')
-    positive_bytes = 0
+    final_bytes = 0
     for path in (root, *root.rglob('*')):
         check_deadline()
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode) and not stat.S_ISDIR(info.st_mode):
-            raise ContractError('UnsafePath', '', 'Final native positive history contains an unsupported inode')
-        positive_bytes += info.st_size
+            raise ContractError('UnsafePath', '', 'Final native inventory contains an unsupported inode')
+        final_bytes += info.st_size
     facts=cgroup.verify()
     _emit({'event':'finished','contractExit':code,'solverCalls':supervisor.solver_calls,'log_bytes':supervisor.log_bytes,
            'wall_s':time.monotonic()-started,'limits':facts,'storage':storage.verify(),
            'cleanupConfirmed':all(stage.cleanup_confirmed for stage in stages),'nativeStageCount':len(stages),
-            'positiveLogical_bytes': positive_bytes,
-            'positiveHistoryMethod': 'kernel-monotone-no-truncate-remove-refer' if confinement.get('monotoneGrowthEnforced') else None,
+           'finalLogical_bytes':final_bytes,
+           'positiveLogical_bytes':None,'positiveHistoryMethod':None,
            'requiredOutputsBound':code==0 and captured==len(required)})
     return code
 
@@ -1123,11 +1169,12 @@ def file_sha256(path:Path)->str:
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 
 def snapshot_inputs(value:Record,binding:Record,package_root:Path,*,storage_guard=None,quiet:bool=False,
-                    deadline_s:float|None=None)->None:
+                    deadline_s:float|None=None,control_check:Callable[[],None]|None=None)->None:
     from tools.cfd.contracts import locked_open,safe_relative
     def check_deadline() -> None:
         if deadline_s is not None and time.monotonic() >= deadline_s:
             raise ContractError('BlockBudgetExceeded', '', 'Snapshot exhausted original guest deadline')
+        if control_check is not None:control_check()
     check_deadline()
     storage=storage_guard if storage_guard is not None else storage_from_binding(binding);storage.verify()
     work=storage.root/'case';work.mkdir(exist_ok=False)

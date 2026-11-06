@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import queue
+import select
 import threading
 import time
 from typing import Callable
 
 from tools.cfd.contracts import ContractError, Record, closed
-from tools.cfd.task20_protocol import FdChannel
+from tools.cfd.task20_protocol import Deadline
 from tools.cfd.task20_storage import NativeSession
 
 
@@ -15,7 +16,7 @@ class NativeLease:
     """Mutable original-owner control state; no new stage after lease loss."""
     def __init__(self, value: Record, binding: Record, session: NativeSession):
         self.value, self.binding, self.session = value, binding, session
-        self.channel = FdChannel(0, 1, session.deadline)
+        self.channel = session.control
         self.stopped = threading.Event()
         self.channel.interrupted = self.stopped.is_set
         self.last = time.monotonic()
@@ -23,38 +24,71 @@ class NativeLease:
         self.failure: ContractError | OSError | None = None
         self.acks: queue.Queue[Record] = queue.Queue(maxsize=1)
         self.record: Callable[[Record], None] | None = None
+        self.solver_reservation_in_progress = False
         self.thread = threading.Thread(target=self._read, name='task20-native-lease', daemon=False)
 
     def __enter__(self) -> NativeLease:
-        self.thread.start()
+        self.start()
         return self
+
+    def start(self) -> None:
+        if self.stopped.is_set():
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Closed native lease cannot be started')
+        try:
+            self.thread.start()
+        except RuntimeError as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cannot start native lease reader') from exc
+
+    def poll_before_start(self) -> None:
+        if self.stopped.is_set() or self.thread.ident is not None:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease preflight is no longer available')
+        original = self.channel.deadline
+        try:
+            while self.channel.pending or select.select([self.channel.read_fd], [], [], 0)[0]:
+                limit = Deadline(min(original.end, self.last + self.binding['lease_s']), 0)
+                self.channel.deadline = limit
+                limit.remaining(time.monotonic())
+                self._accept(self.channel.receive())
+                if self.cancel:
+                    raise ContractError('Cancelled', '', 'Cancellation observed before native preparation')
+        except ContractError as exc:
+            if exc.code == 'BlockBudgetExceeded' and time.monotonic() < original.end:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Initial native control frame exceeded its lease') from exc
+            raise
+        finally:
+            self.channel.deadline = original
+        if time.monotonic() - self.last >= self.binding['lease_s']:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease expired before confinement')
+
+    def _accept(self, frame: Record) -> None:
+        self.session.gate.owner.require(frame)
+        match frame.get('action'):
+            case 'solver_deadline_ack':
+                closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                if not self.session.gate.solver_reserved and not self.solver_reservation_in_progress:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Solver acknowledgement preceded its reserved slot')
+                self.acks.put_nowait(frame)
+            case 'lease':
+                closed(frame, 'action jobId runId generation nonce')
+                self.last = time.monotonic()
+            case 'cancel':
+                closed(frame, 'action jobId runId generation nonce')
+                self.cancel = True
+                if self.session.gate.cancel_deadline is None:
+                    self.session.gate.cancel_deadline = self.session.deadline.cancel(time.monotonic(), self.value['budget']['cancelGrace_s'])
+            case 'cancel_deadline':
+                closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                proposed = Deadline(frame['guestDeadline_s'], 0)
+                old = self.session.gate.cancel_deadline or self.session.deadline
+                self.session.gate.cancel_deadline = Deadline(min(old.end, proposed.end), 0)
+                self.cancel = True
+            case unsupported:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unknown original-owner control action: ' + str(unsupported))
 
     def _read(self) -> None:
         try:
             while not self.stopped.is_set():
-                frame = self.channel.receive()
-                self.session.gate.owner.require(frame)
-                match frame.get('action'):
-                    case 'solver_deadline_ack':
-                        closed(frame, 'action jobId runId generation nonce guestDeadline_s')
-                        self.acks.put_nowait(frame)
-                    case 'lease':
-                        closed(frame, 'action jobId runId generation nonce')
-                        self.last = time.monotonic()
-                    case 'cancel':
-                        closed(frame, 'action jobId runId generation nonce')
-                        self.cancel = True
-                        if self.session.gate.cancel_deadline is None:
-                            self.session.gate.cancel_deadline = self.session.deadline.cancel(time.monotonic(), self.value['budget']['cancelGrace_s'])
-                    case 'cancel_deadline':
-                        closed(frame, 'action jobId runId generation nonce guestDeadline_s')
-                        from tools.cfd.task20_protocol import Deadline
-                        proposed = Deadline(frame['guestDeadline_s'], 0)
-                        old = self.session.gate.cancel_deadline or self.session.deadline
-                        self.session.gate.cancel_deadline = Deadline(min(old.end, proposed.end), 0)
-                        self.cancel = True
-                    case unsupported:
-                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unknown original-owner control action: ' + str(unsupported))
+                self._accept(self.channel.receive())
         except (ContractError, OSError) as exc:
             if not self.stopped.is_set():
                 self.failure = exc
@@ -62,21 +96,32 @@ class NativeLease:
             self.failure = ContractError('OwnershipOrRecoveryUnknown', '', 'Replayed solver deadline ACK')
 
     def valid(self) -> bool:
-        return not self.stopped.is_set() and self.failure is None and time.monotonic() - self.last < self.binding['lease_s']
+        return (self.thread.is_alive() and not self.stopped.is_set() and not self.cancel and self.failure is None
+                and time.monotonic() - self.last < self.binding['lease_s'])
 
     def authorize_solver(self, timing: Record) -> float:
         if self.record is None or not self.valid():
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native persistent slot/lease unavailable')
-        reserved = self.session.gate.reserve_solver(timing['guestStart_s'], self.value['budget']['solverWall_s'], self.record)
+        self.solver_reservation_in_progress = True
+        try:
+            reserved = self.session.gate.reserve_solver(timing['guestStart_s'], self.value['budget']['solverWall_s'], self.record)
+        finally:
+            self.solver_reservation_in_progress = False
         remaining = min(self.session.deadline.remaining(time.monotonic()), self.binding['lease_s'])
         try:
             ack = self.acks.get(timeout=remaining)
         except queue.Empty as exc:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'No original manager solver-deadline ACK') from exc
+        if self.cancel:
+            raise ContractError('Cancelled', '', 'Cancellation observed before solver authorization')
+        if not self.valid():
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease lost before solver authorization')
         return self.session.gate.accept_solver_ack(ack, reserved, time.monotonic())
 
     def close(self) -> None:
         self.stopped.set()
+        if self.thread.ident is None:
+            return
         remaining = max(0, self.session.deadline.end - time.monotonic())
         self.thread.join(timeout=remaining)
         if self.thread.is_alive():

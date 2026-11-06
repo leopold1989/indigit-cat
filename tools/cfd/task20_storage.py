@@ -8,7 +8,7 @@ import stat
 
 from tools.cfd.contracts import ContractError, Record
 from tools.cfd.task20_configuration import Configuration
-from tools.cfd.task20_protocol import Deadline, ReadyGate
+from tools.cfd.task20_protocol import Deadline, FdChannel, ReadyGate
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +21,7 @@ class NativeSession:
     gate: ReadyGate
     log_grant: Record
     invocation_id: str
+    control: FdChannel
 
 
 @dataclass(frozen=True, slots=True)

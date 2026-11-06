@@ -47,6 +47,9 @@ HAPPY: Final = frozenset({
     'test_prepare_freezes_finite_requests_without_running_any_helper',
     'test_rounded_actual_inodes_are_checked_without_using_requested_n_as_fact',
     'test_historical_file_identity_and_empty_package_do_not_become_effective_facts',
+    'test_lease_starts_only_after_confinement_and_is_closed',
+    'test_snapshot_copies_exact_input_when_control_stays_valid',
+    'test_solver_ack_can_arrive_while_slot_record_is_persisting',
 })
 
 
@@ -58,8 +61,11 @@ def test_names(case: str) -> tuple[str, ...]:
                 yield from leaves(test)
             else:
                 yield test.id()
-    names = tuple(leaves(unittest.defaultTestLoader.loadTestsFromNames(
-        ['tools.cfd.tests.test_task20_' + name for name in MODULES])))
+    modules = ['tools.cfd.tests.test_task20_' + name for name in MODULES]
+    modules.append('tools.cfd.tests.test_task20_landlock.LeaseEntryTests')
+    modules.append('tools.cfd.tests.test_linux_output_binding.OutputBindingTests.'
+                   'test_self_reported_monotone_flag_does_not_create_positive_history')
+    names = tuple(leaves(unittest.defaultTestLoader.loadTestsFromNames(modules)))
     selected = tuple(name for name in names if (name.rsplit('.', 1)[1] in HAPPY) == (case == 'happy'))
     return selected + (('tools.cfd.tests.test_job.JobCliTests.test_cancel_unknown_does_not_kill_unrelated_bounded_process',)
                        if case == 'failure' else ())

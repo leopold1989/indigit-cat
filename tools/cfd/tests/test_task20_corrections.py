@@ -247,8 +247,10 @@ class CorrectionTests(unittest.TestCase):
         enrichment = {key: observed[key] for key in ('bootId', 'uid', 'cgroupPath', 'unitInvocationId')}
         stages = [stage] + ([extra_stage] if extra_stage is not None else [])
         self.assertEqual(payload['nativeActors'], [{**item, **enrichment} for item in stages])
+        self.assertIs(payload['scopeCoverage']['nativePayloadMonotone'], False)
+        self.assertIs(payload['scopeCoverage']['allNativeTransportAndUnitActors'], False)
+        self.assertNotIn('positiveOutput_bytes', payload)
         if forged_transport:
-            self.assertIs(payload['scopeCoverage']['allNativeTransportAndUnitActors'], False)
             self.assertTrue(payload['scopeCoverage']['missing'])
         self.assertIn(stage, sent)
 

@@ -61,8 +61,10 @@ class FinalAccountingTests(unittest.TestCase):
         for claim in claims:
             with self.subTest(claim=claim):
                 scope = transport_scope_coverage(actors, claim)
+                self.assertIs(scope['nativePayloadMonotone'], False)
                 self.assertIs(scope['allNativeTransportAndUnitActors'], False)
                 self.assertEqual(scope['missing'], [
+                    'actual all-writer isolation and positive logical growth history',
                     'actual final CPU scope for native activation/inspection transport clients'])
                 with patch('pathlib.Path.open', side_effect=AssertionError('No platform IO permitted')) as opened:
                     with self.assertRaises(contracts.ContractError) as caught:

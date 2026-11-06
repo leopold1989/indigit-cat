@@ -64,7 +64,7 @@ def final_native_usage(originals: Record, deadline: Deadline) -> Record:
     scope = payload['scopeCoverage']
     if (scope.get('allNativeTransportAndUnitActors') is not True
             or scope.get('nativePayloadMonotone') is not True or scope.get('missing')):
-        raise ContractError('QualityOrResourceIncomplete', '', 'Initial/inspection native transport actor coverage is incomplete')
+        raise ContractError('QualityOrResourceIncomplete', '', 'Native actor or all-writer positive-history coverage is incomplete')
     target = originals['finalCounterTarget']
     group = target['group']
     if os.name != 'nt' or not group.startswith('/sys/fs/cgroup/cfdr2') or not group.endswith('.slice'):

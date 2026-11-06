@@ -156,7 +156,8 @@ def native_ready(value: Record, binding: Record, config: Configuration) -> Nativ
     gate = ReadyGate(owner, deadline)
     gate.hello = True
     gate.ready = True
-    return NativeSession(config, deadline, me.uid, os.getgid(), root, gate, frame['logGrant'], invocation)
+    bootstrap.deadline = deadline
+    return NativeSession(config, deadline, me.uid, os.getgid(), root, gate, frame['logGrant'], invocation, bootstrap)
 
 
 def persist_seal_origin(config: Configuration, value: Record, binding: Record,
