@@ -41,6 +41,18 @@ def _temporary_directory():
 
 
 class RuntimeBoundaryTests(unittest.TestCase):
+    def test_all_writer_command_allows_one_byte_and_requires_oversize_failure(self) -> None:
+        limits = task25_runtime.all_writer_limits(8388608)
+        self.assertEqual(limits, {'withinBytes': 1, 'overBytes': 8388609})
+        command = task25_runtime.all_writer_command('/owned/mnt', 8388608)
+        self.assertIn('/owned/mnt/all-writer-probe.bin', command)
+        self.assertIn('count=1', command)
+        self.assertIn('count=8388609', command)
+        self.assertIn('all_writer=enforced', command)
+        self.assertIn('exit 27', command)
+        with self.assertRaises(task25_runtime.Task25Error):
+            task25_runtime.all_writer_limits(0)
+
     def test_non_linux_root_is_refused_before_guest_probe(self) -> None:
         with patch.object(task25_runtime.sys, 'platform', 'darwin'), \
                 patch.object(task25_runtime.os, 'geteuid', return_value=0, create=True), \

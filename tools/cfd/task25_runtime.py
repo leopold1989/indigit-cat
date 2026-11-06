@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from pathlib import PurePosixPath
 import re
 import shutil
 import stat
@@ -55,6 +56,26 @@ def digest_file(path: Path) -> str:
         while chunk := stream.read(1024 * 1024):
             h.update(chunk)
     return h.hexdigest()
+
+
+def all_writer_limits(file_bytes: int) -> dict:
+    """Bytes allowed inside the mounted image, and the one byte that must fail."""
+    if type(file_bytes) is not int or file_bytes <= 0:
+        raise Task25Error('all-writer file limit must be a positive integer')
+    return {'withinBytes': 1, 'overBytes': file_bytes + 1}
+
+
+def all_writer_command(mount: str, file_bytes: int) -> str:
+    """Write one allowed byte on the owned mount, then require the oversize write to fail."""
+    limits = all_writer_limits(file_bytes)
+    probe = "'" + str(PurePosixPath(mount) / 'all-writer-probe.bin').replace("'", "'\''") + "'"
+    return (
+        f'probe={probe}; '
+        f'dd if=/dev/zero of="$probe" bs=1 count={limits["withinBytes"]} status=none || exit 28; '
+        f'if dd if=/dev/zero of="$probe" bs=1 count={limits["overBytes"]} status=none 2>/dev/null; then '
+        'echo "all_writer=open"; exit 27; fi; '
+        'echo "all_writer=enforced"'
+    )
 
 
 def run(argv: list[str], *, timeout: float = 30.0, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -387,6 +408,7 @@ class RuntimeProbe:
         fsize_blocks = self.limits['file_bytes'] // 512
         command = (
             'set -eu; '
+            + all_writer_command(self.mountpoint, self.limits['file_bytes']) + '; '
             'id; '
             'echo "ulimit_f=$(ulimit -f)"; '
             'echo "nofile=$(ulimit -n)"; '
@@ -409,6 +431,7 @@ class RuntimeProbe:
             '--property=NoNewPrivileges=yes',
             '--property=PrivateTmp=yes',
             '--property=ProtectSystem=strict',
+            f'--property=ReadWritePaths={self.mountpoint}',
             '/bin/sh', '-c', command,
         ]
         proc = run(argv, timeout=30, check=False)
@@ -428,6 +451,9 @@ class RuntimeProbe:
         uid, user = int(uid_match.group(1)), uid_match.group(2)
         if uid == 0:
             raise Task25Error('DynamicUser probe ran as uid 0')
+        all_writer = field('all_writer')
+        if all_writer != 'enforced':
+            raise Task25Error(f'all-writer limit was not enforced: {all_writer}')
         ulimit_f, nofile = field('ulimit_f'), field('nofile')
         memory_max, cpu_max, pids_max = field('memory_max'), field('cpu_max'), field('pids_max')
         fsize_blocks = self.limits['file_bytes'] // 512
@@ -444,6 +470,7 @@ class RuntimeProbe:
             raise Task25Error(f'actual TasksMax differs: {pids_max}')
         return {'unit': self.unit, 'exitCode': proc.returncode, 'output': output,
                 'uid': uid, 'user': user, 'ulimitF': ulimit_f, 'noFile': nofile,
+                'allWriter': all_writer,
                 'cgroup': field('cgroup'), 'cgroupLimits': {
                     'memory.max': memory_max, 'cpu.max': cpu_max, 'pids.max': pids_max},
                 'expected': {'MemoryMax': str(self.limits['memory_bytes']),
