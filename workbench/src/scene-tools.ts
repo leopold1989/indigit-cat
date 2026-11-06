@@ -148,7 +148,7 @@ export class SceneTools {
   setHotspots(visible: boolean): void {this.hotspotsVisible=visible;for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;this.refresh();}
   hotspots(): readonly Readonly<{id: InspectionId; anchor: SurfaceAnchor; sourceM: PointM; displayM: PointM; visible: boolean}>[] {
     const display=this.nativeSlot?.display;
-    if(display){const entries=new Map<InspectionId,number>();display.packet.batches.forEach((batch,i)=>{if(batch.visible){const id=batch.instance?nativeInspectionComponent(batch):batch.canonicalPart;entries.set(id,entries.get(id)??i);}});
+    if(display){const entries=new Map<InspectionId,number>();display.packet.batches.forEach((batch,i)=>{if(display.objects[i]?.visible){const id=batch.instance?nativeInspectionComponent(batch):batch.canonicalPart;entries.set(id,entries.get(id)??i);}});
       return [...entries].map(([id,index])=>{const batch=display.packet.batches[index],object=display.objects[index];if(!batch||!object)throw new GeometryError('Component','native hotspot');
         const [x,y,z]=batch.positions;if(x===undefined||y===undefined||z===undefined)throw new GeometryError('Format','native hotspot vertex');
         const anchor:SurfaceAnchor=Object.freeze({componentId:nativeInspectionComponent(batch),nativeBatch:index,displayAssetHash:display.packet.identity.displayAssetHash,localM:Object.freeze([x,y,z] satisfies PointM)});

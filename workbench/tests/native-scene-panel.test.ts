@@ -2,7 +2,7 @@ import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {parseNativeDisplayBootstrap} from '../src/ui/native-scene-panel.ts';
+import {independentInternalGroup,parseNativeDisplayBootstrap} from '../src/ui/native-scene-panel.ts';
 const body={packageHash:'1'.repeat(64),scientificGeometryHash:'2'.repeat(64),sourceInputSha256:'3'.repeat(64)};
 const trust={manifestSha256:'4'.repeat(64),displayAssetHash:'5'.repeat(64),sourceInputSha256:'6'.repeat(64)};
 const bootstrap=()=>({schema:'workbench-native-display-1',body:{...body},A:{baseUrl:'/assets/native-display/A/',trust:{...trust}},B:{baseUrl:'/assets/native-display/B/',trust:{...trust,manifestSha256:'7'.repeat(64)}}});
@@ -34,4 +34,13 @@ test('rejects unknown display bootstrap schema',()=>{
   const input=bootstrap();input.schema='future';
   assert.throws(()=>parseNativeDisplayBootstrap(input,body,'http://127.0.0.1:4173'),{code:'UnknownSchema'});
   observed.push({scenario:'unknown-schema',outcome:'REJECTED'});
+});
+test('automatic internal visibility never changes a merged or unavailable owner',()=>{
+  for(const id of ['engine','drivetrain','suspension'] as const){
+    assert.equal(independentInternalGroup({id,status:'separable',enabled:true}),true);
+    assert.equal(independentInternalGroup({id,status:'merged',enabled:true}),false);
+    assert.equal(independentInternalGroup({id,status:'unavailable',enabled:false}),false);
+    assert.equal(independentInternalGroup({id,status:'separable',enabled:false}),false);
+  }
+  assert.equal(independentInternalGroup({id:'body',status:'separable',enabled:true}),false);
 });

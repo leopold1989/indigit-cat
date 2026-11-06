@@ -1,0 +1,110 @@
+{
+  "schema": "task16-structure-visibility-evidence-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "9174b51e95da942a3456d8b2ab8bca099e881faa",
+  "candidate": "Dirty worktree with the exact source and test bytes below. The context includes both untracked visibility tests; candidate.diff contains tracked changes only. This summary and task documentation were added after execution.",
+  "sourceBindings": {
+    "workbench\\src\\native-display.ts": "da3ad9a8a1e42e6fd937b22e8d66eceacfd39bb4c6f16b5facdba8eb63ba6189",
+    "workbench\\src\\scene-tools.ts": "afc4b8676c232b86060512acf9fb97a794865c847e168f0d9944ac237f460e07",
+    "workbench\\src\\ui\\native-scene-panel.ts": "160feb13d87e2dee6a6163832d7a8826db6dde4b37cca9a0556b7e594abd7250",
+    "workbench\\tests\\native-display-visibility.test.ts": "f3966572ea4c21d908d8120f748519cb581da0aa58eedd384f6b457b72ae5f78",
+    "workbench\\tests\\native-display-visibility.integration.ts": "d00fe6bae1fcd2d2c81ec91fbf8f39c62278aae714b82fcf8136a8fc9c4e16af",
+    "workbench\\tests\\native-scene-panel.test.ts": "e65a4285dd1fc88e6df8373aebe231d8b65f91beb7d5a81869fe079aca7fc888",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "704b840a5d499aa9ecd5f7bd0b169006f81fcd68087315281a2c776b0acd7586",
+    "workbench\\tests\\display-loader.integration.ts": "2f07a7a17bfda336d018255e2286bd0b34582c6387249392e07ff64f1a3e3898",
+    "workbench\\tests\\native-inspection.browser.test.mjs": "ca034f8dac9b3e67a4ba58bd8d6c31780a07e77bc5639a7d56b0a406f123bdf7"
+  },
+  "scope": "Task16 native internal-group visibility, hotspots and finite Qt/Three section observation; not full paired section or Task16 acceptance.",
+  "implementation": [
+    "For a sculpted packet with showStructure=false, move the known completely masked engine, drivetrain and suspension owner visibility to their parent group without changing the immutable producer packet or initial effective visibility.",
+    "Hotspots use the display object's local visibility and remain effectively hidden when any ancestor is hidden; available internal hotspots follow the actual group.",
+    "Enabling section reveals separately controllable internal groups on both sides. Merged groups continue to follow their shared owner rather than automatically changing an unrelated owner; unavailable groups remain unavailable.",
+    "The appearance preset resets the displayed section offset together with its internal value. Existing replay assertions compare effective object-and-parent visibility."
+  ],
+  "nativePacketReplay": {
+    "root": ".omo\\results\\task16-structure-replay-e17989ebec034cde9c31a639030552db",
+    "admissionSha256": "d701c08479268b6cd58e1000e8c7bed18be5b2bc97db6dc4351f9b09da5aa3e2",
+    "resultSha256": "0b03c9f34f12bfaddff8db1fa03ec256775ff989978eb93cb7e7241e757b05e4",
+    "testLogSha256": "3603e5886ae5f6377e3e5695613f73085f0b36c31e3682cadbecc688bdfa2942",
+    "status": "PASS",
+    "batchesPerSide": 3284,
+    "initiallyVisiblePerSide": 1664,
+    "initiallyMaskedByOwnerPerSide": {"engine": 1341, "drivetrain": 135, "suspension": 144},
+    "command": "node --test workbench\\tests\\native-display-visibility.integration.ts",
+    "environment": {
+      "TASK16_DISPLAY_ADMISSION": ".omo\\build\\task16-publication-20261105\\publication\\display.json",
+      "TASK16_DISPLAY_ADMISSION_SHA256": "d701c08479268b6cd58e1000e8c7bed18be5b2bc97db6dc4351f9b09da5aa3e2",
+      "TASK16_REPLAY_EVIDENCE": "Set to a new owned evidence directory for each run."
+    },
+    "scope": "Current TypeScript software replay of both admitted real Qt display packets; every batch's initial effective visibility and each internal group on/off transition were checked. This does not independently rerun the producer."
+  },
+  "shippingBrowser": {
+    "root": ".omo\\results\\task16-structure-5d66462834fa464898033cd69e457b96",
+    "contextSha256": "f743403d9a91b273affb1ad9fe0a5db6f5558e82954939af30b7a33d4a5f5a12",
+    "candidateSourceFiles": 34,
+    "candidateSourceMismatchesAfterRuns": 0,
+    "statusSha256": "dfb3fa0db5d8cb583f0a3988413357bbeec45e8a4c9301c45bf39b3c1292df2b",
+    "trackedDiffSha256": "d6f69e5dbce73efcb3660c55d39929d3098da3c6ceba813a3a773cbecf18c0bc",
+    "happy": {
+      "assertions": 71,
+      "passed": 71,
+      "screenshots": 5,
+      "receiptSha256": "10e0e8bb8c9f9f646d55ba326a4fdc399d7e7604a35956c8aaa7f1994ef5d455",
+      "assertionsSha256": "35afe539af56e2b7a40417c5629661df6442e6aa4d6c346b1cea181f73a12016",
+      "sectionScreenshotSha256": "0d60dd8ce156eb87ae739d573737474088c10f7e51517ab65237f31a3a55f689",
+      "cleanupSha256": "d5d8600c137050a7637174c3a257f5dcce8d0d6f3051bc2453356645e3289961",
+      "sceneResultSha256": "5a84ce6fbcfe7458ee172a61d783ffb847da5349f631014de3b67022a8ba0c7f"
+    },
+    "failure": {
+      "assertions": 43,
+      "passed": 43,
+      "screenshots": 5,
+      "receiptSha256": "ee85fead753879dacbd46ba27dc4768cd17cca4f997c8824e03ec44d8985cbab",
+      "assertionsSha256": "e3790f2df246056dac8d94b6ff7eac57463a21ff4c37eeae2f114fe98bbc2f94",
+      "cleanupSha256": "3b3ad9c0ae69ff94af414e8e32a4927da7b1243afed72c5bc2e921ed954bcf2c",
+      "sceneResultSha256": "ffc861e60b1bdb628b286e6c60efb3033b12412d9b9abd09e03958ef3fc8810a"
+    },
+    "experimentCreated": false,
+    "browserAndServerCleanupConfirmed": true,
+    "transport": "Session-only loopback CDP adapter, not a central three-qa grant."
+  },
+  "qtMainWindow": {
+    "root": ".omo\\results\\task16-qt-main-current-642760b88c4849c2b4ffda65fd9f3426",
+    "processExit": 0,
+    "inspectionQaPassed": true,
+    "qaSha256": "beb6f7dc1633363c805467e0fbdfbc94543220ae305df0780b360dbc5e1a75e6",
+    "sectionScreenshotSha256": "da980d4dc3062a29646a668d0cb8c65e7c423ed6d29c284fa8dc76dc74602d9c",
+    "executableSha256": "51181836ff8433d04e1010aeb408326ab853f5409f838341876c51cf2d4fca9d",
+    "retainedBuildReceiptSha256": "de634c41281163062dbec6e51997cd62925def1b6c6551c2e52d6764be7b1188",
+    "currentSourceBindingSha256": "d5592e7b55771f7fbbecab0a3122496ff14eb4a85b4995fda23faf9298685260",
+    "retainedBuildInputsChecked": 208,
+    "retainedBuildInputMismatches": 0,
+    "scope": "The existing Qt executable was run without rebuilding. Its in-program section check used X >= 0.8 m before capture. The final inspection object in the QA JSON is a later state, not the captured section state."
+  },
+  "targetedChecks": {
+    "nodeTests": 38,
+    "nodePassed": 38,
+    "nodeSkipped": 0,
+    "nodeLog": ".omo\\results\\task16-structure-unit-c8d354f85ee24448b777727679583811\\unit.log",
+    "nodeLogSha256": "d89ebaa9d3f9757173f82cddb2d547f0227b6b127f1339c2715704f5fca90a38",
+    "typecheckExit": 0,
+    "browserSyntaxExit": 0,
+    "preDocumentationDiffCheckExit": 0,
+    "postDocumentationDiffCheck": "git -c core.whitespace=cr-at-eol diff --check"
+  },
+  "executionHistory": [
+    "The new visibility unit test first failed on the parent candidate with 'engine must reveal its actual batch'.",
+    "An initial browser invocation failed before launch because Node treated a Windows absolute --import path as an unsupported URL scheme; the subsequent invocation used a file URI.",
+    "An initial ad hoc replay could not resolve the browser-only copied Three package from the temporary build; the final committed replay uses the workspace TypeScript modules and pinned admission.",
+    "The default post-documentation git diff --check reported the existing CRLF convention of TASKS.md as trailing whitespace. The scoped cr-at-eol check preserves that file's tracked CRLF format."
+  ],
+  "limitations": [
+    "The Qt screenshot and Three screenshot use different scenario, drivetrain state, camera and layout; they support only a finite common section-semantics observation, not pixel or complete geometric parity.",
+    "The historical display-loader and native-inspection integration fixtures were not available and those complete scripts were NOT-RUN; their adjusted files received syntax checks only, while the new replay independently covered the actual current packets.",
+    "No native experiment was created by the shipping browser run. The visible 'Native service not configured' message is the actual no-service state.",
+    "No current Task25 root probe, full Task8/16/20/25 acceptance, real CFD, deployment or scientific validation was performed.",
+    "Per the user's instruction, independent review is deferred and this increment remains unreviewed."
+  ]
+}

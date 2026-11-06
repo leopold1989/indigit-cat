@@ -85,13 +85,61 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
       rows.push(expect('toggle available group '+id,`(()=>{
         const e=document.querySelector('[data-display-group="${id}"]');if(!e)return false;
         if(e.disabled)return ${metadata}.A.nativeDisplay.groups.find(g=>g.id==="${id}").status==="unavailable";
-        const previous=${metadata}.A.nativeDisplay.groups.find(g=>g.id==="${id}").ownerVisible;
+        const before=${metadata},previous=before.A.nativeDisplay.groups.find(g=>g.id==="${id}").ownerVisible;
         e.click();const changed=${metadata}.A.nativeDisplay.groups.find(g=>g.id==="${id}").ownerVisible!==previous;
+        const after=${metadata},internal=["engine","drivetrain","suspension"].includes("${id}");
+        const actual= !internal||["A","B"].every(side=>{
+          const group=before[side].nativeDisplay.groups.find(g=>g.id==="${id}");
+          return !previous&&group.batchCount>0&&after[side].nativeDisplay.visibleBatchCount===
+            before[side].nativeDisplay.visibleBatchCount+group.batchCount;
+        });
         document.querySelector('[data-display-group="${id}"]').click();
-        return changed&&${metadata}.A.nativeDisplay.groups.find(g=>g.id==="${id}").ownerVisible===previous;
+        return changed&&actual&&["A","B"].every(side=>${metadata}[side].nativeDisplay.visibleBatchCount===before[side].nativeDisplay.visibleBatchCount)&&
+          ${metadata}.A.nativeDisplay.groups.find(g=>g.id==="${id}").ownerVisible===previous;
       })()`));
     }
-    rows.push(click('#native-wireframe'),expect('actual native wireframe',`${metadata}.A.nativeDisplay.wireframe`),
+    rows.push(click('#native-hotspots'));
+    for(const id of ['engine','drivetrain','suspension']){
+      rows.push(expect('internal hotspot follows actual group visibility '+id,`(()=>{
+        const group=document.querySelector('[data-display-group="${id}"]');
+        if(!group||group.disabled||group.checked)return false;
+        const visible=()=>${metadata};
+        const shown=state=>["A","B"].every(side=>state[side].hotspots.some(h=>h.id==="${id}"&&h.visible));
+        if(shown(visible())||document.querySelector('[data-display-action="anchor-${id}"]'))return false;
+        group.click();
+        const enabled=shown(visible())&&!!document.querySelector('[data-display-action="anchor-${id}"]');
+        document.querySelector('[data-display-group="${id}"]').click();
+        return enabled&&!shown(visible())&&!document.querySelector('[data-display-action="anchor-${id}"]');
+      })()`));
+    }
+    rows.push(click('#native-hotspots'));
+    rows.push(change('#native-section-axis','0'),change('#native-section-offset',.8),
+      expect('Qt X positive section reveals actual native structure on both sides',`(()=>{
+        const state=${metadata},ids=["engine","drivetrain","suspension"];
+        return ["A","B"].every(side=>{
+          const display=state[side].nativeDisplay,initial=task16.initial[side].nativeDisplay;
+          const groups=ids.map(id=>display.groups.find(g=>g.id===id));
+          return JSON.stringify(state[side].section)===JSON.stringify({axis:0,offsetM:.8,retainPositive:true})&&
+            groups.every(g=>g?.enabled&&g.ownerVisible&&g.batchCount>0)&&
+            display.visibleBatchCount===initial.visibleBatchCount+groups.reduce((sum,g)=>sum+g.batchCount,0);
+        })&&ids.every(id=>document.querySelector('[data-display-group="'+id+'"]').checked);
+      })()`),
+      {kind:'screenshot',name:'section-qt-x-positive',selector:'.scene-wrap'},
+      click('[data-display-group="engine"]'),
+      expect('section allows manually hiding an internal group',`${metadata}.A.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===false&&
+        ${metadata}.B.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===false`),
+      change('#native-section-offset',.85),
+      expect('editing active section preserves manual group choice',`${metadata}.A.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===false&&
+        ${metadata}.B.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===false`),
+      change('#native-section-axis','none'),
+      expect('closing section preserves manual group choice',`${metadata}.A.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===false`),
+      change('#native-section-axis','0'),
+      expect('reopening section restores available structure',`${metadata}.A.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===true&&
+        ${metadata}.B.nativeDisplay.groups.find(g=>g.id==="engine").ownerVisible===true`),
+      click('[data-display-action="inspection-0"]'),
+      expect('appearance preset resets section offset control',`document.querySelector("#native-section-offset").value==="0"&&
+        ${metadata}.A.section===null&&${metadata}.B.section===null`),
+      click('#native-wireframe'),expect('actual native wireframe',`${metadata}.A.nativeDisplay.wireframe`),
       click('#native-wireframe'),
       expect('mutual exclusion note is accessible',`(()=>{
         const note=document.querySelector("#native-section-explode-note");

@@ -1,7 +1,7 @@
 import type {VehicleScene} from '../renderer.ts';
 import {NativeError, object, text} from '../native-client.ts';
 import type {GeometryTrust} from '../geometry-loader.ts';
-import type {DisplayRequest, DisplayGroupId} from '../display-loader.ts';
+import type {DisplayGroup, DisplayRequest, DisplayGroupId} from '../display-loader.ts';
 import type {SurfaceAnchor} from '../scene-tools.ts';
 import {NO_SOURCE_POWER} from './telemetry.ts';
 import type {SourcePower} from './telemetry.ts';
@@ -9,6 +9,9 @@ import type {SourcePower} from './telemetry.ts';
 const sides = ['A','B'] as const;
 const labels:Readonly<Record<DisplayGroupId,string>>={body:'车身',cabin:'座舱',wheels:'车轮',engine:'发动机',drivetrain:'传动',suspension:'悬架',aeroTrim:'气动饰件',interior:'内饰'};
 const internal = new Set<DisplayGroupId>(['engine','drivetrain','suspension']);
+export function independentInternalGroup(group:Pick<DisplayGroup,'id'|'status'> & Readonly<{enabled:boolean}>):boolean {
+  return group.enabled&&group.status==='separable'&&internal.has(group.id);
+}
 function sha(value:unknown):string {const result=text(value);if(!/^[0-9a-f]{64}$/.test(result))throw new NativeError('InvalidType','显示 SHA256');return result;}
 /** Same-origin delivery is independently pinned by the shipping server; bind it to the body already admitted by the renderer. */
 export function parseNativeDisplayBootstrap(raw:unknown,body:GeometryTrust,origin:string):Readonly<Record<'A'|'B',DisplayRequest>> {
@@ -72,12 +75,14 @@ export class NativeScenePanel {
     });
     for(const [value,label] of [['none','不剖切'],['0','X'],['1','Y'],['2','Z']]){const option=document.createElement('option');option.value=value??'';option.textContent=label??'';axis.append(option);}
     const section=()=>{const value=axis.value;const coordinate=value==='0'?0:value==='1'?1:2;
+      const enabling=value!=='none'&&this.scene.inspection('A').state().section===null;
       if(value!=='none'){this.each(t=>t.setExplode(0));explode.value='0';}
+      if(enabling){this.each(t=>{for(const group of t.state().nativeDisplay?.groups??[])if(independentInternalGroup(group))t.setVisibility(group.id,true);});this.renderGroups();}
       this.each(t=>t.setSection(value==='none'?null:{axis:coordinate,offsetM:this.sectionOffset,retainPositive:this.retainPositive}));this.renderAnchors();};
     const sectionLabel=document.createElement('label');sectionLabel.textContent='剖切轴 ';sectionLabel.append(axis);this.tools.append(sectionLabel);axis.addEventListener('change',()=>this.perform(section),{signal:this.lifetime.signal});
     this.number('剖切位置 / m','section-offset',0,-10,10,.05,value=>{this.sectionOffset=value;section();});
     this.check('保留正方向','section-positive',true,value=>{this.retainPositive=value;section();});
-    const modeNote=document.createElement('p');modeNote.id='native-section-explode-note';modeNote.textContent='剖切与爆炸互斥；启用一项会关闭另一项。仅影响显示。';
+    const modeNote=document.createElement('p');modeNote.id='native-section-explode-note';modeNote.textContent='剖切与爆炸互斥；启用剖切时显示可分离的内部组件，合并组件跟随归属组。仅影响显示。';
     explode.setAttribute('aria-describedby',modeNote.id);axis.setAttribute('aria-describedby',modeNote.id);this.tools.append(modeNote);
     for(const id of sides){const option=document.createElement('option');option.value=id;option.textContent='选择车辆 '+id;this.side.append(option);}
     this.side.id='native-pick-side';this.side.setAttribute('aria-label','拾取车辆');this.tools.append(this.side);
@@ -89,10 +94,11 @@ export class NativeScenePanel {
     for(const [mode,label]of [[0,'外形检查'],[1,'结构检查'],[2,'动力 / 热示意']] as const)presets.append(this.action(label,'inspection-'+mode,()=>{
       if(mode===2&&this.scene.inspectionState().illustration.mode==='real')throw new NativeError('InvalidTransition','真实数据模式不支持动力 / 热示意预设。');
       if(this.scene.inspectionState().illustration.mode==='illustrative'){this.scene.setIllustration('smokeOnly',false);this.scene.setIllustration('thermal',mode===2);}
-      this.each(t=>{t.setExplode(0);t.setSection(null);t.clearMeasurement();t.setStructure(mode!==0);t.setHotspots(mode!==0);for(const group of t.state().nativeDisplay?.groups??[])if(group.enabled)t.setVisibility(group.id,!internal.has(group.id)||mode!==0);});
+      this.each(t=>{t.setExplode(0);t.setSection(null);t.clearMeasurement();t.setStructure(mode!==0);t.setHotspots(mode!==0);for(const group of t.state().nativeDisplay?.groups??[])if(group.enabled&&(!internal.has(group.id)||independentInternalGroup(group)))t.setVisibility(group.id,!internal.has(group.id)||mode!==0);});
       this.anchors.A=[];this.anchors.B=[];this.sectionOffset=0;
       for(const [id,checked]of [['wireframe',mode!==0],['hotspots',mode!==0],['smokeOnly',false],['thermal',mode===2]] as const){const input=this.tools.querySelector<HTMLInputElement>('#native-'+id);if(input)input.checked=checked;}
       const explode=this.tools.querySelector<HTMLInputElement>('#native-explode');if(explode)explode.value='0';const axis=this.tools.querySelector<HTMLSelectElement>('#native-section-axis');if(axis)axis.value='none';
+      const offset=this.tools.querySelector<HTMLInputElement>('#native-section-offset');if(offset)offset.value='0';
       this.power.checked=false;this.renderGroups();this.renderAnchors();this.status.textContent=label+' · 仅显示；轮端驱动功率需要可用的 sourcePowerW 和明确选点，不由预设推算。';
     }));this.tools.append(presets);
     const pickNote=document.createElement('p');pickNote.textContent='在画面点击真实表面拾取两点；也可用下方原生热点按钮键盘选择。距离采用原始 binary64 批次→车体坐标，单位 m，不随爆炸改变。';this.tools.append(pickNote,this.selection);
@@ -134,7 +140,7 @@ export class NativeScenePanel {
       this.sectionOffset=0;this.retainPositive=true;
       for(const input of Array.from(this.tools.querySelectorAll<HTMLInputElement>('input'))){if(input.type==='checkbox')input.checked=input.id==='native-section-positive';if(input.type==='number')input.value='0';}
       const axis=this.tools.querySelector<HTMLSelectElement>('#native-section-axis');if(axis)axis.value='none';
-      for(const id of sides){const tools=this.scene.inspection(id);for(const group of tools.state().nativeDisplay?.groups??[])if(group.enabled&&internal.has(group.id))tools.setVisibility(group.id,false);}
+      for(const id of sides){const tools=this.scene.inspection(id);for(const group of tools.state().nativeDisplay?.groups??[])if(independentInternalGroup(group))tools.setVisibility(group.id,false);}
       for(const id of sides){const color=this.tools.querySelector<HTMLInputElement>('#native-paint-'+id);const actual=this.scene.inspection(id).state().nativeDisplay?.paintColorsSrgb[0];if(color&&actual)color.value=actual;}
       this.renderGroups();this.renderAnchors();this.readback();
       this.shell.dataset.displayReady='true';document.body.dataset.nativeDisplay=this.scene.inspection('A').state().nativeDisplay?.identity.displayAssetHash??'';

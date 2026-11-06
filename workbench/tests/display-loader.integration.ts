@@ -5,6 +5,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
+import type {Object3D} from 'three';
 import type {DisplayTrust,DisplayReader,NativeDisplayPacket} from '../src/display-loader.ts';
 
 function required(name:string):string {const v=process.env[name];assert.ok(v,`Required explicit environment: ${name}`);return resolve(v);}
@@ -44,7 +45,8 @@ try {
   let vertexAssertions=0,indexAssertions=0;
   for(let i=0;i<packet.batches.length;i++){
     const batch=packet.batches[i],object=a.objects[i],native=record(nativeBatches[i]);assert.ok(batch&&object);
-    assert.deepEqual(object.matrix.elements,native.matrix);assert.equal(object.visible,native.visible);
+    let effectiveVisible=true;for(let parent:Object3D|null=object;parent;parent=parent.parent)effectiveVisible&&=parent.visible;
+    assert.deepEqual(object.matrix.elements,native.matrix);assert.equal(effectiveVisible,native.visible);
     assert.deepEqual(object.userData,{component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass});
     const position=object.geometry.getAttribute('position'),normal=object.geometry.getAttribute('normal'),index=object.geometry.index;assert.ok(index);
     for(let k=0;k<batch.vertexCount*3;k++){

@@ -16,10 +16,17 @@ export class NativeDisplay {
   constructor(packet: NativeDisplayPacket) {
     this.packet=packet;this.root.name='native-qt-display';
     const objects:DisplayObject[]=[];
+    const hiddenStructureOwners=new Set<DisplayGroupId>();
+    // The sculpted producer masks entire structure owners when showStructure is false.
+    if(packet.surface==='sculpted-scene'&&!packet.showStructure)
+      for(const [owner,component] of [['engine','scene-engine'],['drivetrain','scene-drivetrain'],['suspension','scene-suspension']] as const){
+        const batches=packet.batches.filter(b=>b.owner===owner);
+        if(batches.length&&batches.every(b=>b.component===component&&!b.visible))hiddenStructureOwners.add(owner);
+      }
     try {
       for(const batch of packet.batches){
         let owner=this.owners.get(batch.owner);
-        if(!owner){owner=new THREE.Group();owner.name=batch.owner;this.owners.set(batch.owner,owner);this.root.add(owner);}
+        if(!owner){owner=new THREE.Group();owner.name=batch.owner;owner.visible=!hiddenStructureOwners.has(batch.owner);this.owners.set(batch.owner,owner);this.root.add(owner);}
         let parent=owner;
         if(batch.instance){const key=batch.owner+':'+batch.instance;let instance=this.owners.get(key);
           if(!instance){instance=new THREE.Group();instance.name=batch.instance;this.owners.set(key,instance);owner.add(instance);}parent=instance;}
@@ -35,7 +42,7 @@ export class NativeDisplay {
           case 'triangles':case 'triangle-fan':case 'quads':case 'quad-strip':object=new THREE.Mesh(geometry,material);break;
           default:{const missing:never=batch.primitive;throw new DisplayError('Format',String(missing));}
         }
-        object.name=batch.component+':'+objects.length;object.visible=batch.visible;
+        object.name=batch.component+':'+objects.length;object.visible=batch.visible||hiddenStructureOwners.has(batch.owner);
         object.matrix.fromArray(batch.matrix);object.matrixAutoUpdate=false;
         object.userData={component:batch.component,canonicalPart:batch.canonicalPart,owner:batch.owner,instance:batch.instance,source:batch.source,primitive:batch.primitive,glPrimitive:batch.glPrimitive,materialClass:batch.materialClass};
         parent.add(object);objects.push(object);
