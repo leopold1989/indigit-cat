@@ -163,6 +163,27 @@ class DirectChildKernelTests(unittest.TestCase):
             self.release()
             self.assertEqual(observed.wait(timeout=5), 0)
 
+    def test_unread_stderr_can_block_exit_after_finished_frame(self) -> None:
+        program = ("import sys; print('{\"event\":\"finished\"}', flush=True); "
+                   "sys.stderr.buffer.write(b'x' * 262144); sys.stderr.flush()")
+        self.child = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-u', '-c', program],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        child = self.child
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+            self.assertEqual(child.stdout.readline(), b'{"event":"finished"}\n')
+            with self.assertRaises(subprocess.TimeoutExpired):
+                observed.wait(timeout=0.1)
+            count = 0
+            while True:
+                self.assertTrue(select.select([child.stderr], [], [], 5)[0])
+                chunk = os.read(child.stderr.fileno(), 32768)
+                if not chunk:
+                    break
+                count += len(chunk)
+            self.assertEqual(count, 262144)
+            self.assertEqual(observed.wait(timeout=5), 0)
+
     def test_nonzero_exit_remains_nonzero(self) -> None:
         child = self.spawn(7)
         with DirectChildWait4(child, self.sha, self.deadline) as observed:

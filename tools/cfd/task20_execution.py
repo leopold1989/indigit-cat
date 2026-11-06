@@ -119,13 +119,19 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
     native_owner = None
     root_bound = False
     native_actors = []
-    def send_host(frame: Record) -> None:
+    def send_host(frame: Record, *, expires_at: float | None = None) -> None:
         nonlocal manager_logs
         count = len(encoded(frame))
         if manager_logs + count > grant['manager_bytes']:
             raise ContractError('LogBudgetExceeded', '', 'Manager spool and transport share one grant')
         manager_logs += count
-        channel.send(frame)
+        original_deadline = channel.deadline
+        if expires_at is not None:
+            channel.deadline = Deadline(min(original_deadline.end, expires_at), 0)
+        try:
+            channel.send(frame)
+        finally:
+            channel.deadline = original_deadline
     with bounded_launcher(argv,deadline) as child, DirectChildWait4(child, binding['managerSha256'], deadline) as activation:
         native = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
         native.max_bytes = 1048576
@@ -159,6 +165,82 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         exit_code = 8
         finished_record = None
         stderr_open = True
+
+        def capture_stderr(raw: bytes, *, expires_at: float | None = None) -> None:
+            nonlocal manager_logs
+            manager_logs += len(raw)
+            if manager_logs > grant['manager_bytes']:
+                raise ContractError('LogBudgetExceeded', '', 'One manager grant exhausted')
+            send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': len(raw)},
+                      expires_at=expires_at)
+            path = Path(config.parent) / 'manager.stderr'
+            with path.open('ab') as stream:
+                if stream.write(raw) != len(raw):
+                    raise OSError('Short manager spool write')
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        def drain_finished_launcher() -> None:
+            nonlocal last_lease, stderr_open
+            child.stdin.close()
+            if native.pending:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native bytes followed its finish frame')
+            stdout_open = True
+            while True:
+                if activation.poll() is not None and not stdout_open and not stderr_open:
+                    return
+                now = time.monotonic()
+                cutoff = gate.cancel_deadline or deadline
+                cutoff.remaining(now)
+                if now - last_lease >= binding['lease_s']:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Host lease lost during launcher tail')
+                read_fds = [0]
+                if stdout_open:
+                    read_fds.append(child.stdout.fileno())
+                if stderr_open:
+                    read_fds.append(child.stderr.fileno())
+                buffered = b'\n' in channel.pending
+                timeout = 0 if buffered else min(.05, cutoff.remaining(now),
+                                                  binding['lease_s'] - (now - last_lease))
+                ready_fds = set(select.select(read_fds, [], [], timeout)[0])
+                if buffered:
+                    ready_fds.add(0)
+                if 0 in ready_fds:
+                    original_deadline = channel.deadline
+                    channel.deadline = Deadline(min(original_deadline.end, cutoff.end,
+                                                    last_lease + binding['lease_s']), 0)
+                    try:
+                        frame = channel.receive()
+                    finally:
+                        channel.deadline = original_deadline
+                    owner.require(frame)
+                    match frame.get('action'):
+                        case 'lease':
+                            closed(frame, 'action jobId runId generation nonce')
+                            last_lease = time.monotonic()
+                        case 'cancel_deadline':
+                            closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                            proposed = Deadline(frame['guestDeadline_s'], 0)
+                            gate.cancel_deadline = Deadline(min(cutoff.end, proposed.end), 0)
+                            raise ContractError('Cancelled', '', 'Cancellation observed during launcher tail')
+                        case 'cancel':
+                            closed(frame, 'action jobId runId generation nonce')
+                            if gate.cancel_deadline is None:
+                                gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
+                            raise ContractError('Cancelled', '', 'Cancellation observed during launcher tail')
+                        case unsupported:
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected launcher tail action: ' + str(unsupported))
+                if stdout_open and child.stdout.fileno() in ready_fds:
+                    if os.read(child.stdout.fileno(), 32768):
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native bytes followed its finish frame')
+                    stdout_open = False
+                if stderr_open and child.stderr.fileno() in ready_fds:
+                    raw = os.read(child.stderr.fileno(), 32768)
+                    if raw:
+                        capture_stderr(raw, expires_at=min(cutoff.end, last_lease + binding['lease_s']))
+                    else:
+                        stderr_open = False
+
         try:
             # A reaped launcher can still leave unread frames in its pipe.
             while (activation.poll() is None or b'\n' in native.pending
@@ -200,18 +282,8 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     raw = os.read(child.stderr.fileno(), 32768)
                     if not raw:
                         stderr_open = False
-                    manager_logs += len(raw)
-                    if manager_logs > grant['manager_bytes']:
-                        raise ContractError('LogBudgetExceeded', '', 'One manager grant exhausted')
                     if raw:
-                        send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': len(raw)})
-                        # Dedicated root diagnostic spool; no journald/terminal tee.
-                        path = Path(config.parent) / 'manager.stderr'
-                        with path.open('ab') as stream:
-                            if stream.write(raw) != len(raw):
-                                raise OSError('Short manager spool write')
-                            stream.flush()
-                            os.fsync(stream.fileno())
+                        capture_stderr(raw)
                 if child.stdout.fileno() in ready_fds:
                     event = native.receive()
                     if event.get('event') == 'owner':
@@ -238,10 +310,14 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native finish lacks original owner or integer exit')
                         exit_code = event['contractExit']
                         finished_record = event
-                    send_host(event)
                     if event.get('event') == 'finished':
+                        drain_finished_launcher()
+                        send_host(event, expires_at=min((gate.cancel_deadline or deadline).end,
+                                                        last_lease + binding['lease_s']))
                         break
-            child.stdin.close()
+                    send_host(event)
+            if finished_record is None:
+                child.stdin.close()
             activation.wait(timeout=deadline.remaining(time.monotonic()))
             if aggregate_scope(value) != scope:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Aggregate owned resource identity changed')
@@ -294,5 +370,6 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
             return exit_code if child.returncode == 0 else 8
         finally:
             if activation.poll() is None and actual is not None:
-                stop_original(config, actual, gate.cancel_deadline or Deadline(min(deadline.end, time.monotonic() + value['budget']['cancelGrace_s']), 0))
-                activation.wait(timeout=deadline.remaining(time.monotonic()))
+                stop_deadline = gate.cancel_deadline or Deadline(min(deadline.end, time.monotonic() + value['budget']['cancelGrace_s']), 0)
+                stop_original(config, actual, stop_deadline)
+                activation.wait(timeout=stop_deadline.remaining(time.monotonic()))

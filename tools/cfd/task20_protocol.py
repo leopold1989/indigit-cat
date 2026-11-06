@@ -14,6 +14,7 @@ from tools.cfd.contracts import ContractError, Record, closed, encoded, strict_j
 
 
 MAX_SAFE_INTEGER: Final = 9007199254740991
+PIPE_WRITE_BYTES: Final = getattr(select, 'PIPE_BUF', 512)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +109,8 @@ class FdChannel:
             remaining = self.deadline.remaining(time.monotonic())
             if not select.select([], [self.write_fd], [], remaining)[1]:
                 raise ContractError('BlockBudgetExceeded', '', 'Private frame write exhausted original deadline')
-            count = os.write(self.write_fd, raw)
+            # POSIX guarantees at least 512 bytes; Windows fixtures lack PIPE_BUF.
+            count = os.write(self.write_fd, raw[:PIPE_WRITE_BYTES])
             if count <= 0:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame short write')
             raw = raw[count:]

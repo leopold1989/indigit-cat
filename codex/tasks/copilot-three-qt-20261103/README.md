@@ -170,6 +170,16 @@ stdout、租约与原截止时间仍按既有协议处理。真实非 root 子�
 详细原件见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
 本增量**未经独立复核**，不改变各项 runtime 和科学门禁。
 
+**2026-11-07 Task20 完成帧后的启动器尾部修复**：管理器先排空并预记账
+完成帧之后的 stderr，拒绝额外 stdout，再发送完成帧；分片控制帧、阻塞的预记账
+和完成帧发送均使用原租约/截止时间，较大管道帧分块写入。非 root WSL 实际执行
+管理器事件循环、普通子进程和管道，受保护配置、unit 身份及存储边界仍为夹具。
+Windows 定向 167 项为 145 PASS/22 SKIP，WSL 定向 76 项 PASS；
+中央断言入口选定 8 项、135 次断言，不是完整 QA grant。反例、失败历史、
+哈希和范围见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
+root transport 探针尚无本次具体许可，受保护 runtime 未运行；
+本增量**未经独立复核**，Task20/25、Task26、部署和科学验收仍 OPEN。
+
 新目录接手：
 
 ~~~powershell

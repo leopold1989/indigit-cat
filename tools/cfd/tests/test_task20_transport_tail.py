@@ -84,6 +84,8 @@ else:
         finished['nativeStageCount'] = 2
     if mode == 'alias-stage-count':
         finished['nativeStageCount'] = 3.0
+    if mode == 'stderr-before-finished':
+        send({'event': 'manager_log_precharge', **owner, 'bytes': 17})
     send(finished)
     if mode == 'duplicate-finished':
         send(finished)
@@ -300,7 +302,7 @@ class ManagerTailTests(unittest.TestCase):
                 inspect_seal_authority=lambda: inspections.append('called'))
             try:
                 with patch('tools.cfd.task20_sealing.seal_run', return_value=(0, {'fixture': True})) as seal:
-                    if mode == 'normal':
+                    if mode in ('normal', 'stderr-before-finished'):
                         result = task20_dispatch.run_started(context)
                         self.assertEqual(result, (0, {'fixture': True}))
                         self.assertEqual(inspections, ['called'])
@@ -312,6 +314,9 @@ class ManagerTailTests(unittest.TestCase):
                         rows = [json.loads(line) for line in (writer.root / logs.path).read_bytes().splitlines()]
                         self.assertTrue(any(row['event'] == 'charge' and row['stream'] == 'manager'
                                             and row['bytes'] == 12 for row in rows))
+                        if mode == 'stderr-before-finished':
+                            self.assertTrue(any(row['event'] == 'charge' and row['stream'] == 'manager'
+                                                and row['bytes'] == 17 for row in rows))
                         self.assertEqual(exchange.observation.read()['exitCodeUnsigned'], 0)
                     elif mode == 'native-failure':
                         with self.assertRaises(contracts.ContractError) as caught:
@@ -344,6 +349,9 @@ class ManagerTailTests(unittest.TestCase):
 
     def test_tail_precharge_is_consumed_before_real_pipe_closure(self) -> None:
         self.run_peer('normal')
+
+    def test_manager_stderr_precharge_before_finish_does_not_replace_payload_tail(self) -> None:
+        self.run_peer('stderr-before-finished')
 
     def test_original_native_failure_is_retained_with_unit_exit(self) -> None:
         self.run_peer('native-failure')

@@ -35,12 +35,18 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(
             'tools.cfd.tests.test_task20_corrections.CorrectionTests.'
             'test_manager_rejects_stderr_over_original_grant_before_spool', selected)
+        for name in ('test_manager_rejects_extra_native_output_after_finish',
+                     'test_manager_honors_cancel_while_draining_launcher_tail',
+                     'test_manager_rejects_lost_lease_during_launcher_tail',
+                     'test_manager_rejects_over_budget_stderr_after_native_finish'):
+            self.assertIn('tools.cfd.tests.test_task20_corrections.CorrectionTests.' + name, selected)
 
     def test_unread_launcher_tail_is_in_happy_selection(self) -> None:
         selected = set(cfd.test_names('happy'))
         for name in ('test_manager_drains_unread_pipe_after_launcher_exit',
                      'test_manager_stops_selecting_stderr_after_eof',
-                     'test_manager_spools_and_precharges_stderr_before_eof'):
+                     'test_manager_spools_and_precharges_stderr_before_eof',
+                     'test_manager_drains_stderr_before_publishing_native_finish'):
             self.assertIn('tools.cfd.tests.test_task20_corrections.CorrectionTests.' + name, selected)
 
     def test_landlock_control_software_checks_are_selected_without_kernel_skips(self) -> None:
