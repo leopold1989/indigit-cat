@@ -214,6 +214,14 @@ WSL 适用定向 73 项 PASS。先前更宽 WSL 同组运行 85 项有 6 个 Win
 [原候选反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
 root transport 探针尚未取得本次具体许可，未执行。本增量**未经独立复核**，完整验收仍 OPEN。
 
+**2026-11-07 Task20 运行期分片帧增量**：管理器在 host/native 半帧期间继续处理
+stderr、租约与取消；完整帧按 1 MiB 上限分别检查，相邻帧合并读取不误判超限。
+非 root WSL 使用普通子进程和真实管道，受保护配置、unit、handover 及存储仍为夹具。
+Windows 定向 89 项为 50 PASS/39 SKIP；WSL 对应定向 89 项 PASS；中央断言入口
+选定 4 项、32 次断言，不是完整 QA grant。[反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+阻塞写入、持久化及最终 ACK 的完整租约生命周期未由本增量证明。root transport
+未获本次具体许可、未执行；本增量**未经独立复核**，完整验收仍 OPEN。
+
 新目录接手：
 
 ~~~powershell

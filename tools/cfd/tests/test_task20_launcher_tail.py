@@ -61,14 +61,93 @@ if mode == 'root-binding-stderr':
 assert read()['action'] == 'ownership_ready'
 send({'event': 'owner', **owner, **{k: identity[k] for k in ('pid', 'startTicks', 'uid', 'unitInvocationId')},
       'bootId': 'fixture-boot', 'cgroupPath': '/fixture/original/supervisor', 'cgroupInode': 1234})
-send({'event': 'solver_slot_reserved', **owner, 'guestDeadline_s': end - 1})
+solver = {'event': 'solver_slot_reserved', **owner, 'guestDeadline_s': end - 1}
+if mode in ('active-fragment-native-cancel', 'active-fragment-host-cancel'):
+    if mode == 'active-fragment-native-cancel':
+        while read()['action'] != 'lease':
+            pass
+        raw = json.dumps({'event': 'fixture-progress', **owner}, separators=(',', ':')).encode() + b'\n'
+        middle = len(raw) // 2
+        os.write(1, raw[:middle])
+    else:
+        time.sleep(.3)
+    sys.stderr.buffer.write(b'A')
+    sys.stderr.flush()
+    while read()['action'] != 'cancel_deadline':
+        pass
+    while read()['action'] != 'cancel':
+        pass
+    sys.stderr.buffer.write(b'B')
+    sys.stderr.flush()
+    if mode == 'active-fragment-native-cancel':
+        os.write(1, raw[middle:])
+    send({'event': 'finished', **owner, 'contractExit': 1})
+    sys.exit(0)
+elif mode == 'active-fragment-host-overflow':
+    time.sleep(10)
+elif mode == 'active-fragment-host-stalled':
+    time.sleep(.3)
+    sys.stderr.buffer.write(b'x')
+    sys.stderr.flush()
+    time.sleep(10)
+elif mode == 'active-closed-native-input':
+    os.close(0)
+    sys.stderr.buffer.write(b'P')
+    sys.stderr.flush()
+    time.sleep(10)
+elif mode in ('active-fragment-native-eof', 'active-fragment-native-overflow', 'active-fragment-native-exact'):
+    sys.stderr.buffer.write(b'E')
+    sys.stderr.flush()
+    if mode == 'active-fragment-native-eof':
+        os.write(1, b'{"event":')
+    elif mode == 'active-fragment-native-exact':
+        frame = {'event': 'fixture-cap', 'padding': ['x' * 4096] * 255 + ['']}
+        raw = json.dumps(frame, separators=(',', ':')).encode() + b'\n'
+        fill = 1048576 - len(raw)
+        assert 0 <= fill <= 4096
+        frame['padding'][-1] = 'x' * fill
+        raw = json.dumps(frame, separators=(',', ':')).encode() + b'\n'
+        assert len(raw) == 1048576
+        sys.stdout.buffer.write(raw)
+        sys.stdout.flush()
+    else:
+        sys.stdout.buffer.write(b'x' * 1048577)
+        sys.stdout.flush()
+    sys.exit(0)
+elif mode == 'active-fragment-native-stderr':
+    while read()['action'] != 'lease':
+        pass
+    raw = json.dumps(solver, separators=(',', ':')).encode() + b'\n'
+    middle = len(raw) // 2
+    os.write(1, raw[:middle])
+    sys.stderr.buffer.write(b'x' * 262144)
+    sys.stderr.flush()
+    os.write(1, raw[middle:])
+elif mode == 'active-fragment-host-stderr':
+    time.sleep(.3)
+    sys.stderr.buffer.write(b'x' * 262144)
+    sys.stderr.flush()
+    send(solver)
+elif mode == 'tail-fragment-host-stderr':
+    while read()['action'] != 'lease':
+        pass
+    send(solver)
+elif mode == 'active-fragment-host-exact':
+    while read()['action'] != 'lease':
+        pass
+    send(solver)
+else:
+    send(solver)
 while read()['action'] != 'solver_deadline_ack':
     pass
 if mode in ('backpressure', 'backpressure-finish'):
     while read()['action'] != 'lease':
         pass
 send({'event': 'finished', **owner, 'contractExit': 0})
-if mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof', 'root-binding-stderr'):
+if mode == 'tail-fragment-host-stderr':
+    time.sleep(.3)
+if mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof', 'root-binding-stderr',
+                'active-fragment-native-stderr', 'active-fragment-host-stderr'):
     sys.stderr.buffer.write(b'x' if mode == 'partial-control' else b'x' * 262144)
     sys.stderr.flush()
 if mode == 'partial-control':
@@ -102,6 +181,42 @@ class LauncherTailIntegrationTests(unittest.TestCase):
 
     def test_manager_drains_stderr_while_awaiting_root_binding(self) -> None:
         self._run_case('root-binding-stderr')
+
+    def test_manager_drains_stderr_during_fragmented_native_frame(self) -> None:
+        self._run_case('active-fragment-native-stderr')
+
+    def test_manager_drains_stderr_during_fragmented_host_control(self) -> None:
+        self._run_case('active-fragment-host-stderr')
+
+    def test_manager_forwards_cancel_during_fragmented_native_frame(self) -> None:
+        self._run_case('active-fragment-native-cancel')
+
+    def test_manager_forwards_fragmented_host_cancel(self) -> None:
+        self._run_case('active-fragment-host-cancel')
+
+    def test_fragmented_active_host_control_cannot_extend_lease(self) -> None:
+        self._run_case('active-fragment-host-stalled')
+
+    def test_fragmented_active_native_eof_is_rejected(self) -> None:
+        self._run_case('active-fragment-native-eof')
+
+    def test_oversized_active_native_frame_is_rejected(self) -> None:
+        self._run_case('active-fragment-native-overflow')
+
+    def test_exact_limit_native_frame_reaches_original_log_grant(self) -> None:
+        self._run_case('active-fragment-native-exact')
+
+    def test_oversized_active_host_control_is_rejected(self) -> None:
+        self._run_case('active-fragment-host-overflow')
+
+    def test_exact_limit_active_host_control_is_accepted(self) -> None:
+        self._run_case('active-fragment-host-exact')
+
+    def test_closed_native_control_pipe_fails_explicitly(self) -> None:
+        self._run_case('active-closed-native-input')
+
+    def test_manager_drains_tail_during_fragmented_host_control(self) -> None:
+        self._run_case('tail-fragment-host-stderr')
 
     def test_manager_drains_real_child_stderr_before_publishing_finish(self) -> None:
         self._run_case('normal')
@@ -181,7 +296,8 @@ class LauncherTailIntegrationTests(unittest.TestCase):
     def _run_case(self, mode: str) -> None:
         root = preserved_root(self._testMethodName)
         owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 0, str(uuid.uuid4()))
-        end = time.monotonic() + (7 if mode.startswith(('pre-hello-', 'root-binding-')) else 20)
+        end = time.monotonic() + (7 if mode.startswith(
+            ('pre-hello-', 'root-binding-', 'active-fragment-', 'active-closed-', 'tail-fragment-')) else 20)
         budget = dict(job.MAXIMA, log_bytes=404096)
         config = parse_configuration(contracts.encoded(config_fixture(owner.run_id)), budget)
         config = replace(config, manager_log_bytes=400000)
@@ -248,11 +364,25 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                 next_lease = 0.0
                 binding_sent = False
                 startup_log_bytes = 0
+                owner_forwarded = False
+                partial_lease = b''
+                cancel_sent = False
+                initial_tail_lease_sent = tail_fragment_completed = False
                 while True:
                     now = time.monotonic()
                     host.deadline.remaining(now)
-                    if root_saved and not native_finished and not mode.startswith('backpressure') and now >= next_lease:
+                    if (root_saved and not native_finished and not cancel_sent and not mode.startswith('backpressure')
+                            and mode not in ('active-fragment-native-eof', 'active-fragment-native-overflow',
+                                             'active-fragment-native-exact',
+                                             'active-closed-native-input')
+                            and (mode not in ('active-fragment-native-stderr', 'active-fragment-native-cancel')
+                                 or owner_forwarded)
+                            and (mode != 'tail-fragment-host-stderr'
+                                 or (owner_forwarded and (not initial_tail_lease_sent or tail_fragment_completed)))
+                            and not partial_lease and now >= next_lease):
                         host.send({'action': 'lease', **owner.frame()})
+                        if mode == 'tail-fragment-host-stderr':
+                            initial_tail_lease_sent = True
                         next_lease = now + .2
                     if b'\n' not in host.pending and not real_select([response_read], [], [], .05)[0]:
                         continue
@@ -296,6 +426,60 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                         return
                     elif event.get('event') == 'root_binding_saved':
                         root_saved = True
+                        if mode == 'active-fragment-host-overflow':
+                            raw = b'x' * 1048577
+                            while raw:
+                                raw = raw[os.write(control_write, raw[:4096]):]
+                            return
+                        if mode == 'active-fragment-host-exact':
+                            raw = contracts.encoded({'action': 'lease', **owner.frame()})
+                            raw = raw[:1] + b' ' * (1048576 - len(raw)) + raw[1:]
+                            self.assertEqual(len(raw), 1048576)
+                            while raw:
+                                raw = raw[os.write(control_write, raw[:4096]):]
+                            next_lease = time.monotonic() + .2
+                        if mode in ('active-fragment-host-stderr', 'active-fragment-host-cancel',
+                                    'active-fragment-host-stalled'):
+                            if mode == 'active-fragment-host-cancel':
+                                cancel_end.append(time.monotonic() + 2)
+                                raw = contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
+                                                         'guestDeadline_s': cancel_end[0]})
+                            else:
+                                raw = contracts.encoded({'action': 'lease', **owner.frame()})
+                            os.write(control_write, raw[:10])
+                            partial_lease = raw[10:]
+                            if mode == 'active-fragment-host-cancel':
+                                partial_lease += contracts.encoded({'action': 'cancel', **owner.frame()})
+                    elif event.get('event') == 'owner':
+                        owner_forwarded = True
+                    elif event.get('event') == 'manager_log_precharge' and partial_lease:
+                        if mode == 'active-fragment-host-stalled':
+                            return
+                        os.write(control_write, partial_lease)
+                        partial_lease = b''
+                        cancel_sent = mode == 'active-fragment-host-cancel'
+                        tail_fragment_completed = mode == 'tail-fragment-host-stderr'
+                        next_lease = time.monotonic() + .2
+                    elif (event.get('event') == 'manager_log_precharge' and root_saved
+                          and mode in ('active-fragment-native-eof', 'active-fragment-native-overflow',
+                                       'active-fragment-native-exact')):
+                        return
+                    elif (event.get('event') == 'manager_log_precharge' and root_saved
+                          and mode == 'active-closed-native-input'):
+                        host.send({'action': 'lease', **owner.frame()})
+                        return
+                    elif (event.get('event') == 'manager_log_precharge' and root_saved
+                          and mode == 'active-fragment-native-cancel' and not cancel_sent):
+                        cancel_end.append(time.monotonic() + 2)
+                        raw = contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
+                                                 'guestDeadline_s': cancel_end[0]})
+                        raw += contracts.encoded({'action': 'cancel', **owner.frame()})
+                        os.write(control_write, raw)
+                        cancel_sent = True
+                    elif event.get('event') == 'solver_slot_reserved' and mode == 'tail-fragment-host-stderr':
+                        raw = contracts.encoded({'action': 'lease', **owner.frame()})
+                        os.write(control_write, raw[:10])
+                        partial_lease = raw[10:]
                     elif event.get('event') == 'solver_slot_reserved' and mode.startswith('backpressure'):
                         import fcntl
                         flags = fcntl.fcntl(response_write, fcntl.F_GETFL)
@@ -349,7 +533,13 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     patch('tools.cfd.task20_manager.persist_payload_exit',
                           side_effect=lambda _config, body, _deadline: payloads.append(body)):
                 peer.start()
-                if mode == 'partial-control' or mode.startswith(('backpressure', 'pre-hello-cancel', 'root-binding-cancel')):
+                if mode == 'active-closed-native-input':
+                    with self.assertRaises(BrokenPipeError):
+                        execution.enter_configured_manager(value, binding, root)
+                elif mode in ('partial-control', 'active-fragment-host-stalled', 'active-fragment-host-overflow',
+                            'active-fragment-native-eof', 'active-fragment-native-overflow',
+                            'active-fragment-native-exact') or mode.startswith(
+                        ('backpressure', 'pre-hello-cancel', 'root-binding-cancel')):
                     with self.assertRaises(contracts.ContractError) as caught:
                         execution.enter_configured_manager(value, binding, root)
                     failure_code = caught.exception.code
@@ -374,6 +564,34 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     child.wait()
         self.assertFalse(peer.is_alive())
         self.assertEqual(failures, [])
+        if mode == 'active-closed-native-input':
+            self.assertEqual(len(stop_calls), 1)
+            self.assertFalse(any(event.get('event') in ('finished', 'manager_finished') for event in events))
+            return
+        if mode in ('active-fragment-host-overflow', 'active-fragment-native-eof',
+                    'active-fragment-native-overflow', 'active-fragment-native-exact'):
+            self.assertEqual(failure_code, 'LogBudgetExceeded' if mode == 'active-fragment-native-exact'
+                             else 'OwnershipOrRecoveryUnknown')
+            self.assertIn('Manager spool and transport share one grant' if mode == 'active-fragment-native-exact'
+                          else 'Private frame EOF/overflow', failure_message)
+            self.assertEqual(len(stop_calls), 1)
+            self.assertFalse(any(event.get('event') in ('finished', 'manager_finished') for event in events))
+            return
+        if mode == 'active-fragment-host-stalled':
+            self.assertEqual(failure_code, 'OwnershipOrRecoveryUnknown')
+            self.assertIn('Host lease lost; no new native phase', failure_message)
+            self.assertLess(time.monotonic() - started, 3)
+            self.assertEqual(len(stop_calls), 1)
+            self.assertFalse(any(event.get('event') in ('finished', 'manager_finished') for event in events))
+            return
+        if mode in ('active-fragment-native-cancel', 'active-fragment-host-cancel'):
+            self.assertEqual(result, 1)
+            self.assertLess(time.monotonic() - started, 3)
+            self.assertEqual((root / 'manager.stderr').read_bytes(), b'AB')
+            self.assertEqual(len(cancel_end), 1)
+            self.assertEqual(next(event for event in events if event.get('event') == 'finished')['contractExit'], 1)
+            self.assertEqual(stop_calls, [])
+            return
         if mode.startswith('root-binding-cancel'):
             causes = []
             while failure is not None:

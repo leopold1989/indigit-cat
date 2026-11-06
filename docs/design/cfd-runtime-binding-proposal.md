@@ -292,3 +292,17 @@ Windows 定向 111 项为 97 PASS/14 Linux 内核项 SKIP，日志 SHA256 `9c47f
 源码 SHA256：`task20_execution.py` `ae251a284e304d4b6d608b6ecbecb6e7c5821e26cc1ef8fe575d0a48bb21809c`；`test_task20_corrections.py` `7be355e0cb2c1722b1946dc10784d27b352c512edd527048c3a7d384ff681bc0`；`test_task20_launcher_tail.py` `3d9187b49a37c00cc2a39bfa7eddac8d318900468cf94fe280dca7454229854c`；`test_three_qa_cfd.py` `f9b3873a001e555314c66bb773588b6bbf7a4a77ac12458135862d9218eb97ce`。原始日志保存在本会话持久目录。
 
 已重新申请单次有界 Task20 WSL root transport 探针，用户当前不可响应，并非批准，因此未执行。未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false。Task20/25、Task26、部署、科学与最终统一跨家族复核仍 OPEN；本增量**未经独立复核**。
+
+### 2026-11-07 运行期分片帧与逐帧边界
+
+父候选 `c6a44ad61e78734a75589c9cd69b5b364964fbc8` 在运行期用阻塞帧接收读取可读管道：host 或 native 只发送半帧时，随后写入的 stderr 可能填满管道，阻塞继续发送、取消及租约检查。非 root WSL 的两个普通子进程反例在原截止内失败，日志 SHA256 `ff1b7d5fb33d974ac4b2e3ad49acf4b6cdca82e888b614b176713bfb02cd7222`；完成帧后的 host 半帧另以 Windows Git 提取的父源码字节在 WSL 内存中执行反例，日志 `7458cb9362b88fe4cc665e57e3ef71ecc83d56bdf0743bcca62d52b89ea6745c`。当前活动和完成后尾部循环只解析完整帧，半帧期间仍选择其他管道，并在刷新租约或转发取消前校验原 owner 与闭合字段。
+
+每帧上限仍为 1048576 字节，含换行：正好达到上限的合法 host 帧可消费；合法 native 帧可到达原日志 grant 检查，不能绕过该 grant；缺少换行而超限及换行位于上限之后均拒绝。相邻帧在同一读取中合并时按首帧长度判断，不将下一帧首字节误计入前帧。修复前的软件边界反例将合法最大帧与下一帧首字节合计为超限，日志 SHA256 `495c87410a8e6b140640922a5edbee311857d9693b93deba05c9f97a0263555`；该场景使用 `os.read` 软件替身，非 kernel 边界证明。
+
+WSL 定向初次有 1 error：半帧 EOF 用例并发发送 lease，而普通子进程已关闭 stdin，转发触发 `BrokenPipeError`；原失败日志保留为 `task20-active-fragment-suite-wsl-final.log`。现将 EOF 用例的 host 设为安静，并另用真实子进程验证关闭 native 控制管道时错误显式传播、原 unit 停止夹具仅调用一次且不发布完成帧；`linux_job.py` 现有入口会将 OS 错误报告为 `NativeOrStorageFailure`，该入口在此场景未实际运行。边界夹具初版还因单个字符串超 4096 字节而得到 `InvalidType`，日志 `task20-active-frame-boundary-wsl-r1.log`；改为多个合法字符串后才检查原日志 grant，不将首次结果写成通过。
+
+Windows Python 3.12.6 定向 **89 项：50 PASS、39 SKIP**，日志 SHA256 `07d9c688f1f2b70d0a7787d783d18454878c6d995c4be8b73d78a8e096d0c17c`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 相同定向 **89 项 PASS**，日志 `13b6dfd6c8ee428f4566e5d99b90e6f2612ce4149bf52e217f4764f97ce3ff1a`。其中实际使用普通子进程、pipe 和 wait4；受保护配置、unit 身份、handover、停止及存储是夹具。8 个时序敏感真实管道用例另外连续执行 3 次，每次 PASS，日志 `6ca7c1b761dc1a47474e272f0aeee727757fb7c4904c30b69b00a97fea62adb8`。Windows 中央 QA 模块另执行 7 项 PASS；中央断言入口选定 4 项、32 次断言，JSON SHA256 `9922edd486ff4c39c55c3768498543ece664f52f3a5f798602e5f394c1c8ab29`，不是完整 QA grant。
+
+源码 SHA256：`task20_execution.py` `bff08da5166c818d35288f67fdd5d861ef8ba78904177f3328f4cfd19841d2a9`；`test_task20_corrections.py` `5eb67ad6a0174af9c35786950c8cdf5542494d8da5047d8815ecaf35c5d10eaa`；`test_task20_launcher_tail.py` `0a07f49ed2899c8ae8527fff059e0903efa33f8e62fbf7835e6177e5ee390889`；`three_qa_cfd.py` `74c19227799fd68a5c0043ec29fbfc18635620dced5f2c53484d8b9d98cfcb75`；`test_three_qa_cfd.py` `c9c9f729014ea7cffc460abe4434a56b55ea6142db5b7350a2a19d9cbc3d55f0`。原始日志保存在本会话持久目录。
+
+本增量不证明受阻的 host/native 写入、磁盘 `fsync` 或最终 manager-finish ACK 的完整租约生命周期具备硬实时上界。本次 root transport 具体许可未取得，未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false；Task20/25、Task26、部署、科学和最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。

@@ -96,6 +96,26 @@ class CorrectionTests(unittest.TestCase):
     def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
         self._manager_exchange(8192)
 
+    def test_exact_limit_frame_with_following_partial_frame_is_not_overflow(self):
+        channel = FdChannel(0, 1, None)
+        frame = contracts.encoded({'event': 'fixture'})
+        channel.pending = frame[:-1] + b' ' * (channel.max_bytes - len(frame))
+        with patch.object(execution.os, 'read', return_value=b'\n{') as read:
+            execution._read_private_chunk(channel)
+        read.assert_called_once_with(0, 2)
+        self.assertEqual(channel.receive(), {'event': 'fixture'})
+        self.assertEqual(channel.pending, b'{')
+
+    def test_newline_after_frame_limit_is_overflow(self):
+        channel = FdChannel(0, 1, None)
+        frame = contracts.encoded({'event': 'fixture'})
+        channel.pending = frame[:-1] + b' ' * (channel.max_bytes - len(frame) + 1)
+        with patch.object(execution.os, 'read', return_value=b'\n') as read:
+            with self.assertRaises(contracts.ContractError) as caught:
+                execution._read_private_chunk(channel)
+        read.assert_called_once_with(0, 1)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
     def test_manager_rejects_partial_hello_eof(self):
         self._manager_exchange(8192, hello_mode='eof')
 
@@ -154,6 +174,12 @@ class CorrectionTests(unittest.TestCase):
 
     def test_manager_checks_original_stop_on_invalid_tail_after_launcher_exit(self):
         self._manager_exchange(8192, tail_mode='exited-with-extra-tail')
+
+    def test_manager_rejects_malformed_active_lease_before_refresh(self):
+        self._manager_exchange(8192, active_control='lease')
+
+    def test_manager_rejects_malformed_active_cancel_before_forwarding(self):
+        self._manager_exchange(8192, active_control='cancel')
 
     def test_manager_drains_unread_pipe_after_launcher_exit(self):
         self._manager_exchange(8192, exited_with_unread=True)
@@ -217,7 +243,7 @@ class CorrectionTests(unittest.TestCase):
 
     def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False,
                           exited_with_unread=False, stderr_eof=False, stderr_bytes=b'',
-                          tail_mode=None, hello_mode=None, startup_mode=None):
+                          tail_mode=None, hello_mode=None, startup_mode=None, active_control=None):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -262,17 +288,6 @@ class CorrectionTests(unittest.TestCase):
             native.pending = b'{"event":'
         if exited_with_unread:
             tail = [b''.join(contracts.encoded(frame) for frame in frames[1:])]
-            receive_buffered = native.receive
-
-            def receive_unread():
-                if b'\n' not in native.pending:
-                    if not tail[0]:
-                        raise contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'fixture EOF')
-                    native.pending += tail[0]
-                    tail[0] = b''
-                return receive_buffered()
-
-            native.receive = receive_unread
         tail_state = {'finished': False, 'stdout_eof': False, 'stderr_eof': False,
                       'stderr_sent': False, 'tail_controls': 0}
         receive_next = native.receive
@@ -285,7 +300,11 @@ class CorrectionTests(unittest.TestCase):
 
         native.receive = receive_tracked
         sent = []
-        native.send = sent.append
+        def send_native(frame):
+            sent.append(frame)
+            if frame.get('action') == 'ownership_ready' and active_control is not None:
+                bootstrap.pending = contracts.encoded({'action': active_control, **owner.frame(), 'unexpected': True})
+        native.send = send_native
         grant = {'manager_bytes': manager_bytes, 'native_bytes': 4096, 'log_bytes': manager_bytes + 4096}
         request_frames = [{'action': 'deadline_sample_request', **owner.frame(), 'sampleNonce': 'sample', 'logGrant': grant},
                           {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end},
@@ -398,6 +417,12 @@ class CorrectionTests(unittest.TestCase):
                 return b'x' * size if hello_mode == 'host-overflow' else b''
             if hello_mode is not None and fd == 11:
                 return b'x' * size if hello_mode == 'overflow' else b''
+            if tail_mode == 'cancel' and tail_state['finished'] and fd == 0:
+                frame = next(requests, None)
+                return contracts.encoded(frame) if frame is not None else b''
+            if exited_with_unread and not tail_state['finished'] and fd == 11:
+                raw, tail[0] = tail[0], b''
+                return raw
             self.assertEqual(size, 32768)
             if tail_state['finished'] and fd == 11:
                 tail_state['stdout_eof'] = True
@@ -492,6 +517,13 @@ class CorrectionTests(unittest.TestCase):
                 patch.object(execution.select, 'select', side_effect=ready), \
                 (patch.object(execution, 'Path', side_effect=manager_path) if stderr_bytes or tail_stderr else nullcontext()), \
                 patch.object(execution.os, 'read', side_effect=read_pipe):
+            if active_control is not None:
+                with self.assertRaises(contracts.ContractError) as caught:
+                    execution.enter_configured_manager(value, binding, self.root)
+                self.assertEqual(caught.exception.code, 'UnknownField')
+                self.assertFalse(any(f.get('action') == active_control and 'unexpected' in f for f in sent))
+                self.assertEqual(len(stop_deadlines), 1)
+                return
             if startup_mode is not None:
                 with self.assertRaises(contracts.ContractError) as caught:
                     execution.enter_configured_manager(value, binding, self.root)

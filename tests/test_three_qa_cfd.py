@@ -60,12 +60,16 @@ class SelectionTests(unittest.TestCase):
                      'test_manager_rejects_cancel_queued_during_origin_persistence',
                      'test_manager_stops_owned_unit_on_stale_root_binding',
                      'test_manager_rejects_replayed_root_binding_before_native_ready',
-                     'test_manager_checks_original_stop_on_invalid_tail_after_launcher_exit'):
+                     'test_manager_checks_original_stop_on_invalid_tail_after_launcher_exit',
+                     'test_manager_rejects_malformed_active_lease_before_refresh',
+                     'test_manager_rejects_malformed_active_cancel_before_forwarding',
+                     'test_newline_after_frame_limit_is_overflow'):
             self.assertIn('tools.cfd.tests.test_task20_corrections.CorrectionTests.' + name, selected)
 
     def test_unread_launcher_tail_is_in_happy_selection(self) -> None:
         selected = set(cfd.test_names('happy'))
         for name in ('test_manager_drains_unread_pipe_after_launcher_exit',
+                     'test_exact_limit_frame_with_following_partial_frame_is_not_overflow',
                      'test_manager_stops_selecting_stderr_after_eof',
                      'test_manager_spools_and_precharges_stderr_before_eof',
                      'test_manager_drains_stderr_before_publishing_native_finish'):

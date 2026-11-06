@@ -76,6 +76,15 @@ def stop_original(config, identity: Record, deadline: Deadline, *, query=None) -
     raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original recursive cgroup not empty within cancellation deadline')
 
 
+def _read_private_chunk(target: FdChannel) -> None:
+    raw = os.read(target.read_fd, target.max_bytes + 1 - len(target.pending))
+    if not raw:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
+    target.pending += raw
+    if len(target.pending) > target.max_bytes and b'\n' not in target.pending[:target.max_bytes]:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
+
+
 def enter_configured_manager(value: Record, binding: Record, package_root: Path) -> int:
     """Root orchestrates one non-root unit; it never enters execute_configured."""
     config = load_configuration(value, package_root)
@@ -153,12 +162,6 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 stream.flush()
                 os.fsync(stream.fileno())
 
-        def read_host_chunk() -> None:
-            raw = os.read(channel.read_fd, channel.max_bytes + 1 - len(channel.pending))
-            if not raw or len(channel.pending) + len(raw) > channel.max_bytes:
-                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
-            channel.pending += raw
-
         def startup_control(frame: Record, *, allow_root_binding: bool) -> Record:
             owner.require(frame)
             if frame.get('action') == 'cancel_deadline':
@@ -182,7 +185,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 if not ready_fds:
                     raise ContractError('BlockBudgetExceeded', '', 'Native readiness exceeded original deadline')
                 if 0 in ready_fds:
-                    read_host_chunk()
+                    _read_private_chunk(channel)
                     continue
                 if stderr_open and child.stderr.fileno() in ready_fds:
                     raw = os.read(child.stderr.fileno(), 32768)
@@ -212,7 +215,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 if not ready_fds:
                     raise ContractError('BlockBudgetExceeded', '', 'Native HELLO exceeded original deadline')
                 if 0 in ready_fds:
-                    read_host_chunk()
+                    _read_private_chunk(channel)
                     continue
                 if stderr_open and stderr_fd in ready_fds:
                     raw = os.read(stderr_fd, 32768)
@@ -221,10 +224,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     else:
                         stderr_open = False
                 if stdout_fd in ready_fds:
-                    raw = os.read(stdout_fd, native.max_bytes + 1 - len(native.pending))
-                    if not raw or len(native.pending) + len(raw) > native.max_bytes:
-                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
-                    native.pending += raw
+                    _read_private_chunk(native)
 
         first = receive_hello()
         actual = unit_identity(config, deadline)
@@ -295,6 +295,10 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 ready_fds = set(select.select(read_fds, [], [], timeout)[0])
                 if buffered:
                     ready_fds.add(0)
+                if 0 in ready_fds and b'\n' not in channel.pending:
+                    _read_private_chunk(channel)
+                    if b'\n' not in channel.pending:
+                        ready_fds.remove(0)
                 if 0 in ready_fds:
                     original_deadline = channel.deadline
                     channel.deadline = Deadline(min(original_deadline.end, cutoff.end,
@@ -347,6 +351,10 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 ready_fds = select.select(read_fds, [], [],
                                          0 if buffered else min(cutoff.remaining(now), binding['lease_s'] - (now - last_lease)))[0]
                 ready_fds = set(ready_fds) | set(buffered)
+                if 0 in ready_fds and b'\n' not in channel.pending:
+                    _read_private_chunk(channel)
+                    if b'\n' not in channel.pending:
+                        ready_fds.remove(0)
                 if 0 in ready_fds:
                     frame = channel.receive()
                     owner.require(frame)
@@ -358,10 +366,12 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             gate.cancel_deadline = Deadline(min(old.end, proposed.end), 0)
                             native.send(frame)
                         case 'cancel':
+                            closed(frame, 'action jobId runId generation nonce')
                             if gate.cancel_deadline is None:
                                 gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
                             native.send(frame)
                         case 'lease':
+                            closed(frame, 'action jobId runId generation nonce')
                             last_lease = time.monotonic()
                             native.send(frame)
                         case 'root_binding':
@@ -374,6 +384,10 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         stderr_open = False
                     if raw:
                         capture_stderr(raw)
+                if child.stdout.fileno() in ready_fds and b'\n' not in native.pending:
+                    _read_private_chunk(native)
+                    if b'\n' not in native.pending:
+                        ready_fds.remove(child.stdout.fileno())
                 if child.stdout.fileno() in ready_fds:
                     event = native.receive()
                     if event.get('event') == 'owner':
