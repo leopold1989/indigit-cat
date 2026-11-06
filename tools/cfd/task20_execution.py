@@ -14,6 +14,7 @@ from tools.cfd.task20_manager import handover_root, unit_identity
 from tools.cfd.task20_protocol import Deadline, FdChannel, Owner, ReadyGate
 from tools.cfd.task20_io import bounded_launcher
 from tools.cfd.task20_native_seal import clock_identity
+from tools.cfd.task20_wait4 import DirectChildWait4
 
 
 def aggregate_scope(value: Record) -> Record:
@@ -125,7 +126,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
             raise ContractError('LogBudgetExceeded', '', 'Manager spool and transport share one grant')
         manager_logs += count
         channel.send(frame)
-    with bounded_launcher(argv,deadline) as child:
+    with bounded_launcher(argv,deadline) as child, DirectChildWait4(child, binding['managerSha256'], deadline) as activation:
         native = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
         native.max_bytes = 1048576
         first = native.receive()
@@ -158,7 +159,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         exit_code = 8
         finished_record = None
         try:
-            while child.poll() is None or b'\n' in native.pending:
+            while activation.poll() is None or b'\n' in native.pending:
                 now = time.monotonic()
                 cutoff = gate.cancel_deadline or deadline
                 cutoff.remaining(now)
@@ -233,7 +234,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     if event.get('event') == 'finished':
                         break
             child.stdin.close()
-            child.wait(timeout=deadline.remaining(time.monotonic()))
+            activation.wait(timeout=deadline.remaining(time.monotonic()))
             if aggregate_scope(value) != scope:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Aggregate owned resource identity changed')
             if root_bound:
@@ -245,6 +246,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                     'nativeOwner': native_owner or initial_owner, 'nativeUnitWaitExit': child.returncode,
                     'manager': {'pid': manager.pid, 'startTicks': manager.start_ticks, 'bootId': manager.boot_id,
                                 'uid': manager.uid, 'cgroupPath': manager.cgroup_path},
+                    'nativeLauncherWait4': activation.receipt(),
                     'managerExitPending': True, 'runFinal': False}
                 if finished_record:
                     cpu_scope = finished_record.get('cpuScope')
@@ -283,6 +285,6 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected manager finish acknowledgement action')
             return exit_code if child.returncode == 0 else 8
         finally:
-            if child.poll() is None and actual is not None:
+            if activation.poll() is None and actual is not None:
                 stop_original(config, actual, gate.cancel_deadline or Deadline(min(deadline.end, time.monotonic() + value['budget']['cancelGrace_s']), 0))
-                child.wait(timeout=deadline.remaining(time.monotonic()))
+                activation.wait(timeout=deadline.remaining(time.monotonic()))

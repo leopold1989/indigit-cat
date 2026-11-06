@@ -1,0 +1,160 @@
+"""Real non-root Linux checks for one direct-child wait4 observation."""
+from __future__ import annotations
+
+import hashlib
+import os
+from pathlib import Path
+import select
+import subprocess
+import sys
+import time
+import unittest
+
+from tools.cfd.contracts import ContractError
+from tools.cfd.task20_io import bounded_launcher
+from tools.cfd.task20_protocol import Deadline
+from tools.cfd.task20_wait4 import DirectChildWait4
+
+
+CHILD = """
+import sys, time
+print('ready', flush=True)
+if sys.stdin.readline() != 'go\\n':
+    raise SystemExit(2)
+start = time.process_time()
+while time.process_time() - start < 0.02:
+    pass
+raise SystemExit(int(sys.argv[1]))
+"""
+
+
+@unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                     'requires non-root Linux wait4 and pidfd')
+class DirectChildKernelTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.deadline = Deadline(time.monotonic() + 10, 0)
+        self.sha = hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest()
+        self.child: subprocess.Popen | None = None
+
+    def spawn(self, exit_code: int = 0) -> subprocess.Popen:
+        self.child = subprocess.Popen([sys.executable, '-I', '-S', '-B', '-u', '-c', CHILD, str(exit_code)],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        ready = select.select([self.child.stdout], [], [], 5)[0]
+        self.assertTrue(ready, 'owned child did not reach readiness')
+        self.assertEqual(self.child.stdout.readline(), b'ready\n')
+        return self.child
+
+    def release(self) -> None:
+        self.child.stdin.write(b'go\n')
+        self.child.stdin.flush()
+
+    def tearDown(self) -> None:
+        if self.child is None:
+            return
+        if self.child.returncode is None:
+            self.child.kill()
+            self.child.wait(timeout=5)
+        for stream in (self.child.stdin, self.child.stdout, self.child.stderr):
+            if stream is not None:
+                stream.close()
+
+    def test_observes_actual_identity_and_wait4_cpu(self) -> None:
+        child = self.spawn()
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.assertIsNone(observed.poll())
+            with self.assertRaises(ContractError):
+                observed.receipt()
+            self.release()
+            self.assertEqual(observed.wait(timeout=5), 0)
+            receipt = observed.receipt()
+            self.assertEqual(observed.poll(), 0)
+            self.assertEqual(receipt['pid'], child.pid)
+            self.assertEqual(receipt['parentPid'], os.getpid())
+            self.assertEqual(receipt['uid'], os.geteuid())
+            self.assertGreater(receipt['startTicks'], 0)
+            self.assertGreater(receipt['cgroupInode'], 0)
+            self.assertEqual(receipt['executableSha256'], self.sha)
+            self.assertEqual(receipt['exit'], 0)
+            self.assertGreater(receipt['total_s'], 0)
+            self.assertEqual(receipt['total_s'], receipt['user_s'] + receipt['system_s'])
+        self.assertEqual(child.returncode, 0)
+
+    def test_timeout_does_not_consume_the_live_child(self) -> None:
+        child = self.spawn()
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                observed.wait(timeout=0.01)
+            self.assertIsNone(child.returncode)
+            self.release()
+            self.assertEqual(observed.wait(timeout=5), 0)
+            self.assertEqual(observed.receipt()['pid'], child.pid)
+
+    def test_bounded_launcher_preserves_owned_wait4_and_closes_pidfd(self) -> None:
+        argv = [sys.executable, '-I', '-S', '-B', '-u', '-c', CHILD, '0']
+        with bounded_launcher(argv, self.deadline) as child:
+            self.child = child
+            self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+            self.assertEqual(child.stdout.readline(), b'ready\n')
+            with DirectChildWait4(child, self.sha, self.deadline) as observed:
+                pidfd = observed._pidfd
+                self.release()
+                self.assertEqual(observed.wait(timeout=5), 0)
+                self.assertGreater(observed.receipt()['total_s'], 0)
+            with self.assertRaises(OSError):
+                os.fstat(pidfd)
+        self.assertEqual(child.returncode, 0)
+        self.assertTrue(all(stream.closed for stream in (child.stdin, child.stdout, child.stderr)))
+
+    def test_bounded_launcher_forced_cleanup_is_not_success(self) -> None:
+        argv = [sys.executable, '-I', '-S', '-B', '-u', '-c', CHILD, '0']
+        with self.assertRaises(ContractError) as caught:
+            with bounded_launcher(argv, self.deadline) as child:
+                self.child = child
+                self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+                self.assertEqual(child.stdout.readline(), b'ready\n')
+                with DirectChildWait4(child, self.sha, self.deadline):
+                    raise RuntimeError('injected interruption before wait4')
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertIsNotNone(self.child.returncode)
+        self.assertTrue(all(stream.closed for stream in
+                            (self.child.stdin, self.child.stdout, self.child.stderr)))
+
+    def test_nonzero_exit_remains_nonzero(self) -> None:
+        child = self.spawn(7)
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.release()
+            self.assertEqual(observed.wait(timeout=5), 7)
+            self.assertEqual(observed.receipt()['exit'], 7)
+
+    def test_wrong_executable_hash_is_rejected(self) -> None:
+        child = self.spawn()
+        with self.assertRaises(ContractError) as caught:
+            DirectChildWait4(child, '0' * 64, self.deadline)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_already_reaped_child_is_rejected(self) -> None:
+        child = self.spawn()
+        self.release()
+        self.assertEqual(child.wait(timeout=5), 0)
+        with self.assertRaises(ContractError) as caught:
+            DirectChildWait4(child, self.sha, self.deadline)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_external_reap_cannot_become_zero_usage(self) -> None:
+        child = self.spawn()
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.release()
+            pid, status, _usage = os.wait4(child.pid, 0)
+            try:
+                with self.assertRaises(ContractError) as caught:
+                    observed.poll()
+                self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+                with self.assertRaises(ContractError):
+                    observed.receipt()
+            finally:
+                self.assertEqual(pid, child.pid)
+                child.returncode = os.waitstatus_to_exitcode(status)
+
+
+if __name__ == '__main__':
+    unittest.main()

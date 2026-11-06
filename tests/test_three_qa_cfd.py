@@ -26,6 +26,9 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(
             'tools.cfd.tests.test_task20_final_accounting.FinalAccountingTests.'
             'test_kernel_reader_refuses_incomplete_or_ambiguous_counters', selected)
+        self.assertIn(
+            'tools.cfd.tests.test_task20_corrections.CorrectionTests.'
+            'test_wait4_observation_consumes_the_original_manager_grant', selected)
 
     def test_landlock_control_software_checks_are_selected_without_kernel_skips(self) -> None:
         happy = set(cfd.test_names('happy'))

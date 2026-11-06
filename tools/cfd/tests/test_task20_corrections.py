@@ -93,7 +93,7 @@ class CorrectionTests(unittest.TestCase):
         self.assertIn(bundle['owned']['managerUnit'], bundle['rollbackUnits'])
 
     def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
-        self._manager_exchange(4096)
+        self._manager_exchange(8192)
 
     def test_manager_keeps_forged_transport_coverage_incomplete(self):
         self._manager_exchange(8192, forged_transport=True)
@@ -102,13 +102,18 @@ class CorrectionTests(unittest.TestCase):
         for mode in ('wrong-owner', 'wrong-count', 'alias-count', 'wrong-hash',
                      'missing-hash', 'wrong-action', 'cancel'):
             with self.subTest(mode=mode):
-                self._manager_exchange(4096, ack_mode=mode)
+                self._manager_exchange(8192, ack_mode=mode)
 
     def test_manager_never_finishes_without_the_original_native_owner(self):
         self._manager_exchange(4096, ack_mode='missing-native-owner')
 
     def test_manager_never_finishes_when_payload_persistence_fails(self):
-        self._manager_exchange(4096, ack_mode='persist-failure')
+        self._manager_exchange(8192, ack_mode='persist-failure')
+
+    def test_wait4_observation_consumes_the_original_manager_grant(self):
+        with self.assertRaises(contracts.ContractError) as caught:
+            self._manager_exchange(4096)
+        self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
 
     def test_manager_cannot_emit_transport_outside_its_shared_grant(self):
         with self.assertRaises(contracts.ContractError) as caught:
@@ -185,6 +190,31 @@ class CorrectionTests(unittest.TestCase):
                                 stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13), returncode=None)
         child.poll = lambda: child.returncode
         child.wait = lambda **_: setattr(child, 'returncode', 0)
+        observation = {'kind': 'linux-wait4-direct-child', 'pid': 51, 'startTicks': 100,
+                       'bootId': 'fixture-boot', 'uid': 0, 'parentPid': 77,
+                       'cgroupPath': '/fixture/manager', 'cgroupInode': 123,
+                       'executableSha256': 'a' * 64, 'exit': 0,
+                       'user_s': 0.1, 'system_s': 0.2, 'total_s': 0.3}
+
+        class FixtureWait4:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                pass
+
+            def poll(self):
+                return child.poll()
+
+            def wait(self, **kwargs):
+                child.wait(**kwargs)
+                return child.returncode
+
+            def receipt(self):
+                if child.returncode is None:
+                    raise contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'fixture not reaped')
+                return observation
+
         @contextmanager
         def launch(*_):
             yield child
@@ -195,7 +225,7 @@ class CorrectionTests(unittest.TestCase):
         dependency.write_bytes(b'fixed')
         config = replace(self.config, dependencies=((str(dependency), contracts.digest(b'fixed')),), manager_log_bytes=manager_bytes)
         value = {**owner.frame(), 'budget': dict(job.MAXIMA, log_bytes=manager_bytes + 4096)}
-        binding = {'nonce': owner.nonce, 'lease_s': 1, 'stopSealReserve_s': 0,
+        binding = {'nonce': owner.nonce, 'lease_s': 1, 'stopSealReserve_s': 0, 'managerSha256': 'a' * 64,
                    'linuxSourceRoot': '/frozen', 'linuxJobPath': '/frozen/job.json', 'storage': {}}
         persisted_payload = []
         def persist_payload(_config, body, _deadline):
@@ -212,7 +242,8 @@ class CorrectionTests(unittest.TestCase):
                 patch.object(linux_job, 'process_identity', return_value=SimpleNamespace(pid=77, start_ticks=88,
                     boot_id='fixture-boot', uid=0, cgroup_path='/fixture/manager')), \
                 patch.object(execution, 'aggregate_scope', return_value={}), patch.object(execution, 'stop_original', return_value={}), patch.object(execution, 'FdChannel', side_effect=[bootstrap, native]), \
-                patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'unit_identity', return_value=observed), \
+                patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'DirectChildWait4', return_value=FixtureWait4()), \
+                patch.object(execution, 'unit_identity', return_value=observed), \
                 patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}), \
                 patch.object(execution.select, 'select', side_effect=ready):
             if ack_mode is None:
@@ -244,6 +275,7 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(tail['bytes'], len(persisted_payload[0]))
         payload = contracts.strict_json(persisted_payload[0])
         self.assertEqual(payload['nativeOwner'], native_owner)
+        self.assertEqual(payload['nativeLauncherWait4'], observation)
         enrichment = {key: observed[key] for key in ('bootId', 'uid', 'cgroupPath', 'unitInvocationId')}
         stages = [stage] + ([extra_stage] if extra_stage is not None else [])
         self.assertEqual(payload['nativeActors'], [{**item, **enrichment} for item in stages])

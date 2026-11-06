@@ -146,6 +146,15 @@ Windows 定向 85 项中 81 PASS/4 Linux 内核项 SKIP；非 root WSL 定向 71
 本增量**未经独立复核**；真实 all-writer 历史、transport 身份与最终计数、Task20/25 整体、
 部署和科学验收仍 OPEN。
 
+**2026-11-07 Task20 直接子进程计量增量**：管理器现独占回收其启动的 `systemd-run`
+直接子进程，在原截止时间内绑定出生身份、pidfd 和固定程序哈希，并将实际 `wait4` 结果写入
+受保护原件；丢失回收权时明确失败，新增字节仍计入原有日志 grant。非 root WSL 的唯一短时
+user-systemd 服务探针实测该观察并确认服务释放；这不是 root 生产调用链。
+Windows 定向 106 项为 94 PASS/12 Linux 项 SKIP，WSL 定向 56 项 PASS；详细范围与
+失败历史见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。这只是一个子进程的
+观察，不能直接与 aggregate CPU 相加，也不覆盖 host 启动、inspection 或全部 actor。
+两项完整覆盖门仍为 false；本增量**未经独立复核**，Task20/25 整体、部署与科学验收仍 OPEN。
+
 新目录接手：
 
 ~~~powershell
