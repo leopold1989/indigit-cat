@@ -1,6 +1,7 @@
 """Bounded root-manager phase over existing private stdio and owned resources."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import select
@@ -133,7 +134,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         finally:
             channel.deadline = original_deadline
     with bounded_launcher(argv, deadline, stop_deadline=lambda: gate.cancel_deadline) as child, \
-            DirectChildWait4(child, binding['managerSha256'], deadline) as activation:
+            DirectChildWait4(child, binding['managerSha256'], deadline) as activation, ExitStack() as cleanup:
         native = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
         native.max_bytes = 1048576
         stderr_open = True
@@ -152,24 +153,57 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 stream.flush()
                 os.fsync(stream.fileno())
 
+        def read_host_chunk() -> None:
+            raw = os.read(channel.read_fd, channel.max_bytes + 1 - len(channel.pending))
+            if not raw or len(channel.pending) + len(raw) > channel.max_bytes:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
+            channel.pending += raw
+
+        def startup_control(frame: Record, *, allow_root_binding: bool) -> Record:
+            owner.require(frame)
+            if frame.get('action') == 'cancel_deadline':
+                closed(frame, 'action jobId runId generation nonce guestDeadline_s')
+                proposed = Deadline(frame['guestDeadline_s'], 0)
+                gate.cancel_deadline = Deadline(min(deadline.end, proposed.end), 0)
+            elif frame.get('action') == 'cancel':
+                closed(frame, 'action jobId runId generation nonce')
+                gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
+            elif frame.get('action') == 'root_binding' and allow_root_binding:
+                return closed(frame, 'action jobId runId generation nonce rootBindingSha256')
+            else:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected control before native ready')
+            raise ContractError('Cancelled', '', 'Cancellation observed before native ready')
+
+        def receive_startup_control() -> Record:
+            nonlocal stderr_open
+            while b'\n' not in channel.pending:
+                reads = [0] + ([child.stderr.fileno()] if stderr_open else [])
+                ready_fds = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
+                if not ready_fds:
+                    raise ContractError('BlockBudgetExceeded', '', 'Native readiness exceeded original deadline')
+                if 0 in ready_fds:
+                    read_host_chunk()
+                    continue
+                if stderr_open and child.stderr.fileno() in ready_fds:
+                    raw = os.read(child.stderr.fileno(), 32768)
+                    if raw:
+                        capture_stderr(raw)
+                    else:
+                        stderr_open = False
+            deadline.remaining(time.monotonic())
+            return channel.receive()
+
+        def reject_pending_startup_control() -> None:
+            while channel.pending or select.select([0], [], [], 0)[0]:
+                startup_control(receive_startup_control(), allow_root_binding=False)
+
         def receive_hello() -> Record:
             nonlocal stderr_open
             stdout_fd, stderr_fd = child.stdout.fileno(), child.stderr.fileno()
             while True:
                 deadline.remaining(time.monotonic())
                 if b'\n' in channel.pending:
-                    frame = channel.receive()
-                    owner.require(frame)
-                    if frame.get('action') == 'cancel_deadline':
-                        closed(frame, 'action jobId runId generation nonce guestDeadline_s')
-                        proposed = Deadline(frame['guestDeadline_s'], 0)
-                        gate.cancel_deadline = Deadline(min(deadline.end, proposed.end), 0)
-                    elif frame.get('action') == 'cancel':
-                        closed(frame, 'action jobId runId generation nonce')
-                        gate.cancel_deadline = deadline.cancel(time.monotonic(), value['budget']['cancelGrace_s'])
-                    else:
-                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected control before native HELLO')
-                    raise ContractError('Cancelled', '', 'Cancellation observed before native HELLO')
+                    startup_control(channel.receive(), allow_root_binding=False)
                 hello_complete = b'\n' in native.pending
                 if hello_complete and not channel.pending and not select.select([0], [], [], 0)[0]:
                     return native.receive()
@@ -178,10 +212,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                 if not ready_fds:
                     raise ContractError('BlockBudgetExceeded', '', 'Native HELLO exceeded original deadline')
                 if 0 in ready_fds:
-                    raw = os.read(channel.read_fd, channel.max_bytes + 1 - len(channel.pending))
-                    if not raw or len(channel.pending) + len(raw) > channel.max_bytes:
-                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
-                    channel.pending += raw
+                    read_host_chunk()
                     continue
                 if stderr_open and stderr_fd in ready_fds:
                     raw = os.read(stderr_fd, 32768)
@@ -199,15 +230,29 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         actual = unit_identity(config, deadline)
         actual['storageRegistration']=binding['storage']
         gate.accept_hello(first, actual)
+        finished_record = None
+        finished_drained = False
+        cleanup_started = False
+
+        def stop_if_owned() -> None:
+            nonlocal cleanup_started
+            if cleanup_started:
+                return
+            cleanup_started = True
+            if activation.poll() is None or not finished_drained:
+                stop_deadline = gate.cancel_deadline or Deadline(min(deadline.end, time.monotonic() + value['budget']['cancelGrace_s']), 0)
+                gate.cancel_deadline = stop_deadline
+                stop_original(config, actual, stop_deadline)
+                activation.wait(timeout=stop_deadline.remaining(time.monotonic()))
+
+        cleanup.callback(stop_if_owned)
         ready = gate.ownership_ready(handover_root(config, actual, deadline), time.monotonic())
         ready['logGrant'] = grant
         send_host({'event': 'ownership_ready', **owner.frame(), 'nativeOwner': actual, 'guestDeadline_s': deadline.end})
         # The native controller remains at HELLO. Root binding and its protected
         # original record must exist before readiness permits any payload write.
-        root_frame = closed(channel.receive(), 'action jobId runId generation nonce rootBindingSha256')
-        owner.require(root_frame)
-        if root_frame['action'] != 'root_binding':
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original root binding required before native ready')
+        root_frame = startup_control(receive_startup_control(), allow_root_binding=True)
+        reject_pending_startup_control()
         initial_owner = {'event': 'owner', **owner.frame(), **{k: actual[k] for k in
             ('uid', 'sessionId', 'pid', 'startTicks', 'pgid', 'bootId', 'cgroupPath', 'cgroupInode', 'unitName', 'unitInvocationId')},
             'storage': binding['storage'], 'confinement': {'phase': 'actual-kernel-HELLO-before-first-native-write'}}
@@ -219,11 +264,11 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         send_host({'event': 'manager_log_precharge', **owner.frame(), 'bytes': len(origin)})
         persist_seal_origin(config, value, binding, initial_owner, root_frame['rootBindingSha256'], deadline)
         root_bound = True
+        reject_pending_startup_control()
         native.send(ready)
         send_host({'event': 'root_binding_saved', **owner.frame(), 'rootBindingSha256': root_frame['rootBindingSha256']})
         last_lease = time.monotonic()
         exit_code = 8
-        finished_record = None
 
         def drain_finished_launcher() -> None:
             nonlocal last_lease, stderr_open
@@ -357,6 +402,7 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                         finished_record = event
                     if event.get('event') == 'finished':
                         drain_finished_launcher()
+                        finished_drained = True
                         send_host(event, expires_at=min((gate.cancel_deadline or deadline).end,
                                                         last_lease + binding['lease_s']))
                         break
@@ -414,7 +460,4 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
                             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unexpected manager finish acknowledgement action')
             return exit_code if child.returncode == 0 else 8
         finally:
-            if activation.poll() is None and actual is not None:
-                stop_deadline = gate.cancel_deadline or Deadline(min(deadline.end, time.monotonic() + value['budget']['cancelGrace_s']), 0)
-                stop_original(config, actual, stop_deadline)
-                activation.wait(timeout=stop_deadline.remaining(time.monotonic()))
+            stop_if_owned()

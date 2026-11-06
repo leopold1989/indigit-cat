@@ -55,6 +55,9 @@ if mode in ('pre-hello-partial', 'pre-hello-stderr-eof',
     os.write(1, raw[middle:])
 else:
     send(hello)
+if mode == 'root-binding-stderr':
+    sys.stderr.buffer.write(b'x' * 262144)
+    sys.stderr.flush()
 assert read()['action'] == 'ownership_ready'
 send({'event': 'owner', **owner, **{k: identity[k] for k in ('pid', 'startTicks', 'uid', 'unitInvocationId')},
       'bootId': 'fixture-boot', 'cgroupPath': '/fixture/original/supervisor', 'cgroupInode': 1234})
@@ -65,7 +68,7 @@ if mode in ('backpressure', 'backpressure-finish'):
     while read()['action'] != 'lease':
         pass
 send({'event': 'finished', **owner, 'contractExit': 0})
-if mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof'):
+if mode not in ('backpressure-finish', 'pre-hello-partial', 'pre-hello-stderr-eof', 'root-binding-stderr'):
     sys.stderr.buffer.write(b'x' if mode == 'partial-control' else b'x' * 262144)
     sys.stderr.flush()
 if mode == 'partial-control':
@@ -90,6 +93,15 @@ class LauncherTailIntegrationTests(unittest.TestCase):
 
     def test_incomplete_prehello_control_cannot_extend_original_deadline(self) -> None:
         self._run_case('pre-hello-cancel-incomplete')
+
+    def test_manager_stops_original_after_cancel_while_awaiting_root_binding(self) -> None:
+        self._run_case('root-binding-cancel')
+
+    def test_manager_stops_original_after_fragmented_root_binding_cancel(self) -> None:
+        self._run_case('root-binding-cancel-fragment')
+
+    def test_manager_drains_stderr_while_awaiting_root_binding(self) -> None:
+        self._run_case('root-binding-stderr')
 
     def test_manager_drains_real_child_stderr_before_publishing_finish(self) -> None:
         self._run_case('normal')
@@ -169,7 +181,7 @@ class LauncherTailIntegrationTests(unittest.TestCase):
     def _run_case(self, mode: str) -> None:
         root = preserved_root(self._testMethodName)
         owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 0, str(uuid.uuid4()))
-        end = time.monotonic() + (7 if mode.startswith('pre-hello-') else 20)
+        end = time.monotonic() + (7 if mode.startswith(('pre-hello-', 'root-binding-')) else 20)
         budget = dict(job.MAXIMA, log_bytes=404096)
         config = parse_configuration(contracts.encoded(config_fixture(owner.run_id)), budget)
         config = replace(config, manager_log_bytes=400000)
@@ -186,6 +198,8 @@ class LauncherTailIntegrationTests(unittest.TestCase):
         failures: list[BaseException] = []
         payloads: list[dict] = []
         child_holder = {}
+        stop_calls = []
+        cancel_end = []
         early_stderr_eof = False
         original_launcher = execution.bounded_launcher
         real_select = select.select
@@ -232,6 +246,8 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                            'guestDeadline_s': end})
                 root_saved = native_finished = False
                 next_lease = 0.0
+                binding_sent = False
+                startup_log_bytes = 0
                 while True:
                     now = time.monotonic()
                     host.deadline.remaining(now)
@@ -243,8 +259,28 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     event = host.receive()
                     events.append(event)
                     if event.get('event') == 'ownership_ready':
-                        host.send({'action': 'root_binding', **owner.frame(),
-                                   'rootBindingSha256': 'a' * 64})
+                        if mode.startswith('root-binding-cancel'):
+                            cancel_end.append(time.monotonic() + 2)
+                            raw = contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
+                                                     'guestDeadline_s': cancel_end[0]})
+                            raw += contracts.encoded({'action': 'cancel', **owner.frame()})
+                            if mode == 'root-binding-cancel-fragment':
+                                os.write(control_write, raw[:10])
+                                time.sleep(.1)
+                                os.write(control_write, raw[10:])
+                            else:
+                                os.write(control_write, raw)
+                            return
+                        elif mode != 'root-binding-stderr' or startup_log_bytes == 262144:
+                            host.send({'action': 'root_binding', **owner.frame(),
+                                       'rootBindingSha256': 'a' * 64})
+                            binding_sent = True
+                    elif event.get('event') == 'manager_log_precharge' and mode == 'root-binding-stderr' and not binding_sent:
+                        startup_log_bytes += event['bytes']
+                        if startup_log_bytes == 262144 and any(e.get('event') == 'ownership_ready' for e in events):
+                            host.send({'action': 'root_binding', **owner.frame(),
+                                       'rootBindingSha256': 'a' * 64})
+                            binding_sent = True
                     elif event.get('event') == 'manager_log_precharge' and mode.startswith('pre-hello-cancel'):
                         cancel_deadline = contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
                                                              'guestDeadline_s': time.monotonic() + 2})
@@ -288,6 +324,11 @@ class LauncherTailIntegrationTests(unittest.TestCase):
 
         peer = threading.Thread(target=host_peer, name='fixture-host')
         started = time.monotonic()
+
+        def stop_original(_config, identity, cutoff):
+            stop_calls.append((identity, cutoff.end))
+            child_holder['child'].terminate()
+
         try:
             with patch.object(execution, 'load_configuration', return_value=config), \
                     patch.object(execution, 'verify_dependencies'), \
@@ -296,8 +337,7 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     patch.object(execution, 'aggregate_scope', return_value={}), \
                     patch.object(execution, 'unit_argv', return_value=argv), \
                     patch.object(execution, 'bounded_launcher', launch), \
-                    patch.object(execution, 'stop_original',
-                                 side_effect=lambda *_args: child_holder['child'].terminate()), \
+                    patch.object(execution, 'stop_original', side_effect=stop_original), \
                     patch.object(execution, 'unit_identity', side_effect=observed), \
                     patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700,
                                                                           'afterOwner': 61234, 'afterGid': 61234}), \
@@ -309,7 +349,7 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     patch('tools.cfd.task20_manager.persist_payload_exit',
                           side_effect=lambda _config, body, _deadline: payloads.append(body)):
                 peer.start()
-                if mode == 'partial-control' or mode.startswith(('backpressure', 'pre-hello-cancel')):
+                if mode == 'partial-control' or mode.startswith(('backpressure', 'pre-hello-cancel', 'root-binding-cancel')):
                     with self.assertRaises(contracts.ContractError) as caught:
                         execution.enter_configured_manager(value, binding, root)
                     failure_code = caught.exception.code
@@ -334,6 +374,20 @@ class LauncherTailIntegrationTests(unittest.TestCase):
                     child.wait()
         self.assertFalse(peer.is_alive())
         self.assertEqual(failures, [])
+        if mode.startswith('root-binding-cancel'):
+            causes = []
+            while failure is not None:
+                causes.append(failure)
+                failure = failure.__cause__ or failure.__context__
+            self.assertTrue(any(isinstance(exc, contracts.ContractError) and exc.code == 'Cancelled'
+                                for exc in causes), failure_message)
+            self.assertLess(time.monotonic() - started, 3)
+            self.assertEqual(len(stop_calls), 1)
+            self.assertEqual(stop_calls[0][0]['pid'], child_holder['child'].pid)
+            self.assertLessEqual(stop_calls[0][1], cancel_end[0])
+            self.assertFalse(any(event.get('event') in ('root_binding_saved', 'finished', 'manager_finished')
+                                 for event in events))
+            return
         if mode.startswith('pre-hello-cancel'):
             causes = []
             while failure is not None:
@@ -369,13 +423,16 @@ class LauncherTailIntegrationTests(unittest.TestCase):
             self.assertTrue(early_stderr_eof)
             self.assertFalse((root / 'manager.stderr').exists())
             self.assertEqual(tail_bytes, 0)
-        elif mode == 'pre-hello-partial':
+        elif mode in ('pre-hello-partial', 'root-binding-stderr'):
             self.assertEqual((root / 'manager.stderr').read_bytes(), b'x' * 262144)
             ownership = next(i for i, event in enumerate(events) if event.get('event') == 'ownership_ready')
             early_bytes = sum(event['bytes'] for event in events[:ownership]
                               if event.get('event') == 'manager_log_precharge')
-            self.assertGreater(early_bytes, 0)
-            self.assertEqual(early_bytes + tail_bytes, 262144)
+            if mode == 'pre-hello-partial':
+                self.assertGreater(early_bytes, 0)
+            charged = sum(event['bytes'] for event in events[:finished]
+                          if event.get('event') == 'manager_log_precharge')
+            self.assertEqual(charged, 262144 + len(b'fixture-origin'))
         else:
             self.assertEqual((root / 'manager.stderr').read_bytes(), b'x' * 262144)
             self.assertEqual(tail_bytes, 262144)

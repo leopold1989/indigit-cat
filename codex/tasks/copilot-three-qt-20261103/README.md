@@ -204,6 +204,16 @@ WSL 定向 70 项 PASS，中央断言入口选定 6 项、57 次断言，不是�
 [反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
 阻塞 host 输出和 HELLO 后其他阶段仍未由本增量解决，统一复核和完整验收仍 OPEN。
 
+**2026-11-07 Task20 root binding 阶段取消与停止增量**：管理器在等待绑定时同时
+读取 host 控制和 stderr；原 owner 的完整或分片取消不延长原截止。只有 HELLO 与实际
+观察身份一致后，失败路径才尝试一次停止该原 unit；身份不匹配不猜测清理，尾部排空失败也不将
+启动客户端已退出当作 unit 已停止的证明。非 root WSL 实际执行普通子进程和 pipe，
+受保护配置、unit、handover 及存储仍是夹具。Windows 定向 85 项为 58 PASS/27 SKIP；
+WSL 适用定向 73 项 PASS。先前更宽 WSL 同组运行 85 项有 6 个 Windows 专用路径/模块错误，
+失败保留，不能写成全平台通过；中央断言入口执行 9 项、94 次断言，不是完整 QA grant。
+[原候选反例、边界及哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+root transport 探针尚未取得本次具体许可，未执行。本增量**未经独立复核**，完整验收仍 OPEN。
+
 新目录接手：
 
 ~~~powershell

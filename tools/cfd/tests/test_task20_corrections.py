@@ -128,6 +128,33 @@ class CorrectionTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 self._manager_exchange(8192, hello_mode=mode)
 
+    def test_manager_stops_owned_unit_on_root_handover_failure(self):
+        self._manager_exchange(8192, startup_mode='handover-failure')
+
+    def test_manager_checks_original_stop_when_launcher_already_exited(self):
+        self._manager_exchange(8192, startup_mode='handover-failure-exited')
+
+    def test_manager_does_not_retry_failed_startup_stop(self):
+        self._manager_exchange(8192, startup_mode='stop-failure')
+
+    def test_manager_does_not_stop_unit_when_hello_identity_mismatches(self):
+        self._manager_exchange(8192, startup_mode='identity-mismatch')
+
+    def test_manager_rejects_cancel_queued_after_root_binding(self):
+        self._manager_exchange(8192, startup_mode='cancel-after-binding')
+
+    def test_manager_rejects_cancel_queued_during_origin_persistence(self):
+        self._manager_exchange(8192, startup_mode='cancel-after-persist')
+
+    def test_manager_stops_owned_unit_on_stale_root_binding(self):
+        self._manager_exchange(8192, startup_mode='stale-binding')
+
+    def test_manager_rejects_replayed_root_binding_before_native_ready(self):
+        self._manager_exchange(8192, startup_mode='duplicate-binding')
+
+    def test_manager_checks_original_stop_on_invalid_tail_after_launcher_exit(self):
+        self._manager_exchange(8192, tail_mode='exited-with-extra-tail')
+
     def test_manager_drains_unread_pipe_after_launcher_exit(self):
         self._manager_exchange(8192, exited_with_unread=True)
 
@@ -190,7 +217,7 @@ class CorrectionTests(unittest.TestCase):
 
     def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False,
                           exited_with_unread=False, stderr_eof=False, stderr_bytes=b'',
-                          tail_mode=None, hello_mode=None):
+                          tail_mode=None, hello_mode=None, startup_mode=None):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -223,7 +250,7 @@ class CorrectionTests(unittest.TestCase):
         frames.append({'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1})
         if ack_mode != 'early-eof':
             frames.append(finished)
-        if tail_mode == 'buffered-extra':
+        if tail_mode in ('buffered-extra', 'exited-with-extra-tail'):
             frames.append({'event': 'unexpected-after-finish'})
         native.pending = contracts.encoded(frames[0]) if exited_with_unread else b''.join(
             contracts.encoded(frame) for frame in frames)
@@ -262,7 +289,6 @@ class CorrectionTests(unittest.TestCase):
         grant = {'manager_bytes': manager_bytes, 'native_bytes': 4096, 'log_bytes': manager_bytes + 4096}
         request_frames = [{'action': 'deadline_sample_request', **owner.frame(), 'sampleNonce': 'sample', 'logGrant': grant},
                           {'action': 'deadline_grant', **owner.frame(), 'sampleNonce': 'sample', 'guestDeadline_s': end},
-                          {'action': 'root_binding', **owner.frame(), 'rootBindingSha256': 'a' * 64},
                           {'action': 'lease', **owner.frame()}]
         if ack_mode == 'cancel':
             request_frames.extend([{'action': 'cancel_deadline', **owner.frame(), 'guestDeadline_s': end - 1},
@@ -304,11 +330,25 @@ class CorrectionTests(unittest.TestCase):
             elif ack_mode == 'wrong-action':
                 frame['action'] = 'unregistered'
             return frame
-        bootstrap = SimpleNamespace(receive=receive, send=sent.append, pending=b'', read_fd=0,
+        def send(frame):
+            sent.append(frame)
+            if frame.get('event') == 'ownership_ready':
+                root_frame = {'action': 'root_binding', **owner.frame(), 'rootBindingSha256': 'a' * 64}
+                if startup_mode == 'stale-binding':
+                    root_frame['nonce'] = str(uuid.uuid4())
+                bootstrap.pending = contracts.encoded(root_frame)
+                if startup_mode == 'cancel-after-binding':
+                    bootstrap.pending += contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
+                                                             'guestDeadline_s': end - 10})
+                elif startup_mode == 'duplicate-binding':
+                    bootstrap.pending += contracts.encoded(root_frame)
+
+        bootstrap = SimpleNamespace(receive=receive, send=send, pending=b'', read_fd=0,
                                     deadline=Deadline(end, 0))
         child = SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 11), stderr=SimpleNamespace(fileno=lambda: 12),
                                 stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13),
-                                returncode=0 if exited_with_unread else None)
+                                returncode=0 if (exited_with_unread or startup_mode == 'handover-failure-exited'
+                                                 or tail_mode == 'exited-with-extra-tail') else None)
         child.poll = lambda: child.returncode
         child.wait = lambda **_: setattr(child, 'returncode', 0)
         observation = {'kind': 'linux-wait4-direct-child', 'pid': 51, 'startTicks': 100,
@@ -421,23 +461,54 @@ class CorrectionTests(unittest.TestCase):
 
         def stop(_config, _identity, cutoff):
             stop_deadlines.append(cutoff.end)
+            if startup_mode == 'stop-failure':
+                raise contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'fixture stop failed')
             return {}
 
+        def handover(*_args):
+            if startup_mode in ('handover-failure', 'handover-failure-exited', 'stop-failure'):
+                raise contracts.ContractError('StorageFailure', '', 'fixture handover failed')
+            return {'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}
+
+        def persist_origin(*_args):
+            if startup_mode == 'cancel-after-persist':
+                bootstrap.pending = contracts.encoded({'action': 'cancel_deadline', **owner.frame(),
+                                                        'guestDeadline_s': end - 10})
+            return 23
+
+        identity = dict(observed, pid=999) if startup_mode == 'identity-mismatch' else observed
         with patch.object(execution, 'load_configuration', return_value=config), patch.object(linux_job, 'installed_adapter'), \
                 patch.object(execution, 'verify_loaded_closure', return_value={'kernelBoundaryFixture': True}), \
                 patch.object(execution, 'clock_identity', return_value={'bootId': 'fixture-boot', 'timeNamespaceInode': 4321}), \
                 patch('tools.cfd.task20_manager.seal_origin_bytes', return_value=b'kernel-boundary-fixture'), \
-                patch('tools.cfd.task20_manager.persist_seal_origin', return_value=23), \
+                patch('tools.cfd.task20_manager.persist_seal_origin', side_effect=persist_origin), \
                 patch('tools.cfd.task20_manager.persist_payload_exit', side_effect=persist_payload), \
                 patch.object(linux_job, 'process_identity', return_value=SimpleNamespace(pid=77, start_ticks=88,
                     boot_id='fixture-boot', uid=0, cgroup_path='/fixture/manager')), \
                 patch.object(execution, 'aggregate_scope', return_value={}), patch.object(execution, 'stop_original', side_effect=stop), patch.object(execution, 'FdChannel', side_effect=[bootstrap, native]), \
                 patch.object(execution, 'bounded_launcher', launch), patch.object(execution, 'DirectChildWait4', return_value=FixtureWait4()), \
-                patch.object(execution, 'unit_identity', return_value=observed), \
-                patch.object(execution, 'handover_root', return_value={'beforeOwner': 0, 'afterMode': 0o700, 'afterOwner': 61234, 'afterGid': 61234}), \
+                patch.object(execution, 'unit_identity', return_value=identity), \
+                patch.object(execution, 'handover_root', side_effect=handover), \
                 patch.object(execution.select, 'select', side_effect=ready), \
                 (patch.object(execution, 'Path', side_effect=manager_path) if stderr_bytes or tail_stderr else nullcontext()), \
                 patch.object(execution.os, 'read', side_effect=read_pipe):
+            if startup_mode is not None:
+                with self.assertRaises(contracts.ContractError) as caught:
+                    execution.enter_configured_manager(value, binding, self.root)
+                self.assertEqual(caught.exception.code,
+                                 'StorageFailure' if startup_mode in ('handover-failure', 'handover-failure-exited')
+                                 else 'Cancelled' if startup_mode in ('cancel-after-binding', 'cancel-after-persist')
+                                 else 'OwnershipOrRecoveryUnknown')
+                self.assertEqual(len(stop_deadlines), 0 if startup_mode == 'identity-mismatch' else 1)
+                if startup_mode == 'stop-failure':
+                    self.assertIsInstance(caught.exception.__context__, contracts.ContractError)
+                    self.assertEqual(caught.exception.__context__.code, 'StorageFailure')
+                if startup_mode in ('cancel-after-binding', 'cancel-after-persist'):
+                    self.assertLessEqual(stop_deadlines[0], end - 10)
+                self.assertFalse(any(f.get('action') == 'ownership_ready' for f in sent))
+                self.assertFalse(any(f.get('event') in ('root_binding_saved', 'finished', 'manager_finished')
+                                     for f in sent))
+                return
             if hello_mode is not None:
                 with self.assertRaises(contracts.ContractError) as caught:
                     execution.enter_configured_manager(value, binding, self.root)
@@ -457,7 +528,8 @@ class CorrectionTests(unittest.TestCase):
                     elif hello_mode == 'late-cancel':
                         self.assertEqual(stop_limits[0].end, end)
                 return
-            if tail_mode in ('buffered-extra', 'stdout', 'cancel', 'lease-loss', 'stderr-over-grant'):
+            if tail_mode in ('buffered-extra', 'exited-with-extra-tail', 'stdout', 'cancel',
+                             'lease-loss', 'stderr-over-grant'):
                 with self.assertRaises(contracts.ContractError) as caught:
                     execution.enter_configured_manager(value, binding, self.root)
                 self.assertEqual(caught.exception.code, 'Cancelled' if tail_mode == 'cancel'
@@ -468,6 +540,8 @@ class CorrectionTests(unittest.TestCase):
                     self.assertTrue(stop_deadlines)
                     self.assertLessEqual(stop_deadlines[0], end - 1)
                     self.assertFalse(any(f.get('action') == 'lease' for f in sent))
+                if tail_mode == 'exited-with-extra-tail':
+                    self.assertEqual(len(stop_deadlines), 1)
                 if tail_mode == 'stderr-over-grant':
                     self.assertFalse((self.root / 'manager.stderr').exists())
                 return

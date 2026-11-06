@@ -51,7 +51,16 @@ class SelectionTests(unittest.TestCase):
                      'test_manager_accepts_prehello_cancel_without_deadline_frame',
                      'test_manager_rejects_stale_prehello_cancel',
                      'test_manager_rejects_unexpected_prehello_control',
-                     'test_manager_rejects_prehello_control_eof_and_overflow'):
+                     'test_manager_rejects_prehello_control_eof_and_overflow',
+                     'test_manager_stops_owned_unit_on_root_handover_failure',
+                     'test_manager_checks_original_stop_when_launcher_already_exited',
+                     'test_manager_does_not_retry_failed_startup_stop',
+                     'test_manager_does_not_stop_unit_when_hello_identity_mismatches',
+                     'test_manager_rejects_cancel_queued_after_root_binding',
+                     'test_manager_rejects_cancel_queued_during_origin_persistence',
+                     'test_manager_stops_owned_unit_on_stale_root_binding',
+                     'test_manager_rejects_replayed_root_binding_before_native_ready',
+                     'test_manager_checks_original_stop_on_invalid_tail_after_launcher_exit'):
             self.assertIn('tools.cfd.tests.test_task20_corrections.CorrectionTests.' + name, selected)
 
     def test_unread_launcher_tail_is_in_happy_selection(self) -> None:

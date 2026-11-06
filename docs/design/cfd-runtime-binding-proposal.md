@@ -276,3 +276,19 @@ Windows 定向 111 项为 97 PASS/14 Linux 内核项 SKIP，日志 SHA256 `9c47f
 源码 SHA256：`task20_execution.py` `29bd1bc82af15400ccf304ad25f22f50b894d27c9dfc6b6f4ecf2fa7ce62ebb9`，`task20_io.py` `15c8704587d1ac9d759989dc18c0b5bcc3127eed07ada98670824f1981751157`，`test_task20_launcher_tail.py` `7ba0a2f5e87e54d978b07103c3c8e3c5bf4ae48d1731a959185378af1ca56d63`，`test_task20_corrections.py` `3cfdd396cb4eaf008011c824f0429759dde3c1e36a90d79b5ee2ce684ecb67eb`，`test_task20_wait4.py` `5a9b710dbb701c938ba2ddbf618c7aabaf1cb14692486f6913119d1f74a8a645`，`test_three_qa_cfd.py` `81d7b5a36a9cc6f98b6c915957eec21ae55666a8a53ee87c84d50232be5f233e`。Windows Python 3.12.6 定向 88 项为 52 PASS/36 SKIP，日志 SHA256 `002c3d33cb3f939dafdfce1dc4121d1597961bc3780cabf73f9d8d39dd61fe96`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 定向 70 项 PASS，日志 `59b90b1ce90681d0709b6134186891a3acf077fc0f590857382948f2e70204aa`。中央断言入口选定 6 项、57 次断言，JSON SHA256 `920930d91e04e80ea0b6ed7bf3f7d7ab7d7eb1eb742b7989b2666438f3241f87`；不是完整 QA grant。原始日志保存在本会话持久目录。
 
 如果 host 不读取导致预记账写入阻塞，当前调用不能同时接收取消；HELLO 后身份查询、root binding 及运行期分片帧的相应生命周期也不由本增量证明。没有新增 root transport、生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；两个覆盖门仍为 false。Task20/25、Task26、部署、科学和最终跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+### 2026-11-07 root binding 阶段取消与原 unit 停止
+
+父候选 `364435205d9df1e8e23fdf84b8d4ed9adfae0c26` 在等待 root binding 时把取消当作错误绑定处理，异常路径未主动调用已核对的原 unit 停止；真实普通 pipe 反例未观察到 `Cancelled`，日志 SHA256 `714b14ec8685a393096ca805804a58df882c4668865a4036fb39c28196b4bb4e`。当前等待时同时消费 host 控制及 stderr，匹配原 owner 的完整/分片取消在原或较短取消截止内失败关闭；绑定到达后和原件保存后再次检查已缓冲的控制，阻止已排队取消继续发送 native ready。
+
+仅在 HELLO 与 `unit_identity` 观察一致后注册一次性原 unit 停止动作，handover、绑定和后续异常都会尝试该动作；身份不匹配不猜测 unit，停止失败不盲目重试。记录 native finished 不等于尾部已成功排空：即使启动客户端已退出，尾部失败仍尝试检查原 unit。停止及核空仍依赖实际受保护环境，超时、身份变化或无法核空须保留 UNKNOWN，不由客户端退出推导成功。身份查询、handover、fsync 和阻塞的 host 预记账写入不能保证被取消异步打断。
+
+非 root WSL 实际执行管理器、普通子进程及管道，验证等待绑定期间的完整/分片取消、262144 字节 stderr 背压和原截止；`stop_original`、受保护配置、身份、handover 及存储为夹具。软件夹具另检查 handover/停止失败及原异常链、身份不匹配、绑定后或持久化时排队取消、旧/重放绑定及启动器已退出但尾部无效。Windows Python 3.12.6 定向 **85 项：58 PASS、27 SKIP**，日志 SHA256 `46e3a05d8007cabeabd8c9d06efb80c0164ab77af93bdc90918aad6119558038`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 适用定向 **73 项 PASS**，日志 `fb1ea60cf5ed691edcf15a2ca140b2d935202f345dd455314744658e141c4c70`。增加异常链断言之前的更宽 WSL 同组运行 85 项中 **6 errors**：5 项 Windows 路径/角色合同拒绝，1 项缺 Windows `_winapi`，日志 `26e6abb4a8f7622285ebfde1944fb1ee2ab3517022a880a20c43e192b2213bfb`；未更改合同或把该组写成通过。中央断言入口直接执行 9 项、94 次断言，JSON SHA256 `e374b20b8e2fa738469239b64d2e23633f5aaeca0aab09d855065b0a89a52fee`，不是完整 QA grant。
+
+中间夹具首次将 `ownership_ready` 之前与绑定保存之后的 stderr 计数相加，遗漏现在可能在两事件之间读取的字节，得到 229376 而非 262144 并失败；日志 `a2011ad8f2b0ca3513aaa73bf157ad2ccbbf0ae2f28292eb22797e04115317fa`。后改为核对完成帧前全部 stderr 及 origin 的预记账总数，并分别核对实际 spool 字节；原 grant 未放宽。
+
+尾部回归另以仅在内存中把 `finished_drained` 条件替换为 `finished_record is None` 的突变执行：启动器已退出且尾部含额外帧时，原 unit 停止调用数实际为 0、期望 1，测试按预期失败；日志 SHA256 `5c02576801dff29559e752ecdf6a792ccd5f6d92e532ebdfdcb4510e6bf51432`。这验证该软件测试能区分两个条件，不是 root unit 实测。
+
+源码 SHA256：`task20_execution.py` `ae251a284e304d4b6d608b6ecbecb6e7c5821e26cc1ef8fe575d0a48bb21809c`；`test_task20_corrections.py` `7be355e0cb2c1722b1946dc10784d27b352c512edd527048c3a7d384ff681bc0`；`test_task20_launcher_tail.py` `3d9187b49a37c00cc2a39bfa7eddac8d318900468cf94fe280dca7454229854c`；`test_three_qa_cfd.py` `f9b3873a001e555314c66bb773588b6bbf7a4a77ac12458135862d9218eb97ce`。原始日志保存在本会话持久目录。
+
+已重新申请单次有界 Task20 WSL root transport 探针，用户当前不可响应，并非批准，因此未执行。未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 与 `allNativeTransportAndUnitActors` 仍为 false。Task20/25、Task26、部署、科学与最终统一跨家族复核仍 OPEN；本增量**未经独立复核**。
