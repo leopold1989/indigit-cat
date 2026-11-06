@@ -24,6 +24,9 @@ EXCLUDED: Final = frozenset({
     'test_live_file_limit_refusal_preserves_exact_size_and_quoted_path',
     'test_live_wrong_limit_is_not_enforcement_evidence',
     'test_live_existing_probe_is_refused_without_truncation',
+    'test_traversal_grant_is_revoked_on_exact_owned_directory',
+    'test_replaced_directory_is_not_modified_on_revoke',
+    'test_service_file_recheck_rejects_wrong_owner_or_size',
 })
 HAPPY: Final = frozenset({
     'test_success_reports_limits_without_registry_limits_key',

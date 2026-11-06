@@ -104,9 +104,17 @@ Task20 transport CPU scope 和 Task25 mounted-file 增量，未把源码提交�
 实际无法加载测试的问题。Windows 32 项为 27 PASS/5 SKIP，非 root WSL 32 项为 31 PASS/1 SKIP；
 三项新 Linux 测试是真实普通临时文件/子进程检查，不是 ext4/DynamicUser 证据。
 有限 happy/failure 选择器直接执行为 9/8 项、83/19 断言，不代表新 central grant 运行。
-当前源码 root probe **NOT-RUN**；先前唯一许可的失败原件保留，不自动重用许可。
+当时 `2cf1987f` 源码的 root probe **NOT-RUN**；先前唯一许可的失败原件保留，不自动重用许可。
 [当前源码绑定与限制](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)。
 统一独立复核仍待进行；Task20/25 整体、Task26、部署与科学状态均不因此关闭。
+
+**2026-11-07 Task25 有界 root 探针**：用户授权后，修复 DynamicUser 对专属挂载盘的权限交接，
+并在单次 Ubuntu-24.04 WSL 运行中实测 64 MiB image/loop/mount、私有 synthetic registry、
+动态 UID 64374、256 MiB/100% CPU/16 tasks/64 NOFILE，以及单文件 8 MiB 边界和 `EFBIG`。
+registry 回滚、原 unit 停止及本次 image/loop 清理通过独立只读核对；旧失败原件未改。
+[源码绑定、原件哈希、软件检查与范围](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)。
+这是有限能力探针，不证明全 writer 容量/目录/计费、生产授权或完整 Task25；
+Task20/25 整体、部署、科学与最终独立复核仍 OPEN。
 
 新目录接手：
 

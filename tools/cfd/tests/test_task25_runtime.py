@@ -106,6 +106,7 @@ class FileLimitProcessTests(unittest.TestCase):
             self.assertIn('all_writer=enforced', result.stdout)
             self.assertIn('file_limit_bytes=4096', result.stdout)
             self.assertIn('file_limit_errno=27', result.stdout)
+            self.assertIn(f'file_owner_uid={os.geteuid()}', result.stdout)
             self.assertEqual((directory / 'all-writer-probe.bin').read_bytes(), bytes(4096))
 
     def test_live_wrong_limit_is_not_enforcement_evidence(self) -> None:
@@ -132,32 +133,132 @@ class FileLimitProcessTests(unittest.TestCase):
 class ServiceObservationTests(unittest.TestCase):
     """Mocked systemd output parsing only; not live unit/UID evidence."""
 
-    def _service(self, root: Path, *, size: str = '8388608', refused_errno: str = '27'):
+    def _service(self, root: Path, *, size: str = '8388608', refused_errno: str = '27',
+                 file_owner: str = '62001'):
         with patch.object(task25_runtime, '_require_root'):
             probe = task25_runtime.RuntimeProbe(base=root, registry=root / 'registry.json')
+        user = f'vehicle-cfd-task25-{probe.run_id[:12]}'
         output = (
-            'uid=1000(synthetic-test)\nall_writer=enforced\n'
+            f'uid=62001({user})\nall_writer=enforced\n'
             f'file_limit_bytes={size}\nfile_limit_errno={refused_errno}\n'
+            f'file_owner_uid={file_owner}\n'
             'ulimit_f=16384\nnofile=64\ncgroup=/synthetic\n'
             'memory_max=268435456\ncpu_max=100000 100000\npids_max=16\nprobe-ok\n'
         )
-        with patch.object(task25_runtime, 'run',
-                          return_value=subprocess.CompletedProcess([], 0, output, '')):
-            return probe._service()
+
+        def fake_run(argv, **kwargs):
+            if argv[0] == 'getent':
+                return subprocess.CompletedProcess(argv, 2, '', '')
+            return subprocess.CompletedProcess(argv, 0, output, '')
+
+        with patch.object(task25_runtime, 'run', side_effect=fake_run) as command, \
+                patch.object(probe, '_grant_service_traversal', return_value=(1, 2)), \
+                patch.object(probe, '_revoke_service_traversal') as revoke, \
+                patch.object(probe, '_verify_service_file', return_value=8388608):
+            result = probe._service()
+        revoke.assert_called_once_with((1, 2))
+        return result, command.call_args_list, probe
 
     def test_service_reports_scoped_file_limit_observation(self) -> None:
         with _temporary_directory() as root:
-            result = self._service(Path(root))
+            result, commands, probe = self._service(Path(root))
             self.assertEqual(result['fileLimitProof'], {
-                'limitBytes': 8388608, 'refusedErrno': 27,
+                'limitBytes': 8388608, 'refusedErrno': 27, 'fileOwnerUid': 62001,
+                'postExitBytes': 8388608,
                 'scope': 'One file under the unit file-size limit; not all-writer storage accounting'})
+            argv = commands[-1].args[0]
+            user = f'vehicle-cfd-task25-{probe.run_id[:12]}'
+            self.assertIn(f'--property=User={user}', argv)
+            self.assertIn('--property=ExecStartPre=+:/usr/bin/chown --no-dereference -- '
+                          f'{task25_runtime._systemd_word(user)} '
+                          f'{task25_runtime._systemd_word(str(probe.mountpoint))}', argv)
+            self.assertIn(f'--property=ReadWritePaths={task25_runtime._systemd_word(str(probe.mountpoint))}', argv)
 
     def test_service_refuses_wrong_or_missing_file_limit_observation(self) -> None:
         with _temporary_directory() as root:
-            for size, refused_errno in [('4096', '27'), ('8388608', '13'), ('8388608', '')]:
-                with self.subTest(size=size, refused_errno=refused_errno):
+            for size, refused_errno, file_owner in [
+                    ('4096', '27', '62001'), ('8388608', '13', '62001'),
+                    ('8388608', '', '62001'), ('8388608', '27', '62002')]:
+                with self.subTest(size=size, refused_errno=refused_errno, file_owner=file_owner):
                     with self.assertRaises(task25_runtime.Task25Error):
-                        self._service(Path(root), size=size, refused_errno=refused_errno)
+                        self._service(Path(root), size=size, refused_errno=refused_errno,
+                                      file_owner=file_owner)
+
+    def test_existing_user_is_refused_before_service_or_access(self) -> None:
+        with _temporary_directory() as root:
+            with patch.object(task25_runtime, '_require_root'):
+                probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
+            with patch.object(task25_runtime, 'run',
+                              return_value=subprocess.CompletedProcess([], 0, 'existing', '')) as command, \
+                    patch.object(probe, '_grant_service_traversal') as grant:
+                with self.assertRaisesRegex(task25_runtime.Task25Error, 'already exists'):
+                    probe._service()
+            self.assertEqual(command.call_count, 1)
+            grant.assert_not_called()
+
+    def test_service_timeout_revokes_traversal(self) -> None:
+        with _temporary_directory() as root:
+            with patch.object(task25_runtime, '_require_root'):
+                probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
+
+            def fake_run(argv, **kwargs):
+                if argv[0] == 'getent':
+                    return subprocess.CompletedProcess(argv, 2, '', '')
+                raise task25_runtime.Task25Error('injected timeout')
+
+            with patch.object(task25_runtime, 'run', side_effect=fake_run), \
+                    patch.object(probe, '_grant_service_traversal', return_value=(1, 2)), \
+                    patch.object(probe, '_revoke_service_traversal') as revoke:
+                with self.assertRaisesRegex(task25_runtime.Task25Error, 'injected timeout'):
+                    probe._service()
+            revoke.assert_called_once_with((1, 2))
+
+    def test_systemd_argument_escaping_preserves_path_as_one_word(self) -> None:
+        self.assertEqual(task25_runtime._systemd_word('/owned/a "$HOME" %n'),
+                         '"/owned/a \\"$HOME\\" %%n"')
+        with self.assertRaises(task25_runtime.Task25Error):
+            task25_runtime._systemd_word('/owned/\0path')
+
+
+@unittest.skipUnless(sys.platform == 'linux', 'owned traversal modes require Linux')
+class TraversalLeaseTests(unittest.TestCase):
+    def _probe(self, root: Path) -> task25_runtime.RuntimeProbe:
+        with patch.object(task25_runtime, '_require_root'):
+            probe = task25_runtime.RuntimeProbe(base=root, registry=root / 'registry.json')
+        probe.base.mkdir(mode=0o700)
+        return probe
+
+    def test_traversal_grant_is_revoked_on_exact_owned_directory(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            identity = probe._grant_service_traversal()
+            self.assertEqual(stat.S_IMODE(probe.base.stat().st_mode), 0o711)
+            probe._revoke_service_traversal(identity)
+            self.assertEqual(stat.S_IMODE(probe.base.stat().st_mode), 0o700)
+
+    def test_replaced_directory_is_not_modified_on_revoke(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            identity = probe._grant_service_traversal()
+            probe.base.rename(Path(root) / 'displaced')
+            probe.base.mkdir(mode=0o755)
+            with self.assertRaisesRegex(task25_runtime.Task25Error, 'changed'):
+                probe._revoke_service_traversal(identity)
+            self.assertEqual(stat.S_IMODE(probe.base.stat().st_mode), 0o755)
+
+    def test_service_file_recheck_rejects_wrong_owner_or_size(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.mountpoint.mkdir()
+            probe.limits['file_bytes'] = 4
+            output = probe.mountpoint / 'all-writer-probe.bin'
+            output.write_bytes(b'1234')
+            self.assertEqual(probe._verify_service_file(os.geteuid()), 4)
+            with self.assertRaisesRegex(task25_runtime.Task25Error, 'identity or size'):
+                probe._verify_service_file(os.geteuid() + 1)
+            output.write_bytes(b'123')
+            with self.assertRaisesRegex(task25_runtime.Task25Error, 'identity or size'):
+                probe._verify_service_file(os.geteuid())
 
 
 class ProtectedRegistryTests(unittest.TestCase):
@@ -431,6 +532,46 @@ class CleanupOwnershipTests(unittest.TestCase):
                 result = probe._cleanup()
             command.assert_not_called()
             self.assertTrue(probe.base.exists())
+            self.assertTrue(result['evidencePreserved'])
+            self.assertFalse(result['clean'])
+
+    def test_active_unit_preserves_mount_and_loop(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.unit = 'vehicle-cfd-task25-owned.service'
+
+            def fake_run(argv, **kwargs):
+                if argv[1] == 'stop':
+                    return subprocess.CompletedProcess(argv, 1, '', 'stop failed')
+                if argv[1] == 'is-active':
+                    return subprocess.CompletedProcess(argv, 0, 'active\n', '')
+                self.fail(f'unexpected cleanup command: {argv}')
+
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=True), \
+                    patch.object(task25_runtime, 'run', side_effect=fake_run) as command:
+                result = probe._cleanup()
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['stop', 'is-active'])
+            self.assertTrue(result['evidencePreserved'])
+            self.assertFalse(result['clean'])
+            self.assertTrue(any('unit stop not verified' in error for error in result['errors']))
+
+    def test_unknown_unit_status_does_not_authorize_detach(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.unit = 'vehicle-cfd-task25-owned.service'
+
+            def fake_run(argv, **kwargs):
+                if argv[1] == 'stop':
+                    return subprocess.CompletedProcess(argv, 1, '', 'bus unavailable')
+                if argv[1] == 'is-active':
+                    return subprocess.CompletedProcess(argv, 1, '', 'bus unavailable')
+                self.fail(f'unexpected cleanup command: {argv}')
+
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=False), \
+                    patch.object(task25_runtime, 'run', side_effect=fake_run) as command:
+                result = probe._cleanup()
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['stop', 'is-active'])
+            self.assertTrue(probe.mountpoint.exists())
             self.assertTrue(result['evidencePreserved'])
             self.assertFalse(result['clean'])
 

@@ -2,16 +2,16 @@
   "schema": "task25-runtime-implementation-1",
   "date": "2026-11-06",
   "candidateHead": "25d751ec46c1698e490f3d8f12143422fae69a42",
-  "evidenceApplicability": "candidateHead, modules, probe and result retain historical evidence. currentCandidateModules binds the file-limit software increment based on b134839a; its root probe is NOT-RUN. latestRootAttempt retains the earlier failed attempt on runtime 0273015e, not these current source hashes. currentCandidateProbe is an earlier synthetic observation, not current production authority.",
-  "currentCandidateProbeStatus": "NOT-RUN",
+  "evidenceApplicability": "candidateHead, modules, probe and result retain historical evidence. currentCandidateModules binds the 2026-11-07 finite runtime increment. latestRootAttempt records its one bounded root capability probe, not production authority; previousRootAttempt20261106 preserves the failed earlier attempt on runtime 0273015e. currentCandidateProbe is a separate earlier synthetic observation.",
+  "currentCandidateProbeStatus": "PASS",
   "currentCandidateReviewStatus": "NOT-INDEPENDENTLY-REVIEWED",
   "currentCandidateModules": {
-    "tools/cfd/task25_runtime.py": "0a0c3e7b9d420899d320605611de0bcbbba5cf58a70e3a1cd5c9f215e85c46a4",
-    "tools/cfd/tests/test_task25_runtime.py": "9c18a4101a92ec56fc7c7e7a1d65c0bb07fc70aec09da44d0cf0772d4924facc"
+    "tools/cfd/task25_runtime.py": "b004d82230c520ade54b1c02f69bac070631e953af588c37f82589ce3bace46c",
+    "tools/cfd/tests/test_task25_runtime.py": "a513a69dc967f0038de7b0ba35ed2ead97f71bbff6e16019a1a7876c22f33e48"
   },
   "fileLimitIncrement": {
     "baseHead": "b134839a9a91feadcb7269831f10c715e0c6e1ea",
-    "scope": "Exact soft/hard RLIMIT_FSIZE, write to the boundary, require EFBIG for one extra byte, verify unchanged file size; quote shell arguments and refuse existing probe files. Fix finite QA selectors to preserve full unittest class/method IDs.",
+    "scope": "Historical 2cf1987f software increment: exact soft/hard RLIMIT_FSIZE, write to the boundary, require EFBIG for one extra byte, verify unchanged file size; quote shell arguments and refuse existing probe files. Fix finite QA selectors to preserve full unittest class/method IDs.",
     "windowsSelected": {"tests": 32, "passed": 27, "skipped": 5},
     "wslNonRootSelected": {"uid": 1000, "tests": 32, "passed": 31, "skipped": 1},
     "selection": ["tools.cfd.tests.test_task25_runtime", "tests.test_three_qa_task25", "tools.cfd.tests.test_task20_final_accounting"],
@@ -20,18 +20,51 @@
       "failure": {"tests": 8, "assertions": 19, "status": "PASS"},
       "scope": "Direct --unittest selector invocation and assertion receipts, not a new central grant/context execution."
     },
-    "evidenceLimits": "Three live Linux tests use ordinary temporary files and non-root child limits, not ext4/DynamicUser/all-writer capacity evidence. Systemd parser, registry and orchestration tests use mocks. Root probe, protected registry, CFD, deployment and science NOT-RUN; independent review deferred.",
+    "evidenceLimits": "For the historical 2cf1987f increment, three live Linux tests used ordinary temporary files and non-root child limits, not ext4/DynamicUser/all-writer capacity evidence. Systemd parser, registry and orchestration tests used mocks. Root probe, protected registry, CFD, deployment and science were NOT-RUN for that increment; see latestRootAttempt for the later bounded probe.",
     "fullTask25": false,
     "runtimeReady": false,
     "sourceReady": false
   },
-  "latestRootAttempt": {
+  "previousRootAttempt20261106": {
     "status": "FAIL",
-    "scope": "One authorized bounded WSL root attempt; the registry argument was passed incorrectly and resolved to '.', so registry validation failed before service execution. The image was retained as evidence; the owned loop was detached and no mount remained. No successful current-source root capability probe, CFD or deployment is claimed.",
+    "scope": "One authorized bounded WSL root attempt on runtime 0273015e; the registry argument was passed incorrectly and resolved to '.', so registry validation failed before service execution. The image was retained as evidence; the owned loop was detached and no mount remained. No successful root probe of that runtime, CFD or deployment is claimed.",
     "artifact": ".omo/evidence/task25-final-20261106/probe-approved-1705.json",
     "artifactSha256": "c55ae6fc640d88fa3823182b34809b9904a9a02d442a4c60b496831b02d8f02c",
     "artifactAvailability": "Local ignored evidence; not included in the repository.",
     "sourceBinding": "Runtime source file only; not a clean-tree or full dependency binding."
+  },
+  "latestRootAttempt": {
+    "date": "2026-11-07",
+    "status": "PASS",
+    "scope": "One bounded WSL root capability probe on uniquely owned ext4/loop/mount, synthetic registry and DynamicUser. One 8 MiB file reached the exact limit and the next byte returned EFBIG. This does not establish aggregate all-writer capacity/accounting, production authority, deployment or full Task25.",
+    "artifact": ".omo/evidence/task25-authorized-20261107-2c848ce2afcb4722a9791986a032aebf/probe.json",
+    "artifactSha256": "d94f7f5841f5f58b6183f8e71c89ecd7e12b100b4a91338d219eb0d103e4453d",
+    "artifactAvailability": "Local ignored evidence; not included in the repository.",
+    "sourceBinding": "Runtime source file only; not a clean-tree or full dependency binding.",
+    "runtimeSha256": "b004d82230c520ade54b1c02f69bac070631e953af588c37f82589ce3bace46c",
+    "runId": "bb6d2a3e71784040b091163cf26e91a1",
+    "dynamicUid": 64374,
+    "fileLimitBytes": 8388608,
+    "fileLimitErrno": "EFBIG",
+    "memoryMaxBytes": 268435456,
+    "cpuMax": "100000 100000",
+    "tasksMax": 16,
+    "noFile": 64,
+    "serviceRuntimeSeconds": 1.189,
+    "cleanup": "Probe reports clean and registry rollback. A separate read-only root check found the unique base and registry absent, no loop referencing the owned image, and the unit inactive.",
+    "fullTask25": false,
+    "runtimeReady": false,
+    "sourceReady": false
+  },
+  "currentSoftwareVerification20261107": {
+    "windows": {"tests": 40, "passed": 32, "skipped": 8},
+    "wslNonRoot": {"tests": 40, "passed": 39, "skipped": 1},
+    "selection": ["tools.cfd.tests.test_task25_runtime", "tests.test_three_qa_task25", "tools.cfd.tests.test_task20_final_accounting"],
+    "finiteQaSelectors": {
+      "happy": {"tests": 9, "assertions": 86, "status": "PASS"},
+      "failure": {"tests": 13, "assertions": 40, "status": "PASS"}
+    },
+    "scope": "Direct selected software tests and --unittest selector receipts; includes mocks and Linux ordinary-file tests, not a new central grant/context run. Separate bounded root capability observation is latestRootAttempt."
   },
   "currentCandidateSoftwareRegression": {
     "windows": {
@@ -49,7 +82,7 @@
   "latestSoftwareVerification": {
     "windowsCfdSuite": {"tests": 501, "passed": 497, "skipped": 4},
     "wslSelected": {"tests": 18, "passed": 17, "skipped": 1},
-    "scope": "Windows CFD software suite and non-root WSL selection (Task25 module plus real writer commit and mocked constructor timeout regressions), prior to the latest root attempt. No successful current-source root probe, full WSL suite, production acceptance or scientific verification."
+    "scope": "Historical Windows CFD software suite and non-root WSL selection (Task25 module plus real writer commit and mocked constructor timeout regressions). These results do not cover the current candidate; see currentSoftwareVerification20261107 and latestRootAttempt."
   },
   "scope": "Finite protected-runtime implementation and root probe: owned ext4 image, exact loop device, protected registry entry, transient DynamicUser service, real cgroup/FSIZE/NOFILE limits, deterministic rollback. Not full Task25 acceptance.",
   "modules": {

@@ -80,6 +80,8 @@ if resource.getrlimit(resource.RLIMIT_FSIZE) != (limit, limit):
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
 try:
+    if os.fstat(fd).st_uid != os.geteuid():
+        raise RuntimeError("probe file is not owned by the writing user")
     remaining = limit
     chunk = bytes(min(limit, 65536))
     while remaining:
@@ -102,6 +104,7 @@ try:
     print("all_writer=enforced")
     print("file_limit_bytes=" + str(limit))
     print("file_limit_errno=" + str(errno.EFBIG))
+    print("file_owner_uid=" + str(os.fstat(fd).st_uid))
 finally:
     os.close(fd)
 """
@@ -112,6 +115,13 @@ def all_writer_command(mount: str, file_bytes: int) -> str:
     all_writer_limits(file_bytes)
     probe = str(PurePosixPath(mount) / 'all-writer-probe.bin')
     return shlex.join([sys.executable, '-B', '-c', _FILE_LIMIT_PROBE, probe, str(file_bytes)])
+
+
+def _systemd_word(value: str) -> str:
+    """Quote one systemd directive word, including unit specifier escapes."""
+    if '\0' in value:
+        raise Task25Error('systemd argument contains NUL')
+    return json.dumps(value, ensure_ascii=False).replace('%', '%%')
 
 
 def run(argv: list[str], *, timeout: float = 30.0, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -424,10 +434,15 @@ class RuntimeProbe:
         run(['mount', '-t', 'ext4', '-o', 'nodev,nosuid,noexec', loop, str(self.mountpoint)], timeout=30)
         if not os.path.ismount(self.mountpoint):
             raise Task25Error('owned mountpoint did not become a mount')
+        if self._mount_source() != loop:
+            raise Task25Error('owned mountpoint does not match the recorded loop device')
+        self.mountpoint.chmod(0o700)
         probe_file = self.mountpoint / 'probe.txt'
         fd = os.open(probe_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         try:
-            os.write(fd, b'task25-owned-runtime-probe\n')
+            content = b'task25-owned-runtime-probe\n'
+            if os.write(fd, content) != len(content):
+                raise Task25Error('short owned ext4 probe write')
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -439,8 +454,40 @@ class RuntimeProbe:
                 'filesystemBlockBytes': st.f_frsize,
                 'filesystemBytes': st.f_blocks * st.f_frsize}
 
+    def _grant_service_traversal(self) -> tuple[int, int]:
+        info = self.base.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) != 0o700):
+            raise Task25Error('owned base is not a private directory owned by the probe')
+        self.base.chmod(0o711)
+        return info.st_dev, info.st_ino
+
+    def _revoke_service_traversal(self, identity: tuple[int, int]) -> None:
+        info = self.base.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+                or (info.st_dev, info.st_ino) != identity):
+            raise Task25Error('owned base changed before service traversal could be revoked')
+        self.base.chmod(0o700)
+
+    def _verify_service_file(self, uid: int) -> int:
+        path = self.mountpoint / 'all-writer-probe.bin'
+        try:
+            info = path.lstat()
+        except OSError as exc:
+            raise Task25Error(f'file-limit probe output unavailable: {exc}') from exc
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid
+                or info.st_size != self.limits['file_bytes'] or info.st_nlink != 1):
+            raise Task25Error('file-limit probe output identity or size differs')
+        return info.st_size
+
     def _service(self) -> dict:
         self.unit = f'vehicle-cfd-task25-{self.run_id[:12]}.service'
+        user = self.unit.removesuffix('.service')
+        for database in ('passwd', 'group'):
+            lookup = run(['getent', database, user], check=False, timeout=10)
+            if lookup.returncode != 2:
+                raise Task25Error(f'fresh DynamicUser {database} lookup failed or already exists: '
+                                  f'exit={lookup.returncode}')
         fsize_blocks = self.limits['file_bytes'] // 512
         command = (
             'set -eu; '
@@ -458,6 +505,9 @@ class RuntimeProbe:
         argv = [
             'systemd-run', f'--unit={self.unit}', '--wait', '--pipe',
             '--property=DynamicUser=yes',
+            f'--property=User={user}',
+            '--property=ExecStartPre=+:/usr/bin/chown --no-dereference -- '
+            f'{_systemd_word(user)} {_systemd_word(str(self.mountpoint))}',
             f'--property=MemoryMax={self.limits["memory_bytes"]}',
             '--property=MemorySwapMax=0',
             f'--property=CPUQuota={self.limits["cpu_rate_percent"]}%',
@@ -467,10 +517,14 @@ class RuntimeProbe:
             '--property=NoNewPrivileges=yes',
             '--property=PrivateTmp=yes',
             '--property=ProtectSystem=strict',
-            f'--property=ReadWritePaths={self.mountpoint}',
+            f'--property=ReadWritePaths={_systemd_word(str(self.mountpoint))}',
             '/bin/sh', '-c', command,
         ]
-        proc = run(argv, timeout=30, check=False)
+        identity = self._grant_service_traversal()
+        try:
+            proc = run(argv, timeout=30, check=False)
+        finally:
+            self._revoke_service_traversal(identity)
         output = proc.stdout + proc.stderr
         if proc.returncode != 0 or 'probe-ok' not in output:
             raise Task25Error(f'transient DynamicUser probe failed: exit={proc.returncode}; output={output[-2048:]!r}')
@@ -484,21 +538,22 @@ class RuntimeProbe:
         uid_match = re.search(r'uid=(\d+)\(([^)]+)\)', output)
         if uid_match is None:
             raise Task25Error('DynamicUser probe did not report an actual uid')
-        uid, user = int(uid_match.group(1)), uid_match.group(2)
-        if uid == 0:
-            raise Task25Error('DynamicUser probe ran as uid 0')
+        uid, observed_user = int(uid_match.group(1)), uid_match.group(2)
+        if not 61184 <= uid <= 65519 or observed_user != user:
+            raise Task25Error('DynamicUser probe did not run as the expected fresh dynamic identity')
         all_writer = field('all_writer')
         if all_writer != 'enforced':
             raise Task25Error(f'all-writer limit was not enforced: {all_writer}')
         if (field('file_limit_bytes') != str(self.limits['file_bytes'])
-                or field('file_limit_errno') != str(errno.EFBIG)):
+                or field('file_limit_errno') != str(errno.EFBIG)
+                or field('file_owner_uid') != str(uid)):
             raise Task25Error('file-size refusal observation differs from the expected limit/EFBIG')
         ulimit_f, nofile = field('ulimit_f'), field('nofile')
         memory_max, cpu_max, pids_max = field('memory_max'), field('cpu_max'), field('pids_max')
         fsize_blocks = self.limits['file_bytes'] // 512
-        if int(ulimit_f) != fsize_blocks:
+        if ulimit_f != str(fsize_blocks):
             raise Task25Error(f'actual LimitFSIZE differs: ulimit_f={ulimit_f}, expected={fsize_blocks}')
-        if int(nofile) != self.limits['nofile']:
+        if nofile != str(self.limits['nofile']):
             raise Task25Error(f'actual LimitNOFILE differs: {nofile}')
         if memory_max != str(self.limits['memory_bytes']):
             raise Task25Error(f'actual MemoryMax differs: {memory_max}')
@@ -507,11 +562,14 @@ class RuntimeProbe:
             raise Task25Error(f'actual CPU quota differs: {cpu_max}')
         if pids_max != str(self.limits['tasks']):
             raise Task25Error(f'actual TasksMax differs: {pids_max}')
+        observed_file_bytes = self._verify_service_file(uid)
         return {'unit': self.unit, 'exitCode': proc.returncode, 'output': output,
-                'uid': uid, 'user': user, 'ulimitF': ulimit_f, 'noFile': nofile,
+                'uid': uid, 'user': observed_user, 'ulimitF': ulimit_f, 'noFile': nofile,
                 'allWriter': all_writer,
                 'fileLimitProof': {'limitBytes': self.limits['file_bytes'],
                                    'refusedErrno': errno.EFBIG,
+                                   'fileOwnerUid': uid,
+                                   'postExitBytes': observed_file_bytes,
                                    'scope': 'One file under the unit file-size limit; not all-writer storage accounting'},
                 'cgroup': field('cgroup'), 'cgroupLimits': {
                     'memory.max': memory_max, 'cpu.max': cpu_max, 'pids.max': pids_max},
@@ -568,34 +626,50 @@ class RuntimeProbe:
         errors: list[str] = []
         unit_inactive = True
         if self.unit:
-            run(['systemctl', 'stop', self.unit], check=False, timeout=15)
-            run(['systemctl', 'reset-failed', self.unit], check=False, timeout=15)
-            active = run(['systemctl', 'is-active', self.unit], check=False, timeout=10).stdout.strip()
-            if active not in ('inactive', 'failed', ''):
+            try:
+                stop = run(['systemctl', 'stop', self.unit], check=False, timeout=15)
+                status = run(['systemctl', 'is-active', self.unit], check=False, timeout=10)
+                active = status.stdout.strip()
+                if (active not in ('inactive', 'failed') or status.returncode not in (3, 4)
+                        or (stop.returncode != 0 and status.returncode != 4)):
+                    unit_inactive = False
+                    errors.append(f'unit stop not verified: {self.unit}: '
+                                  f'stop={stop.returncode}, state={active!r}, status={status.returncode}')
+                elif active == 'failed':
+                    reset = run(['systemctl', 'reset-failed', self.unit], check=False, timeout=15)
+                    if reset.returncode != 0:
+                        errors.append(f'unit reset-failed failed: {self.unit}: {reset.stderr.strip()}')
+            except Task25Error as exc:
                 unit_inactive = False
-                errors.append(f'unit still active: {self.unit}: {active}')
+                errors.append(f'unit stop verification failed: {self.unit}: {exc}')
         mounted = False
         if self.mountpoint and os.path.ismount(self.mountpoint):
             mounted = True
-            try:
-                source = self._mount_source()
-            except (OSError, Task25Error) as exc:
-                source = None
-                errors.append(f'mount ownership check failed: {exc}')
-            if source == self.loop:
-                proc = run(['umount', str(self.mountpoint)], check=False, timeout=30)
-                if proc.returncode != 0:
-                    errors.append(f'unmount failed: {proc.stderr.strip()}')
-                mounted = os.path.ismount(self.mountpoint)
-                if mounted:
-                    errors.append('owned mount remains after unmount')
-            elif source is not None:
-                errors.append(f'mountpoint is mounted from an unowned source: {source}')
-            elif not any(error.startswith('mount ownership check failed:') for error in errors):
-                errors.append('mounted path has no verifiable mount source')
+            if not unit_inactive:
+                errors.append('owned mount preserved because unit inactivity is unverified')
+            else:
+                try:
+                    source = self._mount_source()
+                except (OSError, Task25Error) as exc:
+                    source = None
+                    errors.append(f'mount ownership check failed: {exc}')
+                if source == self.loop:
+                    try:
+                        proc = run(['umount', str(self.mountpoint)], check=False, timeout=30)
+                        if proc.returncode != 0:
+                            errors.append(f'unmount failed: {proc.stderr.strip()}')
+                    except Task25Error as exc:
+                        errors.append(f'unmount failed: {exc}')
+                    mounted = os.path.ismount(self.mountpoint)
+                    if mounted:
+                        errors.append('owned mount remains after unmount')
+                elif source is not None:
+                    errors.append(f'mountpoint is mounted from an unowned source: {source}')
+                elif not any(error.startswith('mount ownership check failed:') for error in errors):
+                    errors.append('mounted path has no verifiable mount source')
         loop_for_cleanup = self.loop
         loop_detached = loop_for_cleanup is None
-        if loop_for_cleanup and not mounted and self.image.exists():
+        if loop_for_cleanup and not mounted and unit_inactive and self.image.exists():
             try:
                 if self._loop_backing_is_owned(loop_for_cleanup):
                     proc = run(['losetup', '-d', loop_for_cleanup], check=False, timeout=30)
@@ -612,7 +686,9 @@ class RuntimeProbe:
                 errors.append(f'loop ownership check failed: {exc}')
         elif loop_for_cleanup and mounted:
             errors.append('loop remains attached because its mount is still active')
-        if self.mountpoint and self.mountpoint.exists() and not mounted:
+        elif loop_for_cleanup and not unit_inactive:
+            errors.append('loop remains attached because unit inactivity is unverified')
+        if self.mountpoint and self.mountpoint.exists() and not mounted and unit_inactive:
             try:
                 self.mountpoint.rmdir()
             except OSError as exc:
@@ -690,7 +766,7 @@ class RuntimeProbe:
                 try:
                     self.result = self.result or {'schema': SCHEMA, 'runId': self.run_id}
                     self.result['registryRollback'] = self.registry.rollback()
-                except Task25Error as exc:
+                except (Task25Error, OSError) as exc:
                     self.result = self.result or {'schema': SCHEMA, 'runId': self.run_id}
                     self.result['registryRollback'] = {'rolledBack': False, 'error': str(exc)}
                 parent_errors = self._remove_empty_parents(
