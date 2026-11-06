@@ -212,3 +212,11 @@ S3 的后续源码补充：caller 与 context 共用原线程登记列表；对�
 单次非 root 用户态探针以当前 `DirectChildWait4` 和 `bounded_launcher` 启动唯一短时 user-systemd 服务，核对实际 InvocationID、MainPID 和 UID；该客户端位于 `/sys/fs/cgroup/non-systemd`，实际 `wait4` 返回 `0.005802 s`，服务返回后同一 unit 只读显示 `not-found/inactive`。探针脚本 SHA256 `74a7b394bb37f5971f8e7037aeda1a841b184605e826a28dfda5757fc0810cc8`，日志 SHA256 `87d88fea3d9b4431034f0c064b5150d5b91bf09812fe219117da3d3ef2aed3bc`。它不运行 root manager、不写 registry、不挂载、不运行 CFD，不是生产原件或科学验收。
 
 中间候选新增观察使 4096 字节 manager 夹具 grant 提前触发 `LogBudgetExceeded`，原 Windows 输出为 32 项、7 failures/1 error/6 SKIP，日志 SHA256 `4e4e13ca7e74958aa0aeae0994aadfe8bbff6743e899fd9ca751d6e9e0fd6d7c`；WSL 对同一中间候选也有 7 failures/1 error。后续只为需要继续到 ACK/封存的测试将夹具 grant 调整为 8192 字节，并新增 4096 字节仍拒绝的定向回归，实际生产 grant 没有放宽。此前较宽 WSL 的 5 个错误也未被本次定向结果覆盖。此次 root transport 探针尚无具体许可，未执行；本增量**未经独立复核**，Task20/25 整体、Task26、部署和科学验收仍 OPEN。
+
+### 2026-11-07 已退出启动器的可读管道
+
+在父候选 `3cbb00ae88be8e06196240993832d8d07f8a9791` 中，管理器循环只看子进程状态和 `FdChannel.pending`，子进程退出后即使 stdout 内核管道已有未读完成帧也会提前离开；没有完成帧的 EOF 同样不会在该处明确诊断。当前管理器在已退出且用户态没有完整帧时增加零等待的 stdout 可读检查，消费已经到达的帧；对 EOF/不完整帧继续使用现有 `FdChannel` 失败关闭。此检查不等待在检查之后才到达的数据，也不证明其他进程或原始服务的生命周期。
+
+使用父提交的管理器源码、当前两个软件夹具在内存中执行反例：未读完整帧场景返回 8 而非 0，EOF 场景没有抛出预期异常；两项均失败，日志 SHA256 `252cac5ae2f14ea1a302b0f9be68074a69068791be210ee00287868afe6d9f2c`。当前非 root WSL 真实普通子进程测试分别确认进程回收后管道中仍有未读完整帧，以及 EOF 可读但并非完整帧；它们不执行 root 管理器。当前 `task20_execution.py` SHA256 `c23f8adf5cbed603ccf8c86470e22c60a50b0e2c71b91a57f6113c717e4b8708`，`test_task20_corrections.py` `11aa92c048a74511d452de34abd2968bf2f46818e26c78152cce51fe1f5373b0`，`test_task20_wait4.py` `8513d466b75cc86522e0714d4b96d6e50f42dcf36c2648378cb81e8a5dd595ff`。
+
+Windows 定向 111 项为 97 PASS/14 Linux 内核项 SKIP，日志 SHA256 `9c47f9517c4d3dba8f8a37e9697faaaf3ff3a72ddaf694a3d519fd795fdf42c5`；非 root WSL 定向 60 项 PASS，其中 10 项直接子进程和 4 项 Landlock 内核检查，日志 SHA256 `7ee0cd8095147368f935934de5d1b7c71861e89e3d1fcf2ad80d97a5b02042aa`。中央断言入口选定 4 项、47 次断言，JSON SHA256 `f1b8101660a928d08b66bcab040fc20bec92249660ad384e4d975fb573d2140b`；不是完整 happy/failure grant。原件保存在本会话持久目录。没有新增 root、protected registry、挂载、CFD、部署或科学验证；覆盖门仍为 false，本增量**未经独立复核**。

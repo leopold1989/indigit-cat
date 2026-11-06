@@ -12,7 +12,7 @@ import unittest
 
 from tools.cfd.contracts import ContractError
 from tools.cfd.task20_io import bounded_launcher
-from tools.cfd.task20_protocol import Deadline
+from tools.cfd.task20_protocol import Deadline, FdChannel
 from tools.cfd.task20_wait4 import DirectChildWait4
 
 
@@ -118,6 +118,34 @@ class DirectChildKernelTests(unittest.TestCase):
         self.assertIsNotNone(self.child.returncode)
         self.assertTrue(all(stream.closed for stream in
                             (self.child.stdin, self.child.stdout, self.child.stderr)))
+
+    def test_exited_launcher_can_leave_an_unread_complete_pipe_frame(self) -> None:
+        program = ("import sys; print('ready', flush=True); "
+                   "assert sys.stdin.readline() == 'go\\n'; "
+                   "print('{\"event\":\"finished\"}', flush=True)")
+        argv = [sys.executable, '-I', '-S', '-B', '-u', '-c', program]
+        with bounded_launcher(argv, self.deadline) as child:
+            self.child = child
+            self.assertTrue(select.select([child.stdout], [], [], 5)[0])
+            self.assertEqual(child.stdout.readline(), b'ready\n')
+            channel = FdChannel(child.stdout.fileno(), child.stdin.fileno(), self.deadline)
+            with DirectChildWait4(child, self.sha, self.deadline) as observed:
+                self.release()
+                self.assertEqual(observed.wait(timeout=5), 0)
+                self.assertEqual(channel.pending, b'')
+                self.assertTrue(select.select([channel.read_fd], [], [], 0)[0])
+                self.assertEqual(channel.receive(), {'event': 'finished'})
+
+    def test_exited_launcher_pipe_eof_is_not_a_complete_frame(self) -> None:
+        child = self.spawn()
+        channel = FdChannel(child.stdout.fileno(), child.stdin.fileno(), self.deadline)
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            self.release()
+            self.assertEqual(observed.wait(timeout=5), 0)
+            self.assertTrue(select.select([channel.read_fd], [], [], 0)[0])
+            with self.assertRaises(ContractError) as caught:
+                channel.receive()
+            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
 
     def test_nonzero_exit_remains_nonzero(self) -> None:
         child = self.spawn(7)

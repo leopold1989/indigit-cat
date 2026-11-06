@@ -155,6 +155,13 @@ Windows 定向 106 项为 94 PASS/12 Linux 项 SKIP，WSL 定向 56 项 PASS；�
 观察，不能直接与 aggregate CPU 相加，也不覆盖 host 启动、inspection 或全部 actor。
 两项完整覆盖门仍为 false；本增量**未经独立复核**，Task20/25 整体、部署与科学验收仍 OPEN。
 
+**2026-11-07 Task20 退出后管道尾部修复**：启动器已经退出但 stdout 内核管道仍可读时，
+管理器继续处理已有帧，而不是仅凭用户态缓冲区为空提前结束；缺少完成帧的 EOF 明确拒绝。
+非 root WSL 已实测退出后未读管道及 EOF，管理器完整交互仍为软件夹具。
+Windows 定向 111 项为 97 PASS/14 Linux 项 SKIP，WSL 定向 60 项 PASS；原候选反例和
+源码绑定见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。这不证明晚于检查才到达的帧、
+root runtime 或完整计量，本增量**未经独立复核**。
+
 新目录接手：
 
 ~~~powershell

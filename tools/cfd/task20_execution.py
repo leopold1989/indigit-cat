@@ -159,7 +159,9 @@ def enter_configured_manager(value: Record, binding: Record, package_root: Path)
         exit_code = 8
         finished_record = None
         try:
-            while activation.poll() is None or b'\n' in native.pending:
+            # A reaped launcher can still leave unread frames in its pipe.
+            while (activation.poll() is None or b'\n' in native.pending
+                   or select.select([child.stdout.fileno()], [], [], 0)[0]):
                 now = time.monotonic()
                 cutoff = gate.cancel_deadline or deadline
                 cutoff.remaining(now)

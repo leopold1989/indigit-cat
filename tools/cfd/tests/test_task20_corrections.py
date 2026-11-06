@@ -95,6 +95,12 @@ class CorrectionTests(unittest.TestCase):
     def test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe(self):
         self._manager_exchange(8192)
 
+    def test_manager_drains_unread_pipe_after_launcher_exit(self):
+        self._manager_exchange(8192, exited_with_unread=True)
+
+    def test_manager_rejects_pipe_eof_without_finish_after_launcher_exit(self):
+        self._manager_exchange(8192, ack_mode='early-eof', exited_with_unread=True)
+
     def test_manager_keeps_forged_transport_coverage_incomplete(self):
         self._manager_exchange(8192, forged_transport=True)
 
@@ -120,7 +126,8 @@ class CorrectionTests(unittest.TestCase):
             self._manager_exchange(1)
         self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
 
-    def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False):
+    def _manager_exchange(self, manager_bytes, ack_mode=None, forged_transport=False,
+                          exited_with_unread=False):
         owner = Owner(str(uuid.uuid4()), self.run, 0, str(uuid.uuid4()))
         end = time.monotonic() + 30
         observed = {'DynamicUser': 'yes', 'pid': 42, 'startTicks': 123, 'uid': 61234,
@@ -150,9 +157,24 @@ class CorrectionTests(unittest.TestCase):
             finished.update(positiveHistoryMethod='kernel-monotone-no-truncate-remove-refer',
                             positiveLogical_bytes=1, solverCalls=1,
                             cpuScope={'activation': 1.0, 'inspection': 1.0})
-        frames.extend([{'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1},
-                       finished])
-        native.pending = b''.join(contracts.encoded(frame) for frame in frames)
+        frames.append({'event': 'solver_slot_reserved', **owner.frame(), 'guestDeadline_s': end - 1})
+        if ack_mode != 'early-eof':
+            frames.append(finished)
+        native.pending = contracts.encoded(frames[0]) if exited_with_unread else b''.join(
+            contracts.encoded(frame) for frame in frames)
+        if exited_with_unread:
+            tail = [b''.join(contracts.encoded(frame) for frame in frames[1:])]
+            receive_native = native.receive
+
+            def receive_unread():
+                if b'\n' not in native.pending:
+                    if not tail[0]:
+                        raise contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'fixture EOF')
+                    native.pending += tail[0]
+                    tail[0] = b''
+                return receive_native()
+
+            native.receive = receive_unread
         sent = []
         native.send = sent.append
         grant = {'manager_bytes': manager_bytes, 'native_bytes': 4096, 'log_bytes': manager_bytes + 4096}
@@ -187,7 +209,8 @@ class CorrectionTests(unittest.TestCase):
             return frame
         bootstrap = SimpleNamespace(receive=receive, send=sent.append, pending=b'', deadline=Deadline(end, 0))
         child = SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 11), stderr=SimpleNamespace(fileno=lambda: 12),
-                                stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13), returncode=None)
+                                stdin=SimpleNamespace(close=lambda: None, fileno=lambda: 13),
+                                returncode=0 if exited_with_unread else None)
         child.poll = lambda: child.returncode
         child.wait = lambda **_: setattr(child, 'returncode', 0)
         observation = {'kind': 'linux-wait4-direct-child', 'pid': 51, 'startTicks': 100,
@@ -219,6 +242,8 @@ class CorrectionTests(unittest.TestCase):
         def launch(*_):
             yield child
         def ready(fds, writes, errors, timeout):
+            if exited_with_unread and 11 in fds and b'\n' not in native.pending:
+                return [11], [], []
             self.assertEqual(timeout, 0, 'complete buffered control frame must precede blocking select')
             return [], [], []
         dependency = self.root / 'dependency'
@@ -259,7 +284,7 @@ class CorrectionTests(unittest.TestCase):
                                  else 'OwnershipOrRecoveryUnknown')
                 if ack_mode == 'cancel':
                     self.assertLessEqual(bootstrap.deadline.end, end - 1)
-        if ack_mode in ('missing-native-owner', 'persist-failure'):
+        if ack_mode in ('missing-native-owner', 'persist-failure', 'early-eof'):
             self.assertFalse(any(f.get('event') == 'manager_finished' for f in sent))
             return
         self.assertTrue(any(f.get('action') == 'solver_deadline_ack' for f in sent))

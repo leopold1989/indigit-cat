@@ -40,6 +40,7 @@ HAPPY: Final = frozenset({
     'test_entry_only_revoke_preserves_another_run_and_refuses_changed_original',
     'test_root_manager_is_an_owned_rollback_object',
     'test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe',
+    'test_manager_drains_unread_pipe_after_launcher_exit',
     'test_continue_carries_history_without_parent_change',
     'test_child_publish_is_same_op_idempotent',
     'test_seal_publish_reopens_same_meter',
