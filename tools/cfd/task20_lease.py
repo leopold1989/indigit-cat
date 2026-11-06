@@ -24,6 +24,7 @@ class NativeLease:
         self.cancel = False
         self.failure: ContractError | OSError | None = None
         self.acks: queue.Queue[Record] = queue.Queue(maxsize=1)
+        self.solver_ack_received = False
         self.record: Callable[[Record], None] | None = None
         self.solver_reservation_in_progress = False
         self.thread = threading.Thread(target=self._read, name='task20-native-lease', daemon=False)
@@ -70,7 +71,10 @@ class NativeLease:
                 closed(frame, 'action jobId runId generation nonce guestDeadline_s')
                 if not self.session.gate.solver_reserved and not self.solver_reservation_in_progress:
                     raise ContractError('OwnershipOrRecoveryUnknown', '', 'Solver acknowledgement preceded its reserved slot')
+                if self.solver_ack_received:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Replayed solver deadline ACK')
                 self.acks.put_nowait(frame)
+                self.solver_ack_received = True
             case 'lease':
                 closed(frame, 'action jobId runId generation nonce')
                 now = time.monotonic()

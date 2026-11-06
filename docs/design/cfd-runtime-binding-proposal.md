@@ -354,3 +354,13 @@ Windows Python 3.12.6 定向 **193 项：124 PASS、69 SKIP**，日志 SHA256 `e
 源码 SHA256：`task20_lease.py` `66a1cfacd8f375712fc41664b0473d963aab16431280c76fa247e30c1a5c35e1`；`test_task20_landlock.py` `d351b423824124c56dfa02809c6a0b692ee936dbac2f71c919992e7e0f338516`。原件保存在本会话持久目录。slot 持久化不可中途打断；本改动只在其返回后拒绝失效，不保证硬实时调度、停止或清理。
 
 已重新申请单次有界 Task20 WSL root 身份探针，用户当前不可响应，未取得具体许可，因此未执行。未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 和 `allNativeTransportAndUnitActors` 仍为 false。Task20/25、Task26、部署、科学及最终统一跨家族复核均 OPEN，本增量**未经独立复核**。
+
+### 2026-11-07 solver ACK 单次消费
+
+父候选 `c871c38cffad53e234fae1c524b034a39bbf9a8b` 仅靠长度为 1 的队列发现尚未消费的重复 ACK；第一帧出队之后，同一 solver slot 的重复 ACK 可重新入队且读取器仍有效。非 root WSL 软件夹具与真实普通 pipe 反例均失败，日志 SHA256 `6ad331387dca606e01d1049435e567c05e0862af1a796f235b86fbd179efc3f3`；Windows 软件反例失败，日志 `be33cb334398d0e87fef232de08ad01f50c0f810792e97e05fa93d97b55461d6`。受保护身份、slot 持久化及 solver 进程均未在该反例中运行。
+
+当前 native 对原单一 slot 显式登记已收到的第一条 solver ACK，无论其是否出队，后续 ACK 都以 `OwnershipOrRecoveryUnknown` 拒绝；实际读取线程观察到重放后失败，`valid()` 不再允许后续工作。合法 ACK 仍可在 slot 持久化期间到达。Windows Python 3.12.6 定向 **196 项：126 PASS、70 SKIP**，日志 SHA256 `b777b12d2bb11327de857cc88ccbcb6b7d580a6493d7bbd1d8a6c41792a08070`；Ubuntu-24.04 WSL 非 root、Python 3.12.3 适用定向 **174 项 PASS**，日志 `9b3a334018af2940fd9c99f85336a52349d79d67a01728144ac628d9053addeb`。真实普通 pipe 重放检查重复 5 次，日志 `400ae4b8837033f9a45209d7e098269e820936f4b78c971c3e48139e5bc4650d`。中央断言入口选定 3 项、24 次断言调用，JSON SHA256 `301dd1354ab66adf677c0e3cdc2686a9572b6aae67316070af3d0c11e8c9055e`，不是完整 QA grant。
+
+源码 SHA256：`task20_lease.py` `e0ec2a488771344e76a4e40f02151ce9cfd5cde1fa48ae684258e1441d1a52cf`；`test_task20_landlock.py` `65ba302d60b47c6335ffc299847acf91e263d20c8ad6bae526ba3e1fe34de5e2`。原件保存在本会话持久目录。该检查不保证重放与进程启动之间零调度间隙，也不证明生产 root transport 或完整 actor 计量。
+
+Task20 root 身份探针未获本次具体许可、未执行；未运行生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone` 和 `allNativeTransportAndUnitActors` 均保持 false；Task20/25、Task26、部署、科学与最终统一跨家族复核仍 OPEN，本增量**未经独立复核**。

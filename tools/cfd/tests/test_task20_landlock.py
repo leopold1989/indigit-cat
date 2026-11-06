@@ -429,6 +429,61 @@ class LeaseEntryTests(unittest.TestCase):
         self.assertTrue(gate.solver_reserved)
         lease.close()
 
+    def test_solver_ack_cannot_replay_after_consumption(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(time.monotonic() + 10, 0)
+        gate = ReadyGate(owner, deadline)
+        gate.solver_reserved = True
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline), gate=gate)
+        lease = NativeLease({}, {'lease_s': 5}, session)
+        ack = {'action': 'solver_deadline_ack', **owner.frame(), 'guestDeadline_s': deadline.end}
+        lease._accept(ack)
+        self.assertEqual(lease.acks.get_nowait(), ack)
+        with self.assertRaises(contracts.ContractError) as caught:
+            lease._accept(ack)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertTrue(lease.acks.empty())
+        lease.close()
+
+    def test_solver_ack_cannot_replay_while_queued(self) -> None:
+        owner = Owner(str(uuid.uuid4()), str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        deadline = Deadline(time.monotonic() + 10, 0)
+        gate = ReadyGate(owner, deadline)
+        gate.solver_reserved = True
+        session = SimpleNamespace(deadline=deadline, control=FdChannel(0, 1, deadline), gate=gate)
+        lease = NativeLease({}, {'lease_s': 5}, session)
+        ack = {'action': 'solver_deadline_ack', **owner.frame(), 'guestDeadline_s': deadline.end}
+        lease._accept(ack)
+        with self.assertRaises(contracts.ContractError) as caught:
+            lease._accept(ack)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(lease.acks.get_nowait(), ack)
+        self.assertTrue(lease.acks.empty())
+        lease.close()
+
+    @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0,
+                         'requires an ordinary non-root Linux pipe')
+    def test_replayed_solver_ack_invalidates_live_reader(self) -> None:
+        lease, owner, writer = self.solver_pipe_lease(lease_s=2)
+        ack = {}
+
+        def persist(event: dict) -> None:
+            ack.update({'action': 'solver_deadline_ack', **owner.frame(),
+                        'guestDeadline_s': event['guestDeadline_s']})
+            os.write(writer, contracts.encoded(ack))
+
+        lease.record = persist
+        accepted = lease.authorize_solver({'guestStart_s': time.monotonic()})
+        self.assertEqual(accepted, ack['guestDeadline_s'])
+        self.assertTrue(lease.acks.empty())
+        os.write(writer, contracts.encoded(ack))
+        end = time.monotonic() + .6
+        while lease.failure is None and time.monotonic() < end:
+            time.sleep(.005)
+        self.assertIsNotNone(lease.failure, 'replayed ACK must fail the live reader')
+        self.assertEqual(lease.failure.code, 'OwnershipOrRecoveryUnknown')
+        self.assertFalse(lease.valid())
+
     def test_solver_ack_validation_cannot_outlive_its_guards(self) -> None:
         for mode in ('ack-timeout', 'solver-deadline', 'ack-earlier', 'session-deadline',
                      'cancel', 'reader-failure'):
