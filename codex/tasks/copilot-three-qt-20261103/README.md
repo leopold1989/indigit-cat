@@ -122,6 +122,17 @@ Task20/25 整体、部署、科学与最终独立复核仍 OPEN。
 伪造字段、非有限值与最终计量拒绝路径已做软件回归。真正的跨 WSL 启动/inspection
 客户端生命周期及最终 CPU 计量生产者仍缺失，source-ready 和 Task20 整体不关闭。
 
+**2026-11-07 Task20 原件读取保护与用户态观察**：最终资源读取不再将缺失 OOM
+字段默认为零，重复或无效的 cgroup/CPU/内存计数字段明确拒绝；既有 all-native 门仍保持关闭。
+读取前后核对 boot、inode 和空状态，但不能证明整个读取期间没有短暂活动者。
+Windows 54 项、非 root WSL 26 项定向软件检查及 Windows QA 适配器 5 项通过，
+新增拒绝用例经 QA 入口执行 126 次断言调用；模拟文件不代表内核运行证明。
+一次非 root `systemd-run --user --pipe --wait` 观察中，
+服务属于专属 slice 而客户端位于 `/sys/fs/cgroup/non-systemd`；尚无客户端最终 CPU 原件。
+另一次活动共享组的 Linux/UNC 格式对照不是最终资源账。具体观察、清理和跨 boot
+限制见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
+新 root 传输探针许可尚未确认，Task20/25、部署和科学验收仍 OPEN，统一独立复核待做。
+
 新目录接手：
 
 ~~~powershell

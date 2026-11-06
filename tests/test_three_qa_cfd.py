@@ -23,6 +23,9 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(
             'tools.cfd.tests.test_task20_corrections.CorrectionTests.'
             'test_manager_keeps_forged_transport_coverage_incomplete', selected)
+        self.assertIn(
+            'tools.cfd.tests.test_task20_final_accounting.FinalAccountingTests.'
+            'test_kernel_reader_refuses_incomplete_or_ambiguous_counters', selected)
 
 
 class PreparationEvidenceTests(unittest.TestCase):
