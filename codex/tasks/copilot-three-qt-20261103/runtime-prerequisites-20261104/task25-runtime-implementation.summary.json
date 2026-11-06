@@ -2,12 +2,37 @@
   "schema": "task25-runtime-implementation-1",
   "date": "2026-11-06",
   "candidateHead": "25d751ec46c1698e490f3d8f12143422fae69a42",
-  "evidenceApplicability": "candidateHead, modules, probe and result retain historical evidence. currentCandidateModules binds the 2026-11-07 finite runtime increment. latestRootAttempt records its one bounded root capability probe, not production authority; previousRootAttempt20261106 preserves the failed earlier attempt on runtime 0273015e. currentCandidateProbe is a separate earlier synthetic observation.",
-  "currentCandidateProbeStatus": "PASS",
+  "evidenceApplicability": "candidateHead, modules, probe and result retain historical evidence. currentCandidateModules binds the 2026-11-07 unit-ownership increment; its root capability probe is NOT-RUN. latestRootAttempt records a bounded root probe of the earlier b004d822 runtime only; previousRootAttempt20261106 preserves the failed earlier attempt on runtime 0273015e. currentCandidateProbe is a separate earlier synthetic observation, not a probe of the current modules.",
+  "currentCandidateProbeStatus": "NOT-RUN",
   "currentCandidateReviewStatus": "NOT-INDEPENDENTLY-REVIEWED",
   "currentCandidateModules": {
-    "tools/cfd/task25_runtime.py": "b004d82230c520ade54b1c02f69bac070631e953af588c37f82589ce3bace46c",
-    "tools/cfd/tests/test_task25_runtime.py": "a513a69dc967f0038de7b0ba35ed2ead97f71bbff6e16019a1a7876c22f33e48"
+    "tools/cfd/task25_runtime.py": "aafe054bb4b0639925dbaa59c3a04f990b0888ec387b714edf2c6b636de206b4",
+    "tools/cfd/tests/test_task25_runtime.py": "e7d7a4564443b5dc8d35a136bf88eaea059e4129249af6f6ae7daf4763f21523"
+  },
+  "unitOwnershipIncrement": {
+    "baseHead": "e59b3d618fec110b167a53efb2353ddd934fb7da",
+    "scope": "Refuse an existing DynamicUser or non-empty unit before launch; never stop or reset a unit without ownership proof. Preserve image/mount/loop if launch completion or inactivity is unverified, including an inactive observation after a client timeout. Request RuntimeMaxSec=25s and TimeoutStopSec=5s; these are not a hard real-time guarantee.",
+    "parentCounterexamples": {
+      "windowsFailures": 3,
+      "wslNonRootFailures": 3,
+      "parentRuntimeSha256": "b004d82230c520ade54b1c02f69bac070631e953af588c37f82589ce3bace46c",
+      "actualUserUnitFixture": "Parent cleanup stopped the fixture's active user unit and returned clean=true; the fixture was uniquely created by the test and simulated a foreign collision, not a root service.",
+      "windowsLogSha256": "70b976ea7bf0268bfaeaec08918f223bb03ceb4ed0407239bfbfa82aa5ec2224",
+      "wslLogSha256": "71383f0cf706f13e1f46f7ef3a56f503231f75884b43148010e4291af5793fa6",
+      "userUnitLogSha256": "6a4d0416cf3cbe3308fb1b769c09006e41b947fa1a09be9fbf3b08866d3cf1d2"
+    },
+    "realNonRootUserManager": {
+      "uid": 1000,
+      "preflight": "An unused unit was accepted and the uniquely owned active fixture was rejected.",
+      "cleanup": "Cleanup used only is-active, left the fixture active with the same InvocationID, returned clean=false and preserved evidence; the test subsequently stopped only that verified fixture.",
+      "logSha256": "4c7c20ac1323aa62c252e7b0a8d190180ff245ae27869b33b98cbcb9f09d5efa",
+      "runtimeProperties": "Separate user units read back 25s/5s; a 2s/1s fixture stopped automatically after 2.161s. Neither observation proves a root unit or hard timing guarantee.",
+      "runtimePropertiesLogSha256": "dc3184e189c0a16b4c59f59b2ac8da75be2931c3b10fd26111f6a8ef2665b422"
+    },
+    "rootProbe": "NOT-RUN for current runtime",
+    "fullTask25": false,
+    "runtimeReady": false,
+    "sourceReady": false
   },
   "fileLimitIncrement": {
     "baseHead": "b134839a9a91feadcb7269831f10c715e0c6e1ea",
@@ -36,6 +61,7 @@
   "latestRootAttempt": {
     "date": "2026-11-07",
     "status": "PASS",
+    "appliesToCurrentCandidate": false,
     "scope": "One bounded WSL root capability probe on uniquely owned ext4/loop/mount, synthetic registry and DynamicUser. One 8 MiB file reached the exact limit and the next byte returned EFBIG. This does not establish aggregate all-writer capacity/accounting, production authority, deployment or full Task25.",
     "artifact": ".omo/evidence/task25-authorized-20261107-2c848ce2afcb4722a9791986a032aebf/probe.json",
     "artifactSha256": "d94f7f5841f5f58b6183f8e71c89ecd7e12b100b4a91338d219eb0d103e4453d",
@@ -57,6 +83,16 @@
     "sourceReady": false
   },
   "currentSoftwareVerification20261107": {
+    "windows": {"tests": 49, "passed": 41, "skipped": 8, "logSha256": "e318a583eabd146cb1ad95bf2480c24d786fe7f394f47504b2f718b7ce4e38a9"},
+    "wslNonRoot": {"uid": 1000, "tests": 49, "passed": 48, "skipped": 1, "logSha256": "72a2d26b5d93939fafe7c15f22036d690ff5301273a30ae9e5c9d47606c9b9f1"},
+    "selection": ["tools.cfd.tests.test_task25_runtime", "tests.test_three_qa_task25", "tools.cfd.tests.test_task20_final_accounting"],
+    "finiteQaSelectors": {
+      "happy": {"tests": 9, "assertions": 89, "status": "PASS", "sha256": "f2231b28ff017f11e68d7003e1fb62dcd8400f8caaba4a406613b3a64310df79"},
+      "failure": {"tests": 21, "assertions": 86, "status": "PASS", "sha256": "2a988e19ec9025fb1fe96780bca7d00d7329fbee11a1350d5b817a680548bacf"}
+    },
+    "scope": "Targeted software tests include mocks and ordinary non-root files. Direct --unittest selectors are not a central grant/context run. Actual non-root user-systemd fixtures are described separately; the current root probe was not run. Logs and assertion receipts are in the session files directory, not committed."
+  },
+  "previousSoftwareVerification20261107": {
     "windows": {"tests": 40, "passed": 32, "skipped": 8},
     "wslNonRoot": {"tests": 40, "passed": 39, "skipped": 1},
     "selection": ["tools.cfd.tests.test_task25_runtime", "tests.test_three_qa_task25", "tools.cfd.tests.test_task20_final_accounting"],
@@ -64,7 +100,7 @@
       "happy": {"tests": 9, "assertions": 86, "status": "PASS"},
       "failure": {"tests": 13, "assertions": 40, "status": "PASS"}
     },
-    "scope": "Direct selected software tests and --unittest selector receipts; includes mocks and Linux ordinary-file tests, not a new central grant/context run. Separate bounded root capability observation is latestRootAttempt."
+    "scope": "Historical b004d822 candidate software tests and --unittest selector receipts; includes mocks and Linux ordinary-file tests, not a new central grant/context run. Its separate bounded root capability observation is latestRootAttempt."
   },
   "currentCandidateSoftwareRegression": {
     "windows": {
@@ -82,7 +118,7 @@
   "latestSoftwareVerification": {
     "windowsCfdSuite": {"tests": 501, "passed": 497, "skipped": 4},
     "wslSelected": {"tests": 18, "passed": 17, "skipped": 1},
-    "scope": "Historical Windows CFD software suite and non-root WSL selection (Task25 module plus real writer commit and mocked constructor timeout regressions). These results do not cover the current candidate; see currentSoftwareVerification20261107 and latestRootAttempt."
+    "scope": "Historical Windows CFD software suite and non-root WSL selection (Task25 module plus real writer commit and mocked constructor timeout regressions). These results do not cover the current candidate; latestRootAttempt also binds only an earlier runtime."
   },
   "scope": "Finite protected-runtime implementation and root probe: owned ext4 image, exact loop device, protected registry entry, transient DynamicUser service, real cgroup/FSIZE/NOFILE limits, deterministic rollback. Not full Task25 acceptance.",
   "modules": {
@@ -123,6 +159,7 @@
     }
   },
   "result": {
+    "scope": "Historical 2026-11-06 probe, not the current runtime.",
     "probeStatus": "PASS",
     "fullTask25": false,
     "runtimeReady": false,

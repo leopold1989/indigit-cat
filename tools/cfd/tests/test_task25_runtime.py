@@ -80,6 +80,12 @@ class RuntimeBoundaryTests(unittest.TestCase):
             with self.assertRaises(task25_runtime.Task25Error):
                 task25_runtime._require_root()
 
+    def test_service_grace_must_fit_the_fixed_timeout(self) -> None:
+        limits = dict(task25_runtime.TASK25_LIMITS, cancel_grace_s=task25_runtime.SERVICE_TIMEOUT_S)
+        with patch.object(task25_runtime, '_require_root'):
+            with self.assertRaisesRegex(task25_runtime.Task25Error, 'grace must fit'):
+                task25_runtime.RuntimeProbe(limits=limits)
+
 
 @unittest.skipUnless(sys.platform == 'linux', 'live RLIMIT_FSIZE test requires Linux; no root required')
 class FileLimitProcessTests(unittest.TestCase):
@@ -149,6 +155,9 @@ class ServiceObservationTests(unittest.TestCase):
         def fake_run(argv, **kwargs):
             if argv[0] == 'getent':
                 return subprocess.CompletedProcess(argv, 2, '', '')
+            if argv[:2] == ['systemctl', 'show']:
+                return subprocess.CompletedProcess(argv, 0,
+                    'LoadState=not-found\nActiveState=inactive\nInvocationID=\nControlGroup=\n', '')
             return subprocess.CompletedProcess(argv, 0, output, '')
 
         with patch.object(task25_runtime, 'run', side_effect=fake_run) as command, \
@@ -173,6 +182,9 @@ class ServiceObservationTests(unittest.TestCase):
                           f'{task25_runtime._systemd_word(user)} '
                           f'{task25_runtime._systemd_word(str(probe.mountpoint))}', argv)
             self.assertIn(f'--property=ReadWritePaths={task25_runtime._systemd_word(str(probe.mountpoint))}', argv)
+            self.assertIn('--property=RuntimeMaxSec=25s', argv)
+            self.assertIn('--property=TimeoutStopSec=5s', argv)
+            self.assertTrue(probe._unit_completed)
 
     def test_service_refuses_wrong_or_missing_file_limit_observation(self) -> None:
         with _temporary_directory() as root:
@@ -196,7 +208,28 @@ class ServiceObservationTests(unittest.TestCase):
             self.assertEqual(command.call_count, 1)
             grant.assert_not_called()
 
-    def test_service_timeout_revokes_traversal(self) -> None:
+    def test_existing_user_never_authorizes_unit_cleanup(self) -> None:
+        with _temporary_directory() as root:
+            with patch.object(task25_runtime, '_require_root'):
+                probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
+
+            def fake_run(argv, **kwargs):
+                if argv[0] == 'getent':
+                    return subprocess.CompletedProcess(argv, 0, 'existing', '')
+                if argv[:2] == ['systemctl', 'is-active']:
+                    return subprocess.CompletedProcess(argv, 0, 'active\n', '')
+                if argv[:2] == ['systemctl', 'stop']:
+                    return subprocess.CompletedProcess(argv, 0, '', '')
+                self.fail(f'unexpected command: {argv}')
+
+            with patch.object(task25_runtime, 'run', side_effect=fake_run) as command:
+                with self.assertRaises(task25_runtime.Task25Error):
+                    probe._service()
+                probe._cleanup(preserve_evidence=True)
+            self.assertIsNone(probe.unit)
+            self.assertEqual([call.args[0][0] for call in command.call_args_list], ['getent'])
+
+    def test_existing_unit_is_not_started_or_stopped(self) -> None:
         with _temporary_directory() as root:
             with patch.object(task25_runtime, '_require_root'):
                 probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
@@ -204,14 +237,117 @@ class ServiceObservationTests(unittest.TestCase):
             def fake_run(argv, **kwargs):
                 if argv[0] == 'getent':
                     return subprocess.CompletedProcess(argv, 2, '', '')
+                if argv[:2] == ['systemctl', 'show']:
+                    return subprocess.CompletedProcess(argv, 0,
+                        'LoadState=loaded\nActiveState=active\nInvocationID=foreign\nControlGroup=/foreign\n', '')
+                if argv[0] == 'systemd-run':
+                    return subprocess.CompletedProcess(argv, 1, '', 'unit already exists')
+                if argv[:2] == ['systemctl', 'stop']:
+                    return subprocess.CompletedProcess(argv, 0, '', '')
+                if argv[:2] == ['systemctl', 'is-active']:
+                    return subprocess.CompletedProcess(argv, 0, 'active\n', '')
+                self.fail(f'unexpected command: {argv}')
+
+            with patch.object(task25_runtime, 'run', side_effect=fake_run) as command, \
+                    patch.object(probe, '_grant_service_traversal', return_value=(1, 2)), \
+                    patch.object(probe, '_revoke_service_traversal'):
+                with self.assertRaises(task25_runtime.Task25Error):
+                    probe._service()
+                probe._cleanup(preserve_evidence=True)
+            calls = [call.args[0][:2] for call in command.call_args_list]
+            self.assertIn(['systemctl', 'show'], calls)
+            self.assertNotIn(['systemctl', 'stop'], calls)
+            self.assertFalse(any(argv[0] == 'systemd-run' for argv in calls))
+            self.assertIsNone(probe.unit)
+
+    def test_unit_preflight_requires_unambiguous_unused_properties(self) -> None:
+        with _temporary_directory() as root:
+            with patch.object(task25_runtime, '_require_root'):
+                probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
+            valid = 'LoadState=not-found\nActiveState=inactive\nInvocationID=\nControlGroup=\n'
+            variants = [
+                (1, valid),
+                (0, ''),
+                (0, valid + 'LoadState=not-found\n'),
+                (0, valid.replace('LoadState=not-found', 'LoadState=loaded')),
+                (0, valid.replace('ActiveState=inactive', 'ActiveState=active')),
+                (0, valid.replace('InvocationID=', 'InvocationID=foreign')),
+                (0, valid.replace('ControlGroup=', 'ControlGroup=/foreign')),
+            ]
+            for code, output in variants:
+                with self.subTest(code=code, output=output), \
+                        patch.object(task25_runtime, 'run',
+                                     return_value=subprocess.CompletedProcess([], code, output, '')):
+                    with self.assertRaises(task25_runtime.Task25Error):
+                        probe._require_unused_unit('vehicle-cfd-task25-collision.service')
+            with patch.object(task25_runtime, 'run',
+                              return_value=subprocess.CompletedProcess([], 0, valid, '')):
+                probe._require_unused_unit('vehicle-cfd-task25-unused.service')
+
+    def test_unit_collision_after_preflight_preserves_owned_resources(self) -> None:
+        with _temporary_directory() as root:
+            with patch.object(task25_runtime, '_require_root'):
+                probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
+            probe.base.mkdir()
+            probe.image.write_bytes(b'owned')
+            probe.mountpoint.mkdir()
+
+            def fake_run(argv, **kwargs):
+                if argv[0] == 'getent':
+                    return subprocess.CompletedProcess(argv, 2, '', '')
+                if argv[:2] == ['systemctl', 'show']:
+                    return subprocess.CompletedProcess(argv, 0,
+                        'LoadState=not-found\nActiveState=inactive\nInvocationID=\nControlGroup=\n', '')
+                if argv[0] == 'systemd-run':
+                    return subprocess.CompletedProcess(argv, 1, '', 'unit already exists')
+                if argv[:2] == ['systemctl', 'is-active']:
+                    return subprocess.CompletedProcess(argv, 0, 'active\n', '')
+                self.fail(f'unexpected command: {argv}')
+
+            with patch.object(task25_runtime, 'run', side_effect=fake_run) as command, \
+                    patch.object(probe, '_grant_service_traversal', return_value=(1, 2)), \
+                    patch.object(probe, '_revoke_service_traversal'):
+                with self.assertRaises(task25_runtime.Task25Error):
+                    probe._service()
+                result = probe._cleanup(preserve_evidence=True)
+            self.assertTrue(any(call.args[0][0] == 'systemd-run' for call in command.call_args_list))
+            self.assertFalse(any(call.args[0][:2] == ['systemctl', 'stop'] for call in command.call_args_list))
+            self.assertFalse(result['clean'])
+            self.assertTrue(probe.image.exists())
+            self.assertTrue(probe.mountpoint.exists())
+
+    def test_service_timeout_revokes_traversal(self) -> None:
+        with _temporary_directory() as root:
+            with patch.object(task25_runtime, '_require_root'):
+                probe = task25_runtime.RuntimeProbe(base=Path(root), registry=Path(root) / 'registry.json')
+            probe.base.mkdir()
+            probe.image.write_bytes(b'owned')
+            probe.mountpoint.mkdir()
+
+            def fake_run(argv, **kwargs):
+                if argv[0] == 'getent':
+                    return subprocess.CompletedProcess(argv, 2, '', '')
+                if argv[:2] == ['systemctl', 'show']:
+                    return subprocess.CompletedProcess(argv, 0,
+                        'LoadState=not-found\nActiveState=inactive\nInvocationID=\nControlGroup=\n', '')
+                if argv[:2] == ['systemctl', 'is-active']:
+                    return subprocess.CompletedProcess(argv, 4, 'inactive\n', '')
                 raise task25_runtime.Task25Error('injected timeout')
 
-            with patch.object(task25_runtime, 'run', side_effect=fake_run), \
+            with patch.object(task25_runtime, 'run', side_effect=fake_run) as command, \
                     patch.object(probe, '_grant_service_traversal', return_value=(1, 2)), \
                     patch.object(probe, '_revoke_service_traversal') as revoke:
                 with self.assertRaisesRegex(task25_runtime.Task25Error, 'injected timeout'):
                     probe._service()
+                result = probe._cleanup(preserve_evidence=True)
             revoke.assert_called_once_with((1, 2))
+            self.assertFalse(probe._unit_completed)
+            self.assertFalse(result['clean'])
+            self.assertTrue(result['evidencePreserved'])
+            self.assertTrue(any('start completion not verified' in error for error in result['errors']))
+            self.assertTrue(probe.image.exists())
+            self.assertTrue(probe.mountpoint.exists())
+            self.assertFalse(any(call.args[0][:2] == ['systemctl', 'stop'] for call in command.call_args_list))
 
     def test_systemd_argument_escaping_preserves_path_as_one_word(self) -> None:
         self.assertEqual(task25_runtime._systemd_word('/owned/a "$HOME" %n'),
@@ -494,6 +630,7 @@ class CleanupOwnershipTests(unittest.TestCase):
         probe.image.write_bytes(b'owned image')
         probe.mountpoint.mkdir()
         probe.unit = None
+        probe._unit_completed = False
         probe.loop = '/dev/loop7'
         probe._created_base_parents = []
         probe.registry = SimpleNamespace(_created_parents=[])
@@ -541,8 +678,6 @@ class CleanupOwnershipTests(unittest.TestCase):
             probe.unit = 'vehicle-cfd-task25-owned.service'
 
             def fake_run(argv, **kwargs):
-                if argv[1] == 'stop':
-                    return subprocess.CompletedProcess(argv, 1, '', 'stop failed')
                 if argv[1] == 'is-active':
                     return subprocess.CompletedProcess(argv, 0, 'active\n', '')
                 self.fail(f'unexpected cleanup command: {argv}')
@@ -550,10 +685,55 @@ class CleanupOwnershipTests(unittest.TestCase):
             with patch.object(task25_runtime.os.path, 'ismount', return_value=True), \
                     patch.object(task25_runtime, 'run', side_effect=fake_run) as command:
                 result = probe._cleanup()
-            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['stop', 'is-active'])
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['is-active'])
             self.assertTrue(result['evidencePreserved'])
             self.assertFalse(result['clean'])
-            self.assertTrue(any('unit stop not verified' in error for error in result['errors']))
+            self.assertTrue(any('unit inactivity not verified' in error for error in result['errors']))
+
+    def test_unverified_active_unit_is_not_stopped(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.unit = 'vehicle-cfd-task25-collision.service'
+
+            def fake_run(argv, **kwargs):
+                if argv[:2] == ['systemctl', 'is-active']:
+                    return subprocess.CompletedProcess(argv, 0, 'active\n', '')
+                if argv[:2] == ['systemctl', 'stop']:
+                    return subprocess.CompletedProcess(argv, 0, '', '')
+                self.fail(f'unexpected cleanup command: {argv}')
+
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=True), \
+                    patch.object(task25_runtime, 'run', side_effect=fake_run) as command:
+                result = probe._cleanup()
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['is-active'])
+            self.assertFalse(result['clean'])
+            self.assertTrue(result['evidencePreserved'])
+
+    def test_failed_unit_is_preserved_without_reset(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.unit = 'vehicle-cfd-task25-collision.service'
+            status = subprocess.CompletedProcess(['systemctl', 'is-active'], 3, 'failed\n', '')
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=True), \
+                    patch.object(task25_runtime, 'run', return_value=status) as command:
+                result = probe._cleanup()
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['is-active'])
+            self.assertFalse(result['clean'])
+            self.assertTrue(result['evidencePreserved'])
+
+    def test_inactive_unit_needs_no_stop(self) -> None:
+        with _temporary_directory() as root:
+            probe = self._probe(Path(root))
+            probe.unit = 'vehicle-cfd-task25-owned.service'
+            probe._unit_completed = True
+            probe.loop = None
+            status = subprocess.CompletedProcess(['systemctl', 'is-active'], 3, 'inactive\n', '')
+            with patch.object(task25_runtime.os.path, 'ismount', return_value=False), \
+                    patch.object(task25_runtime, 'run', return_value=status) as command:
+                result = probe._cleanup(preserve_evidence=True)
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['is-active'])
+            self.assertTrue(result['clean'])
+            self.assertTrue(result['evidencePreserved'])
 
     def test_unknown_unit_status_does_not_authorize_detach(self) -> None:
         with _temporary_directory() as root:
@@ -561,8 +741,6 @@ class CleanupOwnershipTests(unittest.TestCase):
             probe.unit = 'vehicle-cfd-task25-owned.service'
 
             def fake_run(argv, **kwargs):
-                if argv[1] == 'stop':
-                    return subprocess.CompletedProcess(argv, 1, '', 'bus unavailable')
                 if argv[1] == 'is-active':
                     return subprocess.CompletedProcess(argv, 1, '', 'bus unavailable')
                 self.fail(f'unexpected cleanup command: {argv}')
@@ -570,7 +748,7 @@ class CleanupOwnershipTests(unittest.TestCase):
             with patch.object(task25_runtime.os.path, 'ismount', return_value=False), \
                     patch.object(task25_runtime, 'run', side_effect=fake_run) as command:
                 result = probe._cleanup()
-            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['stop', 'is-active'])
+            self.assertEqual([call.args[0][1] for call in command.call_args_list], ['is-active'])
             self.assertTrue(probe.mountpoint.exists())
             self.assertTrue(result['evidencePreserved'])
             self.assertFalse(result['clean'])

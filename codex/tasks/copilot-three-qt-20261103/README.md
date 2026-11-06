@@ -94,7 +94,7 @@ Task20 整体仍未验收，runtime/science 仍 blocked；未执行管理员、s
 修订候选43项定向检查在Windows/WSL均PASS（新增 Linux 继承 `LOCALAPPDATA` 的合成根回归）；跨家族执行时完整Windows Python软件套件**498项：首跑493 PASS、1 FAIL、4 SKIP；第二次494 PASS、4 SKIP**。失败为 `test_task20_transport_tail` 的顺序依赖，隔离单测重跑PASS，第二次整套也PASS；仍不能宣称整套稳定全绿，按 flaky/order-sensitive 记录。完整WSL Python套件**490项：53 errors、4 failures、10 skips**：17项在fixture setup因角色/路径合同拒绝，31项因注册的Windows retained-handle观察合同阻断，另有2项拒绝非当前C: package身份、1项缺 `_winapi`、1项缺 `SystemRoot`，以及1项Linux生产atomic no-replace按设计fail-closed；4个FAIL是LF/CRLF期望不一致。以上是traceback分类，不证明统一根因或Linux运行支持；未为此放宽生产逻辑。完整运行日志及逐组解释见摘要；本地Python套件不等同Qt/CTest或runtime证明。
 Basic Memory 中记录的 DeepSeek 复核对上一候选给出 `APPROVE_SOURCE`，仅限 Task20 测试/夹具增量，并列出4项 Low 发现。已补生产事务已有目标拒绝回归、Windows `LOCALAPPDATA` 必需断言、精确 `unvalidated` 质量状态断言，并拆分 Task20 复核包。2026-11-06 follow-up 独立复核结论为 **APPROVE_WITH_FINDINGS**（仅测试/夹具增量）；复核记录见共享 Basic Memory 的 `projects/indigit-cat/reviews/2026-11-05-task20-review-followup.md` 与 `task20-full-review.md`。
 2026-11-06 已实际运行 Task20 central 软件 QA：happy/failure 均 PASS（happy 58 条断言、failure 31 条断言；receipt/context 绑定见 [Task20 software QA summary](runtime-prerequisites-20261104/task20-software-qa.summary.json)）。但 QA receipt 明确 `fullTask20=false`、`runtimeReady=false`、`applyReady=false`、`actualRuntimeProof=false`；`task20_execution.py:242` 仍写 `allNativeTransportAndUnitActors=False`，阻止最终 native actor 计量。WSL DynamicUser 与临时 ext4 loop 能力探针 PASS（[probe summary](runtime-prerequisites-20261104/task25-capability-probe.summary.json)），管理员能力已确认（High token），但受保护 registry/部署仍未执行：Task20 source-ready 未关闭，Task25 尚无实现/QA/registry 包；**Task20/25 整体、runtime、部署仍未验收**。
-2026-11-06 Task25 finite protected-runtime 的**修复前历史候选**曾在 WSL root 完成 owned ext4 image/loop、root-private registry、DynamicUser 与限额回读；旧 probe PASS 仅绑定 [历史摘要](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)中的旧源码哈希，不能覆盖当前源码。跨家族执行当前候选（`task25_runtime.py` SHA256 `b0192fa7…`、tests `aa2ffaf1…`）的 root probe 已 **PASS**：owned image/loop、synthetic registry、DynamicUser uid 62791、cgroup limits、cleanup/registry rollback 均成功；证据 `.omo/evidence/task25-cross-family-20261106/probe-synthetic-marker.json`（SHA256 `f38439d9…`）。Windows 20 项中 18 PASS/2 SKIP，非 root WSL 20 项中 19 PASS/1 SKIP。synthetic registry entry 现含 `authorityKind=synthetic-capability-probe`，但仍不是 Task20 真实 package/approval authority；`fullTask25=false`、`runtimeReady=false`、`sourceReady=false`，完整 Task25 QA/部署仍 OPEN。
+2026-11-06 Task25 finite protected-runtime 的**修复前历史候选**曾在 WSL root 完成 owned ext4 image/loop、root-private registry、DynamicUser 与限额回读；旧 probe PASS 仅绑定 [历史摘要](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)中的旧源码哈希，不能覆盖当前源码。跨家族执行彼时的候选（`task25_runtime.py` SHA256 `b0192fa7…`、tests `aa2ffaf1…`）的 root probe 曾 **PASS**：owned image/loop、synthetic registry、DynamicUser uid 62791、cgroup limits、cleanup/registry rollback 均成功；证据 `.omo/evidence/task25-cross-family-20261106/probe-synthetic-marker.json`（SHA256 `f38439d9…`）。Windows 20 项中 18 PASS/2 SKIP，非 root WSL 20 项中 19 PASS/1 SKIP。synthetic registry entry 含 `authorityKind=synthetic-capability-probe`，但仍不是 Task20 真实 package/approval authority；`fullTask25=false`、`runtimeReady=false`、`sourceReady=false`，完整 Task25 QA/部署仍 OPEN。
 2026-11-06 新增 Task20 service-observer 适配器：[`tools/cfd/task20_service_observer.py`](../../../tools/cfd/task20_service_observer.py) 让一个 pre-existing service process 持有单个 `ObserverContext`，支持 bind/observe/retained-parent/abort/close，并拒绝 JSON/copy/pickle 权限；4 项 contract tests PASS。它仍 **未接入 HTTP/MCP transport**，也未产生 all-native actor counters；源码仍 non-source-ready。见 [service observer summary](runtime-prerequisites-20261104/task20-service-observer.summary.json)。
 
 **2026-11-06 后续开发（以 `b134839a` 为基底）**：已消费 main 中的 QTP-0335 指针对照、
@@ -267,6 +267,16 @@ root transport 与完整计量仍 OPEN，本增量**未经独立复核**。
 非 root WSL 118 项 PASS；用户级临时 unit 的当前收据和清理也已观察，生产 root 未运行。
 [证据和限制](../../../docs/design/cfd-runtime-binding-proposal.md)；这不完成所有 actor
 计量，两项覆盖门和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task25 unit 所有权修复**：旧候选在真实非 root user-systemd 夹具中
+错误停止同名活动 unit 并报告清理成功。现先拒绝已存在的账户/unit，不对未证明归属的
+unit 执行 stop/reset；启动结果或停止状态不明时保留镜像、挂载和 loop，明确失败，
+超时后即使看到 inactive 也不视为启动已结束。服务请求 25 秒运行上限和 5 秒停止宽限，
+并非硬实时保证。Windows 定向 49 项为 41 PASS/8 SKIP，非 root WSL 为 48 PASS/1 SKIP；
+同名 user-systemd 夹具保持原 InvocationID 活动且未被代码停止，随后由测试按已核身份清理。
+当前源码 root probe **NOT-RUN**；旧 root PASS 仅属于 `b004d822…`。
+[源码绑定、夹具与限制](runtime-prerequisites-20261104/task25-runtime-implementation.summary.json)；
+完整 Task20/25、Task26、部署、科学与统一独立复核仍 OPEN。
 
 新目录接手：
 

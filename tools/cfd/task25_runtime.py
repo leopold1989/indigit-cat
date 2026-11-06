@@ -6,8 +6,10 @@ Task20/Task25 runtime is source-ready.  It creates one uniquely owned ext4
 image, mounts it only through a uniquely owned loop device, installs one
 protected registry entry, starts one transient DynamicUser service with real
 cgroup/FSIZE/NOFILE limits, reads the kernel/service observations back, and
-then removes exactly the objects it created. The registry entry is synthetic
-and does not grant Task20 authority or bind a production approval/package.
+cleans only its own objects after the unit has completed and is inactive.
+If completion or inactivity is unverified, it preserves the objects. The
+registry entry is synthetic and does not grant Task20 authority or bind a
+production approval/package.
 
 Run only as root inside the registered WSL guest.  The full Task25 acceptance
 still needs the Task20 source-ready package, the production service observer,
@@ -33,6 +35,7 @@ import uuid
 SCHEMA = 'task25-runtime-probe-1'
 DEFAULT_BASE = Path('/var/lib/vehicle-cfd/task25')
 DEFAULT_REGISTRY = Path('/etc/vehicle-cfd/runtime-policy.json')
+SERVICE_TIMEOUT_S = 30
 TASK25_LIMITS = {
     'image_bytes': 67108864,
     'file_bytes': 8388608,
@@ -400,11 +403,14 @@ class RuntimeProbe:
         for key, value in self.limits.items():
             if type(value) is not int or value <= 0:
                 raise Task25Error(f'limit must be a positive integer: {key}')
+        if self.limits['cancel_grace_s'] >= SERVICE_TIMEOUT_S:
+            raise Task25Error('service stop grace must fit within the finite service timeout')
         self.image = self.base / 'owned.ext4'
         self.mountpoint = self.base / 'mnt'
         self._created_base_parents: list[Path] = []
         self.loop: str | None = None
         self.unit: str | None = None
+        self._unit_completed = False
         self.result: dict | None = None
 
     def _mkimage(self) -> dict:
@@ -480,14 +486,30 @@ class RuntimeProbe:
             raise Task25Error('file-limit probe output identity or size differs')
         return info.st_size
 
+    def _require_unused_unit(self, unit: str) -> None:
+        properties = ('LoadState', 'ActiveState', 'InvocationID', 'ControlGroup')
+        result = run(['systemctl', 'show', unit, *(f'--property={name}' for name in properties)],
+                     check=False, timeout=10)
+        values: dict[str, str] = {}
+        for line in result.stdout.splitlines():
+            name, separator, value = line.partition('=')
+            if not separator or name not in properties or name in values:
+                raise Task25Error('unit preflight returned malformed or duplicate properties')
+            values[name] = value
+        if (result.returncode not in (0, 4)
+                or values != {'LoadState': 'not-found', 'ActiveState': 'inactive',
+                              'InvocationID': '', 'ControlGroup': ''}):
+            raise Task25Error('probe unit is not verifiably unused')
+
     def _service(self) -> dict:
-        self.unit = f'vehicle-cfd-task25-{self.run_id[:12]}.service'
-        user = self.unit.removesuffix('.service')
+        unit = f'vehicle-cfd-task25-{self.run_id[:12]}.service'
+        user = unit.removesuffix('.service')
         for database in ('passwd', 'group'):
             lookup = run(['getent', database, user], check=False, timeout=10)
             if lookup.returncode != 2:
                 raise Task25Error(f'fresh DynamicUser {database} lookup failed or already exists: '
                                   f'exit={lookup.returncode}')
+        self._require_unused_unit(unit)
         fsize_blocks = self.limits['file_bytes'] // 512
         command = (
             'set -eu; '
@@ -503,7 +525,7 @@ class RuntimeProbe:
             'echo probe-ok'
         )
         argv = [
-            'systemd-run', f'--unit={self.unit}', '--wait', '--pipe',
+            'systemd-run', f'--unit={unit}', '--wait', '--pipe',
             '--property=DynamicUser=yes',
             f'--property=User={user}',
             '--property=ExecStartPre=+:/usr/bin/chown --no-dereference -- '
@@ -514,6 +536,8 @@ class RuntimeProbe:
             f'--property=TasksMax={self.limits["tasks"]}',
             f'--property=LimitFSIZE={self.limits["file_bytes"]}:{self.limits["file_bytes"]}',
             f'--property=LimitNOFILE={self.limits["nofile"]}:{self.limits["nofile"]}',
+            f'--property=RuntimeMaxSec={SERVICE_TIMEOUT_S - self.limits["cancel_grace_s"]}s',
+            f'--property=TimeoutStopSec={self.limits["cancel_grace_s"]}s',
             '--property=NoNewPrivileges=yes',
             '--property=PrivateTmp=yes',
             '--property=ProtectSystem=strict',
@@ -522,7 +546,10 @@ class RuntimeProbe:
         ]
         identity = self._grant_service_traversal()
         try:
-            proc = run(argv, timeout=30, check=False)
+            self._unit_completed = False
+            self.unit = unit
+            proc = run(argv, timeout=SERVICE_TIMEOUT_S, check=False)
+            self._unit_completed = proc.returncode == 0
         finally:
             self._revoke_service_traversal(identity)
         output = proc.stdout + proc.stderr
@@ -626,22 +653,20 @@ class RuntimeProbe:
         errors: list[str] = []
         unit_inactive = True
         if self.unit:
+            # A failed or timed-out client does not rule out a pending systemd start.
+            if not self._unit_completed:
+                unit_inactive = False
+                errors.append(f'unit start completion not verified; preserving resources: {self.unit}')
             try:
-                stop = run(['systemctl', 'stop', self.unit], check=False, timeout=15)
                 status = run(['systemctl', 'is-active', self.unit], check=False, timeout=10)
                 active = status.stdout.strip()
-                if (active not in ('inactive', 'failed') or status.returncode not in (3, 4)
-                        or (stop.returncode != 0 and status.returncode != 4)):
+                if active != 'inactive' or status.returncode not in (3, 4):
                     unit_inactive = False
-                    errors.append(f'unit stop not verified: {self.unit}: '
-                                  f'stop={stop.returncode}, state={active!r}, status={status.returncode}')
-                elif active == 'failed':
-                    reset = run(['systemctl', 'reset-failed', self.unit], check=False, timeout=15)
-                    if reset.returncode != 0:
-                        errors.append(f'unit reset-failed failed: {self.unit}: {reset.stderr.strip()}')
+                    errors.append(f'unit inactivity not verified; refusing unowned stop/reset: {self.unit}: '
+                                  f'state={active!r}, status={status.returncode}')
             except Task25Error as exc:
                 unit_inactive = False
-                errors.append(f'unit stop verification failed: {self.unit}: {exc}')
+                errors.append(f'unit inactivity verification failed: {self.unit}: {exc}')
         mounted = False
         if self.mountpoint and os.path.ismount(self.mountpoint):
             mounted = True
