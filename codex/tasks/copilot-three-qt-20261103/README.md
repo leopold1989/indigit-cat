@@ -180,6 +180,14 @@ Windows 定向 167 项为 145 PASS/22 SKIP，WSL 定向 76 项 PASS；
 root transport 探针尚无本次具体许可，受保护 runtime 未运行；
 本增量**未经独立复核**，Task20/25、Task26、部署和科学验收仍 OPEN。
 
+**2026-11-07 Task20 维护探针管道修复**：维护阶段现并行处理分片 stdout 和 stderr，
+在报告后排空尾部并拒绝额外输出；沿用原日志配额、截止时间及停止期限。
+畸形报告和等待超时明确失败，保留原 owner。非 root WSL 使用真实普通子进程和 pipe，
+但路径映射、systemd、unit 身份及受保护存储为夹具。Windows 定向 95 项为
+65 PASS/30 SKIP，WSL 定向 30 项 PASS；中央断言入口选定 2 项、38 次断言，
+不是完整 QA grant。反例、失败历史和哈希见[设计补充](../../../docs/design/cfd-runtime-binding-proposal.md)。
+本增量**未经独立复核**，不改变 Task20/25、Task26、部署及科学验收状态。
+
 新目录接手：
 
 ~~~powershell

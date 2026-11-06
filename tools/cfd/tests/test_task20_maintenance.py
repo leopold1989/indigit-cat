@@ -1,7 +1,7 @@
 """Real parser/manager/journal integration; only Linux kernel boundaries are fake.
 
-No root, mount, systemd, WSL or solver is executed. The native process is a
-finite Python pipe peer, with actual files and process exit captured on disk.
+No root, mount, systemd or solver is executed. The native process is a finite
+Python pipe peer; Linux-pipe tests use this fixture in non-root WSL.
 """
 from __future__ import annotations
 
@@ -28,15 +28,54 @@ from tools.cfd.tests.test_job_contract import preserved_root
 initialization_real_run_helper = initialization.run_helper
 
 
-PEER = '''import json,os,pathlib,sys
-owner=json.loads(sys.argv[1]);root=pathlib.Path(sys.argv[2]);size=int(sys.argv[3])
+PEER = '''import json,os,pathlib,sys,time
+owner=json.loads(sys.argv[1]);root=pathlib.Path(sys.argv[2]);size=int(sys.argv[3]);mode=sys.argv[4]
 print(json.dumps(dict(event="HELLO",**owner,unitInvocationId="fixture-invocation",pid=os.getpid(),startTicks=123,uid=61234,gid=61234)),flush=True)
 ready=json.loads(sys.stdin.buffer.readline())
 assert ready["action"]=="ownership_ready"
 assert all(ready[k]==v for k,v in owner.items())
 (root/"file-limit.raw").write_bytes(b"p"*size)
-print("kernel-boundary peer stderr",file=sys.stderr,flush=True)
-print(json.dumps(dict(event="maintenance_probe",**owner,denied=[dict(operation=n,errno=1) for n in ("append-over-fsize","symlink","hardlink","fifo")],payloadBytes=size,runtimeReady=False,solverLaunches=0,fixtureOnly=True)),flush=True)
+record=dict(event="maintenance_probe",**owner,denied=[dict(operation=n,errno=1) for n in ("append-over-fsize","symlink","hardlink","fifo")],payloadBytes=size,runtimeReady=False,solverLaunches=0,fixtureOnly=True)
+if mode=="denied-not-array":
+    record["denied"]=None
+if mode=="denied-malformed":
+    record["denied"][0]=1
+if mode=="boolean-solver":
+    record["solverLaunches"]=False
+if mode=="float-payload":
+    record["payloadBytes"]=float(size)
+if mode in ("bounded-report","oversized-report"):
+    record["padding"]="x"*(3000 if mode=="bounded-report" else 4096)
+report=json.dumps(record).encode()+b"\\n"
+if mode=="stderr-eof":
+    os.close(2)
+    time.sleep(.2)
+elif mode=="partial-report":
+    middle=len(report)//2
+    os.write(1,report[:middle])
+    sys.stderr.buffer.write(b"x"*98304)
+    sys.stderr.flush()
+    os.write(1,report[middle:])
+elif mode=="partial-eof":
+    os.write(1,report[:len(report)//2])
+    os.close(1)
+else:
+    print("kernel-boundary peer stderr",file=sys.stderr,flush=True)
+if mode not in ("partial-report","partial-eof"):
+    os.write(1,report)
+if mode=="stderr-tail":
+    sys.stderr.buffer.write(b"x"*98304)
+    sys.stderr.flush()
+if mode in ("extra-stdout","extra-stdout-delayed","extra-stdout-still-running"):
+    if mode!="extra-stdout":
+        time.sleep(.1)
+    os.write(1,b'{"event":"unexpected"}\\n')
+if mode=="extra-stdout-still-running":
+    time.sleep(10)
+if mode in ("closed-stream-hang","wait-timeout"):
+    os.close(1)
+    os.close(2)
+    time.sleep(10)
 '''
 
 
@@ -74,6 +113,7 @@ class MaintenanceFixture:
                         'unitInvocationId': 'fixture-manager',
                         'cgroupPath': '/sys/fs/cgroup/cfdr2' + uuid.UUID(self.request['runId']).hex + '.slice/cfdmgr' + uuid.UUID(self.request['runId']).hex + '.service'}
         self.children = []
+        self.peer_mode = 'normal'
         self.session_id, self.process_group = 8123, 7123
         self.facts = None
         self.owner = {k: self.request[k] for k in ('jobId', 'runId', 'generation', 'nonce')}
@@ -121,7 +161,8 @@ class MaintenanceFixture:
         deadline.remaining(time.monotonic())
         # Replace only the Linux systemd execution boundary with a real finite peer.
         payload = self.kernel_path('/var/lib/vehicle-cfd-owned/' + self.request['runId'] + '/payload.fs')
-        command = [sys.executable, '-X', 'utf8', '-B', '-c', PEER, json.dumps(self.owner), str(payload), str(self.bounds['f'])]
+        command = [sys.executable, '-X', 'utf8', '-B', '-c', PEER, json.dumps(self.owner), str(payload),
+                   str(self.bounds['f']), self.peer_mode]
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
             self.children.append(child)
             receipt = {'argv': command, 'requestedLinuxArgv': argv, 'cwd': str(Path.cwd()), 'pid': child.pid,
@@ -351,6 +392,29 @@ class MaintenanceTests(unittest.TestCase):
         self.assertTrue(result['result']['imageRetained'])
         self.assertEqual(SharedLogs(f.writer, f.bounds['budget']['log_bytes']).charged['native'], f.bounds['nativeLog_bytes'])
         self.assertFalse((f.writer.root / 'control/maintenance-probe.json').exists())
+
+    def test_malformed_probe_report_preserves_original_owner_for_rollback(self):
+        f = self.fixture
+        f.peer_mode = 'denied-malformed'
+
+        def stop_fixture(*_args, **_kwargs):
+            child = f.children[-1]
+            if child.poll() is None:
+                child.terminate()
+            return {'fixtureOnly': True}
+
+        with f.boundaries():
+            session = f.open()
+            session.dispatch('initialize')
+            with patch('tools.cfd.task20_execution.stop_original', side_effect=stop_fixture):
+                with self.assertRaises(contracts.ContractError) as caught:
+                    session.dispatch('probe')
+            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+            self.assertEqual(session.phase.value, 'unknown')
+            self.assertEqual(session.native['nativeOwner']['pid'], f.children[-1].pid)
+            self.assertNotIn('control/maintenance-probe.json', f.writer.paths)
+            result = session.dispatch('rollback')
+        self.assertTrue(result['result']['imageRetained'])
 
     def test_existing_partial_copy_is_never_appended_as_an_original(self):
         # Given: a stopped probe and an already charged interrupted export.

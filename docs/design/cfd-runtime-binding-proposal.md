@@ -242,3 +242,15 @@ Windows 定向 111 项为 97 PASS/14 Linux 内核项 SKIP，日志 SHA256 `9c47f
 失败历史保留：一次 WSL 73 项选择误含 Windows retained-handle 测试，72 项通过、1 error，日志 `49ca8d0f5005b2902fcf0f7d514b171d9d67e63d6374e071dd7eceaf2c190837`；之后 WSL 72 项中分片控制测试返回 `OwnershipOrRecoveryUnknown` 而非原断言的 `BlockBudgetExceeded`，当时未记录异常文本，无法断定具体原因，日志 `43c69f9de1e0140072f7543ac6e25a8cda314c6d583417c58938f98d63c16f44`。测试现仅接受超时或具有明确“尾部租约丢失”文本的该拒绝，重新选择通过不覆盖旧失败。中间 Windows 167 项有 3 errors，因 Windows 的 `select` 不提供 `PIPE_BUF`，日志 `3f901bf70db9fac5bf18cf758593a4983200ebd49404261aa110af712f8a043c`；现使用 POSIX 最小 512 字节作为该平台夹具的保守分块并重跑。大帧往返夹具首次使用单个超出 4096 字节上限的字符串被拒绝，日志 `c4b127394869c88b6c2eaa03b03b9774ba3be59b024e31e50db15f299df20d7c`；改为多个合规字符串后重新检查。原始日志保存在本会话持久目录。
 
 没有运行新的 root transport、protected registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证。`nativePayloadMonotone=false` 和 `allNativeTransportAndUnitActors=false` 保持不变；root 探针仍需本次具体许可，Task20/25、Task26 与统一跨家族复核均未完成，本增量**未经独立复核**。
+
+### 2026-11-07 维护探针的分片报告与尾部
+
+父候选 `5afb76f4d83b99f7a35216f3aad2fa92e422adad` 的维护探针在 stdout 有不完整帧后只等待 stdout，无法同时排空 stderr；收到报告后又先等待子进程、后读 stderr，可能被管道背压卡住。stderr EOF 仍被反复选择，报告之后的 stdout 可能被忽略。当前维护探针在原截止时间内同时消费两条管道，EOF 后移除对应描述符；完整报告后关闭 stdin，排空 stderr 并使用原 native grant，拒绝且记账额外 stdout，两个管道 EOF 后再等待子进程。超限、无效或类型错误的报告不形成成功回执；异常时维持 UNKNOWN 和原 owner，停止与等待使用同一个不延长的 stop deadline。等待超时转为明确的合同错误。这些逻辑不证明 `fsync` 或调度的硬实时上界。
+
+非 root WSL 测试使用真实普通子进程和 pipe：98304 字节 stderr 分别在分片报告期间和报告之后被完整读取，账面 native charge 与字节数一致；还覆盖 EOF、额外 stdout、有效/超长帧、超额、畸形报告及原 owner 保留。等待超时转换另有显式注入的 `TimeoutExpired` 夹具；停止失败测试的 unit 停止由夹具模拟。Windows 根路径映射、systemd、unit 身份与受保护存储在这些检查中均为夹具，不是 root runtime。维护失败的畸形报告回归已进入现有 central failure 选择集。
+
+父候选配合同一真实 pipe 夹具的 5 项检查为 3 FAIL、2 ERROR：EOF 重选、额外 stdout 未拒绝、超额被总超时掩盖，以及分片/尾部背压超时；日志 SHA256 `5307aeb68455848923ee509f3c0760798cd1ef9fad0282464ace6d32b0e94740`。早期首次夹具因 Linux 路径不满足 Windows 合同而 5 ERROR（日志 `de94a3898cced588d81128e3ad5285db146917490cacfc6a874f26d99ba0fc78`）；随后 3 秒测试期限短于固定 5 秒 cancel grace，导致 2 FAIL、3 ERROR、未启动子进程（日志 `19b2f93326f2fb275feedca61b4b27b11ec1825f05b3c3dfdc1ce41997849c05`）。已在测试中显式映射路径并给原期限留足余量；这些失败不删除或冒称生产反例。
+
+源码 SHA256：`task20_probe.py` `64549446a1e19a747e0253ce483e44b0fa2e720b2556155937a7a227efb8a91d`，`test_task20_maintenance.py` `a68f4187a54365b13a2a86b767cef7890bfad7cd0a57e45525b4698d77e1fc8c`，`test_task20_maintenance_tail.py` `b2adb9b02dbcf01c9a6b330a9360eddd089a011e404f7209032333792c407993`，`test_three_qa_cfd.py` `1b48bb5c936a9a85ec042f522809f86f918a082cdb4be58155fca8a08dc42281`。Windows Python 3.12.6 定向 95 项为 65 PASS/30 Linux 项 SKIP，日志 SHA256 `f8566083469ea262a64d3f232ed56692f200fd105c9de51ad835228045a9b089`；Ubuntu-24.04 WSL uid 1000、Python 3.12.3 定向 30 项 PASS，日志 `629d6f3565f7d210f2649719dc6b154a1e6726804cfe8f1a84b734c22f551800`。central 断言入口直接执行 2 项、38 次断言，JSON `bd6380990a79920629ff436dc1a28e1723ee280bbcd3bcb1ba4414815143d524`，不是完整 happy/failure grant。原始日志保存在本会话持久目录。
+
+本轮未运行 root transport、生产 registry、挂载、真实 CFD、HTTP/MCP、Qt/CTest、部署或科学验证；`nativePayloadMonotone` 和 `allNativeTransportAndUnitActors` 仍为 false。Task20/25、Task26、部署及科学验收保持 OPEN；按用户决定本增量**未经独立复核**，留待统一跨家族复核。

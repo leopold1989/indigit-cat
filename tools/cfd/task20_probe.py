@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import select
+import subprocess
 import time
 from tools.cfd.contracts import ContractError, Record, encoded
 from tools.cfd.task20_accounting import SharedLogs, Writer
@@ -63,6 +64,17 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
     verify_target_dependencies(launcher, deadline)
     with bounded_launcher(argv, deadline) as child:
         channel = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
+        stdout_fd, stderr_fd = child.stdout.fileno(), child.stderr.fileno()
+        stderr_open = True
+
+        def capture_stderr() -> None:
+            nonlocal stderr_open
+            raw = os.read(stderr_fd, 32768)
+            if raw:
+                logs.append('native', 'control/probe.stderr', raw)
+            else:
+                stderr_open = False
+
         def receive() -> Record:
             while True:
                 deadline.remaining(time.monotonic())
@@ -70,18 +82,39 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
                     frame = channel.receive()
                     logs.append('manager', 'control/probe.transport', encoded(frame))
                     return frame
-                ready = select.select([child.stdout.fileno(), child.stderr.fileno()], [], [],
-                                      deadline.remaining(time.monotonic()))[0]
+                reads = [stdout_fd] + ([stderr_fd] if stderr_open else [])
+                ready = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
                 if not ready:
                     raise ContractError('BlockBudgetExceeded', '', 'Probe exceeded original maintenance end')
-                if child.stderr.fileno() in ready:
-                    raw = os.read(child.stderr.fileno(), 32768)
+                if stderr_open and stderr_fd in ready:
+                    capture_stderr()
+                if stdout_fd in ready:
+                    raw = os.read(stdout_fd, channel.max_bytes + 1 - len(channel.pending))
+                    if not raw or len(channel.pending) + len(raw) > channel.max_bytes:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
+                    channel.pending += raw
+
+        def reject_extra_stdout(raw: bytes) -> None:
+            logs.append('manager', 'control/probe.unexpected.stdout', raw)
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native bytes followed its probe report')
+
+        def drain_tail() -> None:
+            if channel.pending:
+                reject_extra_stdout(channel.pending)
+            stdout_open = True
+            while stdout_open or stderr_open:
+                reads = ([stdout_fd] if stdout_open else []) + ([stderr_fd] if stderr_open else [])
+                ready = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
+                if not ready:
+                    raise ContractError('BlockBudgetExceeded', '', 'Probe tail exceeded original maintenance end')
+                if stderr_open and stderr_fd in ready:
+                    capture_stderr()
+                if stdout_open and stdout_fd in ready:
+                    raw = os.read(stdout_fd, 32768)
                     if raw:
-                        logs.append('native', 'control/probe.stderr', raw)
-                if child.stdout.fileno() in ready:
-                    frame = channel.receive()
-                    logs.append('manager', 'control/probe.transport', encoded(frame))
-                    return frame
+                        reject_extra_stdout(raw)
+                    stdout_open = False
+
         try:
             hello = receive()
             query = lambda args: run_pinned_helper(request, args, logs, deadline)
@@ -100,27 +133,36 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
             channel.send(ready)
             report = receive()
             owner.require(report)
-            if (report.get('event') != 'maintenance_probe' or report.get('solverLaunches') != 0
-                    or report.get('runtimeReady') is not False or report.get('payloadBytes') != bounds['f']
-                    or len(report.get('denied', [])) != 4
-                    or any(type(item.get('errno')) is not int or item['errno'] not in (1, 13, 27) for item in report.get('denied', []))
-                    or {item['operation'] for item in report.get('denied', [])} !=
+            denied = report.get('denied')
+            if (report.get('event') != 'maintenance_probe' or type(report.get('solverLaunches')) is not int
+                    or report['solverLaunches'] != 0
+                    or report.get('runtimeReady') is not False or type(report.get('payloadBytes')) is not int
+                    or report['payloadBytes'] != bounds['f']
+                    or not isinstance(denied, list) or len(denied) != 4
+                    or any(not isinstance(item, dict) or type(item.get('operation')) is not str
+                           or type(item.get('errno')) is not int or item['errno'] not in (1, 13, 27)
+                           for item in denied)
+                    or {item['operation'] for item in denied} !=
                     {'append-over-fsize', 'symlink', 'hardlink', 'fifo'}):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native probe originals are missing or misleading')
             child.stdin.close()
-            child.wait(timeout=deadline.remaining(time.monotonic()))
+            drain_tail()
+            try:
+                child.wait(timeout=deadline.remaining(time.monotonic()))
+            except subprocess.TimeoutExpired as exc:
+                raise ContractError('BlockBudgetExceeded', '', 'Probe launcher exceeded original maintenance end') from exc
             if child.returncode != 0:
                 raise ContractError('RuntimeBlocked', '', 'Native probe did not exit normally')
-            # Drain any stderr tail after process exit; it consumes the same grant.
-            while raw := child.stderr.read(32768):
-                deadline.remaining(time.monotonic())
-                logs.append('native', 'control/probe.stderr', raw)
         finally:
             if child.poll() is None and actual is not None:
                 stop_end = deadline.cancel(time.monotonic(), bounds['budget']['cancelGrace_s'])
                 stop_original(layout, actual, stop_end,
                     query=lambda args: run_pinned_helper(request, args, logs, stop_end))
-                child.wait(timeout=deadline.remaining(time.monotonic()))
+                try:
+                    child.wait(timeout=stop_end.remaining(time.monotonic()))
+                except subprocess.TimeoutExpired as exc:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                        'Probe launcher exceeded the original stop deadline') from exc
     cleanup = inspect_native_cleanup(request, {'nonce': request['nonce']}, native_owner,
         query=lambda args: run_pinned_helper(request, args, logs, deadline))
     if not cleanup['controlledEmpty']:

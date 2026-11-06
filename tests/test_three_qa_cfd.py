@@ -35,6 +35,9 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(
             'tools.cfd.tests.test_task20_corrections.CorrectionTests.'
             'test_manager_rejects_stderr_over_original_grant_before_spool', selected)
+        self.assertIn(
+            'tools.cfd.tests.test_task20_maintenance.MaintenanceTests.'
+            'test_malformed_probe_report_preserves_original_owner_for_rollback', selected)
         for name in ('test_manager_rejects_extra_native_output_after_finish',
                      'test_manager_honors_cancel_while_draining_launcher_tail',
                      'test_manager_rejects_lost_lease_during_launcher_tail',
