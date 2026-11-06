@@ -69,7 +69,9 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
     expect('same native geometry A/B',`${metadata}.A.nativeDisplay.identity.displayGeometryHash===${metadata}.B.nativeDisplay.identity.displayGeometryHash`),
     expect('independently admitted scientific identity',`${metadata}.identity.scientificGeometryHash`,bodyTrust.scientificGeometryHash),
     expect('display comparison lanes',`[${metadata}.poses.A.slice(12,15),${metadata}.poses.B.slice(12,15)]`,nativePower?
-      [[nativePower.positionM[0],nativePower.positionM[1]+2.2,nativePower.positionM[2]],[0,-2.2,0]]:[[0,2.2,0],[0,-2.2,0]]),
+      [[nativePower.positionM[0],nativePower.positionM[1]+2.2,nativePower.positionM[2]],
+        nativePower.B?[nativePower.B.positionM[0],nativePower.B.positionM[1]-2.2,nativePower.B.positionM[2]]:[0,-2.2,0]]:
+      [[0,2.2,0],[0,-2.2,0]]),
     expect('native forces never guessed',`${metadata}.A.nativeForceDisplay.length===0&&${metadata}.B.nativeForceDisplay.length===0`),
     expect('open actual controls','(()=>{document.querySelector("#native-scene-panel").open=true;return true})()'),
   ];
@@ -130,7 +132,7 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
         return m.authority==="native-display-binary64"&&m.distanceM>0;
       })()`));
     if(nativePower){
-      const identity=step=>nativePower.runId+'/g'+nativePower.generation+'/step'+step+'/A/sourcePowerW';
+      const identity=(step,side='A')=>nativePower.runId+'/g'+nativePower.generation+'/step'+step+'/'+side+'/sourcePowerW';
       const replay=step=>expect('select committed step '+step,`(()=>{
         const e=document.querySelector('#replay');e.value=${JSON.stringify(String(step))};
         e.dispatchEvent(new Event('input',{bubbles:true}));return true;
@@ -141,15 +143,40 @@ function actions(selected,negative,bodyTrust,rayPickPoints,nativePower){
         click('#native-power'),
         expect('arrow binds exact committed source',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
         {kind:'screenshot',name:'power-active',selector:'.scene-wrap'},
-        change('#native-pick-side','B'),
-        expect('missing B power explicitly unavailable','document.querySelector("#native-power").disabled&&document.querySelector("#native-power-status").textContent.includes("B 侧在此样本中不可用")'),
-        expect('missing B clears both arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`),
-        change('#native-pick-side','A'),
+        change('#native-pick-side','B'));
+      if(nativePower.B){
+        rows.push(
+          expect('B waits for its own schematic endpoints',`document.querySelector("#native-power").disabled&&document.querySelector("#native-power-status").textContent.includes(${JSON.stringify(String(nativePower.B.watts)+' W')})`),
+          expect('side switch clears previous arrow',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`),
+          expect('choose two real B-side native hotspots',`(()=>{
+            const hot=${metadata}.B.hotspots.filter(h=>h.visible),a=hot[0],
+              b=a&&hot.find(h=>Math.hypot(...h.sourceM.map((n,i)=>n-a.sourceM[i]))>1e-6);
+            if(!a||!b)throw Error("distinct B native hotspots missing: "+JSON.stringify(hot));
+            for(const h of [a,b])document.querySelector('[data-display-action="anchor-'+h.id+'"]').click();
+            const m=${metadata}.B.measurement;
+            return m?.authority==="native-display-binary64"&&m.distanceM>0;
+          })()`),
+          expect('B uses its own committed source',`${metadata}.B.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.B.watts,identity(nativePower.step,'B')]]),
+          expect('A remains clear after B selection',`${metadata}.A.powerFlow.length===0`),
+          {kind:'screenshot',name:'power-paired-b',selector:'.scene-wrap'});
+      }else{
+        rows.push(
+          expect('missing B power explicitly unavailable','document.querySelector("#native-power").disabled&&document.querySelector("#native-power-status").textContent.includes("B 侧在此样本中不可用")'),
+          expect('missing B clears both arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`));
+      }
+      rows.push(change('#native-pick-side','A'),
         expect('A restores its own committed arrow',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
         replay(0),
         expect('zero replay binds step zero',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[0,identity(0)]]),
-        {kind:'screenshot',name:'power-zero',selector:'.scene-wrap'},
-        replay(nativePower.step),
+        {kind:'screenshot',name:'power-zero',selector:'.scene-wrap'});
+      if(nativePower.B){
+        rows.push(change('#native-pick-side','B'),
+          expect('B zero replay binds its own step zero',`${metadata}.B.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[0,identity(0,'B')]]),
+          replay(nativePower.step),
+          expect('B replay returns to its own nonzero power',`${metadata}.B.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.B.watts,identity(nativePower.step,'B')]]),
+          change('#native-pick-side','A'));
+      }else rows.push(replay(nativePower.step));
+      rows.push(
         expect('replay returns to committed nonzero power',`${metadata}.A.powerFlow.map(f=>[f.watts,f.sourceIdentity])`,[[nativePower.watts,identity(nativePower.step)]]),
         click('#native-power'),
         expect('disabling power clears arrows',`${metadata}.A.powerFlow.length===0&&${metadata}.B.powerFlow.length===0`),
@@ -288,7 +315,7 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
     }
     await json(path.join(out,'served-inputs.json'),servedInputs);
     const browser={...context.tools.browser,version:context.task16.browserVersion};
-    let nativePower=null;
+    let nativePower=null,nativeVerification=null;
     if(powerSession){
       const {NativeClient}=await import('../src/native-client.ts'),client=new NativeClient(readyInfo.url);
       const identities=await client.connect();assert.equal(identities.length,1);
@@ -303,15 +330,32 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
       await wait(async()=>{native=await client.read(job.runId,native);return ['completed','unknown','failed'].includes(native.job.state);});
       assert.equal(native.job.state,'completed');assert.equal(native.job.status.scientificStatus,'unvalidated');
       assert.equal(native.job.status.durable,true);assert.equal(native.samples.length,native.job.status.committedStep+1);
-      const source=sample=>sample.sides.find(side=>side.id==='A')?.quantities.filter(q=>q.name==='sourcePowerW');
-      const first=source(native.samples[0]),last=source(native.samples.at(-1));
-      assert.equal(first?.length,1);assert.equal(first[0].unit,'W');assert.equal(first[0].value,0);
-      assert.equal(last?.length,1);assert.equal(last[0].unit,'W');assert.ok(Number.isFinite(last[0].value)&&last[0].value>0);
-      const positionM=native.samples.at(-1).sides.find(side=>side.id==='A')?.spatial?.positionM;
-      assert.ok(positionM&&positionM.length===3&&positionM.every(Number.isFinite));
+      const paired=process.env.TASK16_POWER_PAIR==='1';
+      if(paired){
+        const sides=native.job.configuration?.sides;
+        assert.ok(Array.isArray(sides));assert.deepEqual(sides.map(side=>side.id),['A','B']);
+        for(const [index,id] of ['A','B'].entries()){
+          const expected=Number(process.env['TASK16_POWER_DRAG_'+id]);
+          assert.ok(Number.isFinite(expected)&&expected>0,'explicit paired input required');
+          assert.equal(Number(sides[index].options['--drag-area-m2']),expected,'native '+id+' CdA readback differs');
+        }
+      }
+      assert.deepEqual(native.samples[0].sides.map(side=>side.id),paired?['A','B']:['A']);
+      assert.deepEqual(native.samples.at(-1).sides.map(side=>side.id),paired?['A','B']:['A']);
+      const source=(sample,id)=>sample.sides.find(side=>side.id===id)?.quantities.filter(q=>q.name==='sourcePowerW');
+      const observe=id=>{
+        const first=source(native.samples[0],id),last=source(native.samples.at(-1),id);
+        assert.equal(first?.length,1);assert.equal(first[0].unit,'W');assert.equal(first[0].value,0);
+        assert.equal(last?.length,1);assert.equal(last[0].unit,'W');assert.ok(Number.isFinite(last[0].value)&&last[0].value>0);
+        const positionM=native.samples.at(-1).sides.find(side=>side.id===id)?.spatial?.positionM;
+        assert.ok(positionM&&positionM.length===3&&positionM.every(Number.isFinite));
+        return {initial:first[0],final:last[0],watts:last[0].value,positionM};
+      };
+      const a=observe('A'),b=paired?observe('B'):null;
+      if(b)assert.notEqual(a.watts,b.watts,'the two actual native values must distinguish side selection');
       const status=native.job.status;
-      nativePower={runId:job.runId,generation:status.generation,step:status.committedStep,watts:last[0].value,
-        positionM,
+      nativePower={runId:job.runId,generation:status.generation,step:status.committedStep,watts:a.watts,
+        positionM:a.positionM,B:b,
         index:{version:1,activeRunId:job.runId,records:[{runId:job.runId,identity:status.identity,generation:status.generation,
           committedStep:status.committedStep,lastCommandSequence:status.lastCommandSequence}]}};
       const artifacts=[];
@@ -322,13 +366,22 @@ test(`task16 ${process.env.THREE_QA_CASE} actual shipping inspection`,async()=>{
         assert.equal(artifacts.at(-1).sha256,artifact.sha256);
       }
       await json(path.join(out,'native-power-run.json'),{scope:'assumed local software input; no scientific validation',
-        job:native.job,processIdentity,initial:first[0],final:last[0],nativePower,artifacts});
+        job:native.job,processIdentity,initial:a.initial,final:a.final,pairedB:b,nativePower,artifacts});
+      nativeVerification={client,before:native};
     }
     await drive({checkoutRoot:root,evidenceDirectory:path.join(out,'browser'),context:{path:contextFile,sha256:sha(contextRaw)},
       candidate:context.candidate,browser,url:readyInfo.url+'/',servedInputs,downloads:selected==='happy',
       actions:actions(selected,negative,descriptor.body,rayPickPoints,nativePower),
-      scope:nativePower?'Task16 shipping scene with one assumed native run; whole-task acceptance remains OPEN':
+      scope:nativePower?'Task16 shipping scene with one assumed '+(nativePower.B?'paired':'single')+' native run; whole-task acceptance remains OPEN':
         'Task16 actual shipping scene only; no native run; whole-task acceptance remains OPEN'});
+    if(nativeVerification){
+      const {client,before}=nativeVerification,after=await client.read(before.job.runId,before);
+      assert.equal(after.job.state,'completed');
+      assert.deepEqual(after.job.status,before.job.status);
+      assert.deepEqual(after.job.artifacts,before.job.artifacts);
+      await json(path.join(out,'native-after-display.json'),{state:after.job.state,status:after.job.status,
+        artifacts:after.job.artifacts,scope:'readback after display-only interaction; not scientific validation'});
+    }
     if(selected==='happy'){
       const downloads=path.join(out,'browser/downloads');
       await wait(()=>readFile(path.join(downloads,'native-inspection.png')).then(pngValid,()=>false));

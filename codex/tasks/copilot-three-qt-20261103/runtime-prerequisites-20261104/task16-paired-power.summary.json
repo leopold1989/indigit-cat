@@ -1,0 +1,126 @@
+{
+  "schema": "task16-paired-power-evidence-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "93a3208a8603a02d31b8f5de42e2d78cf1229e64",
+  "candidate": "Dirty worktree containing the browser-test increment; the context binds exact executed source and test bytes. This summary and task documentation were added after execution.",
+  "sourceBindings": {
+    "workbench\\src\\main.ts": "bc6603db38d8521a079bc0b7fc084ace6e671e5a24f812bd876b0aca9d989deb",
+    "workbench\\src\\ui\\native-scene-panel.ts": "94d375d82d65fae14f7b8a515cd4a5a16e16f98f1756de5837dfa274fcadc781",
+    "workbench\\src\\ui\\telemetry.ts": "b52a63ff3b8ce8624ac2cd6ef8deb40b3046727636a964c128cede7fac3570a4",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "d5b039d4c450b0c6814bb47936ec87507b9637871d0545774fe5d97459ef1c22"
+  },
+  "scope": "One assumed legacy electric paired run and one assumed single run through the shipping scene; no real-vehicle or scientific validation claim.",
+  "pairedRun": {
+    "runId": "run_cdad94b81a9c4288a4184bfeca98327d",
+    "generation": 1,
+    "model": "legacy",
+    "integrator": "implicit-midpoint",
+    "durationS": 0.15,
+    "stepS": 0.001,
+    "committedStep": 150,
+    "committedSamples": 151,
+    "assumedDragAreaAM2": 0.4,
+    "assumedDragAreaBM2": 0.9,
+    "nativeReadbackMatchedInputs": true,
+    "initialSourcePowerAW": 0,
+    "initialSourcePowerBW": 0,
+    "finalSourcePowerAW": 442.5291680459608,
+    "finalSourcePowerBW": 442.52825677953314,
+    "configSha256": "1361b03209e42936d610ec950d3823f77add2cead047c1fed96de89873a36522",
+    "scientificStatus": "unvalidated",
+    "geometryIdentity": "The native run has a fixture sentinel geometry identity; it is not a real-vehicle identity or a binding to the display geometry.",
+    "workerSha256": "b89a7c33eb9d7797731e9d10c4fe5c55220dcfb807cd410ce5f654d46fe16844",
+    "workerBuild": "Previously built Task8 worker; retained binary, build receipt and listed native source hashes were checked. C++ was not rebuilt in this run."
+  },
+  "pairedExecution": {
+    "evidenceRoot": ".omo\\results\\task16-power-v3-paired-36d55a71-6354-45df-8005-a9e084e9db47",
+    "contextSha256": "4b055b83a1e5eb2af7ed6538f3a4e601ac1ced405a4239f5d1ba801c3c21fdea",
+    "bindingSha256": "4c8dff2da6fdd0cf313471a7c6fdf40b29d874dcbcd0c86f72ed8859ac178056",
+    "registrySha256": "10a3f99465dce096dfff7dff73235e7c6e4e55a4eb90a8536d1b08a19cc60544",
+    "nativeRunSha256": "98dba71ea7c29b516d2989036c73bbdde61b6078d3ce1378bb7ecd60772057a3",
+    "nativeAfterDisplaySha256": "badfafb229a7b7f60a526f092d809989cb0748afd550d4cca0b57d700a764c28",
+    "browserReceiptSha256": "aaab6152ac2b1e15f5c5d42e172d08ecfec53eeb844c28b45668e4ff53bd8ed7",
+    "browserAssertionsSha256": "1a440c74cad532a652a8062d5d0ae6f88a2dd8e8db8b0998a8de0e51663b04d6",
+    "sceneResultSha256": "d55f25b374601d77bf26bb41e7694c7bd28c8cab98858879d01a244f8b1b8a41",
+    "serviceCleanupSha256": "acd58fa74c11817444e51cfc23469eba2f35ad685bb5b9b93e1e77db6293a699",
+    "browserAssertions": 70,
+    "browserAssertionsPassed": 70,
+    "explicitScreenshots": 8,
+    "browserProxyServiceCleanupConfirmed": true,
+    "workerPidAbsentAfterCleanup": true,
+    "postDisplayReadback": "Native job state, status and artifact references matched the completed pre-display observation; this does not independently rehash cached artifact bytes after display.",
+    "covered": ["Distinct native A/B power and side identity", "Each side's own endpoints", "Both sides at zero and final replay steps", "Switching clears the other side", "Native CdA readback", "Post-display native status and artifact references"]
+  },
+  "singleRun": {
+    "evidenceRoot": ".omo\\results\\task16-power-v3-single-b922ef10-5e6c-42b1-a67d-9e7edce78727",
+    "runId": "run_4f8ceb9e065c4f9c9f59f2450026be2a",
+    "committedStep": 30,
+    "finalSourcePowerAW": 88.50596993785989,
+    "browserAssertions": 63,
+    "browserAssertionsPassed": 63,
+    "explicitScreenshots": 7,
+    "nativeRunSha256": "2cc2dd37f4243771c74635a0f5b6c6b2dffa2c8eae5af49a8896253796589169",
+    "nativeAfterDisplaySha256": "5a34693925466c103d9037d912ae13c82a16ea69006ce5e64ef7ae57ced11ac9",
+    "browserReceiptSha256": "b521dfa7e9fd06a7fa3955196e0abb5b786e8521c01dfddaae6ddf2ca7b850ef",
+    "serviceCleanupSha256": "9b0bfd18b694e9cdee3411a8fd4bfff2c4eb9d5b604474dab94fddf22401d395",
+    "scope": "Regression of an actual single run and explicit B-side unavailability; browser, proxy and service cleanup confirmed and worker PID absent."
+  },
+  "withoutNativeRun": {
+    "happy": {
+      "evidenceRoot": ".omo\\results\\task16-no-power-happy-dd1a1c5d-c891-48c8-9894-a85e609f24a8",
+      "browserAssertions": 49,
+      "browserAssertionsPassed": 49,
+      "browserReceiptSha256": "65632d484fafdb004bf0cd9041f370a518e7e45da668cca056f5fda20af75baf",
+      "sceneResultSha256": "bbff65c0de67af04eef1fb8f34fe7312e74ccea3fc88641b9cad067ca042578a"
+    },
+    "failure": {
+      "evidenceRoot": ".omo\\results\\task16-no-power-failure-186db0ed-b7a3-413a-a6d1-9779faf0a9cd",
+      "browserAssertions": 38,
+      "browserAssertionsPassed": 38,
+      "browserReceiptSha256": "5bf04cf122bd5d1110ac6f780db8d2f2677b8a7dcb1fde27c59c20d2a2e9ab43",
+      "sceneResultSha256": "6c1abf7aa837e42193e6ac0d7e33635c100d6d8c7482633f707ec0a5261c1472"
+    },
+    "scope": "Direct shipping-page happy/failure tests using a session-only browser adapter; neither created an experiment. Browser and proxy cleanup confirmed. This is not a central three-qa grant execution."
+  },
+  "targetedChecks": {
+    "command": "node --test workbench\\tests\\telemetry.test.ts workbench\\tests\\scene-power.test.ts workbench\\tests\\native-scene-panel.test.ts",
+    "tests": 33,
+    "passed": 33,
+    "skipped": 0,
+    "typecheckExit": 0,
+    "browserSyntaxExit": 0,
+    "codeDiffCheckExit": 0,
+    "nodeLogSha256": "0f9d8af750cc0d311760ba187c1da225036d6c99a4b78c54c7918f3975bbb32d",
+    "resultsSha256": "98eacd960d3a18d38d6b79071a6cfdb4539c53c99afb190fa73adc45dd1eab74"
+  },
+  "sessionAdapter": {
+    "transport": "Explicit session-only loopback CDP, not central three-qa.",
+    "driverSha256": "53a503398710065d0afdb60979a2cfd8fdd94bf4b71e3d869ab0aa3b7fdb7448",
+    "harnessSha256": "cfa46251f95064199598e4fc02b241e81789ab5d61ca80112f0dcb2907e37e82",
+    "startup": "The v2 adapter retries the observed transient Windows EBUSY while reading its unique DevToolsActivePort, bounded by the existing startup deadline; other read errors remain explicit."
+  },
+  "failedAttempts": [
+    {
+      "evidenceRoot": ".omo\\results\\task16-paired-power-dd0c628a-e7f4-4980-8cb8-1fcb18af3205",
+      "resultSha256": "12fe8f129337372f39406d737fe643ab20786eb7165856ee10222b7d5d9c59f1",
+      "failure": "The browser rejected an uppercase screenshot name; the test was corrected to use the driver's lowercase naming contract. Browser, proxy and service cleanup were confirmed."
+    },
+    {
+      "evidenceRoot": ".omo\\results\\task16-power-b29dbc35-3034-42fd-a5c0-2df27884b5fe",
+      "resultSha256": "cc42c6af4e928e4bd94848351413fbe172d8f79627a796d2686abe0651f9cb83",
+      "failure": "The original session adapter encountered EBUSY while reading the newly created DevToolsActivePort; its original browser cleanup was unconfirmed.",
+      "recovery": "The unique profile, launcher parent, executable and CDP browser PID were verified before Browser.close; close was acknowledged, the port closed and no profile-matching processes remained. The failed profile is retained.",
+      "recoverySha256": "eb892c30e30782a6d214e2a33397814677b0bc145022a7be679427529e94a3d7"
+    }
+  ],
+  "acceptance": {
+    "wholeTask16": "OPEN",
+    "task8": "OPEN",
+    "task17": "BLOCKED",
+    "independentReview": "未经独立复核；用户要求完成后统一复核。",
+    "scientificValidation": "unvalidated",
+    "remaining": ["Complete paired Qt/Three cross-section acceptance", "Real verified FAIL/UNKNOWN/EV assembly producer evidence", "Broader A/B and final cross-family review", "Task20/Task25 full runtime, deployment and scientific acceptance"]
+  }
+}
