@@ -1,0 +1,98 @@
+{
+  "schema": "task16-explosion-measurement-evidence-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "5174b05ea0d43f0e58fc1df0613825ce111a5272",
+  "candidate": "Dirty worktree with the exact source and browser-test bytes below; this summary and task documentation were added after execution.",
+  "sourceBindings": {
+    "workbench\\src\\ui\\native-scene-panel.ts": "a96e0745a7add01f4750cb4f7b2c3e050047d8f4fa6b8e20aabc7a424a52310e",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "cb93d810494280f2519e7ee9734a2a5a97feac3ec8fdfaa7199d11e43c51f680"
+  },
+  "scope": "Task16 shipping-panel transition between explosion, measurement and native power; not full Qt/Three parity or whole-task acceptance.",
+  "implementation": [
+    "Starting a nonzero explosion clears both sides' selected anchors and measurements, unchecks native power, and clears both power arrows.",
+    "Selecting a canvas surface or hotspot while exploded first restores both cars to their assembled presentation; a second point measures the original binary64 body coordinates.",
+    "The power schematic does not reactivate automatically after explosion; an available native sample and two new endpoints are needed before explicit reactivation.",
+    "The browser case combines synchronous change and readback actions without removing the checks, keeping its paired scenario at the existing 128-action limit."
+  ],
+  "qtSourceReference": "src\\desktop.cpp explosion and measurement toggle handlers; src\\vehicle_scene.cpp keyboard E/M handlers. The current Qt program was not rerun and no paired Qt/Three screen-state comparison is claimed.",
+  "withoutNativeRun": {
+    "root": ".omo\\results\\task16-explosion-browser-cfe9ecdd-cf98-42e7-80ae-fde7e24d65fa",
+    "contextSha256": "ea89083d195d4180173a27bff53943e8472cfbdc7b9e8a8e420024004f049df2",
+    "happy": {
+      "assertions": 66,
+      "passed": 66,
+      "receiptSha256": "93a86f3b97754815e04f4851d0ed5d55c557eb3c78e89c97834677f94100b33d",
+      "assertionsSha256": "9dae576f45e8e587bfbc90c11742e19752c27f424b9a54149860af3530cccec0",
+      "cleanupSha256": "fa2e856cf2a575949e28454c4f7d9be85c70ca488cf2791e5b445c71fb2696f6",
+      "sceneResultSha256": "8301a6a343cb335901e254903865a8152ad165bf54d467c2ed3e04d6d887c326",
+      "scope": "Actual canvas ray click on an exploded visible body triangle, with the screen-hotspot shortcut disabled; no native experiment."
+    },
+    "failure": {
+      "assertions": 41,
+      "passed": 41,
+      "receiptSha256": "1d03141ea33e79e9a62bd6a0b94db7c87106dcceebc880dc6195179b2bfeac8a",
+      "assertionsSha256": "1002f812a581ea120446bb1f4073f44632c30395bf5b6d45a86ecd4144a5d721",
+      "cleanupSha256": "b9db667d67a8cbddb3ae4a1f7bc4fd1b9471a7fc87d7414616d852c6a4782919",
+      "sceneResultSha256": "ad18179a925b5a49bda7a94958f37a6e22fabcf8b0743ef1ac8da2a9e9803b54",
+      "scope": "Display loading and invalid-input failures preserve the last accepted scene."
+    },
+    "browserAndServerCleanupConfirmed": true
+  },
+  "nativeRuns": {
+    "paired": {
+      "root": ".omo\\results\\task16-power-v3-paired-283d13df-f02d-47ed-bb9e-9c8beae86c23",
+      "runId": "run_f0785994a9a64d21b9595e4fc5b441e0",
+      "committedSamples": 151,
+      "browserActions": 128,
+      "assertions": 90,
+      "passed": 90,
+      "contextSha256": "a852f691dc3d3c6a5567ba0e42b2dde55116b4d45bd3626015a471837c5edd99",
+      "bindingSha256": "c035d5c708fff493869492be2172b376b749ee80b32a34289c3588c2a0ed98b9",
+      "browserReceiptSha256": "f7ad2720c9a773a6f08feb5c211a67e69083d1de4fae6ddb1a41577db00497bd",
+      "nativeRunSha256": "3e89bb890cc51744ba4fe301a35192babe5e136b03d2ed0f1359ef575307cc59",
+      "nativeAfterDisplaySha256": "6ea61a8213b3df28f7cdf7a6686f665847e1eae529f09bd562d61153abc4bd4e",
+      "browserCleanupSha256": "157090c61971fd12f8dc8d9b4d2efad81e8b2dac04f273d5214f3e7d417a21dc",
+      "serviceCleanupSha256": "0ac3abb10d56df0a3677e982cc0b21766997e862276a999dc9239de054da5920"
+    },
+    "single": {
+      "root": ".omo\\results\\task16-power-v3-single-bf43b338-3f5f-4209-b99e-2aa8474bf320",
+      "runId": "run_fab8536f9a3b4815a022b325f44c2409",
+      "committedSamples": 31,
+      "browserActions": 121,
+      "assertions": 84,
+      "passed": 84,
+      "browserReceiptSha256": "062a9e368aaf78fd8eb0a6f90343c90273a6fa688622cc05514b9371b5d9e210",
+      "nativeRunSha256": "3a490ec3e4ff86006b6bcf2c37be991a7e6f277456c7e15eaf8b9924c0d82911",
+      "nativeAfterDisplaySha256": "0d7b79ad61d3c7a608e081f35b0f42fd0979dfdaa54af78234ea82288cebf6ca",
+      "browserCleanupSha256": "d8c4d754f526e58651f85d4be817289ec3fa22c70a8032adb57e4a2671c96252",
+      "serviceCleanupSha256": "dda136c5288dd4d0d98b8b28b6251654bc52efc7b5b7ba3b78519f0dc501f978"
+    },
+    "workerSha256": "b89a7c33eb9d7797731e9d10c4fe5c55220dcfb807cd410ce5f654d46fe16844",
+    "workerBuildHead": "00cf4191af3af53700fa798cbc00551627c5a99f",
+    "workerBindingLimit": "The retained build receipt's source hashes match except tests\\studio_assembly_tests.cpp, changed by the later Task16 evidence increment. CMakeLists.txt places that file in vehicle_studio_assembly_tests, not vehicle_workbench_worker; the mismatch is explicitly retained in each binding.json.",
+    "scope": "Assumed local legacy electric inputs, not real vehicle validation. Both runs use the retained worker, not a new C++ build. Browser, proxy and service cleanup were confirmed, and native status and artifact references were read back after display interaction."
+  },
+  "targetedChecks": {
+    "nodeTests": 38,
+    "nodePassed": 38,
+    "nodeSkipped": 0,
+    "nodeLog": ".omo\\results\\task16-explosion-unit-final-dc252ff036f94be98852f2c81f38c944\\unit.log",
+    "nodeLogSha256": "45f373885c492f558b31913948180945a6fb8728ec8c88d1a3a8d332941ec758",
+    "typecheckExit": 0,
+    "browserSyntaxExit": 0
+  },
+  "executionHistory": [
+    "A draft browser test exceeded the driver's existing 128-action limit and failed before browser launch; the check-preserving action combination was then applied.",
+    "Before the panel change, the paired native run failed on the new assertion that explosion clears measurement and power: .omo\\results\\task16-power-v3-paired-60dcd3f1-2f7a-4d7a-84da-6255203e8c9a.",
+    "The first added exploded-canvas test missed an arbitrary projected triangle and reported no surface hit. The final test chooses a largest visible projected triangle from the admitted packet and performs an actual mouse click: .omo\\results\\task16-explosion-browser-d1f0cdc1-b8da-4c2d-93ed-9ed24e9874d9."
+  ],
+  "limitations": [
+    "The Qt program and the fixed Windows build, CTest and LLVM format gate were not rerun.",
+    "Session-only loopback CDP is not a central three-qa grant. The low-level SceneTools API still permits combined modes; this behavior is a shipping-panel interaction contract.",
+    "Qt/Three same-manifest paired section, complete Task8/16/17, Task20/25, real CFD, deployment and scientific validation remain open or not assessed.",
+    "The requested current-source Task25 root probe was not run because the specific approval was not received.",
+    "Independent cross-family review is deferred under the user's instruction; this increment remains unreviewed."
+  ]
+}

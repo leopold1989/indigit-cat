@@ -41,6 +41,7 @@ export class NativeScenePanel {
   private readonly selection=document.createElement('output');
   private readonly power=document.createElement('input');
   private readonly powerStatus=document.createElement('output');
+  private readonly explode:HTMLInputElement;
   private readonly side=document.createElement('select');
   private readonly anchors:Record<'A'|'B',SurfaceAnchor[]>={A:[],B:[]};
   private powers:Readonly<Record<'A'|'B',SourcePower>>={A:NO_SOURCE_POWER,B:NO_SOURCE_POWER};
@@ -69,8 +70,11 @@ export class NativeScenePanel {
     this.check('结构线框','wireframe',false,enabled=>this.each(t=>t.setStructure(enabled)));
     this.check('热点','hotspots',false,enabled=>{this.each(t=>t.setHotspots(enabled));this.renderAnchors();});
     const axis=document.createElement('select');axis.id='native-section-axis';axis.setAttribute('aria-label','剖切轴');
-    const explode=this.number('爆炸进度 [0,1]','explode',0,0,1,.05,value=>{
-      if(value>0){this.each(t=>t.setSection(null));axis.value='none';}
+    const explode=this.explode=this.number('爆炸进度 [0,1]','explode',0,0,1,.05,value=>{
+      if(value>0){
+        if(sides.some(id=>this.scene.inspection(id).state().explosion===0))this.clearSelection();
+        this.each(t=>t.setSection(null));axis.value='none';
+      }
       this.each(t=>t.setExplode(value));this.renderAnchors();
     });
     for(const [value,label] of [['none','不剖切'],['0','X'],['1','Y'],['2','Z']]){const option=document.createElement('option');option.value=value??'';option.textContent=label??'';axis.append(option);}
@@ -82,7 +86,7 @@ export class NativeScenePanel {
     const sectionLabel=document.createElement('label');sectionLabel.textContent='剖切轴 ';sectionLabel.append(axis);this.tools.append(sectionLabel);axis.addEventListener('change',()=>this.perform(section),{signal:this.lifetime.signal});
     this.number('剖切位置 / m','section-offset',0,-10,10,.05,value=>{this.sectionOffset=value;section();});
     this.check('保留正方向','section-positive',true,value=>{this.retainPositive=value;section();});
-    const modeNote=document.createElement('p');modeNote.id='native-section-explode-note';modeNote.textContent='剖切与爆炸互斥；启用剖切时显示可分离的内部组件，合并组件跟随归属组。仅影响显示。';
+    const modeNote=document.createElement('p');modeNote.id='native-section-explode-note';modeNote.textContent='剖切与爆炸互斥；启用剖切时显示可分离的内部组件，合并组件跟随归属组。开启爆炸清除两侧测距并关闭功率示意；重新选点恢复组装视图。仅影响显示。';
     explode.setAttribute('aria-describedby',modeNote.id);axis.setAttribute('aria-describedby',modeNote.id);this.tools.append(modeNote);
     for(const id of sides){const option=document.createElement('option');option.value=id;option.textContent='选择车辆 '+id;this.side.append(option);}
     this.side.id='native-pick-side';this.side.setAttribute('aria-label','拾取车辆');this.tools.append(this.side);
@@ -101,10 +105,10 @@ export class NativeScenePanel {
       const offset=this.tools.querySelector<HTMLInputElement>('#native-section-offset');if(offset)offset.value='0';
       this.power.checked=false;this.renderGroups();this.renderAnchors();this.status.textContent=label+' · 仅显示；轮端驱动功率需要可用的 sourcePowerW 和明确选点，不由预设推算。';
     }));this.tools.append(presets);
-    const pickNote=document.createElement('p');pickNote.textContent='在画面点击真实表面拾取两点；也可用下方原生热点按钮键盘选择。距离采用原始 binary64 批次→车体坐标，单位 m，不随爆炸改变。';this.tools.append(pickNote,this.selection);
+    const pickNote=document.createElement('p');pickNote.textContent='在画面点击真实表面拾取两点；也可用下方原生热点按钮键盘选择。距离采用原始 binary64 批次→车体坐标，单位 m；开启爆炸将清除测距，需重新选点。';this.tools.append(pickNote,this.selection);
     this.selection.id='native-measurement';this.selection.setAttribute('role','status');
     const anchors=document.createElement('div');anchors.id='native-anchor-buttons';anchors.className='native-display-actions';this.tools.append(anchors);
-    this.tools.append(this.action('清除测距','clear-measurement',()=>{for(const id of sides){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();this.scene.inspection(id).setPowerFlow([]);}this.power.checked=false;this.renderAnchors();}));
+    this.tools.append(this.action('清除测距','clear-measurement',()=>{this.clearSelection();this.renderAnchors();}));
     viewport.addEventListener('click',event=>{if(!this.ready||!(event.target instanceof HTMLCanvasElement))return;
       this.perform(()=>{const anchor=this.scene.pickBody(this.selectedSide(),[event.clientX,event.clientY]);if(anchor)this.selectAnchor(anchor);else this.selection.textContent='未命中可见原生表面；保留已有选择。';});},{signal:this.lifetime.signal});
     this.power.type='checkbox';this.power.id='native-power';this.power.disabled=true;this.power.setAttribute('aria-describedby','native-power-status');
@@ -153,7 +157,10 @@ export class NativeScenePanel {
     const label=document.createElement('label');label.append(input,document.createTextNode(' '+labels[group.id]));
     const reason=document.createElement('small');reason.textContent=group.status+' · owner '+(group.owner||'unavailable')+' · '+group.reason;label.append(reason);this.groups.append(label);
     input.addEventListener('change',()=>this.perform(()=>{this.each(t=>t.setVisibility(group.id,input.checked));this.renderGroups();this.renderAnchors();this.status.textContent='显示分组已更新；内部机构可能穿出外壳，包装 / 碰撞 UNKNOWN。';}),{signal:this.lifetime.signal});}}
-  private selectAnchor(anchor:SurfaceAnchor):void {const id=this.selectedSide();if(this.anchors[id].length===2){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();}this.anchors[id].push(anchor);const [a,b]=this.anchors[id];if(a&&b)this.scene.inspection(id).measure(a,b);this.renderAnchors();}
+  private clearSelection():void {for(const id of sides){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();this.scene.inspection(id).setPowerFlow([]);}this.power.checked=false;}
+  private selectAnchor(anchor:SurfaceAnchor):void {
+    if(sides.some(id=>this.scene.inspection(id).state().explosion>0)){this.each(t=>t.setExplode(0));this.explode.value='0';}
+    const id=this.selectedSide();if(this.anchors[id].length===2){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();}this.anchors[id].push(anchor);const [a,b]=this.anchors[id];if(a&&b)this.scene.inspection(id).measure(a,b);this.renderAnchors();}
   private renderAnchors():void {if(!this.ready)return;const id=this.selectedSide(),tools=this.scene.inspection(id),host=this.tools.querySelector('#native-anchor-buttons');host?.replaceChildren();
     for(const h of tools.hotspots())if(h.visible)host?.append(this.action('选点 '+h.id,'anchor-'+h.id,()=>this.selectAnchor(h.anchor)));
     const measurement=tools.state().measurement;this.selection.textContent=measurement?id+' · '+measurement.distanceM.toPrecision(16)+' m · '+measurement.authority:id+' · 已选 '+this.anchors[id].length+'/2 点';
