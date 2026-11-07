@@ -91,6 +91,7 @@
 - **2026-11-07 Task16 原生结构显隐增量**：修复默认隐藏的发动机/传动/悬架批次无法随父分组开启，热点随实际显示状态变化；启用剖切显示可分离内部组件，合并组件保留共享归属。A/B 实际原生包各 3284 批次回放、shipping happy/failure 71/43 项与 38 项定向软件检查通过，浏览器及服务清理确认。现有 Qt 主窗口也实际执行并捕获 `X ≥ 0.8 m` 截面；因场景、传动状态、相机和布局不同，仅作有限语义观察，不能宣称完整 Qt/Three 配对或像素一致。[候选与原件](runtime-prerequisites-20261104/task16-structure-visibility.summary.json)。会话浏览器非中央 grant，**未经独立复核**；Task8/16 整体、Task17 前置及科学状态仍 OPEN。
 - **2026-11-07 Task16 真实机构状态补充**：非 root WSL 实际原生生产者输出长连杆非名义 `FAIL/UNKNOWN` 和缺失机构 `UNKNOWN/UNKNOWN`；TS 回放上述原件及历史 Qt electric-bay/缺失机构侧车，校验源指纹与错误哈希拒绝。长连杆并非名义域碰撞证书，EV 不实例化 I4，不能用于科学验证。[原件、编译告警及限制](runtime-prerequisites-20261104/task16-mechanism-variants.summary.json)。固定 Windows 构建/格式门未运行，本增量**未经独立复核**；Task8/16 整体与 Task17 前置仍 OPEN。
 - **2026-11-07 Task16 爆炸/测距交互增量**：开启爆炸清除两侧测距并关闭功率，重新选点恢复组装视图，功率须明确重新开启；真实画布射线和单车/假设双车原生运行均已覆盖。[候选、原件及限制](runtime-prerequisites-20261104/task16-explosion-measurement.summary.json)。复用旧原生 worker，会话浏览器非中央 grant，未重跑 Qt，**未经独立复核**；不关闭完整配对、Task8/16 或科学验收。
+- **2026-11-07 Task16 同包剖切前置**：回放保留的真实原生包，校验同几何/装配/原生状态的 A/B、两种姿态、三轴及正反保留侧；每个场景覆盖 227212 个顶点及可见三角面截线。一项集成测试和 15 项相关回归通过。[候选、原件及限制](runtime-prerequisites-20261104/task16-native-section-replay.summary.json)。仅 CPU 算术检查，不是 Qt/WebGL 配对截图；**未经独立复核**，Task8/16、Task17 前置及科学状态不变。
 - Task8最终门关闭后完成16验收 → 17，再补14；Task17尚未启动。14已发现实际Studio入口QTP-0015依赖16/17，213行仍未全验。15通过不意味着14通过。
 - 18依赖15、16，之后23；22依赖16。不要在这些前置未满足时启动全量性能/端到端验收。
 - Task20可在互不重叠范围做受控运行代码补齐；历史38文件候选登记两个未决契约 T20-AUTHORITY-HANDOFF、T20-SEAL-COORDINATOR-LIFETIME。历史173通过/5跳过只是局部软件证据，不是当前源码检查；当前增量见下文，Qt/G2/25、完整native限额/CPU/持续执行/清理仍未闭合。

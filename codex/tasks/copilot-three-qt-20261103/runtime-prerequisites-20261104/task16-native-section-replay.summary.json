@@ -1,0 +1,87 @@
+{
+  "schema": "task16-native-section-replay-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "caea51cc3d38f4ca0f0fa645df9a040d59a0daab",
+  "candidate": "The integration test below was untracked during execution; its exact bytes are bound here. Production source was unchanged. This summary and the task documentation were added after execution.",
+  "sourceBindings": {
+    "workbench\\tests\\native-section.integration.ts": "1ce68d4ba658423d906f8bd0dc7f9de8208f6c5b2120a0fab1b76e44ad453098",
+    "workbench\\src\\scene-tools.ts": "afc4b8676c232b86060512acf9fb97a794865c847e168f0d9944ac237f460e07",
+    "workbench\\src\\native-display.ts": "da3ad9a8a1e42e6fd937b22e8d66eceacfd39bb4c6f16b5facdba8eb63ba6189",
+    "workbench\\src\\display-loader.ts": "4172db40136b6c57639050d515b7273a63c47d7589c0a24bd561f6afe8c4ff35",
+    "workbench\\src\\geometry-loader.ts": "179c944fb7c23e95970d17d1739c2a63d648b20c12b2cc012ed214d297ec8679",
+    "src\\vehicle_scene.cpp": "6ced09624a07eda7b82998a7b2539e964b154842a51fcfa6492db51145cce3cd"
+  },
+  "scope": "CPU replay of pinned, retained native display packets and canonical geometry. The source-authored Qt section plane is used as an analytic body-coordinate comparison; the Qt renderer is not run or captured by this test.",
+  "nativeInputs": {
+    "geometryAdmission": ".omo\\build\\task16-publication-20261105\\publication\\geometry.json",
+    "geometryAdmissionSha256": "062393aa57e13ffa1835dc4fbf154c0c3ee046fdfc893a2b0fd55319cc838b73",
+    "displayAdmission": ".omo\\build\\task16-publication-20261105\\publication\\display.json",
+    "displayAdmissionSha256": "d701c08479268b6cd58e1000e8c7bed18be5b2bc97db6dc4351f9b09da5aa3e2",
+    "displayGeometryHash": "eb460cd6be0a2b3c46856effc2dfc1128e8e7fabba664ea3fab4dfc28a71ed8d",
+    "displayAssemblyHash": "7c8a4986d052157dbc30d2d656be9a5ff5fbf06d5696ed3f1d8a516d51123cd5",
+    "displaySourceInputSha256": "2e1d9e9002bfa0224e0eb88602b646240bf9f23a25f11bbf7f0c32e6af026dc9",
+    "producer": "Previously admitted native exporter output, not a new producer execution. The A/B manifests differ in appearance but bind the same geometry, assembly, and native state.",
+    "nativeState": {
+      "surface": "sculpted-scene",
+      "object": "body",
+      "electric": false,
+      "awd": false,
+      "neutralTrack": true,
+      "showStructureInPacket": false,
+      "mode": 0,
+      "crankRadians": 0.5235987755982988,
+      "hoodDegrees": 0
+    }
+  },
+  "replay": {
+    "command": "node --test workbench\\tests\\native-section.integration.ts",
+    "requiredEnvironment": [
+      "TASK16_GEOMETRY_ADMISSION",
+      "TASK16_GEOMETRY_ADMISSION_SHA256",
+      "TASK16_DISPLAY_ADMISSION",
+      "TASK16_DISPLAY_ADMISSION_SHA256",
+      "TASK16_SECTION_EVIDENCE"
+    ],
+    "runtime": "Windows Node.js v24.20.0",
+    "tests": 1,
+    "passed": 1,
+    "skipped": 0,
+    "scenarios": 24,
+    "scenarioDefinition": "2 A/B appearances x 2 rigid display poses x 3 body axes x 2 retained half-spaces",
+    "batchesPerSide": 3284,
+    "verticesPerScenario": 227212,
+    "repeatedVertexChecks": 5453088,
+    "maxBodyWorldDistanceDifferenceM": 3.3306690738754696e-15,
+    "visibleTriangleSectionSegmentsPerSide": {"X_0.8m": 1030, "Y_0.031m": 2082, "Z_0.5m": 3585},
+    "result": ".omo\\results\\task16-native-section-4929e060df114e7e8c0388724497a583\\result.json",
+    "resultSha256": "aa3be28d98fc4ad7ce6dc9f347a41b350774201cfc50521fb62c461c97527345",
+    "log": ".omo\\results\\task16-native-section-4929e060df114e7e8c0388724497a583\\test.log",
+    "logSha256": "1ad7f2361a0dfdc1931072191a86392ccbff6c133f094a3c394ea48f5c1b878e",
+    "asserted": [
+      "A/B canonical geometry binding, display geometry/assembly hashes, and native state match.",
+      "All native batch vertices are classified against the analytic body half-space and the actual Three material plane after the batch and rigid pose transforms.",
+      "Both sides of every plane contain vertices; flipping the retained side leaves visible triangle intersection segments unchanged.",
+      "Rigid poses do not change body-coordinate classifications; disabling the section clears all native material clipping planes.",
+      "The canonical geometry and native packet remain unchanged."
+    ]
+  },
+  "targetedRegression": {
+    "command": "node --test workbench\\tests\\native-display-visibility.test.ts workbench\\tests\\scene-power.test.ts workbench\\tests\\native-scene-panel.test.ts",
+    "tests": 15,
+    "passed": 15,
+    "skipped": 0,
+    "log": ".omo\\results\\task16-section-regressions-15a6923fa521409d98899031573d9c5b\\test.log",
+    "logSha256": "416e3ddcda98f9262198aeaba9924ada2b4710410cddcda918ad7ca4d8852b9d",
+    "sourceTypeScriptNoEmitExit": 0,
+    "integrationTestNodeSyntaxExit": 0
+  },
+  "limitations": [
+    "No Qt or WebGL rendering, image comparison, new native export, C++ build or CTest was performed. The intersections are CPU-computed visible triangle segments; lines and points are not section contours.",
+    "The earlier Qt section screenshot was captured in a different state and is not paired with this manifest. Matching vehicle, drivetrain, wheel phase, section, camera, layout and capture metadata remains necessary.",
+    "The two appearance manifests are not byte-identical; only their asserted geometry/assembly and native state are shared.",
+    "The observed arithmetic difference is not a scientific accuracy or graphical pixel tolerance.",
+    "The user's requested unified independent review is deferred; this test increment is unreviewed. Task8/16 overall acceptance, Task17 prerequisites, full Task25, deployment and scientific validation remain open."
+  ]
+}
