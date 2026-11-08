@@ -39,7 +39,8 @@ set(display_input_hashes "")
 foreach(display_input include/vehicle/studio_display.hpp src/studio_display.cpp src/studio_display_export.cpp
         include/vehicle/display_parts.hpp include/vehicle/studio_model.hpp include/vehicle/studio_geometry.hpp src/studio_geometry.cpp
         include/vehicle/studio_assembly.hpp src/studio_assembly.cpp include/vehicle/neutral_body.hpp
-        src/model_studio.cpp src/vehicle_scene.cpp src/model_studio.hpp src/vehicle_scene.hpp CMakeLists.txt)
+        src/model_studio.cpp src/vehicle_scene.cpp src/model_studio.hpp src/vehicle_scene.hpp
+        include/vehicle/tunnel_presentation.hpp CMakeLists.txt)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${display_input}")
     file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${display_input}" display_input_hash)
     string(APPEND display_input_hashes "${display_input}:${display_input_hash};")

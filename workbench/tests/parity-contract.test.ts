@@ -584,3 +584,10 @@ test('rejects exchanged real Studio press and wheel handlers with complete sourc
   const changed=rows.map(r=>r===press?{...press,source:wheel.source,covers:wheel.covers,native:wheel.native}:r===wheel?{...wheel,source:press.source,covers:press.covers,native:press.native}:r);
   assert.throws(()=>validateContract({...c,rows:changed}),/semantic Studio pointer handler ownership/);
 });
+test('rejects a Studio pointer read claimed as a state write',()=>{
+  const c=object(structuredClone(load())),rows=array(c.rows).map(object);
+  const row=rows.find(r=>r.id==='QTP-0336');assert.ok(row);
+  const native=object(row.native),semantic=object(native.semantic),observables=array(semantic.observables).map(object);
+  const changed=observables.map(ref=>ref.expression==='last_'?{...ref,line:reviewedLine('src/model_studio.cpp','const auto d = e->position() - last_;')}:ref);
+  assert.throws(()=>validateContract({...c,rows:rows.map(r=>r===row?{...row,native:{...native,semantic:{...semantic,observables:changed}}}:r)}),/semantic state is not written on this path/);
+});

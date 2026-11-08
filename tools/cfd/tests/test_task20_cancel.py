@@ -27,6 +27,7 @@ class CancelEndpointTests(unittest.TestCase):
                 endpoint.owner = owner
                 endpoint.handle = object()
                 endpoint.deadline = Deadline(time.monotonic() + 5, 0)
+                endpoint.cancel_deadline = None
                 endpoint.logs = SimpleNamespace(append=Mock())
                 endpoint.log_path = 'control/cancel.transport.jsonl'
                 endpoint.cancel = Mock()
@@ -53,7 +54,7 @@ class CancelEndpointTests(unittest.TestCase):
         logs.allocate(60000)
         cancelled = []
         endpoint = CancelEndpoint(owner, Deadline(time.monotonic() + 12, 0), logs,
-                                  lambda: cancelled.append(time.monotonic()))
+                                  lambda observed_at: cancelled.append(observed_at))
         script = ('import sys,json;from multiprocessing.connection import Client;'
             'sys.stdin.buffer.read(1);o=json.loads(sys.argv[2]);'
             'c=Client(sys.argv[1],family="AF_PIPE",authkey=o["nonce"].encode());'

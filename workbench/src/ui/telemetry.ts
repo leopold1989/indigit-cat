@@ -1,6 +1,7 @@
 import {NativeError} from '../native-client.ts';
 import type {NativeRun, NativeSample, NativeSide, Quantity} from '../native-client.ts';
 import type {SessionStore} from '../session-store.ts';
+import type {NativeWheelMotion} from '../scene-tools.ts';
 import {appendSpeedPlot600, cardPanelView, createCardPanel120, createSpeedPlot600, DEFAULT_PLOT_CONTROLS, pushCardPanel120, speedPlotView} from './presentation-history.ts';
 import type {CardPanel120, HistoryKey, PlotControls, SpeedPlot600} from './presentation-history.ts';
 
@@ -171,6 +172,32 @@ export function reading(run: NativeRun, sideId: 'A' | 'B', path: string, unit: s
 export type SourcePower = Readonly<{kind:'available'; watts:number; sourceIdentity:string}> |
   Readonly<{kind:'unavailable'; reason:string}>;
 export const NO_SOURCE_POWER:SourcePower = {kind:'unavailable',reason:'尚无已提交原生样本'};
+export const NO_WHEEL_MOTION:NativeWheelMotion = {kind:'unavailable',reason:'尚无已提交原生样本'};
+/** Project the selected committed wheel angles, never infer them from distance or speed. */
+export function wheelMotionSample(run:NativeRun, sideId:'A'|'B', step:number):NativeWheelMotion {
+  const sample=selectedSample(run,step),side=sample?.sides.find(value=>value.id===sideId);
+  if(!sample)return {kind:'unavailable',reason:'无对应的已提交原生样本'};
+  if(!side)return {kind:'unavailable',reason:sideId+' 侧在此样本中不可用'};
+  const finite=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value);
+  const motion=side.motion;
+  const {timeS,wheelAngleRad}=motion;
+  if(!finite(timeS)||timeS<0||!finite(wheelAngleRad)||
+    !['positionM','speedMps','roadAngleRad','roadGrade'].every(key=>finite(motion[key])))
+    return {kind:'unavailable',reason:'原生运动快照缺少有限的轮角或姿态字段'};
+  const sourceIdentity=run.job.runId+'/g'+sample.generation+'/step'+sample.acceptedStep+'/'+sideId+'/wheel-motion';
+  if(sample.model==='legacy'){
+    if(side.extended!==null)return {kind:'unavailable',reason:'legacy 样本包含不一致的 extended 轮组'};
+    return {kind:'available',model:'legacy',frontAngleRad:wheelAngleRad,rearAngleRad:wheelAngleRad,steerAngleRad:0,sourceIdentity};
+  }
+  if(sample.model!=='extended'&&sample.model!=='dynamic')
+    return {kind:'unavailable',reason:'未知原生轮组模型：'+sample.model};
+  const axles=side.extended?.axles,steer=side.extended?.steerAngleRad;
+  if(!Array.isArray(axles)||axles.length!==2||!finite(steer))
+    return {kind:'unavailable',reason:'原生样本缺少前后轴或转向角'};
+  const front=nested(axles[0],'wheelAngleRad'),rear=nested(axles[1],'wheelAngleRad');
+  if(!finite(front)||!finite(rear))return {kind:'unavailable',reason:'原生前后轴轮角缺失或不是有限值'};
+  return {kind:'available',model:sample.model,frontAngleRad:front,rearAngleRad:rear,steerAngleRad:steer,sourceIdentity};
+}
 /** Project only the named wheel-drive quantity from the chosen accepted sample and side. */
 export function sourcePowerSample(run:NativeRun, sideId:'A'|'B', step:number):SourcePower {
   const sample=selectedSample(run,step),side=sample?.sides.find(value=>value.id===sideId);

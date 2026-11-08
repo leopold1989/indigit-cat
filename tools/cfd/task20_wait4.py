@@ -7,12 +7,13 @@ import os
 from pathlib import Path
 import re
 import select
+import signal
 import subprocess
 import sys
 import time
 
 from tools.cfd.contracts import ContractError, Record
-from tools.cfd.task20_protocol import Deadline
+from tools.cfd.task20_protocol import DeadlineGuard, TighteningDeadline
 
 
 class DirectChildWait4:
@@ -21,7 +22,7 @@ class DirectChildWait4:
     The executable and cgroup are sampled only at bind.
     """
 
-    def __init__(self, child: subprocess.Popen, expected_sha256: str, deadline: Deadline):
+    def __init__(self, child: subprocess.Popen, expected_sha256: str, deadline: DeadlineGuard):
         if sys.platform != 'linux' or not hasattr(os, 'wait4') or not hasattr(os, 'pidfd_open'):
             raise ContractError('RuntimeBlocked', '', 'Linux wait4 and pidfd are required for native child accounting')
         if child.returncode is not None:
@@ -76,9 +77,14 @@ class DirectChildWait4:
     def __enter__(self) -> DirectChildWait4:
         return self
 
+    def identity(self) -> Record:
+        """Return the identity and executable sampled when the child was bound."""
+        return dict(self._birth)
+
     def poll(self) -> int | None:
         if self._failure is not None:
             raise self._failure
+        self.deadline.remaining(time.monotonic())
         if self._receipt is not None:
             return self.child.returncode
         if self.child.returncode is not None:
@@ -88,6 +94,7 @@ class DirectChildWait4:
         except ChildProcessError as exc:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original native child wait4 is unavailable') from exc
         if pid == 0:
+            self.deadline.remaining(time.monotonic())
             return None
         if pid != self.child.pid:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native wait4 returned a different child')
@@ -102,19 +109,60 @@ class DirectChildWait4:
             'exit': self.child.returncode, 'user_s': user_s, 'system_s': system_s,
             'total_s': user_s + system_s, 'cpuScope': 'child-and-waited-descendants',
         }
+        self.deadline.remaining(time.monotonic())
         return self.child.returncode
+
+    def signal_owned(self, signum: int, cutoff: DeadlineGuard) -> bool:
+        """Signal only the pidfd-bound direct child; this does not prove descendant cleanup."""
+        if not isinstance(signum, int) or isinstance(signum, bool) or signum not in (signal.SIGTERM, signal.SIGKILL):
+            raise ContractError('InvalidType', '', 'Only the original helper TERM/KILL signals are allowed')
+        if self._pidfd < 0:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original helper pidfd is closed')
+        if not hasattr(signal, 'pidfd_send_signal'):
+            raise ContractError('RuntimeBlocked', '', 'Pidfd-bound helper signaling is unavailable')
+        def check() -> None:
+            now = time.monotonic()
+            self.deadline.remaining(now)
+            cutoff.remaining(now)
+
+        check()
+        code = self.poll()
+        check()
+        if code is not None:
+            return False
+        try:
+            signal.pidfd_send_signal(self._pidfd, signum)
+        except ProcessLookupError:
+            code = self.poll()
+            check()
+            if code is None:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original helper disappeared before wait4')
+            return False
+        except OSError as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cannot signal the original pidfd-bound helper') from exc
+        check()
+        return True
 
     def wait(self, timeout: float) -> int:
         if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout < 0:
             raise ContractError('InvalidType', '', 'Finite nonnegative native child wait required')
-        end = min(self.deadline.end, time.monotonic() + timeout)
+        now = time.monotonic()
+        self.deadline.remaining(now)
+        end = now + timeout
         while True:
+            self.deadline.remaining(time.monotonic())
             code = self.poll()
+            now = time.monotonic()
+            original_remaining = self.deadline.remaining(now)
             if code is not None:
+                if timeout > 0 and now >= end:
+                    raise subprocess.TimeoutExpired(self.child.args, timeout)
                 return code
-            remaining = end - time.monotonic()
+            remaining = min(end - now, original_remaining)
             if remaining <= 0:
                 raise subprocess.TimeoutExpired(self.child.args, timeout)
+            if isinstance(self.deadline, TighteningDeadline):
+                remaining = min(.05, remaining)
             select.select([self._pidfd], [], [], remaining)
 
     def receipt(self) -> Record:
@@ -126,3 +174,4 @@ class DirectChildWait4:
 
     def __exit__(self, *_args) -> None:
         os.close(self._pidfd)
+        self._pidfd = -1

@@ -18,6 +18,8 @@ export type Measurement = Readonly<{a: SurfaceAnchor; b: SurfaceAnchor; distance
 export type AvailableNativeForce = Readonly<{kind:'available'; name:string; sourceIdentity:string; pointM:PointM; vectorN:PointM}> &
   (Readonly<{frame:'body'}> | Readonly<{frame:'world'; displayOffsetM?:PointM}>);
 export type NativeForce = AvailableNativeForce | Readonly<{kind:'unavailable'; name:string; sourceIdentity:string; reason:string}>;
+export type NativeWheelMotion = Readonly<{kind:'available'; model:'legacy'|'extended'|'dynamic'; frontAngleRad:number; rearAngleRad:number; steerAngleRad:number; sourceIdentity:string}> |
+  Readonly<{kind:'unavailable'; reason:string}>;
 export const FORCE_DISPLAY_SCALE_M_PER_N = .001;
 const xyz = (v: THREE.Vector3): PointM => Object.freeze([v.x,v.y,v.z]);
 export function finitePoint(p: PointM): void {
@@ -55,6 +57,7 @@ export class SceneTools {
   private nativeSlot: NativeDisplaySlot | null = null;
   private readonly nativeMarkers = new Map<string,THREE.Mesh>();
   private structure = false;
+  private wheelMotion: NativeWheelMotion = Object.freeze({kind:'unavailable',reason:'尚无已提交原生样本'});
   constructor(body: CanonicalBody, paint: THREE.MeshPhysicalMaterial) {
     this.body=body;
     this.root.name = 'canonical-body';
@@ -90,7 +93,8 @@ export class SceneTools {
   attachNativeDisplay(slot: NativeDisplaySlot): void {
     const display=slot.display;
     if(this.disposed||!display||display.packet.surface!=='sculpted-scene'||display.packet.object!=='body'||display.packet.mode!==0||display.packet.hoodDegrees!==0||display.packet.engineeringBodyId!==this.body.identity.geometryId||
-      !display.packet.batches.some(b=>b.owner==='body')||!['FL','FR','RL','RR'].every(id=>display.packet.batches.some(b=>b.instance===id)))
+      !display.packet.batches.some(b=>b.owner==='body')||!display.packet.groups.some(g=>g.id==='wheels'&&g.owner==='wheels'&&g.status==='separable')||
+      !['FL','FR','RL','RR'].every(id=>display.packet.batches.some(b=>b.instance===id)))
       throw new GeometryError('Component','native display/body binding');
     if(this.nativeSlot===slot)return;
     this.clearMeasurement();this.clearFlows();this.flow=[];this.nativeSlot?.dispose();this.nativeSlot=slot;this.root.add(slot.root);
@@ -141,9 +145,36 @@ export class SceneTools {
       if(c.id==='closed_body')group.position.z+=.55*progress;else{group.position.y+=Math.sign(c.translationM[1])*.42*progress;if(this.nativeSlot)group.position.x+=Math.sign(c.translationM[0])*.10*progress;}}
     const display=this.nativeSlot?.display;
     // Original VehicleScene display offsets: body lift, separate cabin lift, axle/wheel separation; structure stays assembled.
-    if(display)for(const owner of display.root.children){owner.position.set(owner.name==='interior'?-.30*progress:0,0,owner.name==='body'?.55*progress:owner.name==='interior'?1.05*progress:0);
-      if(owner.name==='wheels')for(const instance of owner.children){const c=this.component(componentId('tyre_'+instance.name));instance.position.set(Math.sign(c.translationM[0])*.10*progress,Math.sign(c.translationM[1])*.42*progress,0);}}
+    if(display)for(const owner of display.root.children)owner.position.set(owner.name==='interior'?-.30*progress:0,0,owner.name==='body'?.55*progress:owner.name==='interior'?1.05*progress:0);
+    this.updateWheelTransforms();
     this.refresh();
+  }
+  /** Accepted native wheel angles are display inputs; unavailable data leaves a labelled static pose. */
+  setWheelMotion(motion: NativeWheelMotion): void {
+    if(motion.kind==='available'){
+      if(![motion.frontAngleRad,motion.rearAngleRad,motion.steerAngleRad].every(Number.isFinite)||!motion.sourceIdentity.trim())
+        throw new GeometryError('Transform','finite native wheel angles and source required');
+    }else if(motion.kind==='unavailable'){
+      if(!motion.reason.trim())throw new GeometryError('Transform','native wheel unavailable reason');
+    }else{const missing:never=motion;throw new GeometryError('Transform',String(missing));}
+    this.wheelMotion=Object.freeze({...motion});this.annotationsDirty=true;
+    this.updateWheelTransforms();this.refresh();
+  }
+  private updateWheelTransforms(): void {
+    const wheels=this.nativeSlot?.display?.root.getObjectByName('wheels');if(!wheels)return;
+    const motion=this.wheelMotion,turn=2*Math.PI;
+    for(const instance of wheels.children){
+      const c=this.component(componentId('tyre_'+instance.name)),front=instance.name.startsWith('F');
+      let angle=motion.kind==='available'?(front?motion.frontAngleRad:motion.rearAngleRad)%turn:0;
+      if(angle>Math.PI)angle-=turn;else if(angle< -Math.PI)angle+=turn;
+      const steer=motion.kind==='available'&&front?motion.steerAngleRad:0;
+      const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),steer)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle));
+      const pivot=new THREE.Vector3(...c.translationM),offset=new THREE.Vector3(
+        Math.sign(c.translationM[0])*.10*this.explosion,Math.sign(c.translationM[1])*.42*this.explosion,0);
+      instance.quaternion.copy(rotation);
+      instance.position.copy(offset).add(pivot).sub(pivot.clone().applyQuaternion(rotation));
+    }
   }
   setHotspots(visible: boolean): void {this.hotspotsVisible=visible;for(const marker of this.markers.values())marker.visible=visible&&!this.nativeSlot;this.refresh();}
   hotspots(): readonly Readonly<{id: InspectionId; anchor: SurfaceAnchor; sourceM: PointM; displayM: PointM; visible: boolean}>[] {
@@ -269,8 +300,10 @@ export class SceneTools {
     const display=this.nativeSlot?.display;
     const nativeDisplay=display?{...display.state(),groups:display.state().groups.map(g=>({...g,enabled:g.status!=='unavailable'&&!!display.root.getObjectByName(g.owner)})),
       paintColorsSrgb:[...new Set(display.objects.flatMap(o=>(Array.isArray(o.material)?o.material:[o.material]).flatMap(m=>m.userData.materialClass==='body-paint'&&'color' in m&&m.color instanceof THREE.Color?['#'+m.color.getHexString()]:[])))],wireframe:this.structure,
-      transforms:display.root.children.flatMap(owner=>[owner,...owner.children.filter(child=>child instanceof THREE.Group)].map(group=>({owner:owner.name,instance:group===owner?'':group.name,translationM:xyz(group.position),visible:this.visible(group)})))}:null;
+      transforms:display.root.children.flatMap(owner=>[owner,...owner.children.filter(child=>child instanceof THREE.Group)].map(group=>({owner:owner.name,instance:group===owner?'':group.name,translationM:xyz(group.position),
+        quaternionWxyz:[group.quaternion.w,group.quaternion.x,group.quaternion.y,group.quaternion.z],visible:this.visible(group)})))}:null;
     return {identity:this.body.identity,componentCount:this.body.components.length,canonicalSurfaceVisible:!display,nativeDisplay,section:this.section,explosion:this.explosion,hotspots:this.hotspots(),
+      wheelMotion:this.wheelMotion,
       displayMaterials:this.materials.map(m=>({patch:Number(m.userData.patch),colorSrgb:'#'+m.color.getHexString(),metalness:m.metalness,roughness:m.roughness,clearcoat:m.clearcoat,clearcoatRoughness:m.clearcoatRoughness,envMapIntensity:m.envMapIntensity,wireframe:m.wireframe})),
       nativeForces:this.nativeForces,forceDisplayScaleMPerN:FORCE_DISPLAY_SCALE_M_PER_N,
       nativeForceDisplay:this.nativeGlyphs.map(g=>({name:g.force.name,pointDisplayM:xyz(g.arrow.position),visible:g.arrow.visible})),

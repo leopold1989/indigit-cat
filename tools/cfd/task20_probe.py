@@ -6,6 +6,7 @@ from pathlib import Path
 import select
 import subprocess
 import time
+from typing import Callable
 from tools.cfd.contracts import ContractError, Record, encoded
 from tools.cfd.task20_accounting import SharedLogs, Writer
 from tools.cfd.task20_io import bounded_launcher
@@ -27,9 +28,11 @@ class ProbeLayout:
 
 
 def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline,
-              manifest: Record, request_path: Path) -> Record:
+              manifest: Record, request_path: Path, *,
+              pulse: Callable[[], None] | None = None,
+              stop_deadline: Callable[[], Deadline | None] | None = None) -> Record:
     """Original root manager starts only the fixed non-root maintenance probe."""
-    from tools.cfd.task20_initialization import _manager_scope, verify_target_dependencies, run_pinned_helper
+    from tools.cfd.task20_initialization import _check_control, _manager_scope, verify_target_dependencies, run_pinned_helper
     from tools.cfd.task20_configuration import sandbox_argv
     from tools.cfd.task20_execution import stop_original
     from tools.cfd.task20_manager import handover_root, unit_identity
@@ -38,9 +41,11 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
     from tools.cfd.linux_job import inspect_native_cleanup
     bounds = derive_request(request)
     _manager_scope(request, bounds)
+    _check_control(deadline, pulse)
     if any(facts.get(k) != request[k] for k in ('runId', 'nonce')):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Probe cannot adopt another filesystem')
     verify_target_dependencies(manifest['targetDependencies'], deadline)
+    _check_control(deadline, pulse)
     dependencies = {entry['path']: entry['sha256'] for entry in manifest['targetDependencies']}
     for entry in manifest['targetDependencies']:
         dependencies[entry['resolved']] = entry['sha256']
@@ -54,48 +59,62 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
     argv = sandbox_argv(layout, bounds['budget'], deadline.remaining(time.monotonic()), bounds['budget']['cancelGrace_s'],
                         ['/usr/bin/python3.12', '-I', '-S', '-B', helper, 'probe', '--native',
                          '--request', str(request_path), '--deadline-s', str(deadline.end)])
-    logs = SharedLogs(writer, bounds['budget']['log_bytes'])
+    logs = SharedLogs(writer, bounds['budget']['log_bytes'], deadline=deadline)
     owner = Owner(request['jobId'], request['runId'], request['generation'], request['nonce'])
     gate = ReadyGate(owner, deadline)
     actual = None
+    cleaned = False
     launcher = [item for item in manifest['targetDependencies'] if argv[0] in (item['path'], item['resolved'])]
     if len(launcher) != 1:
         raise ContractError('RuntimeBlocked', '', 'One exact pinned systemd launcher is required')
     verify_target_dependencies(launcher, deadline)
-    with bounded_launcher(argv, deadline) as child:
+    _check_control(deadline, pulse)
+    with bounded_launcher(argv, deadline, stop_deadline=stop_deadline) as child:
         channel = FdChannel(child.stdout.fileno(), child.stdin.fileno(), deadline)
         stdout_fd, stderr_fd = child.stdout.fileno(), child.stderr.fileno()
         stderr_open = True
 
         def capture_stderr() -> None:
             nonlocal stderr_open
+            _check_control(deadline, pulse)
             raw = os.read(stderr_fd, 32768)
+            _check_control(deadline, pulse)
             if raw:
-                logs.append('native', 'control/probe.stderr', raw)
+                logs.append('native', 'control/probe.stderr', raw, deadline=deadline)
+                _check_control(deadline, pulse)
             else:
                 stderr_open = False
 
         def receive() -> Record:
             while True:
-                deadline.remaining(time.monotonic())
+                _check_control(deadline, pulse)
                 if b'\n' in channel.pending:
                     frame = channel.receive()
-                    logs.append('manager', 'control/probe.transport', encoded(frame))
+                    _check_control(deadline, pulse)
+                    logs.append('manager', 'control/probe.transport', encoded(frame), deadline=deadline)
+                    _check_control(deadline, pulse)
                     return frame
                 reads = [stdout_fd] + ([stderr_fd] if stderr_open else [])
-                ready = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
+                remaining = deadline.remaining(time.monotonic())
+                ready = select.select(reads, [], [], min(.05, remaining) if pulse is not None else remaining)[0]
+                _check_control(deadline, pulse)
                 if not ready:
+                    if pulse is not None:
+                        continue
                     raise ContractError('BlockBudgetExceeded', '', 'Probe exceeded original maintenance end')
                 if stderr_open and stderr_fd in ready:
                     capture_stderr()
                 if stdout_fd in ready:
                     raw = os.read(stdout_fd, channel.max_bytes + 1 - len(channel.pending))
+                    _check_control(deadline, pulse)
                     if not raw or len(channel.pending) + len(raw) > channel.max_bytes:
                         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
                     channel.pending += raw
 
         def reject_extra_stdout(raw: bytes) -> None:
-            logs.append('manager', 'control/probe.unexpected.stdout', raw)
+            _check_control(deadline, pulse)
+            logs.append('manager', 'control/probe.unexpected.stdout', raw, deadline=deadline)
+            _check_control(deadline, pulse)
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native bytes followed its probe report')
 
         def drain_tail() -> None:
@@ -103,34 +122,46 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
                 reject_extra_stdout(channel.pending)
             stdout_open = True
             while stdout_open or stderr_open:
+                _check_control(deadline, pulse)
                 reads = ([stdout_fd] if stdout_open else []) + ([stderr_fd] if stderr_open else [])
-                ready = select.select(reads, [], [], deadline.remaining(time.monotonic()))[0]
+                remaining = deadline.remaining(time.monotonic())
+                ready = select.select(reads, [], [], min(.05, remaining) if pulse is not None else remaining)[0]
+                _check_control(deadline, pulse)
                 if not ready:
+                    if pulse is not None:
+                        continue
                     raise ContractError('BlockBudgetExceeded', '', 'Probe tail exceeded original maintenance end')
                 if stderr_open and stderr_fd in ready:
                     capture_stderr()
                 if stdout_open and stdout_fd in ready:
                     raw = os.read(stdout_fd, 32768)
+                    _check_control(deadline, pulse)
                     if raw:
                         reject_extra_stdout(raw)
                     stdout_open = False
 
         try:
             hello = receive()
-            query = lambda args: run_pinned_helper(request, args, logs, deadline)
-            actual = unit_identity(layout, deadline, query=query)
-            actual['storageRegistration'] = facts['storageRegistration']
-            gate.accept_hello(hello, actual)
+            query = lambda args: run_pinned_helper(request, args, logs, deadline,
+                                                   pulse=pulse, stop_deadline=stop_deadline)
+            observed = unit_identity(layout, deadline, query=query)
+            observed['storageRegistration'] = facts['storageRegistration']
+            gate.accept_hello(hello, observed)
+            actual = observed
             native_owner = {'event': 'native_owner', **owner.frame(), **{k: actual[k] for k in
                 ('uid', 'pid', 'startTicks', 'bootId', 'cgroupPath', 'cgroupInode', 'unitName', 'unitInvocationId', 'sessionId', 'pgid')},
                 'storage': facts['storageRegistration'],
                 'confinement': actual['unitReadback']}
-            writer.write('control/maintenance-probe-owner.json', encoded(native_owner))
+            writer.write('control/maintenance-probe-owner.json', encoded(native_owner), deadline=deadline)
+            _check_control(deadline, pulse)
             ready = gate.ownership_ready(handover_root(layout, actual, deadline, query=query), time.monotonic())
-            ready['logGrant'] = {'manager_bytes': logs.capacities['manager'], 'native_bytes': logs.capacities['native'],
+            capacities, _ = logs.snapshot(deadline=deadline)
+            _check_control(deadline, pulse)
+            ready['logGrant'] = {'manager_bytes': capacities['manager'], 'native_bytes': capacities['native'],
                                  'log_bytes': logs.limit}
-            logs.append('manager', 'control/probe.input', encoded(ready))
-            channel.send(ready)
+            logs.append('manager', 'control/probe.input', encoded(ready), deadline=deadline)
+            _check_control(deadline, pulse)
+            channel.send(ready, pulse=pulse)
             report = receive()
             owner.require(report)
             denied = report.get('denied')
@@ -147,27 +178,44 @@ def run_probe(request: Record, facts: Record, writer: Writer, deadline: Deadline
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native probe originals are missing or misleading')
             child.stdin.close()
             drain_tail()
-            try:
-                child.wait(timeout=deadline.remaining(time.monotonic()))
-            except subprocess.TimeoutExpired as exc:
-                raise ContractError('BlockBudgetExceeded', '', 'Probe launcher exceeded original maintenance end') from exc
+            while True:
+                remaining = _check_control(deadline, pulse)
+                try:
+                    child.wait(timeout=min(.05, remaining) if pulse is not None else remaining)
+                    break
+                except subprocess.TimeoutExpired as exc:
+                    if pulse is None:
+                        raise ContractError('BlockBudgetExceeded', '', 'Probe launcher exceeded original maintenance end') from exc
+            _check_control(deadline, pulse)
             if child.returncode != 0:
                 raise ContractError('RuntimeBlocked', '', 'Native probe did not exit normally')
+            cleanup = inspect_native_cleanup(request, {'nonce': request['nonce']}, native_owner,
+                query=lambda args: run_pinned_helper(request, args, logs, deadline,
+                                                     pulse=pulse, stop_deadline=stop_deadline),
+                deadline=deadline, pulse=pulse)
+            if not cleanup['controlledEmpty']:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original probe unit/descendants have not exited')
+            cleaned = True
+            _check_control(deadline, pulse)
         finally:
-            if child.poll() is None and actual is not None:
-                stop_end = deadline.cancel(time.monotonic(), bounds['budget']['cancelGrace_s'])
-                stop_original(layout, actual, stop_end,
-                    query=lambda args: run_pinned_helper(request, args, logs, stop_end))
+            if actual is not None and not cleaned:
                 try:
-                    child.wait(timeout=stop_end.remaining(time.monotonic()))
-                except subprocess.TimeoutExpired as exc:
+                    stop_end = stop_deadline() if stop_deadline is not None else None
+                    if stop_end is None:
+                        stop_end = deadline.cancel(time.monotonic(), bounds['budget']['cancelGrace_s'])
+                    elif stop_end.end > deadline.end:
+                        stop_end = deadline
+                    stop_end.remaining(time.monotonic())
+                    stop_original(layout, actual, stop_end,
+                        query=lambda args: run_pinned_helper(request, args, logs, stop_end))
+                    stop_end.remaining(time.monotonic())
+                    if child.poll() is None:
+                        child.wait(timeout=stop_end.remaining(time.monotonic()))
+                except (ContractError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
                     raise ContractError('OwnershipOrRecoveryUnknown', '',
-                                        'Probe launcher exceeded the original stop deadline') from exc
-    cleanup = inspect_native_cleanup(request, {'nonce': request['nonce']}, native_owner,
-        query=lambda args: run_pinned_helper(request, args, logs, deadline))
-    if not cleanup['controlledEmpty']:
-        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original probe unit/descendants have not exited')
+                                        'Original probe unit stop/cleanup was not established within its stop deadline') from exc
     result = {'nativeOwner': native_owner, 'probe': report, 'cleanup': cleanup,
               'runtimeReady': False, 'solverLaunches': 0}
-    writer.write('control/maintenance-probe.json', encoded(result))
+    writer.write('control/maintenance-probe.json', encoded(result), deadline=deadline)
+    _check_control(deadline, pulse)
     return result

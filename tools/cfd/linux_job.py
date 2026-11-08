@@ -21,6 +21,8 @@ import uuid
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.cfd.contracts import ContractError, Record, digest, encoded, strict_json
+from tools.cfd.task20_native_spool import NativeLogSegment, NativeSpool, read_native_spool
+from tools.cfd.task20_protocol import DeadlineGuard
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +156,8 @@ class NativeStorageGuard(Protocol):
     Until the parent selects/registers the backend, serialized requests cannot
     manufacture this capability. This port does not authorize any configuration.
     """
+    per_file_limit_bytes: int
+
     def verify(self) -> Record: ...
 
 
@@ -232,6 +236,8 @@ class StageRun:
     owner: LinuxIdentity | None
     cleanup_confirmed: bool
     reason: str
+    stdout_segments: tuple[NativeLogSegment, ...]
+    stderr_segments: tuple[NativeLogSegment, ...]
 
 
 class OwnedSupervisor:
@@ -276,8 +282,9 @@ class OwnedSupervisor:
         self.solver_calls = 0
         self.log_bytes = 0
         self.stage_runs: list[StageRun] = []
+        self.log_inodes: set[tuple[int, int]] = set()
         self.solver_authorize: Callable[[Record], float] | None = None
-        self.log_precharge: Callable[[int], None] | None = None
+        self.log_precharge: Callable[[str, bytes], None] | None = None
         self.stop_grace_bound_s = cancel_grace_s
         self.original_cancel_deadline: Callable[[], float | None] = lambda: None
 
@@ -345,6 +352,7 @@ class OwnedSupervisor:
             raise ContractError('StageFailure', '', 'Installed-version mesh result not acceptable')
         program = self.programs[name]
         program.verify()
+        self._require_stage_start(self.deadline - self.stop_seal_reserve_s)
         argv = (str(program.path), '-case', str(self.case_root))
         if name == 'simpleFoam':
             if self.solver_calls >= 1:
@@ -360,14 +368,25 @@ class OwnedSupervisor:
             end = min(end, self.solver_authorize({'guestStart_s': start, 'guestDeadline_s': end}))
         self._require_stage_start(end)
         stdout_path, stderr_path = self.output_root / (name + '.stdout'), self.output_root / (name + '.stderr')
+        file_bytes = self.storage.per_file_limit_bytes
         identity = None
         native_exit = None
         code, reason = 0, 'native stage returned zero; quality independent'
         process = None
         cleanup = False
+        stdout_segments: tuple[NativeLogSegment, ...] = ()
+        stderr_segments: tuple[NativeLogSegment, ...] = ()
+
+        def finish_checkpoint() -> None:
+            cancel_end = self.original_cancel_deadline()
+            if time.monotonic() >= min(self.deadline, cancel_end if cancel_end is not None else self.deadline):
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log finalization exceeded the original deadline')
+
         with ExitStack() as stack:
-            stdout_file = stack.enter_context(stdout_path.open('xb', buffering=0))
-            stderr_file = stack.enter_context(stderr_path.open('xb', buffering=0))
+            open_check = lambda: self._require_stage_start(end)
+            stdout_file = stack.enter_context(NativeSpool(stdout_path, file_bytes, self.log_inodes, open_check))
+            self._require_stage_start(end)
+            stderr_file = stack.enter_context(NativeSpool(stderr_path, file_bytes, self.log_inodes, open_check))
             self._require_stage_start(end)
             try:
                 # Only fixed trusted libraries/environment may be added by a
@@ -401,14 +420,14 @@ class OwnedSupervisor:
                         if self.log_bytes + len(raw) > self.max_logs:
                             allowed = self.max_logs - self.log_bytes
                             if allowed:
-                                if self.log_precharge is not None:self.log_precharge(allowed)
-                                key.data.write(raw[:allowed]); self.log_bytes += allowed
+                                if self.log_precharge is not None:self.log_precharge(key.data.base.name, raw[:allowed])
+                                self.log_bytes += allowed
+                                key.data.write(raw[:allowed], lambda: self._require_stage_start(end))
                             code, reason = 124, 'Aggregate native stdout/stderr log budget reached'
                             break
-                        if self.log_precharge is not None:self.log_precharge(len(raw))
-                        if key.data.write(raw) != len(raw):
-                            raise OSError('Short native log write')
+                        if self.log_precharge is not None:self.log_precharge(key.data.base.name, raw)
                         self.log_bytes += len(raw)
+                        key.data.write(raw, lambda: self._require_stage_start(end))
                     if code:
                         break
                 if code:
@@ -418,8 +437,8 @@ class OwnedSupervisor:
                     code, reason = 6, 'Native exit/signal failure; stdout cannot override it'
                 if not cleanup:
                     cleanup = self._stop_owned(0)
-                for stream in (stdout_file, stderr_file):
-                    os.fsync(stream.fileno())
+                stdout_segments = stdout_file.finish(finish_checkpoint)
+                stderr_segments = stderr_file.finish(finish_checkpoint)
             except OSError as exc:
                 code, reason = (6 if process is None else 5), str(exc)
                 cleanup = self._stop_owned(0)
@@ -434,7 +453,8 @@ class OwnedSupervisor:
         if not cleanup:
             code, reason = 8, reason + '; owned cleanup not confirmed'
         result = StageRun(name, argv, native_exit, code, time.monotonic() - start,
-                          str(stdout_path), str(stderr_path), identity, cleanup, reason)
+                          str(stdout_path), str(stderr_path), identity, cleanup, reason,
+                          stdout_segments, stderr_segments)
         self.stage_runs.append(result)
         self.journal({'event': 'stage_finished', 'name': name, 'nativeExit': native_exit,
                       'contractExit': code, 'wall_s': result.wall_s, 'cleanupConfirmed': cleanup,
@@ -844,18 +864,45 @@ def _require_outputs_absent(work: Path, required: tuple[str, ...]) -> None:
                 raise ContractError('UnsafePath', '', 'Required output ancestor is not an unaliased directory')
 
 
+def _check_native_journal_deadline(deadline_s: float, session, lease) -> None:
+    now = time.monotonic()
+    if now >= deadline_s:
+        raise ContractError('BlockBudgetExceeded', '', 'Native journal exceeded the original guest deadline')
+    if session is not None:
+        cancellation = session.gate.cancel_deadline
+        if cancellation is None:
+            if lease.cancel:
+                raise ContractError('Cancelled', '', 'Native cancellation boundary is not yet available')
+        else:
+            cancellation.remaining(time.monotonic())
+
+
+def _append_native_journal(spool: NativeSpool, raw: bytes, check: Callable[[], None],
+                           precharge: Callable[[bytes], None]) -> None:
+    for offset in range(0, len(raw), 65536):
+        check()
+        chunk = raw[offset:offset + 65536]
+        precharge(chunk)
+        check()
+        spool.write(chunk, check)
+    spool.sync(check)
+
+
 def execute_configured(value:Record,binding:Record,package_root:Path,*,session=None)->int:
     """Private ready sessions always join their lease reader on every exit path."""
-    if session is None:return _execute_configured(value,binding,package_root)
+    if session is None:
+        with ExitStack() as resources:
+            return _execute_configured(value,binding,package_root,resources=resources)
     from tools.cfd.task20_lease import NativeLease
     lease=NativeLease(value,binding,session)
     try:
-        return _execute_configured(value,binding,package_root,session=session,lease=lease)
+        with ExitStack() as resources:
+            return _execute_configured(value,binding,package_root,session=session,lease=lease,resources=resources)
     finally:
         lease.close()
 
 
-def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=None,lease=None)->int:
+def _execute_configured(value:Record,binding:Record,package_root:Path,*,resources:ExitStack,session=None,lease=None)->int:
     """Actual configured single-rank path. Only an authorized manager invokes it.
 
     Native stages require the fresh DynamicUser session; root never enters solver.
@@ -978,9 +1025,17 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
     def mesh_verdict(stage:StageRun)->bool:
         if stage.name!='checkMesh' or stage.contract_exit!=0 or not stage.cleanup_confirmed:
             return False
-        with locked_open(Path(stage.stdout_path)) as stdout, locked_open(Path(stage.stderr_path)) as stderr:
-            return stage_verdict(stage.name,stage.native_exit,stdout.read(),
-                                 adapter_spec=adapter,stderr=stderr.read())[0]==0
+        def check_mesh() -> None:
+            supervisor._require_stage_start(supervisor.deadline - supervisor.stop_seal_reserve_s)
+        check_mesh()
+        stdout = read_native_spool(stage.stdout_segments, storage.per_file_limit_bytes, check_mesh)
+        check_mesh()
+        stderr = read_native_spool(stage.stderr_segments, storage.per_file_limit_bytes, check_mesh)
+        check_mesh()
+        verdict = stage_verdict(stage.name,stage.native_exit,stdout,
+                                adapter_spec=adapter,stderr=stderr)[0]==0
+        check_mesh()
+        return verdict
     verify_case()
     input_file_ids: set[tuple[int,int]]=set()
     for path in work.rglob('*'):
@@ -988,36 +1043,54 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
             with locked_open(path) as stream:
                 info=os.fstat(stream.fileno());input_file_ids.add((info.st_dev,info.st_ino))
     native_seq=0;native_previous='0'*64
+    journal_error: ContractError | OSError | None = None
+    def check_journal() -> None:
+        _check_native_journal_deadline(deadline_s, session, lease)
+
     def native_record(event:Record)->None:
-        # Durable native stage history, not a second Windows byte ledger. The
-        # kernel-bounded persistent filesystem contains it, including failed slots.
-        nonlocal native_seq,native_previous
-        check_deadline()
-        native_seq+=1
-        record={'seq':native_seq,'previousRecordHash':native_previous,'runId':value['runId'],
-                'generation':value['generation'],'nonce':binding['nonce'],'event':event}
-        raw=encoded(record)
-        with (root/'native.events.jsonl').open('ab') as stream:
-            if stream.write(raw)!=len(raw):raise OSError('Native journal short write')
-            stream.flush();os.fsync(stream.fileno())
-        native_previous=digest(raw);_emit(event)
+        nonlocal native_seq,native_previous,journal_error
+        if journal_error is not None:
+            raise journal_error
+        try:
+            check_journal()
+            native_seq+=1
+            record={'seq':native_seq,'previousRecordHash':native_previous,'runId':value['runId'],
+                    'generation':value['generation'],'nonce':binding['nonce'],'event':event}
+            raw=encoded(record)
+            if supervisor.log_bytes + len(raw) > supervisor.max_logs:
+                raise ContractError('LogBudgetExceeded', '', 'Native journal exceeds the original native grant')
+            def precharge(chunk: bytes) -> None:
+                if session is not None:
+                    lease.precharge_log('native.events.jsonl', chunk)
+                supervisor.log_bytes += len(chunk)
+            _append_native_journal(journal_spool, raw, check_journal, precharge)
+            native_previous=digest(raw)
+            check_journal()
+            _emit(event)
+            check_journal()
+        except (ContractError, OSError) as error:
+            journal_error=error
+            raise
     supervisor=OwnedSupervisor(cgroup=cgroup,storage=storage,programs={k:FixedProgram(Path(v['path']),v['sha256']) for k,v in binding['programs'].items()},
             case_root=work,output_root=outputs,block_wall_s=budget['wall_s'],block_deadline_s=deadline_s,
             solver_wall_s=budget['solverWall_s'],log_bytes=budget['log_bytes'],
             stop_seal_reserve_s=binding['stopSealReserve_s'],cancel_grace_s=budget['cancelGrace_s'],
             journal=native_record,cancelled=lambda:lease.cancel,lease_valid=lease.valid,mesh_verdict=mesh_verdict,
             verify_generated_case=verify_case,trusted_environment=binding['environment'])
+    journal_spool = resources.enter_context(NativeSpool(root/'native.events.jsonl',
+        storage.per_file_limit_bytes, supervisor.log_inodes, check_journal))
     if session is not None:
         supervisor.max_logs=session.log_grant['native_bytes']
         supervisor.stop_grace_bound_s = session.configuration.stop_bound_s
         supervisor.original_cancel_deadline = lambda: (session.gate.cancel_deadline.end if session.gate.cancel_deadline else None)
         lease.record=native_record
+        lease.send_precharge=_emit
         supervisor.solver_authorize=lease.authorize_solver
-        supervisor.log_precharge=lambda count:native_record({'event':'log_precharge','bytes':count})
+        supervisor.log_precharge=lease.precharge_log
         if len(snapshot.stdout)+len(snapshot.stderr)>supervisor.max_logs:
             raise ContractError('LogBudgetExceeded','','Snapshot consumes more than the original native grant')
         if snapshot.stdout or snapshot.stderr:
-            supervisor.log_precharge(len(snapshot.stdout)+len(snapshot.stderr))
+            raise ContractError('OwnershipOrRecoveryUnknown','','Ready-session snapshot unexpectedly produced raw output')
     supervisor.log_bytes=len(snapshot.stdout)+len(snapshot.stderr)
     stages=supervisor.run_case();code=stages[-1].contract_exit if stages else 8
     producer=None
@@ -1038,6 +1111,39 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                   'uid':owner.uid,'cleanupConfirmed':solver.cleanup_confirmed,
                   'solverCalls':supervisor.solver_calls,'nativeJournalRecordHash':native_previous}
     captured=0
+    stage_segments = {segment.path: segment for stage in stages
+                      for segment in (*stage.stdout_segments, *stage.stderr_segments)}
+    snapshot_log_paths = {outputs / 'snapshot.stdout', outputs / 'snapshot.stderr'}
+    native_log_paths = set(stage_segments) | snapshot_log_paths
+    exported_segments: set[Path] = set()
+    def verify_native_log_inventory() -> None:
+        check_journal()
+        for stage in stages:
+            if not stage.stdout_segments or not stage.stderr_segments:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                    'Native log unsealed after ' + stage.name + ': ' + stage.reason)
+        try:
+            if not stat.S_ISDIR(outputs.lstat().st_mode):
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log directory changed')
+            actual = set()
+            with os.scandir(outputs) as entries:
+                for entry in entries:
+                    check_journal()
+                    path = outputs / entry.name
+                    info = path.lstat()
+                    check_journal()
+                    if (path not in native_log_paths or not stat.S_ISREG(info.st_mode)
+                            or info.st_nlink != 1):
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unregistered native log path')
+                    if session is not None and path in snapshot_log_paths and info.st_size != 0:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Snapshot log has unprecharged bytes')
+                    actual.add(path)
+            check_journal()
+        except FileNotFoundError as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log inventory is missing') from exc
+        if actual != native_log_paths:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log inventory changed')
+
     # Keep each required file open from validation through its actual export.
     # Hash the emitted bytes from that same handle, never a later pathname read.
     with ExitStack() as capture_handles:
@@ -1066,7 +1172,36 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
         native_record({'event':'resources_pre_export','limits':cgroup.verify(),'storage':storage.verify(),'solverCalls':supervisor.solver_calls})
         # Export failure preserves the persistent native filesystem.
         exported_file_ids: set[tuple[int,int]]=set()
-        for path in sorted(root.rglob('*')):
+        def export_paths():
+            verify_native_log_inventory()
+            for path in sorted(root.rglob('*')):
+                check_journal()
+                parts = path.relative_to(root).parts
+                if parts[0] == 'native-logs':
+                    if path == outputs:
+                        if not stat.S_ISDIR(path.lstat().st_mode):
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log directory changed')
+                    elif path not in native_log_paths:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unregistered native log path')
+                if parts[0] == 'native.events.jsonl' or parts[0].startswith('native.events.jsonl.'):
+                    if len(parts) != 1:
+                        raise ContractError('UnsafePath', '', 'Native journal segment cannot contain nested paths')
+                    continue
+                yield path
+            journal_segments = journal_spool.finish(check_journal)
+            verify_native_log_inventory()
+            expected = {segment.path for segment in journal_segments}
+            actual = set()
+            for path in root.iterdir():
+                check_journal()
+                if path.name == 'native.events.jsonl' or path.name.startswith('native.events.jsonl.'):
+                    actual.add(path)
+            if actual != expected:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native journal segment inventory changed')
+            stage_segments.update({segment.path: segment for segment in journal_segments})
+            yield from (segment.path for segment in journal_segments)
+
+        for path in export_paths():
             check_deadline()
             info=path.lstat()
             if stat.S_ISDIR(info.st_mode):continue
@@ -1079,6 +1214,10 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                 opened=os.fstat(stream.fileno());hasher=hashlib.sha256();offset=0
                 if (info.st_dev,info.st_ino)!=(opened.st_dev,opened.st_ino):
                     raise ContractError('IdentityMismatch','','Native output path changed before capture')
+                segment=stage_segments.get(path)
+                if segment is not None and (opened.st_dev,opened.st_ino,opened.st_size)!=(
+                        segment.device,segment.inode,segment.size):
+                    raise ContractError('IdentityMismatch','','Native log segment changed before export')
                 if (opened.st_dev,opened.st_ino) in exported_file_ids:
                     raise ContractError('UnsafePath','','Native export paths alias the same file identity')
                 exported_file_ids.add((opened.st_dev,opened.st_ino))
@@ -1094,6 +1233,10 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                         or offset!=opened.st_size or (named.st_dev,named.st_ino)!=(opened.st_dev,opened.st_ino)):
                     raise ContractError('IdentityMismatch','','Native output changed during capture')
             sha=hasher.hexdigest()
+            if segment is not None:
+                if sha!=segment.sha256:
+                    raise ContractError('IdentityMismatch','','Native log segment bytes changed before export')
+                exported_segments.add(path)
             _emit({'event':'artifact_end','path':rel,'bytes':offset,'sha256':sha})
             if code==0 and path in required_streams:
                 captured+=1
@@ -1101,6 +1244,9 @@ def _execute_configured(value:Record,binding:Record,package_root:Path,*,session=
                                'fileId':f'{opened.st_dev}:{opened.st_ino}','producer':producer})
         if code==0 and captured!=len(required):
             raise ContractError('IdentityMismatch','','Required output path set changed during capture')
+        if exported_segments!=set(stage_segments):
+            raise ContractError('IdentityMismatch','','Original native log segment inventory changed during export')
+        verify_native_log_inventory()
     final_bytes = 0
     for path in (root, *root.rglob('*')):
         check_deadline()
@@ -1129,6 +1275,9 @@ def runtime_main()->int:
         if args.action=='limits-probe':
             raise ContractError('RuntimeBlocked', '/action',
                                 'Missing protected runtime authority; public limits-probe is disabled')
+        if args.action=='cleanup':
+            raise ContractError('RuntimeBlocked', '/action',
+                                'Public cleanup requires the original accounted private inspection')
         if args.job is None or not args.job.is_absolute():raise ContractError('UnsafePath','/job','Absolute frozen job required')
         from tools.cfd.contracts import parse_document
         value=parse_document(args.job.read_bytes(),args.job.parent)
@@ -1151,9 +1300,6 @@ def runtime_main()->int:
         if args.action=='inspect':
             print(json.dumps({'status':'authority_only','authority':require_reader_authority(authority),'runtimeReady':False,
                               'configuredLogicalBound_bytes':configuration.logical_bound,'nativeStagesStarted':0},ensure_ascii=True));return 0
-        if args.action=='cleanup':
-            owner=strict_json(sys.stdin.buffer.read(1048577));report=inspect_native_cleanup(value,binding,owner)
-            print(json.dumps(report,ensure_ascii=True));return 0 if report['controlledEmpty'] else 8
         from tools.cfd.task20_manager import native_ready
         session=native_ready(value,binding,configuration)
         return execute_configured(value,binding,args.job.parent,session=session)
@@ -1199,52 +1345,131 @@ def snapshot_inputs(value:Record,binding:Record,package_root:Path,*,storage_guar
     if copied==0:raise ContractError('MissingField','','No frozen case inputs')
     if not quiet:print(json.dumps({'copiedFiles':copied,'sourceInventoryVerified':True}))
 
-def inspect_native_cleanup(value:Record,binding:Record,owner:Record,*,query=None)->Record:
-    """Read-only original-unit/PID/cgroup proof. Missing/reused identity is explicit."""
+def inspect_native_cleanup(value: Record, binding: Record, owner: Record, *,
+                           query: Callable[[list[str]], bytes] | None = None,
+                           deadline: DeadlineGuard | None = None,
+                           pulse: Callable[[], None] | None = None) -> Record:
+    """Observe the original unit/group under an accounted query and original cutoff."""
+    import stat
     from tools.cfd.contracts import closed
+    from tools.cfd.task20_helper_protocol import CLEANUP_IDENTITY_FIELDS, parse_unit_properties
+    from tools.cfd.task20_native_view import _counters
+
+    if query is None or deadline is None:
+        raise ContractError('RuntimeBlocked', '', 'Cleanup inspection requires the original accounted query and deadline')
+
+    def check() -> None:
+        if pulse is not None:
+            pulse()
+        deadline.remaining(time.monotonic())
+
+    def directory_identity(path: Path) -> tuple[int, int]:
+        try:
+            info = path.lstat()
+        except (FileNotFoundError, NotADirectoryError, PermissionError) as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cleanup cgroup disappeared or is unreadable') from exc
+        if not stat.S_ISDIR(info.st_mode):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cleanup cgroup is not a directory')
+        return info.st_dev, info.st_ino
+
+    def population(path: Path) -> int:
+        check()
+        try:
+            raw = (path / 'cgroup.events').read_text(encoding='ascii')
+            events = _counters(raw, 'cgroup.events', ('populated',))
+        except (UnicodeDecodeError, ContractError) as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cleanup population is malformed') from exc
+        check()
+        populated = int(events['populated'])
+        if populated not in (0, 1):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cleanup population is invalid')
+        return populated
+
+    check()
     closed(owner,'event jobId runId generation nonce uid sessionId pid startTicks pgid bootId cgroupPath cgroupInode unitName unitInvocationId storage confinement')
     for key in ('jobId','runId','generation'):
-        if owner[key]!=value[key]:raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup request is stale/cross-run')
-    if owner['nonce']!=binding['nonce'] or owner['uid'] in (0,1000):
-        raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup owner nonce/uid mismatch')
+        if type(owner[key]) is not type(value[key]) or owner[key]!=value[key]:
+            raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup request is stale/cross-run')
+    if (type(owner['nonce']) is not str or owner['nonce'] != binding['nonce']
+            or type(owner['uid']) is not int or not 0 < owner['uid'] < 0xffffffff or owner['uid'] == 1000
+            or type(owner['pid']) is not int or not 0 < owner['pid'] <= 0x7fffffff
+            or type(owner['startTicks']) is not int or not 0 < owner['startTicks'] <= 0xffffffffffffffff
+            or type(owner['cgroupInode']) is not int or not 0 < owner['cgroupInode'] <= 0xffffffffffffffff
+            or any(type(owner[key]) is not str or not owner[key]
+                   for key in ('bootId', 'cgroupPath', 'unitName', 'unitInvocationId'))):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cleanup owner identity or nonce is invalid')
     if Path('/proc/sys/kernel/random/boot_id').read_text().strip()!=owner['bootId']:
         raise ContractError('OwnershipOrRecoveryUnknown','','Boot changed; explicit historical reconciliation required')
+    check()
     expected='cfdjob'+uuid.UUID(value['runId']).hex+'.service'
     if owner['unitName']!=expected:raise ContractError('OwnershipOrRecoveryUnknown','','Original manager unit mismatch')
-    argv=['/usr/bin/systemctl','show',expected,'--property=InvocationID','--property=ActiveState','--property=ControlGroup','--property=LoadState']
-    if query is None:
-        unit=subprocess.run(argv,capture_output=True,timeout=3)
-        if unit.returncode!=0:raise ContractError('OwnershipOrRecoveryUnknown','','Manager cleanup query failed; missing group alone is not proof')
-        raw=unit.stdout
-    else:
-        raw=query(argv)
-    fields=dict(line.split('=',1) for line in raw.decode('utf-8').splitlines() if '=' in line)
+    names = CLEANUP_IDENTITY_FIELDS
+    argv = ['/usr/bin/systemctl', 'show', expected, *('--property=' + name for name in names)]
+    raw = query(argv)
+    check()
+    fields = parse_unit_properties(raw, names)
+    expected_unit_group = '/cfdr2' + uuid.UUID(value['runId']).hex + '.slice/' + expected
+    if fields['ControlGroup'] not in ('', expected_unit_group):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Manager cleanup control group changed')
+    invocation = fields['InvocationID']
+    if invocation and invocation != owner['unitInvocationId']:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Manager invocation replaced')
+    check()
     old_alive=False
     try:
         old=process_identity(owner['pid']);old_alive=old.start_ticks==owner['startTicks'] and old.boot_id==owner['bootId']
     except (FileNotFoundError,ProcessLookupError):old=None
+    check()
     group=Path(owner['cgroupPath'])
     expected_group=Path('/sys/fs/cgroup')/('cfdr2'+uuid.UUID(value['runId']).hex+'.slice')/expected/'supervisor'
     if group!=expected_group:raise ContractError('OwnershipOrRecoveryUnknown','','Cleanup group path mismatch')
-    if group.exists():
-        if group.stat().st_ino!=owner['cgroupInode']:
+    try:
+        group_exists = group.lstat() is not None
+    except FileNotFoundError:
+        group_exists = False
+    except (NotADirectoryError, PermissionError) as exc:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cleanup cgroup is unreadable') from exc
+    check()
+    if group_exists:
+        group_before = directory_identity(group)
+        original_unit = group.parent
+        parent_before = directory_identity(original_unit)
+        if group_before[1]!=owner['cgroupInode']:
             raise ContractError('OwnershipOrRecoveryUnknown','','Original cgroup inode replaced')
-        events=dict(row.split() for row in (group/'cgroup.events').read_text().splitlines())
-        original_unit=group.parent
-        groups=[p for p in (original_unit,*original_unit.rglob('*')) if p.is_dir()]
-        group_empty=events.get('populated')=='0' and all(not (p/'cgroup.procs').read_text().split() for p in groups)
+        try:
+            group_populated = population(group)
+            groups = [original_unit]
+            for path in original_unit.rglob('*'):
+                check()
+                node = path.lstat()
+                if stat.S_ISLNK(node.st_mode):
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cleanup cgroup tree contains a symlink')
+                if stat.S_ISDIR(node.st_mode):
+                    groups.append(path)
+            processes_empty = True
+            for path in groups:
+                check()
+                if (path / 'cgroup.procs').read_text(encoding='ascii').split():
+                    processes_empty = False
+                check()
+            parent_populated = population(original_unit)
+        except (FileNotFoundError, NotADirectoryError, PermissionError, UnicodeDecodeError) as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Cleanup cgroup tree changed or is unreadable') from exc
+        check()
+        if directory_identity(group) != group_before or directory_identity(original_unit) != parent_before:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cleanup cgroup identity changed during readback')
+        check()
+        group_empty = group_populated == 0 and parent_populated == 0 and processes_empty
     else:
         # A vanished subgroup plus one dead birth cannot account for unknown
         # descendants, FDs or namespaces. No registered all-birth exit evidence
         # is available in this closed owner request, so retain ownership.
         group_empty=False
-    invocation=fields.get('InvocationID','')
-    if invocation and invocation!=owner['unitInvocationId']:
-        raise ContractError('OwnershipOrRecoveryUnknown','','Manager invocation replaced')
-    inactive=fields.get('ActiveState') in ('inactive','failed') or fields.get('LoadState')=='not-found'
-    proven=not old_alive and group_empty and inactive
+    inactive = fields['ActiveState'] in ('inactive', 'failed') and fields['LoadState'] == 'loaded'
+    proven = bool(invocation) and not old_alive and group_empty and inactive
+    check()
     return {'controlledEmpty':proven,'bootId':owner['bootId'],'pid':owner['pid'],'startTicks':owner['startTicks'],
-            'originalBirthAlive':old_alive,'groupExists':group.exists(),'groupEmpty':group_empty,
+            'originalBirthAlive':old_alive,'groupExists':group_exists,'groupEmpty':group_empty,
             'unitName':expected,'unitInvocationId':owner['unitInvocationId'],'unitReadback':fields,
             'signalsSent':0,'reason':'Exact original owner identity checked; bridge exit alone was not used'}
 

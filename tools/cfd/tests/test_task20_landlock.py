@@ -107,7 +107,8 @@ elif case == 'descendants':
 class LeaseEntryTests(unittest.TestCase):
     def supervisor(self, root: Path, *, verify_program, lease_valid):
         program = SimpleNamespace(path=Path(sys.executable), verify=verify_program)
-        storage = SimpleNamespace(verify=lambda: {'hardLimitVerified': True, 'logicalBoundVerified': True})
+        storage = SimpleNamespace(per_file_limit_bytes=1000,
+                                  verify=lambda: {'hardLimitVerified': True, 'logicalBoundVerified': True})
         return linux_job.OwnedSupervisor(
             cgroup=SimpleNamespace(verify=lambda: {}), storage=storage,
             programs={'blockMesh': program, 'simpleFoam': program},

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import time
 import uuid
 
 from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, parse_document, read_bytes, strict_json
@@ -97,7 +98,14 @@ def continue_prepared(value: Record, binding: Record, job_path: Path, started: f
         parent_root = root / parent['runId']
         expected = {'jobId': parent['jobId'], 'runId': parent['runId'], 'generation': parent['generation'],
                     'nonce': windows['nonce'], 'pid': windows['pid']}
-        reconcile_claim(root, parent_root, expected, history)
+        check = lambda: caller.deadline.remaining(time.monotonic())
+        check()
+        reconcile_claim(root, parent_root, expected, history, check=check)
+        try:
+            check()
+        except ContractError as error:
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                'Parent claim was released but child continuation exceeded its original deadline') from error
         return start(value, binding, job_path, started, caller=caller, continuation=(parent, intent, response))
     finally:
         caller.close()

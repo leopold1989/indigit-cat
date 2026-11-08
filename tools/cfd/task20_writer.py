@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import time
 from typing import BinaryIO, Callable
+
+from tools.cfd.task20_protocol import DeadlineGuard
 
 
 def audit_handle(handle: int, role: str):
@@ -116,7 +119,8 @@ def flush_owned_directory(path: Path) -> None:
         api.CloseHandle(handle)
 
 
-def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict) -> None:
+def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict, *,
+                    check: Callable[[], float]) -> None:
     """Explicit already-proved parent release; retain exact old bytes/inode.
 
     The caller first checks the original live O, real C exit and complete native
@@ -129,6 +133,7 @@ def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict
     from tools.cfd.task20_protocol import Owner
     if os.name != 'nt' or parent_root.parent != root:
         raise ContractError('RuntimeBlocked', '', 'Original fixed owned Windows claim reconciliation required')
+    check()
     target = parent_root / 'service-control/active.claim'
     target.parent.mkdir(exist_ok=True)
     if target.exists():
@@ -165,13 +170,29 @@ def reconcile_claim(root: Path, parent_root: Path, expected: dict, history: dict
             _fields_ = [('replace', wintypes.BOOLEAN), ('root', wintypes.HANDLE),
                         ('length', wintypes.DWORD), ('name', wintypes.WCHAR * (len(name) + 1))]
         rename = Rename(False, None, len(name.encode('utf-16-le')), name)
+        check()
         if not api.SetFileInformationByHandle(handle, 3, ctypes.byref(rename), ctypes.sizeof(rename)):
             raise ContractError('StorageFailure', '', 'Original held-handle no-replace claim rename failed')
-        after = os.fstat(stream.fileno())
-        if (after.st_dev, after.st_ino, after.st_nlink) != (info.st_dev, info.st_ino, 1):
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Claim identity changed during explicit release')
-        flush_owned_directory(root)
-        flush_owned_directory(target.parent)
+        def check_moved() -> None:
+            try:
+                check()
+            except ContractError as error:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Original claim moved but its continuation deadline expired; preserve the moved claim') from error
+        try:
+            check_moved()
+            after = os.fstat(stream.fileno())
+            if (after.st_dev, after.st_ino, after.st_nlink) != (info.st_dev, info.st_ino, 1):
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Claim identity changed during explicit release')
+            flush_owned_directory(root)
+            flush_owned_directory(target.parent)
+            check_moved()
+        except (ContractError, OSError) as error:
+            if isinstance(error, ContractError) and error.code == 'OwnershipOrRecoveryUnknown':
+                raise
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                'Original claim moved but post-move verification or flush failed; preserve the moved claim: '
+                + str(error)) from error
 
 
 def exclusive_claim(path: Path) -> BinaryIO:
@@ -197,24 +218,37 @@ def exclusive_claim(path: Path) -> BinaryIO:
     return os.fdopen(fd, 'w+b', buffering=0)
 
 
-def retain_claim(writer, source: Path, stream: BinaryIO, *, check: Callable[[], float] | None = None) -> None:
+def retain_claim(writer, source: Path, stream: BinaryIO, *, check: Callable[[], float] | None = None,
+                 deadline: DeadlineGuard | None = None) -> None:
     """Persist the charged same-inode claim before releasing its service name.
 
     A failed move leaves the release intent unresolved. No copy, replacement,
     refund or automatic reconcile is performed.
     """
     from tools.cfd.contracts import ContractError, encoded
-    from tools.cfd.job import rename_no_replace
+    from tools.cfd.job import ServiceFailure, rename_no_replace
+
+    def control() -> None:
+        if deadline is not None:
+            deadline.remaining(time.monotonic())
+        if check is not None:
+            check()
+        if deadline is not None:
+            deadline.remaining(time.monotonic())
+
+    control()
     relative = 'service-control/active.claim'
     target = writer.root / relative
     info = os.fstat(stream.fileno())
+    control()
     intent = {'source': str(source), 'target': relative, 'device': info.st_dev, 'inode': info.st_ino,
               'bytes': writer.paths[relative][0], 'sha256': writer.paths[relative][1]}
-    if check is not None:check()
-    writer.write('control/claim-release-intent.json', encoded(intent))
+    writer.write('control/claim-release-intent.json', encoded(intent), deadline=deadline)
+    control()
     target.parent.mkdir(exist_ok=False)
-    if check is not None:check()
+    control()
     stream.close()
+    control()
     if os.name == 'nt':
         rename_no_replace(source, target)
     else:
@@ -227,10 +261,18 @@ def retain_claim(writer, source: Path, stream: BinaryIO, *, check: Callable[[], 
         move.restype = ctypes.c_int
         if move(-100, os.fsencode(source), -100, os.fsencode(target), 1) != 0:
             raise OSError(ctypes.get_errno(), 'Owned claim no-replace move failed')
-    writer.service_handles.pop(relative)
-    moved = target.lstat()
-    if (moved.st_dev, moved.st_ino, moved.st_nlink) != (info.st_dev, info.st_ino, 1):
-        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original claim identity changed during release')
-    if check is not None:check()
-    writer.inspect_original(relative, check=check)
-    writer.write('control/claim-release.json', encoded(dict(intent, sameInodeRetained=True, fullFlushChain=False)))
+    try:
+        control()
+        writer.service_handles.pop(relative)
+        moved = target.lstat()
+        control()
+        if (moved.st_dev, moved.st_ino, moved.st_nlink) != (info.st_dev, info.st_ino, 1):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original claim identity changed during release')
+        writer.inspect_original(relative, check=check, deadline=deadline)
+        control()
+        writer.write('control/claim-release.json', encoded(dict(intent, sameInodeRetained=True, fullFlushChain=False)),
+                     deadline=deadline)
+        control()
+    except (ContractError, OSError, ServiceFailure) as exc:
+        raise ContractError('OwnershipOrRecoveryUnknown', '',
+                            'Claim was moved but its original release is not confirmed: ' + str(exc)) from exc

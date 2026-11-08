@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdir, readFile, writeFile, rm} from 'node:fs/promises';
-import {resolve, relative, isAbsolute, join} from 'node:path';
+import net from 'node:net';
+import {basename, resolve, relative, isAbsolute, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {syncBuiltinESMExports} from 'node:module';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -41,6 +42,121 @@ export function pngValid(raw) {
     && raw.toString('ascii', 12, 16) === 'IHDR' && raw.readUInt32BE(16) > 0 && raw.readUInt32BE(20) > 0;
 }
 
+export function browserTransport(request, context, platform = process.platform) {
+  const selected = request.browserTransport === undefined ? 'pipe' : request.browserTransport;
+  if (context.task16?.browserTransport !== undefined && context.task16.browserTransport !== selected)
+    throw Error('browser transport differs from the Task16 context');
+  if (selected === 'pipe') return selected;
+  const powershell = context.tools?.powershell;
+  if (selected !== 'loopback' || platform !== 'win32' || context.task16?.browserTransport !== 'loopback'
+      || typeof powershell?.path !== 'string' || !isAbsolute(powershell.path)
+      || !Number.isSafeInteger(powershell.bytes) || powershell.bytes <= 0
+      || typeof powershell.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(powershell.sha256))
+    throw Error('explicit Windows Task16 loopback transport and bound PowerShell are required');
+  return selected;
+}
+
+export function parseDevToolsActivePort(raw) {
+  const [portText, route, ...extra] = raw.trim().split(/\r?\n/);
+  const port = Number(portText);
+  if (!/^[0-9]+$/.test(portText) || !Number.isInteger(port) || port < 1 || port > 65535
+      || !/^\/devtools\/browser\/[a-f0-9-]+$/.test(route) || extra.length)
+    throw Error('invalid owned DevTools endpoint');
+  return {port, route};
+}
+
+export function selectOwnedBrowser(processes, launcherPid, browserPath, profile) {
+  if (!Array.isArray(processes) || !Number.isInteger(launcherPid) || launcherPid <= 0)
+    throw Error('valid launcher and browser process inventory are required');
+  const hasProfile = command => {
+    const option = '--user-data-dir=';
+    const start = command.toLowerCase().indexOf(option);
+    if (start < 0) return false;
+    const value = command.slice(start + option.length), quoted = value.startsWith('"');
+    const expected = quoted ? '"' + profile + '"' : profile;
+    if (!value.toLowerCase().startsWith(expected.toLowerCase())) return false;
+    const next = value[expected.length];
+    return next === undefined || /[\s"]/.test(next);
+  };
+  const candidates = processes.filter(item =>
+    Number.isInteger(item.ProcessId) && item.ProcessId > 0
+    && (item.ProcessId === launcherPid || item.ParentProcessId === launcherPid)
+    && typeof item.ExecutablePath === 'string'
+    && item.ExecutablePath.toLowerCase() === browserPath.toLowerCase()
+    && typeof item.CommandLine === 'string' && hasProfile(item.CommandLine)
+    && /(?:^|[\s"])--remote-debugging-port=0(?:[\s"]|$)/.test(item.CommandLine)
+    && !item.CommandLine.includes('--type='));
+  if (candidates.length !== 1) throw Error('cannot uniquely bind browser process to owned launcher and profile');
+  return candidates[0];
+}
+
+export function ownedBrowserInventory(processes, launcherPid, browserPid, profile) {
+  if (!Array.isArray(processes) || !Number.isInteger(launcherPid) || launcherPid <= 0
+      || (browserPid !== undefined && (!Number.isInteger(browserPid) || browserPid <= 0))
+      || typeof profile !== 'string' || !profile)
+    throw Error('valid browser process inventory and ownership roots are required');
+  const owned = new Set([launcherPid, ...(browserPid === undefined ? [] : [browserPid])]);
+  for (const item of processes) {
+    if (Number.isInteger(item.ProcessId) && item.ProcessId > 0 && typeof item.CommandLine === 'string'
+        && item.CommandLine.toLowerCase().includes(profile.toLowerCase()))
+      owned.add(item.ProcessId);
+  }
+  let changed;
+  do {
+    changed = false;
+    for (const item of processes) {
+      if (Number.isInteger(item.ProcessId) && item.ProcessId > 0
+          && owned.has(item.ParentProcessId) && !owned.has(item.ProcessId)) {
+        owned.add(item.ProcessId);
+        changed = true;
+      }
+    }
+  } while (changed);
+  return processes.filter(item => owned.has(item.ProcessId));
+}
+
+export function browserCleanupConfirmed(cleanup, transport) {
+  const closed = cleanup.rootExited === true && cleanup.exitCode === 0
+    && cleanup.closeAcknowledged === true && !cleanup.forcedOwnedHandle && !cleanup.closeError;
+  if (transport === 'pipe') return closed;
+  return transport === 'loopback' && closed && Number.isInteger(cleanup.browserPid)
+    && cleanup.browserPid > 0 && cleanup.portClosed === true
+    && Array.isArray(cleanup.profileProcesses) && cleanup.profileProcesses.length === 0
+    && !cleanup.inspectionError;
+}
+
+function ownedBrowserProcesses(powershell, browser, profile) {
+  const name = basename(browser);
+  if (!/^[a-zA-Z0-9._-]+$/.test(name)) throw Error('invalid browser executable name');
+  const script = `$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new()
+$p=@(Get-CimInstance Win32_Process -Filter ("Name='" + $env:QA_BROWSER_NAME + "'"))
+$p=@($p | Select-Object ProcessId,ParentProcessId,ExecutablePath,CreationDate,
+  @{Name='CommandLine';Expression={if ($_.CommandLine -and
+    $_.CommandLine.IndexOf($env:QA_BROWSER_PROFILE,[System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+    $_.CommandLine
+  } else { $null }}})
+ConvertTo-Json -InputObject $p -Compress`;
+  const result = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
+    windowsHide: true, encoding: 'utf8', timeout: 10000,
+    env: {...process.env, QA_BROWSER_NAME: name, QA_BROWSER_PROFILE: profile},
+  });
+  if (result.status !== 0 || result.error)
+    throw Error('owned browser process inspection failed: ' + result.stderr + (result.error?.message ?? ''));
+  const value = JSON.parse(result.stdout);
+  if (!Array.isArray(value)) throw Error('invalid owned browser process inspection');
+  return value;
+}
+
+function portClosed(port) {
+  return new Promise((accept, reject) => {
+    const socket = net.connect({host: '127.0.0.1', port});
+    socket.setTimeout(1000, () => {socket.destroy(); reject(Error('port check timed out'));});
+    socket.once('connect', () => {socket.destroy(); accept(false);});
+    socket.once('error', error => error.code === 'ECONNREFUSED' ? accept(true) : reject(error));
+  });
+}
+
 export async function drive(request) {
   const root = resolve(request.checkoutRoot), out = contained(root, request.evidenceDirectory);
   const contextRaw = await readFile(request.context.path);
@@ -48,6 +164,7 @@ export async function drive(request) {
   const context = JSON.parse(contextRaw);
   if (context.schema !== 'three-qa-context-1' || resolve(context.checkoutRoot) !== root
       || JSON.stringify(request.candidate) !== JSON.stringify(context.candidate)) throw Error('browser context/candidate differs');
+  const transport = browserTransport(request, context);
   if (resolve(process.execPath).toLowerCase() !== resolve(context.tools.node.path).toLowerCase()
       || request.browser.sha256 !== context.tools.browser.sha256) throw Error('browser/Node tool mismatch');
   const headRecords = [];
@@ -97,16 +214,39 @@ export async function drive(request) {
   const log = [], checks = [], screenshots = [], pending = new Map();
   const executionDeadline = Date.now() + 120000;
   let serial = 0, buffer = Buffer.alloc(0), sessionId, child, exited = false, screenshot;
+  let socket, port, browserPid, browserVerified = false;
   const stderr = [], stdout = [];
-  const cleanup = {confirmed: false, profile, ports: [], protocol: 'CDP remote-debugging-pipe; no listening port'};
+  const cleanup = {confirmed: false, profile, ports: [], closeAcknowledged: false,
+    protocol: transport === 'pipe' ? 'CDP remote-debugging-pipe; no listening port' : 'CDP explicit loopback; Task16 only'};
   let failure;
+  const rejectPending = error => {
+    for (const entry of pending.values()) {clearTimeout(entry.timeout); entry.reject(error);}
+    pending.clear();
+  };
+  const receive = raw => {
+    let message;
+    try {message = JSON.parse(raw);}
+    catch (error) {failure ??= error; rejectPending(error); return;}
+    log.push({direction: 'receive', at: Date.now(), message});
+    const entry = pending.get(message.id);
+    if (entry) {
+      pending.delete(message.id); clearTimeout(entry.timeout);
+      if (message.error) entry.reject(Error(JSON.stringify(message.error))); else entry.accept(message.result);
+    }
+  };
   const command = (method, params = {}, session) => new Promise((accept, reject) => {
     if (Date.now() >= executionDeadline && method !== 'Browser.close') {reject(Error('browser 120s deadline')); return;}
     const id = ++serial, message = {id, method, params, ...(session ? {sessionId: session} : {})};
     const timeout = setTimeout(() => { pending.delete(id); reject(Error(`CDP timeout: ${method}`)); }, 10000);
     pending.set(id, {accept, reject, timeout});
     log.push({direction: 'send', at: Date.now(), message});
-    child.stdio[3].write(JSON.stringify(message) + '\0');
+    try {
+      if (transport === 'pipe') child.stdio[3].write(JSON.stringify(message) + '\0');
+      else if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+      else throw Error('owned CDP websocket is not open');
+    } catch (error) {
+      pending.delete(id); clearTimeout(timeout); reject(error);
+    }
   });
   const evaluate = async expression => {
     const answer = await command('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true}, sessionId);
@@ -114,32 +254,68 @@ export async function drive(request) {
     return answer.result.value;
   };
   try {
-    child = spawn(request.browser.path, ['--headless=new', '--no-first-run', '--no-default-browser-check',
-      '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'],
-    {cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe']});
+    const browserArgs = ['--headless=new', '--no-first-run', '--no-default-browser-check',
+      ...(transport === 'pipe' ? ['--remote-debugging-pipe'] :
+        ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1']),
+      `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'];
+    child = spawn(request.browser.path, browserArgs, {
+      cwd: root, windowsHide: true, stdio: transport === 'pipe' ? ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'] : ['ignore', 'pipe', 'pipe'],
+    });
     cleanup.pid = child.pid;
     child.stderr.on('data', data => stderr.push(data));
     child.stdout.on('data', data => stdout.push(data));
     child.once('exit', (code, signal) => {exited = true; cleanup.exitCode = code; cleanup.signal = signal;});
-    child.once('error', error => {failure = error; for (const entry of pending.values()) {clearTimeout(entry.timeout); entry.reject(error);} pending.clear();});
-    child.stdio[4].on('data', data => {
-      buffer = Buffer.concat([buffer, data]);
-      let index;
-      while ((index = buffer.indexOf(0)) >= 0) {
-        const raw = buffer.subarray(0, index); buffer = buffer.subarray(index + 1);
-        if (!raw.length) continue;
-        const message = JSON.parse(raw.toString('utf8'));
-        log.push({direction: 'receive', at: Date.now(), message});
-        const entry = pending.get(message.id);
-        if (entry) {
-          pending.delete(message.id); clearTimeout(entry.timeout);
-          if (message.error) entry.reject(Error(JSON.stringify(message.error))); else entry.accept(message.result);
+    child.once('error', error => {failure = error; rejectPending(error);});
+    if (transport === 'pipe') {
+      child.stdio[3].on('error', error => {if (pending.size) {failure ??= error; rejectPending(error);}});
+      child.stdio[4].on('data', data => {
+        buffer = Buffer.concat([buffer, data]);
+        let index;
+        while ((index = buffer.indexOf(0)) >= 0) {
+          const raw = buffer.subarray(0, index); buffer = buffer.subarray(index + 1);
+          if (raw.length) receive(raw.toString('utf8'));
         }
+      });
+    } else {
+      let active;
+      const deadline = Date.now() + 15000;
+      while (!active && Date.now() < deadline) {
+        if (failure) throw failure;
+        try {active = await readFile(join(profile, 'DevToolsActivePort'), 'utf8');}
+        catch (error) {
+          if (error.code !== 'ENOENT' && error.code !== 'EBUSY') throw error;
+        }
+        if (!active) await delay(50);
       }
-    });
+      if (!active) throw Error('owned DevTools endpoint not published');
+      const endpoint = parseDevToolsActivePort(active);
+      port = endpoint.port;
+      cleanup.ports = [port];
+      socket = new WebSocket(`ws://127.0.0.1:${port}${endpoint.route}`);
+      await new Promise((accept, reject) => {
+        const timer = setTimeout(() => reject(Error('DevTools websocket timeout')), 10000);
+        socket.addEventListener('open', () => {clearTimeout(timer); accept();}, {once: true});
+        socket.addEventListener('error', () => {clearTimeout(timer); reject(Error('DevTools websocket error'));}, {once: true});
+      });
+      socket.addEventListener('message', event => receive(String(event.data)));
+      socket.addEventListener('close', () => {if (pending.size) rejectPending(Error('CDP websocket closed before response'));});
+      const owned = selectOwnedBrowser(
+        ownedBrowserProcesses(context.tools.powershell.path, request.browser.path, profile),
+        child.pid, request.browser.path, profile);
+      browserPid = owned.ProcessId;
+      cleanup.browserPid = browserPid;
+      cleanup.browserCreationDate = owned.CreationDate;
+    }
     const version = await command('Browser.getVersion');
+    if (transport === 'loopback') {
+      const processes = await command('SystemInfo.getProcessInfo');
+      if (processes.processInfo.filter(item => item.type === 'browser' && item.id === browserPid).length !== 1)
+        throw Error('CDP browser PID differs from owned process');
+      browserVerified = true;
+    }
     if (!version.product.endsWith('/' + request.browser.version)) throw Error('actual CDP browser version mismatch');
-    await json(join(out, 'browser-identity.json'), {binary: request.browser, actual: version, argv: child.spawnargs, cwd: root, windowsHide: true});
+    await json(join(out, 'browser-identity.json'), {binary: request.browser, actual: version, argv: child.spawnargs,
+      cwd: root, windowsHide: true, transport, launcherPid: child.pid, ...(browserPid ? {browserPid} : {})});
     const target = await command('Target.createTarget', {url: 'about:blank'});
     if(request.downloads===true){
       const downloads=join(out,'downloads');await mkdir(downloads);
@@ -214,8 +390,29 @@ export async function drive(request) {
   } catch (error) { failure = error; }
   finally {
     if (child) {
-      if (!exited) {
-        try {await command('Browser.close');} catch (error) {cleanup.closeError = error.message;}
+      if (transport === 'loopback') {
+        if (browserVerified && socket?.readyState === WebSocket.OPEN) {
+          try {await command('Browser.close'); cleanup.closeAcknowledged = true;}
+          catch (error) {cleanup.closeError = error.message;}
+        }
+        try {
+          const deadline = Date.now() + 15000;
+          let owned = [], closed = false;
+          do {
+            owned = ownedBrowserInventory(
+              ownedBrowserProcesses(context.tools.powershell.path, request.browser.path, profile),
+              child.pid, browserPid, profile);
+            closed = port ? await portClosed(port) : false;
+            if (!owned.length && closed && exited) break;
+            await delay(100);
+          } while (Date.now() < deadline);
+          cleanup.profileProcesses = owned.map(item => ({pid: item.ProcessId, parentPid: item.ParentProcessId}));
+          cleanup.portClosed = closed;
+        } catch (error) {cleanup.inspectionError = error.message;}
+        if (socket?.readyState === WebSocket.OPEN) socket.close();
+      } else if (!exited) {
+        try {await command('Browser.close'); cleanup.closeAcknowledged = true;}
+        catch (error) {cleanup.closeError = error.message;}
         const deadline = Date.now() + 5000;
         while (!exited && Date.now() < deadline) await delay(50);
         if (!exited) {child.stdio[3].destroy(); child.kill(); cleanup.forcedOwnedHandle = true;}
@@ -223,11 +420,8 @@ export async function drive(request) {
         while (!exited && Date.now() < forcedDeadline) await delay(50);
       }
       cleanup.rootExited = exited;
-      // Browser.close is the tree shutdown protocol. Forced/incomplete closure
-      // keeps the profile and returns FAIL, never infers descendant cleanup.
-      cleanup.confirmed = exited && cleanup.exitCode === 0 && !cleanup.forcedOwnedHandle && !cleanup.closeError;
-      for (const entry of pending.values()) {clearTimeout(entry.timeout); entry.reject(Error('browser closed'));}
-      pending.clear();
+      cleanup.confirmed = browserCleanupConfirmed(cleanup, transport);
+      rejectPending(Error('browser closed'));
       if (cleanup.confirmed) {contained(out, profile); await rm(profile, {recursive: true}); cleanup.profileRemoved = true;}
     }
     await json(join(out, 'actions.json'), log);

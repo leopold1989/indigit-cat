@@ -1596,6 +1596,56 @@ struct VehicleScene::RenderCache {
     std::size_t suspensionArmTriangles = 0;
     Boundary bodyBoundary, glassBoundary;
     QJsonArray transparentDepths;
+    struct SculptPickGroup {
+        QString owner, instance;
+        bool structure = false;
+        std::vector<std::array<Vec, 3>> triangles;
+    };
+    std::vector<SculptPickGroup> sculptPickGroups;
+    bool sculptPickReady = false, sculptPickElectric = false, sculptPickAwd = false, sculptPickNeutral = false;
+    bool prepareSculptPick(bool electric, bool awd, bool neutral) {
+        if (sculptPickReady && sculptPickElectric == electric && sculptPickAwd == awd && sculptPickNeutral == neutral)
+            return true;
+        vehicle::studio::StudioDisplayRequest request;
+        request.electric = electric;
+        request.awd = awd;
+        request.neutralTrack = neutral;
+        request.showStructure = true;
+        const auto packet = vehicle::studio::makeStudioDisplay(request);
+        std::vector<SculptPickGroup> groups;
+        for (const auto& batch : packet) {
+            using P = vehicle::studio::DisplayPrimitive;
+            if (!batch.visible || batch.primitive == P::Points || batch.primitive == P::Lines || batch.primitive == P::LineStrip)
+                continue;
+            const QString owner = QString::fromStdString(batch.owner), instance = QString::fromStdString(batch.instance);
+            auto group = std::find_if(groups.begin(), groups.end(), [&](const auto& value) {
+                return value.owner == owner && value.instance == instance;
+            });
+            if (group == groups.end()) {
+                groups.push_back({owner, instance, owner == "engine" || owner == "drivetrain" || owner == "suspension", {}});
+                group = std::prev(groups.end());
+            }
+            const auto indices = vehicle::studio::studioDisplayIndices(batch);
+            for (std::size_t i = 0; i < indices.size(); i += 3) {
+                std::array<Vec, 3> triangle;
+                for (std::size_t j = 0; j < 3; ++j) {
+                    const auto p = vehicle::studio::displayPoint(batch.matrix, batch.vertices[indices[i + j]].position);
+                    triangle[j] = {p.x, p.y, p.z};
+                }
+                group->triangles.push_back(triangle);
+            }
+        }
+        if (groups.empty()) {
+            sculptPickReady = false;
+            return false;
+        }
+        sculptPickGroups = std::move(groups);
+        sculptPickElectric = electric;
+        sculptPickAwd = awd;
+        sculptPickNeutral = neutral;
+        sculptPickReady = true;
+        return true;
+    }
     // Read back the EXISTING display list in compatibility feedback mode.
     // This records its emitted boundary/triangles, including nested transforms;
     // it does not manufacture geometry or change any source vertex.
@@ -2118,7 +2168,8 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
     namespace ui = vehicle::desktop::tokens;
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    if (showPartHotspots) {
+    const bool bodyVisible = vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly);
+    if (showPartHotspots && bodyVisible) {
         for (std::size_t i = 0; i < hotspots_.size(); ++i) {
             const auto& hotspot = hotspots_[i];
             if (!hotspot.visible)
@@ -2143,7 +2194,7 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
     const auto projectLocal = [&](const std::array<double, 3>& p) {
         return project({p[0], p[1], p[2]}, lastModel_.data(), lastProjection_.data(), w, h);
     };
-    if (measureMode || measureA_ || measureB_) {
+    if (bodyVisible && (measureMode || measureA_ || measureB_)) {
         const bool haveA = measureA_.has_value();
         const bool haveB = measureB_.has_value();
         const QPointF a = haveA ? projectLocal(displayPoint(*measureA_, measurePartA_, measureInstanceA_)) : QPointF{};
@@ -2166,7 +2217,7 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
             painter.drawText(box, Qt::AlignCenter, QStringLiteral("原始几何距离 %1 m").arg(measureDistanceM_, 0, 'f', 3));
         }
     }
-    if (showPartHotspots && selectedHotspot_ >= 0) {
+    if (bodyVisible && showPartHotspots && selectedHotspot_ >= 0) {
         const auto& hotspot = hotspots_[static_cast<std::size_t>(selectedHotspot_)];
         if (w >= 820 && h >= 620) {
             const QFont bodyFont = painter.font();
@@ -2200,7 +2251,8 @@ void VehicleScene::drawInspectionOverlay(QPainter& painter, int w, int h, int to
         const QRectF status(12, h - 34, std::min(w - 24, 430), 24);
         painter.fillRect(status, QColor(9, 19, 28, 218));
         painter.setPen(QColor(measureDistanceM_ >= 0 ? "#ffd58a" : "#c9deea"));
-        painter.drawText(status.adjusted(7, 0, -7, 0), Qt::AlignVCenter, measureStatus_);
+        painter.drawText(status.adjusted(7, 0, -7, 0), Qt::AlignVCenter,
+                         bodyVisible ? measureStatus_ : QStringLiteral("当前视图：车体测量暂不可用"));
     }
     QStringList modes;
     if (partsActive_)
@@ -3359,7 +3411,7 @@ vehicle::display::PartTransform VehicleScene::partTransform(const QString& id, c
     if (id == "cabin" || id == "interior")
         offset = {-.30 * e, 0, 1.05 * e};
     if (id == "wheels")
-        offset = {instance.startsWith('F') ? .10 * e : -.10 * e, .42 * e, 0};
+        offset = {instance.startsWith('F') ? .10 * e : -.10 * e, instance.endsWith('L') ? .42 * e : -.42 * e, 0};
     return *vehicle::display::PartTransform::make({}, offset, 2, 0);
 }
 
@@ -3372,16 +3424,38 @@ double VehicleScene::sourceWheelAngle(const QString& instance) const {
     return valid ? (extendedState ? extendedState->axles[instance.startsWith('F') ? 0 : 1].wheelAngleRad : s.wheelAngleRad) : 0;
 }
 
+std::array<double, 3> VehicleScene::wheelVisualPivot(const QString& instance) const {
+    if (sculptedBody)
+        return {instance.startsWith('F') ? vehicle::studio::wheelX : -vehicle::studio::wheelX,
+                instance.endsWith('L') ? vehicle::studio::wheelY : -vehicle::studio::wheelY,
+                vehicle::studio::wheelRadius};
+    return displayParts_.part("wheels", instance.toStdString())->pivot;
+}
+
 std::array<double, 3> VehicleScene::displayPoint(const std::array<double, 3>& point, const QString& id, const QString& instance) const {
     auto source = point;
-    if (partsActive_ && id == "wheels" && !instance.isEmpty()) {
-        const auto* p = displayParts_.part("wheels", instance.toStdString());
-        if (!p->spinEnabled)
-            source = vehicle::display::PartTransform::make(p->pivot, {}, 1, sourceWheelAngle(instance))->point(source);
+    if ((partsActive_ || sculptedBody) && id == "wheels" && !instance.isEmpty()) {
+        const auto* p = partsActive_ ? displayParts_.part("wheels", instance.toStdString()) : nullptr;
+        const auto pivot = wheelVisualPivot(instance);
+        if (!p || !p->spinEnabled)
+            source = vehicle::display::PartTransform::make(pivot, {}, 1, std::remainder(sourceWheelAngle(instance), 2 * pi))->point(source);
         if (instance.startsWith('F') && extendedState && std::isfinite(extendedState->steerAngleRad))
-            source = vehicle::display::PartTransform::make(p->pivot, {}, 2, extendedState->steerAngleRad)->point(source);
+            source = vehicle::display::PartTransform::make(pivot, {}, 2, extendedState->steerAngleRad)->point(source);
     }
     return id.isEmpty() ? source : partTransform(id, instance).point(source);
+}
+
+std::array<double, 3> VehicleScene::sourcePointFromDisplay(const std::array<double, 3>& point, const QString& id, const QString& instance) const {
+    auto source = id.isEmpty() ? point : partTransform(id, instance).inversePoint(point);
+    if ((partsActive_ || sculptedBody) && id == "wheels" && !instance.isEmpty()) {
+        const auto* p = partsActive_ ? displayParts_.part("wheels", instance.toStdString()) : nullptr;
+        const auto pivot = wheelVisualPivot(instance);
+        if (instance.startsWith('F') && extendedState && std::isfinite(extendedState->steerAngleRad))
+            source = vehicle::display::PartTransform::make(pivot, {}, 2, extendedState->steerAngleRad)->inversePoint(source);
+        if (!p || !p->spinEnabled)
+            source = vehicle::display::PartTransform::make(pivot, {}, 1, std::remainder(sourceWheelAngle(instance), 2 * pi))->inversePoint(source);
+    }
+    return source;
 }
 
 std::vector<vehicle::display::PartVector> VehicleScene::displayBoundsCorners(const QString& id, const QString& instance) const {
@@ -5440,8 +5514,10 @@ void VehicleScene::clearMeasurements() {
 }
 
 bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>& point) {
-    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
-        pickDiagnostic_ = QStringLiteral("实测切片不使用当前车身拾取");
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly)) {
+        pickDiagnostic_ = smokeOnly && tunnelMode_ != vehicle::display::TunnelMode::MeasuredSlice
+                              ? QStringLiteral("仅烟雾时隐藏车体，无法拾取")
+                              : QStringLiteral("实测切片不使用当前车身拾取");
         return false;
     }
     if (!lastProjectionValid_) {
@@ -5471,26 +5547,26 @@ bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>&
     const QVector4D farPoint = farClip / farClip.w();
     const Vec origin{nearPoint.x(), nearPoint.y(), nearPoint.z()};
     const Vec direction = unit({farPoint.x() - origin.x, farPoint.y() - origin.y, farPoint.z() - origin.z});
-    const auto hitTriangle = [&](Vec a, Vec b, Vec c, double& distance) {
+    const auto hitTriangle = [&](Vec rayOrigin, Vec rayDirection, Vec a, Vec b, Vec c, double& distance) {
         const Vec edge1 = b - a, edge2 = c - a;
-        const Vec pvec = cross(direction, edge2);
+        const Vec pvec = cross(rayDirection, edge2);
         const double determinant = dot(edge1, pvec);
         if (std::abs(determinant) < 1e-10)
             return false;
         const double inverseDeterminant = 1. / determinant;
-        const Vec tvec = origin - a;
+        const Vec tvec = rayOrigin - a;
         const double u = dot(tvec, pvec) * inverseDeterminant;
         if (u < 0. || u > 1.)
             return false;
         const Vec qvec = cross(tvec, edge1);
-        const double v = dot(direction, qvec) * inverseDeterminant;
+        const double v = dot(rayDirection, qvec) * inverseDeterminant;
         if (v < 0. || u + v > 1.)
             return false;
         distance = dot(edge2, qvec) * inverseDeterminant;
         return distance > 1e-5;
     };
     const auto visibleAt = [&](Vec p) {
-        if (!sectionEnabled)
+        if (!sectionEnabled || displayDisplaced())
             return true;
         const double coordinate = sectionAxis == 0 ? p.x : sectionAxis == 1 ? p.y
                                                                             : p.z;
@@ -5504,34 +5580,50 @@ bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>&
     double nearest = std::numeric_limits<double>::infinity();
     Vec hit{};
     const auto test = [&](const std::array<Vec, 3>& triangle, const QString& id, const QString& instance, Vec offset = {}) {
-        const auto transform = partTransform(id, instance);
         const auto moved = [&](Vec p) {
             p = p + offset;
             const auto q = displayPoint({p.x, p.y, p.z}, id, instance);
             return Vec{q[0], q[1], q[2]};
         };
         double distance = 0;
-        if (hitTriangle(moved(triangle[0]), moved(triangle[1]), moved(triangle[2]), distance) && distance < nearest) {
+        if (hitTriangle(origin, direction, moved(triangle[0]), moved(triangle[1]), moved(triangle[2]), distance) && distance < nearest) {
             const Vec candidate = origin + direction * distance;
             if (visibleAt(candidate)) {
                 nearest = distance;
-                auto source = transform.inversePoint({candidate.x, candidate.y, candidate.z});
-                if (partsActive_ && id == "wheels" && instance.startsWith('F') && extendedState && std::isfinite(extendedState->steerAngleRad)) {
-                    const auto* p = displayParts_.part("wheels", instance.toStdString());
-                    source = vehicle::display::PartTransform::make(p->pivot, {}, 2, extendedState->steerAngleRad)->inversePoint(source);
-                }
-                if (partsActive_ && id == "wheels" && !instance.isEmpty()) {
-                    const auto* p = displayParts_.part("wheels", instance.toStdString());
-                    if (!p->spinEnabled)
-                        source = vehicle::display::PartTransform::make(p->pivot, {}, 1, sourceWheelAngle(instance))->inversePoint(source);
-                }
+                const auto source = sourcePointFromDisplay({candidate.x, candidate.y, candidate.z}, id, instance);
                 hit = {source[0], source[1], source[2]};
                 pickedPart_ = id;
                 pickedInstance_ = instance;
             }
         }
     };
-    if (partsActive_) {
+    if (sculptedBody) {
+        const bool awd = extendedState && extendedState->gearIndexApplicable;
+        if (!renderCache_->prepareSculptPick(electric, awd, neutralBody)) {
+            pickDiagnostic_ = QStringLiteral("sculpted display geometry unavailable");
+            return false;
+        }
+        for (const auto& group : renderCache_->sculptPickGroups) {
+            if (group.structure && !(showStructure || displayDisplaced()))
+                continue;
+            const auto a = sourcePointFromDisplay({origin.x, origin.y, origin.z}, group.owner, group.instance);
+            const Vec end = origin + direction;
+            const auto b = sourcePointFromDisplay({end.x, end.y, end.z}, group.owner, group.instance);
+            const Vec localOrigin{a[0], a[1], a[2]}, localDirection{b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+            for (const auto& triangle : group.triangles) {
+                double distance = 0;
+                if (hitTriangle(localOrigin, localDirection, triangle[0], triangle[1], triangle[2], distance) && distance < nearest) {
+                    const Vec candidate = origin + direction * distance;
+                    if (visibleAt(candidate)) {
+                        nearest = distance;
+                        hit = localOrigin + localDirection * distance;
+                        pickedPart_ = group.owner;
+                        pickedInstance_ = group.instance;
+                    }
+                }
+            }
+        }
+    } else if (partsActive_) {
         for (std::size_t i = 0; i < 8; ++i) {
             if ((i == 3 || i == 4) && !(showStructure || displayDisplaced()))
                 continue;
@@ -5567,8 +5659,10 @@ bool VehicleScene::pickBodyPoint(const QPointF& position, std::array<double, 3>&
 }
 
 bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
-    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
-        pickDiagnostic_ = QStringLiteral("实测切片不使用当前车身测量");
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly)) {
+        pickDiagnostic_ = smokeOnly && tunnelMode_ != vehicle::display::TunnelMode::MeasuredSlice
+                              ? QStringLiteral("仅烟雾时隐藏车体，无法测量")
+                              : QStringLiteral("实测切片不使用当前车身测量");
         return false;
     }
     if (lastProjectionValid_)
@@ -5619,7 +5713,7 @@ bool VehicleScene::addMeasurementPointAt(const QPointF& position) {
 }
 
 void VehicleScene::rebuildHotspots(const double* model, const double* projection) {
-    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly)) {
         for (auto& hotspot : hotspots_)
             hotspot.visible = false;
         return;
@@ -5650,7 +5744,7 @@ void VehicleScene::rebuildHotspots(const double* model, const double* projection
 }
 
 QJsonArray VehicleScene::partHotspots() const {
-    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_))
+    if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly))
         return {};
     QJsonArray result;
     if (!lastProjectionValid_)
@@ -6352,7 +6446,7 @@ void VehicleScene::paintGL() {
             drawForce(f);
     if (sectionActive && !isolateSmoke)
         drawSectionOutline(sectionAxis, sectionOffsetM);
-    if (!measured && measureA_) {
+    if (!isolateSmoke && measureA_) {
         glPointSize(7);
         glColor4f(1.f, .76f, .36f, 1.f);
         glBegin(GL_POINTS);
@@ -6642,7 +6736,7 @@ void VehicleScene::keyPressEvent(QKeyEvent* event) {
 void VehicleScene::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         setFocus(Qt::MouseFocusReason);
-        if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_)) {
+        if (!vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly)) {
             lastMouse_ = event->position();
             event->accept();
             return;
@@ -6722,7 +6816,7 @@ void VehicleScene::mousePressEvent(QMouseEvent* event) {
         QOpenGLWidget::mousePressEvent(event);
 }
 void VehicleScene::mouseMoveEvent(QMouseEvent* event) {
-    const bool inspectBody = vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_);
+    const bool inspectBody = vehicle::display::bodyInspectionAllowed(windTunnel, tunnelMode_, smokeOnly);
     if (inspectBody && vectorDragging_ && (event->buttons() & Qt::LeftButton)) {
         const auto delta = event->position() - vectorDragStart_;
         auto value = vectorDragBefore_;

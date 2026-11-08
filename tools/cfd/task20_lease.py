@@ -8,6 +8,8 @@ import time
 from typing import Callable
 
 from tools.cfd.contracts import ContractError, Record, closed
+from tools.cfd.contracts import digest
+from tools.cfd.task20_native_protocol import native_log_ack, native_log_identity
 from tools.cfd.task20_protocol import Deadline
 from tools.cfd.task20_storage import NativeSession
 
@@ -25,7 +27,14 @@ class NativeLease:
         self.failure: ContractError | OSError | None = None
         self.acks: queue.Queue[Record] = queue.Queue(maxsize=1)
         self.solver_ack_received = False
+        self.log_acks: queue.Queue[Record] = queue.Queue(maxsize=1)
+        self.log_lock = threading.Lock()
+        self.log_sequence = 0
+        self.log_pending: Record | None = None
+        self.log_ack_received = False
+        self.log_usable = True
         self.record: Callable[[Record], None] | None = None
+        self.send_precharge: Callable[[Record], None] | None = None
         self.solver_reservation_in_progress = False
         self.thread = threading.Thread(target=self._read, name='task20-native-lease', daemon=False)
 
@@ -75,6 +84,15 @@ class NativeLease:
                     raise ContractError('OwnershipOrRecoveryUnknown', '', 'Replayed solver deadline ACK')
                 self.acks.put_nowait(frame)
                 self.solver_ack_received = True
+            case 'native_log_precharge_ack':
+                closed(frame, 'action jobId runId generation nonce sequence stream bytes sha256')
+                with self.log_lock:
+                    if (not self.log_usable or self.log_pending is None or self.log_ack_received
+                            or frame != self.log_pending
+                            or type(frame['sequence']) is not int or type(frame['bytes']) is not int):
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log acknowledgement differs or was replayed')
+                    self.log_acks.put_nowait(frame)
+                    self.log_ack_received = True
             case 'lease':
                 closed(frame, 'action jobId runId generation nonce')
                 now = time.monotonic()
@@ -107,7 +125,7 @@ class NativeLease:
             if not self.stopped.is_set():
                 self.failure = exc
         except queue.Full:
-            self.failure = ContractError('OwnershipOrRecoveryUnknown', '', 'Replayed solver deadline ACK')
+            self.failure = ContractError('OwnershipOrRecoveryUnknown', '', 'Replayed original owner acknowledgement')
         finally:
             self.control_changed.set()
 
@@ -151,6 +169,59 @@ class NativeLease:
             accepted = self.session.gate.accept_solver_ack(ack, reserved, time.monotonic())
             remaining_before_ack(min(ack_end, accepted))
             return accepted
+
+    def precharge_log(self, stream: str, raw: bytes) -> None:
+        if self.send_precharge is None or not self.valid() or type(raw) is not bytes:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log journal or lease unavailable')
+        with self.log_lock:
+            if not self.log_usable or self.log_pending is not None:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log precharge remains unresolved')
+            event = {'event': 'log_precharge', **self.session.gate.owner.frame(),
+                     'sequence': self.log_sequence + 1, 'stream': stream,
+                     'bytes': len(raw), 'sha256': digest(raw)}
+            stage = stream.split('.', 1)[0] if type(stream) is str else ''
+            identity = native_log_identity(event, self.session.gate.owner, self.log_sequence + 1, stage)
+            expected = native_log_ack(self.session.gate.owner, identity)
+            self.log_pending = expected
+            self.log_ack_received = False
+        ack_end = min(self.session.deadline.end, time.monotonic() + self.binding['lease_s'])
+        complete = False
+        try:
+            self.send_precharge(event)
+            while True:
+                self.control_changed.clear()
+                now = time.monotonic()
+                self.session.deadline.remaining(now)
+                if self.cancel or self.session.gate.cancel_deadline is not None:
+                    raise ContractError('Cancelled', '', 'Cancellation observed before native log acknowledgement')
+                if not self.valid():
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native lease lost before log acknowledgement')
+                remaining = min(ack_end, self.last + self.binding['lease_s']) - time.monotonic()
+                if remaining <= 0:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'No original native log precharge ACK')
+                try:
+                    ack = self.log_acks.get_nowait()
+                except queue.Empty:
+                    self.control_changed.wait(remaining)
+                    continue
+                now = time.monotonic()
+                self.session.deadline.remaining(now)
+                if (self.cancel or self.session.gate.cancel_deadline is not None):
+                    raise ContractError('Cancelled', '', 'Cancellation observed before native log commit')
+                if not self.valid() or now >= min(ack_end, self.last + self.binding['lease_s']):
+                    raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log acknowledgement exceeded its original boundary')
+                with self.log_lock:
+                    if ack != expected or self.log_pending != expected or not self.log_ack_received:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native log acknowledgement identity changed')
+                    self.log_sequence += 1
+                    self.log_pending = None
+                    self.log_ack_received = False
+                complete = True
+                return
+        finally:
+            if not complete:
+                with self.log_lock:
+                    self.log_usable = False
 
     def close(self) -> None:
         self.stopped.set()

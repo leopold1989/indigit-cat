@@ -617,6 +617,24 @@ class NativeUiAdapterTests(unittest.TestCase):
 
 
 class DeliveredDispatchTests(unittest.TestCase):
+    def test_task16_cleanup_failure_survives_central_finalization(self) -> None:
+        from tools import three_qa_scene
+        directory = fixture_directory(self, 'dispatch-scene-cleanup-')
+        context = directory / 'context.json'
+        qa.write_json(context, {'checkoutRoot': str(directory), 'evidenceRoot': str(directory / '.omo/runs')})
+        runner = qa.Runner(context, 16, 'happy')
+
+        def invoked(actual_runner, actual_case):
+            actual_runner.check('fixture dispatch reached', True)
+            actual_runner.report['tests'].append({'name': 'cleanup fixture', 'assertions': 1, 'outcome': 'passed'})
+            actual_runner.report['cleanup']['confirmed'] = False
+
+        with patch.object(runner, 'preflight'), patch.object(three_qa_scene, 'run', side_effect=invoked):
+            code = runner.execute(16, 'happy')
+        self.assertEqual(code, 1)
+        self.assertFalse(runner.report['cleanup']['confirmed'])
+        self.assertEqual(runner.report['status'], 'FAIL')
+
     def test_task19_and20_dispatch_exact_delivered_helper_for_both_cases(self) -> None:
         # Given the real Runner with isolated metadata and imported helper modules.
         from tools import three_qa_geometry, three_qa_cfd

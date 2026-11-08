@@ -109,9 +109,11 @@ class S3ThreadTests(unittest.TestCase):
                         patch.object(task20_observer, 'current_identity', return_value={'fixture': 'identity'}), \
                         patch.object(task20_context, 'load_configuration',
                                      return_value=SimpleNamespace(stop_bound_s=1)), \
-                        patch.object(task20_context, 'PinnedDirectory', side_effect=pin):
+                        patch.object(task20_context, 'PinnedDirectory', side_effect=pin), \
+                        patch.object(task20_context, 'SharedLogs') as shared_logs:
                     context = task20_context.RunContext(writer, job_path, binding, caller)
                     self.addCleanup(context.close)
+                    shared_logs.assert_called_once_with(writer, 4096, deadline=context.read_deadline)
                     caller._read_threads.append(later)
                     self.assertIs(context.threads, caller._read_threads)
                     self.assertEqual(context.threads, [first, later])

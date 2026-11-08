@@ -20,10 +20,25 @@ if TYPE_CHECKING:
     from tools.three_qa import Runner
 
 MODULES: Final = ('maintenance', 'runtime', 'corrections', 'transactions', 'preparation', 'completion',
-                 'authority_seal', 'observer', 'continue', 'cancel', 'final_accounting')
+                 'authority_seal', 'observer', 'service_observer', 'continue', 'cancel', 'final_accounting')
+LINUX_LEASE_PIPE_TESTS: Final = frozenset(
+    'tools.cfd.tests.test_task20_landlock.LeaseEntryTests.' + name for name in (
+        'test_late_lease_cannot_revive_live_reader',
+        'test_timely_leases_keep_live_reader_valid',
+        'test_replayed_solver_ack_invalidates_live_reader',
+        'test_solver_ack_wait_uses_remaining_lease',
+        'test_solver_ack_wait_does_not_restart_lease_after_persistence',
+        'test_solver_ack_wait_uses_reserved_solver_deadline',
+        'test_solver_ack_wait_wakes_on_cancel',
+        'test_solver_ack_wait_wakes_on_control_failure',
+        'test_solver_ack_wait_accepts_timely_renewal',
+        'test_solver_ack_wait_keeps_fixed_timeout_during_renewals',
+    ))
 HAPPY: Final = frozenset({
     'test_native_uses_real_reader_factory_and_returns_evidence_only',
     'test_actual_original_signalled_handle_has_final_kernel_resources',
+    'test_start_observe_retains_parent',
+    'test_completed_child_without_abort_keeps_the_success_path',
     'test_actual_private_peer_wait_join_and_original_log_charges',
     'test_readonly_parser_checks_actual_growth_and_does_not_write',
     'test_finite_final_metrics_are_evidence_only',
@@ -37,9 +52,42 @@ HAPPY: Final = frozenset({
     'test_capacity_counts_image_all_inodes_external_and_copy_partition',
     'test_dynamic_unit_has_finite_remaining_time_fixed_filter_and_no_static_uid',
     'test_same_journal_grant_and_both_streams_reopen_without_reset',
+    'test_reopen_with_original_deadline_preserves_committed_state',
+    'test_control_callback_can_write_a_different_original_between_chunks',
+    'test_timely_claim_release_preserves_original_inode_and_receipt',
+    'test_zero_timeout_is_one_nonblocking_poll_inside_original_deadline',
+    'test_future_tightening_bounds_next_wait_and_allows_timely_exit',
     'test_entry_only_revoke_preserves_another_run_and_refuses_changed_original',
     'test_root_manager_is_an_owned_rollback_object',
     'test_complete_buffered_solver_and_finished_frames_do_not_wait_for_pipe',
+    'test_manager_persists_the_precharged_origin_before_native_ready',
+    'test_manager_persists_payload_only_after_exact_precharge_ack',
+    'test_host_ack_follows_durable_origin_charge_and_event',
+    'test_host_ack_follows_durable_payload_charge_and_event',
+    'test_host_can_ack_diagnostic_payload_without_native_finish',
+    'test_ack_follows_durable_charge_and_event_for_each_chunk',
+    'test_declared_helper_descriptor_is_separate_from_native_mounts',
+    'test_helper_descriptor_is_bound_to_runtime_configuration_artifact',
+    'test_injected_unit_query_uses_callback_without_subprocess',
+    'test_forwarded_control_frames_charge_transport_and_host_copy',
+    'test_native_log_exports_charge_manager_transport_and_decoded_copy',
+    'test_complete_helper_records_charged_spools_and_bound_wait4',
+    'test_segmented_client_commits_exact_originals_and_wait4',
+    'test_host_records_precharge_and_commit_before_each_ack',
+    'test_inspector_helper_accepts_bound_cleanup_and_accounts_originals',
+    'test_inspector_host_records_helper_originals_before_each_ack',
+    'test_matching_helper_ack_during_send_is_delivered_once',
+    'test_both_native_checks_use_one_pinned_accounted_query',
+    'test_exact_boundaries_split_and_reassemble_without_renaming',
+    'test_empty_stream_has_one_original_empty_segment',
+    'test_sync_retains_open_segment_for_later_journal_records',
+    'test_timely_native_journal_appends_in_order',
+    'test_journal_chunks_are_precharged_before_segmented_original_writes',
+    'test_journal_and_stage_precharges_share_one_sequence_and_grant',
+    'test_interleaved_precharges_match_exported_bytes_across_segments',
+    'test_segmented_mesh_streams_are_parsed_and_exported_in_order',
+    'test_ready_session_precharges_journal_before_stages_and_exports_late_records',
+    'test_native_precharge_completes_before_each_segment_write',
     'test_exact_limit_frame_with_following_partial_frame_is_not_overflow',
     'test_manager_drains_unread_pipe_after_launcher_exit',
     'test_manager_stops_selecting_stderr_after_eof',
@@ -50,11 +98,29 @@ HAPPY: Final = frozenset({
     'test_seal_publish_reopens_same_meter',
     'test_claim_is_charged_in_existing_journal',
     'test_prepare_freezes_finite_requests_without_running_any_helper',
+    'test_external_inventory_contains_helper_and_seal_original_bounds',
+    'test_shared_spool_directory_bound_covers_all_small_grant_distributions',
     'test_rounded_actual_inodes_are_checked_without_using_requested_n_as_fact',
     'test_historical_file_identity_and_empty_package_do_not_become_effective_facts',
     'test_lease_starts_only_after_confinement_and_is_closed',
     'test_snapshot_copies_exact_input_when_control_stays_valid',
     'test_solver_ack_can_arrive_while_slot_record_is_persisting',
+    'test_timely_buffered_frames_are_consumed_in_order',
+    'test_timely_partial_writes_keep_exact_frame_order',
+    'test_timely_bind_reads_and_records_one_frame',
+    'test_timely_child_publication_reaches_original_start',
+    'test_no_buffered_control_completes_fixture',
+    'test_timely_buffered_frames_remain_ordered_and_pulsed',
+    'test_registration_receive_keeps_successful_original_check',
+    'test_held_wait_pulses_between_timeouts',
+    'test_timely_write_checks_pulse_and_joins_original_thread',
+    'test_exchange_cutoff_can_shorten_but_never_extend_original_deadline',
+    'test_verification_time_is_inside_first_cancel_grace',
+    'test_cancel_never_extends_an_earlier_original_end',
+    'test_owner_validation_time_is_inside_received_cancel_grace',
+    'test_repeated_cancel_during_cleanup_keeps_first_deadline',
+    'test_owned_stop_checks_nested_original_groups_before_confirming_empty',
+    'test_empty_original_tree_with_nested_group_is_observed',
 })
 
 
@@ -68,9 +134,99 @@ def test_names(case: str) -> tuple[str, ...]:
                 yield test.id()
     modules = ['tools.cfd.tests.test_task20_' + name for name in MODULES]
     modules.append('tools.cfd.tests.test_task20_landlock.LeaseEntryTests')
+    modules.append('tools.cfd.tests.test_task20_seal_origin.SealOriginIdentityTests')
+    modules.append('tools.cfd.tests.test_task20_origin_ack_host.OriginAckHostTests')
+    modules.append('tools.cfd.tests.test_task20_payload_ack_host.PayloadAckHostTests')
+    modules.append('tools.cfd.tests.test_task20_stderr_ack_host.StderrAckHostTests')
+    modules.append('tools.cfd.tests.test_task20_manager_helpers.ManagerHelperAdmissionTests')
+    modules.append('tools.cfd.tests.test_task20_cleanup_inspection.CleanupInspectionTests')
+    modules.append('tools.cfd.tests.test_task20_helper_protocol.HelperProtocolTests')
+    modules.append('tools.cfd.tests.test_task20_helper_protocol.HelperDispatchTests')
+    modules.append('tools.cfd.tests.test_task20_helper_protocol.InspectorHelperLedgerTests')
+    modules.append('tools.cfd.tests.test_task20_helper_protocol.InspectorHelperHostTests')
+    modules.append('tools.cfd.tests.test_task20_inspector_control.InspectorControlTests')
+    modules.append('tools.cfd.tests.test_task20_inspector_control.InspectorAckRouterTests')
+    modules.append('tools.cfd.tests.test_task20_inspector_control.InspectorGuestQueryTests')
+    modules.append('tools.cfd.tests.test_task20_inspector_control.InspectorHelperStrategyTests')
+    modules.append('tools.cfd.tests.test_task20_owner_identity.OwnerIdentityTests.'
+                   'test_seal_originals_reject_numeric_operation_aliases')
+    modules.append('tools.cfd.tests.test_task20_host_frame_deadline.HostFrameDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_host_handshake_cancel.HandshakeCancelTests')
+    modules.append('tools.cfd.tests.test_task20_finish_cancel.FinishCancelTests')
+    modules.append('tools.cfd.tests.test_task20_host_write_cancel.HostWriteCancelTests')
+    modules.append('tools.cfd.tests.test_task20_host_write_cancel.HostTransportLogDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_host_precharge_deadline.HostPrechargeBoundaryTests')
+    modules.append('tools.cfd.tests.test_task20_native_ack.NativeLogLedgerTests')
+    modules.append('tools.cfd.tests.test_task20_native_spool.NativeSpoolTests')
+    modules.append('tools.cfd.tests.test_task20_native_journal_deadline.NativeJournalDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_native_export_binding.NativeExportHostTests')
+    modules.append('tools.cfd.tests.test_task20_native_export_binding.NativeExportReadbackTests')
+    modules.append('tools.cfd.tests.test_task20_host_cancel_deadline.HostCancelDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_cancel_cleanup_host.CleanupHostTests')
+    modules.append('tools.cfd.tests.test_task20_cancel_cleanup_host.CleanupContextTests')
+    modules.append('tools.cfd.tests.test_task20_live_read_deadline.LiveReadDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_reopen_deadline.ReopenDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_inspect_deadline.InspectDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_claim_release_deadline.ClaimReleaseDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_wait4_deadline.Wait4DeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_caller_deadline.CallerDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_continue_deadline.ContinueDeadlineTests')
+    modules.append('tools.cfd.tests.test_task20_observer_abort_deadline.ObserverAbortDeadlineTests')
+    modules.extend('tools.cfd.tests.test_task20_maintenance_cancel.MaintenanceCancellationTests.' + name for name in (
+        'test_verification_time_is_inside_first_cancel_grace',
+        'test_cancel_never_extends_an_earlier_original_end',
+        'test_slow_verification_cannot_start_a_new_grace_or_acknowledge',
+        'test_cancel_record_finishing_after_cutoff_is_not_acknowledged',
+        'test_private_input_logging_uses_receive_time_not_later_dispatch',
+        'test_owner_validation_time_is_inside_received_cancel_grace',
+        'test_expired_owner_validation_does_not_log_or_acknowledge_cancel',
+        'test_expired_input_logging_does_not_dispatch_or_acknowledge_cancel',
+        'test_valid_cancel_retains_first_deadline_when_input_logging_fails',
+        'test_cross_owner_cancel_is_logged_but_does_not_start_a_deadline',
+        'test_wrong_request_cancel_is_logged_but_does_not_start_a_deadline',
+        'test_pipelined_cancel_uses_completed_frame_time_during_phase',
+        'test_repeated_cancel_during_cleanup_keeps_first_deadline',
+        'test_pipelined_control_inventory_is_bounded',
+        'test_terminal_reply_does_not_hide_queued_commands',
+    ))
+    modules.append('tools.cfd.tests.test_task20_maintenance_cancel.MaintenanceLogDeadlineTests')
+    modules.extend('tools.cfd.tests.test_task20_private_deadline.PrivateFrameDeadlineTests.' + name for name in (
+        'test_expired_buffered_frame_is_not_delivered',
+        'test_interrupted_buffered_frame_is_not_delivered',
+        'test_frame_is_not_delivered_if_parsing_consumes_deadline',
+        'test_frame_is_not_delivered_if_reader_stops_during_parse',
+        'test_timely_buffered_frames_are_consumed_in_order',
+        'test_expired_readiness_does_not_start_a_private_write',
+        'test_write_finishing_at_deadline_is_not_reported_successful',
+        'test_expired_partial_write_has_no_following_fragment',
+        'test_timely_partial_writes_keep_exact_frame_order',
+        'test_waiting_private_write_pulses_cancellation_without_writing',
+        'test_cancel_after_private_write_does_not_send_another_fragment',
+    ))
     modules.append('tools.cfd.tests.test_linux_output_binding.OutputBindingTests.'
                    'test_self_reported_monotone_flag_does_not_create_positive_history')
-    names = tuple(leaves(unittest.defaultTestLoader.loadTestsFromNames(modules)))
+    modules.extend('tools.cfd.tests.test_linux_output_binding.OutputBindingTests.' + name for name in (
+        'test_segmented_mesh_streams_are_parsed_and_exported_in_order',
+        'test_ready_session_precharges_journal_before_stages_and_exports_late_records',
+        'test_ready_session_grant_exhaustion_preserves_empty_journal',
+        'test_journal_sync_failure_cannot_append_a_new_stage_record',
+        'test_changed_journal_segment_cannot_be_exported_as_original',
+        'test_extra_journal_segment_prevents_inventory_seal',
+        'test_unregistered_native_log_is_not_exported_or_completed',
+        'test_unregistered_native_log_directory_is_not_exported_or_completed',
+        'test_late_unregistered_native_log_prevents_completion',
+        'test_unregistered_log_appearing_during_journal_export_prevents_completion',
+        'test_ready_snapshot_log_cannot_acquire_unprecharged_bytes',
+        'test_native_precharge_completes_before_each_segment_write',
+        'test_failed_native_precharge_preserves_empty_segment_and_stops_pipeline',
+        'test_expired_first_log_open_does_not_create_second_stream_or_launch_stage',
+        'test_expired_journal_write_is_retained_without_emitting_stage_event',
+        'test_cancel_after_mesh_stdout_read_prevents_stderr_read_and_solver_reservation',
+        'test_changed_mesh_segment_is_rejected_before_solver',
+        'test_changed_segment_after_parsing_cannot_be_exported_as_original',
+    ))
+    names = tuple(name for name in leaves(unittest.defaultTestLoader.loadTestsFromNames(modules))
+                  if name not in LINUX_LEASE_PIPE_TESTS)
     selected = tuple(name for name in names if (name.rsplit('.', 1)[1] in HAPPY) == (case == 'happy'))
     return selected + (('tools.cfd.tests.test_job.JobCliTests.test_cancel_unknown_does_not_kill_unrelated_bounded_process',)
                        if case == 'failure' else ())

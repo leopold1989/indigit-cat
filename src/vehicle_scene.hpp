@@ -204,7 +204,9 @@ class VehicleScene : public QOpenGLWidget {
     void syncLegacyDisplayEdits();
     vehicle::display::PartTransform partTransform(const QString& id, const QString& instance = {}) const;
     double sourceWheelAngle(const QString& instance) const;
+    std::array<double, 3> wheelVisualPivot(const QString& instance) const;
     std::array<double, 3> displayPoint(const std::array<double, 3>& point, const QString& id, const QString& instance = {}) const;
+    std::array<double, 3> sourcePointFromDisplay(const std::array<double, 3>& point, const QString& id, const QString& instance = {}) const;
     std::vector<vehicle::display::PartVector> displayBoundsCorners(const QString& id, const QString& instance = {}) const;
     std::optional<CameraState> enteringCamera_;
     CameraState focusFrom_{};

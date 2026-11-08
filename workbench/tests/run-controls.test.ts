@@ -39,6 +39,14 @@ test('uncertain outcomes require readback instead of an automatic retry',()=>{
     // Then no mutation is enabled.
     assert.equal(result.enabled,false);assert.ok(result.reason);}
 });
+test('historical views disable every current-generation mutation',()=>{
+    for(const state of states)for(const action of actions){
+      const result=commandAvailability(state,action,false,false,true);
+      assert.equal(result.enabled,false);assert.match(result.reason,/历史代只读/);
+    }
+    assert.equal(commandAvailability('paused','singleStep').enabled,true);
+    assert.equal(commandAvailability('paused','reset').enabled,true);
+});
 test('reset requires an explicit stable boundary and cannot reset a closed session',()=>{
   // Given every lifecycle exposed by the service.
   for(const state of states){

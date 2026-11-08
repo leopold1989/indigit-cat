@@ -2,16 +2,16 @@ import {assertCommandOutcome, confirmsReset, isTransportFailure, NativeError, sa
 import type {Lifecycle, NativeClient, NativeCommand, NativeRun, NativeTiming} from '../native-client.ts';
 import {element} from './telemetry.ts';
 
-export const RESET_UNAVAILABLE = '重置仅限持有原生会话的就绪 / 暂停状态；匹配持久 ACK 后切换代，历史完整保留。';
+export const RESET_UNAVAILABLE = '重置仅限持有原生会话的就绪 / 暂停状态；匹配持久 ACK 后切换代，历史完整保留。', HISTORICAL_UNAVAILABLE = '历史代只读；切回当前代后再执行运行、暂停、单步、重置或取消。';
 export type ControlAction = NativeCommand | 'reset';
 export type ControlAvailability = {readonly enabled:boolean; readonly reason:string};
 const ACTIONS = [
   {command:'start',label:'运行'}, {command:'pause',label:'暂停'}, {command:'resume',label:'继续'},
   {command:'singleStep',label:'单步'}, {command:'reset',label:'重置'}, {command:'cancel',label:'取消'},
 ] as const;
-export function commandAvailability(state: Lifecycle | null, action: ControlAction, pending=false, uncertain=false): ControlAvailability {
+export function commandAvailability(state: Lifecycle | null, action: ControlAction, pending=false, uncertain=false, historical=false): ControlAvailability {
   if(pending)return {enabled:false,reason:'命令确认中；禁止重复发送或并发命令。'};
-  if(uncertain)return {enabled:false,reason:'命令结果未知；请只读刷新原运行以核对持久边界。'};
+  if(uncertain)return {enabled:false,reason:'命令结果未知；请只读刷新原运行以核对持久边界。'};if(historical)return {enabled:false,reason:HISTORICAL_UNAVAILABLE};
   const allowed: Readonly<Record<NativeCommand, readonly Lifecycle[]>> = {
     start:['ready'],pause:['running'],resume:['paused'],singleStep:['ready','paused'],cancel:['queued','ready','running','paused'],reset:['ready','paused'],
   };
@@ -25,7 +25,7 @@ export class NativeRunControls {
   private epoch=0;
   private request=0;
   private pending: NativeCommand | null=null;
-  private uncertain=false;
+  private uncertain=false;private historical=false;
   private diagnostic='';
   private disposed=false;
   private readonly buttons = new Map<ControlAction, HTMLButtonElement>();
@@ -57,7 +57,7 @@ export class NativeRunControls {
     if(this.disposed)throw new NativeError('InvalidTransition','Controls disposed');
     this.onRun(run);++this.epoch;++this.request;this.pending=null;this.uncertain=false;this.diagnostic='';this.run=run;this.paint();
   }
-  clearSelection():void {++this.epoch;++this.request;this.run=null;this.pending=null;this.uncertain=false;this.diagnostic='';this.paint();}
+  clearSelection():void {++this.epoch;++this.request;this.run=null;this.pending=null;this.uncertain=false;this.historical=false;this.diagnostic='';this.paint();}
   private accept(next:NativeRun,previous:NativeRun):void {
     if(next.job.runId!==previous.job.runId)throw new NativeError('HashMismatch','Response run differs');
     const old=previous.job.status,now=next.job.status;
@@ -82,7 +82,7 @@ export class NativeRunControls {
     }
   }
   async execute(action:ControlAction):Promise<boolean> {
-    const availability=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
+    const availability=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain,this.historical);
     if(!availability.enabled){this.diagnostic=availability.reason;this.paint();return false;}
     const previous=this.run;if(!previous)return false;
     const started=this.timing?.now()??0;
@@ -110,16 +110,20 @@ export class NativeRunControls {
   }
   private paint():void {
     const started=this.timing?.now()??0;
-    for(const [action,button]of this.buttons){const state=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain);
+    for(const [action,button]of this.buttons){const state=commandAvailability(this.run?.job.state??null,action,this.pending!==null,this.uncertain,this.historical);
       button.disabled=!state.enabled;button.title=state.reason;}
     this.refreshButton.disabled=this.run===null||this.pending!==null;
     this.status.textContent=(this.run?.job.runId??'未选择原生运行')+' · '+(this.run?.job.state??'unavailable')+
       (this.pending?' · 确认中 '+this.pending:this.uncertain?' · 结果未知 / 保留已确认边界':'')+' · 科学 unvalidated';
     this.root.setAttribute('aria-busy',String(this.pending!==null));
-    this.reason.textContent=(this.diagnostic?this.diagnostic+' · ':'')+RESET_UNAVAILABLE;
+    this.reason.textContent=(this.diagnostic?this.diagnostic+' · ':'')+(this.historical?HISTORICAL_UNAVAILABLE:RESET_UNAVAILABLE);
     this.root.dispatchEvent(new CustomEvent('native-control-state',{bubbles:true}));
     if(this.timing)this.timing.record(this.pending?'control.paint.busy':'control.paint.idle',started,
       this.timing.scope('command-readback',this.pending??'paint',this.run?.job.runId,this.run?.job.status?.generation,this.run?.job.status?.lastCommandSequence));
+  }
+  setHistorical(historical:boolean):void {
+    if(this.historical===historical)return;
+    this.historical=historical;this.paint();
   }
   dispose():void {this.disposed=true;++this.epoch;++this.request;this.root.remove();}
 }

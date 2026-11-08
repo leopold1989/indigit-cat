@@ -1,0 +1,123 @@
+{
+  "schema": "task16-current-central-matched-increment-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "7971aeefde01d90eeee80ff4b081f4fdd058f3c1",
+  "candidate": "The bound source and tests were dirty or untracked. The contexts include actual source hashes, including untracked test files. This summary and task-document updates were written after execution. Independent cross-family review is deferred.",
+  "scope": "A bounded Task16 central-browser and assumed legacy combustion Qt/Three same-packet increment, including browser cleanup and current native-source fingerprinting. This is not complete Task8, Task16, Task17, deployment or scientific acceptance.",
+  "sourceBindings": {
+    "CMakeLists.txt": "529aa98ddfc6f0ed2ed40a524d3ae4db3bd1c7626e6019aaefd910ddd7f1a34a",
+    "include\\vehicle\\tunnel_presentation.hpp": "e91af5218d81df262b50a26c2ef5770637d1d448c8b8f65cd842d6865289767d",
+    "tests\\task8_native_checks.py": "38a5d143744bd219897b33be2725c56ee5424925d4ebb617353d0a9de3368aa3",
+    "tests\\studio_assembly_qa_test.py": "bdcdb48c84cf41e086c2d20a486870315ecf62f4ed677a431d91db33bcdc4781",
+    "tools\\three_qa.py": "ca8df32a79134e9983ecf195d97d8cdde8979250ca4fe03c70fc366f8f1f5d11",
+    "tools\\three_qa_scene.py": "fb5cd0706e994e664dbb2ae191f3a025a98231b1c6afb10aa0def87c3eba00f6",
+    "tests\\test_three_qa.py": "d1ff3bd1df56e41cfaac46fdac404d6a36c5e3ecb2803413d30bc7f4ba054088",
+    "tests\\test_three_qa_scene.py": "2d8b29afc452900688dc8c5b5d5b3266f7b842adcbc16fa93c9f29ae22852871",
+    "workbench\\tests\\browser-driver.mjs": "82aa8841bb1218195eaa3d1df5585c93e23a4dccbc8d1e8c719943adb2b5a2dc",
+    "workbench\\tests\\browser-driver.test.ts": "8b702b087e1f89c30abe257c9b4a9f99ec8659ec9592651fda2b422cb3c0a123",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "448e30bc3aca1e652e8990951285dd290bde033b2fbd5e0c7f672a338656d0da",
+    "workbench\\tests\\native-qt-parity.integration.ts": "893d40b6873855bcc87508d67e98fbcac6f553f29e32c61f5dec1db0bba62912",
+    "workbench\\contracts\\qt-parity-v1.json": "4b350f3b6531173af287fcb326795076b19223946f2e43525b200f0a28b594d1"
+  },
+  "changes": [
+    "The display-source fingerprint now includes tunnel_presentation.hpp; the Qt targets, exporter and worker were rebuilt before generating the current publication.",
+    "The browser driver retains pipe transport as its default and permits Windows loopback only when the Task16 context explicitly binds it. The loopback path binds the local PowerShell executable, unique profile, launcher and Chrome identity.",
+    "Browser.close acknowledgement, owned process-tree exit, port closure and profile removal are required for confirmed browser cleanup. The central adapter propagates missing or failed inner cleanup instead of replacing it with a successful outer Job cleanup.",
+    "The QTP inventory was rebound to the modified source and tests. The frozen Task15 original was not replaced."
+  ],
+  "nativeAndPublication": {
+    "nativeReceipt": ".omo\\results\\task16-fingerprint-qt-3d7bd080d0544e719810d1e1e0af5c88\\native-receipt.json",
+    "nativeReceiptSha256": "fbc241288eafdaaa7dccd0ce09982ffbaa56cf1a27884cf2cb18279466bfab0e",
+    "workerSha256": "6045cff245cbc727866881919527a419544a050b594340ee77af14ed2e600105",
+    "qtSceneTestSha256": "37dcfb5efdefa047d7dadaae3b31dad51927678a7cbf06303511fc41f63f71d6",
+    "publication": ".omo\\build\\task16-current-publication-d9aae62a17ea4833bf513651170a6d43",
+    "sourceInputSha256": "8dc1d77e9f14c8252be002f00c0451d40199e98dc5676e6684fbef5b97b3ea4a",
+    "displayBinarySha256": "eb460cd6be0a2b3c46856effc2dfc1128e8e7fabba664ea3fab4dfc28a71ed8d",
+    "batchCountPerSide": 3284
+  },
+  "softwareChecks": {
+    "workbenchCommand": "npm --prefix workbench run check",
+    "workbenchLog": ".omo\\results\\task16-transport-workbench-r3-dd1b821af93a4d87b1be3ccaf0cc190f\\workbench.log",
+    "workbenchLogSha256": "64588788f2405b2ddedca8ec8a70f0715e3cdc6b53cf8b601df4375a8ec6b572",
+    "nodeTests": 438,
+    "nodePassed": 438,
+    "nodeSkipped": 0,
+    "pythonReferenceTests": 20,
+    "pythonReferencePassed": 20,
+    "adapterRegressionLog": ".omo\\results\\task16-transport-regression-r2-de873411ee814a18840ba457d5cf3ed8\\python.log",
+    "adapterRegressionLogSha256": "036f222a4c3a0a8d7f37d91b88770d7bd4a7f07ba30825650cc33cb5a7633e4b",
+    "adapterOuterTests": 96,
+    "adapterOuterPassed": 96,
+    "adapterNote": "The outer suite passed; individual FAIL receipts in the log are deliberately injected rejection cases, not additional successful runs."
+  },
+  "central": {
+    "context": ".omo\\results\\task16-current-central-fb1f1ddaa2d64436acb9682fc8acb64f\\happy.context.json",
+    "contextSha256": "25f76a3a463ed7666be143ae46e3c85e06b78eef6f123fa88674a5328174af5e",
+    "happyReceipt": ".omo\\evidence\\task16-current-central-fb1f1ddaa2d64436acb9682fc8acb64f\\happy\\task-16-fddddec56016468188eadbf1abea0d4b\\receipt.json",
+    "happyReceiptSha256": "ec7df270ffd066078dc125338db8fd43e75f73c9dc89bbb8601db667849b6ee1",
+    "happyStatus": "PASS",
+    "happyOuterAssertions": 94,
+    "failureReceipt": ".omo\\evidence\\task16-current-central-fb1f1ddaa2d64436acb9682fc8acb64f\\failure\\task-16-491bfec1d2d540c1bc4acff2d325dd15\\receipt.json",
+    "failureReceiptSha256": "706258b8ac0357ab139446f7d142e533533775de54704c1981e39df6fe02bcf7",
+    "failureStatus": "PASS",
+    "failureOuterAssertions": 69,
+    "cleanup": "Both receipts confirm browser, dedicated service and owned Job cleanup. Browser closure acknowledgement, dedicated port closure and profile removal are present in the inner receipts.",
+    "wholeTaskAcceptance": false,
+    "physicalExperiment": false
+  },
+  "currentNativePages": {
+    "historyResult": ".omo\\results\\task16-power-v3-combustion-paired-4e8d4f1f-edb9-48f1-a6d8-e10cb44cb24b",
+    "historyBrowserReceiptSha256": "863a8ad9ac4f66dfc40b9591077d12b55e637f4dbc66715df4403f3e3e104bd9",
+    "historyBrowserAssertions": 46,
+    "historyJobReceiptSha256": "fa7c50b312042931a36fc76393edaa13db3cf6fd7325f20472b4839148cd8290",
+    "matchedResult": ".omo\\results\\task16-power-v3-combustion-paired-e5a6bbf8-5d97-4eea-bee2-6b24fc15cc6d",
+    "matchedBrowserReceiptSha256": "6c130b6f2a376780d9c1fa918273cc5bc952cc518463ec3dc432112abd458ed3",
+    "matchedBrowserAssertions": 90,
+    "matchedJobReceiptSha256": "282187791b5d50ec4dead1212b02fb4ab1e86b0d93003d181727ff2bf12b0b2b",
+    "cleanup": "Browser, server, native service and owned Job cleanup were confirmed in both runs.",
+    "scope": "Actual local worker and shipping browser on assumed generic legacy combustion inputs; the direct session harness is not another central grant."
+  },
+  "matchedParity": {
+    "runId": "run_916fcc4fcd404ef69a85f66ae47b7469",
+    "generation": 1,
+    "acceptedStep": 150,
+    "result": ".omo\\results\\task16-current-pair-cad84fd43d054567bed883911c08276d\\positive\\result.json",
+    "resultSha256": "fe3435b4d9bae7140db67fe7f259868b250e36edb3b8f421b4f90047f29301fe",
+    "runner": ".omo\\results\\task16-current-pair-cad84fd43d054567bed883911c08276d\\runner.json",
+    "runnerSha256": "06140161347bee62a07bb905acb3967a0bff4f4934e924579975687835921b11",
+    "qtCaptureSha256": "2bc01e27134b6fadf368c5dc6d9475661dbe6014a6554f24cc86d3a1bb6dc30b",
+    "nativeBatchSha256": "13075988a8ff234a76592cb03a188d05de9f4ff67f22c02bfbfce1e5d0b81dae",
+    "comparedVertices": 9852,
+    "maxMatrixDifference": 1.1102230246251565e-16,
+    "maxWorldDifferenceM": 4.440892098500626e-16,
+    "qtChangedPixels": 2496,
+    "threeChangedPixels": 1891,
+    "pixelScope": "Each 57-by-57 region compares sectioned and unsectioned images within the same renderer; these are not cross-renderer pixel comparisons.",
+    "expectedRejections": "Corrupted signed-zero metadata, missing front-wheel angle, modified PNG bytes and an older valid display packet each caused the explicit Node replay to exit 1. These are rejection fixtures, not additional successful real runs.",
+    "mapping": "The temporary W: mapping was verified free before use and removed after the owned Qt test host exited."
+  },
+  "retainedFailures": [
+    {
+      "receipt": ".omo\\evidence\\task16-current-central-978cf24647234494b3373438e37c7320\\happy\\task-16-2adf5528907346d795652354db20bd7d\\receipt.json",
+      "sha256": "ea3ff2b0932927e154afa8d62fc0064503f67d4e32776ecc3b15361555202edc",
+      "observation": "The pipe CDP handshake timed out; the failed attempt remains a failure."
+    },
+    {
+      "receipt": ".omo\\evidence\\task16-current-central-cad991f5bffd455b9b6559d7ac3189c9\\happy\\task-16-b0d968398c624d179cd02dcaa4f89e58\\receipt.json",
+      "sha256": "002fe12e8d5e46cb3125e602f4a84b44a144fb7424274479a50039f2b38536bc",
+      "observation": "The first loopback attempt rejected incomplete unrelated Chrome process information and reported cleanup.confirmed=false. A later read-only check found no owned profile process and a closed dedicated port, but the original failed receipt and retained profile were not rewritten."
+    },
+    {
+      "observation": "The initial workbench and Python checks failed because required worker/runtime-site settings and two QTP source hashes were not current. After correcting the settings and binding actual current source bytes, the separately recorded runs above passed. The first Qt/Three helper launch also failed before resource creation because Python user-site shadowed the local tests package; the recorded successful run used PYTHONNOUSERSITE=1."
+    }
+  ],
+  "limitations": [
+    "The Qt capture runs the actual VehicleScene in a test host, not the complete application workflow. Camera, projection, layout, shading and image pixels are not matched across renderers.",
+    "Representative CPU vertices and local pixel changes do not prove all-object picking, full GPU clipping, draw-call counts or visual parity.",
+    "The run uses assumed legacy combustion input and a fixture-origin geometry identity; it is not a real vehicle calibration or scientific validation.",
+    "Extended, dynamic and EV matched captures, full Task8/16, Task17 prerequisites, deployment, full CTest and the reference format gate were not established by this increment.",
+    "Independent cross-family review remains open; earlier Qt/history summaries bind earlier candidates and are not rewritten as these runs."
+  ]
+}

@@ -2,8 +2,8 @@ import type {VehicleScene} from '../renderer.ts';
 import {NativeError, object, text} from '../native-client.ts';
 import type {GeometryTrust} from '../geometry-loader.ts';
 import type {DisplayGroup, DisplayRequest, DisplayGroupId} from '../display-loader.ts';
-import type {SurfaceAnchor} from '../scene-tools.ts';
-import {NO_SOURCE_POWER} from './telemetry.ts';
+import type {NativeWheelMotion, SurfaceAnchor} from '../scene-tools.ts';
+import {NO_SOURCE_POWER, NO_WHEEL_MOTION} from './telemetry.ts';
 import type {SourcePower} from './telemetry.ts';
 
 const sides = ['A','B'] as const;
@@ -41,10 +41,12 @@ export class NativeScenePanel {
   private readonly selection=document.createElement('output');
   private readonly power=document.createElement('input');
   private readonly powerStatus=document.createElement('output');
+  private readonly wheelStatus=document.createElement('output');
   private readonly explode:HTMLInputElement;
   private readonly side=document.createElement('select');
   private readonly anchors:Record<'A'|'B',SurfaceAnchor[]>={A:[],B:[]};
   private powers:Readonly<Record<'A'|'B',SourcePower>>={A:NO_SOURCE_POWER,B:NO_SOURCE_POWER};
+  private wheels:Readonly<Record<'A'|'B',NativeWheelMotion>>={A:NO_WHEEL_MOTION,B:NO_WHEEL_MOTION};
   private readonly urls=new Set<string>();
   private readonly exportLinks=document.createElement('div');
   private readonly shell=document.createElement('details');
@@ -55,6 +57,7 @@ export class NativeScenePanel {
     const summary=document.createElement('summary');summary.textContent='原生显示 / 检查';
     this.status.id='native-display-status';this.status.setAttribute('role','status');this.status.textContent='原生显示 unavailable · 等待工程几何准入';
     const boundary=document.createElement('p');boundary.textContent='仅显示操作，不写配置或科学边界。包装 / 碰撞 UNKNOWN；内部机构显示可能穿出外壳。只有已提交 native 数值参考点允许高亮；轮胎空间接触点未解析，不从网格推断。';
+    this.wheelStatus.id='native-wheel-motion-status';this.wheelStatus.setAttribute('role','status');
     const classic=this.action('配置参数','classic',()=>this.shell.dispatchEvent(new CustomEvent('native-show-configuration',{bubbles:true})));
     const reload=this.action('重新载入显示','reload',()=>{if(this.body)void this.loadDisplay(this.body);});
     const legend=document.createElement('legend');legend.textContent='A/B 共用几何、朝向与相机；显示车道 Y ±2.2 m，仅涂装不同';this.tools.append(legend);this.tools.disabled=true;
@@ -105,7 +108,7 @@ export class NativeScenePanel {
       const offset=this.tools.querySelector<HTMLInputElement>('#native-section-offset');if(offset)offset.value='0';
       this.power.checked=false;this.renderGroups();this.renderAnchors();this.status.textContent=label+' · 仅显示；轮端驱动功率需要可用的 sourcePowerW 和明确选点，不由预设推算。';
     }));this.tools.append(presets);
-    const pickNote=document.createElement('p');pickNote.textContent='在画面点击真实表面拾取两点；也可用下方原生热点按钮键盘选择。距离采用原始 binary64 批次→车体坐标，单位 m；开启爆炸将清除测距，需重新选点。';this.tools.append(pickNote,this.selection);
+    const pickNote=document.createElement('p');pickNote.textContent='在画面点击真实表面拾取两点；也可用下方原生热点按钮键盘选择。原始几何距离采用 binary64 批次→车体坐标，不含轮组动画或爆炸位移；标尺端点跟随当前显示。开启爆炸将清除测距，需重新选点。';this.tools.append(pickNote,this.selection);
     this.selection.id='native-measurement';this.selection.setAttribute('role','status');
     const anchors=document.createElement('div');anchors.id='native-anchor-buttons';anchors.className='native-display-actions';this.tools.append(anchors);
     this.tools.append(this.action('清除测距','clear-measurement',()=>{this.clearSelection();this.renderAnchors();}));
@@ -122,7 +125,8 @@ export class NativeScenePanel {
     this.exportLinks.className='native-display-actions';this.exportLinks.id='native-export-links';
     this.tools.append(this.action('准备 PNG + JSON','export',()=>{void this.capture();}),this.exportLinks);
     const details=document.createElement('details'),title=document.createElement('summary');title.textContent='检查元数据（原始身份 / 姿态 / 测距）';this.metadata.id='native-display-metadata';this.metadata.className='native-raw';details.append(title,this.metadata);
-    this.shell.append(summary,this.status,boundary,classic,reload,this.tools,details);host.append(this.shell);
+    this.shell.append(summary,this.status,boundary,this.wheelStatus,classic,reload,this.tools,details);host.append(this.shell);
+    this.updateWheelStatus();
   }
   private selectedSide():'A'|'B' {return this.side.value==='B'?'B':'A';}
   private action(label:string,id:string,run:()=>void):HTMLButtonElement {const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.displayAction=id;button.addEventListener('click',()=>this.perform(run),{signal:this.lifetime.signal});return button;}
@@ -145,6 +149,7 @@ export class NativeScenePanel {
       for(const input of Array.from(this.tools.querySelectorAll<HTMLInputElement>('input'))){if(input.type==='checkbox')input.checked=input.id==='native-section-positive';if(input.type==='number')input.value='0';}
       const axis=this.tools.querySelector<HTMLSelectElement>('#native-section-axis');if(axis)axis.value='none';
       for(const id of sides){const tools=this.scene.inspection(id);for(const group of tools.state().nativeDisplay?.groups??[])if(independentInternalGroup(group))tools.setVisibility(group.id,false);}
+      this.applyWheelSamples();
       for(const id of sides){const color=this.tools.querySelector<HTMLInputElement>('#native-paint-'+id);const actual=this.scene.inspection(id).state().nativeDisplay?.paintColorsSrgb[0];if(color&&actual)color.value=actual;}
       this.renderGroups();this.renderAnchors();this.readback();
       this.shell.dataset.displayReady='true';document.body.dataset.nativeDisplay=this.scene.inspection('A').state().nativeDisplay?.identity.displayAssetHash??'';
@@ -163,9 +168,18 @@ export class NativeScenePanel {
     const id=this.selectedSide();if(this.anchors[id].length===2){this.anchors[id]=[];this.scene.inspection(id).clearMeasurement();}this.anchors[id].push(anchor);const [a,b]=this.anchors[id];if(a&&b)this.scene.inspection(id).measure(a,b);this.renderAnchors();}
   private renderAnchors():void {if(!this.ready)return;const id=this.selectedSide(),tools=this.scene.inspection(id),host=this.tools.querySelector('#native-anchor-buttons');host?.replaceChildren();
     for(const h of tools.hotspots())if(h.visible)host?.append(this.action('选点 '+h.id,'anchor-'+h.id,()=>this.selectAnchor(h.anchor)));
-    const measurement=tools.state().measurement;this.selection.textContent=measurement?id+' · '+measurement.distanceM.toPrecision(16)+' m · '+measurement.authority:id+' · 已选 '+this.anchors[id].length+'/2 点';
+    const measurement=tools.state().measurement;this.selection.textContent=measurement?id+' · 原始几何距离 '+measurement.distanceM.toPrecision(16)+' m · '+measurement.authority:id+' · 已选 '+this.anchors[id].length+'/2 点';
     this.applyPower();}
   setPowerSample(sample:Readonly<Record<'A'|'B',SourcePower>>):void {this.powers=sample;if(this.ready)this.perform(()=>this.applyPower());}
+  setWheelSamples(sample:Readonly<Record<'A'|'B',NativeWheelMotion>>):void {
+    this.wheels=sample;this.updateWheelStatus();if(this.ready)this.perform(()=>this.applyWheelSamples());
+  }
+  private updateWheelStatus():void {
+    this.wheelStatus.textContent=sides.map(id=>{const motion=this.wheels[id];return motion.kind==='available'
+      ? id+' 轮角来自 '+motion.sourceIdentity+(motion.model==='legacy'?'；legacy 无转向模型':'')
+      : id+' 轮角 unavailable：'+motion.reason+'；静态姿态不表示零转速';}).join(' · ');
+  }
+  private applyWheelSamples():void {for(const id of sides)this.scene.inspection(id).setWheelMotion(this.wheels[id]);}
   private applyPower():void {const id=this.selectedSide(),observation=this.powers[id],sample=observation.kind==='available'?observation:null,[from,to]=this.anchors[id];this.power.disabled=!sample||!from||!to;
     this.powerStatus.textContent=observation.kind==='unavailable'?'功率 unavailable：'+observation.reason+'；不从其他 W 值或速度推算。':!from||!to?'轮端驱动功率 '+observation.watts+' W；先选两点定义示意端点。':'原生轮端驱动功率 '+observation.watts+' W · '+observation.sourceIdentity+'；箭头仅为示意，非物理作用点或燃油/电池输入。';
     for(const side of sides)this.scene.inspection(side).setPowerFlow(side===id&&this.power.checked&&sample&&from&&to?[{from,to,watts:sample.watts,sourceIdentity:sample.sourceIdentity}]:[]);}

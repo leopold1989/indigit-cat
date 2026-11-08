@@ -146,6 +146,7 @@ class CallerLink:
             observed[str(source.resolve()).casefold()] = self._file_hash(source)
         if observed != expected or digest(encoded(modules)) != self._profile['sourceManifestSha256']:
             raise ContractError('RuntimeBlocked', '', 'Actual observer module bytes differ from admitted complete closure')
+        self.deadline.remaining(time.monotonic())
         return identity
 
     def _file_hash(self, path: Path) -> str:
@@ -216,11 +217,14 @@ class CallerLink:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Observer bind reader did not join')
         if isinstance(raw, OSError):
             raise raw
+        self.deadline.remaining(time.monotonic())
         if not raw.endswith(b'\n') or len(raw) > 4096:
             raise ContractError('RuntimeBlocked', '', 'Missing/oversized original observer frame')
+        frame = strict_json(raw)
+        self.deadline.remaining(time.monotonic())
         self.bind_raw = raw
         self.control_frames.append(raw)
-        return strict_json(raw)
+        return frame
 
     def parent_observation(self, parent_run: str, manifest_hash: str) -> Record:
         """Ask the same admitted live O; never load an observer from disk JSON."""
@@ -249,6 +253,7 @@ class CallerLink:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original live parent closure unavailable: ' + reply['reason'])
         if encoded(reply['observerIdentity']) != encoded(self.check()):
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Parent closure comes from another observer lifetime')
+        self.deadline.remaining(time.monotonic())
         return reply
 
     def close(self) -> None:

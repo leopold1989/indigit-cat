@@ -1,0 +1,123 @@
+{
+  "schema": "task16-history-state-increment-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "7971aeefde01d90eeee80ff4b081f4fdd058f3c1",
+  "candidate": "Dirty and untracked source/test changes. The execution binding records the worktree status before this summary and task-document updates. Independent cross-family review is deferred.",
+  "scope": "A bounded Three shipping-UI correction for neutral no-sample/missing-side presentation and read-only historical generations. It is not complete Task16, central QA, deployment or scientific acceptance.",
+  "sourceBindings": {
+    "workbench\\src\\main.ts": "3aa057fbb488937ea603b2d55af8008cb32232b0210a6fbd81a2f5ade855fc95",
+    "workbench\\src\\ui\\run-controls.ts": "2eeb27cc0a1354485b934372c984ad8edf3587eaa74b9e06ee237e2df2ab5488",
+    "workbench\\tests\\run-controls.test.ts": "870294f656e5fce7ad77f2c3ef5ddf931bcba31d93c85e19ac9522d075fa224d",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "dd946122eb7e8992eb7a7b3c1f3ab24ffc11b7b32b2711f8bb5c3e0edfe0036a",
+    "workbench\\contracts\\qt-parity-v1.json": "846468c0010f83ea8df34a9b9db3c7a9b3fcd0a1a724013c7ab61f1c7e55bff5"
+  },
+  "changes": [
+    "A missing side or absent sample receives a labeled neutral display pose instead of retaining a previous run's body pose; no-sample clearing also removes the old native force metadata and returns the camera follow target to the neutral origin.",
+    "All six native mutations are unavailable while a historical generation is selected, both in button state and in execute(); read-only refresh remains available. Pause or cancel requires switching back to the current generation.",
+    "Generation selection is disabled while a command or other native operation is pending, and an injected change event cannot bypass that boundary.",
+    "QTP source hashes were rebound to the modified source bytes without changing the historical Task15 original or its acceptance status."
+  ],
+  "observedFailures": [
+    {
+      "kind": "new-experiment-stale-state",
+      "result": ".omo\\results\\task16-power-v3-combustion-paired-16922430-d409-41c0-92fc-f1ffc345b3bf\\result.json",
+      "sha256": "8fa40639ea07622109be40fc610c25374f8d74ef3e751981431610df873b4af8",
+      "observation": "Before the correction, the real paired run's A position [0.006410475012608564, 2.2, 0] and eight unavailable-force entries bearing the old run/g1/step150 identity remained after selecting a new experiment.",
+      "cleanup": "Owned server, browser and service cleanup confirmed."
+    },
+    {
+      "kind": "live-history-commands",
+      "result": ".omo\\results\\task16-power-v3-combustion-paired-507a3528-1bab-4b67-9d8d-a5394dfc7b50\\result.json",
+      "sha256": "3f07679882e0a2e2af18166d069409c0f6f56bbb9ab00be5c9f08b6fba759311",
+      "observation": "Before the correction, selecting a historical generation of a real live session left start, singleStep, reset and cancel enabled.",
+      "cleanup": "Owned server, browser and service cleanup confirmed; the live test session was stopped by service shutdown."
+    },
+    {
+      "kind": "test-harness-bound",
+      "result": ".omo\\results\\task16-power-v3-combustion-paired-ee49d003-b1d5-477b-aa8b-ea535a61553c\\proof\\scene-result.json",
+      "sha256": "c4ec59149ce546b2332853166c8859e4c269a47228f1b248ea54ab534370376b",
+      "observation": "The first added separate assertion exceeded the existing 128-action browser request bound, so no browser execution occurred. The assertion was combined with the existing action without changing that bound."
+    }
+  ],
+  "historyBrowser": {
+    "result": ".omo\\results\\task16-power-v3-combustion-paired-0ea93b0c-c2de-4888-bf1c-dcde6e6b0b78\\result.json",
+    "resultSha256": "62f9b5e831e26511b5a9c0b8478546da57f8cde0631a7cde9914e1e34848b282",
+    "bindingSha256": "0ac84e5174bb90da2fbd97c67f31a7650c0707d6a49de6bfa00f07e1c134279c",
+    "contextSha256": "339782fd4d346af94c8171777617e43751b1728c18e0640a2853c565e9ccc755",
+    "receiptSha256": "586f46f5d532fb59823369d13715f7da07f57e01045e9db3b508c982c00daa83",
+    "assertionsSha256": "47a449a256dc3fa30beac79f95873f3fbe001359e156a72d4f0ff0fcec7d050f",
+    "assertions": 46,
+    "passed": 46,
+    "nativeRunsSha256": "3d10be0bfa4eff7b568d34221cb9c60082939041320246d280a2bf0e266b7285",
+    "afterDisplaySha256": "01d75f6a026054fe0ceee7e615a139dbde655c137833d47901f34030580b4734",
+    "pairedHistory": {
+      "runId": "run_1598f767566448d6a072367c8f2701e6",
+      "state": "cancelled",
+      "recordingStatus": "partial",
+      "checkedBoundaries": ["g1/step4", "g2/step0", "g2/step2"],
+      "detail": "A/B source power, wheel angles, pose and force source identity were checked against distinct actual committed native samples. Switching generations left the browser index unchanged."
+    },
+    "singleSide": {
+      "runId": "run_59578dff66d346308c7f364d01e51a92",
+      "state": "completed",
+      "recordingStatus": "sealed",
+      "checkedBoundary": "g1/step150",
+      "detail": "After reading the paired run, B returned to the neutral identity pose, unavailable wheel/power and empty force state; restoring the paired record restored its own identities."
+    },
+    "liveUi": {
+      "runId": "run_6c1869a944654db387e7cc0d075fc8f9",
+      "stateAfterUi": "cancelled",
+      "recordingStatus": "partial",
+      "finalGeneration": 3,
+      "finalCommittedStep": 0,
+      "finalCommandSequence": 6,
+      "samplesPerGeneration": [2, 3, 1],
+      "detail": "After two preparatory native commands, the shipping UI executed two single steps, reset and cancellation. The pending-selector check and disabled-control attempts used explicit synthetic DOM events; the journal command sequence confirms that historical-view attempts added no commands."
+    },
+    "unchangedReadback": "For the first two runs, status, artifact references, committed samples and generation partitions matched before and after browser inspection.",
+    "cleanup": "Browser profile/process/port, shipping server and native service cleanup confirmed; see proof/browser/cleanup.json, proof/scene-result.json and service-cleanup.json."
+  },
+  "newExperimentBrowser": {
+    "result": ".omo\\results\\task16-power-v3-combustion-paired-d9192b31-6c3e-4177-9bbe-8c6e26bb778e\\result.json",
+    "receiptSha256": "17ff1412981fc3c498258cb9a13ab92bab5ff3e03b4258a6279035cd0a3adcd0",
+    "assertionsSha256": "70ee3b91800dd270c782ead5adf929e2db6d584fdd54ed3dacac1eb3291e069b",
+    "assertions": 90,
+    "passed": 90,
+    "detail": "A real completed paired run was followed by explicit new-experiment selection; both full body transforms returned to the labeled neutral pose and previous native force metadata was removed.",
+    "cleanup": "Browser, server and service cleanup confirmed."
+  },
+  "failureBrowser": {
+    "result": ".omo\\results\\task16-history-failure-5cd6271b1db44cfdb99af62749e098b7\\proof\\scene-result.json",
+    "resultSha256": "fd8a66de7221951106366796a87926df686c6ea125d3d65835473a3d19367afa",
+    "receiptSha256": "615cd2b267396bcb36c3dcdc55d6e053affff4ea75a09408f2f16231b939a7d3",
+    "assertionsSha256": "60e93245eeae69780ca62b7aaacb5250587a02e41f66a56ef3e5ee14d8a7f62e",
+    "cleanupSha256": "0b0f963163231e2d98a46408a9be352afe026a7e58162cb5dc813f2e628e0905",
+    "logSha256": "63ff28c89aa70e79bc57218de2ac62baa9e2a7826d3d9d109586440bc627403a",
+    "assertions": 41,
+    "passed": 41,
+    "detail": "The current shipping page rejected injected unknown, non-finite, wrong-hash, missing and offline display responses while retaining the last valid scene. This session-only test created no native experiment.",
+    "cleanup": "Browser and shipping server cleanup confirmed."
+  },
+  "workbench": {
+    "command": "npm --prefix workbench run check",
+    "exitCode": 0,
+    "nodeTests": 433,
+    "nodePassed": 433,
+    "nodeSkipped": 0,
+    "pythonReferenceTests": 20,
+    "pythonReferencePassed": 20,
+    "log": ".omo\\results\\task16-history-final-check-a84b4b08f90d418ba74d963d6b466ed7\\check.log",
+    "logSha256": "53db6e9098b3d6a4f3895d818954b292a3c6c38691885de99a5f7a5a4e9d4c5f",
+    "nativeWorkerSha256": "9a801ef748433806f2155a2e7084c40a47f2328c47b26bef66ad1cc48a7916d4"
+  },
+  "limitations": [
+    "The browser exercises actual local C++ worker runs through Python and the shipping Node/Three page, using an assumed generic legacy combustion configuration. The public run template originates from a test fixture and its geometrySha256 is a placeholder, not a physical geometry binding or manufacturer parameter.",
+    "The cancelled paired/live runs have partial recording status; only their committed prefixes were inspected. The separate single-side run completed and was sealed.",
+    "The loopback CDP driver and registry launcher are session-scoped, not a central three-qa grant. Synthetic events are identified separately from actual native solver execution.",
+    "The earlier two-run history receipt described its scope as one run; it is retained as history and is not the final result.",
+    "Qt/CTest, extended/dynamic/EV history, full GPU/product validation, Task8/16 completion, Task17 prerequisites, deployment and scientific validation were not established by this increment.",
+    "All current changes remain unreviewed independently until the requested final cross-family review."
+  ]
+}

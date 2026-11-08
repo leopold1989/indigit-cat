@@ -16,7 +16,7 @@ import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import stat
-from typing import BinaryIO, Final, Iterator
+from typing import BinaryIO, Callable, Final, Iterator
 
 
 type Json = None | bool | int | float | str | list[Json] | dict[str, Json]
@@ -203,18 +203,39 @@ class ArtifactBytes:
     structured: bytes | None
 
 
-def read_artifact(root: Path, relative: str) -> ArtifactBytes:
+def read_artifact(root: Path, relative: str, *, check: Callable[[], None] | None = None,
+                  expected_identity: tuple[int, int] | None = None) -> ArtifactBytes:
+    if check is not None:
+        check()
     target = root.joinpath(*safe_relative(relative))
     with locked_open(target) as stream:
+        if check is not None:
+            check()
+        if expected_identity is not None:
+            info = os.fstat(stream.fileno())
+            if check is not None:
+                check()
+            if (info.st_dev, info.st_ino) != expected_identity:
+                raise ContractError('IdentityMismatch', '', 'Committed artifact identity changed')
         count = 0
         hasher = hashlib.sha256()
         prefix = bytearray()
-        while chunk := stream.read(65536):
+        while True:
+            if check is not None:
+                check()
+            chunk = stream.read(65536)
+            if check is not None:
+                check()
+            if not chunk:
+                break
             count += len(chunk)
             hasher.update(chunk)
             if count <= MAX_DOCUMENT:
                 prefix.extend(chunk)
-        return ArtifactBytes(count, hasher.hexdigest(), bytes(prefix) if count <= MAX_DOCUMENT else None)
+        result = ArtifactBytes(count, hasher.hexdigest(), bytes(prefix) if count <= MAX_DOCUMENT else None)
+    if check is not None:
+        check()
+    return result
 
 
 def read_bytes(root: Path, relative: str) -> bytes:

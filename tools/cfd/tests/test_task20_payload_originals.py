@@ -178,15 +178,21 @@ class PayloadOriginalsTests(unittest.TestCase):
         value = {'runId': context.owner.run_id}
         request = {**context.owner.frame(), 'operationId': str(uuid.uuid4()),
                    'sequence': 1, 'challenge': str(uuid.uuid4())}
-        original = {'nativeOwner': context.native_originals['actorExits'][0]['original']}
+        clock = {'bootId': 'fixture-boot', 'timeNamespaceInode': 1}
+        nonce = uuid.UUID(context.owner.run_id).hex
+        reader = {**clock, 'pid': 100, 'startTicks': 200, 'uid': 0, 'gid': 0,
+                  'sessionId': 100, 'pgid': 100,
+                  'cgroupPath': f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service',
+                  'cgroupInode': 300}
+        original = {'nativeOwner': context.native_originals['actorExits'][0]['original'], **clock}
         with patch('tools.cfd.linux_job.inspect_native_cleanup', return_value={'controlledEmpty': True}), \
                 patch('tools.cfd.linux_job.process_identity', side_effect=ProcessLookupError), \
                 patch.object(task20_native_seal, 'load_configuration', return_value=SimpleNamespace(parent='/fixture')), \
                 patch.object(task20_native_seal, 'protected_bytes', return_value=raw), \
                 patch.object(task20_native_seal, 'fd_namespace_closure',
                     return_value={'allOriginalWritersAndNamespacesClosed': True}), \
-                patch.object(task20_native_seal, 'clock_identity', return_value={'bootId': 'fixture-boot', 'timeNamespaceInode': 1}), \
-                patch.object(task20_native_seal, 'reader_identity', return_value={'pid': 100}), \
+                patch.object(task20_native_seal, 'clock_identity', return_value=clock), \
+                patch.object(task20_native_seal, 'reader_identity', return_value=reader), \
                 patch.object(Path, 'exists', return_value=True), \
                 patch.object(Path, 'stat', return_value=SimpleNamespace(st_ino=456)), \
                 patch.object(Path, 'read_text', return_value='fixture'):
@@ -198,6 +204,7 @@ class PayloadOriginalsTests(unittest.TestCase):
         self.assertEqual(result['protectedPayload'], context.native_originals['protectedPayload'])
         self.assertEqual(result['protectedPayloadIdentity'],
                          {'bytes': len(raw), 'sha256': contracts.digest(raw)})
+        self.assertEqual(result['nativeInspectorPending'], reader)
         self.assertEqual(result['actorExits'], context.native_originals['actorExits'])
         self.assertIsNone(absent['protectedPayload'])
         self.assertIsNone(absent['protectedPayloadIdentity'])

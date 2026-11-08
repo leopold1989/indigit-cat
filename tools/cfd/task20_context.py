@@ -13,8 +13,10 @@ from tools.cfd.contracts import ContractError, Record, digest, encoded, read_byt
 from tools.cfd.task20_accounting import SharedLogs
 from tools.cfd.task20_caller import CallerLink
 from tools.cfd.task20_channel import OwnedExchange
-from tools.cfd.task20_configuration import load_configuration
-from tools.cfd.task20_protocol import Deadline, Owner, check_seal_reply, guest_deadline, seal_request
+from tools.cfd.task20_configuration import load_configuration, require_accounted_unit_clients
+from tools.cfd.task20_protocol import (Deadline, Owner, TighteningDeadline, check_inspector_identity,
+                                       check_seal_reply, conservative_guest_end, guest_deadline,
+                                       inspector_cgroup_path, seal_request)
 from tools.cfd.task20_writer import PinnedDirectory
 
 
@@ -40,13 +42,17 @@ class RunContext:
         if not isinstance(caller, CallerLink) or not isinstance(writer, job.LogicalWriter):
             raise ContractError('RuntimeBlocked', '', 'Original live caller and same bounded writer required')
         caller.check()
+        caller.deadline.remaining(time.monotonic())
         self.pid = os.getpid()
         self.self_owner = job.native_owner()
+        caller.deadline.remaining(time.monotonic())
         from tools.cfd.task20_observer import current_identity
         self.self_identity = current_identity()
+        caller.deadline.remaining(time.monotonic())
         self.caller, self.writer = caller, writer
         self.job_path = job_path
         self.original_raw = read_bytes(job_path.parent, job_path.name)
+        caller.deadline.remaining(time.monotonic())
         self.value = strict_json(self.original_raw)
         self.binding = strict_json(encoded(binding))
         self.owner = Owner(self.value['jobId'], self.value['runId'], self.value['generation'], binding['nonce'])
@@ -57,24 +63,31 @@ class RunContext:
         if claim is None or claim.closed:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original exclusive claim handle missing')
         claim.seek(0)
+        caller.deadline.remaining(time.monotonic())
         self.claim_raw = claim.read(65537)
+        caller.deadline.remaining(time.monotonic())
         self.owner.require(strict_json(self.claim_raw))
-        self.claim_id = (os.fstat(claim.fileno()).st_dev, os.fstat(claim.fileno()).st_ino)
+        claim_info = os.fstat(claim.fileno())
+        caller.deadline.remaining(time.monotonic())
+        self.claim_id = (claim_info.st_dev, claim_info.st_ino)
         if Path(binding['windowsRoot']) / self.owner.run_id != writer.root:
             raise ContractError('UnsafePath', '', 'Original writer is not the fixed registered run root')
         self.configuration = load_configuration(self.value, job_path.parent)
+        caller.deadline.remaining(time.monotonic())
         if binding['lease_s'] + self.configuration.stop_bound_s > self.value['budget']['cancelGrace_s']:
             raise ContractError('RuntimeBlocked', '', 'Lease detection plus actual stop/proof bound exceeds original cancellation grace')
         self.deadline = Deadline(caller.deadline.end, binding['stopSealReserve_s'])
+        self.read_deadline = TighteningDeadline(self.deadline)
         self.started = caller.started
         self.roots: list[PinnedDirectory] = []
         try:
             for path in (writer.root, *writer.root.parents):
                 self.roots.append(PinnedDirectory(path))
+                caller.deadline.remaining(time.monotonic())
+            self.logs = SharedLogs(writer, self.value['budget']['log_bytes'], deadline=self.read_deadline)
         except BaseException:
             self.close()
             raise
-        self.logs = SharedLogs(writer, self.value['budget']['log_bytes'])
         self.exchanges: list[OwnedExchange] = []
         self.threads = caller._read_threads
         self._drained_threads: tuple[threading.Thread, ...] | None = None
@@ -106,29 +119,67 @@ class RunContext:
         self.cancel_endpoint = None
 
     def check(self) -> None:
+        self._check_live(allow_cancelled=False)
+
+    def check_cancel_cleanup(self) -> None:
+        """Check the original owner while only bounded cancellation cleanup is allowed."""
+        self._check_live(allow_cancelled=True)
+
+    def _check_live(self, *, allow_cancelled: bool) -> None:
         from tools.cfd.job import native_owner
         if self._closed or self.pid != os.getpid() or native_owner() != self.self_owner:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original coordinator context/process was replaced or closed')
-        self.deadline.remaining(time.monotonic())
+        cutoff = self.read_deadline if allow_cancelled else self.deadline
+        cutoff.remaining(time.monotonic())
+        if allow_cancelled and (not self._cancel.is_set() or self.cancel_deadline is None):
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cancellation deadline is unavailable')
         if self.state in (SealState.SEAL_ONLY, SealState.CONSUMED):
             self.drained_threads()
         endpoint = getattr(self, 'cancel_endpoint', None)
         if endpoint is not None:
             endpoint.poll()
+            cutoff.remaining(time.monotonic())
+        if self._cancel.is_set() and not allow_cancelled:
+            raise ContractError('Cancelled', '', 'Original cancellation observed before commit')
         self.caller.check()
-        if read_bytes(self.job_path.parent, self.job_path.name) != self.original_raw:
+        cutoff.remaining(time.monotonic())
+        if allow_cancelled:
+            self.caller.check_job()
+            cutoff.remaining(time.monotonic())
+        original_raw = read_bytes(self.job_path.parent, self.job_path.name)
+        cutoff.remaining(time.monotonic())
+        if original_raw != self.original_raw:
             self.state = SealState.INVALID
             raise ContractError('HashMismatch', '', 'Original admitted request bytes changed')
         for root in self.roots:
             root.identity()
+            cutoff.remaining(time.monotonic())
         stream = self.writer.service_handles.get('service-control/active.claim')
-        if stream is None or stream.closed or (os.fstat(stream.fileno()).st_dev, os.fstat(stream.fileno()).st_ino) != self.claim_id:
+        if stream is None or stream.closed:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original exclusive claim identity was lost')
+        info = os.fstat(stream.fileno())
+        cutoff.remaining(time.monotonic())
+        if (info.st_dev, info.st_ino) != self.claim_id:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original exclusive claim identity was lost')
         stream.seek(0)
-        if stream.read(65537) != self.claim_raw or self.writer.poisoned:
+        cutoff.remaining(time.monotonic())
+        claim_raw = stream.read(65537)
+        cutoff.remaining(time.monotonic())
+        while not self.writer.mutex.acquire(timeout=min(.05, cutoff.remaining(time.monotonic()))):
+            if endpoint is not None:
+                endpoint.poll()
+                cutoff.remaining(time.monotonic())
+            if self._cancel.is_set() and not allow_cancelled:
+                raise ContractError('Cancelled', '', 'Original cancellation observed before commit')
+        try:
+            poisoned = self.writer.poisoned
+        finally:
+            self.writer.mutex.release()
+        if claim_raw != self.claim_raw or poisoned:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Claim changed or original journal has pending uncertainty')
-        if self._cancel.is_set():
+        if self._cancel.is_set() and not allow_cancelled:
             raise ContractError('Cancelled', '', 'Original cancellation observed before commit')
+        cutoff.remaining(time.monotonic())
 
     def __reduce__(self):
         raise ContractError('RuntimeBlocked', '', 'Live coordinator context cannot be serialized')
@@ -161,14 +212,17 @@ class RunContext:
                 raise ctypes.WinError(ctypes.get_last_error())
         self.check()
 
-    def cancel(self) -> None:
+    def cancel(self, observed_at: float | None = None) -> Deadline | None:
+        received = time.monotonic() if observed_at is None else observed_at
         if self.state == SealState.CONSUMED:
-            self.late_cancel_s = time.monotonic()
-            return
+            self.late_cancel_s = received
+            return None
         if self.cancel_deadline is None:
-            self.cancel_deadline = self.deadline.cancel(time.monotonic(), self.value['budget']['cancelGrace_s'])
+            self.cancel_deadline = self.deadline.cancel(received, self.value['budget']['cancelGrace_s'])
+        self.read_deadline.shorten(self.cancel_deadline)
         self._cancel.set()
         self.state = SealState.INVALID
+        return self.cancel_deadline
 
     def _registered_threads(self) -> list[threading.Thread]:
         return self.threads + [thread for channel in self.exchanges for thread in channel.threads]
@@ -201,13 +255,15 @@ class RunContext:
             raise ContractError('RuntimeBlocked', '', 'A fresh original owned protected-registration read must precede privileged runtime activation')
         if action == 'execute' and self.cancel_endpoint is None:
             raise ContractError('RuntimeBlocked', '', 'Original cancellation endpoint and S3 nonblocking handoff are not yet source-wired; no privileged manager may start')
+        if action == 'execute':
+            require_accounted_unit_clients(self.configuration)
         from tools.cfd.job import _bridge_argv
         runtime = dict(self.binding, _budget=self.value['budget'], _remaining_s=self.deadline.remaining(time.monotonic()))
         argv = _bridge_argv(runtime, self.job_path, action, seal_inspection=seal)
         child = subprocess.Popen(argv, cwd=Path(__file__).resolve().parents[2],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
         try:
-            channel = OwnedExchange(child, self.deadline, self.logs, prefix)
+            channel = OwnedExchange(child, self.deadline, self.logs, prefix, read_deadline=self.read_deadline)
             expected_bridge = Path(os.environ['SystemRoot']) / 'System32/wsl.exe'
             if Path(channel.identity['imagePath']).resolve() != expected_bridge.resolve():
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual private child image differs from fixed bridge')
@@ -228,8 +284,8 @@ class RunContext:
         if self._start_admitted or self.exchanges:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original start registration query replay')
         channel = self.exchange('inspect', 'control/start-registration')
-        facts = channel.receive()
-        channel.finish()
+        facts = channel.receive(pulse=self.check)
+        channel.finish(pulse=self.check)
         if facts.get('status') != 'authority_only' or facts.get('runtimeReady') is not False:
             raise ContractError('RuntimeBlocked', '', 'Original protected registration response missing')
         from tools.cfd.task20_authority import match_entry
@@ -269,32 +325,127 @@ class RunContext:
             'rootBindingSha256': self.root_binding_hash}
         request = seal_request(self.owner, bindings, str(uuid.uuid4()), self.sequence, str(uuid.uuid4()))
         self._request, self.state = request, SealState.REQUEST_OUTSTANDING
+        request_sent, finish_started = False, False
         try:
             channel = self.exchange('inspect', 'control/seal-authority-' + request['operationId'], seal=True)
+
+            def send(frame: Record) -> None:
+                channel.send(frame, pulse=self.check, stop_deadline=lambda: self.cancel_deadline)
+
+            def reject_error(frame: Record) -> None:
+                if frame.get('event') == 'error':
+                    code, reason = frame.get('code'), frame.get('reason')
+                    if type(code) is not str or not code or type(reason) is not str or not reason:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Malformed native inspector error')
+                    raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                        'Native inspector reported ' + code + ': ' + reason
+                                        + '; inspector cleanup remains unconfirmed')
+
             h0, sample_nonce = time.monotonic(), str(uuid.uuid4())
-            channel.send({'action': 'deadline_sample_request', **self.owner.frame(), 'sampleNonce': sample_nonce})
-            sample = channel.receive()
+            send({'action': 'deadline_sample_request', **self.owner.frame(), 'sampleNonce': sample_nonce})
+            sample = channel.receive(pulse=self.check)
+            reject_error(sample)
             self.owner.require(sample)
             if (sample.get('event') != 'deadline_sample' or sample.get('sampleNonce') != sample_nonce
                     or type(self.native_clock.get('timeNamespaceInode')) is not int
                     or any(type(sample.get(k)) is not type(self.native_clock[k])
                            or sample.get(k) != self.native_clock[k] for k in ('bootId', 'timeNamespaceInode'))):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original seal inspector clock/nonce changed')
-            end = guest_deadline(sample, self.deadline, (h0, time.monotonic(), self.configuration.clock_error_s)).end
+            try:
+                sampled_identity = dict(check_inspector_identity(
+                    self.owner.run_id, sample.get('readerIdentity'), self.native_clock))
+            except ContractError as error:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Native inspector sample rejected (' + error.code + ': ' + error.reason
+                    + '); inspector cleanup remains unconfirmed') from error
+            sample_h1 = time.monotonic()
+            end = guest_deadline(sample, self.deadline, (h0, sample_h1, self.configuration.clock_error_s)).end
             end = min(end, self.native_clock['guestDeadline_s'])
-            channel.send({'action': 'deadline_grant', **self.owner.frame(), 'sampleNonce': sample_nonce, 'guestDeadline_s': end})
-            channel.send(request)
-            originals = channel.receive(pulse=self.check)
+            send({'action': 'deadline_grant', **self.owner.frame(), 'sampleNonce': sample_nonce, 'guestDeadline_s': end})
+            send(request)
+            request_sent = True
+            helper_ledger = None
+            while True:
+                originals = channel.receive(pulse=self.check)
+                reject_error(originals)
+                if originals.get('event') not in ('manager_helper_precharge', 'manager_helper_commit'):
+                    break
+                if helper_ledger is None:
+                    helper = self.configuration.manager_helper
+                    if helper is None:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '',
+                            'Original inspector helper pin is missing; inspector cleanup remains unconfirmed')
+                    from tools.cfd.task20_helper_protocol import InspectorHelperLedger
+                    helper_ledger = InspectorHelperLedger(self.owner, helper.sha256, self.native_clock,
+                                                          self.configuration.file_bytes, sampled_identity)
+                complete = False
+                try:
+                    if originals['event'] == 'manager_helper_precharge':
+                        acknowledgement = helper_ledger.precharge(originals, self.logs, self.read_deadline)
+                    else:
+                        acknowledgement = helper_ledger.commit(originals, self.read_deadline)
+                    self.check()
+                    path = 'control/seal-authority-' + request['operationId'] + '/helper-events.jsonl'
+                    self.logs.append('manager', path, encoded(originals), deadline=self.read_deadline)
+                    self.check()
+                    try:
+                        send(acknowledgement)
+                    except (ContractError, OSError) as error:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '',
+                            'Inspector helper ACK delivery is unconfirmed; inspector cleanup remains unconfirmed') from error
+                    complete = True
+                finally:
+                    if not complete:
+                        helper_ledger.invalidate()
+            from tools.cfd.task20_helper_protocol import INSPECTOR_QUERY_LIMIT
+            if helper_ledger is None:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Inspector helper accounting is missing; inspector cleanup remains unconfirmed')
+            try:
+                helper_ledger.require_complete()
+            except ContractError as error:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Inspector helper accounting is incomplete (' + error.reason
+                    + '); inspector cleanup remains unconfirmed') from error
+            if (len(helper_ledger.receipts) != INSPECTOR_QUERY_LIMIT
+                    or any(receipt['exit'] != 0 for receipt in helper_ledger.receipts)):
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Both original inspector helper queries must finish successfully; inspector cleanup remains unconfirmed')
             self.owner.require(originals)
             if (originals.get('event') != 'seal_native_originals' or any(
                     type(originals.get(k)) is not type(request[k]) or originals.get(k) != request[k]
                     for k in ('operationId', 'sequence', 'challenge'))):
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Native originals are not from this owned operation')
             reply_data = channel.receive(pulse=self.check)
-            if reply_data.get('event') == 'error':
-                raise ContractError(reply_data.get('code', 'OwnershipOrRecoveryUnknown'), '', reply_data.get('reason', 'Native inspection failed'))
-            reply = check_seal_reply(request, reply_data, self.native_clock)
-            channel.finish()
+            reject_error(reply_data)
+            try:
+                reply = check_seal_reply(request, reply_data, self.native_clock)
+            except ContractError as error:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Native inspector reply rejected (' + error.code + ': ' + error.reason
+                    + '); inspector cleanup remains unconfirmed') from error
+            pending = originals.get('nativeInspectorPending')
+            identity = reply['readerIdentity']
+            if (type(pending) is not dict or pending.keys() != identity.keys()
+                    or any(type(pending[key]) is not type(identity[key]) or pending[key] != identity[key]
+                           for key in identity)):
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Native originals and reply differ in inspector identity; inspector cleanup remains unconfirmed')
+            if any(type(sampled_identity[key]) is not type(identity[key]) or sampled_identity[key] != identity[key]
+                   for key in identity):
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Native sample and reply differ in inspector identity; inspector cleanup remains unconfirmed')
+            target = originals.get('finalCounterTarget')
+            if (type(target) is not dict
+                    or target.keys() != {'group', 'inode', 'bootId', 'timeNamespaceInode'}
+                    or target['group'] != inspector_cgroup_path(self.owner.run_id).rsplit('/', 1)[0]
+                    or type(target['inode']) is not int or target['inode'] <= 0
+                    or any(type(target[key]) is not type(identity[key]) or target[key] != identity[key]
+                           for key in ('bootId', 'timeNamespaceInode'))):
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Native counter target differs from the original inspector; inspector cleanup remains unconfirmed')
+            finish_started = True
+            channel.finish(pulse=self.check)
             self.check()
             # Proof rows are matched to original artifacts as evidence, not cast
             # into a host ReaderAuthority. The owned admitted endpoint is essential.
@@ -305,6 +456,31 @@ class RunContext:
             self._authority_transcript, self._authority_exchange = reply, channel
             self.native_originals = originals
             self.state = SealState.NATIVE_CHECKED
+        except ContractError as error:
+            self.state = SealState.INVALID
+            if error.code == 'Cancelled' and request_sent:
+                if finish_started:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '',
+                        'Inspector cancellation interrupted transport completion; cleanup remains unconfirmed') from error
+                try:
+                    cutoff = self.cancel_deadline
+                    if cutoff is None:
+                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original cancellation deadline is unavailable')
+                    self.check_cancel_cleanup()
+                    cutoff.remaining(time.monotonic())
+                    guest_end = min(end, conservative_guest_end(
+                        sample['guestMonotonic_s'], cutoff.end, sample_h1, self.configuration.clock_error_s))
+                    channel.send({'action': 'cancel_deadline', **self.owner.frame(), 'guestDeadline_s': guest_end},
+                                 deadline=cutoff, pulse=self.check_cancel_cleanup,
+                                 stop_deadline=lambda: self.cancel_deadline)
+                    self.check_cancel_cleanup()
+                    cutoff.remaining(time.monotonic())
+                except (ContractError, OSError) as exc:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '',
+                        'Inspector cancellation delivery or original cleanup state is unconfirmed') from exc
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Inspector cancellation requested; helper, ledger and unit cleanup remain unconfirmed') from error
+            raise
         except BaseException:
             self.state = SealState.INVALID
             raise
@@ -358,7 +534,7 @@ class RunContext:
         stream = exclusive_claim(target)
         self.writer.service_handles[self.receipt_temp] = stream
         try:
-            self.writer.write(self.receipt_temp, b'')
+            self.writer.write(self.receipt_temp, b'', deadline=self.read_deadline)
         except BaseException:
             stream.close()
             raise
@@ -410,7 +586,7 @@ class RunContext:
         if endpoint is not None:
             endpoint.close()
         for exchange in getattr(self, 'exchanges', []):
-            exchange.close()
+            exchange.close(stop_deadline=getattr(self, 'cancel_deadline', None))
         for root in getattr(self, 'roots', []):
             root.close()
         receipt_context = getattr(self, '_receipt_read_context', None)

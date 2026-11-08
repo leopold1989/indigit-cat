@@ -15,11 +15,14 @@ from pathlib import Path
 import selectors
 import subprocess
 import sys
+import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import uuid
 
 from tools.cfd import contracts, linux_job
+from tools.cfd.task20_protocol import Deadline, Owner
 from tools.cfd.tests import test_job_contract
 
 
@@ -37,7 +40,7 @@ CHILD = r'''
 import json,os,sys
 from pathlib import Path
 name,root,mode=sys.argv[1:];root=Path(root)
-(root.parent/(name+'.fixture-process.json')).write_text(json.dumps({'kind':'python-subprocess-fixture','pid':os.getpid(),'parentPid':os.getppid(),'executable':sys.executable,'stage':name,'mode':mode}))
+(root.parent/(name+'.fixture-process.json')).write_text(json.dumps({'kind':'python-subprocess-fixture','pid':os.getpid(),'parentPid':os.getppid(),'executable':sys.executable,'stage':name,'mode':mode,'cwd':os.getcwd()}))
 if name=='snapshot':
     (root/'system').mkdir(parents=True);(root/'constant').mkdir()
     (root/'system/controlDict').write_text('application simpleFoam; libs ("/fixture/libforces.so"); functions { f { type forces; } s { type wallShearStress; writeFields true; } }')
@@ -47,7 +50,10 @@ if name=='snapshot':
     if mode=='stale':
         (root/'1').mkdir();(root/'1/wallShearStress').write_bytes(b'old input shear')
 elif name=='checkMesh':
-    if mode=='mesh_stderr_only':print('Mesh OK.\nEnd',file=sys.stderr)
+    if mode=='segment-streams':
+        sys.stdout.buffer.write(b'Mesh OK.\nEnd\n')
+        sys.stderr.buffer.write(b'warning!\n')
+    elif mode=='mesh_stderr_only':print('Mesh OK.\nEnd',file=sys.stderr)
     else:
         print('Failed 1 mesh checks.' if mode=='mesh_failed' else 'Mesh OK.')
         if mode!='mesh_truncated':print('End')
@@ -55,6 +61,12 @@ elif name=='checkMesh':
 elif name=='blockMesh' and mode=='early_output':
     (root/'1').mkdir();(root/'1/wallShearStress').write_bytes(b'not solver output')
 elif name=='simpleFoam':
+    if mode in ('unexpected-log','unexpected-nested-log'):
+        extra=root.parent/'native-logs'/('nested/unregistered.log' if mode=='unexpected-nested-log' else 'unregistered.log')
+        extra.parent.mkdir(parents=True,exist_ok=True)
+        extra.write_bytes(b'' if mode=='unexpected-nested-log' else b'unprecharged')
+    if mode=='snapshot-log-tamper':
+        (root.parent/'native-logs'/'snapshot.stdout').write_bytes(b'unprecharged')
     for rel in ['postProcessing/forces/1/force.dat','1/wallShearStress']:
         p=root/rel;p.parent.mkdir(parents=True,exist_ok=True)
         if mode=='stale' and p.exists():continue
@@ -102,6 +114,7 @@ class OutputBindingTests(unittest.TestCase):
         self.children: list[dict] = []
         self.outcomes: list[dict] = []
         self.mode = 'fresh'
+        self.per_file_limit = 100000
         self.confinement = {'softwareFixture': True}
         self.spec = {
             'distribution': 'OpenCFD', 'version': 'v2606', 'packageVersion': '2606.0~rc2-1',
@@ -137,12 +150,12 @@ class OutputBindingTests(unittest.TestCase):
                'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
         return {'inputArtifacts': [art]}, {'adapterEvidenceRef': 'adapter'}
 
-    def execute(self) -> int:
+    def execute(self, *, session=None) -> int:
         test = self
 
         class Storage:
             root = test.native
-            per_file_limit_bytes = 100000
+            per_file_limit_bytes = test.per_file_limit
 
             def verify(self) -> dict:
                 return {'hardLimitVerified': True, 'logicalBoundVerified': True, 'softwareFixture': True}
@@ -181,14 +194,22 @@ class OutputBindingTests(unittest.TestCase):
             return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
 
         def launch(argv, **kwargs):
+            requested_cwd = kwargs['cwd']
+            self.assertEqual(requested_cwd, self.native / 'case')
+            # Windows CreateProcess rejects long working directories; the
+            # synthetic child uses only the explicit absolute case argument.
+            fixture_cwd = (Path(sys.executable).parent
+                           if os.name == 'nt' and len(str(requested_cwd)) >= 260 else requested_cwd)
             name = ('blockMesh', 'checkMesh', 'simpleFoam')[sum(c['name'] != 'snapshot' for c in self.children)]
-            return child(name, cwd=self.native / 'case', stdin=subprocess.DEVNULL,
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            process = child(name, cwd=fixture_cwd, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.children[-1].update(requestedCwd=str(requested_cwd), fixtureCwd=str(fixture_cwd))
+            return process
 
         try:
             with ExitStack() as stack:
                 replacements = {
-                    'inspect_configured': lambda *args: {}, 'installed_adapter': lambda *args: self.spec,
+                    'inspect_configured': lambda *args, **kwargs: {}, 'installed_adapter': lambda *args: self.spec,
                     'process_identity': identity, 'CgroupBinding': Group, '_Lease': Lease,
                     'storage_from_binding': lambda *args: Storage(),
                     'establish_process_file_limit': lambda *args: None,
@@ -202,7 +223,20 @@ class OutputBindingTests(unittest.TestCase):
                 stack.enter_context(patch.object(linux_job.selectors, 'DefaultSelector', PipeSelector))
                 stack.enter_context(patch.object(linux_job.subprocess, 'run', run))
                 stack.enter_context(patch.object(linux_job.subprocess, 'Popen', launch))
-                code = linux_job.execute_configured(self.value, self.binding, self.root)
+                if session is not None:
+                    def snapshot(*_args, **_kwargs):
+                        process = child('snapshot', stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                        stdout, stderr = process.communicate(timeout=10)
+                        self.assertEqual((process.returncode, stdout, stderr), (0, b'', b''))
+
+                    stack.enter_context(patch('tools.cfd.task20_configuration.registered_adapter',
+                                              return_value=self.spec))
+                    stack.enter_context(patch('tools.cfd.task20_storage.MappedStorage',
+                                              return_value=Storage()))
+                    stack.enter_context(patch('tools.cfd.task20_cgroup.NativeGroup', Group))
+                    stack.enter_context(patch.object(linux_job, 'snapshot_inputs', snapshot))
+                code = linux_job.execute_configured(self.value, self.binding, self.root, session=session)
                 self.outcomes.append({'mode': self.mode, 'contractExit': code})
                 return code
         except contracts.ContractError as error:
@@ -222,6 +256,57 @@ class OutputBindingTests(unittest.TestCase):
                 'outcomes': self.outcomes,
             }))
 
+    def execute_ready(self, native_grant: int) -> int:
+        test = self
+        owner = Owner(self.value['jobId'], self.value['runId'], self.value['generation'],
+                      self.binding['nonce'])
+        session = SimpleNamespace(
+            deadline=Deadline(time.monotonic() + 60, 0), gate=SimpleNamespace(cancel_deadline=None),
+            log_grant={'native_bytes': native_grant}, invocation_id='fixture-invocation',
+            configuration=SimpleNamespace(stop_bound_s=1))
+        self.precharged: dict[str, bytes] = {}
+        self.ready_lease_closed = False
+
+        class FixtureLease:
+            def __init__(self, _value, _binding, _session):
+                self.cancel = False
+                self.record = None
+                self.send_precharge = None
+                self.sequence = 0
+
+            def poll_before_start(self):
+                pass
+
+            def start(self):
+                pass
+
+            def close(self):
+                test.ready_lease_closed = True
+
+            def valid(self):
+                return True
+
+            def precharge_log(self, stream, raw):
+                test.assertIsNotNone(self.send_precharge)
+                base = (test.native / stream if stream == 'native.events.jsonl'
+                        else test.native / 'native-logs' / stream)
+                paths = [base, *sorted(base.parent.glob(base.name + '.????????'))]
+                test.assertEqual(b''.join(path.read_bytes() for path in paths),
+                                 test.precharged.get(stream, b''))
+                self.sequence += 1
+                event = {'event': 'log_precharge', **owner.frame(), 'sequence': self.sequence,
+                         'stream': stream, 'bytes': len(raw), 'sha256': contracts.digest(raw)}
+                self.send_precharge(event)
+                test.precharged[stream] = test.precharged.get(stream, b'') + raw
+
+            def authorize_solver(self, timing):
+                test.assertIsNotNone(self.record)
+                self.record({'event': 'solver_slot_reserved', **owner.frame(), **timing, 'solverCalls': 1})
+                return timing['guestDeadline_s']
+
+        with patch('tools.cfd.task20_lease.NativeLease', FixtureLease):
+            return self.execute(session=session)
+
     def test_preexisting_input_output_is_rejected_before_any_launch(self) -> None:
         # Given a required output that is already a frozen input.
         self.mode = 'stale'
@@ -239,6 +324,22 @@ class OutputBindingTests(unittest.TestCase):
         self.assertGreater(finished['finalLogical_bytes'], 0)
         self.assertIsNone(finished['positiveLogical_bytes'])
         self.assertIsNone(finished['positiveHistoryMethod'])
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows process working-directory limit')
+    def test_windows_fixture_runs_when_case_directory_exceeds_max_path(self) -> None:
+        self.native = self.root / 'long-case'
+        while len(str(self.native / 'case')) < 270:
+            self.native /= 'x' * 40
+        self.native.mkdir(parents=True)
+
+        self.assertGreater(len(str(self.native / 'case')), 260)
+        self.assertEqual(self.execute(), 0)
+        stages = [child for child in self.children if child['name'] != 'snapshot']
+        self.assertEqual([child['name'] for child in stages], ['blockMesh', 'checkMesh', 'simpleFoam'])
+        for child in stages:
+            self.assertEqual(child['requestedCwd'], str(self.native / 'case'))
+            self.assertEqual(child['fixtureCwd'], str(Path(sys.executable).parent))
+            self.assertEqual(Path(child['childSelfReport']['cwd']), Path(child['fixtureCwd']))
 
     def test_public_limits_probe_blocks_before_owned_cgroup_writes(self) -> None:
         # Given: real owned control files; all native identity/launch seams are inert.
@@ -304,6 +405,379 @@ class OutputBindingTests(unittest.TestCase):
                            if e['event'] == 'artifact_chunk' and e['path'] == capture['path'] for part in e['base64'])
             self.assertEqual(raw, b'fresh ' + capture['path'][5:].encode())
             self.assertEqual(capture['sha256'], hashlib.sha256(raw).hexdigest())
+
+    def test_segmented_mesh_streams_are_parsed_and_exported_in_order(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 8
+        self.assertEqual(self.execute(), 0)
+        for stream, expected in (('stdout', b'Mesh OK.\nEnd\n'), ('stderr', b'warning!\n')):
+            prefix = 'native-logs/checkMesh.' + stream
+            paths = [prefix, prefix + '.00000001']
+            chunks = []
+            for path in paths:
+                actual = self.native.joinpath(*path.split('/')).read_bytes()
+                self.assertLessEqual(len(actual), self.per_file_limit)
+                exported = b''.join(base64.b64decode(part) for event in self.events
+                                    if event['event'] == 'artifact_chunk' and event['path'] == path
+                                    for part in event['base64'])
+                receipt = next(event for event in self.events
+                               if event['event'] == 'artifact_end' and event['path'] == path)
+                self.assertEqual(exported, actual)
+                self.assertEqual(receipt['sha256'], hashlib.sha256(actual).hexdigest())
+                chunks.append(exported)
+            self.assertEqual(b''.join(chunks), expected)
+        self.assertEqual(sum(child['name'] == 'simpleFoam' for child in self.children), 1)
+        finished = next(event for event in self.events if event['event'] == 'finished')
+        journal_paths = sorted(self.native.glob('native.events.jsonl*'))
+        self.assertGreater(len(journal_paths), 1)
+        journal = b''
+        for path in journal_paths:
+            actual = path.read_bytes()
+            self.assertLessEqual(len(actual), self.per_file_limit)
+            exported = b''.join(base64.b64decode(part) for event in self.events
+                                if event['event'] == 'artifact_chunk' and event['path'] == path.name
+                                for part in event['base64'])
+            self.assertEqual(exported, actual)
+            journal += actual
+        previous = '0' * 64
+        journal_events = []
+        for sequence, line in enumerate(journal.splitlines(keepends=True), 1):
+            record = contracts.strict_json(line)
+            self.assertEqual((record['seq'], record['previousRecordHash']), (sequence, previous))
+            previous = hashlib.sha256(line).hexdigest()
+            journal_events.append(record['event'])
+        self.assertEqual(sum(event['event'] == 'required_output_captured' for event in journal_events), 2)
+        self.assertEqual(finished['log_bytes'], len(b'Mesh OK.\nEnd\nwarning!\n') + len(journal))
+
+    def test_ready_session_precharges_journal_before_stages_and_exports_late_records(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 512
+        self.assertEqual(self.execute_ready(100_000), 0)
+        self.assertTrue(self.ready_lease_closed)
+        precharges = [event for event in self.events if event['event'] == 'log_precharge']
+        self.assertEqual([event['sequence'] for event in precharges], list(range(1, len(precharges) + 1)))
+        self.assertEqual(precharges[0]['stream'], 'native.events.jsonl')
+        first_stage = next(i for i, event in enumerate(self.events) if event['event'] == 'stage_started')
+        self.assertLess(self.events.index(precharges[0]), first_stage)
+        self.assertEqual(self.precharged['checkMesh.stdout'], b'Mesh OK.\nEnd\n')
+        self.assertEqual(self.precharged['checkMesh.stderr'], b'warning!\n')
+        journal_paths = sorted(self.native.glob('native.events.jsonl*'))
+        self.assertGreater(len(journal_paths), 1)
+        journal = b''.join(path.read_bytes() for path in journal_paths)
+        self.assertEqual(journal, self.precharged['native.events.jsonl'])
+        exported = b''.join(base64.b64decode(part) for path in journal_paths for event in self.events
+                            if event['event'] == 'artifact_chunk' and event['path'] == path.name
+                            for part in event['base64'])
+        self.assertEqual(exported, journal)
+        records = [contracts.strict_json(line) for line in journal.splitlines()]
+        self.assertEqual(sum(record['event']['event'] == 'required_output_captured'
+                             for record in records), 2)
+        finished = next(event for event in self.events if event['event'] == 'finished')
+        self.assertEqual(finished['log_bytes'], sum(len(raw) for raw in self.precharged.values()))
+
+    def test_ready_session_grant_exhaustion_preserves_empty_journal(self) -> None:
+        with self.assertRaises(contracts.ContractError) as caught:
+            self.execute_ready(1)
+        self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
+        self.assertTrue(self.ready_lease_closed)
+        self.assertEqual((self.native / 'native.events.jsonl').read_bytes(), b'')
+        self.assertEqual(self.precharged, {})
+        self.assertFalse(any(event['event'] in ('log_precharge', 'stage_started', 'finished')
+                             for event in self.events))
+        self.assertFalse(any(child['name'] in ('checkMesh', 'simpleFoam') for child in self.children))
+
+    def test_journal_sync_failure_cannot_append_a_new_stage_record(self) -> None:
+        original_sync = linux_job.NativeSpool.sync
+        failed = []
+
+        def sync(spool, check):
+            if spool.base.name == 'native.events.jsonl':
+                failed.append(spool.base)
+                raise OSError('fixture journal fsync failed')
+            original_sync(spool, check)
+
+        with patch.object(linux_job.NativeSpool, 'sync', sync):
+            with self.assertRaisesRegex(OSError, 'fixture journal fsync failed'):
+                self.execute_ready(100_000)
+        journal = (self.native / 'native.events.jsonl').read_bytes()
+        records = [contracts.strict_json(line) for line in journal.splitlines()]
+        self.assertEqual(len(failed), 1)
+        self.assertEqual([record['event']['event'] for record in records], ['stage_started'])
+        self.assertEqual(journal, self.precharged['native.events.jsonl'])
+        self.assertTrue(self.ready_lease_closed)
+        self.assertFalse(any(event['event'] in ('stage_started', 'stage_finished', 'finished')
+                             for event in self.events))
+        self.assertFalse(any(child['name'] in ('checkMesh', 'simpleFoam') for child in self.children))
+
+    def test_changed_journal_segment_cannot_be_exported_as_original(self) -> None:
+        original_finish = linux_job.NativeSpool.finish
+
+        def finish(spool, check):
+            segments = original_finish(spool, check)
+            if spool.base.name == 'native.events.jsonl':
+                path = segments[0].path
+                raw = path.read_bytes()
+                path.write_bytes(b'!' + raw[1:])
+            return segments
+
+        with patch.object(linux_job.NativeSpool, 'finish', finish):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'IdentityMismatch')
+        self.assertTrue((self.native / 'native.events.jsonl').read_bytes().startswith(b'!'))
+        self.assertFalse(any(event['event'] == 'artifact_end'
+                             and event['path'] == 'native.events.jsonl' for event in self.events))
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_extra_journal_segment_prevents_inventory_seal(self) -> None:
+        original_finish = linux_job.NativeSpool.finish
+        extra = self.native / 'native.events.jsonl.00000009'
+
+        def finish(spool, check):
+            segments = original_finish(spool, check)
+            if spool.base.name == 'native.events.jsonl':
+                extra.write_bytes(b'extra')
+            return segments
+
+        with patch.object(linux_job.NativeSpool, 'finish', finish):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(extra.read_bytes(), b'extra')
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_unregistered_native_log_is_not_exported_or_completed(self) -> None:
+        self.mode = 'unexpected-log'
+        extra = self.native / 'native-logs' / 'unregistered.log'
+        with self.assertRaises(contracts.ContractError) as caught:
+            self.execute_ready(100_000)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(extra.read_bytes(), b'unprecharged')
+        self.assertFalse(any(event['event'] == 'artifact_end'
+                             and event['path'] == 'native-logs/unregistered.log' for event in self.events))
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_unregistered_native_log_directory_is_not_exported_or_completed(self) -> None:
+        self.mode = 'unexpected-nested-log'
+        extra = self.native / 'native-logs' / 'nested' / 'unregistered.log'
+        with self.assertRaises(contracts.ContractError) as caught:
+            self.execute_ready(100_000)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(extra.read_bytes(), b'')
+        self.assertFalse(any(event['event'] == 'artifact_end'
+                             and event['path'] == 'native-logs/nested/unregistered.log' for event in self.events))
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_late_unregistered_native_log_prevents_completion(self) -> None:
+        original_finish = linux_job.NativeSpool.finish
+        extra = self.native / 'native-logs' / 'late-unregistered.log'
+
+        def finish(spool, check):
+            segments = original_finish(spool, check)
+            if spool.base.name == 'native.events.jsonl':
+                extra.write_bytes(b'late')
+            return segments
+
+        with patch.object(linux_job.NativeSpool, 'finish', finish):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute_ready(100_000)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(extra.read_bytes(), b'late')
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_unregistered_log_appearing_during_journal_export_prevents_completion(self) -> None:
+        extra = self.native / 'native-logs' / 'after-journal.log'
+
+        class Events(list):
+            def append(self, event):
+                super().append(event)
+                if event.get('event') == 'artifact_end' and event.get('path') == 'native.events.jsonl':
+                    extra.write_bytes(b'late')
+
+        self.events = Events()
+        with self.assertRaises(contracts.ContractError) as caught:
+            self.execute_ready(100_000)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(extra.read_bytes(), b'late')
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_ready_snapshot_log_cannot_acquire_unprecharged_bytes(self) -> None:
+        self.mode = 'snapshot-log-tamper'
+        snapshot = self.native / 'native-logs' / 'snapshot.stdout'
+        with self.assertRaises(contracts.ContractError) as caught:
+            self.execute_ready(100_000)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertEqual(snapshot.read_bytes(), b'unprecharged')
+        self.assertFalse(any(event['event'] == 'artifact_end'
+                             and event['path'] == 'native-logs/snapshot.stdout' for event in self.events))
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
+
+    def test_expired_first_log_open_does_not_create_second_stream_or_launch_stage(self) -> None:
+        expired = False
+        original_enter = linux_job.NativeSpool.__enter__
+        original_check = linux_job.OwnedSupervisor._require_stage_start
+
+        def enter(spool):
+            nonlocal expired
+            result = original_enter(spool)
+            if spool.base.name == 'blockMesh.stdout':
+                expired = True
+            return result
+
+        def check(supervisor, end):
+            if expired:
+                raise contracts.ContractError('BlockBudgetExceeded', '', 'fixture deadline during first stream open')
+            original_check(supervisor, end)
+
+        with patch.object(linux_job.NativeSpool, '__enter__', enter), \
+                patch.object(linux_job.OwnedSupervisor, '_require_stage_start', check):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'BlockBudgetExceeded')
+        self.assertTrue((self.native / 'native-logs' / 'blockMesh.stdout').is_file())
+        self.assertFalse((self.native / 'native-logs' / 'blockMesh.stderr').exists())
+        self.assertEqual([child['name'] for child in self.children], ['snapshot'])
+
+    def test_expired_journal_write_is_retained_without_emitting_stage_event(self) -> None:
+        original = linux_job._append_native_journal
+        checks = 0
+        expired = False
+
+        def append(spool, raw, check, precharge):
+            def boundary():
+                nonlocal checks, expired
+                check()
+                if expired:
+                    raise contracts.ContractError('BlockBudgetExceeded', '', 'fixture journal deadline')
+                checks += 1
+                if checks == 7:
+                    expired = True
+                    raise contracts.ContractError('BlockBudgetExceeded', '', 'fixture journal write crossed deadline')
+            original(spool, raw, boundary, precharge)
+
+        with patch.object(linux_job, '_append_native_journal', side_effect=append):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'BlockBudgetExceeded')
+        retained = contracts.strict_json((self.native / 'native.events.jsonl').read_bytes())
+        self.assertEqual(retained['event']['event'], 'stage_started')
+        self.assertFalse(any(event['event'] in ('stage_started', 'stage_finished', 'finished')
+                             for event in self.events))
+        self.assertFalse(any(child['name'] in ('checkMesh', 'simpleFoam') for child in self.children))
+
+    def test_native_precharge_completes_before_each_segment_write(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 8
+        previous: dict[str, bytes] = {}
+        original = linux_job.OwnedSupervisor.run_stage
+
+        def precharge(stream, raw):
+            base = self.native / 'native-logs' / stream
+            paths = [base, *sorted(base.parent.glob(base.name + '.????????'))]
+            self.assertEqual(b''.join(path.read_bytes() for path in paths), previous.get(stream, b''))
+            previous[stream] = previous.get(stream, b'') + raw
+
+        def run_stage(supervisor, name):
+            supervisor.log_precharge = precharge
+            return original(supervisor, name)
+
+        with patch.object(linux_job.OwnedSupervisor, 'run_stage', new=run_stage):
+            self.assertEqual(self.execute(), 0)
+        self.assertEqual(previous, {'checkMesh.stdout': b'Mesh OK.\nEnd\n',
+                                    'checkMesh.stderr': b'warning!\n'})
+
+    def test_failed_native_precharge_preserves_empty_segment_and_stops_pipeline(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 8
+        recorded = []
+        original = linux_job.OwnedSupervisor.run_stage
+
+        def precharge(stream, raw):
+            recorded.append((stream, raw))
+            raise contracts.ContractError('OwnershipOrRecoveryUnknown', '', 'fixture missing original ACK')
+
+        def run_stage(supervisor, name):
+            supervisor.log_precharge = precharge
+            return original(supervisor, name)
+
+        with patch.object(linux_job.OwnedSupervisor, 'run_stage', new=run_stage):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertIn('fixture missing original ACK', caught.exception.reason)
+        self.assertEqual(len(recorded), 1)
+        stream, _ = recorded[0]
+        self.assertEqual((self.native / 'native-logs' / stream).read_bytes(), b'')
+        self.assertNotIn('simpleFoam', [child['name'] for child in self.children])
+        self.assertFalse(any(event['event'] in ('artifact_end', 'finished') for event in self.events))
+
+    def test_changed_mesh_segment_is_rejected_before_solver(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 8
+        original_read = linux_job.read_native_spool
+
+        def mutate_before_read(segments, limit, check):
+            if segments[0].path.name == 'checkMesh.stdout':
+                segments[0].path.write_bytes(b'changed!')
+            return original_read(segments, limit, check)
+
+        with patch.object(linux_job, 'read_native_spool', side_effect=mutate_before_read):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+        self.assertNotIn('simpleFoam', [child['name'] for child in self.children])
+        self.assertEqual((self.native / 'native-logs/checkMesh.stdout').read_bytes(), b'changed!')
+
+    def test_cancel_after_mesh_stdout_read_prevents_stderr_read_and_solver_reservation(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 8
+        cancelled = False
+        reads = []
+        original_read = linux_job.read_native_spool
+        original_owner = linux_job.OwnedSupervisor._require_owner
+
+        def read(segments, limit, *args):
+            nonlocal cancelled
+            name = segments[0].path.name
+            reads.append(name)
+            raw = original_read(segments, limit, *args)
+            if name == 'checkMesh.stdout':
+                cancelled = True
+            return raw
+
+        def require_owner(supervisor):
+            if cancelled:
+                raise contracts.ContractError('Cancelled', '', 'fixture cancellation during mesh read')
+            original_owner(supervisor)
+
+        with patch.object(linux_job, 'read_native_spool', side_effect=read), \
+                patch.object(linux_job.OwnedSupervisor, '_require_owner', require_owner):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'Cancelled')
+        self.assertEqual(reads, ['checkMesh.stdout'])
+        self.assertFalse(any(event['event'] == 'solver_slot_reserved' for event in self.events))
+        self.assertNotIn('simpleFoam', [child['name'] for child in self.children])
+
+    def test_changed_segment_after_parsing_cannot_be_exported_as_original(self) -> None:
+        self.mode = 'segment-streams'
+        self.per_file_limit = 8
+        original_read = linux_job.read_native_spool
+
+        def mutate_after_read(segments, limit, check):
+            raw = original_read(segments, limit, check)
+            if segments[0].path.name == 'checkMesh.stderr':
+                segments[0].path.write_bytes(b'changed!')
+            return raw
+
+        with patch.object(linux_job, 'read_native_spool', side_effect=mutate_after_read):
+            with self.assertRaises(contracts.ContractError) as caught:
+                self.execute()
+        self.assertEqual(caught.exception.code, 'IdentityMismatch')
+        self.assertIn('simpleFoam', [child['name'] for child in self.children])
+        self.assertFalse(any(event['event'] == 'artifact_end'
+                             and event['path'] == 'native-logs/checkMesh.stderr' for event in self.events))
+        self.assertFalse(any(event['event'] == 'finished' for event in self.events))
 
     def test_unknown_source_cannot_use_generic_mesh_success_parser(self) -> None:
         # Given a self-declared version with a source outside the immutable registry.

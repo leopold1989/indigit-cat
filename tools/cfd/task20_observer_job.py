@@ -42,6 +42,8 @@ class ObserverJob:
         self.api.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
         self.api.QueryInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p)
         self.api.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+        self.api.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+        self.api.TerminateJobObject.restype = wintypes.BOOL
         self.api.CloseHandle.argtypes = (wintypes.HANDLE,)
         self.handle = self.api.CreateJobObjectW(None, None)
         if not self.handle:
@@ -75,6 +77,12 @@ class ObserverJob:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original Windows child cohort has remaining actors')
         return {'cpu_s': (accounting.user + accounting.kernel) / 10_000_000,
             'peakMemory_bytes': value.peakJob, 'totalProcesses': accounting.total, 'activeProcesses': accounting.active}
+
+    def terminate(self) -> None:
+        if self.handle is None:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original job observation was lost')
+        if not self.api.TerminateJobObject(self.handle, 1):
+            raise ctypes.WinError(ctypes.get_last_error())
 
     def close(self) -> None:
         handle = self.handle

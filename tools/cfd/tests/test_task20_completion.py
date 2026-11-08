@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import uuid
 
 from tools.cfd import contracts, job, linux_job
+from tools.cfd.task20_protocol import Deadline
 from tools.cfd.tests import test_job as job_tests
 from tools.cfd.tests.test_job_contract import preserved_root
 
@@ -107,7 +109,8 @@ class NativeBoundaryTests(unittest.TestCase):
                 linux_job, 'process_identity', side_effect=FileNotFoundError('original birth gone')):
             # When: only an inactive manager and absent group can be observed.
             result = linux_job.inspect_native_cleanup(owner, {'nonce': owner['nonce']}, owner,
-                query=lambda _: b'InvocationID=same-invocation\nActiveState=inactive\nLoadState=loaded\nControlGroup=\n')
+                query=lambda _: b'InvocationID=same-invocation\nActiveState=inactive\nLoadState=loaded\nControlGroup=\n',
+                deadline=Deadline(time.monotonic() + 5, 0))
         # Then: no release or complete result follows from absence alone.
         self.assertFalse(result['controlledEmpty'])
         self.assertFalse(result['groupEmpty'])

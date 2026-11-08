@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import math
+import re
 from typing import Final, Protocol
 import uuid
 
@@ -13,6 +14,14 @@ DENIED: Final = ('symlink', 'symlinkat', 'link', 'linkat', 'unlink', 'unlinkat',
                  'renameat2', 'mknod', 'mknodat', 'fallocate', 'copy_file_range', 'sendfile', 'splice',
                  'tee', 'vmsplice', 'io_setup', 'io_submit', 'io_uring_setup', 'mount', 'umount2',
                  'pivot_root', 'open_by_handle_at', 'ptrace', 'process_vm_writev', 'socket', 'socketpair', 'ioctl')
+
+
+@dataclass(frozen=True, slots=True)
+class ManagerHelper:
+    path: str
+    resolved: str
+    size: int
+    sha256: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +39,7 @@ class Configuration:
     clock_error_s: float
     stop_bound_s: float
     dependencies: tuple[tuple[str, str], ...]
+    manager_helper: ManagerHelper | None = None
 
     @property
     def parent(self) -> str:
@@ -42,7 +52,11 @@ class Configuration:
 
 def parse_configuration(raw: bytes, budget: Record) -> Configuration:
     """No guessed capacity, clock tolerance, dependency or external-writer values."""
-    value = closed(strict_json(raw), 'runId imageBytes inodes blockBytes fileLimit_bytes directoryLimit_bytes externalBound_bytes linuxPartition_bytes windowsPartition_bytes managerLog_bytes clockError_s managerStopBound_s dependencies')
+    document = strict_json(raw)
+    keys = 'runId imageBytes inodes blockBytes fileLimit_bytes directoryLimit_bytes externalBound_bytes linuxPartition_bytes windowsPartition_bytes managerLog_bytes clockError_s managerStopBound_s dependencies'
+    if isinstance(document, dict) and 'managerHelper' in document:
+        keys += ' managerHelper'
+    value = closed(document, keys)
     if str(uuid.UUID(value['runId'])) != value['runId']:
         raise ContractError('IdentityMismatch', '/configuration/runId', 'Canonical run required')
     names = ('imageBytes', 'inodes', 'blockBytes', 'fileLimit_bytes', 'directoryLimit_bytes',
@@ -72,11 +86,34 @@ def parse_configuration(raw: bytes, budget: Record) -> Configuration:
         dependencies.append((str(path), dependency['sha256']))
     if len({p for p, _ in dependencies}) != len(dependencies):
         raise ContractError('IdentityMismatch', '/configuration/dependencies', 'Duplicate dependency path')
+    manager_helper = None
+    if 'managerHelper' in value:
+        helper = closed(value['managerHelper'], 'path resolved bytes sha256', '/configuration/managerHelper')
+        resolved = helper['resolved']
+        if (helper['path'] != '/usr/bin/systemctl' or not isinstance(resolved, str)
+                or not resolved.startswith('/') or resolved == '/' or resolved.startswith('//')
+                or str(PurePosixPath(resolved)) != resolved
+                or '..' in PurePosixPath(resolved).parts or ':' in resolved or '\\' in resolved
+                or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in resolved)
+                or type(helper['bytes']) is not int or helper['bytes'] <= 0
+                or not isinstance(helper['sha256'], str) or re.fullmatch('[0-9a-f]{64}', helper['sha256']) is None):
+            raise ContractError('InvalidType', '/configuration/managerHelper',
+                                'Exact reviewed systemctl path, resolved path, size and SHA256 required')
+        manager_helper = ManagerHelper(helper['path'], resolved, helper['bytes'], helper['sha256'])
     result = Configuration(value['runId'], *(value[k] for k in names), value['clockError_s'],
-                           value['managerStopBound_s'], tuple(dependencies))
+                           value['managerStopBound_s'], tuple(dependencies), manager_helper)
     if result.logical_bound > result.linux_bytes or result.linux_bytes + result.windows_bytes > budget['output_bytes']:
         raise ContractError('RuntimeBlocked', '/configuration', 'Image, all inode types, external files and copies exceed original partition')
     return result
+
+
+def require_accounted_unit_clients(config: Configuration) -> None:
+    """Keep configured execution closed until reviewed helpers are fully accounted."""
+    if config.manager_helper is None:
+        raise ContractError('RuntimeBlocked', '/configuration/managerHelper',
+                            'Admitted systemctl identity is missing; configured execution is unavailable')
+    raise ContractError('RuntimeBlocked', '/configuration/managerHelper',
+                        'Declared systemctl identity does not yet provide durable output, CPU and cancellation accounting')
 
 
 def load_configuration(value: Record, root: Path) -> Configuration:
@@ -216,6 +253,9 @@ def review_bundle(config: Configuration, binding: Record, source: Path) -> Recor
             'rollbackUnits': ['cfdjob' + nonce + '.service', 'cfdmgr' + nonce + '.service'],
             'sourceClosure': [{'path': str(p.resolve()), 'sha256': digest(p.read_bytes())} for p in sources],
             'dependencyClosure': [{'path': p, 'sha256': h} for p, h in config.dependencies],
+            'managerHelper': ({'path': config.manager_helper.path, 'resolved': config.manager_helper.resolved,
+                               'bytes': config.manager_helper.size, 'sha256': config.manager_helper.sha256}
+                              if config.manager_helper is not None else None),
             'storage': {'P': config.image_bytes, 'N': config.inodes, 'f': config.file_bytes, 'd': config.directory_bytes,
                         'C_linux': config.external_bytes, 'L': config.linux_bytes, 'W': config.windows_bytes,
                         'logicalBound': config.logical_bound, 'blockBytes': config.block_bytes},

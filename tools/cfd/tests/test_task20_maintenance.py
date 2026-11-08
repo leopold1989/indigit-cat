@@ -124,7 +124,7 @@ class MaintenanceFixture:
             return self.kernel / target.lstrip('/')
         return Path(text)
 
-    def initialize_storage(self, request, bounds, writer, logs, deadline):
+    def initialize_storage(self, request, bounds, writer, logs, deadline, **_kwargs):
         deadline.remaining(time.monotonic())
         h = self.kernel_path('/var/lib/vehicle-cfd-owned/' + request['runId'])
         h.mkdir(parents=True)
@@ -331,6 +331,50 @@ class MaintenanceTests(unittest.TestCase):
         self.assertLessEqual(first, f.deadline.end)
         self.assertEqual(len(f.children), 0)
 
+    def test_cancel_after_log_snapshot_prevents_initialization_reservation(self):
+        f = self.fixture
+        original_snapshot = SharedLogs.snapshot
+        snapshots = []
+
+        def snapshot(logs, **kwargs):
+            result = original_snapshot(logs, **kwargs)
+            snapshots.append(result)
+            return result
+
+        def pulse():
+            if len(snapshots) == 2:
+                raise contracts.ContractError('Cancelled', '', 'fixture cancellation after log snapshot')
+
+        with f.boundaries(), patch.object(SharedLogs, 'snapshot', snapshot):
+            with self.assertRaises(contracts.ContractError) as caught:
+                initialization.initialize(f.request, f.writer, f.deadline, pulse=pulse)
+        self.assertEqual(caught.exception.code, 'Cancelled')
+        self.assertEqual(len(snapshots), 2)
+        self.assertNotIn('control/initialization-reservation.json', f.writer.paths)
+        self.assertFalse((f.writer.root / 'control/initialization-reservation.json').exists())
+        self.assertIsNone(f.facts)
+
+    def test_expired_initialization_reservation_does_not_start_write(self):
+        f = self.fixture
+        deadline = Deadline(10, 0)
+        now = [5.0]
+        original_write = f.writer.write
+
+        def write(path, raw, **kwargs):
+            if path == 'control/initialization-reservation.json':
+                self.assertIs(kwargs.get('deadline'), deadline)
+                now[0] = 10.0
+            return original_write(path, raw, **kwargs)
+
+        with f.boundaries(), patch.object(initialization.time, 'monotonic', side_effect=lambda: now[0]), \
+                patch.object(f.writer, 'write', side_effect=write):
+            with self.assertRaises(contracts.ContractError) as caught:
+                initialization.initialize(f.request, f.writer, deadline)
+        self.assertEqual(caught.exception.code, 'BlockBudgetExceeded')
+        self.assertNotIn('control/initialization-reservation.json', f.writer.paths)
+        self.assertFalse(f.writer.poisoned)
+        self.assertIsNone(f.facts)
+
     def test_changed_dependency_and_expired_original_end_refuse_before_creation(self):
         # Given: reviewed bytes and an original writer with no phase history.
         f = self.fixture
@@ -377,16 +421,27 @@ class MaintenanceTests(unittest.TestCase):
     def test_probe_log_overrun_preserves_original_owner_for_rollback(self):
         # Given: native grant already consumed in the same initialized journal.
         f = self.fixture
+        stops = []
+
+        def stop_fixture(*_args, **_kwargs):
+            stops.append(True)
+            child = f.children[-1]
+            if child.poll() is None:
+                child.terminate()
+            return {'fixtureOnly': True, 'controlledEmpty': True}
+
         with f.boundaries():
             session = f.open()
             session.dispatch('initialize')
             logs = SharedLogs(f.writer, f.bounds['budget']['log_bytes'])
             logs.append('native', 'control/prior-native.raw', b'x' * f.bounds['nativeLog_bytes'])
             # When: the real finite pipe peer emits another stderr byte stream.
-            with self.assertRaises(contracts.ContractError) as caught:
-                session.dispatch('probe')
+            with patch('tools.cfd.task20_execution.stop_original', side_effect=stop_fixture):
+                with self.assertRaises(contracts.ContractError) as caught:
+                    session.dispatch('probe')
             # Then: the original owner survives failure; cleanup can use it.
             self.assertEqual(caught.exception.code, 'LogBudgetExceeded')
+            self.assertEqual(stops, [True])
             self.assertEqual(session.native['nativeOwner']['pid'], f.children[-1].pid)
             result = session.dispatch('rollback')
         self.assertTrue(result['result']['imageRetained'])
@@ -401,7 +456,7 @@ class MaintenanceTests(unittest.TestCase):
             child = f.children[-1]
             if child.poll() is None:
                 child.terminate()
-            return {'fixtureOnly': True}
+            return {'fixtureOnly': True, 'controlledEmpty': True}
 
         with f.boundaries():
             session = f.open()

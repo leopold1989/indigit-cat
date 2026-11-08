@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {writeFileSync} from 'node:fs';
-import {chartPoints, displayValue, nativeValue, reading, renderPresentationHistories, renderTelemetry, sourcePowerSample, TelemetryHistories} from '../src/ui/telemetry.ts';
+import {chartPoints, displayValue, nativeValue, reading, renderPresentationHistories, renderTelemetry, sourcePowerSample, wheelMotionSample, TelemetryHistories} from '../src/ui/telemetry.ts';
 import {SessionStore} from '../src/session-store.ts';
 import {HistoryInputError} from '../src/ui/presentation-history.ts';
 import {QT_ROWS, observeQtRow, parsePhysicsCatalog, qtReadingPath} from '../src/ui/physics-panel.ts';
@@ -75,6 +75,58 @@ test('missing, ambiguous or invalid source power never falls back to another W v
   assert.deepEqual(project([accessory,{...source,value:null,unavailableReason:'native missing'}]),{kind:'unavailable',reason:'sourcePowerW：native missing'});
   assert.deepEqual(project([accessory,{...source,value:null}]),{kind:'unavailable',reason:'sourcePowerW 缺失或不是有限值'});
   assert.deepEqual(project([accessory,{...source,value:NaN}]),{kind:'unavailable',reason:'sourcePowerW 缺失或不是有限值'});
+});
+function wheelFixture(model:'legacy'|'extended'|'dynamic'):NativeRun {
+  const run=powerFixture(),initial=run.samples[0],current=run.samples[1];
+  assert.ok(initial&&current);
+  const initialSide=initial.sides[0],a=current.sides[0],b=current.sides[1];assert.ok(initialSide&&a&&b);
+  const motion=(side:typeof a,angle:number)=>({...side.motion,roadAngleRad:0,wheelAngleRad:angle});
+  const ext=(front:number,rear:number,steer:number)=>model==='legacy'?null:{
+    steerAngleRad:steer,axles:[{wheelAngleRad:front},{wheelAngleRad:rear}],
+  };
+  return {...run,samples:[
+    {...initial,model,sides:[{...initialSide,motion:motion(initialSide,.25),extended:ext(.31,-.42,.15)}]},
+    {...current,model,sides:[
+      {...a,motion:motion(a,.6),extended:ext(.7,-.8,.2)},
+      {...b,motion:motion(b,-.4),extended:ext(-.9,1.1,-.3)},
+    ]},
+  ]};
+}
+test('wheel projection uses the selected accepted legacy sample and labels both sides',()=>{
+  const run=wheelFixture('legacy'),before=JSON.stringify(run);
+  assert.deepEqual(wheelMotionSample(run,'A',0),{kind:'available',model:'legacy',frontAngleRad:.25,rearAngleRad:.25,steerAngleRad:0,sourceIdentity:'unit-run/g9/step0/A/wheel-motion'});
+  assert.deepEqual(wheelMotionSample(run,'A',1),{kind:'available',model:'legacy',frontAngleRad:.6,rearAngleRad:.6,steerAngleRad:0,sourceIdentity:'unit-run/g9/step1/A/wheel-motion'});
+  assert.deepEqual(wheelMotionSample(run,'B',1),{kind:'available',model:'legacy',frontAngleRad:-.4,rearAngleRad:-.4,steerAngleRad:0,sourceIdentity:'unit-run/g9/step1/B/wheel-motion'});
+  assert.deepEqual(wheelMotionSample(run,'B',0),{kind:'unavailable',reason:'B 侧在此样本中不可用'});
+  assert.deepEqual(wheelMotionSample(run,'A',2),{kind:'unavailable',reason:'无对应的已提交原生样本'});
+  assert.equal(JSON.stringify(run),before);
+});
+for(const model of ['extended','dynamic'] as const)test(model+' wheel projection keeps axle and steering channels separate',()=>{
+  const run=wheelFixture(model),before=JSON.stringify(run);
+  assert.deepEqual(wheelMotionSample(run,'A',1),{kind:'available',model,frontAngleRad:.7,rearAngleRad:-.8,steerAngleRad:.2,sourceIdentity:'unit-run/g9/step1/A/wheel-motion'});
+  assert.deepEqual(wheelMotionSample(run,'B',1),{kind:'available',model,frontAngleRad:-.9,rearAngleRad:1.1,steerAngleRad:-.3,sourceIdentity:'unit-run/g9/step1/B/wheel-motion'});
+  assert.deepEqual(wheelMotionSample(run,'A',0),{kind:'available',model,frontAngleRad:.31,rearAngleRad:-.42,steerAngleRad:.15,sourceIdentity:'unit-run/g9/step0/A/wheel-motion'});
+  assert.equal(JSON.stringify(run),before);
+});
+test('wheel projection rejects missing or invalid fields without inferring angles',()=>{
+  const run=wheelFixture('extended'),sample=run.samples[1],side=sample?.sides[0];assert.ok(sample&&side);
+  const project=(motion:typeof side.motion,extended:typeof side.extended,model='extended')=>
+    wheelMotionSample({...run,samples:[{...sample,model,sides:[{...side,motion,extended}]}]},'A',1);
+  const {wheelAngleRad:_unused,roadAngleRad:_road,...missing}=side.motion;
+  for(const motion of [missing,{...side.motion,wheelAngleRad:NaN},{...side.motion,timeS:-1},{...side.motion,positionM:Infinity}]){
+    const result=project(motion,side.extended);assert.equal(result.kind,'unavailable');
+  }
+  for(const extended of [null,{steerAngleRad:0,axles:[{wheelAngleRad:1}]},
+    {steerAngleRad:0,axles:[{wheelAngleRad:1},{}]},
+    {steerAngleRad:0,axles:[{wheelAngleRad:1},{wheelAngleRad:NaN}]},
+    {steerAngleRad:NaN,axles:[{wheelAngleRad:1},{wheelAngleRad:2}]}]){
+    const result=project(side.motion,extended);assert.equal(result.kind,'unavailable');
+  }
+  assert.equal(project(side.motion,side.extended,'legacy').kind,'unavailable');
+  assert.equal(project(side.motion,side.extended,'unknown').kind,'unavailable');
+  const other={...run,job:{...run.job,runId:'other-run'},samples:[{...sample,generation:10}]};
+  assert.equal(wheelMotionSample(other,'A',1).kind,'available');
+  assert.match(JSON.stringify(wheelMotionSample(other,'A',1)),/other-run\/g10\/step1\/A/);
 });
 test('chart sampling preserves endpoints and cannot advance native time',()=>{
   // Given a long frozen committed prefix.

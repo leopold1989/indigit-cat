@@ -1,6 +1,7 @@
 """Task20 owner identity comparisons; all artifacts are local software fixtures."""
 from __future__ import annotations
 
+import base64
 from copy import deepcopy
 import json
 import os
@@ -67,8 +68,10 @@ class OwnerIdentityTests(unittest.TestCase):
                 'inputInventoryHash', 'sourceManifestSha256', 'rootBindingSha256')
         bindings = dict(zip(keys, (str(i) * 64 for i in range(1, 8)), strict=True))
         request = seal_request(self.owner, bindings, str(uuid.uuid4()), 1, str(uuid.uuid4()))
+        nonce = uuid.UUID(self.owner.run_id).hex
         identity = {'bootId': 'fixture', 'pid': 42, 'startTicks': 123, 'uid': 0, 'gid': 0,
-                    'sessionId': 42, 'pgid': 42, 'cgroupPath': '/fixture',
+                    'sessionId': 42, 'pgid': 42,
+                    'cgroupPath': f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service',
                     'cgroupInode': 1234, 'timeNamespaceInode': 4321}
         reply = {**{k: value for k, value in request.items() if k != 'action'},
                  'event': 'seal_authority_checked', 'readerIdentity': identity,
@@ -450,7 +453,22 @@ class OwnerIdentityTests(unittest.TestCase):
         policy_path.write_bytes(contracts.encoded({'inputInventoryHash': '5' * 64}))
         variants = ((None, None), ('generation', False), ('generation', 0.0),
                     ('sequence', True), ('sequence', 1.0),
-                    ('sampleClock', 4321.0), ('bothClocks', 4321.0))
+                    ('sampleClock', 4321.0), ('bothClocks', 4321.0),
+                    ('inspectorPid', 43), ('inspectorBirth', 124),
+                    ('inspectorCgroupInode', 1235), ('inspectorUidAlias', False),
+                    ('inspectorMissing', None), ('inspectorExtraField', None),
+                    ('inspectorMissingField', None),
+                    ('targetGroup', '/sys/fs/cgroup/cfdr2other.slice'),
+                    ('targetInodeAlias', True), ('targetBoot', 'other-boot'),
+                    ('targetClockAlias', 4321.0), ('targetMissing', None),
+                    ('targetExtraField', None),
+                    ('sampleInspectorMissing', None), ('sampleInspectorExtra', None),
+                    ('sampleInspectorUid', 1000), ('sampleInspectorAlias', False),
+                    ('sampleInspectorPid', 43),
+                    ('replyIdentityMissing', None), ('replyIdentityExtra', None),
+                    ('replyIdentityUid', 1000), ('replyIdentityAlias', False),
+                    ('sampleError', None), ('originalsError', None),
+                    ('replyError', None), ('malformedError', None))
         for field, alias in variants:
             with self.subTest(field=field, alias=alias):
                 context = task20_context.RunContext.__new__(task20_context.RunContext)
@@ -470,43 +488,135 @@ class OwnerIdentityTests(unittest.TestCase):
                                                        'sha256': '4' * 64}],
                     'inputArtifacts': [{'id': 'binding', 'role': 'service_runtime_binding', 'sha256': '2' * 64},
                                        {'id': 'approval', 'sha256': '3' * 64}]}
-                context.configuration = SimpleNamespace(dependencies=[], clock_error_s=0.0)
+                context.configuration = SimpleNamespace(dependencies=[], clock_error_s=0.0,
+                    file_bytes=65536, manager_helper=SimpleNamespace(sha256='a' * 64))
                 context.deadline = Deadline(time.monotonic() + 15, 0)
+                context.read_deadline = context.deadline
+                context.cancel_deadline = None
+                context.logs = SimpleNamespace(charge=lambda *_args, **_kwargs: None,
+                                               append=lambda *_args, **_kwargs: None)
+                nonce = uuid.UUID(self.owner.run_id).hex
+                identity = {'bootId': 'fixture-boot', 'pid': 42, 'startTicks': 123, 'uid': 0,
+                    'gid': 0, 'sessionId': 42, 'pgid': 42,
+                    'cgroupPath': f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service',
+                    'cgroupInode': 1234, 'timeNamespaceInode': 4321}
 
                 class Channel:
                     def __init__(self):
                         self.frames = []
                         self.reads = 0
                         self.finished = False
+                        self.request = None
+                        self.helpers = []
+                        unit = 'cfdjob' + nonce + '.service'
+                        argv = ['/usr/bin/systemctl', 'show', unit,
+                                '--property=InvocationID', '--property=ActiveState',
+                                '--property=ControlGroup', '--property=LoadState']
+                        size = 0
+                        sequence = 0
+                        for index in range(2):
+                            pid, ticks = 321 + index, 654 + index
+                            birth = {'event': 'created', 'argv': argv, 'pid': pid, 'startTicks': ticks,
+                                     'bootId': identity['bootId'], 'cgroupPath': identity['cgroupPath'],
+                                     'cgroupInode': identity['cgroupInode'], 'programSha256': 'a' * 64}
+                            receipt = {'kind': 'linux-wait4-direct-child', 'pid': pid, 'startTicks': ticks,
+                                       'bootId': identity['bootId'], 'uid': 0,
+                                       'parentPid': 43 if field == 'sampleInspectorPid' else identity['pid'],
+                                       'cgroupPath': identity['cgroupPath'], 'cgroupInode': identity['cgroupInode'],
+                                       'cgroupScope': 'sampled-at-bind', 'executableSha256': 'a' * 64,
+                                       'executableScope': 'sampled-at-bind', 'exit': 0,
+                                       'user_s': .125, 'system_s': .25, 'total_s': .375,
+                                       'cpuScope': 'child-and-waited-descendants'}
+                            exited = {'event': 'exited', 'argv': argv, 'pid': pid, 'startTicks': ticks,
+                                      'bootId': identity['bootId'], 'exit': 0, 'wait4': receipt}
+                            for row in (birth, exited):
+                                raw = contracts.encoded(row)
+                                sequence += 1
+                                frame = {'event': 'manager_helper_precharge', **self_owner.frame(),
+                                         'sequence': sequence, 'stream': 'events', 'bytes': len(raw),
+                                         'sha256': contracts.digest(raw),
+                                         'data': [base64.b64encode(raw).decode('ascii')]}
+                                size += len(raw)
+                                commit = {'event': 'manager_helper_commit', **self_owner.frame(),
+                                          **{key: frame[key] for key in ('sequence', 'stream', 'bytes', 'sha256')},
+                                          'segmentIndex': 0, 'device': 10, 'inode': 20, 'spoolBytes': size}
+                                self.helpers.extend((frame, commit))
 
-                    def send(self, frame):
+                    def send(self, frame, *, pulse=None, stop_deadline=None, deadline=None):
+                        if pulse is not None:
+                            pulse()
                         self.frames.append(frame)
+                        if frame['action'] == 'seal_authority_check':
+                            self.request = frame
 
                     def receive(self, *, pulse=None):
                         self.reads += 1
+                        error_at = {'sampleError': 1, 'originalsError': 2,
+                                    'replyError': len(self.helpers) + 3, 'malformedError': 2}.get(field)
+                        if self.reads == error_at:
+                            return {'event': 'error', 'code': 42 if field == 'malformedError' else 'RuntimeBlocked',
+                                    'reason': 'Original accounted query unavailable'}
                         if self.reads == 1:
-                            return {'event': 'deadline_sample', **self_owner.frame(),
+                            sample = {'event': 'deadline_sample', **self_owner.frame(),
                                 'sampleNonce': self.frames[0]['sampleNonce'], 'guestMonotonic_s': 100.0,
                                 'bootId': 'fixture-boot', 'timeNamespaceInode':
-                                    alias if field in ('sampleClock', 'bothClocks') else 4321}
-                        request = self.frames[-1]
-                        if self.reads == 2:
+                                    alias if field in ('sampleClock', 'bothClocks') else 4321,
+                                'readerIdentity': dict(identity)}
+                            if field == 'sampleInspectorMissing':
+                                del sample['readerIdentity']
+                            elif field == 'sampleInspectorExtra':
+                                sample['readerIdentity']['extra'] = 1
+                            elif field in ('sampleInspectorUid', 'sampleInspectorAlias', 'sampleInspectorPid'):
+                                sample['readerIdentity']['pid' if field == 'sampleInspectorPid' else 'uid'] = alias
+                            return sample
+                        if 2 <= self.reads <= len(self.helpers) + 1:
+                            return self.helpers[self.reads - 2]
+                        request = self.request
+                        if self.reads == len(self.helpers) + 2:
                             originals = {'event': 'seal_native_originals',
                                 **{key: request[key] for key in ('jobId', 'runId', 'generation', 'nonce',
-                                    'operationId', 'sequence', 'challenge')}}
+                                    'operationId', 'sequence', 'challenge')},
+                                'nativeInspectorPending': dict(identity),
+                                'finalCounterTarget': {'group': identity['cgroupPath'].rsplit('/', 1)[0],
+                                    'inode': 123, 'bootId': identity['bootId'],
+                                    'timeNamespaceInode': identity['timeNamespaceInode']}}
                             if field in ('generation', 'sequence'):
                                 originals[field] = alias
+                            elif field == 'inspectorMissing':
+                                del originals['nativeInspectorPending']
+                            elif field == 'inspectorExtraField':
+                                originals['nativeInspectorPending']['extra'] = 1
+                            elif field == 'inspectorMissingField':
+                                del originals['nativeInspectorPending']['startTicks']
+                            elif field in ('inspectorPid', 'inspectorBirth', 'inspectorCgroupInode', 'inspectorUidAlias'):
+                                key = {'inspectorPid': 'pid', 'inspectorBirth': 'startTicks',
+                                       'inspectorCgroupInode': 'cgroupInode', 'inspectorUidAlias': 'uid'}[field]
+                                originals['nativeInspectorPending'][key] = alias
+                            elif field == 'targetMissing':
+                                del originals['finalCounterTarget']
+                            elif field == 'targetExtraField':
+                                originals['finalCounterTarget']['extra'] = 1
+                            elif field in ('targetGroup', 'targetInodeAlias', 'targetBoot', 'targetClockAlias'):
+                                key = {'targetGroup': 'group', 'targetInodeAlias': 'inode',
+                                       'targetBoot': 'bootId', 'targetClockAlias': 'timeNamespaceInode'}[field]
+                                originals['finalCounterTarget'][key] = alias
                             return originals
-                        identity = {'bootId': 'fixture-boot', 'pid': 42, 'startTicks': 123, 'uid': 0,
-                            'gid': 0, 'sessionId': 42, 'pgid': 42, 'cgroupPath': '/fixture',
-                            'cgroupInode': 1234, 'timeNamespaceInode': 4321}
-                        return {**{key: value for key, value in request.items() if key != 'action'},
-                            'event': 'seal_authority_checked', 'readerIdentity': identity,
+                        reply = {**{key: value for key, value in request.items() if key != 'action'},
+                            'event': 'seal_authority_checked', 'readerIdentity': dict(identity),
                             'authority': {'configId': 'fixture', 'registrySha256': 'a' * 64,
                                 'entryIndex': 0, **{key: request[key] for key in ('jobId', 'runId',
                                     'generation', 'bindingSha256', 'approvalSha256')}, 'evidence': []}}
+                        if field == 'replyIdentityMissing':
+                            del reply['readerIdentity']['pid']
+                        elif field == 'replyIdentityExtra':
+                            reply['readerIdentity']['extra'] = 1
+                        elif field in ('replyIdentityUid', 'replyIdentityAlias'):
+                            reply['readerIdentity']['uid'] = alias
+                        return reply
 
-                    def finish(self):
+                    def finish(self, *, pulse=None):
+                        if pulse is not None:
+                            pulse()
                         self.finished = True
 
                 self_owner = self.owner
@@ -519,10 +629,28 @@ class OwnerIdentityTests(unittest.TestCase):
                         self.assertTrue(channel.finished)
                         match.assert_called_once()
                     else:
-                        with self.assertRaises(contracts.ContractError):
+                        with self.assertRaises(contracts.ContractError) as caught:
                             context.inspect_seal_authority()
+                        if field in ('sampleError', 'originalsError', 'replyError'):
+                            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+                            self.assertIn('RuntimeBlocked: Original accounted query unavailable', caught.exception.reason)
+                            self.assertIn('inspector cleanup remains unconfirmed', caught.exception.reason)
+                        elif field.startswith('replyIdentity'):
+                            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+                            self.assertIn('inspector cleanup remains unconfirmed', caught.exception.reason)
+                        elif field.startswith('sampleInspector'):
+                            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+                            self.assertIn('inspector cleanup remains unconfirmed', caught.exception.reason)
+                        elif field == 'malformedError':
+                            self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
                         self.assertEqual(context.state, task20_context.SealState.INVALID)
-                        self.assertEqual(channel.reads, 1 if field in ('sampleClock', 'bothClocks') else 2)
+                        expected_reads = 1 if field in ('sampleClock', 'bothClocks', 'sampleError',
+                            'sampleInspectorMissing', 'sampleInspectorExtra', 'sampleInspectorUid',
+                            'sampleInspectorAlias') else (
+                            2 if field in ('originalsError', 'malformedError') else (
+                            len(channel.helpers) + 2 if field in ('generation', 'sequence') else
+                            len(channel.helpers) + 3))
+                        self.assertEqual(channel.reads, expected_reads)
                         self.assertFalse(channel.finished)
                         match.assert_not_called()
 
@@ -576,7 +704,7 @@ class OwnerIdentityTests(unittest.TestCase):
                                      {'bytes': len(raw), 'sha256': contracts.digest(raw)}}}
                 with patch('tools.cfd.task20_writer.flush_owned_directory'):
                     with self.assertRaises(contracts.ContractError):
-                        reconcile_claim(root, parent, expected, history)
+                        reconcile_claim(root, parent, expected, history, check=lambda: 1.0)
                 self.assertEqual(claim.read_bytes(), raw)
                 self.assertFalse((parent / 'service-control' / 'active.claim').exists())
 

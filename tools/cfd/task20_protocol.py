@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import math
 import os
 import select
+import threading
 import time
 import re
 import uuid
@@ -65,6 +66,51 @@ class Deadline:
         return Deadline(min(self.end, first_request + grace), 0)
 
 
+class TighteningDeadline:
+    """Share one original end that cancellation may only shorten."""
+    def __init__(self, original: Deadline) -> None:
+        self._original = original
+        self._current = original
+        self._lock = threading.Lock()
+
+    @property
+    def original(self) -> Deadline:
+        return self._original
+
+    @property
+    def end(self) -> float:
+        with self._lock:
+            return self._current.end
+
+    def shorten(self, deadline: Deadline) -> None:
+        with self._lock:
+            if deadline.end < self._current.end:
+                self._current = deadline
+
+    def remaining(self, now: float) -> float:
+        with self._lock:
+            return self._current.remaining(max(now, time.monotonic()))
+
+
+DeadlineGuard = Deadline | TighteningDeadline
+
+
+def conservative_guest_end(guest_sample: float, host_end: float, host_received: float,
+                           clock_error: float) -> float:
+    if (any(type(value) not in (int, float) or not math.isfinite(value)
+            for value in (guest_sample, host_end, host_received, clock_error))
+            or clock_error < 0):
+        raise ContractError('InvalidType', '', 'Finite original clock endpoints and error bound required')
+    if host_end <= host_received:
+        raise ContractError('BlockBudgetExceeded', '', 'Original host deadline exhausted before clock transfer')
+    remaining = math.nextafter(host_end - host_received, -math.inf)
+    translated = math.nextafter(guest_sample + remaining, -math.inf)
+    translated = math.nextafter(translated - clock_error, -math.inf)
+    if not math.isfinite(translated):
+        raise ContractError('InvalidType', '', 'Clock transfer cannot produce a finite deadline')
+    return translated
+
+
 def guest_deadline(sample: Record, host: Deadline, timing: tuple[float, float, float]) -> Deadline:
     """H0/H1 bracket G0; transfer/ACK time is consumed rather than reopened."""
     h0, h1, error = timing
@@ -72,8 +118,8 @@ def guest_deadline(sample: Record, host: Deadline, timing: tuple[float, float, f
     if (any(type(v) not in (int, float) or not math.isfinite(v) for v in (h0, h1, error, g0))
             or h1 < h0 or error < 0):
         raise ContractError('InvalidType', '', 'Invalid clock sample/error bound')
-    remaining = host.remaining(h1)
-    end = g0 + remaining - error
+    host.remaining(h1)
+    end = conservative_guest_end(g0, host.end, h1, error)
     if end <= g0 + host.reserve:
         raise ContractError('BlockBudgetExceeded', '', 'No native work remains after original stop/seal reserve')
     return Deadline(end, host.reserve)
@@ -88,31 +134,49 @@ class FdChannel:
         self.interrupted: Callable[[], bool] = lambda: False
 
     def receive(self) -> Record:
-        while b'\n' not in self.pending:
+        while True:
             if self.interrupted():
                 raise ContractError('Cancelled', '', 'Private control reader stopped')
             remaining = self.deadline.remaining(time.monotonic())
+            if b'\n' in self.pending:
+                raw, pending = self.pending.split(b'\n', 1)
+                frame = strict_json(raw)
+                if self.interrupted():
+                    raise ContractError('Cancelled', '', 'Private control reader stopped')
+                self.deadline.remaining(time.monotonic())
+                self.pending = pending
+                return frame
             if not select.select([self.read_fd], [], [], min(.05, remaining))[0]:
                 continue
             raw = os.read(self.read_fd, self.max_bytes + 1 - len(self.pending))
             if not raw or len(self.pending) + len(raw) > self.max_bytes:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame EOF/overflow')
             self.pending += raw
-        raw, self.pending = self.pending.split(b'\n', 1)
-        return strict_json(raw)
 
-    def send(self, value: Record) -> None:
+    def send(self, value: Record, *, pulse: Callable[[], None] | None = None) -> None:
         raw = encoded(value)
         if len(raw) > self.max_bytes:
             raise ContractError('InvalidType', '', 'Private frame exceeds fixed bound')
+        def check() -> float:
+            if pulse is not None:
+                pulse()
+            return self.deadline.remaining(time.monotonic())
+
         while raw:
-            remaining = self.deadline.remaining(time.monotonic())
-            if not select.select([], [self.write_fd], [], remaining)[1]:
+            remaining = check()
+            interval = min(.05, remaining) if pulse is not None else remaining
+            if not select.select([], [self.write_fd], [], interval)[1]:
+                check()
+                if pulse is not None:
+                    continue
                 raise ContractError('BlockBudgetExceeded', '', 'Private frame write exhausted original deadline')
+            check()
             # POSIX guarantees at least 512 bytes; Windows fixtures lack PIPE_BUF.
             count = os.write(self.write_fd, raw[:PIPE_WRITE_BYTES])
             if count <= 0:
                 raise ContractError('OwnershipOrRecoveryUnknown', '', 'Private frame short write')
+            # A late write may already have reached the peer even though it fails here.
+            check()
             raw = raw[count:]
 
 
@@ -168,6 +232,35 @@ SEAL_BINDINGS = 'requestSha256 bindingSha256 approvalSha256 policySnapshotHash i
 READER_FIELDS = 'bootId pid startTicks uid gid sessionId pgid cgroupPath cgroupInode timeNamespaceInode'
 
 
+def inspector_cgroup_path(run_id: str) -> str:
+    try:
+        if type(run_id) is not str:
+            raise ValueError('run identity must be text')
+        parsed = uuid.UUID(run_id)
+        if str(parsed) != run_id:
+            raise ValueError('run identity must be canonical')
+    except (ValueError, AttributeError) as exc:
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original inspector run identity is malformed') from exc
+    nonce = parsed.hex
+    return f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service'
+
+
+def check_inspector_identity(run_id: str, candidate: Record, original_clock: Record) -> Record:
+    """Match reported inspector data; the owned endpoint remains a separate proof."""
+    identity = closed(candidate, READER_FIELDS)
+    for key in ('pid', 'startTicks', 'sessionId', 'pgid', 'cgroupInode', 'timeNamespaceInode'):
+        if type(identity[key]) is not int or identity[key] <= 0:
+            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual reader identity required')
+    if (type(identity['uid']) is not int or identity['uid'] != 0
+            or type(identity['gid']) is not int or identity['gid'] < 0
+            or type(identity['bootId']) is not str or not identity['bootId']
+            or identity['cgroupPath'] != inspector_cgroup_path(run_id)
+            or any(type(identity[k]) is not type(original_clock[k]) or identity[k] != original_clock[k]
+                   for k in ('bootId', 'timeNamespaceInode'))):
+        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Inspector credentials, cgroup or original clock differ')
+    return identity
+
+
 def seal_request(owner: Owner, bindings: Record, operation_id: str, sequence: int, challenge: str) -> Record:
     """Build closed correlation data. This function grants no authority."""
     closed(bindings, SEAL_BINDINGS)
@@ -192,15 +285,7 @@ def check_seal_reply(request: Record, reply: Record, original_clock: Record) -> 
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Wrong private seal action/event')
     if any(reply[k] != request[k] or type(reply[k]) is not type(request[k]) for k in common.split()):
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Wrong/replayed seal operation or original binding')
-    identity = closed(reply['readerIdentity'], READER_FIELDS)
-    for key in ('pid', 'startTicks', 'sessionId', 'pgid', 'cgroupInode', 'timeNamespaceInode'):
-        if type(identity[key]) is not int or identity[key] <= 0:
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual reader identity required')
-    if any(type(identity[k]) is not int or identity[k] < 0 for k in ('uid', 'gid')):
-        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Actual reader credentials required')
-    if (not isinstance(identity['cgroupPath'], str) or not identity['cgroupPath'].startswith('/')
-            or any(identity[k] != original_clock[k] for k in ('bootId', 'timeNamespaceInode'))):
-        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Reader boot/time namespace differs from original session')
+    check_inspector_identity(request['runId'], reply['readerIdentity'], original_clock)
     proof = closed(reply['authority'], 'configId registrySha256 entryIndex jobId runId generation bindingSha256 approvalSha256 evidence')
     if (any(type(proof[k]) is not type(request[k]) or proof[k] != request[k]
             for k in ('jobId', 'runId', 'generation', 'bindingSha256', 'approvalSha256'))

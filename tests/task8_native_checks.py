@@ -147,7 +147,7 @@ def main():
                "include/vehicle/display_parts.hpp", "include/vehicle/studio_model.hpp", "include/vehicle/studio_geometry.hpp",
                "src/studio_geometry.cpp", "include/vehicle/studio_assembly.hpp", "src/studio_assembly.cpp",
                "include/vehicle/neutral_body.hpp", "src/model_studio.cpp", "src/vehicle_scene.cpp",
-               "src/model_studio.hpp", "src/vehicle_scene.hpp", "CMakeLists.txt"]
+               "src/model_studio.hpp", "src/vehicle_scene.hpp", "include/vehicle/tunnel_presentation.hpp", "CMakeLists.txt"]
     sha = lambda paths: hashlib.sha256(":".join(digest(Path(p)) for p in paths).encode()).hexdigest()
     definitions = [f'-DVEHICLE_STUDIO_ASSEMBLY_SHA256="{sha(assembly)}"',
                    f'-DVEHICLE_STUDIO_SOURCE_SHA256="{sha(geometry)}"',

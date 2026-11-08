@@ -9,7 +9,7 @@ import time
 from typing import BinaryIO, Iterator, Callable
 
 from tools.cfd.contracts import ContractError
-from tools.cfd.task20_protocol import Deadline
+from tools.cfd.task20_protocol import Deadline, DeadlineGuard
 
 
 def cancel_owned_io(thread: threading.Thread) -> None:
@@ -25,51 +25,98 @@ def cancel_owned_io(thread: threading.Thread) -> None:
     kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
     handle = kernel.OpenThread(0x0001, False, thread.native_id)
     if not handle:
-        raise ctypes.WinError(ctypes.get_last_error())
+        error = ctypes.get_last_error()
+        if not thread.is_alive():
+            return
+        raise ctypes.WinError(error)
     try:
         if not thread.is_alive():return
-        if not kernel.CancelSynchronousIo(handle) and ctypes.get_last_error() != 1168:
-            raise ctypes.WinError(ctypes.get_last_error())
+        if not kernel.CancelSynchronousIo(handle):
+            error = ctypes.get_last_error()
+            if error != 1168 and thread.is_alive():
+                raise ctypes.WinError(error)
     finally:
         kernel.CloseHandle(handle)
 
 
 def bounded_write(stream: BinaryIO, raw: bytes, deadline: Deadline, *,
-                  register_thread: Callable[[threading.Thread], None] | None = None) -> None:
+                  register_thread: Callable[[threading.Thread], None] | None = None,
+                  pulse: Callable[[], None] | None = None,
+                  stop_deadline: Callable[[], Deadline | None] | None = None) -> None:
     """One bounded private control frame; successful return includes thread exit."""
     if len(raw) > 4096:
         raise ContractError('InvalidType', '', 'Private control write exceeds frame cap')
-    complete = threading.Event()
-    failures: list[OSError] = []
+    complete, stop = threading.Event(), threading.Event()
+    failures: list[BaseException] = []
 
     def write() -> None:
         try:
             pending = raw
-            while pending:
+            while pending and not stop.is_set():
                 count = os.write(stream.fileno(), pending)
                 if count <= 0:raise OSError('Short private control write')
                 pending = pending[count:]
-        except OSError as exc:
+        except BaseException as exc:
             failures.append(exc)
         finally:
             complete.set()
 
+    def check() -> float:
+        if pulse is not None:
+            pulse()
+        return deadline.remaining(time.monotonic())
+
     worker = threading.Thread(target=write, name='task20-control-write', daemon=False)
-    deadline.remaining(time.monotonic())
+    check()
     if register_thread is not None:
         register_thread(worker)
     worker.start()
-    done = complete.wait(timeout=max(0, deadline.end - time.monotonic()))
-    if not done:
-        cancel_owned_io(worker)
-    worker.join(timeout=max(0, deadline.end - time.monotonic()))
-    if worker.is_alive() or not done:
-        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Control write missed original deadline; owned I/O cancelled; no deadline extension')
-    if failures:raise failures[0]
+    try:
+        while True:
+            remaining = check()
+            interval = min(.05, remaining) if pulse is not None else remaining
+            if complete.wait(timeout=interval):
+                remaining = check()
+                interval = min(.05, remaining) if pulse is not None else remaining
+                worker.join(timeout=interval)
+                if not worker.is_alive():
+                    break
+        check()
+        if failures:
+            raise failures[0]
+    except BaseException as error:
+        stop.set()
+        if worker.is_alive():
+            try:
+                cutoff = stop_deadline() if stop_deadline is not None else None
+            except Exception as exc:
+                try:
+                    cancel_owned_io(worker)
+                except OSError as cancel_error:
+                    raise ContractError('OwnershipOrRecoveryUnknown', '',
+                        'Private writer stop deadline unavailable and cancellation failed; delivery and thread exit are unconfirmed') from cancel_error
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Private writer stop deadline unavailable; delivery and thread exit are unconfirmed') from exc
+            end = min(deadline.end, cutoff.end) if cutoff is not None else deadline.end
+        while worker.is_alive():
+            try:
+                cancel_owned_io(worker)
+            except OSError as exc:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                    'Could not cancel the original private writer; delivery and thread exit are unconfirmed') from exc
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                break
+            worker.join(timeout=min(.05, remaining))
+        if worker.is_alive():
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                'Original private writer did not exit within its deadline; delivery is unconfirmed') from error
+        worker.join(timeout=0)
+        raise
 
 
 @contextmanager
-def bounded_launcher(argv: list[str], deadline: Deadline, *, environment: dict[str, str] | None = None,
+def bounded_launcher(argv: list[str], deadline: DeadlineGuard, *, environment: dict[str, str] | None = None,
                      stop_deadline: Callable[[], Deadline | None] | None = None) -> Iterator[subprocess.Popen]:
     """Own only the launcher handle; a forced exit never proves native cleanup."""
     child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True, env=environment)

@@ -28,6 +28,7 @@ class CancelEndpoint:
         self.overlapped = None
         self.state, self.after_write = 'connect', None
         self.challenge = None
+        self.cancel_deadline = None
         self._arm_connect()
 
     @property
@@ -44,12 +45,20 @@ class CancelEndpoint:
         self.state = state
         self.overlapped, _ = self.api.ReadFile(self.handle, 4097, overlapped=True)
 
+    def _record(self, direction: str, raw: bytes) -> None:
+        self.logs.append('manager', self.log_path, encoded({'direction': direction, 'bytes': len(raw), 'hex': raw.hex()}),
+                         deadline=self.cancel_deadline or self.deadline)
+
     def _write(self, raw: bytes, following: str) -> None:
         if len(raw) > 4096:
             raise ContractError('InvalidJson', '', 'Original cancel frame exceeds bounded message size')
-        self.logs.append('manager', self.log_path, encoded({'direction': 'out', 'bytes': len(raw), 'hex': raw.hex()}))
+        cutoff = self.cancel_deadline or self.deadline
+        cutoff.remaining(time.monotonic())
+        self._record('out', raw)
+        cutoff.remaining(time.monotonic())
         self.state, self.after_write = 'write', following
         self.overlapped, _ = self.api.WriteFile(self.handle, raw, overlapped=True)
+        cutoff.remaining(time.monotonic())
 
     def _reset(self) -> None:
         import ctypes
@@ -72,11 +81,12 @@ class CancelEndpoint:
         # A bounded number of ready messages keeps control from starving the
         # original case/lease loop. Incomplete authentication never blocks C.
         for _ in range(16):
-            self.deadline.remaining(time.monotonic())
+            (self.cancel_deadline or self.deadline).remaining(time.monotonic())
             if self.api.WaitForMultipleObjects([self.overlapped.event], False, 0) != self.api.WAIT_OBJECT_0:
                 return
             try:
                 count, error = self.overlapped.GetOverlappedResult(False)
+                received_at = time.monotonic()
                 if error != 0:
                     raise OSError(error, 'Original cancel pipe I/O failed')
                 if self.state == 'connect':
@@ -91,31 +101,38 @@ class CancelEndpoint:
                     raw = bytes(self.overlapped.getbuffer())[:count]
                     if len(raw) > 4096:
                         raise ContractError('InvalidJson', '', 'Oversized cancel message')
-                    self.logs.append('manager', self.log_path, encoded({'direction': 'in', 'bytes': len(raw), 'hex': raw.hex()}))
-                    if self.state == 'response':
-                        _verify_challenge(self.owner.nonce.encode(), self.challenge, raw)
-                        self._write(_WELCOME, 'challenge')
-                    elif self.state == 'challenge':
-                        if not raw.startswith(_CHALLENGE):
-                            raise AuthenticationError('Wrong original cancel challenge')
-                        self._write(_create_response(self.owner.nonce.encode(), raw[len(_CHALLENGE):]), 'welcome')
-                    elif self.state == 'welcome':
-                        if raw != _WELCOME:
-                            raise AuthenticationError('Original cancel authentication failed')
-                        self._read('request')
-                    elif self.state == 'request':
-                        request = closed(strict_json(raw), 'action jobId runId generation nonce')
-                        valid = request['action'] == 'cancel' and self.owner.matches(request)
+                    if self.state == 'request':
+                        try:
+                            request = closed(strict_json(raw), 'action jobId runId generation nonce')
+                            valid = request['action'] == 'cancel' and self.owner.matches(request)
+                        except ContractError:
+                            self._record('in', raw)
+                            raise
                         if valid:
-                            self.cancel()
+                            cutoff = self.cancel(received_at)
+                            if cutoff is not None:
+                                self.cancel_deadline = cutoff
+                        self._record('in', raw)
                         self._write(encoded({'accepted': valid, **{k: v for k, v in self.owner.frame().items() if k != 'nonce'},
                             'reason': 'Owned cancel received; cleanup is separately proved' if valid else 'Wrong original owner tuple'}), 'peer_close')
-                    elif self.state == 'peer_close':
-                        # Client closes after receiving the ACK. Do not discard
-                        # buffered ACK bytes by disconnecting immediately.
-                        self._reset()
                     else:
-                        raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unknown original cancel protocol state')
+                        self._record('in', raw)
+                        if self.state == 'response':
+                            _verify_challenge(self.owner.nonce.encode(), self.challenge, raw)
+                            self._write(_WELCOME, 'challenge')
+                        elif self.state == 'challenge':
+                            if not raw.startswith(_CHALLENGE):
+                                raise AuthenticationError('Wrong original cancel challenge')
+                            self._write(_create_response(self.owner.nonce.encode(), raw[len(_CHALLENGE):]), 'welcome')
+                        elif self.state == 'welcome':
+                            if raw != _WELCOME:
+                                raise AuthenticationError('Original cancel authentication failed')
+                            self._read('request')
+                        elif self.state == 'peer_close':
+                            # Do not discard buffered ACK bytes before the client closes.
+                            self._reset()
+                        else:
+                            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Unknown original cancel protocol state')
             except AuthenticationError:
                 self._write(_FAILURE, 'reset')
             except OSError as exc:

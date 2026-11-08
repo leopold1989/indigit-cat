@@ -11,7 +11,7 @@ import uuid
 
 from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, parse_document, read_bytes, safe_relative, strict_json
 from tools.cfd.task20_accounting import Writer
-from tools.cfd.task20_protocol import Deadline, MAX_SAFE_INTEGER, Owner
+from tools.cfd.task20_protocol import Deadline, DeadlineGuard, MAX_SAFE_INTEGER, Owner
 
 
 def checked_payload_cleanup(receipt: Record, artifacts: dict[str, Record], root: Path,
@@ -183,23 +183,41 @@ def prepare_continue(parent: Record, child: Record, facts: Record) -> Record:
             **{k: facts[k] for k in ('parentJournalHash', 'parentUsageRef', 'parentCleanupRef', 'inputInventoryHash', 'policySnapshotHash')}}
 
 
-def publish_prepared(writer: Writer, operation: Record, publication: tuple[Path, Callable[[Path, Path], None], Callable[[Path], None]]) -> None:
+def publish_prepared(writer: Writer, operation: Record, publication: tuple[Path, Callable[[Path, Path], None], Callable[[Path], None]], *, deadline: DeadlineGuard | None = None) -> None:
     """One same-FS no-replace commit; caller holds the original exclusive claim."""
+    def check() -> None:
+        if deadline is not None:
+            deadline.remaining(time.monotonic())
+
     target, rename, synchronize = publication
+    check()
     if target.exists():
+        check()
         existing=strict_json(read_bytes(target,'continue-intent.json'))
+        check()
         if encoded(existing)==encoded(operation):return
         raise ContractError('OwnershipOrRecoveryUnknown','','Another child publication already exists')
+    check()
     if writer.poisoned or writer.root.parent != target.parent:
         raise ContractError('OwnershipOrRecoveryUnknown', '', 'Conflicting/uncertain prepared publication')
-    writer.write('continue-intent.json', encoded(operation))
+    if deadline is None:
+        writer.write('continue-intent.json', encoded(operation))
+    else:
+        writer.write('continue-intent.json', encoded(operation), deadline=deadline)
+    check()
     for path in writer.root.rglob('*'):
+        check()
         if path.is_symlink():
             raise ContractError('UnsafePath', '', 'Prepared publication contains alias')
+        check()
+    check()
     synchronize(writer.root)
+    check()
     rename(writer.root, target)
     writer.root=target
+    check()
     synchronize(target.parent)
+    check()
 
 
 def freeze_seal(writer: Writer, manifest: Record, artifacts_root: Path) -> bytes:

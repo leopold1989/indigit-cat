@@ -1,0 +1,120 @@
+{
+  "schema": "task16-native-wheel-motion-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "7971aeefde01d90eeee80ff4b081f4fdd058f3c1",
+  "candidate": "The following source changes and the integration test were dirty or untracked during execution. This summary and the task-document entries were added afterward.",
+  "sourceBindings": {
+    "workbench\\src\\main.ts": "24bb130fe5caf96a2ca8040a9a5f55d6ef4982f9e804e0e543cf68bef70b6d61",
+    "workbench\\src\\scene-tools.ts": "ed4fe9f3e1f98d709301ea3513e3cf09eab129e2eaf0822163d8fa25de682bc2",
+    "workbench\\src\\ui\\native-scene-panel.ts": "d3bc0c5832c4264b4d45783db9a33eb268ed449fa628cb06d9c6d80f2630d608",
+    "workbench\\src\\ui\\telemetry.ts": "43a45354a974099e8baa82aa3dc1f9ede7e21aacfc2823bbadfaa6d07a63c7cf",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "b02dcd48a74ab93c6b88a35b79a7b0d7122e6a930a93d5f12918272cb2e60269",
+    "workbench\\tests\\telemetry.test.ts": "c393a8928bc5f27f7a6b6b28bc7a281d7b9af3c0c6c23d9642a43c6bfab45c86",
+    "workbench\\tests\\native-wheel-motion.integration.ts": "0a0e7bddbc59ddb0cc53e5d740d15e27704ff96c83d49ca638c79081d3e13f34"
+  },
+  "scope": "Display only: project committed per-side native wheel angles onto the admitted separable wheel groups, preserving run/generation/step/side identity. Missing or invalid input yields an explicitly unavailable static pose, not an inferred zero speed.",
+  "behavior": [
+    "Legacy uses motion.wheelAngleRad on both axles and has no steering model. Extended and dynamic use separately exported front/rear axle angles and the native front steering angle.",
+    "The display composes body-coordinate wheel pivots, steering, spin, explosion offsets, clipping, picking and inspection annotations. Raw binary64 geometry distance excludes the animated and exploded displacements; its displayed endpoints follow the current pose.",
+    "Display reload reapplies the selected observation. A missing side and a new experiment clear old wheel transforms; the actual browser checks do not exercise a historical-generation switch.",
+    "Angles are not derived from speed or distance and the display state is not fed back into a solver."
+  ],
+  "nativeInputs": {
+    "geometryAdmission": ".omo\\build\\task16-publication-20261105\\publication\\geometry.json",
+    "geometryAdmissionSha256": "062393aa57e13ffa1835dc4fbf154c0c3ee046fdfc893a2b0fd55319cc838b73",
+    "displayAdmission": ".omo\\build\\task16-publication-20261105\\publication\\display.json",
+    "displayAdmissionSha256": "d701c08479268b6cd58e1000e8c7bed18be5b2bc97db6dc4351f9b09da5aa3e2",
+    "pairedRun": ".omo\\results\\task16-power-v3-paired-4240701e-1db7-467f-bc62-08bed2f312e1\\proof\\native-power-run.json",
+    "pairedRunSha256": "840794633d9dfce706961d1574aa354ec917139cd8e25424ad77d1cce34241c3",
+    "pairedBatch": ".omo\\results\\task16-power-v3-paired-4240701e-1db7-467f-bc62-08bed2f312e1\\proof\\batch_20.payload.json",
+    "pairedBatchSha256": "b5e3d38b3b152e4364ba530a84ad347685e9fcb1d315ee886c272bf8b8383d8e",
+    "workerBuildHead": "00cf4191af3af53700fa798cbc00551627c5a99f",
+    "workerSha256": "b89a7c33eb9d7797731e9d10c4fe5c55220dcfb807cd410ce5f654d46fe16844",
+    "workerNote": "The browser runs used the previously built native worker and checked its executable, DLL and source bindings; they did not rebuild the worker. The admitted geometry/display packets were retained inputs, not new exports."
+  },
+  "targetedRegression": {
+    "buildCommand": "npm --prefix workbench run build",
+    "buildExit": 0,
+    "buildLog": ".omo\\results\\task16-wheel-final-c96ffaad84b44d62a1c6d7a1dc439d06\\build.log",
+    "buildLogSha256": "18e47d2778eaaaa5ed8e2a7bf48ce9c53a63d3e62d7527ca33f1a9739e9fa5f8",
+    "testCommand": "node --test workbench\\tests\\native-display-visibility.test.ts workbench\\tests\\native-scene-panel.test.ts workbench\\tests\\scene-power.test.ts workbench\\tests\\telemetry.test.ts",
+    "tests": 42,
+    "passed": 42,
+    "skipped": 0,
+    "testLog": ".omo\\results\\task16-wheel-final-c96ffaad84b44d62a1c6d7a1dc439d06\\test.log",
+    "testLogSha256": "ff31cadd149d44e58b66aedaa017f1fc527f229d5cd5e458cc914c266b4ae42f"
+  },
+  "cpuReplay": {
+    "command": "node --test workbench\\tests\\native-wheel-motion.integration.ts",
+    "requiredEnvironment": [
+      "TASK16_GEOMETRY_ADMISSION",
+      "TASK16_GEOMETRY_ADMISSION_SHA256",
+      "TASK16_DISPLAY_ADMISSION",
+      "TASK16_DISPLAY_ADMISSION_SHA256",
+      "TASK16_WHEEL_RUN",
+      "TASK16_WHEEL_RUN_SHA256",
+      "TASK16_WHEEL_BATCH",
+      "TASK16_WHEEL_BATCH_SHA256",
+      "TASK16_WHEEL_EVIDENCE"
+    ],
+    "tests": 1,
+    "passed": 1,
+    "skipped": 0,
+    "runId": "run_6c9ba86595e046bf97bcf090f91bce2d",
+    "generation": 1,
+    "step": 150,
+    "actualLegacyAnglesRad": {"A": 0.047278796211725524, "B": 0.047278747531231076},
+    "syntheticExtendedAnglesAndSteer": true,
+    "testedVertices": 299568,
+    "maxBodyCoordinateDifferenceM": 2.220446049250313e-15,
+    "result": ".omo\\results\\task16-wheel-replay-final-3ed0bcbdbdad4d359d6e2260e17d41ba\\result.json",
+    "resultSha256": "e1f1f174bd5dcb33890dc6fd851401c1ac21a068d74ddb8b7b8c2360a0f82ffe",
+    "log": ".omo\\results\\task16-wheel-replay-final-3ed0bcbdbdad4d359d6e2260e17d41ba\\test.log",
+    "logSha256": "cbd915cd1ad8bd3018543ac95e47c75b21928962ff4779386e8d631106f059e9",
+    "sectionReplayResult": ".omo\\results\\task16-wheel-section-final-73b00ba6bc2f4fcb8b3185f8a322d89b\\result.json",
+    "sectionReplayResultSha256": "aa3be28d98fc4ad7ce6dc9f347a41b350774201cfc50521fb62c461c97527345",
+    "sectionReplayLogSha256": "dec915ac81a9566ce5fb99f13b60af05dc225916d4b8dcb1db512b3c37eda430"
+  },
+  "browser": {
+    "protocol": "Session-only loopback CDP against the shipping page, not the central grant entry.",
+    "paired": {
+      "scenario": "One assumed legacy electric pair differing only in CdA; 151 committed samples. The initial and final per-side native angles, replay, reload and explicit new-experiment reset were checked.",
+      "assertions": 90,
+      "failed": 0,
+      "requestActions": 128,
+      "receipt": ".omo\\results\\task16-power-v3-paired-4240701e-1db7-467f-bc62-08bed2f312e1\\proof\\browser\\receipt.json",
+      "receiptSha256": "7f43cefb8e7608db1849a1a611c33e4f967e083c7fbee1c6822ab174c65a8392",
+      "browserCleanupSha256": "66adefb93bf4f0fb890f1ca60b81b67f7fdfc4bf59e240b2e780898248a3605c",
+      "serviceCleanupSha256": "66e57f0f252d1d8981b556c6f5cda26567c4557fe87fa0a5745f9871636b8a6b"
+    },
+    "single": {
+      "scenario": "One assumed legacy electric run; 31 committed samples. The absent B side remains unavailable and static; the new-experiment action clears the A transform.",
+      "assertions": 84,
+      "failed": 0,
+      "receipt": ".omo\\results\\task16-power-v3-single-5db7c590-fbf6-4d03-9759-c2398bf1c6f6\\proof\\browser\\receipt.json",
+      "receiptSha256": "3818ab1049cf42eaca8a4f76f1df7bde9563bbeb01c39307f08d8d508e946e10",
+      "browserCleanupSha256": "808cecb4de3a0b6d49064afdcc3912586dc1f9dc1201b99624178f098f392633",
+      "serviceCleanupSha256": "c2a30853206c140098a756f9c05a3d49292db5aab308bc25ac8d4e59f08abd85"
+    },
+    "noNative": {
+      "happyAssertions": 66,
+      "failureAssertions": 41,
+      "failed": 0,
+      "happyReceipt": ".omo\\results\\task16-explosion-browser-1c15cda6-64a2-4b4a-9e9e-a1fd5825c14a\\happy\\browser\\receipt.json",
+      "happyReceiptSha256": "00334e9696c374e5e665d47117eabf7a74cfe16dda5e909d91de780bc9987ce2",
+      "failureReceipt": ".omo\\results\\task16-explosion-browser-1c15cda6-64a2-4b4a-9e9e-a1fd5825c14a\\failure\\browser\\receipt.json",
+      "failureReceiptSha256": "ca87f056923c8aebb743a35c281762992db6e65eef0b8d43a9bf5843e3096b06"
+    },
+    "cleanup": "All four browser profiles, launchers and loopback ports were confirmed closed. The paired and single owned services exited without force; the native store reported ownerJoined=true. The recorded browser, service and worker PIDs were also observed exited.",
+    "previousFailure": "The earlier paired attempt .omo\\results\\task16-power-v3-paired-0cc0bdea-f2fc-44a8-9600-1204db068179 failed with 'invalid browser request' before browser launch; its native service and Node proxy cleanup were confirmed. The session diagnosis was that the request exceeded the existing 128-action limit; the failed request itself was not persisted. Assertions were combined without raising that limit."
+  },
+  "limitations": [
+    "The browser runs cover the legacy model only. Extended/dynamic projection and steering use software tests and synthetic values, not actual native extended/dynamic browser runs.",
+    "The CPU replay is not a Qt or WebGL image comparison; the browser assertions are not a full matched-state Qt/Three acceptance or scientific validation.",
+    "The new experiment was checked in the actual page; a historical-generation switch was not separately exercised in the browser.",
+    "The source TypeScript build excludes the integration test from its tsconfig. Node executed that test directly.",
+    "CTest, the reference format gate, Task8/16 overall acceptance, Task17 prerequisites, deployment and scientific validation were not closed. The user requested a unified later review; this increment remains unreviewed."
+  ]
+}

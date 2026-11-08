@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import uuid
@@ -20,8 +21,10 @@ class SealProtocolTests(unittest.TestCase):
             'policySnapshotHash', 'inputInventoryHash', 'sourceManifestSha256', 'rootBindingSha256'),
             (str(i) * 64 for i in range(1, 8)), strict=True))
         self.operation, self.challenge = str(uuid.uuid4()), str(uuid.uuid4())
+        nonce = uuid.UUID(self.owner.run_id).hex
         self.identity = {'bootId': 'software-boot', 'pid': 42, 'startTicks': 123, 'uid': 0,
-            'gid': 0, 'sessionId': 42, 'pgid': 42, 'cgroupPath': '/fixture/inspect',
+            'gid': 0, 'sessionId': 42, 'pgid': 42,
+            'cgroupPath': f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service',
             'cgroupInode': 1234, 'timeNamespaceInode': 4321}
 
     def request(self):
@@ -73,6 +76,29 @@ class SealProtocolTests(unittest.TestCase):
         for reply in variants:
             with self.assertRaises(contracts.ContractError):
                 protocol.check_seal_reply(request, reply, self.identity)
+
+    def test_reader_must_match_root_and_this_runs_inspector_cgroup(self) -> None:
+        request = self.request()
+        other = uuid.uuid4().hex
+        variants = [('uid', 1000), ('cgroupPath', '/fixture/inspect'),
+                    ('cgroupPath', self.identity['cgroupPath'] + '/child'),
+                    ('cgroupPath', f'/sys/fs/cgroup/cfdr2{other}.slice/cfdinspect{other}.service')]
+        for field, value in variants:
+            with self.subTest(field=field, value=value):
+                reply = copy.deepcopy(self.reply(request))
+                reply['readerIdentity'][field] = value
+                with self.assertRaises(contracts.ContractError) as caught:
+                    protocol.check_seal_reply(request, reply, self.identity)
+                self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_reader_rejects_noncanonical_run_identity(self) -> None:
+        for invalid in ('not-a-uuid', 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA',
+                        uuid.UUID(self.owner.run_id).hex):
+            with self.subTest(run_id=invalid):
+                request = dict(self.request(), runId=invalid)
+                with self.assertRaises(contracts.ContractError) as caught:
+                    protocol.check_seal_reply(request, self.reply(request), self.identity)
+                self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
 
     def test_bad_hash_sequence_and_uuid_refuse_before_request(self) -> None:
         # Given / When / Then: an invalid binding cannot even form a request.
@@ -133,10 +159,15 @@ class NativeProtectedReaderTests(unittest.TestCase):
             'policySnapshotHash': policy['sha256'], 'inputInventoryHash': contracts.strict_json((self.root / policy['path']).read_bytes())['inputInventoryHash'],
             'sourceManifestSha256': '6' * 64, 'rootBindingSha256': '7' * 64}, str(uuid.uuid4()), 1, str(uuid.uuid4()))
 
-    def invoke(self):
+    def invoke(self, *, changed_identity=None):
         from tools.cfd import task20_authority as authority, task20_native_seal as native, linux_job
+        nonce = uuid.UUID(self.owner.run_id).hex
         identity = {**self.clock, 'pid': 42, 'startTicks': 123, 'uid': 0, 'gid': 0,
-                    'sessionId': 42, 'pgid': 42, 'cgroupPath': '/software/inspect', 'cgroupInode': 4321}
+                    'sessionId': 42, 'pgid': 42,
+                    'cgroupPath': f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service',
+                    'cgroupInode': 4321}
+        if changed_identity is not None:
+            identity.update(changed_identity)
         def protected(path):
             self.assertEqual(path, authority.REGISTRY)
             return self.registry.read_bytes()
@@ -165,6 +196,92 @@ class NativeProtectedReaderTests(unittest.TestCase):
         with self.assertRaises(contracts.ContractError) as caught:
             self.invoke()
         self.assertEqual(caught.exception.code, 'HashMismatch')
+
+    def test_native_reply_rechecks_reader_credentials_and_cgroup(self) -> None:
+        for changed in ({'uid': 1000}, {'cgroupPath': '/software/replaced'}):
+            with self.subTest(changed=changed):
+                with self.assertRaises(contracts.ContractError) as caught:
+                    self.invoke(changed_identity=changed)
+                self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_native_originals_recheck_reader_credentials_and_cgroup(self) -> None:
+        from tools.cfd import linux_job, task20_native_seal as native
+
+        nonce = uuid.UUID(self.owner.run_id).hex
+        cgroup_root = self.root / 'synthetic-cgroup'
+        group = cgroup_root / f'cfdr2{nonce}.slice'
+        group.mkdir(parents=True)
+        for name in ('cpu.stat', 'memory.peak', 'memory.events', 'cgroup.events'):
+            (group / name).write_text('0\n', encoding='ascii')
+        identity = {**self.clock, 'pid': 42, 'startTicks': 123, 'uid': 0, 'gid': 0,
+                    'sessionId': 42, 'pgid': 42,
+                    'cgroupPath': f'/sys/fs/cgroup/cfdr2{nonce}.slice/cfdinspect{nonce}.service',
+                    'cgroupInode': 4321}
+        original = dict(self.original, nativeOwner={'pid': 99})
+
+        def mapped_path(value):
+            return cgroup_root if value == '/sys/fs/cgroup' else Path(value)
+
+        variants = ((None, self.clock), ({'uid': 1000}, self.clock),
+                    ({'cgroupPath': '/software/replaced'}, self.clock),
+                    (None, dict(self.clock, timeNamespaceInode=4322)))
+        for changed, target_clock in variants:
+            with self.subTest(changed=changed, target_clock=target_clock), \
+                    patch.object(native, 'Path', side_effect=mapped_path), \
+                    patch.object(native, 'load_configuration', return_value=SimpleNamespace(parent=self.root)), \
+                    patch.object(native, 'clock_identity', return_value=target_clock), \
+                    patch.object(native, 'reader_identity', return_value=dict(identity, **(changed or {}))), \
+                    patch.object(native, 'fd_namespace_closure',
+                                 return_value={'allOriginalWritersAndNamespacesClosed': True}), \
+                    patch.object(linux_job, 'inspect_native_cleanup', return_value={'controlledEmpty': True}), \
+                    patch.object(linux_job, 'process_identity', side_effect=ProcessLookupError):
+                deadline = protocol.Deadline(time.monotonic() + 10, 0)
+                if changed is None and target_clock == self.clock:
+                    result = native.native_payload_originals(self.value, self.binding, self.root,
+                                                             original, self.request, deadline)
+                    self.assertEqual(result['nativeInspectorPending'], identity)
+                else:
+                    with self.assertRaises(contracts.ContractError) as caught:
+                        native.native_payload_originals(self.value, self.binding, self.root,
+                                                        original, self.request, deadline)
+                    self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
+
+    def test_native_reader_blocks_unaccounted_cleanup_before_authority(self) -> None:
+        from tools.cfd import linux_job, task20_native_seal as native
+        deadline = protocol.Deadline(time.monotonic() + 10, 0)
+        with patch.object(linux_job.subprocess, 'run') as launch, \
+                patch.object(native, 'read_runtime_policy') as authority:
+            with self.assertRaises(contracts.ContractError) as caught:
+                native.native_seal_reply(self.value, self.binding, self.root, self.request, self.original, deadline)
+            self.assertEqual(caught.exception.code, 'RuntimeBlocked')
+            with self.assertRaises(contracts.ContractError) as caught:
+                native.native_payload_originals(self.value, self.binding, self.root, self.original, self.request, deadline)
+            self.assertEqual(caught.exception.code, 'RuntimeBlocked')
+        launch.assert_not_called()
+        authority.assert_not_called()
+
+    def test_native_reader_forwards_original_query_deadline_and_pulse(self) -> None:
+        from tools.cfd import linux_job, task20_native_seal as native
+
+        class ReachedCleanup(Exception):
+            pass
+
+        deadline = protocol.Deadline(time.monotonic() + 10, 0)
+        query = lambda _argv: self.fail('fixture only checks forwarding')
+        pulse = lambda: None
+        operations = (
+            lambda: native.native_seal_reply(self.value, self.binding, self.root, self.request,
+                                             self.original, deadline, query=query, pulse=pulse),
+            lambda: native.native_payload_originals(self.value, self.binding, self.root, self.original,
+                                                   self.request, deadline, query=query, pulse=pulse),
+        )
+        for operation in operations:
+            with self.subTest(operation=operation), \
+                    patch.object(linux_job, 'inspect_native_cleanup', side_effect=ReachedCleanup) as cleanup:
+                with self.assertRaises(ReachedCleanup):
+                    operation()
+                cleanup.assert_called_once_with(self.value, self.binding, self.original['nativeOwner'],
+                                                query=query, deadline=deadline, pulse=pulse)
 
 
 if __name__ == '__main__':

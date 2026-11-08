@@ -6,12 +6,12 @@ import {VehicleScene} from './renderer.ts';
 import {NativeScenePanel} from './ui/native-scene-panel.ts';
 import type {ViewMode} from './renderer.ts';
 import {NativeClient, NativeError, MissingRunError, NativeTiming, object, text} from './native-client.ts';
-import type {NativeRun} from './native-client.ts';
+import type {NativeRun,NativeSample} from './native-client.ts';
 import {SessionStore} from './session-store.ts';
 import {ConfigurationPanel, parseConfigurationAdmission, parseConfigurationFields} from './ui/config-panel.ts';
 import type {ConfigurationAvailability} from './ui/config-panel.ts';
 import {commandAvailability, NativeRunControls} from './ui/run-controls.ts';
-import {renderTelemetry,reading,displayValue,TelemetryHistories,sourcePowerSample,NO_SOURCE_POWER} from './ui/telemetry.ts';
+import {renderTelemetry,reading,displayValue,TelemetryHistories,sourcePowerSample,NO_SOURCE_POWER,wheelMotionSample,NO_WHEEL_MOTION} from './ui/telemetry.ts';
 import {parsePhysicsCatalog, QT_ROWS, renderPhysicsPanel} from './ui/physics-panel.ts';
 import type {PhysicsCatalog, NativePointSelection} from './ui/physics-panel.ts';
 import type {NativeForce} from './scene-tools.ts';
@@ -347,7 +347,7 @@ async function nativeMain(): Promise<void> {
       scene.setInspectionView('perspective');
       document.body.dataset.nativeGeometry=text(trust.packageHash);
       element('scene-mode').textContent='原生工程几何 · native 样本姿态 / 检查';
-      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；姿态仅取已接受 native 减缩模型的路径和朝向；不表示悬架/俯仰/侧倾解。力选择只高亮 native 数值参考点；不从网格推断 CG/接触点。';
+      element('scene-note').textContent='A/B 为同一准入几何，比较车道仅显示偏移 Y ±2.2 m；有样本时姿态取已接受 native 减缩模型的路径和朝向，缺少姿态的一侧仅为中性静态展示，不代表车辆状态；不表示悬架/俯仰/侧倾解。力选择只高亮 native 数值参考点；不从网格推断 CG/接触点。';
       await displayPanel.loadDisplay({packageHash:text(trust.packageHash),scientificGeometryHash:text(trust.scientificGeometryHash),sourceInputSha256:text(trust.sourceInputSha256)});
       const assembly=await fetch(mechanism.url,{cache:'no-store',signal:AbortSignal.any([geometryAbort.signal,AbortSignal.timeout(15000)])});
       if(!assembly.ok)throw new NativeError('MissingValue','机构元数据 HTTP '+assembly.status);
@@ -389,7 +389,7 @@ async function nativeMain(): Promise<void> {
   function render(): void {
     if (disposed) return;
     const job=view?.job,s=job?.status,shown=displayed(),samples=shown?.samples??[],sample=samples[cursor];
-    exportPanel.update({run:view,historical:selectedGeneration!==null,pending:busy||controls.commandPending!==null,uncertain:controls.outcomeUncertain||connection!=='connected'});
+    controls.setHistorical(selectedGeneration!==null);exportPanel.update({run:view,historical:selectedGeneration!==null,pending:busy||controls.commandPending!==null,uncertain:controls.outcomeUncertain||connection!=='connected'});
     controlsHost.hidden=view===null;
     document.body.dataset.connection=connection;document.body.dataset.runId=job?.runId??'';
     document.body.dataset.generation=String(s?.generation??'');document.body.dataset.committedStep=String(s?.committedStep??'');
@@ -414,7 +414,7 @@ async function nativeMain(): Promise<void> {
     const slider=element('replay');if(slider instanceof HTMLInputElement){slider.disabled=!samples.length;slider.max=String(Math.max(0,samples.length-1));slider.value=String(cursor);}
     const generations=view?.history??[];
     generationSelect.replaceChildren();for(const history of generations){const option=document.createElement('option');option.value=String(history.generation);option.textContent='代 '+history.generation+(history.generation===s?.generation?' · 当前':' · 历史只读');generationSelect.append(option);}
-    generationSelect.value=String(selectedGeneration??s?.generation??'');generationSelect.disabled=generations.length<2;
+    generationSelect.value=String(selectedGeneration??s?.generation??'');generationSelect.disabled=generations.length<2||busy||controls.commandPending!==null;
     const notice=element('notice');notice.className='notice '+(error||controls.error||job?.error?'error':'');
     notice.textContent=error||controls.error||job?.error||'配置核验后，显式创建并启动原生运行。刷新与恢复只读；重置须匹配持久 ACK，历代记录保留。';
     if(controls.outcomeUncertain)notice.textContent+='；已确认前缀保持只读。可只读核对原运行，或显式新实验并保留历史；不会重发命令。';
@@ -423,10 +423,11 @@ async function nativeMain(): Promise<void> {
       painted=signature;
       if(shown&&sample){
         displayPanel.setPowerSample({A:sourcePowerSample(shown,'A',sample.acceptedStep),B:sourcePowerSample(shown,'B',sample.acceptedStep)});
+        displayPanel.setWheelSamples({A:wheelMotionSample(shown,'A',sample.acceptedStep),B:wheelMotionSample(shown,'B',sample.acceptedStep)});
         const observed=histories.forGeneration(shown.job.runId,sample.generation);
         renderTelemetry(telemetryHost,shown,sample.acceptedStep,observed);
-        for(const side of sample.sides){if(canonicalReady&&side.spatial){const p=side.spatial.positionM;scene.setBodyPose(side.id,{positionM:[p[0],p[1]+(side.id==='A'?2.2:-2.2),p[2]],quaternionWxyz:side.spatial.quaternionWxyz});}}
-        const nativeFocus=sample.sides[0]?.spatial?.positionM;if(canonicalReady&&nativeFocus)scene.followNativePosition(nativeFocus);
+        if(canonicalReady)renderNativePoses(scene,sample);
+        const nativeFocus=sample.sides.find(side=>side.spatial)?.spatial?.positionM;if(canonicalReady)scene.followNativePosition(nativeFocus??[0,0,0]);
         for(const id of ['A','B'] as const){
           const side=sample.sides.find(side=>side.id===id);
           const forces:readonly NativeForce[]=(side?.quantities??[]).filter(q=>q.unit==='N'&&!side?.spatial?.forces.some(f=>f.name===q.name)).map(q=>({kind:'unavailable',name:q.name,
@@ -436,7 +437,7 @@ async function nativeMain(): Promise<void> {
         }
         if(catalog)renderPhysicsPanel(physicsHost,shown,catalog,selectPoint,sample.acceptedStep,observed);
         else physicsHost.textContent='物理公式 unavailable · '+(catalogError||'等待已发布 catalog');
-      }else{displayPanel.setPowerSample({A:NO_SOURCE_POWER,B:NO_SOURCE_POWER});telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
+      }else{displayPanel.setPowerSample({A:NO_SOURCE_POWER,B:NO_SOURCE_POWER});displayPanel.setWheelSamples({A:NO_WHEEL_MOTION,B:NO_WHEEL_MOTION});if(canonicalReady)clearNativeScene(scene);telemetryHost.textContent='尚无已提交原生样本；物理量 unavailable。';physicsHost.textContent='创建原生运行后显示实际量、公式与有效域。';selectPoint(null);}
     }
     if(shown){const reset=commandAvailability(shown.job.state,'reset',controls.commandPending!==null,controls.outcomeUncertain);
       for(const row of QT_ROWS.filter(row=>row.kind==='reset')){
@@ -548,7 +549,7 @@ async function nativeMain(): Promise<void> {
 
   controlsHost.addEventListener('native-control-state',()=>{render();schedule();});
   for(const event of ['input','change'])document.addEventListener(event,()=>queueMicrotask(()=>{if(!disposed)render();}),{signal:geometryAbort.signal});
-  generationSelect.onchange=()=>{selectedGeneration=Number(generationSelect.value)===view?.job.status?.generation?null:Number(generationSelect.value);
+  generationSelect.onchange=()=>{if(busy||controls.commandPending!==null){generationSelect.value=String(selectedGeneration??view?.job.status?.generation??'');return;}selectedGeneration=Number(generationSelect.value)===view?.job.status?.generation?null:Number(generationSelect.value);
     cursor=Math.max(0,(displayed()?.samples.length??1)-1);painted='';render();};
   element('replay').oninput=event=>{if(event.target instanceof HTMLInputElement){cursor=Number(event.target.value);render();}};
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(tab=>{tab.onclick=()=>{
@@ -568,4 +569,19 @@ if(new URLSearchParams(location.search).get('client')==='legacy') {
 } else {
   document.body.dataset.clientIdentity='native-persistent';
   void nativeMain().catch(value=>{ element('notice').textContent='原生客户端初始化失败：'+message(value); element('notice').className='notice error'; });
+}
+
+function renderNativePoses(scene:VehicleScene,sample?:NativeSample):void {
+  for(const id of ['A','B'] as const){
+    const spatial=sample?.sides.find(side=>side.id===id)?.spatial;
+    const position=spatial?.positionM??[0,0,0];
+    scene.setBodyPose(id,{positionM:[position[0],position[1]+(id==='A'?2.2:-2.2),position[2]],
+      quaternionWxyz:spatial?.quaternionWxyz??[1,0,0,0]});
+  }
+}
+
+function clearNativeScene(scene:VehicleScene):void {
+  renderNativePoses(scene);
+  scene.followNativePosition([0,0,0]);
+  for(const id of ['A','B'] as const)scene.setNativeForces(id,[]);
 }

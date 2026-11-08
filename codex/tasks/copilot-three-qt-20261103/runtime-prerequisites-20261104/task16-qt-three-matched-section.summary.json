@@ -1,0 +1,114 @@
+{
+  "schema": "task16-qt-three-matched-section-1",
+  "date": "2026-11-07",
+  "worktree": "C:\\Users\\94720\\.copilot\\repos\\copilot-worktrees\\数字汽车\\leopold1989-special-disco",
+  "branch": "leopold1989-three-qt-handoff",
+  "executionHead": "7971aeefde01d90eeee80ff4b081f4fdd058f3c1",
+  "candidate": "The bound source and tests were dirty or untracked. This summary and task-document entries were written after the recorded executions.",
+  "sourceBindings": {
+    "workbench\\src\\main.ts": "24bb130fe5caf96a2ca8040a9a5f55d6ef4982f9e804e0e543cf68bef70b6d61",
+    "workbench\\src\\scene-tools.ts": "ed4fe9f3e1f98d709301ea3513e3cf09eab129e2eaf0822163d8fa25de682bc2",
+    "workbench\\src\\ui\\native-scene-panel.ts": "d3bc0c5832c4264b4d45783db9a33eb268ed449fa628cb06d9c6d80f2630d608",
+    "workbench\\src\\ui\\telemetry.ts": "43a45354a974099e8baa82aa3dc1f9ede7e21aacfc2823bbadfaa6d07a63c7cf",
+    "workbench\\tests\\telemetry.test.ts": "c393a8928bc5f27f7a6b6b28bc7a281d7b9af3c0c6c23d9642a43c6bfab45c86",
+    "workbench\\tests\\scene-tools.browser.test.mjs": "d1787d2c58e834ce98e157473e100b4a4ab1afa682b7225afb0104853141a76d",
+    "tests\\display_part_scene_tests.cpp": "800847f89338f9c3c5c0c23241be4830054fba0067c6666f55c250ec3471ed2e",
+    "workbench\\tests\\native-qt-parity.integration.ts": "5a79f3780c7dcba18ffcd368a7caa32cf9be79330c9bad7f9806a17231ed4195"
+  },
+  "scope": "One real Qt VehicleScene test host and the shipping Three page at one assumed legacy combustion paired-run A sample, with the same admitted display packet and X >= 0.8 m section. The comparison covers loaded identity, complete exported numeric snapshot, CPU transforms, representative packet vertices and original hotspot distance; it does not establish full graphical parity.",
+  "sample": {
+    "runId": "run_537cfa1c60e34c66ba183b44e6ff5004",
+    "generation": 1,
+    "acceptedStep": 150,
+    "model": "legacy",
+    "powertrain": "combustion",
+    "status": "completed",
+    "batch": ".omo\\results\\task16-power-v3-combustion-paired-d4361075-a42d-4392-8e43-2c6f8c50a04a\\proof\\batch_20.payload.json",
+    "batchSha256": "13075988a8ff234a76592cb03a188d05de9f4ff67f22c02bfbfce1e5d0b81dae",
+    "workerSha256": "b89a7c33eb9d7797731e9d10c4fe5c55220dcfb807cd410ce5f654d46fe16844",
+    "note": "The previous actual worker and DLLs were reused with their source and executable bindings checked; the worker was not rebuilt. Two signed zeros are preserved separately across JSON serialization and restored into Qt. All 25 snapshot double fields are compared via an IEEE-754 little-endian bit digest, and Qt reports its actual completed state and unchanged snapshot bytes."
+  },
+  "packet": {
+    "geometryAdmission": ".omo\\build\\task16-publication-20261105\\publication\\geometry.json",
+    "geometryAdmissionSha256": "062393aa57e13ffa1835dc4fbf154c0c3ee046fdfc893a2b0fd55319cc838b73",
+    "displayAdmission": ".omo\\build\\task16-publication-20261105\\publication\\display.json",
+    "displayAdmissionSha256": "d701c08479268b6cd58e1000e8c7bed18be5b2bc97db6dc4351f9b09da5aa3e2",
+    "manifestSha256": "f10cb0faa89ee22515f72b7b09a3f8356a93884846e9063c3e388ee50b6c9880",
+    "binarySha256": "eb460cd6be0a2b3c46856effc2dfc1128e8e7fabba664ea3fab4dfc28a71ed8d",
+    "sourceInputSha256": "2e1d9e9002bfa0224e0eb88602b646240bf9f23a25f11bbf7f0c32e6af026dc9",
+    "batchCount": 3284,
+    "note": "The Qt-linked producer generated exactly the admitted manifest and binary with the preserved Release build configuration. This compares the generated packet, not actual GPU draw-call counts."
+  },
+  "actualRuns": {
+    "browser": {
+      "result": ".omo\\results\\task16-power-v3-combustion-paired-d4361075-a42d-4392-8e43-2c6f8c50a04a\\result.json",
+      "receipt": ".omo\\results\\task16-power-v3-combustion-paired-d4361075-a42d-4392-8e43-2c6f8c50a04a\\proof\\browser\\receipt.json",
+      "receiptSha256": "f594ca4810589910852d832faf53a8966ee18f55df325328ac23b85fa5332d5f",
+      "assertions": 90,
+      "failed": 0,
+      "browserCleanupSha256": "fa0204f1e53a232c031de2f14914f8c9d4e696bdc0d0f0d2b50fe060c351f4ad",
+      "serviceCleanupSha256": "bd44cc8cb4970bbfbf8f737927bc38defb43cc6cc763fa7a60d890919bdd1b9d",
+      "cleanupConfirmed": true,
+      "metadata": ".omo\\results\\task16-power-v3-combustion-paired-d4361075-a42d-4392-8e43-2c6f8c50a04a\\proof\\browser\\downloads\\task16-matched-section.json",
+      "metadataSha256": "e72a930e0fb23bb9057754e86e40992cb6c774c17057c9f497c07f7365bae68d",
+      "png": ".omo\\results\\task16-power-v3-combustion-paired-d4361075-a42d-4392-8e43-2c6f8c50a04a\\proof\\browser\\downloads\\task16-matched-section.png",
+      "pngSha256": "8c6542b8d7c1086feb761147d77834844290f691a4dc398de65c4462c8862ac4",
+      "note": "Session-only loopback CDP is not the central grant. Browser execution preceded a further change to the independently built Qt test source; the historical binding records that test as excluded from the worker. The browser test and shipping source hashes above match the actual browser execution."
+    },
+    "qt": {
+      "configuration": "MinGW 13.1.0, Qt 6.8.3, Release",
+      "buildExit": 0,
+      "buildLog": ".omo\\results\\task16-qt-match-bitexact-b1de925899fb481189ce2995c445cde4\\build.log",
+      "buildLogSha256": "896ea6f7587b0c347d8c4a10e42ac411f60af10b08860cb2f4494b29ffa294d0",
+      "executableSha256": "103118222369f36758aec64422e2e09f485acaeb586b430dbb19e4828388e282",
+      "captureExit": 0,
+      "capture": ".omo\\results\\task16-qt-match-bitexact-b1de925899fb481189ce2995c445cde4\\qt\\task16-matched.json",
+      "captureSha256": "23935751cf338711bed1cc975868f9ee1fb89afdee008e085dd860a57351287b",
+      "png": ".omo\\results\\task16-qt-match-bitexact-b1de925899fb481189ce2995c445cde4\\qt\\qt-section.png",
+      "pngSha256": "e17931ecdd333cec16047f161beeaa949db141c8d366cbbb6366f19ec8df6b95",
+      "renderer": "NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2",
+      "mappingCleanupExit": 0
+    },
+    "parityReplay": {
+      "command": "node --test workbench\\tests\\native-qt-parity.integration.ts",
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "result": ".omo\\results\\task16-qt-three-parity-6c226d09b811423d871eb5e4a9686d81\\result.json",
+      "resultSha256": "e859a815b9988c1c1ea6433e7fbf1ee2001e50668ddf394edbaa9931a9dff6dd",
+      "logSha256": "56c608b1182a3deafd984d3385bb6448467b930bbfded1610c706702402c34ef",
+      "comparedVertices": 9852,
+      "maxMatrixDifference": 1.1102230246251565e-16,
+      "maxWorldCoordinateDifferenceM": 4.440892098500626e-16,
+      "sourceHotspotDistanceM": 2.8,
+      "note": "CPU comparison checks three representative vertices per batch after applying recorded Qt part matrices and Three A's disclosed comparison-lane pose. The small differences are arithmetic observations, not visual or scientific accuracy."
+    }
+  },
+  "regression": {
+    "typescriptBuildExit": 0,
+    "buildLog": ".omo\\results\\task16-qt-three-regression-f7bd8f0dc2fe44be908d49b1633a7858\\build.log",
+    "buildLogSha256": "18e47d2778eaaaa5ed8e2a7bf48ce9c53a63d3e62d7527ca33f1a9739e9fa5f8",
+    "nodeTests": 42,
+    "nodePassed": 42,
+    "nodeSkipped": 0,
+    "nodeLog": ".omo\\results\\task16-qt-three-regression-f7bd8f0dc2fe44be908d49b1633a7858\\test.log",
+    "nodeLogSha256": "ab878f04b3088051934dbcf3a62e2d975e21a75f2f7edf04e7816979d18458bd",
+    "qtContracts": ".omo\\results\\task16-qt-match-regression-be6a081dad4b47ac97c7f7af50fa70a9\\contracts\\targeted.json",
+    "qtContractsSha256": "28c994d43a2d13eaf062b4dc156b0533fa98cbe53976a7deab7777c1db80c70d",
+    "qtJson": ".omo\\results\\task16-qt-match-regression-be6a081dad4b47ac97c7f7af50fa70a9\\json\\targeted.json",
+    "qtJsonSha256": "309b4369d37213e627160b541f72112cd07224940c02de3ed5235ce998e32a6b",
+    "expectedRejections": "Wrong packet, missing wheelAngleRad and a falsely declared signed zero each exited 1, preserved their failure.json and produced no success PNG in .omo\\results\\task16-qt-match-negative-77c0d28d5be0485da1a2a00d83bd21e1. A capture without an owned native service exited 1 before building or launching a browser: .omo\\results\\task16-match-no-service-6ce58b943cf840dbadea20029e23b385\\test.log."
+  },
+  "retainedFailures": [
+    "The earlier Debug Qt capture rejected the admitted Release packet: .omo\\results\\task16-qt-match-debug-db007597ab0a4535b5eaad7c4b04cb9c\\failure.json. With the same source fingerprint, the Debug binary had SHA-256 76b096beee59642f308e87621da09d8e597c8e56f7269294485d317b414619bb rather than the admitted eb460cd6be0a2b3c46856effc2dfc1128e8e7fabba664ea3fab4dfc28a71ed8d. The precise root cause was not established; byte identity was not weakened.",
+    "The first parity comparison exposed JSON normalization of native -0: .omo\\results\\task16-qt-three-parity-43259ea534db46fd9d735de7caa2f4b6\\test.log. The final input explicitly records negative-zero fields and the Qt capture/CPU replay verify the actual 25 binary64 fields.",
+    "An earlier matched browser export encountered a stale download link and failed; its browser and service cleanup were confirmed in .omo\\results\\task16-power-v3-combustion-paired-996fb90a-7414-4f60-b0e9-d48cf60a1282. The test clears its owned old links before the subsequent export."
+  ],
+  "limitations": [
+    "The cameras, field of view, lens shift, viewport layout, lighting and pixels are not matched. A retained-half-space calculation and metadata do not independently prove both GPU clipping implementations.",
+    "Qt partStateJson generic geometry bounds/counts are not the sculpted draw-batch census. Packet group/batch comparisons do not establish the number of GPU draw calls.",
+    "The 2.8 m comparison uses the same original front/rear hotspot coordinates, not two independent arbitrary surface-ray picks.",
+    "One assumed combustion legacy run was exercised; no real-car validation, extended/dynamic GUI sample, Task16 overall acceptance, Task8 final gate, Task17 prerequisite, deployment, full CTest or reference format gate is claimed.",
+    "The integration test is executed directly by Node and is excluded from the source TypeScript tsconfig. Independent cross-family review was deferred at the user's request; this increment remains unreviewed."
+  ]
+}

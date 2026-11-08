@@ -4,6 +4,18 @@
 
 这是可继续开发的 **WIP 交接候选**，不是完成或发布验收。源码基底为 0b3cab9964d7afb35cd43d32b2f2fa466ce40136；分支保存108个当前任务源码文件的差异、12个独立Task8候选文件及必要证据。历史HTTP通过和源码复核不等于完整UI或科学验收。
 
+**2026-11-08 Task20 最新增量**：inspector 的两次只读查询已接入同一有限 manager grant、
+独立 spool 和单读者 ACK；有效取消截止可从 host 转发并收紧，直接 helper 可由 pidfd
+停止并由原 wait4 owner 回收。账本未确认时仍返回 `OwnershipOrRecoveryUnknown`，不提交
+成功结果；这不证明 unit、后代或全部写者清理。当前定向检查和限制见
+[设计记录](../../../docs/design/cfd-runtime-binding-proposal.md)末节；此前失败原件保留。
+活动查询收到无截止取消、错误 ACK 或控制管道 EOF 时，也只在原总体截止内尝试停止
+原直接 helper；不会把这些故障当作有效 ACK 或完整清理。
+独立公共 `cleanup` 缺少原计费会话，现直接拒绝，不再先等待无界标准输入；私有
+inspector 查询不受该入口变更影响。
+configured 执行仍关闭，Task20/25/26、生产运行、科学及最终跨家族复核仍 OPEN，
+本增量**未经独立复核**。
+
 ## 当前Windows运行前置补充（2026-11-04）
 
 两份全量矩阵原件、Task15两份运行切片、工具身份及最初 grant/lease 申请见 [runtime-prerequisites-20261104](runtime-prerequisites-20261104/README.md)。其中最初 HOLD 与旧时间门是历史登记，后续修订和每次独立签发见 [LATEST](LATEST.md)，不能沿用旧许可。
@@ -139,6 +151,58 @@ manifest 不同但几何、装配与原生状态相同；在双侧、两种刚�
 一项集成测试和 15 项相关回归通过。[候选、原件和限制](runtime-prerequisites-20261104/task16-native-section-replay.summary.json)。
 这不是 Qt 或 WebGL 实机配对截图，不将 CPU 算术差当成图形/科学精度；本增量**未经独立复核**，
 Task8/16 整体、Task17 前置和科学状态仍未关闭。
+
+**2026-11-07 Task16 原生轮组显示增量**：Three 轮组只消费所选已提交样本的 A/B 轮角，
+extended/dynamic 分别使用前后轴和转向角；缺失时清除旧姿态并显示 unavailable，不从速度推算。
+原始几何测距不含轮组动画或爆炸位移，显示标尺端点跟随当前姿态。一个假设 legacy 双车和单车实际运行
+的 shipping 页面分别核对 90/84 项，包括回放、显示重载与新实验清除；无原生运行的 happy/failure
+分别核对 66/41 项。42 项定向软件检查和同包轮组/剖切 CPU 回放通过；extended/dynamic 角度与转向
+只使用合成输入。浏览器复用旧原生 worker、会话 loopback CDP 非中央 grant；该候选当时历史代切换未做单独的
+浏览器验证。[候选、原件、失败记录和限制](runtime-prerequisites-20261104/task16-native-wheel-motion.summary.json)。
+这不是 Qt/Three 同状态实机配对，也不关闭 Task8/16、Task17 前置或科学验收；本增量**未经独立复核**。
+
+**2026-11-07 Task16 同状态有界对照（前一候选）**：一个假设 legacy 燃油双车运行的 A 侧已提交步，在实际
+Qt `VehicleScene` 和 shipping Three 页面使用完全相同的显示包与 `X ≥ 0.8 m` 剖切；25 个原生
+binary64 字段（含两个负零）、3284 个源包批次、部件矩阵和 2.8 m 原始热点距离已核对。实际 Qt 与
+Three 图像及来源身份均保留；两端相机、投影、布局和像素不同，GPU 剖切与实际绘制批次数未据此证明。
+原始 Debug 包字节不匹配的失败与 JSON 负零问题均保留；Release 同包检查和明确拒绝路径已执行。
+[候选、结果和限制](runtime-prerequisites-20261104/task16-qt-three-matched-section.summary.json)。
+会话 CDP 非中央 grant；这不是完整 Task16、Task8/17 前置或科学验收，本增量**未经独立复核**。
+
+**2026-11-07 Task16 雕塑拾取与同包对照（前一候选）**：Qt 雕塑车体拾取改用实际显示包三角面，
+修正旧式爆炸右轮锚点；风洞仅烟雾或实测切片隐藏车体时不再暴露热点、拾取及测量图形，
+保留源测量与相机操作。QTP 行/语义重绑定并保留 Task15 冻结原件；最终 Qt 定向检查通过，
+实际 Qt 测试宿主覆盖 12 种有界状态、263 条比较射线及局部标记像素。使用当时源码新建 worker
+重跑工作台完整检查：432 项 Node 与 20 项 Python reference 通过。一个假设 legacy 燃油双车
+在实际 Qt 和 shipping Three 使用同包、同一提交步及剖切；浏览器 90 项断言通过，另以篡改夹具
+核对旧包、缺轮角、符号零和 PNG 拒绝。两端局部像素变化分别只比较各自的剖切前后，不是跨渲染器
+像素一致性。[最终候选、原件哈希、历史失败与限制](runtime-prerequisites-20261104/task16-sculpt-pick-qtp-final.summary.json)。
+会话 CDP 非中央 grant；动画中的扩展/转向数据为合成输入，线和点未纳入 Qt 三角面拾取。
+显示源指纹未包含 `tunnel_presentation.hpp`，摘要另绑该文件及实际二进制；Task8/16 整体、
+Task17 前置及科学验收仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task16 历史代与状态隔离增量**：修复新实验或缺失侧保留旧车身位姿和力来源，
+并禁止在历史代视图触发当前代命令；暂停/取消也须先切回当前代，命令确认期间不能切换历史。
+实际本地 native/Three 场景覆盖已取消的双车历史、已封存的单车和另一运行的 UI 单步/重置/取消，
+46 项浏览器断言通过；完整双车页面及新实验清理另通过 90 项，当前页面的五类注入故障保留场景
+通过 41 项（无原生运行），工作台检查 Node 433/433、Python reference 20/20。历史查看不改变前两份
+已提交记录，取消运行只覆盖其已提交前缀。
+运行参数为假设，公共模板的几何哈希是测试占位符；会话 CDP 非中央 grant，合成事件仅用于检验
+禁用边界。[源码、失败原件、身份及限制](runtime-prerequisites-20261104/task16-history-state.summary.json)。
+Task8/16 整体、Task17 前置及科学验收仍 OPEN，**未经独立复核**。
+
+**2026-11-07 Task16 中央入口与同状态对照（前一候选）**：显示源码指纹已纳入
+`tunnel_presentation.hpp`，重建当时的 Qt、导出器和 worker 后生成同源显示包。中央
+`three-qa` happy/failure 分别通过 94/69 项外层断言，浏览器关闭确认、专属端口、
+profile、服务和外层 Job 的清理均有回执；此前管道超时和首次 loopback 失败原件保留。
+当时 worker 的历史代及同状态页面分别通过 46/90 项浏览器断言。一个假设 legacy
+燃油样本在实际 Qt 测试宿主和 shipping Three 页面使用同包、同一提交步及剖切，
+比较 9852 个代表顶点；旧包、缺轮角、符号零及 PNG 篡改均被拒绝。两端局部图像只比较
+各自剖切前后，不是跨渲染器像素一致。工作台 Node 438/438、Python reference 20/20，
+中央适配器外层回归 96/96；[当时源码、原件哈希、历史失败与限制](runtime-prerequisites-20261104/task16-current-central-matched.summary.json)。
+后续 Task20 私有帧源码和设计文档变更已使该中央 context 的全仓 source inventory 失配；
+旧 context 被实际拒绝，本轮未重跑 Task16，原结果仅绑定前一候选。先前历史代及同状态摘要
+仍绑定各自旧候选；相关增量**未经独立复核**，Task8/16 整体、Task17 前置、部署及科学验收仍 OPEN。
 
 **Task20 本地测试入口修复（2026-11-05，非 runtime 验收）**：
 默认相对证据根目录导致 Task20 准备包绝对路径准入、子进程 cwd 和同父发布检查失败；
@@ -327,6 +391,320 @@ root transport 与完整计量仍 OPEN，本增量**未经独立复核**。
 非 root WSL 118 项 PASS；用户级临时 unit 的当前收据和清理也已观察，生产 root 未运行。
 [证据和限制](../../../docs/design/cfd-runtime-binding-proposal.md)；这不完成所有 actor
 计量，两项覆盖门和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 私有帧截止修复**：已缓冲帧在读取器停止、原截止到期或解析期间
+到期时不再被返回或消费；正常帧次序不变。父源码在非 root WSL 的真实 pipe 自然到期
+反例中仍返回第二帧。最终 Windows 定向 12 项为 11 PASS/1 SKIP，WSL 定向 50 项 PASS；
+两端中央断言入口各执行 5 项、33 次断言，不是完整 QA grant。较宽的中间候选 WSL
+运行有 11 个 Windows 路径夹具初始化错误，失败原件保留。
+[源码、原件和限制](../../../docs/design/cfd-runtime-binding-proposal.md)；root transport、
+完整计量与 Task20/25/26、科学和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 检查器取消交接修复**：检查器将请求读取时已缓冲的控制帧转交给
+唯一读取器，检查前后分别处理已到达取消；原 owner、截止与 4096 字节控制上限不变。
+非 root WSL 真实普通子进程/pipe 验证合并取消及工作中取消；受保护边界仍为夹具。
+Windows 定向 73 项为 60 PASS/13 SKIP，WSL 定向 73 项 PASS；两端中央断言入口各执行
+13 项、70 次断言，不是完整 QA grant。[父候选反例、失败历史和哈希](../../../docs/design/cfd-runtime-binding-proposal.md)；
+最后检查和发送间仍有调度间隙，root transport、完整计量和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 主机回复帧修复**：缓冲回复及解析后重新检查取消、读取错误与原截止，
+失败不消费帧。Windows 定向 60 项为 57 PASS/3 SKIP，真实普通子进程与 retained-handle
+pipe 的取消回归另重复 20 次；非 root WSL 适用定向 42 项为 41 PASS/1 Windows-only SKIP。
+两端中央断言入口各 10 项、59 次断言，不是完整 QA grant；误选 Windows 专用夹具的 WSL
+失败保留。[父候选反例、源码哈希和限制](../../../docs/design/cfd-runtime-binding-proposal.md)；
+取消完整链、root transport 和统一独立复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 握手取消修复**：注册、manager 与封存时钟采样回复在等待及交付时
+轮询原 context，已观察取消后不发送后续 grant/封存请求。Windows 相关 68 项 PASS，
+包括普通子进程/retained-handle pipe 等待取消；非 root WSL 适用 48 项为 46 PASS/2 SKIP，
+两端中央断言入口各 4 项、29 次断言，非完整 QA grant。[父候选反例与边界](../../../docs/design/cfd-runtime-binding-proposal.md)；
+这不证明已启动的 root unit 停止；该候选的 finish 等待随后已有有界修复，
+统一独立复核仍 OPEN，**未经独立复核**。
+
+**2026-11-07 Task20 进程等待与线程收尾取消修复**：原 Windows 进程句柄等待和管道线程 join
+分段检查原 context；失败时不发布收尾 observation。Windows 相关 81 项 PASS，含真实普通子进程
+及 retained handle；非 root WSL 适用 57 项为 54 PASS/3 SKIP，两端中央断言入口各 7 项、
+42 次断言，不是完整 QA grant。[父候选反例与边界](../../../docs/design/cfd-runtime-binding-proposal.md)；
+阻塞操作与 root unit 清理未证明，Task20/25/26 和统一独立复核仍 OPEN，**未经独立复核**。
+
+**2026-11-07 Task20 中央软件 QA 选择与长路径修复**：跨平台选择器排除 10 项仅 Linux
+可运行的 lease/pipe 测试，保留其余软件合同及原 happy/failure 分区；这些 Linux 测试本身未删除。
+完整 Windows 选择集首次运行有 1 项失败：夹具目录长 303 字符，子进程工作目录返回
+`WinError 267`；短路径对照通过。Windows 夹具现核对生产代码请求的原 case 路径，再仅对超长
+目录让使用绝对路径的合成子进程使用短工作目录，并记录两者；这不改变 Linux 生产工作目录。
+Windows 定向 37 项 PASS；非 root WSL 适用定向 33 项为 32 PASS/1 Windows-only SKIP。
+更宽 WSL 首跑误含 Windows 路径准备夹具，37 项有 4 errors/1 SKIP，失败原件保留。
+
+当时 dirty/untracked 候选的 Windows `three-qa --task 20` 软件 happy/failure 均 PASS：
+组件分别为 38 项/625 次及 155 项/1624 次断言，均无 skip；外层分别为 58 和 31 条断言，
+进程退出及清理已核对。context SHA256 `67ad817213e4a746b9c453aba164d4aa5e6ebd3330de1fa24d1c64423efa2a2d`，
+happy receipt `27e75faad5b138fea2b00dc8cf52f50d99a1058cd80bd9d89d441eac464c8e6c`，
+failure receipt `96f04bd16a31547e36aa25b0cbbd2351cf3a48cd9c12b2694df424fb1474c32f`；
+原件位于 `.omo/evidence/task20-selector-central-b8b6b55357ec4e76bfab4fd25a17c57b/`。
+context 使用真实现有 Qt 构建收据及当前源码清单，未重跑 Qt/CTest；软件夹具模拟 Linux
+受保护边界，不证明 root transport 或 Task20/25 整体完成。Task26、部署、科学及统一独立复核
+仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 主机阻塞写入取消修复**：私有控制写入等待时检查原 context，
+取消后不继续分片或重试，无法确认原写线程退出时保留流和句柄并明确报告未知所有权。
+Windows 定向 96 项 PASS；实际 `AF_PIPE` 取消端点连接满管道的检查另连续执行 8 次，
+但 caller、claim 和请求仍为夹具。非 root WSL 定向 62 项为 56 PASS/6 个 Windows-only SKIP。
+父候选实际满管道反例、期限和取消同时失败的注入反例及限制见
+[设计记录](../../../docs/design/cfd-runtime-binding-proposal.md)。
+
+此候选重新绑定 1823 项源码及已核对的 208 项原生源码历史回执，Windows `three-qa --task 20`
+软件 happy/failure 分别通过 40/170 项组件检查、632/1747 次组件断言和 58/31 条外层断言，
+组件无 skip，退出与所属进程清理已核对；没有重跑 Qt/CTest。context SHA256
+`169874fe2f0cf93a64738220f0dff0083562505af77c5c6d44c644a73e37c6a0`，
+happy receipt `51ef156b4b11d203d184d58dca47d293f736b85ad1e0a45d33b9a31a0677af5e`，
+failure receipt `515a94421c948b4c83c95aff3c4623577b52d80ba7d98d5598014cedd9fd9e14`；
+原件位于 `.omo\evidence\task20-host-write-central-a9cce2da5f8849e3adf7f93779aacccc\`。
+这只是模拟 Linux 保护边界的软件 QA；不能证明控制帧未送达或原 root unit 已停止。
+两项完整原生覆盖门、Task20/25/26、部署和科学验收均未关闭，本增量**未经独立复核**。
+
+**2026-11-07 Task20 原生私有写入期限修复**：可写返回后及每次写入后重新核原截止，
+到期不继续分片或报告成功；已写出的字节仍可能送达。真实非 root pipe 的注入延迟
+反例及父源码原件、Windows 135 项（120 PASS/15 SKIP）与 WSL 105 项 PASS 见
+[设计记录](../../../docs/design/cfd-runtime-binding-proposal.md)。上一段软件 QA 是其
+当时候选的历史结果，不自动适用于本次新源码。
+
+本次重新绑定 1823 项源码与 208 项原生源码历史回执，Windows Task20 central software
+happy/failure 分别通过 41/173 项组件、635/1764 次组件断言和 58/31 条外层断言，
+组件无 skip，所属进程清理确认；没有重跑 Qt/CTest。context SHA256
+`791e6b1b24695aee90af2c746a319792aa5e1fd0bc3a48185e313296a874cc31`，
+happy receipt `94fba6f43bd7e4b99e5e89a0d95669534037ab8ec64dbd9d68185dfca7022bcf`，
+failure receipt `5d222a6defb968e9ccade3412ee5ec9cd8822bed50cfc047ab2be2b0caaa2cde`；
+原件位于 `.omo\evidence\task20-native-send-central-b1626498154044ce8516de6906b1d89f\`。
+这只覆盖软件组件与准备/拒绝 CLI，Linux 受保护边界为夹具。受保护 root transport、
+完整覆盖门、Task20/25/26、科学和统一跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 caller 与续跑期限修复**：握手帧、父身份、claim 和子发布均沿用
+原截止；移动/发布后超时或 flush 失败保留原件并报告所有权未知，不推断回滚。
+公共 CLI 保留运行能力、未知所有权和预算耗尽的契约退出码。Windows 定向 196 项为
+193 PASS/3 SKIP；非 root WSL 适用定向 94 项为 86 PASS/8 SKIP。前述 41/173
+中央软件 QA 属于更早源码，不适用于本次新候选；误选 Windows 专属测试的 WSL 失败、
+原件哈希及真实操作/夹具边界见[设计记录](../../../docs/design/cfd-runtime-binding-proposal.md)。
+早期父观察取消、受保护 root transport、完整覆盖门、Task20/25/26、科学和统一
+跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+当时候选另重新绑定 1825 项源码及已核对的 208 项原生源码历史回执，Windows Task20
+central software happy/failure 分别通过 43/187 项组件检查、651/1860 次组件断言和
+58/31 条外层断言，组件无 skip，所属进程清理及 postflight 已核对；没有重跑 Qt/CTest。
+context SHA256 `a3478952d5a73aa4c1347dbeed8eca63399e5f16856c91e4ef17fcd42fedeba7`，
+happy receipt `b7f982ec4499a577f07a1c76209968c11eb38392c40246cccc48039cc18f88a4`，
+failure receipt `aefaaf62bfd6391b920a909d7f728117b425f592fa2fd4dc752678926336415e`；
+原件位于 `.omo\evidence\task20-caller-continue-central-9c6e21a47ed04d06bf157c6c140be4cd\`。
+这只覆盖软件组件及准备/拒绝 CLI，Linux 受保护边界为夹具，不关闭上述开放项。
+
+**2026-11-07 Task20 service observer 取消与期限修复**：构造、bind 和 observe 不再
+全程占用状态锁；保留单活动槽、首次取消时刻和原清理截止，失败时保留仍被使用的
+原 Windows Job/进程句柄。bind 与父回复的私有写入及观察等待检查取消，未退出的控制
+写入线程也阻止句柄释放；重复清理不重新获得宽限。构造本身尚不能中断，系统调用和
+线程调度无硬实时保证。父候选反例、未启动线程的中间失败及[实现记录](../../../docs/design/cfd-runtime-binding-proposal.md)
+均保留。当前 Windows 定向 **96 项 PASS**、非 root WSL **80 项 PASS**，均无 skip；
+三个真实普通 Windows 子进程/Job 检查各重复 10 次共 30 项 PASS，其他 service 和计时
+边界仍使用夹具。
+
+当时候选绑定 1827 项源码；208 项原生源码及历史原生回执仅重新核对，未重跑 Qt/CTest。
+Windows central software happy/failure 分别通过 **45/210 项组件检查**、668/2073 次组件
+断言和 58/31 条外层断言，组件无 skip，所属进程清理及 preflight/postflight 均确认。
+context SHA256 `c0ae1405446aa4aae1bf0ca44f06d17043931612d5da8793a34ead5cead779b8`；
+happy receipt `1d3bcdf8112c8df88a381e5ce48c80cab997fc29de919470e6fbd775513d9716`，
+failure receipt `9a0b28364254c7e99d712af13b311ede96fa9d8741845f4cecf0738bdba93ada`；
+原件位于 `.omo\evidence\task20-observer-deadline-central-6b16e7a9\`。这是软件组件及
+准备/拒绝 CLI 的验证，Linux 受保护边界为夹具；该轮未运行 root transport、HTTP/MCP、
+真实 CFD、部署或科学验证。Task20/25/26 整体和统一跨家族复核仍 OPEN，**未经独立复核**。
+
+**2026-11-07 Task20 单次 root 传输观察**：用户批准后，Ubuntu-24.04 WSL 实际启动
+一个唯一短时 DynamicUser 服务和 slice；非零 UID、客户端/服务 pipe 身份、服务
+cgroup/rlimit、服务 CPU 增长及 root 客户端最终 `wait4` 均已读回。服务结束后确认
+unit inactive、slice inactive 且原 cgroup 不存在；[脚本、日志哈希和范围](../../../docs/design/cfd-runtime-binding-proposal.md)。
+限额作用于临时服务而非 cgroup 外启动器；此次许可已消费。合成服务不证明生产
+root manager、全部 actor/写者、Task20/25 整体、部署或科学，统一独立复核仍 OPEN。
+本次设计文档更新后，上述 `c0ae1405…` central context 仅绑定此前候选，未重跑。
+
+**2026-11-07 Task20 维护辅助程序计量**：维护 helper 绑定实际子进程和审核程序，
+独占 `wait4` 并将最终回执计入原日志 grant；不匹配、超限或过期不报告成功。
+非 root WSL 对 10 个真实只读 `systemctl` 客户端保留了原始回执；Windows 定向
+102 项为 64 PASS/38 SKIP，WSL 适用定向 85 项 PASS。扩大 WSL 运行另有 15 个
+既有 Windows 路径夹具 setup 错误，未被定向通过覆盖。
+[原件、失败和范围](../../../docs/design/cfd-runtime-binding-proposal.md)。
+这不覆盖 configured manager 的全部检查/停止客户端，CPU 范围可能重叠；完整覆盖门、
+Task20/25/26 和统一跨家族复核仍 OPEN，本增量**未经独立复核**。
+
+**2026-11-07 Task20 取消时限及未知归属修复**：维护取消从本地完整帧交付时冻结
+原截止，验证与日志耗时不再重开宽限；日志失败仍保留活体 session 的首次截止。
+configured manager 启动后未绑定原 unit，或停止/空组/launcher 回收无法证明时，
+明确报告未知并保留待核资源，不盲停同名 unit。Windows 定向 114 项为 83 PASS/31 SKIP；
+非 root WSL 适用定向 103 项 PASS；[原件和限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+动作执行时尚不能异步观察 pipe 内取消，真实生产 root 和完整 actor 计量未验证；
+Task20/25/26、科学和统一复核仍 OPEN，**未经独立复核**。Basic Memory MCP 当前
+无监听，任务记录待恢复后补写。
+
+**2026-11-08 Task20 封存原件记账修复**：原件两次生成可能导致预记账字节数与
+持久化不同；现对同一原始字节重检身份并落盘，且 host 必须先持久化原 grant 的
+费用和绑定事件，再确认 owner/root/字节数/哈希，manager 才可写入原件。
+Windows 定向 101 项为 93 PASS/8 SKIP，非 root WSL 定向 65 项 PASS；
+[源码哈希、反例、证据及限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+此确认不覆盖其他 manager 远端写入或全部 `systemctl` 客户端；完整 central grant、
+root transport、Task20/25/26、科学与统一跨家族复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 最终原件记账与容量增量**：`native-payload-exit.json` 须先取得
+绑定原 owner、root 和字节哈希的 host 持久记账确认，再写入同一字节；最终完成事件
+也须落盘后才确认。外部容量检查计入父目录和现有条目，并在创建空原件后复测。
+Windows 定向 127 项为 109 PASS/18 SKIP，非 root WSL 定向 143 项 PASS；
+[源码哈希、反例、证据及限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+`manager.stderr` 确认、全部写者/客户端计量及完整 central grant 尚未闭合；root 生产运行、
+Task20/25/26、科学和统一跨家族复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 stderr 确认及完成帧顺序增量**：host 先持久记账并确认原 owner、
+序号、字节数和哈希，manager 才检查原文件身份及外部容量并追加；取消或截止期间
+不保证中断正在执行的写入或 `fsync`。完成帧与 stderr 同时就绪时先处理 native 帧，
+随后排空尾部，host 控制仍优先。Windows 定向 221 项为 126 PASS/95 SKIP，
+非 root WSL 适用定向 187 项 PASS；误选 Windows 专属测试的 WSL 失败及两个真实
+管道反例保留于[设计记录](../../../docs/design/cfd-runtime-binding-proposal.md)。
+configured manager 的 `systemctl` 检查/停止、全部客户端/写者、完整 grant、root 运行、
+Task20/25/26、科学和统一跨家族复核仍 OPEN，**未经独立复核**；Basic Memory MCP
+初始化传输失败，进度尚未通过 MCP 补写。
+
+**2026-11-08 Task20 configured manager 辅助程序准入保护**：配置可选声明独立的
+`managerHelper` 身份，但声明不等于授权或实际核验；host 在 execute bridge 前、
+manager 在启动前均无条件拒绝 configured 执行，旧配置仍可检查。身份查询和停止
+不再默认运行未计量的 `systemctl`；显式回调本身不代表审核或记账。Windows 定向
+262 项为 166 PASS/96 SKIP，非 root WSL 定向 216 项为 215 PASS/1 SKIP；
+[源码哈希、历史失败和限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+先接通原 grant 计费、取消与全部调用点，不能只删除门禁。生产 root、完整覆盖、
+Task20/25/26、科学和统一复核仍 OPEN，**未经独立复核**；Basic Memory MCP 仍无法
+初始化，任务进度已通过 CLI 写入本地 main 的
+`projects/indigit-cat/tasks/2026-11-08-task20-stderr-systemctl-0325.md`。
+
+**2026-11-08 Task20 维护辅助程序截止修复**：对每个流读取与日志写入复核原截止，
+预记账结束后过期则保留费用而不开始目标写入；已经开始的写入仍可能留下字节。
+Windows 定向 52 项为 38 PASS/14 SKIP、QA 选择器 25 项 PASS，非 root WSL 定向
+41 项为 40 PASS/1 SKIP；[两个反例、误选失败及源码哈希](../../../docs/design/cfd-runtime-binding-proposal.md)。
+这不实现运行期间异步取消或 configured manager 的辅助程序 grant；启动门禁、完整
+Task20/25/26 和统一复核仍 OPEN，**未经独立复核**。
+
+后续候选将日志锁内的通用回调改为原 `Deadline`，避免重入同一日志锁；Windows
+定向 55 项为 41 PASS/14 SKIP、QA 选择器 25 项 PASS，非 root WSL 定向 41 项为
+40 PASS/1 SKIP。前述 52 项是较早候选；[当前源码和日志哈希](../../../docs/design/cfd-runtime-binding-proposal.md)。
+异步取消与 configured manager 的 grant 接线仍未完成。
+
+**2026-11-08 Task20 维护取消与 unit 失败路径后续候选**：活动维护 helper、probe
+和私有回复可轮询原取消；输入、阶段及回复预记账沿用原截止。仅在 HELLO 和原
+身份匹配后考虑原 unit 清理，启动器退出不代替 unit/后代清理证明。Windows 定向
+63 项为 58 PASS/5 SKIP，QA 选择器 26 项 PASS；非 root WSL 定向 86 项为
+85 PASS/1 SKIP，另有管道尾部夹具 12 项 PASS。原 unit 身份和停止均为夹具；
+反例、源码及日志哈希见 `docs\design\cfd-runtime-binding-proposal.md`。锁、
+系统调用和 `fsync` 不保证可中断；configured manager 门禁、完整 grant、生产
+root、Task20/25/26 和统一复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 host 账本及外部写入截止后续候选**：原截止贯穿预记账、
+writer 锁及首个 journal 写入；已记费用不退款，已开始事务可能保留字节。
+三类 manager 外部文件在目录打开、最后写入、`fsync` 和关闭后复核截止；
+超时不会报告成功。Windows 定向 291 项为 237 PASS/54 SKIP，QA 选择器
+29 PASS；非 root WSL 定向 113 项为 112 PASS/1 SKIP。反例、候选哈希及限制见
+[设计记录](../../../docs/design/cfd-runtime-binding-proposal.md)。文件所有权为
+夹具，阻塞操作不可抢占；configured manager 全部 helper、双向取消与原 grant
+仍未闭合，启动门禁不变。Task20/25/26、生产 root、科学及统一复核仍 OPEN，
+本候选**未经独立复核**。
+
+**2026-11-08 Task20 私有读取动态取消截止**：各私有 exchange 共享只可收紧的
+原截止，首次取消后读取、预记账、队列、接收及完成等待不能继续使用较长截止。
+Windows 定向 368 项为 314 PASS/54 SKIP，QA 选择器 30 PASS；非 root WSL
+定向 139 项为 137 PASS/2 SKIP，真实普通 Windows 私有管道重复 10 次 PASS。
+[反例、源码哈希和非抢占限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+取消期间的 manager helper 记账和 unit 清理仍未贯通，启动门禁不变；
+Task20/25/26、生产 root、科学和统一复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 native journal 记账候选**：原 journal 与阶段日志共享
+native grant、预扣序号和分段规则；宿主确认后才写原段，预扣帧不递归写自身，
+同步失败后不再续写。guest 原段与 host 副本分别核对并计入适用 grant。
+Windows 定向 291 项为 216 PASS/75 SKIP，QA 选择器 33 PASS；此前非 root
+WSL 定向 71 项为 70 PASS/1 SKIP，另有首阶段前预扣等普通管道夹具 2 PASS。
+后续 WSL 合并重跑卡在文件系统日志等待，没有结果；命令包装停止后测试进程
+曾处于不可中断等待，随后退出但未产生结果。[候选哈希、历史失败与限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+账本自身及所有写者、helper、取消清理仍未闭合；实际运行门禁、Task20/25/26、
+生产 root、科学和统一复核保持 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 native 日志清单收紧**：guest 和 host 拒绝未登记日志路径；
+导出前后重查清单与空 snapshot，未封存阶段日志保留原失败且不发送完成帧。
+Windows 定向 236 项为 161 PASS/75 SKIP，非 root WSL 定向 88 项为
+87 PASS/1 SKIP，QA 选择器 33 PASS；WSL 临时文件使用 tmpfs。
+[反例、源码哈希和限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+离散检查不证明所有写者或连续无修改；完整 grant、清理、实际运行和统一复核
+仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 同一 writer 的共享日志账本**：各日志视图共享锁和
+持久状态，防止重复分配及陈旧计数超支；提交后异常按原账本恢复，安全快照
+校验原 inode/长度/哈希并流式重放。Windows 定向 275 项为 209 PASS/66 SKIP，
+非 root WSL 定向 198 项为 196 PASS/2 SKIP，完整 QA 文件 38 PASS；
+[反例、候选哈希与限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+仅覆盖同一 writer 对象，账本开销、全部写者、helper 和取消清理尚未闭合；
+configured 门禁、Task20/25/26、生产 root、科学和统一复核仍 OPEN，
+**未经独立复核**。
+
+**2026-11-08 Task20 原截止贯穿恢复与 claim 保留**：日志重放、writer 重开、
+空原件和分块检查使用原截止；重开核对已提交文件身份与 publication 字节，
+控制回调在 writer 锁外执行。claim 移动后未确认则保留原件及费用并报告未知。
+Windows 定向 377 项为 320 PASS/57 SKIP，非 root WSL 定向 151 项为
+149 PASS/2 SKIP，QA 文件 40 PASS；[反例、误选失败及候选绑定](../../../docs/design/cfd-runtime-binding-proposal.md)。
+单次 I/O 及调度不能抢占；全部 helper/actor、账本开销和取消清理仍未闭合，
+configured 门禁、Task20/25/26、生产 root、科学和统一复核仍 OPEN，
+**未经独立复核**。
+
+**2026-11-08 Task20 wait4 截止与取消缺口**：直接 wait4 的 wait/poll 在调用前后
+遵守原动态截止，迟到 receipt 保留但不报及时成功。Windows 定向 135 项为
+107 PASS/28 SKIP，非 root WSL 定向 135 项为 134 PASS/1 SKIP，QA 文件
+41 PASS、Windows retained-handle transport 16 PASS。完整 WSL launcher
+71 个方法仍有 6 个取消失败条目：未确认 stderr/分片或阻塞写入时原 unit
+停止未获确认；安全兜底仅报告未知，不等于修复。[反例、基线对照、候选哈希与限制](../../../docs/design/cfd-runtime-binding-proposal.md)。
+configured 门禁、Task20/25/26、生产 root、科学和统一复核仍 OPEN，
+**未经独立复核**。
+
+**2026-11-08 Task20 身份与取消截止后续**：严格核 unit 属性、进程身份和
+cgroup 观察；无已计费 query 的真实 native seal/cleanup 继续显式阻断。仅收到
+取消截止即尝试停止，受阻投递为原停止预留时限。Windows 定向 185 项为
+172 PASS/13 SKIP，非 root WSL tmpfs 定向 185 项为 184 PASS/1 SKIP，
+QA 文件 42 PASS；WSL 默认 ext4 `/tmp` 的同一选择另有 1 ERROR，完整 launcher
+73 个方法有 5 个取消失败条目，未确认停止。[证据、失败及候选绑定](../../../docs/design/cfd-runtime-binding-proposal.md)；
+configured 门禁、Task20/25/26、科学和统一复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 预扣边界后续**：消除测试对 0.2 s 持久预扣的时间假设，
+分别检查持久预扣后超时和 reservation 前超时保留未知。Windows 定向 186 项为
+173 PASS/13 SKIP，非 root WSL 的默认 ext4 和 tmpfs 各为 185 PASS/1 SKIP；
+完整 launcher 仍有 5 个取消失败条目，原 unit 停止未确认。[结果与限制](../../../docs/design/cfd-runtime-binding-proposal.md)；
+configured 门禁及统一复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 未决 stderr 取消通知**：仅在其他 native/helper 事务状态
+明确时，host 尝试一次原截止通知，保留原预扣并继续报告未知；未确认清理。
+Windows host 定向 124 项为 114 PASS/10 SKIP，非 root WSL 为 116 PASS/8 SKIP；
+普通 Windows 子进程真实管道重复 10 PASS，完整 WSL launcher 仍有 5 个取消
+失败条目。[证据与限制](../../../docs/design/cfd-runtime-binding-proposal.md)；
+configured 门禁、Task20/25/26 和统一复核仍 OPEN，**未经独立复核**。
+
+**2026-11-08 Task20 stderr 交接及 cleanup 查询接缝**：host 持久记录原
+stderr 预扣身份后才确认 cleanup 交接，manager 观察迟到的原 ACK 并匹配
+cleanup ACK 后才尝试停止；跨时钟截止保守向下舍入。native seal 可向
+cleanup 透传计费查询、原截止和 pulse，但真实 inspector 尚未提供 query，
+直接 cleanup 仍阻断；错误原因保留而未确认清理仍报告未知。Windows 定向
+192 项为 144 PASS/48 SKIP，非 root WSL tmpfs 为 189 PASS/3 SKIP；
+WSL launcher 78 PASS、ext4 四个夹具 4 PASS、Windows QA 42 PASS。
+launcher 的 unit/helper 等为替身，ext4 两个顺序夹具固定时钟，不证明真实
+清理期限；先前 ext4 失败仍保留。[日志、候选及边界](../../../docs/design/cfd-runtime-binding-proposal.md)。
+所有 actor/写者及真实清理未闭合，configured 门禁、Task20/25/26、科学和
+统一复核仍 OPEN，**未经独立复核**。Basic Memory 服务可在 loopback
+初始化，但本应用的 MCP 客户端传输仍失败。
+
+**2026-11-08 Task20 inspector 身份绑定**：首帧报告并检查原 run 的 UID、
+cgroup 和时钟身份，host 要求首帧、originals 和 reply 逐字段及类型一致，
+并约束最终计数目标的父组路径与时钟。Windows 定向 273 项为
+222 PASS/51 SKIP，非 root WSL tmpfs 为 269 PASS/4 SKIP；launcher 78 PASS、
+ext4 四个夹具 4 PASS、Windows QA 42 PASS。身份为自报及软件夹具，
+launcher 的 unit/helper 等为替身，ext4 两个顺序夹具固定时钟；不证明内核
+身份、真实取消期限或清理。[反例、日志、候选及边界](../../../docs/design/cfd-runtime-binding-proposal.md)。
+真实 inspector/直接 cleanup 仍缺计费 query，所有 actor/写者、configured 门禁、
+Task20/25/26、科学和统一复核仍 OPEN，**未经独立复核**。
 
 **2026-11-07 Task25 unit 所有权修复**：旧候选在真实非 root user-systemd 夹具中
 错误停止同名活动 unit 并报告清理成功。现先拒绝已存在的账户/unit，不对未证明归属的

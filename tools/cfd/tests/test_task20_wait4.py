@@ -5,14 +5,16 @@ import hashlib
 import os
 from pathlib import Path
 import select
+import signal
 import subprocess
 import sys
+import threading
 import time
 import unittest
 
 from tools.cfd.contracts import ContractError
 from tools.cfd.task20_io import bounded_launcher
-from tools.cfd.task20_protocol import Deadline, FdChannel
+from tools.cfd.task20_protocol import Deadline, FdChannel, TighteningDeadline
 from tools.cfd.task20_wait4 import DirectChildWait4
 
 
@@ -61,6 +63,10 @@ class DirectChildKernelTests(unittest.TestCase):
     def test_observes_actual_identity_and_wait4_cpu(self) -> None:
         child = self.spawn()
         with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            identity = observed.identity()
+            self.assertEqual(identity['pid'], child.pid)
+            identity['pid'] = 0
+            self.assertEqual(observed.identity()['pid'], child.pid)
             self.assertIsNone(observed.poll())
             with self.assertRaises(ContractError):
                 observed.receipt()
@@ -132,6 +138,55 @@ class DirectChildKernelTests(unittest.TestCase):
             self.release()
             self.assertEqual(observed.wait(timeout=5), 0)
             self.assertEqual(observed.receipt()['pid'], child.pid)
+
+    def test_running_wait_observes_a_shortened_original_deadline(self) -> None:
+        child = self.spawn()
+        deadline = TighteningDeadline(self.deadline)
+        started, finished = threading.Event(), threading.Event()
+        errors: list[BaseException] = []
+        results: list[int] = []
+        with DirectChildWait4(child, self.sha, deadline) as observed:
+            def wait() -> None:
+                started.set()
+                try:
+                    results.append(observed.wait(timeout=5))
+                except BaseException as error:
+                    errors.append(error)
+                finally:
+                    finished.set()
+
+            worker = threading.Thread(target=wait, name='fixture-wait4')
+            worker.start()
+            try:
+                self.assertTrue(started.wait(1))
+                time.sleep(.1)
+                deadline.shorten(Deadline(time.monotonic() + .1, 0))
+                prompt = finished.wait(1)
+            finally:
+                if worker.is_alive():
+                    self.release()
+                worker.join(timeout=3)
+            self.assertFalse(worker.is_alive())
+            self.assertTrue(prompt, 'original cancellation deadline was not observed')
+            self.assertFalse(results)
+            self.assertEqual(len(errors), 1)
+            self.assertIsInstance(errors[0], ContractError)
+            self.assertEqual(errors[0].code, 'BlockBudgetExceeded')
+            self.assertIsNone(child.returncode)
+
+    def test_pidfd_signal_reaps_original_direct_child_with_wait4(self) -> None:
+        child = self.spawn()
+        with DirectChildWait4(child, self.sha, self.deadline) as observed:
+            with self.assertRaises(ContractError) as caught:
+                observed.signal_owned(signal.SIGSTOP, self.deadline)
+            self.assertEqual(caught.exception.code, 'InvalidType')
+            self.assertTrue(observed.signal_owned(signal.SIGTERM, self.deadline))
+            self.assertEqual(observed.wait(timeout=5), -signal.SIGTERM)
+            self.assertEqual(observed.receipt()['exit'], -signal.SIGTERM)
+            self.assertFalse(observed.signal_owned(signal.SIGKILL, self.deadline))
+        with self.assertRaises(ContractError) as caught:
+            observed.signal_owned(signal.SIGKILL, self.deadline)
+        self.assertEqual(caught.exception.code, 'OwnershipOrRecoveryUnknown')
 
     def test_bounded_launcher_preserves_owned_wait4_and_closes_pidfd(self) -> None:
         argv = [sys.executable, '-I', '-S', '-B', '-u', '-c', CHILD, '0']

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
+import math
 import os
 import subprocess
 import time
@@ -10,6 +11,7 @@ from pathlib import Path
 import sys
 import hashlib
 import threading
+from typing import Callable
 
 from tools.cfd.contracts import ContractError, Record
 from tools.cfd.task20_protocol import Deadline
@@ -105,14 +107,24 @@ class HeldChild:
         """Transport abort permanently prohibits a successful final observation."""
         self._forced = True
 
-    def wait(self) -> HeldExit:
+    def wait(self, *, pulse: Callable[[], None] | None = None) -> HeldExit:
         self.identity()
         if self._forced:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Forced child cannot certify successful full closure')
-        remaining = self._deadline.remaining(time.monotonic())
-        result = self._api.WaitForSingleObject(self._handle, min(0xFFFFFFFE, max(0, int(remaining * 1000))))
-        if result != 0:
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original handle did not signal inside the original deadline')
+        while True:
+            if pulse is not None:
+                pulse()
+            remaining = self._deadline.remaining(time.monotonic())
+            timeout = min(0xFFFFFFFE, max(0, int(remaining * 1000)))
+            if pulse is not None:
+                timeout = min(timeout, 50)
+            result = self._api.WaitForSingleObject(self._handle, timeout)
+            if result == 0:
+                break
+            if result != 258 or pulse is None:
+                raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original handle did not signal inside the original deadline')
+        if pulse is not None:
+            pulse()
         self._deadline.remaining(time.monotonic())
         return HeldExit(self)
 
@@ -234,6 +246,10 @@ class ObserverContext:
         if self.binding is None:
             raise ContractError('RuntimeBlocked', '', 'Observed runtime has no configured deployment')
         self.deadline = Deadline(self.started + self.value['budget']['wall_s'], 0)
+        self._abort_lock = threading.Lock()
+        self._abort_event = threading.Event()
+        self._cleanup_deadline: Deadline | None = None
+        self._control_writers: list[threading.Thread] = []
         self.source_root = Path(__file__).resolve().parents[2]
         self.sources = {str(p): digest(p.read_bytes()) for p in sorted((self.source_root / 'tools/cfd').glob('*.py'))}
         self.request_hash = digest(self.raw)
@@ -284,7 +300,8 @@ class ObserverContext:
         frame = {'action': 'observer_bind', 'jobId': self.value['jobId'], 'runId': self.value['runId'],
             'generation': self.value['generation'], 'nonce': self.binding['nonce'], 'requestId': request_id,
             'hostStarted_s': self.started, 'hostDeadline_s': self.deadline.end}
-        bounded_write(self.child.stdin, encoded(frame), self.deadline)
+        bounded_write(self.child.stdin, encoded(frame), self.deadline, pulse=self._check_abort,
+                      stop_deadline=self._stop_deadline, register_thread=self._register_control_writer)
 
     def observe(self) -> Record:
         """Bounded public candidate capture; no job-file or post-S3 helper write."""
@@ -292,23 +309,39 @@ class ObserverContext:
         if self._observed or self._closed:
             raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original caller observation replay/loss')
         self._observed = True
-        try:
-            self.child.wait(timeout=self.deadline.remaining(time.monotonic()))
-        except subprocess.TimeoutExpired as exc:
-            self.forced = True
-            self.held.mark_forced()
-            self.child.kill()
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original observed coordinator exceeded original deadline') from exc
+        while True:
+            self._check_abort()
+            try:
+                remaining = self.deadline.remaining(time.monotonic())
+            except ContractError as exc:
+                self.forced = True
+                self.held.mark_forced()
+                self.child.kill()
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                    'Original observed coordinator exceeded original deadline') from exc
+            try:
+                self.child.wait(timeout=min(.05, remaining))
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        self._check_abort()
+        self.deadline.remaining(time.monotonic())
         for thread in self._readers:
-            thread.join(timeout=self.deadline.remaining(time.monotonic()))
-        if any(thread.is_alive() for thread in self._readers):
-            raise ContractError('OwnershipOrRecoveryUnknown', '', 'Original caller capture did not join')
+            while thread.is_alive():
+                self._check_abort()
+                thread.join(timeout=min(.05, self.deadline.remaining(time.monotonic())))
+        self._check_abort()
+        self.deadline.remaining(time.monotonic())
         if self._capture_error is not None:
             raise self._capture_error
         out = self._final_frame if self._final_frame is not None else bytes(self._buffers['stdout'])
         self.candidate = strict_json(out)
-        self.exit_observation = self.held.wait()
+        self._check_abort()
+        self.deadline.remaining(time.monotonic())
+        self.exit_observation = self.held.wait(pulse=self._check_abort)
         result = checked_final_closure(self.candidate, self)
+        self._check_abort()
+        self.deadline.remaining(time.monotonic())
         self._completed, self.final_usage = True, result['finalUsage']
         return result
 
@@ -365,7 +398,8 @@ class ObserverContext:
             ('jobId', 'runId', 'generation', 'nonce', 'requestId', 'parentRunId', 'parentManifestSha256', 'challenge')},
             'available': available, 'finalUsage': usage, 'coordinatorExit': kernel,
             'observerIdentity': {k: current[k] for k in ('pid', 'creationTime_100ns', 'imagePath')}, 'reason': reason}
-        bounded_write(self.child.stdin, encoded(response), self.deadline)
+        bounded_write(self.child.stdin, encoded(response), self.deadline, pulse=self._check_abort,
+                      stop_deadline=self._stop_deadline, register_thread=self._register_control_writer)
 
     def check(self) -> Record:
         from tools.cfd.contracts import digest
@@ -377,8 +411,64 @@ class ObserverContext:
                 raise ContractError('HashMismatch', '', 'Admitted fixed coordinator source changed before observation')
         return require_exit(self.exit_observation)
 
+    def _check_abort(self) -> None:
+        if self._abort_event.is_set():
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                'Original observer was aborted; native cleanup is unconfirmed')
+
+    def _stop_deadline(self) -> Deadline | None:
+        with self._abort_lock:
+            return self._cleanup_deadline
+
+    def _register_control_writer(self, thread: threading.Thread) -> None:
+        with self._abort_lock:
+            self._control_writers.append(thread)
+
+    def request_abort(self, first_request_s: float | None = None) -> None:
+        """Force only the owned Windows job; native cleanup remains unconfirmed."""
+        now = time.monotonic()
+        if first_request_s is None:
+            first_request_s = now
+        if (type(first_request_s) not in (int, float) or not math.isfinite(first_request_s)
+                or not 0 <= first_request_s <= now):
+            raise ContractError('InvalidType', '', 'Original monotonic abort request time required')
+        cutoff = self.deadline.cancel(first_request_s, self.value['budget']['cancelGrace_s'])
+        with self._abort_lock:
+            if self._cleanup_deadline is None or cutoff.end < self._cleanup_deadline.end:
+                self._cleanup_deadline = cutoff
+            self.forced = True
+            self.held.mark_forced()
+            self._abort_event.set()
+            self.job.terminate()
+
     def close(self) -> None:
         self._closed = True
+        with self._abort_lock:
+            if self._cleanup_deadline is None:
+                self._cleanup_deadline = self.deadline.cancel(time.monotonic(), self.value['budget']['cancelGrace_s'])
+        if self.child.poll() is None:
+            self.request_abort()
+        cutoff = self._stop_deadline()
+        assert cutoff is not None
+        end = cutoff.end
+        try:
+            self.child.wait(timeout=max(0, end - time.monotonic()))
+        except subprocess.TimeoutExpired as exc:
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                'Original observer child did not exit; handles are retained') from exc
+        for reader in self._readers:
+            reader.join(timeout=max(0, end - time.monotonic()))
+        if any(reader.is_alive() for reader in self._readers):
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                'Original observer capture did not join; handles are retained')
+        with self._abort_lock:
+            writers = tuple(self._control_writers)
+        for writer in writers:
+            if writer.ident is not None:
+                writer.join(timeout=max(0, end - time.monotonic()))
+        if any(writer.is_alive() for writer in writers):
+            raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                'Original observer control writer did not join; handles are retained')
         self.held.close()
         self.job.close()
 

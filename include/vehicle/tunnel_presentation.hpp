@@ -17,8 +17,8 @@ inline std::array<double, 3> sourceToTunnelPoint(const std::array<double, 3>& po
             displayOrigin[1] - (point[1] - sourceOrigin[1]) * scale,
             displayOrigin[2] + (point[2] - sourceOrigin[2]) * scale};
 }
-inline bool bodyInspectionAllowed(bool windTunnel, TunnelMode mode) {
-    return !windTunnel || mode != TunnelMode::MeasuredSlice;
+inline bool bodyInspectionAllowed(bool windTunnel, TunnelMode mode, bool smokeOnly) {
+    return !windTunnel || (mode != TunnelMode::MeasuredSlice && !smokeOnly);
 }
 struct TraceCursor {
     std::size_t index;

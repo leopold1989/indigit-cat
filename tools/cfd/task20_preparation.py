@@ -8,6 +8,8 @@ import sys
 import uuid
 
 from tools.cfd.contracts import ContractError, Record, closed, digest, encoded, strict_json
+from tools.cfd.task20_helper_protocol import (EXTERNAL_SPOOL_NAMES, INSPECTOR_QUERY_LIMIT,
+                                               spool_directory_bytes, spool_segment_count, spool_segment_name)
 
 
 def preparation(value: Record, source: Path) -> Record:
@@ -52,23 +54,29 @@ def derive_request(value: Record) -> Record:
             or work['metadataBlocks'] > 65536 or work['inodeReserve'] > 1024):
         raise ContractError('RuntimeBlocked', '', 'Outside the finite ext4 capability-probe profile')
     align = lambda size: (size + b - 1) // b * b
+    # Include two read-only inspector queries in the same finite manager grant.
+    # The grant also charges framing/copies and may be exhausted before all calls.
+    helper_streams, stream_bound, control_frames = 2 * (2 * 8 + 14 + INSPECTOR_QUERY_LIMIT), 32768, 64
+    manager_log = helper_streams * stream_bound + control_frames * 4096
+    native_log = 32 * 4096
     f = align(max(work['fileBytes'], 2 * b))
-    d = align(max(4 * b, work['entriesPerDirectory'] * 264))
+    spool_segments = spool_segment_count(f, manager_log)
+    d = align(max(4 * b, work['entriesPerDirectory'] * 264,
+                  spool_directory_bytes(f, manager_log, b)))
     n_request = math.ceil((work['inodeReserve'] + work['fileCount'] + work['directoryCount'] + 2) / (b // 256)) * (b // 256)
     image = align(work['metadataBlocks'] * b + work['fileCount'] * f + (work['directoryCount'] + 2) * d + n_request * 256)
     # This is a conservative requested inode ceiling, never f_files readback.
     n_ceiling = image // 256
-    # At most eight dispatches: two original-manager checks each; fourteen
-    # initializer/native/query/rollback launches, both pipes bounded separately.
-    helper_streams, stream_bound, control_frames = 2 * (2 * 8 + 14), 32768, 64
-    manager_log = helper_streams * stream_bound + control_frames * 4096
-    native_log = 32 * 4096
     h = '/var/lib/vehicle-cfd-owned/' + value['runId']
     external = [{'path': h + suffix, 'kind': 'directory', 'maxBytes': d}
                 for suffix in ('', '/payload.fs', '/controller-root')]
     external += [{'path': h + '/' + name, 'kind': 'regular', 'maxBytes': count}
-                 for name, count in (('manager.stderr', manager_log), ('initialization.json', 8192),
-                                     ('collection.json', 65536), ('rollback.json', 8192), ('diagnostic.raw', 8192))]
+                 for name, count in (('initialization.json', 8192), ('collection.json', 65536),
+                                     ('rollback.json', 8192), ('diagnostic.raw', 8192),
+                                     ('seal-origin.json', manager_log), ('native-payload-exit.json', manager_log))]
+    external += [{'path': h + '/' + spool_segment_name(name, index), 'kind': 'regular',
+                  'maxBytes': min(f, manager_log - index * f)}
+                 for name in EXTERNAL_SPOOL_NAMES for index in range(spool_segments)]
     dependency_input = closed(value['dependencyInput'], 'path sha256')
     if any(not isinstance(dependency_input[k], str) for k in ('path', 'sha256')):
         raise ContractError('InvalidType', '', 'Dependency inventory path/hash text required')
@@ -117,15 +125,20 @@ def derive_request(value: Record) -> Record:
             directories.add(h + '/controller-root' + parent.as_posix())
     directories.update(h + '/controller-root' + suffix for suffix in ('/job', '/tmp', '/var', '/var/tmp', '/dev', '/dev/shm', '/run', '/proc', '/sys', '/cfd-maintenance'))
     external += [{'path': path, 'kind': 'directory', 'maxBytes': d} for path in sorted(directories)]
+    if len(external) > 4096:
+        raise ContractError('RuntimeBlocked', '', 'Finite external inventory exceeds the JSON array bound')
     c_linux = sum(row['maxBytes'] for row in external)
     linux = image + n_ceiling * max(f, d) + c_linux
     copy_bytes = image + n_ceiling * f
-    journal_operations = 2 * math.ceil(copy_bytes / 32768) + control_frames + 128
+    log_bytes = manager_log + native_log
+    event_floor = len(encoded({'event': 'owner'}))
+    journal_operations = (2 * math.ceil(copy_bytes / 32768) + control_frames + 128
+                          + 2 * log_bytes + 2 * math.ceil(log_bytes / event_floor))
     journal_bound = journal_operations * 2 * 4096
     windows = 2 * copy_bytes + journal_bound + manager_log + native_log + 65536
     if linux + windows > 53687091200 or manager_log + native_log > 67108864:
         raise ContractError('RuntimeBlocked', '', 'Derived maintenance request exceeds frozen aggregate maxima')
-    return {'purpose': value['purpose'], 'P_request': image, 'N_request': n_request, 'N_ceiling': n_ceiling,
+    result = {'purpose': value['purpose'], 'P_request': image, 'N_request': n_request, 'N_ceiling': n_ceiling,
             'b_request': b, 'f': f, 'k': d // 1024, 'd': d, 'C_linux': c_linux, 'L': linux, 'W': windows,
             'externalInventory': external, 'copyBytesOneGeneration': copy_bytes, 'overlappingCopies': 2,
             'journalOperationsBound': journal_operations, 'journalRecordBytesBound': 4096, 'journalBytesBound': journal_bound,
@@ -137,6 +150,8 @@ def derive_request(value: Record) -> Record:
                          'uid', 'gid', 'InvocationID', 'pidBirth', 'registrySha256', 'clockError_s', 'managerStopBound_s',
                          'fullFlushChain', 'windowsWriterScope')},
             'dependencyInputSha256': digest(raw), 'dependencyInputStatus': 'historical pins; current target recheck mandatory'}
+    strict_json(encoded(result))
+    return result
 
 
 def linux_path(text: str) -> str:

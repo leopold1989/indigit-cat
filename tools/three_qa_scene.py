@@ -17,6 +17,8 @@ def publication(root: Path, context: dict) -> dict:
     settings = context.get('task16')
     if not isinstance(settings, dict):
         raise qa.QaError('Task16 requires explicit current publication settings')
+    if settings.get('browserTransport', 'pipe') not in ('pipe', 'loopback'):
+        raise qa.QaError('Task16 browser transport must be pipe or explicit loopback')
     binding = settings['launchConfig']
     qa.require_file(binding)
     config = json.loads(Path(binding['path']).read_bytes())
@@ -49,10 +51,54 @@ def publication(root: Path, context: dict) -> dict:
     source_files = display.get('sourceFiles')
     if not isinstance(source_files, list) or not source_files:
         raise qa.QaError('Task16 display publication source files are required')
+    if not any(isinstance(source, dict) and source.get('path') == 'include/vehicle/tunnel_presentation.hpp'
+               for source in source_files):
+        raise qa.QaError('Task16 display publication must bind tunnel_presentation.hpp')
     for source in source_files:
         source_path = qa.owned_path(root, root / source['path'])
         qa.require_file({**source, 'path': str(source_path)})
+    asset_root, identity_binding = display.get('assetRoot'), display.get('identity')
+    if (not isinstance(asset_root, str) or not Path(asset_root).is_absolute()
+            or not isinstance(identity_binding, dict) or set(identity_binding) != {'bytes', 'sha256'}):
+        raise qa.QaError('Task16 display publication identity binding is required')
+    identity_path = Path(asset_root) / 'identity.json'
+    qa.require_file({**identity_binding, 'path': str(identity_path)})
+    identity = json.loads(identity_path.read_bytes())
+    if not isinstance(identity, dict):
+        raise qa.QaError('Task16 display publication identity must be an object')
+    inputs = identity.get('sourceFingerprintInputPaths')
+    if not isinstance(inputs, list) or inputs.count('include/vehicle/tunnel_presentation.hpp') != 1:
+        raise qa.QaError('Task16 display fingerprint must include tunnel_presentation.hpp')
     return config
+
+
+def capture_cleanup(runner: Runner) -> None:
+    browser = runner.directory / 'browser'
+    def read_object(path: Path) -> dict:
+        try:
+            data = json.loads(path.read_bytes())
+            if not isinstance(data, dict):
+                raise ValueError('cleanup evidence is not an object')
+            return data
+        except (OSError, ValueError) as error:
+            return {'confirmed': False, 'error': str(error)}
+
+    scene_result = read_object(runner.directory / 'scene-result.json')
+    if browser.exists():
+        browser_cleanup = read_object(browser / 'cleanup.json')
+    elif scene_result.get('browserAttempted') is False:
+        browser_cleanup = {'confirmed': True, 'profileRemoved': True, 'notStarted': True}
+    else:
+        browser_cleanup = {'confirmed': False, 'error': 'browser launch and cleanup are unconfirmed'}
+    server_cleanup = scene_result.get('serverCleanup')
+    if not isinstance(server_cleanup, dict):
+        server_cleanup = {'confirmed': False, 'error': 'server cleanup evidence missing or invalid'}
+    cleanup = runner.report['cleanup']
+    cleanup['task16'] = {'browser': browser_cleanup, 'server': server_cleanup}
+    cleanup['confirmed'] = (cleanup.get('confirmed') is True
+                            and browser_cleanup.get('confirmed') is True
+                            and browser_cleanup.get('profileRemoved') is True
+                            and server_cleanup.get('confirmed') is True)
 
 
 def run(runner: Runner, case: str) -> None:
@@ -69,10 +115,13 @@ def run(runner: Runner, case: str) -> None:
         THREE_QA_CONTEXT=runner.report['context']['path'], THREE_QA_CASE=case,
         TASK16_ROOT=str(runner.root), TASK16_BUILD=str(workbench),
         TASK16_EVIDENCE=str(runner.directory), THREE_QA_NODE_ASSERTIONS=str(counts))
-    raw = runner.command([
-        runner.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
-        '--test', '--test-reporter=tap', 'workbench/tests/scene-tools.browser.test.mjs'],
-        timeout=600)
+    try:
+        raw = runner.command([
+            runner.context['tools']['node']['path'], '--import', './workbench/tests/browser-driver.mjs',
+            '--test', '--test-reporter=tap', 'workbench/tests/scene-tools.browser.test.mjs'],
+            timeout=600)
+    finally:
+        capture_cleanup(runner)
     runner.report['tests'].append(qa.node_acceptance(raw.decode('utf-8'), counts))
     runner.check('Task16 exact actual-main browser scenario',
                  [row['name'] for row in qa.tap_tests(raw.decode('utf-8'))],

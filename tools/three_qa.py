@@ -1521,7 +1521,8 @@ class Runner:
             self.report['artifacts'] = [identity(p) for p in paths]
             cleanup = self.directory / 'cleanup.json'
             self.report['cleanup']['processes'] = [{'pid': c.get('pid'), 'exited': c.get('ownedHandleExited', False)} for c in self.report['commands']]
-            self.report['cleanup']['confirmed'] = all(p['exited'] for p in self.report['cleanup']['processes'])
+            self.report['cleanup']['confirmed'] = (self.report['cleanup'].get('confirmed') is True
+                                                    and all(p['exited'] for p in self.report['cleanup']['processes']))
             self.report['cleanup'].update({'ports': [], 'profiles': [], 'deletedDirectories': [], 'temporaryResources': 'none; evidence retained'})
             write_json(cleanup, self.report['cleanup'])
             self.report['artifacts'].append(identity(cleanup))

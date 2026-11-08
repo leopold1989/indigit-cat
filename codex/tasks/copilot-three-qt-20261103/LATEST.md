@@ -1,6 +1,8 @@
 # 最新 Copilot 交还记录
 
-[20261103T164634Z-d75b466f](sessions/20261103T164634Z-d75b466f/HANDOFF.md)
+[20261108T054100Z-codex](sessions/20261108T054100Z-codex/HANDOFF.md)（用户手动转交 Codex）
+
+[20261103T164634Z-d75b466f](sessions/20261103T164634Z-d75b466f/HANDOFF.md)（原会话历史）
 
 2026-11-04：Task15 运行时间预算[修订草案](../../../docs/requirements/prd-revision-drafts/EXEC-REV-001-task15-happy-runtime-budget.md)的 R1、R2 已于同日由用户授权实施（3600 s 用例 / 3570 s Node 内测 / 3900 s supervisor / 1800 s worker），见下文末节。
 

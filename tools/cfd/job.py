@@ -31,7 +31,7 @@ from tools.cfd.contracts import (ArtifactBytes, ContractError, Json, Record, QUA
                                  digest, encoded, locked_read, parse_document,
                                  read_artifact, read_bytes, safe_relative, strict_json)
 from tools.cfd import linux_job
-from tools.cfd.task20_protocol import MAX_SAFE_INTEGER
+from tools.cfd.task20_protocol import DeadlineGuard, MAX_SAFE_INTEGER
 
 
 STATES: Final = ('pending', 'preparing', 'meshing', 'checking', 'solving', 'postprocessing',
@@ -56,6 +56,12 @@ class ServiceFailure(Exception):
 
     def __str__(self) -> str:
         return self.reason
+
+
+def contract_exit_code(error: ContractError) -> int:
+    return {'RuntimeBlocked': 3, 'Cancelled': 4, 'StorageFailure': 5, 'StageFailure': 6,
+            'QualityOrResourceIncomplete': 7, 'OwnershipOrRecoveryUnknown': 8,
+            'BlockBudgetExceeded': 124, 'SolverBudgetExceeded': 124, 'LogBudgetExceeded': 124}.get(error.code, 2)
 
 
 def transition(current: str, target: str, *, reconcile: bool = False,
@@ -99,8 +105,15 @@ def native_owner() -> Record:
     return {'pid': os.getpid(), 'creationUtc': created, 'exeSha256': digest(actual_image.read_bytes())}
 
 
-def flush_file(stream) -> None:
+def _check_deadline(deadline: DeadlineGuard | None) -> None:
+    if deadline is not None:
+        deadline.remaining(time.monotonic())
+
+
+def flush_file(stream, *, deadline: DeadlineGuard | None = None) -> None:
+    _check_deadline(deadline)
     stream.flush()
+    _check_deadline(deadline)
     if os.name == 'nt':
         import ctypes
         from ctypes import wintypes
@@ -112,6 +125,7 @@ def flush_file(stream) -> None:
             raise ctypes.WinError(ctypes.get_last_error())
     else:
         os.fsync(stream.fileno())
+    _check_deadline(deadline)
 
 
 def rename_no_replace(source: Path, target: Path) -> None:
@@ -142,7 +156,9 @@ class LogicalWriter:
     """
 
     def __init__(self, root: Path, limit: int, reserve: int, run_id: str, generation: int,
-                 nonce: str, *, create: bool = True, service_handles: dict[str, BinaryIO] | None = None):
+                 nonce: str, *, create: bool = True, service_handles: dict[str, BinaryIO] | None = None,
+                 deadline: DeadlineGuard | None = None):
+        _check_deadline(deadline)
         if type(limit) is not int or type(reserve) is not int or not 0 <= reserve < limit:
             raise ServiceFailure(2, 'Invalid finite logical byte partition/reserve')
         if type(generation) is not int or not 0 <= generation <= MAX_SAFE_INTEGER:
@@ -159,6 +175,8 @@ class LogicalWriter:
         if set(self.service_handles) - allowed_service:
             raise ServiceFailure(2, 'Unregistered external service-control target')
         self.mutex = threading.Lock()
+        self.log_accounting_lock = threading.Lock()
+        self.log_accounting_state = None
         self.seq = 0
         self.last_hash = '0' * 64
         self.pending = 0
@@ -176,26 +194,35 @@ class LogicalWriter:
                             'diagnosticReserve_bytes': reserve, 'backend': 'software_logical_byte_ledger'})
             if len(head) + reserve > limit:
                 raise ServiceFailure(5, 'Bootstrap exceeds partition; no data written')
-            with self._open_file(self.root / 'journal.jsonl', create=True, bootstrap=True) as stream:
-                if self._checked_write(stream, head) != len(head):
+            with self._open_file(self.root / 'journal.jsonl', create=True, bootstrap=True,
+                                 deadline=deadline) as stream:
+                if self._checked_write(stream, head, deadline=deadline) != len(head):
                     raise ServiceFailure(8, 'Incomplete bootstrap: unknown')
-                flush_file(stream)
+                if deadline is None:
+                    flush_file(stream)
+                else:
+                    flush_file(stream, deadline=deadline)
+            _check_deadline(deadline)
             self.committed = len(head)
             self.last_hash = digest(head)
         else:
-            self._reopen()
+            self._reopen(deadline=deadline)
+            _check_deadline(deadline)
 
     @contextmanager
-    def _open_file(self, path: Path, *, create: bool, bootstrap: bool = False) -> Iterator[BinaryIO]:
+    def _open_file(self, path: Path, *, create: bool, bootstrap: bool = False,
+                   deadline: DeadlineGuard | None = None) -> Iterator[BinaryIO]:
         """Open without truncation; pin Windows ancestors and the checked file.
 
         No delete/write sharing is granted while checking or using the handle.
         This protects this operation, not the whole run from same-user mutation.
         """
+        _check_deadline(deadline)
         relative = path.relative_to(self.root).as_posix()
         if relative in self.service_handles:
             stream=self.service_handles[relative]
             info=os.fstat(stream.fileno())
+            _check_deadline(deadline)
             identity=(info.st_dev,info.st_ino)
             if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1
                     or relative in self.file_ids and self.file_ids[relative]!=identity):
@@ -224,22 +251,28 @@ class LogicalWriter:
                 # BY_HANDLE_FILE_INFORMATION: attributes, times, volume, size,
                 # link count, and file index. Inspect the opened object itself.
                 for parent in reversed(path.parents):
+                    _check_deadline(deadline)
                     if bootstrap and parent == self.root:
                         parent.mkdir()
+                        _check_deadline(deadline)
                     handle = open_handle(str(parent), 0, 1, None, 3, 0x02200000, None)
                     if handle == wintypes.HANDLE(-1).value:
                         error = ctypes.get_last_error()
+                        _check_deadline(deadline)
                         if create and error in (2, 3) and parent.is_relative_to(self.root):
                             if parent in self.directory_ids:
                                 raise ServiceFailure(8, 'Writer ancestor disappeared before write')
                             parent.mkdir()
+                            _check_deadline(deadline)
                             handle = open_handle(str(parent), 0, 1, None, 3, 0x02200000, None)
                         if handle == wintypes.HANDLE(-1).value:
                             raise ctypes.WinError(ctypes.get_last_error())
                     stack.callback(close_handle, handle)
+                    _check_deadline(deadline)
                     info = (wintypes.DWORD * 13)()
                     if not get_info(handle, info):
                         raise ctypes.WinError(ctypes.get_last_error())
+                    _check_deadline(deadline)
                     identity = (info[7], info[11] << 32 | info[12])
                     if info[0] & 0x400 or not info[0] & 0x10:
                         raise ServiceFailure(8, 'Writer ancestor must be a non-reparse directory')
@@ -248,37 +281,52 @@ class LogicalWriter:
                     self.directory_ids[parent] = identity
                 # CREATE_NEW or OPEN_EXISTING: neither follows final reparse
                 # points nor truncates. Exclusive sharing also blocks replacement.
+                _check_deadline(deadline)
                 handle = open_handle(str(path), 0xC0000000, 0, None,
                                      1 if create else 3, 0x00200000, None)
                 if handle == wintypes.HANDLE(-1).value:
                     raise ctypes.WinError(ctypes.get_last_error())
                 try:
+                    _check_deadline(deadline)
                     info = (wintypes.DWORD * 13)()
                     if not get_info(handle, info):
                         raise ctypes.WinError(ctypes.get_last_error())
+                    _check_deadline(deadline)
                     if info[0] & (0x400 | 0x10) or info[10] != 1:
                         raise ServiceFailure(8, 'Writer requires a regular non-reparse single-link file before write')
                     fd = msvcrt.open_osfhandle(handle, os.O_RDWR | os.O_BINARY)
-                except (OSError, ServiceFailure):
+                except (OSError, ServiceFailure, ContractError):
                     close_handle(handle)
                     raise
             else:
                 for parent in reversed(path.parents):
-                    if parent.is_symlink():
+                    _check_deadline(deadline)
+                    is_symlink = parent.is_symlink()
+                    _check_deadline(deadline)
+                    if is_symlink:
                         raise ServiceFailure(8, 'Writer symlink ancestor rejected')
                     if bootstrap and parent == self.root:
                         parent.mkdir()
-                    if create and not parent.exists() and parent.is_relative_to(self.root):
-                        parent.mkdir()
+                        _check_deadline(deadline)
+                    if create and parent.is_relative_to(self.root):
+                        exists = parent.exists()
+                        _check_deadline(deadline)
+                        if not exists:
+                            parent.mkdir()
+                            _check_deadline(deadline)
                 flags = os.O_RDWR | os.O_NOFOLLOW
+                _check_deadline(deadline)
                 fd = os.open(path, flags | (os.O_CREAT | os.O_EXCL if create else 0), 0o600)
             try:
+                _check_deadline(deadline)
                 stream = os.fdopen(fd, 'r+b', buffering=0)
-            except (OSError, ValueError):
+            except (OSError, ValueError, ContractError):
                 os.close(fd)
                 raise
             with stream:
+                _check_deadline(deadline)
                 info = os.fstat(stream.fileno())
+                _check_deadline(deadline)
                 identity = (info.st_dev, info.st_ino)
                 if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                     raise ServiceFailure(8, 'Writer requires a regular single-link file before write')
@@ -288,19 +336,29 @@ class LogicalWriter:
                 yield stream
 
     @staticmethod
-    def _checked_write(stream: BinaryIO, raw: bytes) -> int:
+    def _checked_write(stream: BinaryIO, raw: bytes, *, deadline: DeadlineGuard | None = None) -> int:
         # CreateHardLink can add a link even with Windows sharing disabled.
         # Recheck the same handle at each write, with no buffered close-time write.
+        _check_deadline(deadline)
         info = os.fstat(stream.fileno())
+        _check_deadline(deadline)
         if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
                 or getattr(info, 'st_file_attributes', 0) & 0x400):
             raise ServiceFailure(8, f'Writer pre-write file check failed: links={info.st_nlink}, mode={info.st_mode:#o}')
         return stream.write(raw)
 
-    def _reopen(self) -> None:
+    def _reopen(self, *, deadline: DeadlineGuard | None = None) -> None:
+        def check() -> None:
+            _check_deadline(deadline)
+
         def journal_lines():
-            with self._open_file(self.root/'journal.jsonl', create=False) as stream:
-                while line:=stream.readline(1048577):
+            with self._open_file(self.root/'journal.jsonl', create=False, deadline=deadline) as stream:
+                while True:
+                    check()
+                    line = stream.readline(1048577)
+                    check()
+                    if not line:
+                        break
                     if len(line)>1048576 or not line.endswith(b'\n'):
                         raise ServiceFailure(8,'Incomplete/oversized journal row; no optimistic recovery')
                     yield line
@@ -309,6 +367,7 @@ class LogicalWriter:
             if head is None:raise ServiceFailure(8,'Missing journal bootstrap')
             journal_bytes=len(head);last_seq=0
             header = strict_json(head)
+            check()
             if (any(type(header[k]) is not int for k in ('seq', 'generation', 'limit_bytes', 'diagnosticReserve_bytes'))
                     or header['seq'] != 0
                     or (header['runId'], header['generation'], header['writerNonce'], header['limit_bytes'],
@@ -319,6 +378,7 @@ class LogicalWriter:
             for seq, line in enumerate(rows, 1):
                 journal_bytes+=len(line);last_seq=seq
                 row = strict_json(line)
+                check()
                 if (type(row['seq']) is not int or type(row['generation']) is not int
                         or (row['seq'], row['previousRecordHash'], row['runId'], row['generation'], row['writerNonce']) != (
                             seq, previous, self.run_id, self.generation, self.nonce)):
@@ -341,12 +401,20 @@ class LogicalWriter:
                     case _:
                         raise ServiceFailure(8, 'Unknown journal outcome')
                 previous = digest(line)
-        from tools.cfd.contracts import read_artifact
+        check()
         publications='control/publications.jsonl'
         if publications in self.paths:
             intents={}
-            for raw in read_bytes(self.root,publications).splitlines():
+            publication = read_artifact(self.root, publications, check=check,
+                                        expected_identity=self.file_ids[publications])
+            if (publication.bytes, publication.sha256) != self.paths[publications]:
+                raise ServiceFailure(8, 'Publication history differs from committed bytes')
+            if publication.structured is None:
+                raise ContractError('InvalidType', '', 'Structured input exceeds bounded reader; opaque artifacts require streaming')
+            for raw in publication.structured.splitlines():
+                check()
                 event=closed(strict_json(raw),'opId outcome source target')
+                check()
                 safe_relative(event['source']);safe_relative(event['target'])
                 if event['outcome']=='intent':
                     if event['opId'] in intents:raise ServiceFailure(8,'Duplicate publication intent')
@@ -357,16 +425,33 @@ class LogicalWriter:
                         raise ServiceFailure(8,'Publication commit lacks exact intent')
                     self.relocate_paths(event['source'],event['target'])
                 else:raise ServiceFailure(8,'Unknown publication outcome')
+            check()
             if intents:raise ServiceFailure(8,'Unresolved publication; preserve charge and require explicit reconcile')
         for relative,(length,sha) in self.paths.items():
+            check()
             if relative in self.service_handles:
-                with self._open_file(self.root/relative,create=False) as stream:
-                    stream.seek(0);raw=stream.read()
-                    if len(raw)!=length or digest(raw)!=sha:raise ServiceFailure(8,'Service-control bytes changed')
+                with self._open_file(self.root/relative,create=False,deadline=deadline) as stream:
+                    stream.seek(0)
+                    check()
+                    count, hasher = 0, hashlib.sha256()
+                    while True:
+                        check()
+                        chunk = stream.read(65536)
+                        check()
+                        if not chunk:
+                            break
+                        count += len(chunk)
+                        if count > length:
+                            raise ServiceFailure(8, 'Service-control bytes changed')
+                        hasher.update(chunk)
+                    if count != length or hasher.hexdigest() != sha:
+                        raise ServiceFailure(8,'Service-control bytes changed')
+                check()
                 continue
-            actual=read_artifact(self.root,relative)
+            actual=read_artifact(self.root,relative,check=check,expected_identity=self.file_ids[relative])
             if actual.bytes!=length or actual.sha256!=sha:
                 raise ServiceFailure(8,'Committed bytes changed')
+        check()
         self.seq = last_seq
         self.last_hash = previous
         self.committed = journal_bytes + sum(v[0] for v in self.paths.values())
@@ -376,15 +461,35 @@ class LogicalWriter:
         if self.committed + self.pending + self.reserve > self.limit:
             raise ServiceFailure(8, 'Reopened ledger exceeds partition')
         expected = set(self.paths) | {'journal.jsonl'}
-        actual_paths = {p.relative_to(self.root).as_posix() for p in self.root.rglob('*') if p.is_file()}
+        actual_paths = set()
+        for path in self.root.rglob('*'):
+            check()
+            is_file = path.is_file()
+            check()
+            if is_file:
+                actual_paths.add(path.relative_to(self.root).as_posix())
+        check()
         if actual_paths - expected and not pending:
             raise ServiceFailure(8, 'Unmetered files found')
 
-    def write(self, relative: str, raw: bytes, *, diagnostic: bool = False, append: bool = False) -> None:
+    def write(self, relative: str, raw: bytes, *, diagnostic: bool = False, append: bool = False,
+              deadline: DeadlineGuard | None = None) -> None:
+        def checked_write(stream: BinaryIO, data: bytes) -> int:
+            if deadline is None:
+                return self._checked_write(stream, data)
+            return self._checked_write(stream, data, deadline=deadline)
+
+        def checked_flush(stream: BinaryIO) -> None:
+            if deadline is None:
+                flush_file(stream)
+            else:
+                flush_file(stream, deadline=deadline)
+
         safe_relative(relative)
         if relative == 'journal.jsonl':
             raise ServiceFailure(2, 'Journal may only be appended by the writer')
         with self.mutex, ExitStack() as handles:
+            _check_deadline(deadline)
             if self.writes_closed or self.sealing_paths is not None and relative not in self.sealing_paths:
                 raise ServiceFailure(8, 'Payload/new writer route is closed after S3/final write closure')
             if self.poisoned:
@@ -392,15 +497,22 @@ class LogicalWriter:
             if append:
                 if relative not in self.paths:raise ServiceFailure(8,'Append target not owned by ledger')
                 before_length=self.paths[relative][0]
-                stream = handles.enter_context(self._open_file(self.root / relative, create=False))
-                if os.fstat(stream.fileno()).st_size != before_length:
+                stream = handles.enter_context(self._open_file(self.root / relative, create=False, deadline=deadline))
+                _check_deadline(deadline)
+                info = os.fstat(stream.fileno())
+                _check_deadline(deadline)
+                if info.st_size != before_length:
                     raise ServiceFailure(8, 'Target prefix length changed before write')
                 hasher=self.hashers.get(relative)
                 if hasher is None:
                     hasher=hashlib.file_digest(stream,'sha256')
+                    _check_deadline(deadline)
                     if hasher.hexdigest()!=self.paths[relative][1]:raise ServiceFailure(8,'Append prefix tampered')
             else:
-                if relative in self.paths or (self.root/relative).exists():raise ServiceFailure(5,'Create-new target already exists')
+                if relative in self.paths:raise ServiceFailure(5,'Create-new target already exists')
+                exists = (self.root/relative).exists()
+                _check_deadline(deadline)
+                if exists:raise ServiceFailure(5,'Create-new target already exists')
                 before_length=0;hasher=hashlib.sha256()
             after_hasher=hasher.copy();after_hasher.update(raw)
             after_length=before_length+len(raw)
@@ -429,37 +541,58 @@ class LogicalWriter:
             self.pending += charge
             self.reserve = reserve_after
             self.poisoned = True
-            with self._open_file(self.root / 'journal.jsonl', create=False) as journal:
+            with self._open_file(self.root / 'journal.jsonl', create=False, deadline=deadline) as journal:
+                _check_deadline(deadline)
                 journal.seek(0, os.SEEK_END)
-                if self._checked_write(journal, reservation) != len(reservation):
+                _check_deadline(deadline)
+                if checked_write(journal, reservation) != len(reservation):
                     raise ServiceFailure(8, 'Reservation short write')
-                flush_file(journal)
+                _check_deadline(deadline)
+                checked_flush(journal)
+                _check_deadline(deadline)
                 self.seq += 1
                 self.last_hash = digest(reservation)
                 target = self.root.joinpath(*safe_relative(relative))
                 if not append:
-                    stream = handles.enter_context(self._open_file(target, create=True))
-                if os.fstat(stream.fileno()).st_size!=before_length:
+                    stream = handles.enter_context(self._open_file(target, create=True, deadline=deadline))
+                _check_deadline(deadline)
+                info = os.fstat(stream.fileno())
+                _check_deadline(deadline)
+                if info.st_size!=before_length:
                     raise ServiceFailure(8,'Target prefix length changed before write')
                 stream.seek(before_length)
-                if self._checked_write(stream, raw) != len(raw):
+                _check_deadline(deadline)
+                if checked_write(stream, raw) != len(raw):
                     raise ServiceFailure(5, 'Target short write; reservation retained')
+                _check_deadline(deadline)
                 stream.flush()
+                _check_deadline(deadline)
                 info = os.fstat(stream.fileno())
+                _check_deadline(deadline)
                 if info.st_size != after_length or info.st_nlink != 1:
                     raise ServiceFailure(8, 'Target length/identity mismatch')
-                flush_file(stream)
+                checked_flush(stream)
+                _check_deadline(deadline)
                 stream.seek(before_length)
-                if stream.read(len(raw))!=raw:
+                _check_deadline(deadline)
+                actual = stream.read(len(raw))
+                _check_deadline(deadline)
+                if actual!=raw:
                     raise ServiceFailure(5,'Actual appended bytes differ from precharged data')
                 after['targetFileId'] = relative + '@' + f'{info.st_dev:020d}:{info.st_ino:040d}'
                 after['previousRecordHash'] = self.last_hash
                 commit = encoded(after)
                 if len(reservation) + len(commit) > journal_growth:
                     raise ServiceFailure(8, 'Journal growth exceeded precharge')
-                if self._checked_write(journal, commit) != len(commit):
+                _check_deadline(deadline)
+                if checked_write(journal, commit) != len(commit):
                     raise ServiceFailure(8, 'Commit short write')
-                flush_file(journal)
+                _check_deadline(deadline)
+                checked_flush(journal)
+                _check_deadline(deadline)
+            _check_deadline(deadline)
+            handles.close()
+            _check_deadline(deadline)
             self.seq += 1
             self.last_hash = digest(commit)
             self.committed += len(raw) + len(reservation) + len(commit)
@@ -488,28 +621,76 @@ class LogicalWriter:
             self.writes_closed = True
             return result
 
-    def inspect_original(self, relative: str, *, check: Callable[[], float] | None = None) -> ArtifactBytes:
+    def inspect_original(self, relative: str, *, check: Callable[[], float] | None = None,
+                         deadline: DeadlineGuard | None = None) -> ArtifactBytes:
         """Hash a charged same-identity original in bounded chunks, including claims."""
-        with self.mutex:
-            if self.poisoned or relative not in self.paths:
-                raise ServiceFailure(8, 'Unresolved or unmetered original cannot be collected')
-            path = self.root.joinpath(*safe_relative(relative))
-            count, hasher = 0, hashlib.sha256()
-            with self._open_file(path, create=False) as stream:
+        def control() -> None:
+            _check_deadline(deadline)
+            if check is not None:
+                check()
+            _check_deadline(deadline)
+
+        @contextmanager
+        def locked() -> Iterator[None]:
+            control()
+            if check is None and deadline is None:
+                self.mutex.acquire()
+            else:
+                while not self.mutex.acquire(blocking=False):
+                    control()
+                    delay = .05 if deadline is None else min(.05, deadline.remaining(time.monotonic()))
+                    time.sleep(delay)
+                    control()
+            try:
+                _check_deadline(deadline)
+                yield
+            finally:
+                self.mutex.release()
+
+        path = self.root.joinpath(*safe_relative(relative))
+        with ExitStack() as handles:
+            with locked():
+                if self.poisoned or relative not in self.paths or relative not in self.file_ids:
+                    raise ServiceFailure(8, 'Unresolved or unmetered original cannot be collected')
+                version, identity = self.paths[relative], self.file_ids[relative]
+                stream = handles.enter_context(self._open_file(path, create=False, deadline=deadline))
+                _check_deadline(deadline)
                 before = os.fstat(stream.fileno())
-                stream.seek(0)
-                while chunk := stream.read(32768):
-                    if check is not None:check()
-                    count += len(chunk)
-                    if count > self.paths[relative][0]:
-                        raise ServiceFailure(8, 'Collected original grew beyond the existing charge')
-                    hasher.update(chunk)
+                _check_deadline(deadline)
+                if before.st_size != version[0]:
+                    raise ServiceFailure(8, 'Collected original differs from the existing journal')
+            count, hasher = 0, hashlib.sha256()
+            while True:
+                with locked():
+                    if (self.poisoned or self.paths.get(relative) != version
+                            or self.file_ids.get(relative) != identity):
+                        raise ServiceFailure(8, 'Original journal changed during collection')
+                    stream.seek(count)
+                    _check_deadline(deadline)
+                    chunk = stream.read(32768)
+                    _check_deadline(deadline)
+                    if chunk:
+                        count += len(chunk)
+                        if count > version[0]:
+                            raise ServiceFailure(8, 'Collected original grew beyond the existing charge')
+                        hasher.update(chunk)
+                control()
+                if not chunk:
+                    break
+            with locked():
+                if (self.poisoned or self.paths.get(relative) != version
+                        or self.file_ids.get(relative) != identity):
+                    raise ServiceFailure(8, 'Original journal changed during collection')
                 after = os.fstat(stream.fileno())
-            if ((count, hasher.hexdigest()) != self.paths[relative] or
-                    (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) !=
-                    (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)):
-                raise ServiceFailure(8, 'Collected original differs from the existing journal')
-            return ArtifactBytes(count, hasher.hexdigest(), None)
+                _check_deadline(deadline)
+                if ((count, hasher.hexdigest()) != version or
+                        (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) !=
+                        (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)):
+                    raise ServiceFailure(8, 'Collected original differs from the existing journal')
+                result = ArtifactBytes(count, hasher.hexdigest(), None)
+            control()
+        control()
+        return result
 
     def usage(self) -> Record:
         actual_live = 0
@@ -599,47 +780,74 @@ class BlockBudget:
 
 
 @contextmanager
-def claim(root: Path, owner: Record, *, writer_factory: Callable[[BinaryIO], LogicalWriter] | None = None, retain_charged: bool = False, preserve_record: bool = False, release_check: Callable[[], float] | None = None) -> Iterator[LogicalWriter | None]:
+def claim(root: Path, owner: Record, *, writer_factory: Callable[[BinaryIO], LogicalWriter] | None = None, retain_charged: bool = False, preserve_record: bool = False, release_check: Callable[[], float] | None = None, deadline: DeadlineGuard | None = None) -> Iterator[LogicalWriter | None]:
     """Atomic persistent ownership claim; a crash leaves a non-reclaimable claim."""
     path = root / 'active.claim'
     if preserve_record and retain_charged:
         raise ServiceFailure(2, 'Claim preservation and explicit release are distinct dispositions')
+    _check_deadline(deadline)
     try:
         from tools.cfd.task20_writer import exclusive_claim
         stream = exclusive_claim(path)
     except FileExistsError as exc:
         raise ServiceFailure(8, 'Existing active claim; no automatic stale reclaim') from exc
-    raw = encoded(owner)
     try:
+        _check_deadline(deadline)
+        raw = encoded(owner)
         writer=writer_factory(stream) if writer_factory is not None else None
+        _check_deadline(deadline)
         if writer is not None:
-            writer.write('service-control/active.claim',raw)
+            if deadline is None:
+                writer.write('service-control/active.claim',raw)
+            else:
+                writer.write('service-control/active.claim',raw,deadline=deadline)
         else:
             if stream.write(raw) != len(raw):raise ServiceFailure(8, 'Incomplete active claim')
-            flush_file(stream)
+            if deadline is None:
+                flush_file(stream)
+            else:
+                flush_file(stream,deadline=deadline)
+        _check_deadline(deadline)
         yield writer
     except BaseException:
         # Preserve persistent claim on failure/crash; do not guess cleanup.
         raise
     else:
+        _check_deadline(deadline)
         stream.seek(0)
-        if stream.read()!=raw or os.fstat(stream.fileno()).st_nlink!=1:
+        _check_deadline(deadline)
+        existing = stream.read()
+        _check_deadline(deadline)
+        if existing!=raw:
+            raise ServiceFailure(8, 'Claim changed; not releasing')
+        info = os.fstat(stream.fileno())
+        _check_deadline(deadline)
+        if info.st_nlink!=1:
             raise ServiceFailure(8, 'Claim changed; not releasing')
         if preserve_record:
             if writer is None:
                 raise ServiceFailure(8, 'Only the original charged writer can preserve its claim')
             if release_check is not None:
                 release_check()
-            flush_file(stream)
+            if deadline is None:
+                flush_file(stream)
+            else:
+                flush_file(stream,deadline=deadline)
             # Keep original bytes/name/inode and charge. No success unlink,
             # close-then-move, refund or automatic admission of another run.
         elif retain_charged:
             from tools.cfd.task20_writer import retain_claim
             if writer is None:raise ServiceFailure(8, 'A charged writer is required to retain the claim')
-            retain_claim(writer, path, stream, check=release_check)
+            retain_claim(writer, path, stream, check=release_check, deadline=deadline)
         else:
             stream.close()
+            _check_deadline(deadline)
             path.unlink()
+            try:
+                _check_deadline(deadline)
+            except ContractError as exc:
+                raise ContractError('OwnershipOrRecoveryUnknown', '',
+                                    'Claim release crossed the original deadline; outcome requires reconciliation') from exc
     finally:
         if not stream.closed:stream.close()
 
@@ -907,7 +1115,7 @@ def main() -> int:
     try:
         code, report = execute(args.action, args.job)
     except ContractError as exc:
-        code, report = 2, exc.diagnostic()
+        code, report = contract_exit_code(exc), exc.diagnostic()
     except ServiceFailure as exc:
         code, report = exc.code, {'code': exc.code, 'reason': exc.reason}
     except OSError as exc:

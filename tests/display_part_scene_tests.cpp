@@ -1,4 +1,5 @@
 #include "vehicle_scene.hpp"
+#include "vehicle/studio_display.hpp"
 
 #include <QApplication>
 #include <QCryptographicHash>
@@ -16,10 +17,13 @@
 #include <QTest>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <set>
 #include <stdexcept>
 
@@ -84,7 +88,217 @@ QPointF sourceScreen(const VehicleScene& scene, const QJsonArray& point) {
     return {(clip.x() / clip.w() + 1) * scene.width() / 2, (1 - clip.y() / clip.w()) * scene.height() / 2};
 }
 
-void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& events) {
+void task16MatchedCapture(VehicleScene& scene, const QDir& output, const QString& inputPath) {
+    QFile inputFile(inputPath);
+    require(inputFile.open(QIODevice::ReadOnly), "Task16 frozen input could not be opened");
+    const QByteArray inputBytes = inputFile.readAll();
+    QJsonParseError parseError;
+    const auto inputDocument = QJsonDocument::fromJson(inputBytes, &parseError);
+    require(parseError.error == QJsonParseError::NoError && inputDocument.isObject(), "Task16 frozen input is not a JSON object");
+    const auto input = inputDocument.object(), source = input["source"].toObject(), display = input["display"].toObject();
+    const auto motion = input["motion"].toObject(), section = input["section"].toObject();
+    require(input["schema"] == "task16-qt-matched-state-1" && source["model"] == "legacy" &&
+                source["powertrain"] == "combustion" && !source["runId"].toString().isEmpty() &&
+                source["generation"].toInt() > 0 && source["step"].toInt() >= 0,
+            "Task16 source identity or display powertrain is invalid");
+    require(section["axis"].toInt(-1) == 0 && section["offsetM"].toDouble() == .8 &&
+                section["retainPositive"].toBool(),
+            "Task16 section differs from the frozen comparison");
+    require(input["motionNegativeZeroFields"].isArray(), "Task16 signed-zero fields are missing");
+    std::set<std::string> negativeZeroFields, appliedNegativeZeroFields;
+    for (const auto& entry : input["motionNegativeZeroFields"].toArray()) {
+        require(entry.isString() && !entry.toString().isEmpty(), "Task16 signed-zero field name is invalid");
+        const auto key = entry.toString();
+        const auto value = motion[key];
+        require(value.isDouble() && value.toDouble() == 0. && negativeZeroFields.insert(key.toStdString()).second,
+                "Task16 signed-zero field is duplicate, missing or nonzero");
+    }
+    const auto number = [&](const char* name) {
+        const auto value = motion[QLatin1String(name)];
+        if (!value.isDouble() || !std::isfinite(value.toDouble()))
+            throw std::runtime_error(std::string("Task16 motion field missing or nonfinite: ") + name);
+        return negativeZeroFields.contains(name) ? -0. : value.toDouble();
+    };
+    static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559);
+    QJsonObject observedMotion;
+    QJsonArray motionFieldOrder;
+    QByteArray motionBinary64;
+    const auto observeMotion = [&](const char* name, double value) {
+        observedMotion[QLatin1String(name)] = value;
+        motionFieldOrder.append(QLatin1String(name));
+        const auto bits = std::bit_cast<std::uint64_t>(value);
+        for (int i = 0; i < 8; ++i)
+            motionBinary64.append(static_cast<char>((bits >> (8 * i)) & 0xffU));
+        if (value == 0. && std::signbit(value))
+            appliedNegativeZeroFields.insert(name);
+    };
+#define TASK16_MOTION(field)                  \
+    scene.state.field = number(#field);       \
+    observeMotion(#field, scene.state.field)
+    TASK16_MOTION(timeS);
+    TASK16_MOTION(positionM);
+    TASK16_MOTION(speedMps);
+    TASK16_MOTION(accelerationMps2);
+    TASK16_MOTION(driveForceN);
+    TASK16_MOTION(brakeForceN);
+    TASK16_MOTION(aeroForceN);
+    TASK16_MOTION(rollingForceN);
+    TASK16_MOTION(normalForceN);
+    TASK16_MOTION(gravityForceN);
+    TASK16_MOTION(shaftSpeedRadS);
+    TASK16_MOTION(shaftTorqueNm);
+    TASK16_MOTION(wheelAngleRad);
+    TASK16_MOTION(mechanicalPowerW);
+    TASK16_MOTION(kineticEnergyJ);
+    TASK16_MOTION(workJ);
+    TASK16_MOTION(dissipatedEnergyJ);
+    TASK16_MOTION(energyResidualJ);
+    TASK16_MOTION(roadGrade);
+    TASK16_MOTION(roadAngleRad);
+    TASK16_MOTION(worldXPositionM);
+    TASK16_MOTION(worldZPositionM);
+    TASK16_MOTION(gravityAlongRoadForceN);
+    TASK16_MOTION(potentialEnergyJ);
+    TASK16_MOTION(domainReactionN);
+#undef TASK16_MOTION
+    require(appliedNegativeZeroFields == negativeZeroFields, "Task16 signed-zero field is not part of the native snapshot");
+    QJsonArray appliedNegativeZeros;
+    for (const auto& name : appliedNegativeZeroFields)
+        appliedNegativeZeros.append(QString::fromStdString(name));
+    scene.state.status = vehicle::RunStatus::Completed;
+    const auto before = snapshotBytes(scene.state);
+    const auto digest = [](const QByteArray& bytes) {
+        return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+    };
+    const vehicle::studio::StudioDisplayRequest request;
+    const auto packet = vehicle::studio::makeStudioDisplay(request);
+    const auto payload = vehicle::studio::studioDisplayPayload(packet, request);
+    const QString manifestHash = digest(QByteArray(payload.manifest.data(), static_cast<qsizetype>(payload.manifest.size())));
+    const QString binaryHash = digest(QByteArray(payload.binary.data(), static_cast<qsizetype>(payload.binary.size())));
+    const QString sourceHash = QString::fromLatin1(vehicle::studio::studioDisplaySourceFingerprint());
+    if (manifestHash != display["manifestSha256"].toString() || binaryHash != display["binarySha256"].toString() ||
+        sourceHash != display["sourceInputSha256"].toString()) {
+        writeJson(output.filePath("packet-mismatch.json"),
+                  {{"actualManifestSha256", manifestHash}, {"expectedManifestSha256", display["manifestSha256"]},
+                   {"actualBinarySha256", binaryHash}, {"expectedBinarySha256", display["binarySha256"]},
+                   {"actualSourceInputSha256", sourceHash}, {"expectedSourceInputSha256", display["sourceInputSha256"]}});
+        throw std::runtime_error("Qt-linked display packet differs from the admitted Three packet; see packet-mismatch.json");
+    }
+    std::map<std::string, qint64> counts;
+    for (const auto& batch : packet)
+        ++counts[batch.canonicalPart];
+    QJsonObject packetCounts;
+    for (const auto& [id, count] : counts)
+        packetCounts[QString::fromStdString(id)] = count;
+
+    scene.extendedState.reset();
+    scene.electric = false;
+    scene.sculptedBody = true;
+    scene.neutralBody = true;
+    scene.showAirflow = false;
+    scene.showThermal = false;
+    scene.showStructure = true;
+    scene.showHud = false;
+    scene.showOrientation = false;
+    scene.showPartHotspots = true;
+    require(scene.displayPartCommand("reset", {}, {}), "Qt display parts could not be reset");
+    for (auto* timer : scene.findChildren<QTimer*>())
+        timer->stop();
+    scene.setCameraState({-38, 22, 8.4});
+    scene.measureMode = true;
+    require(scene.addMeasurementPointAt(hotspot(scene, "front-axle")) &&
+                scene.addMeasurementPointAt(hotspot(scene, "rear-axle")),
+            "Qt source hotspot measurement failed");
+    const auto measurement = scene.inspectionState();
+    require(measurement["measureAnchors"].toArray().size() == 2 &&
+                std::abs(measurement["measureDistanceM"].toDouble() - 2.8) < 1e-12,
+            "Qt source hotspot distance changed");
+    scene.measureMode = false;
+    scene.showPartHotspots = false;
+    scene.sectionEnabled = false;
+    scene.repaint();
+    const auto rearScreen = row(scene, "wheels", "RR")["screenPivot"].toArray();
+    require(rearScreen.size() == 2, "Qt rear-wheel projection unavailable");
+    QString captureError;
+    require(scene.saveViewportImage(output.filePath("qt-unsectioned.png"), &captureError),
+            qPrintable(QStringLiteral("Qt unsectioned viewport capture failed: ") + captureError));
+    scene.sectionEnabled = true;
+    scene.sectionAxis = 0;
+    scene.sectionOffsetM = .8;
+    scene.sectionRetainPositive = true;
+    scene.repaint();
+    require(scene.saveViewportImage(output.filePath("qt-section.png"), &captureError),
+            qPrintable(QStringLiteral("Qt viewport capture failed: ") + captureError));
+    const auto partState = scene.partStateJson(), actualSection = scene.inspectionState();
+    require(actualSection["section"].toBool() && actualSection["sectionAxis"].toInt(-1) == 0 &&
+                actualSection["sectionOffsetM"].toDouble() == .8 && actualSection["sectionRetainPositive"].toBool() &&
+                snapshotBytes(scene.state) == before,
+            "Qt screenshot state changed or no longer matches the frozen input");
+    QFile png(output.filePath("qt-section.png"));
+    require(png.open(QIODevice::ReadOnly), "Qt viewport PNG could not be read");
+    const auto pngBytes = png.readAll();
+    QFile baselinePng(output.filePath("qt-unsectioned.png"));
+    require(baselinePng.open(QIODevice::ReadOnly), "Qt unsectioned PNG could not be read");
+    const auto baselineBytes = baselinePng.readAll();
+    const QImage baselineImage = QImage::fromData(baselineBytes), sectionImage = QImage::fromData(pngBytes);
+    require(!baselineImage.isNull() && baselineImage.size() == sectionImage.size(), "Qt comparison image dimensions changed");
+    const double scaleX = static_cast<double>(baselineImage.width()) / scene.width();
+    const double scaleY = static_cast<double>(baselineImage.height()) / scene.height();
+    const QPoint center(qRound(rearScreen[0].toDouble() * scaleX), qRound(rearScreen[1].toDouble() * scaleY));
+    const QRect region(center.x() - 28, center.y() - 28, 57, 57);
+    require(baselineImage.rect().contains(region), "Qt rear-wheel pixel region is outside the viewport");
+    int changedPixels = 0;
+    for (int y = region.top(); y <= region.bottom(); ++y)
+        for (int x = region.left(); x <= region.right(); ++x) {
+            const QColor a = baselineImage.pixelColor(x, y), b = sectionImage.pixelColor(x, y);
+            if (std::abs(a.red() - b.red()) >= 16 || std::abs(a.green() - b.green()) >= 16 ||
+                std::abs(a.blue() - b.blue()) >= 16)
+                ++changedPixels;
+        }
+    require(changedPixels >= 100, "Qt section did not change the projected rear-wheel pixel region");
+    scene.makeCurrent();
+    const auto glVersion = QString::fromLatin1(reinterpret_cast<const char*>(scene.context()->functions()->glGetString(GL_VERSION)));
+    const auto renderer = QString::fromLatin1(reinterpret_cast<const char*>(scene.context()->functions()->glGetString(GL_RENDERER)));
+    const auto glError = scene.context()->functions()->glGetError();
+    scene.doneCurrent();
+    require(!pngBytes.isEmpty() && !glVersion.isEmpty() && !renderer.isEmpty() && glError == GL_NO_ERROR,
+            "Qt viewport or OpenGL readback failed");
+    writeJson(output.filePath("task16-matched.json"),
+              {{"schema", "task16-qt-matched-capture-1"},
+               {"scope", "real Qt VehicleScene at one frozen sample and section; view and pixel parity are not claimed"},
+               {"source", source},
+               {"motion", observedMotion},
+               {"motionFieldOrder", motionFieldOrder},
+               {"motionBinary64LittleEndianSha256", digest(motionBinary64)},
+               {"motionNegativeZeroFields", appliedNegativeZeros},
+               {"snapshotStatus", scene.state.status == vehicle::RunStatus::Completed ? "completed" : "unexpected"},
+               {"inputSha256", digest(inputBytes)},
+               {"packet", QJsonObject{{"manifestSha256", manifestHash}, {"binarySha256", binaryHash},
+                                      {"sourceInputSha256", sourceHash}, {"batchCount", static_cast<qint64>(packet.size())},
+                                      {"canonicalBatchCounts", packetCounts}}},
+               {"actualDisplay", QJsonObject{{"sculptedBody", scene.sculptedBody}, {"electric", scene.electric},
+                                             {"neutralBody", scene.neutralBody}, {"showStructure", scene.showStructure},
+                                             {"section", actualSection}}},
+               {"partState", partState},
+               {"sourceMeasurement", measurement},
+               {"renderSectionExperiment", QJsonObject{{"unsectionedPngSha256", digest(baselineBytes)},
+                                                        {"region", QJsonArray{region.x(), region.y(), region.width(), region.height()}},
+                                                        {"changedPixels", changedPixels}, {"rgbThreshold", 16},
+                                                        {"scope", "same Qt viewport; projected rear wheel only, not a cross-renderer pixel comparison"}}},
+               {"camera", QJsonObject{{"azimuthDeg", scene.cameraState().azimuthDeg},
+                                      {"elevationDeg", scene.cameraState().elevationDeg},
+                                      {"distanceM", scene.cameraState().distanceM},
+                                      {"verticalFovDeg", 36.}, {"lensShiftXHalfWidth", .06},
+                                      {"lensShiftYHalfHeight", scene.height() < 460 ? .10 : -.25}}},
+               {"viewport", QJsonObject{{"width", scene.width()}, {"height", scene.height()},
+                                        {"devicePixelRatio", scene.devicePixelRatioF()}, {"glVersion", glVersion},
+                                        {"glRenderer", renderer}, {"glError", static_cast<int>(glError)},
+                                        {"pngSha256", digest(pngBytes)}}},
+               {"snapshotBytesUnchanged", true},
+               {"scientificStatus", "unvalidated"}});
+}
+
+void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& events, const QDir& output) {
     const auto command = [&](const QString& action, const QString& id = {}, const QVariantMap& values = QVariantMap{}) {
         require(scene.displayPartCommand(action, id, values), qPrintable(scene.partStateJson()["diagnostic"].toString()));
     };
@@ -246,6 +460,322 @@ void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& e
         command("select", "wheels", {{"instance", "FR"}});
         command("spinRate", "wheels", {{"instance", "FR"}, {"rateDegPerSec", 73.}});
         require(scene.partStateJson()["selectedInstance"] == "FR" && row(scene, "wheels", "FR")["spinRateDegPerSec"].toDouble(-1) == 73., "actual selected instance/spin rate JSON readback missing");
+    } else if (which == "sculpted-pick") {
+        using vehicle::studio::DisplayPrimitive;
+        using vehicle::studio::Vec;
+        struct Triangle {
+            std::array<Vec, 3> source, displayed;
+            std::string owner, instance;
+        };
+        command("reset");
+        scene.extendedState.reset();
+        scene.electric = false;
+        scene.sculptedBody = true;
+        scene.neutralBody = true;
+        scene.showStructure = false;
+        scene.showPartHotspots = false;
+        scene.measureMode = true;
+        scene.sectionEnabled = false;
+        scene.setCameraState({-38, 22, 8.4});
+        freshFrame();
+        constexpr double radians = 3.14159265358979323846 / 180.;
+        const Vec eye{8.4 * std::cos(22 * radians) * std::cos(-38 * radians),
+                      8.4 * std::cos(22 * radians) * std::sin(-38 * radians),
+                      .72 + 8.4 * std::sin(22 * radians)};
+        const auto verify = [&](const char* label, bool expanded, bool moving, bool analysisSpin) {
+            vehicle::studio::StudioDisplayRequest request;
+            request.electric = scene.electric;
+            request.awd = scene.extendedState && scene.extendedState->gearIndexApplicable;
+            request.neutralTrack = scene.neutralBody;
+            request.showStructure = scene.showStructure || expanded || analysisSpin;
+            const auto packet = vehicle::studio::makeStudioDisplay(request);
+            std::vector<Triangle> triangles;
+            const auto rotate = [](Vec point, Vec pivot, int axis, double angle) {
+                point = point - pivot;
+                const double c = std::cos(angle), s = std::sin(angle);
+                if (axis == 1)
+                    return pivot + Vec{c * point.x + s * point.z, point.y, -s * point.x + c * point.z};
+                return pivot + Vec{c * point.x - s * point.y, s * point.x + c * point.y, point.z};
+            };
+            const auto posed = [&](Vec point, const auto& batch) {
+                if (!batch.instance.empty()) {
+                    const bool front = batch.instance.front() == 'F', left = batch.instance.back() == 'L';
+                    const Vec pivot{front ? vehicle::studio::wheelX : -vehicle::studio::wheelX,
+                                    left ? vehicle::studio::wheelY : -vehicle::studio::wheelY,
+                                    vehicle::studio::wheelRadius};
+                    const bool spinning = analysisSpin && batch.instance == "FR";
+                    if (moving && !spinning)
+                        point = rotate(point, pivot, 1, front ? .37 : -.72);
+                    if (moving && front)
+                        point = rotate(point, pivot, 2, .23);
+                    if (spinning) {
+                        const Vec controllerPivot{vehicle::studio::wheelX, scene.neutralBody ? -vehicle::studio::wheelY : -1., vehicle::studio::wheelRadius};
+                        point = rotate(point, controllerPivot, 1, 22.5 * radians);
+                    }
+                }
+                if (!expanded)
+                    return point;
+                if (batch.owner == "body")
+                    return point + Vec{0, 0, .55};
+                if (batch.owner == "interior")
+                    return point + Vec{.20, 0, .55};
+                if (batch.owner == "wheels")
+                    return point + Vec{0, batch.instance.back() == 'L' ? .42 : -.42, 0};
+                if (batch.owner == "engine")
+                    return point + Vec{0, 0, .70};
+                if (batch.owner == "drivetrain")
+                    return point + Vec{-.50, 0, .25};
+                if (batch.owner == "suspension")
+                    return point + Vec{0, 0, -.35};
+                throw std::runtime_error("unexpected sculpted display owner");
+            };
+            for (const auto& batch : packet) {
+                if (!batch.visible || batch.primitive == DisplayPrimitive::Lines ||
+                    batch.primitive == DisplayPrimitive::LineStrip || batch.primitive == DisplayPrimitive::Points)
+                    continue;
+                const auto indices = vehicle::studio::studioDisplayIndices(batch);
+                for (std::size_t i = 0; i < indices.size(); i += 3) {
+                    Triangle triangle{{}, {}, batch.owner, batch.instance};
+                    for (std::size_t j = 0; j < 3; ++j) {
+                        triangle.source[j] = vehicle::studio::displayPoint(batch.matrix, batch.vertices[indices[i + j]].position);
+                        triangle.displayed[j] = posed(triangle.source[j], batch);
+                    }
+                    triangles.push_back(triangle);
+                }
+            }
+            int compared = 0, wheelHits = 0, frontHits = 0, rearHits = 0, analysisHits = 0;
+            double maxError = 0;
+            std::vector<std::pair<QPointF, Vec>> measured;
+            for (double x : {-1.8, -1.4, -1.2, -.6, 0., .6, 1.2, 1.4, 1.8}) {
+                for (double z : {.3, .5, .8, 1.1}) {
+                    const Vec aim{x, expanded ? -1.35 : -1., z};
+                    const QPointF screen = sourceScreen(scene, {aim.x, aim.y, aim.z});
+                    bool hotspot = false;
+                    for (const auto& value : scene.partHotspots()) {
+                        const auto h = value.toObject();
+                        hotspot = hotspot || QLineF(screen, {h["x"].toDouble(), h["y"].toDouble()}).length() < 20.;
+                    }
+                    if (hotspot || screen.x() < 0 || screen.y() < 0 || screen.x() >= scene.width() || screen.y() >= scene.height())
+                        continue;
+                    const Vec ray = vehicle::studio::unit(aim - eye);
+                    double nearest = std::numeric_limits<double>::infinity(), nearestU = 0, nearestV = 0;
+                    const Triangle* found = nullptr;
+                    for (const auto& triangle : triangles) {
+                        const Vec a = triangle.displayed[0], e1 = triangle.displayed[1] - a, e2 = triangle.displayed[2] - a;
+                        const Vec p = vehicle::studio::cross(ray, e2);
+                        const double determinant = vehicle::studio::dot(e1, p);
+                        if (std::abs(determinant) < 1e-10)
+                            continue;
+                        const double inverse = 1. / determinant;
+                        const Vec delta = eye - a;
+                        const double u = vehicle::studio::dot(delta, p) * inverse;
+                        const Vec q = vehicle::studio::cross(delta, e1);
+                        const double v = vehicle::studio::dot(ray, q) * inverse;
+                        const double t = vehicle::studio::dot(e2, q) * inverse;
+                        if (u < 0. || v < 0. || u + v > 1. || t <= 0. || t >= nearest)
+                            continue;
+                        const Vec hit = eye + ray * t;
+                        const double coordinate = scene.sectionAxis == 0 ? hit.x : scene.sectionAxis == 1 ? hit.y : hit.z;
+                        if (scene.sectionEnabled && !expanded && !analysisSpin &&
+                            (scene.sectionRetainPositive ? coordinate < scene.sectionOffsetM : coordinate > scene.sectionOffsetM))
+                            continue;
+                        nearest = t;
+                        nearestU = u;
+                        nearestV = v;
+                        found = &triangle;
+                    }
+                    if (!found)
+                        continue;
+                    const Vec expected = found->source[0] + (found->source[1] - found->source[0]) * nearestU +
+                                         (found->source[2] - found->source[0]) * nearestV;
+                    scene.clearMeasurements();
+                    require(scene.addMeasurementPointAt(screen), "sculpted display triangle was not picked");
+                    const auto anchor = scene.inspectionState()["measureAnchors"].toArray()[0].toObject();
+                    const auto actual = anchor["source"].toArray();
+                    const double error = std::hypot(actual[0].toDouble() - expected.x, actual[1].toDouble() - expected.y, actual[2].toDouble() - expected.z);
+                    maxError = std::max(maxError, error);
+                    if (found->owner == "wheels") {
+                        ++wheelHits;
+                        if (found->instance.front() == 'F')
+                            ++frontHits;
+                        else
+                            ++rearHits;
+                        if (analysisSpin && found->instance == "FR")
+                            ++analysisHits;
+                    }
+                    std::cout << label << " ray x=" << x << " z=" << z << " expected=" << expected.x << ',' << expected.y << ',' << expected.z
+                              << " owner=" << found->owner << ':' << found->instance << " actual="
+                              << actual[0].toDouble() << ',' << actual[1].toDouble() << ',' << actual[2].toDouble()
+                              << " owner=" << anchor["canonicalPart"].toString().toStdString() << ':'
+                              << anchor["instance"].toString().toStdString() << " errorM=" << error << '\n';
+                    require(error < .002 && anchor["canonicalPart"].toString().toStdString() == found->owner &&
+                                anchor["instance"].toString().toStdString() == found->instance,
+                            "sculpted surface pick disagrees with visible native packet triangles");
+                    if (measured.size() < 2)
+                        measured.emplace_back(screen, expected);
+                    ++compared;
+                }
+            }
+            require(compared >= 4, "insufficient sculpted surface rays compared");
+            if (moving)
+                require(frontHits > 0 && rearHits > 0, "moving front and rear wheel surfaces must both be exercised");
+            if (analysisSpin)
+                require(analysisHits > 0, "analysis-spinning FR wheel was not exercised");
+            scene.clearMeasurements();
+            require(scene.addMeasurementPointAt(measured[0].first) && scene.addMeasurementPointAt(measured[1].first),
+                    "two sculpted surface measurements could not be committed");
+            const Vec difference = measured[0].second - measured[1].second;
+            const double expectedDistance = std::sqrt(vehicle::studio::dot(difference, difference));
+            const double measuredDistance = scene.inspectionState()["measureDistanceM"].toDouble();
+            require(std::abs(measuredDistance - expectedDistance) < .001, "surface measurement does not use original source points");
+            events.append(QJsonObject{{"case", label}, {"rays", compared}, {"wheelHits", wheelHits}, {"frontHits", frontHits},
+                                      {"rearHits", rearHits}, {"analysisHits", analysisHits}, {"maxErrorM", maxError},
+                                      {"sourceDistanceM", measuredDistance}, {"expectedSourceDistanceM", expectedDistance},
+                                      {"triangles", static_cast<qint64>(triangles.size())}});
+        };
+        verify("assembled", false, false, false);
+        for (int axis = 0; axis < 3; ++axis)
+            for (bool positive : {false, true}) {
+                scene.sectionEnabled = true;
+                scene.sectionAxis = axis;
+                scene.sectionOffsetM = axis == 2 ? .6 : 0.;
+                scene.sectionRetainPositive = positive;
+                freshFrame();
+                const auto label = QStringLiteral("section-%1-%2").arg(axis).arg(positive ? "positive" : "negative");
+                verify(qPrintable(label), false, false, false);
+            }
+        scene.sectionEnabled = false;
+        scene.extendedState.emplace();
+        scene.extendedState->motion = scene.state;
+        scene.extendedState->axles[0].wheelAngleRad = .37;
+        scene.extendedState->axles[1].wheelAngleRad = -.72;
+        scene.extendedState->steerAngleRad = .23;
+        freshFrame();
+        verify("synthetic-moving-awd", false, true, false);
+        command("progress", {}, {{"value", 1.}});
+        freshFrame();
+        verify("synthetic-moving-expanded", true, true, false);
+        command("reset");
+        command("spinRate", "wheels", {{"instance", "FR"}, {"rateDegPerSec", 90.}});
+        command("spin", "wheels", {{"instance", "FR"}, {"enabled", true}});
+        scene.advanceDisplayParts(.25);
+        require(std::abs(row(scene, "wheels", "FR")["spinAngleRad"].toDouble() - 22.5 * radians) < 1e-10,
+                "analysis spin setup did not reach the frozen angle");
+        freshFrame();
+        verify("synthetic-analysis-spin", false, true, true);
+        command("reset");
+        scene.electric = true;
+        scene.neutralBody = false;
+        freshFrame();
+        verify("synthetic-ev-internal-track", false, true, false);
+        scene.explodedView = true;
+        freshFrame();
+        scene.explodedView = false;
+        freshFrame();
+        verify("synthetic-legacy-controller-off", false, true, false);
+        scene.clearMeasurements();
+        const auto rightWheelScreen = sourceScreen(scene, {1.4, -1., .5});
+        require(scene.addMeasurementPointAt(rightWheelScreen), "legacy assembled right wheel was not picked");
+        const auto beforeExplosion = scene.inspectionState()["measureAnchors"].toArray()[0].toObject();
+        require(beforeExplosion["instance"].toString() == "FR", "legacy measurement did not select the right front wheel");
+        scene.explodeFraction = 1.;
+        scene.explodedView = true;
+        freshFrame();
+        const auto afterExplosion = scene.inspectionState()["measureAnchors"].toArray()[0].toObject();
+        const auto beforePoint = beforeExplosion["display"].toArray(), afterPoint = afterExplosion["display"].toArray();
+        require(afterExplosion["source"] == beforeExplosion["source"] &&
+                    std::abs(afterPoint[0].toDouble() - beforePoint[0].toDouble() - .10) < 1e-10 &&
+                    std::abs(afterPoint[1].toDouble() - beforePoint[1].toDouble() + .42) < 1e-10 &&
+                    std::abs(afterPoint[2].toDouble() - beforePoint[2].toDouble()) < 1e-10,
+                "legacy right wheel measurement does not follow its displayed explosion offset");
+        scene.clearMeasurements();
+        require(!scene.addMeasurementPointAt(rightWheelScreen) &&
+                    scene.inspectionState()["measureAnchors"].toArray().isEmpty(),
+                "legacy exploded view must refuse non-hotspot surface measurement");
+        events.append(QJsonObject{{"case", "synthetic-legacy-expanded-anchor"}, {"sourceUnchanged", true},
+                                  {"rightWheelDeltaM", QJsonArray{.10, -.42, 0.}}, {"surfacePickRejected", true}});
+        scene.explodedView = false;
+        freshFrame();
+        scene.clearMeasurements();
+        require(!scene.addMeasurementPointAt({-100., -100.}) && scene.inspectionState()["measureAnchors"].toArray().isEmpty(),
+                "a ray missing the displayed vehicle produced a measurement");
+        scene.showPartHotspots = true;
+        freshFrame();
+        const auto visibleWheel = sourceScreen(scene, {1.4, -1., .5});
+        require(!scene.partHotspots().isEmpty() && scene.addMeasurementPointAt(visibleWheel),
+                "visible vehicle inspection setup failed");
+        const auto savedAnchor = scene.inspectionState()["measureAnchors"].toArray()[0].toObject();
+        const auto retainedAnchor = [&] {
+            const auto anchors = scene.inspectionState()["measureAnchors"].toArray();
+            if (anchors.size() != 1)
+                return false;
+            const auto anchor = anchors[0].toObject();
+            return anchor["source"] == savedAnchor["source"] && anchor["canonicalPart"] == savedAnchor["canonicalPart"] &&
+                   anchor["instance"] == savedAnchor["instance"];
+        };
+        scene.windTunnel = true;
+        scene.smokeOnly = true;
+        freshFrame();
+        require(scene.partHotspots().isEmpty(), "smoke-only mode exposed hidden vehicle hotspots");
+        require(!scene.addMeasurementPointAt(visibleWheel), "smoke-only mode measured hidden vehicle geometry");
+        require(retainedAnchor(), "smoke-only mode changed the retained source measurement");
+        const auto cameraBeforeSmokeDrag = scene.cameraState();
+        const QPoint dragStart(scene.width() / 2, scene.height() / 2), dragEnd = dragStart + QPoint(24, 12);
+        QTest::mousePress(&scene, Qt::LeftButton, Qt::NoModifier, dragStart);
+        QMouseEvent smokeDrag(QEvent::MouseMove, dragEnd, scene.mapToGlobal(dragEnd), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&scene, &smokeDrag);
+        QTest::mouseRelease(&scene, Qt::LeftButton, Qt::NoModifier, dragEnd);
+        require(scene.cameraState().azimuthDeg != cameraBeforeSmokeDrag.azimuthDeg && retainedAnchor(),
+                "smoke-only camera drag changed measurements or could not orbit");
+        scene.windTunnel = false;
+        freshFrame();
+        require(!scene.partHotspots().isEmpty() && retainedAnchor(),
+                "leaving smoke-only mode did not restore retained vehicle inspection");
+        const auto compareMarkerPixels = [&](const QString& name, bool expectMarker) {
+            const auto anchor = scene.inspectionState()["measureAnchors"].toArray()[0].toObject();
+            const auto screen = sourceScreen(scene, anchor["display"].toArray());
+            const QImage withAnchor = scene.grab().toImage();
+            require(!withAnchor.isNull() && withAnchor.save(output.filePath(name + "-with.png")), "could not capture retained marker");
+            scene.clearMeasurements();
+            freshFrame();
+            const QImage withoutAnchor = scene.grab().toImage();
+            require(!withoutAnchor.isNull() && withoutAnchor.save(output.filePath(name + "-without.png")), "could not capture cleared marker");
+            require(withAnchor.size() == withoutAnchor.size() && withAnchor.devicePixelRatio() == withoutAnchor.devicePixelRatio(),
+                    "marker captures differ in viewport size or device pixel ratio");
+            const double dpr = withAnchor.devicePixelRatio();
+            const QPoint center(qRound(screen.x() * dpr), qRound(screen.y() * dpr));
+            const int radius = qCeil(12 * dpr);
+            const QRect region(center.x() - radius, center.y() - radius, radius * 2 + 1, radius * 2 + 1);
+            require(withAnchor.rect().contains(region), "projected marker capture lies outside the viewport");
+            int changed = 0;
+            for (int y = region.top(); y <= region.bottom(); ++y)
+                for (int x = region.left(); x <= region.right(); ++x)
+                    changed += withAnchor.pixel(x, y) != withoutAnchor.pixel(x, y);
+            require(expectMarker ? changed > 0 : changed == 0,
+                    expectMarker ? "visible marker did not change its projected pixels"
+                                 : "hidden marker changed smoke-only pixels");
+            events.append(QJsonObject{{"case", name}, {"changedPixels", changed},
+                                      {"region", QJsonArray{region.x(), region.y(), region.width(), region.height()}},
+                                      {"dpr", dpr}});
+        };
+        compareMarkerPixels("visible-marker", true);
+        const auto restoredWheel = sourceScreen(scene, {1.4, -1., .5});
+        require(scene.addMeasurementPointAt(restoredWheel), "could not restore marker for smoke-only pixel check");
+        scene.windTunnel = true;
+        freshFrame();
+        compareMarkerPixels("smoke-only-marker", false);
+        events.append(QJsonObject{{"case", "smoke-only-hidden-inspection"}, {"hotspotsHidden", true},
+                                  {"surfacePickRejected", true}, {"cameraOrbit", true}, {"measurementsRetained", true}});
+        scene.windTunnel = false;
+        scene.smokeOnly = false;
+        scene.showPartHotspots = false;
+        scene.clearMeasurements();
+        scene.extendedState.reset();
+        scene.electric = false;
+        scene.neutralBody = true;
+        scene.sectionEnabled = false;
+        scene.sculptedBody = false;
+        scene.measureMode = false;
     } else
         throw std::runtime_error("unknown Q1 targeted case");
     command("reset");
@@ -299,9 +829,17 @@ int main(int argc, char** argv) {
         require(QTest::qWaitForWindowExposed(&host), "native host not exposed");
         QTest::qWait(100);
         scene.repaint();
+        if (argc == 3 && QByteArray(argv[2]).startsWith("--task16-state=")) {
+            task16MatchedCapture(scene, output, QString::fromLocal8Bit(argv[2] + std::strlen("--task16-state=")));
+            return 0;
+        }
         if (argc == 3 && QByteArray(argv[2]).startsWith("--q1-targeted=")) {
-            targetedRegression(scene, QString::fromLatin1(argv[2]).mid(14), events);
-            writeJson(output.filePath("targeted.json"), {{"passed", true}, {"events", events}, {"scope", "event/geometry regression only; no product GUI or framebuffer claim"}});
+            const auto name = QString::fromLatin1(argv[2]).mid(14);
+            targetedRegression(scene, name, events, output);
+            const auto scope = name == "sculpted-pick"
+                                   ? "event/geometry regression and bounded captured marker pixels in the Qt test host; no full product GUI or GPU conformance claim"
+                                   : "event/geometry regression only; no product GUI or framebuffer claim";
+            writeJson(output.filePath("targeted.json"), {{"passed", true}, {"events", events}, {"scope", scope}});
             return 0;
         }
         const auto frozen = snapshotBytes(scene.state);

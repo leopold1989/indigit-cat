@@ -30,8 +30,11 @@ int main() {
         const std::array<double, 3> cross{dx[1] * dy[2] - dx[2] * dy[1], dx[2] * dy[0] - dx[0] * dy[2], dx[0] * dy[1] - dx[1] * dy[0]};
         require(near(cross[0], 0) && near(cross[1], 0) && near(cross[2], 4), "transformed XY cross product points +Z");
         require(cross[0] * dz[0] + cross[1] * dz[1] + cross[2] * dz[2] > 0, "source placement preserves handedness");
-        require(!bodyInspectionAllowed(true, TunnelMode::MeasuredSlice), "measured tunnel hides current body inspection");
-        require(bodyInspectionAllowed(true, TunnelMode::RoadSimulation) && bodyInspectionAllowed(false, TunnelMode::MeasuredSlice), "road and non-tunnel inspection retained");
+        require(!bodyInspectionAllowed(true, TunnelMode::MeasuredSlice, false), "measured tunnel hides current body inspection");
+        require(!bodyInspectionAllowed(true, TunnelMode::RoadSimulation, true), "smoke-only tunnel hides current body inspection");
+        require(bodyInspectionAllowed(true, TunnelMode::RoadSimulation, false) &&
+                    bodyInspectionAllowed(false, TunnelMode::MeasuredSlice, true),
+                "road and non-tunnel inspection retained");
         const double times[]{0, .1, .15};
         const auto cursor = traceCursor(times, .125);
         require(cursor && cursor->index == 1 && near(cursor->fraction, .5), "last partial RK step uses actual time");
