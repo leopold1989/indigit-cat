@@ -7,6 +7,7 @@
 #include <iostream>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 namespace {
 using namespace vehicle::prototype;
@@ -337,11 +338,103 @@ void rotorPartition() {
     const PrototypeAssembly bad(f.catalog, f.definition);
     rejects([&] { bad.validateRotorPartitions(); }, AssemblyErrorCode::InvalidRotorPartition);
 }
+void mountTransformNested() {
+    static_assert(std::is_same_v<decltype(std::declval<const PrototypeAssembly&>().mountTransform("battery")), const AssemblyTransform&>);
+    Fixture f;
+    const Tensor3 rz{0, -1, 0, 1, 0, 0, 0, 0, 1}, rx{1, 0, 0, 0, 0, -1, 0, 1, 0}, ry{0, 0, 1, 0, 1, 0, -1, 0, 0};
+    f.definition.mounts.push_back({"pack", "", input(rz, "1", "math", "B", "O"), input(Vector3{1, 2, 3}, "m", "math", "B", "O")});
+    f.definition.mounts.push_back({"tray", "pack", input(rx, "1", "math", "pack", "O_pack"), input(Vector3{4, 5, 6}, "m", "math", "pack", "O_pack")});
+    f.definition.mounts.push_back({"battery", "tray", input(ry, "1", "math", "tray", "O_tray"), input(Vector3{7, 8, 9}, "m", "math", "tray", "O_tray")});
+    f.definition.elements[4].mountId = "battery";
+    f.definition.elements[4].localCgM.value = Vector3{.25, .5, .75};
+
+    const PrototypeAssembly assembly(f.catalog, f.definition);
+
+    // Independent expansion: Rz*Rx*Ry=[-1,0,0;0,0,1;0,1,0].
+    // t_tray=(1,2,3)+(-5,4,6); t_battery=(-4,6,9)+(9,7,8), m.
+    nearArray(assembly.mountTransform("B").r, identityRotation);
+    nearArray(assembly.mountTransform("B").t, Vector3{});
+    nearArray(assembly.mountTransform("pack").r, rz);
+    nearArray(assembly.mountTransform("pack").t, Vector3{1, 2, 3});
+    nearArray(assembly.mountTransform("tray").r, Tensor3{0, 0, 1, 1, 0, 0, 0, 1, 0});
+    nearArray(assembly.mountTransform("tray").t, Vector3{-4, 6, 9});
+    nearArray(assembly.mountTransform("battery").r, Tensor3{-1, 0, 0, 0, 0, 1, 0, 1, 0});
+    nearArray(assembly.mountTransform("battery").t, Vector3{5, 13, 17});
+    nearArray(assembly.groups()[0].cgM, Vector3{4.75, 13.75, 17.5});
+    const auto& accepted = std::get<AssemblyDefinition>(assembly.input());
+    require(accepted.mounts.back().translationM.source->applicableIdentity == accepted.identity && accepted.mounts.back().translationM.source->frame == "tray", "transform lost original source binding");
+    std::cout << "nested3 battery R=[-1,0,0;0,0,1;0,1,0] t=[5,13,17] CG=[4.75,13.75,17.5] hash=" << assembly.configurationSha256() << '\n';
+}
+void mountTransformMovedBattery() {
+    Fixture f;
+    f.definition.elements.pop_back();
+    f.add("reference", 6, MassGroup::Sprung, {0, 0, 1}, identityRotation);
+    f.add("battery", 2, MassGroup::Sprung, {.25, 0, 0}, identityRotation);
+    const Tensor3 rz{0, -1, 0, 1, 0, 0, 0, 0, 1};
+    f.definition.mounts.push_back({"battery", "", input(rz, "1", "math", "B", "O"), input(Vector3{0, .5, 1}, "m", "math", "B", "O")});
+    f.definition.elements.back().mountId = "battery";
+    const PrototypeAssembly before(f.catalog, f.definition);
+    const auto& retained = before.mountTransform("battery");
+    const auto hash = before.configurationSha256();
+    (*f.definition.mounts.back().translationM.value)[1] = 1;
+
+    const PrototypeAssembly moved(f.catalog, f.definition);
+
+    // DES-063 P1: 2 kg battery, 6 kg reference. The four 50 kg wheels'
+    // first moment is (-40,0,60) kg*m; the sprung group remains 8 kg.
+    nearArray(retained.r, rz);
+    nearArray(retained.t, Vector3{0, .5, 1});
+    nearArray(moved.mountTransform("battery").r, rz);
+    nearArray(moved.mountTransform("battery").t, Vector3{0, 1, 1});
+    nearArray(before.groups()[0].cgM, Vector3{0, .1875, 1});
+    nearArray(moved.groups()[0].cgM, Vector3{0, .3125, 1});
+    nearArray(before.total().cgM, Vector3{-5. / 26, 3. / 416, 17. / 52});
+    nearArray(moved.total().cgM, Vector3{-5. / 26, 5. / 416, 17. / 52});
+    require(before.configurationSha256() == hash && moved.configurationSha256() != hash && moved.canonicalBytes() != before.canonicalBytes(), "moved mount identity not associated with its CG");
+    std::cout << "battery Y:0.5->1; sprung CG Y:0.1875->0.3125; old=" << hash << " new=" << moved.configurationSha256() << '\n';
+}
+void mountTransformUnavailable() {
+    Fixture f;
+    const PrototypeAssembly accepted(f.catalog, f.definition);
+    const auto hash = accepted.configurationSha256(), bytes = accepted.canonicalBytes();
+    const auto& retained = accepted.mountTransform("body");
+    const auto legacy = PrototypeAssembly::fromLegacy(f.catalog, {ComponentVehicle(legacyDefinition()), {"chassis", "wheel0", "wheel1", "wheel2", "wheel3"}});
+    const auto lookupRejects = [](const PrototypeAssembly& a, const std::string& id, AssemblyErrorCode code) {
+        try {
+            (void)a.mountTransform(id);
+        } catch (const AssemblyError& error) {
+            require(error.code() == code && error.paths() == std::vector<std::string>{id}, "lookup diagnostic must identify the requested mount");
+            return;
+        }
+        throw std::runtime_error("unavailable mount returned a transform: " + id);
+    };
+
+    for (const std::string id : {"missing", "battery", ""})
+        lookupRejects(accepted, id, AssemblyErrorCode::MissingMount);
+    for (const std::string id : {"body", "battery", "wheel0", ""})
+        lookupRejects(legacy, id, AssemblyErrorCode::UnavailableMountTransform);
+    nearArray(legacy.mountTransform("B").r, identityRotation);
+    nearArray(legacy.mountTransform("B").t, Vector3{});
+    for (int edit = 0; edit < 2; ++edit) {
+        auto bad = f.definition;
+        if (edit == 0) {
+            bad.mounts[0].rotation.value = Tensor3{1, 0, 0, 0, 1, 0, 0, 0, -1};
+            rejects([&] { PrototypeAssembly candidate(f.catalog, bad); }, AssemblyErrorCode::InvalidRotation);
+        } else {
+            bad.elements.push_back(bad.elements.front());
+            rejects([&] { PrototypeAssembly candidate(f.catalog, bad); }, AssemblyErrorCode::DuplicateMassOwnership);
+        }
+    }
+    require(accepted.configurationSha256() == hash && accepted.canonicalBytes() == bytes, "rejected construction changed accepted identity");
+    nearArray(retained.r, identityRotation);
+    nearArray(retained.t, Vector3{});
+    near(accepted.total().massKg, 1600);
+}
 } // namespace
 int main(int argc, char** argv) {
     if (argc != 2)
         return 2;
-    const std::map<std::string, std::function<void()>> cases{{"worked_values", workedValues}, {"offset_rotated", offsetRotated}, {"reject_duplicate", rejectDuplicate}, {"reject_inputs", rejectInputs}, {"legacy_roundtrip", legacyRoundtrip}, {"legacy_rejections", legacyRejections}, {"rotor_partition", rotorPartition}, {"nested_ownership", nestedOwnership}};
+    const std::map<std::string, std::function<void()>> cases{{"worked_values", workedValues}, {"offset_rotated", offsetRotated}, {"reject_duplicate", rejectDuplicate}, {"reject_inputs", rejectInputs}, {"legacy_roundtrip", legacyRoundtrip}, {"legacy_rejections", legacyRejections}, {"rotor_partition", rotorPartition}, {"nested_ownership", nestedOwnership}, {"mount_transform_nested", mountTransformNested}, {"mount_transform_moved_battery", mountTransformMovedBattery}, {"mount_transform_unavailable", mountTransformUnavailable}};
     try {
         if (!cases.contains(argv[1]))
             return 2;

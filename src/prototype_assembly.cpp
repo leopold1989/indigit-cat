@@ -130,20 +130,16 @@ void rotationCheck(const Tensor3& r, const std::string& path) {
     if (!close(det, 1))
         reject(AssemblyErrorCode::InvalidRotation, path);
 }
-struct Transform {
-    Tensor3 r = identityRotation;
-    Vector3 t{};
-};
-std::map<std::string, Transform> mounts(const AssemblyDefinition& d) {
+std::map<std::string, AssemblyTransform> mounts(const AssemblyDefinition& d) {
     std::map<std::string, const AssemblyMount*> nodes;
     for (const auto& node : d.mounts) {
         required(node.id, "mount.id");
         if (node.id == "B" || !nodes.emplace(node.id, &node).second)
             reject(AssemblyErrorCode::InvalidTopology, node.id);
     }
-    std::map<std::string, Transform> result;
+    std::map<std::string, AssemblyTransform> result;
     std::set<std::string> visiting;
-    std::function<Transform(const std::string&)> resolve = [&](const std::string& id) -> Transform {
+    std::function<AssemblyTransform(const std::string&)> resolve = [&](const std::string& id) -> AssemblyTransform {
         if (id.empty())
             return {};
         if (result.contains(id))
@@ -158,7 +154,7 @@ std::map<std::string, Transform> mounts(const AssemblyDefinition& d) {
         auto positionContext = context;
         positionContext.unit = "m";
         const auto& t = checked(n.translationM, positionContext, "mounts." + id + ".translationM");
-        Transform value{multiply(parent.r, r), add(parent.t, transformVector(parent.r, t))};
+        AssemblyTransform value{multiply(parent.r, r), add(parent.t, transformVector(parent.r, t))};
         rotationCheck(value.r, id);
         result.emplace(id, value);
         visiting.erase(id);
@@ -339,11 +335,11 @@ PrototypeAssembly::PrototypeAssembly(ComponentCatalog catalog, AssemblyDefinitio
     required(d.identity, "identity");
     required(d.configurationId, "configurationId");
     required(d.loadingId, "loadingId");
-    const auto transforms = mounts(d);
-    const auto mount = [&](const std::string& id) -> const Transform& {
-        if (!transforms.contains(id))
+    mountTransforms_ = mounts(d);
+    const auto mount = [&](const std::string& id) -> const AssemblyTransform& {
+        if (!mountTransforms_.contains(id))
             reject(AssemblyErrorCode::InvalidTopology, id);
-        return transforms.at(id);
+        return mountTransforms_.at(id);
     };
     std::set<std::string> massIds, physicalIds;
     std::array<std::vector<AssemblyGroupProperties>, 5> parts;
@@ -453,6 +449,18 @@ PrototypeAssembly::PrototypeAssembly(ComponentCatalog catalog, LegacyAssemblyInp
 }
 PrototypeAssembly PrototypeAssembly::fromLegacy(ComponentCatalog catalog, LegacyAssemblyInput input) {
     return PrototypeAssembly(std::move(catalog), std::move(input));
+}
+const AssemblyTransform& PrototypeAssembly::mountTransform(const std::string& mountId) const {
+    if (mountId == "B") {
+        static const AssemblyTransform fixedB;
+        return fixedB;
+    }
+    if (std::holds_alternative<LegacyAssemblyInput>(input_))
+        reject(AssemblyErrorCode::UnavailableMountTransform, mountId);
+    const auto found = mountTransforms_.find(mountId);
+    if (found == mountTransforms_.end())
+        reject(AssemblyErrorCode::MissingMount, mountId);
+    return found->second;
 }
 void PrototypeAssembly::freezeIdentity() {
     Encoding e;

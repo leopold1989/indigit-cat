@@ -335,7 +335,7 @@ if(BUILD_TESTING)
     # These tests link infrastructure alone, enforcing the module boundary.
     add_executable(vehicle_prototype_assembly_tests tests/prototype_assembly_tests.cpp)
     target_link_libraries(vehicle_prototype_assembly_tests PRIVATE vehicle_core)
-    foreach(name worked_values offset_rotated reject_duplicate reject_inputs legacy_roundtrip legacy_rejections rotor_partition nested_ownership)
+    foreach(name worked_values offset_rotated reject_duplicate reject_inputs legacy_roundtrip legacy_rejections rotor_partition nested_ownership mount_transform_nested mount_transform_moved_battery mount_transform_unavailable)
         add_test(NAME prototype_assembly.${name} COMMAND vehicle_prototype_assembly_tests ${name})
     endforeach()
     add_executable(vehicle_common_tests tests/common_tests.cpp)
