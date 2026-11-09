@@ -1,5 +1,6 @@
 #pragma once
 #include "vehicle/prototype_catalog.hpp"
+#include <map>
 #include <variant>
 
 // DES-062 / REQ-038.2. SI; fixed O, B: X forward, Y left, Z up.
@@ -19,7 +20,9 @@ enum class AssemblyErrorCode { DuplicateMassOwnership,
                                InvalidTopology,
                                UnsupportedLegacyGeometry,
                                MissingRotorPartition,
-                               InvalidRotorPartition };
+                               InvalidRotorPartition,
+                               MissingMount,
+                               UnavailableMountTransform };
 class AssemblyError final : public std::invalid_argument {
   public:
     AssemblyError(AssemblyErrorCode code, std::vector<std::string> paths);
@@ -36,6 +39,10 @@ struct AssemblyMount {
     // reference O_parent (B/O for a root); applicableIdentity = assembly identity.
     component::Parameter<component::Tensor3> rotation;
     component::Parameter<component::Vector3> translationM;
+};
+struct AssemblyTransform {
+    component::Tensor3 r = identityRotation; // Row-major, dimensionless, F to B.
+    component::Vector3 t{};                  // m, origin of F relative to fixed B/O.
 };
 struct AssemblyMassElement {
     std::string instanceId, massElementId, mountId;
@@ -95,6 +102,11 @@ class PrototypeAssembly final {
     const auto& inertiaDiagnostics() const noexcept { return diagnostics_; }
     const std::string& canonicalBytes() const noexcept { return canonical_; }
     const std::string& configurationSha256() const noexcept { return hash_; }
+    // x_B=t+r*x_F; assembly-owned final composition, valid for this object's
+    // input sources and configurationSha256(). Reference lifetime is this object.
+    // "B" is the fixed identity for both schemas. Other legacy frames are
+    // unavailable; absent general mounts are MissingMount. No frames are inferred.
+    const AssemblyTransform& mountTransform(const std::string& mountId) const;
     // Explicit source/domain mapping supplied by the consumer. All v1 validation
     // executes, then every physical field is compared. Never projects geometry.
     component::ComponentVehicle toLegacy(component::VehicleDefinition mapping) const;
@@ -107,6 +119,7 @@ class PrototypeAssembly final {
     void freezeIdentity();
     ComponentCatalog catalog_;
     std::variant<AssemblyDefinition, LegacyAssemblyInput> input_;
+    std::map<std::string, AssemblyTransform> mountTransforms_;
     std::array<AssemblyGroupProperties, 5> groups_{};
     AssemblyGroupProperties total_{};
     std::array<AssemblyWheelGeometry, 4> wheels_{};
