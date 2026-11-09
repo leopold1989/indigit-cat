@@ -1205,11 +1205,9 @@ int main(int argc, char** argv) {
         output(root / "failure/missing.manifest.json") << studioAssemblyManifest(unavailable);
         const auto verifiedLongRod = studioVerifiedAssemblyManifest(makeStudioAssembly(colliding));
         const auto verifiedMissing = studioVerifiedAssemblyManifest(unavailable);
-        require(verifiedLongRod.find("\"engine720SolidCollision\":\"FAIL\"") != std::string::npos
-                    && verifiedLongRod.find("\"hoodPowerPackaging\":\"UNKNOWN\"") != std::string::npos,
+        require(verifiedLongRod.find("\"engine720SolidCollision\":\"FAIL\"") != std::string::npos && verifiedLongRod.find("\"hoodPowerPackaging\":\"UNKNOWN\"") != std::string::npos,
                 "non-nominal verified manifest did not preserve FAIL/UNKNOWN");
-        require(verifiedMissing.find("\"engine720SolidCollision\":\"UNKNOWN\"") != std::string::npos
-                    && verifiedMissing.find("\"hoodPowerPackaging\":\"UNKNOWN\"") != std::string::npos,
+        require(verifiedMissing.find("\"engine720SolidCollision\":\"UNKNOWN\"") != std::string::npos && verifiedMissing.find("\"hoodPowerPackaging\":\"UNKNOWN\"") != std::string::npos,
                 "missing verified manifest did not preserve UNKNOWN");
         output(root / "failure/verified-long-rod.manifest.json") << verifiedLongRod;
         output(root / "failure/verified-missing.manifest.json") << verifiedMissing;

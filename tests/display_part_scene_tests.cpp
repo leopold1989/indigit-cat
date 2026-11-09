@@ -132,8 +132,8 @@ void task16MatchedCapture(VehicleScene& scene, const QDir& output, const QString
         if (value == 0. && std::signbit(value))
             appliedNegativeZeroFields.insert(name);
     };
-#define TASK16_MOTION(field)                  \
-    scene.state.field = number(#field);       \
+#define TASK16_MOTION(field)            \
+    scene.state.field = number(#field); \
     observeMotion(#field, scene.state.field)
     TASK16_MOTION(timeS);
     TASK16_MOTION(positionM);
@@ -179,9 +179,7 @@ void task16MatchedCapture(VehicleScene& scene, const QDir& output, const QString
     if (manifestHash != display["manifestSha256"].toString() || binaryHash != display["binarySha256"].toString() ||
         sourceHash != display["sourceInputSha256"].toString()) {
         writeJson(output.filePath("packet-mismatch.json"),
-                  {{"actualManifestSha256", manifestHash}, {"expectedManifestSha256", display["manifestSha256"]},
-                   {"actualBinarySha256", binaryHash}, {"expectedBinarySha256", display["binarySha256"]},
-                   {"actualSourceInputSha256", sourceHash}, {"expectedSourceInputSha256", display["sourceInputSha256"]}});
+                  {{"actualManifestSha256", manifestHash}, {"expectedManifestSha256", display["manifestSha256"]}, {"actualBinarySha256", binaryHash}, {"expectedBinarySha256", display["binarySha256"]}, {"actualSourceInputSha256", sourceHash}, {"expectedSourceInputSha256", display["sourceInputSha256"]}});
         throw std::runtime_error("Qt-linked display packet differs from the admitted Three packet; see packet-mismatch.json");
     }
     std::map<std::string, qint64> counts;
@@ -273,27 +271,22 @@ void task16MatchedCapture(VehicleScene& scene, const QDir& output, const QString
                {"motionNegativeZeroFields", appliedNegativeZeros},
                {"snapshotStatus", scene.state.status == vehicle::RunStatus::Completed ? "completed" : "unexpected"},
                {"inputSha256", digest(inputBytes)},
-               {"packet", QJsonObject{{"manifestSha256", manifestHash}, {"binarySha256", binaryHash},
-                                      {"sourceInputSha256", sourceHash}, {"batchCount", static_cast<qint64>(packet.size())},
-                                      {"canonicalBatchCounts", packetCounts}}},
-               {"actualDisplay", QJsonObject{{"sculptedBody", scene.sculptedBody}, {"electric", scene.electric},
-                                             {"neutralBody", scene.neutralBody}, {"showStructure", scene.showStructure},
-                                             {"section", actualSection}}},
+               {"packet", QJsonObject{{"manifestSha256", manifestHash}, {"binarySha256", binaryHash}, {"sourceInputSha256", sourceHash}, {"batchCount", static_cast<qint64>(packet.size())}, {"canonicalBatchCounts", packetCounts}}},
+               {"actualDisplay", QJsonObject{{"sculptedBody", scene.sculptedBody}, {"electric", scene.electric}, {"neutralBody", scene.neutralBody}, {"showStructure", scene.showStructure}, {"section", actualSection}}},
                {"partState", partState},
                {"sourceMeasurement", measurement},
                {"renderSectionExperiment", QJsonObject{{"unsectionedPngSha256", digest(baselineBytes)},
-                                                        {"region", QJsonArray{region.x(), region.y(), region.width(), region.height()}},
-                                                        {"changedPixels", changedPixels}, {"rgbThreshold", 16},
-                                                        {"scope", "same Qt viewport; projected rear wheel only, not a cross-renderer pixel comparison"}}},
+                                                       {"region", QJsonArray{region.x(), region.y(), region.width(), region.height()}},
+                                                       {"changedPixels", changedPixels},
+                                                       {"rgbThreshold", 16},
+                                                       {"scope", "same Qt viewport; projected rear wheel only, not a cross-renderer pixel comparison"}}},
                {"camera", QJsonObject{{"azimuthDeg", scene.cameraState().azimuthDeg},
                                       {"elevationDeg", scene.cameraState().elevationDeg},
                                       {"distanceM", scene.cameraState().distanceM},
-                                      {"verticalFovDeg", 36.}, {"lensShiftXHalfWidth", .06},
+                                      {"verticalFovDeg", 36.},
+                                      {"lensShiftXHalfWidth", .06},
                                       {"lensShiftYHalfHeight", scene.height() < 460 ? .10 : -.25}}},
-               {"viewport", QJsonObject{{"width", scene.width()}, {"height", scene.height()},
-                                        {"devicePixelRatio", scene.devicePixelRatioF()}, {"glVersion", glVersion},
-                                        {"glRenderer", renderer}, {"glError", static_cast<int>(glError)},
-                                        {"pngSha256", digest(pngBytes)}}},
+               {"viewport", QJsonObject{{"width", scene.width()}, {"height", scene.height()}, {"devicePixelRatio", scene.devicePixelRatioF()}, {"glVersion", glVersion}, {"glRenderer", renderer}, {"glError", static_cast<int>(glError)}, {"pngSha256", digest(pngBytes)}}},
                {"snapshotBytesUnchanged", true},
                {"scientificStatus", "unvalidated"}});
 }
@@ -575,7 +568,8 @@ void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& e
                         if (u < 0. || v < 0. || u + v > 1. || t <= 0. || t >= nearest)
                             continue;
                         const Vec hit = eye + ray * t;
-                        const double coordinate = scene.sectionAxis == 0 ? hit.x : scene.sectionAxis == 1 ? hit.y : hit.z;
+                        const double coordinate = scene.sectionAxis == 0 ? hit.x : scene.sectionAxis == 1 ? hit.y
+                                                                                                          : hit.z;
                         if (scene.sectionEnabled && !expanded && !analysisSpin &&
                             (scene.sectionRetainPositive ? coordinate < scene.sectionOffsetM : coordinate > scene.sectionOffsetM))
                             continue;
@@ -628,10 +622,7 @@ void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& e
             const double expectedDistance = std::sqrt(vehicle::studio::dot(difference, difference));
             const double measuredDistance = scene.inspectionState()["measureDistanceM"].toDouble();
             require(std::abs(measuredDistance - expectedDistance) < .001, "surface measurement does not use original source points");
-            events.append(QJsonObject{{"case", label}, {"rays", compared}, {"wheelHits", wheelHits}, {"frontHits", frontHits},
-                                      {"rearHits", rearHits}, {"analysisHits", analysisHits}, {"maxErrorM", maxError},
-                                      {"sourceDistanceM", measuredDistance}, {"expectedSourceDistanceM", expectedDistance},
-                                      {"triangles", static_cast<qint64>(triangles.size())}});
+            events.append(QJsonObject{{"case", label}, {"rays", compared}, {"wheelHits", wheelHits}, {"frontHits", frontHits}, {"rearHits", rearHits}, {"analysisHits", analysisHits}, {"maxErrorM", maxError}, {"sourceDistanceM", measuredDistance}, {"expectedSourceDistanceM", expectedDistance}, {"triangles", static_cast<qint64>(triangles.size())}});
         };
         verify("assembled", false, false, false);
         for (int axis = 0; axis < 3; ++axis)
@@ -692,8 +683,7 @@ void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& e
         require(!scene.addMeasurementPointAt(rightWheelScreen) &&
                     scene.inspectionState()["measureAnchors"].toArray().isEmpty(),
                 "legacy exploded view must refuse non-hotspot surface measurement");
-        events.append(QJsonObject{{"case", "synthetic-legacy-expanded-anchor"}, {"sourceUnchanged", true},
-                                  {"rightWheelDeltaM", QJsonArray{.10, -.42, 0.}}, {"surfacePickRejected", true}});
+        events.append(QJsonObject{{"case", "synthetic-legacy-expanded-anchor"}, {"sourceUnchanged", true}, {"rightWheelDeltaM", QJsonArray{.10, -.42, 0.}}, {"surfacePickRejected", true}});
         scene.explodedView = false;
         freshFrame();
         scene.clearMeasurements();
@@ -754,9 +744,7 @@ void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& e
             require(expectMarker ? changed > 0 : changed == 0,
                     expectMarker ? "visible marker did not change its projected pixels"
                                  : "hidden marker changed smoke-only pixels");
-            events.append(QJsonObject{{"case", name}, {"changedPixels", changed},
-                                      {"region", QJsonArray{region.x(), region.y(), region.width(), region.height()}},
-                                      {"dpr", dpr}});
+            events.append(QJsonObject{{"case", name}, {"changedPixels", changed}, {"region", QJsonArray{region.x(), region.y(), region.width(), region.height()}}, {"dpr", dpr}});
         };
         compareMarkerPixels("visible-marker", true);
         const auto restoredWheel = sourceScreen(scene, {1.4, -1., .5});
@@ -764,8 +752,7 @@ void targetedRegression(VehicleScene& scene, const QString& which, QJsonArray& e
         scene.windTunnel = true;
         freshFrame();
         compareMarkerPixels("smoke-only-marker", false);
-        events.append(QJsonObject{{"case", "smoke-only-hidden-inspection"}, {"hotspotsHidden", true},
-                                  {"surfacePickRejected", true}, {"cameraOrbit", true}, {"measurementsRetained", true}});
+        events.append(QJsonObject{{"case", "smoke-only-hidden-inspection"}, {"hotspotsHidden", true}, {"surfacePickRejected", true}, {"cameraOrbit", true}, {"measurementsRetained", true}});
         scene.windTunnel = false;
         scene.smokeOnly = false;
         scene.showPartHotspots = false;
