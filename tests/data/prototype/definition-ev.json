@@ -1,0 +1,1719 @@
+{
+  "schema": "prototype-definition-1",
+  "domain": {
+    "id": "definition-math",
+    "version": "1",
+    "purpose": "freeze and roundtrip only",
+    "limitations": "not runtime, real vehicle, feasibility or scientific validation"
+  },
+  "models": [
+    {
+      "key": {
+        "modelId": "chassis",
+        "version": "1"
+      },
+      "kind": "electric_drive",
+      "domain": {
+        "id": "definition-math",
+        "version": "1",
+        "purpose": "freeze and roundtrip only",
+        "limitations": "not runtime, real vehicle, feasibility or scientific validation"
+      },
+      "parameters": {
+        "massKg": {
+          "unit": "kg",
+          "data": {
+            "value": 1000,
+            "source": {
+              "source": "assumed",
+              "sourceReference": "inline:original-task12-math-fixture",
+              "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+              "applicableIdentity": "chassis",
+              "sourceVersion": "1",
+              "originalUnits": "kg",
+              "siUnits": "kg",
+              "conversionReference": "identity SI",
+              "frame": "F",
+              "referencePoint": "quantity_definition",
+              "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+              "extractionDate": "2026-11-10",
+              "licenseStatus": "original fixture",
+              "uncertainty": "missing",
+              "domainReference": "definition-math/1",
+              "valueRangeSI": [
+                {
+                  "lo": -1000000,
+                  "hi": 1000000
+                }
+              ],
+              "calibration": null,
+              "fixedConstraint": ""
+            }
+          }
+        },
+        "peakPowerW": {
+          "unit": "W",
+          "data": {
+            "value": null,
+            "source": null
+          }
+        }
+      },
+      "price": {
+        "amount": {
+          "value": null,
+          "source": null
+        },
+        "currency": "",
+        "year": "",
+        "basis": ""
+      }
+    },
+    {
+      "key": {
+        "modelId": "wheel",
+        "version": "1"
+      },
+      "kind": "tire",
+      "domain": {
+        "id": "definition-math",
+        "version": "1",
+        "purpose": "freeze and roundtrip only",
+        "limitations": "not runtime, real vehicle, feasibility or scientific validation"
+      },
+      "parameters": {
+        "massKg": {
+          "unit": "kg",
+          "data": {
+            "value": 50,
+            "source": {
+              "source": "assumed",
+              "sourceReference": "inline:original-task12-math-fixture",
+              "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+              "applicableIdentity": "wheel",
+              "sourceVersion": "1",
+              "originalUnits": "kg",
+              "siUnits": "kg",
+              "conversionReference": "identity SI",
+              "frame": "F",
+              "referencePoint": "quantity_definition",
+              "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+              "extractionDate": "2026-11-10",
+              "licenseStatus": "original fixture",
+              "uncertainty": "missing",
+              "domainReference": "definition-math/1",
+              "valueRangeSI": [
+                {
+                  "lo": -1000000,
+                  "hi": 1000000
+                }
+              ],
+              "calibration": null,
+              "fixedConstraint": ""
+            }
+          }
+        },
+        "peakPowerW": {
+          "unit": "W",
+          "data": {
+            "value": null,
+            "source": null
+          }
+        }
+      },
+      "price": {
+        "amount": {
+          "value": null,
+          "source": null
+        },
+        "currency": "",
+        "year": "",
+        "basis": ""
+      }
+    }
+  ],
+  "instances": [
+    {
+      "instanceId": "chassis",
+      "model": {
+        "modelId": "chassis",
+        "version": "1"
+      }
+    },
+    {
+      "instanceId": "wheel0",
+      "model": {
+        "modelId": "wheel",
+        "version": "1"
+      }
+    },
+    {
+      "instanceId": "wheel1",
+      "model": {
+        "modelId": "wheel",
+        "version": "1"
+      }
+    },
+    {
+      "instanceId": "wheel2",
+      "model": {
+        "modelId": "wheel",
+        "version": "1"
+      }
+    },
+    {
+      "instanceId": "wheel3",
+      "model": {
+        "modelId": "wheel",
+        "version": "1"
+      }
+    }
+  ],
+  "assembly": {
+    "identity": "assumed-definition-ev",
+    "configurationId": "task12-math-1",
+    "loadingId": "fixed-assumed",
+    "mounts": [
+      {
+        "id": "body",
+        "parentId": "",
+        "rotation": {
+          "value": [
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "1",
+            "siUnits": "1",
+            "conversionReference": "identity SI",
+            "frame": "B",
+            "referencePoint": "O",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "translationM": {
+          "value": [
+            0,
+            0,
+            0
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "B",
+            "referencePoint": "O",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        }
+      }
+    ],
+    "elements": [
+      {
+        "instanceId": "chassis",
+        "massElementId": "chassis",
+        "mountId": "body",
+        "group": "sprung",
+        "shape": "rigid",
+        "localCgM": {
+          "value": [
+            0,
+            0,
+            0.6
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "chassis",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "O_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "inertiaAtLocalCgKgM2": {
+          "value": [
+            500,
+            0,
+            0,
+            0,
+            1800,
+            0,
+            0,
+            0,
+            2000
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "chassis",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "CG_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "coveredInstanceIds": null
+      },
+      {
+        "instanceId": "wheel0",
+        "massElementId": "wheel0",
+        "mountId": "body",
+        "group": "FL",
+        "shape": "rigid",
+        "localCgM": {
+          "value": [
+            1.2,
+            0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "O_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "inertiaAtLocalCgKgM2": {
+          "value": [
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "CG_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "coveredInstanceIds": null
+      },
+      {
+        "instanceId": "wheel1",
+        "massElementId": "wheel1",
+        "mountId": "body",
+        "group": "FR",
+        "shape": "rigid",
+        "localCgM": {
+          "value": [
+            1.2,
+            -0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "O_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "inertiaAtLocalCgKgM2": {
+          "value": [
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "CG_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "coveredInstanceIds": null
+      },
+      {
+        "instanceId": "wheel2",
+        "massElementId": "wheel2",
+        "mountId": "body",
+        "group": "RL",
+        "shape": "rigid",
+        "localCgM": {
+          "value": [
+            -1.6,
+            0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "O_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "inertiaAtLocalCgKgM2": {
+          "value": [
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "CG_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "coveredInstanceIds": null
+      },
+      {
+        "instanceId": "wheel3",
+        "massElementId": "wheel3",
+        "mountId": "body",
+        "group": "RR",
+        "shape": "rigid",
+        "localCgM": {
+          "value": [
+            -1.6,
+            -0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "O_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "inertiaAtLocalCgKgM2": {
+          "value": [
+            1,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "wheel",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "F",
+            "referencePoint": "CG_F",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "coveredInstanceIds": null
+      }
+    ],
+    "wheels": [
+      {
+        "mountId": "body",
+        "centerM": {
+          "value": [
+            1.2,
+            0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "contactM": {
+          "value": [
+            1.2,
+            0.8,
+            0
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "loadedRadiusM": {
+          "value": 0.3,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "effectiveRadiusM": {
+          "value": 0.32,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "spinInertiaKgM2": {
+          "value": 1,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "rotor": null
+      },
+      {
+        "mountId": "body",
+        "centerM": {
+          "value": [
+            1.2,
+            -0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "contactM": {
+          "value": [
+            1.2,
+            -0.8,
+            0
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "loadedRadiusM": {
+          "value": 0.3,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "effectiveRadiusM": {
+          "value": 0.32,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "spinInertiaKgM2": {
+          "value": 1,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "rotor": null
+      },
+      {
+        "mountId": "body",
+        "centerM": {
+          "value": [
+            -1.6,
+            0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "contactM": {
+          "value": [
+            -1.6,
+            0.8,
+            0
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "loadedRadiusM": {
+          "value": 0.3,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "effectiveRadiusM": {
+          "value": 0.32,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "spinInertiaKgM2": {
+          "value": 1,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "rotor": null
+      },
+      {
+        "mountId": "body",
+        "centerM": {
+          "value": [
+            -1.6,
+            -0.8,
+            0.3
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "contactM": {
+          "value": [
+            -1.6,
+            -0.8,
+            0
+          ],
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              },
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "loadedRadiusM": {
+          "value": 0.3,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "effectiveRadiusM": {
+          "value": 0.32,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "m",
+            "siUnits": "m",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "spinInertiaKgM2": {
+          "value": 1,
+          "source": {
+            "source": "assumed",
+            "sourceReference": "inline:original-task12-math-fixture",
+            "sourceHash": "8daec1d7aa62a1a442732afb9f2a81c77428ef45420632d12ac6731db961c9de",
+            "applicableIdentity": "assumed-definition-ev",
+            "sourceVersion": "1",
+            "originalUnits": "kg*m^2",
+            "siUnits": "kg*m^2",
+            "conversionReference": "identity SI",
+            "frame": "body",
+            "referencePoint": "O_body",
+            "quantityDefinition": "original assumed mathematical definition; no vehicle accuracy",
+            "extractionDate": "2026-11-10",
+            "licenseStatus": "original fixture",
+            "uncertainty": "missing",
+            "domainReference": "definition-math/1",
+            "valueRangeSI": [
+              {
+                "lo": -1000000,
+                "hi": 1000000
+              }
+            ],
+            "calibration": null,
+            "fixedConstraint": ""
+          }
+        },
+        "rotor": null
+      }
+    ]
+  },
+  "contracts": {
+    "geometry": "prototype-assembly-geometry-1",
+    "mass": "prototype-mass-ownership-1",
+    "state": "prototype-ev-joint-state-1",
+    "jointEvaluation": "prototype-joint-dp54-1",
+    "commit": "prototype-joint-atomic-1"
+  },
+  "ports": [
+    {
+      "id": "source",
+      "instanceId": "chassis",
+      "version": "1",
+      "frame": "body",
+      "referencePoint": "O_body",
+      "positiveDirection": "positive power into mechanical system",
+      "kind": "shaft",
+      "effortUnit": "N*m",
+      "flowUnit": "rad/s",
+      "domainReference": "definition-math/1",
+      "connectedPortId": null,
+      "includedLossIds": []
+    }
+  ],
+  "solver": {
+    "id": "dp54",
+    "version": "declarative-1",
+    "stateContract": "prototype-ev-joint-state-1",
+    "maxStepS": 0.001,
+    "eventTimeToleranceS": 1e-9,
+    "eventStateTolerance": 1e-10,
+    "maxTrials": 10000,
+    "maxRejects": 100,
+    "tolerances": [
+      {
+        "id": "XG",
+        "unit": "m",
+        "absolute": 1e-10,
+        "relative": 1e-8
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "mechanics",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "powertrain",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "battery",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "thermal",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "regeneration",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "fuel_mass_variation",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "fuel_chemical_closure",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "eccentric_rotor",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "elastic_shafts",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "contact_reimpact",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "spatial_road",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "transient_cfd",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    },
+    {
+      "id": "battery_aging_entropy",
+      "version": "1",
+      "reason": "definition fixture only; runtime and measured sources missing",
+      "state": "unverified",
+      "dependencies": [
+        "definition-math/1"
+      ]
+    }
+  ]
+}
